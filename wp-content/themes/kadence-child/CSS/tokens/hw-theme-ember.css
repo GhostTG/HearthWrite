@@ -1,0 +1,16 @@
+html[data-hw-palette="ember"] {
+  --hw-rp-card1: #43291e;
+  --hw-rp-card2: #3c241a;
+  --hw-rp-head: #2c190f;
+  --hw-rp-w1: #6a3e26;
+  --hw-rp-w2: #4a2a19;
+  --hw-rp-w3: #2c180e;
+  --hw-rp-wtop: #7a4e35;
+  --hw-rp-wlit: 255, 170, 105;
+  --hw-rp-wall-sh: 10, 4, 2;
+  --hw-rp-lipA: 0.55;
+  --hw-rp-wsh: 10, 4, 2;
+  --hw-rp-wshA: 0.55;
+  --hw-rp-shade-rgb: 22, 13, 9;
+  --hw-rp-lit: 1;
+}

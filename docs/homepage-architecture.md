@@ -1,4 +1,4 @@
-# Hearthwrite homepage and discovery architecture
+﻿# Hearthwrite homepage and discovery architecture
 
 Engineering reference for the **snapshot-driven homepage**, how it stays decoupled from **live ranking queries**, and how it relates to **collections / Explore** snapshots. Primary implementation: [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php) (snapshot builder), [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php) (`[hearthwrite_homepage]`, `hw_homepage_shortcode`). Supporting ranking helpers: [`HearthWriteRankingBenchmarks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRankingBenchmarks.php). Presentation: [`HearthWriteHomepage.css`](../wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css) (child theme `functions.php` enqueues `kchw-hw-homepage`; legacy inline path may still exist in `hw_homepage_enqueue_assets()`).
 
@@ -9,7 +9,7 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 1. **Offline-first lists:** The homepage does **not** run `ORDER BY` discovery queries on every page view. It reads a precomputed option, **`hw_home_snapshot_v1`**, containing story ID lists and metadata computed on a schedule.
 2. **Thin render path:** Request-time work is mostly `get_post_meta` / card hydration for a **small capped set** of IDs (e.g. 6–8 stories per rail), not full-catalog scans.
 3. **Separation of concerns:** **Tracking / interaction systems** maintain rolling metrics on stories (`hw_momentum_score`, `hw_recent_unique_reader_count_7d`, etc.). The **snapshot builder** consumes those fields, applies **gates** and **ranking composites**, and persists **curated ID lists**.
-4. **Cinematic UX without binding rank to paint:** The hero carousel composes slides from snapshot-backed stories (featured, trending, popular, …) plus **presentation-only** fallbacks in dev / low-data modes—dummy slides never write the snapshot.
+4. **Presentation stays off the snapshot write path:** The H3 hero is a spine carousel of real stories (recent opens, then featured / popular / trending). Dev-only dummy cards may appear in the JSON; they never write the snapshot, and H3 does not paint them.
 5. **Collections is parallel:** Explore / collections pages use **`hw_collections_snapshot_v1`**, rebuilt on its **own** cron hook—not the homepage option.
 
 ---
@@ -51,19 +51,56 @@ Engineering reference for the **snapshot-driven homepage**, how it stays decoupl
 
 ## Homepage sections (as implemented)
 
-React island layout (`frontend/src/sections/home/HomeApp.tsx`, flag `HW_HOMEPAGE_REACT`) — **Evening Desk** composition:
+React island (`frontend/src/sections/home/HomeApp.tsx` → `HomeH3`, flag `HW_HOMEPAGE_REACT`). **Cinematic Home** merged 2026-11-30: [#200](https://github.com/GhostTG/HearthWrite/pull/200) S hero (squash `a5512dc4`) + [#201](https://github.com/GhostTG/HearthWrite/pull/201) below-fold + r15c pack (squash `6f8170ff`). `HomeApp` mounts only H3.
 
-| Zone | Section | Data source | Notes |
-|------|---------|-------------|--------|
-| **First viewport** | Evening Desk | `continue_items` + `reading_ritual` + `prompt` | Hearth-table desk (no brand intro). Open on the table, Coals, Invitation, Also on the table as story cards. Dominates launch with Popular. |
-| **First viewport** | Popular stories | `popular` (fallback `trending`) | Centered collections-style horizontal rail under the desk. Desk + Popular fill the desktop first viewport. |
-| **Below fold** | Hidden Gems + Popular tags \| Latest | `hidden_gems` + `popular_tags` + `latest` / `followed_updates` | Half-width gem picker + tags on the left; Latest on the right. |
-| **Below fold** | Latest updates | `latest` / `followed_updates` | Recent chapter updates.
-| **Below fold** | Genre heatmap | `genres` + story/tag pools | Treemap of genre heat. Cells use Collections `GenreStageArt` posters (same filled SVG stages), not dye-only tiles. |
-| **Below fold** | Story spine shelf | `GET hw/v1/home/spine` | Procedural spine shelf. |
-| **Below fold** | Community CTA | `cta` | Banner with action button (+ footer tagline). |
+**What it replaced.** Earlier Evening Desk, r14, and O3 homepage layouts are not mounted (files may remain in tree). On the cinematic page, **Top genres**, **Quick reads**, and **Author Collections** are gone; Latest updates keeps kit **Following/All** `.seg` (All default; Following empty-state or login for guests). Genre mono webp/png under theme `assets/genres/icons` was deleted — marks come from the r15c SVG pack (`frontend/src/shared/hw-icons/`).
 
-> Snapshot still builds trending/popular/hidden-gem ID lists for Explore / Collections / hero slides. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. Hero slides still pad with presentation-only dummies when catalog is thin; Evening Desk paints the first real slide and uses `Vessel` when empty.
+**Shared kit.** Shelf, CapStats, spine, follow-pill, and ThemeDots live in `frontend/src/shared/h3/` (`shelf.tsx`, `h3-tokens.css`, `h3-components.css`, … — P0b). Explore and Collections consume the same kit. Pack glyphs are `frontend/src/shared/hw-icons/` (`HwPackIcon`, `packNames.ts`, `svg/*`). Small-card story preview is **M1c** (`frontend/src/shared/story-modal/` + `frontend/src/tokens/hw-clay-modal.css` — clay tokens `--hw-clay-*`, `StoryModalProvider` / `StoryModalM1c`).
+
+Paint: `HomeH3.tsx` / `HeroCinematic.tsx` plus `sections/home/h3/home-h3.css`, `home-cinematic.css`, and `home-cinematic-rails.css`. **Batch 2 clay remount:** `frontend/src/tokens/h3-home.css` aliases `--h3-*` onto Batch 1 clay tokens (`--room`, `--surface`, `--well`, `--cbtn`, `--raised`, `--recess`, … from `CSS/tokens/hw-clay.css`). **Sitewide** `html[data-hw-palette]` / `data-theme` is **dark | light** only (clay nav day/night). Ember and Sepia remain **chapter-reader settings**. Hero is a raised clay tray (`.xscene`) with edge-to-edge plank (shared `--hero-inset`), recessed spine well (`.row7`), and pager `N / M` bottom-right of the spine column. Covers use `object-fit: contain`. Primary CTAs = `.cbtn.pri` (ember + white text / `--pri-shine`). **Flat streak** dots use `--h3-streak` → `--flame`. Guests: no streak. Type is DM Sans / Cormorant Garamond / Lora. No scene washes (`.wallglow` / `.grain` hidden on discovery).
+
+**Cap / CapStats** (under every face-out caption): title (one-line ellipsis) then CapStats — no author byline. Rating only when real `rating` / `rating_weighted` &gt; 0; **Views + Chapters always** (including 0). Glyphs 16px with cropped viewBox + `object-fit: contain`; values 13px.
+
+**Breakpoints (locked):** phone ≤**720px**; at **1181–1439px** the spine rail shows **6** spines; at **1440** it shows **7**. Above 1440, `spineCap` is derived from the measured `.row7` width (spine widths + gaps, pager reserved) so as many of the up-to-10 hero stories as fit are shown — recomputed on resize with the index clamped. Counter is always `cur+1 / n` with `n = min(stories, spineCap)` — rotation cycles only that set (fixes the 10 / 7 pager bug, 2026-11-30); the pager total never exceeds the spines shown.
+
+| Viewport | Content width | Hero spineCap (shown / pager total) | Explore cols · per-page |
+|----------|---------------|--------------------------------------|-------------------------|
+| 1440 | 1344 | **7** (locked) | 8 · 24 |
+| 1920 | 1824 | **9** (rail-fit, packed gaps) | 10 · 30 |
+| 2560 | 2464 | **10** (rail-fit, packed gaps) | 14 · 28 |
+
+Above 1440 the hero cover and spines scale with content, the hero frame grows so the cover keeps the same **50px** top breathing room as at 1440 (never cropped), the text column takes leftover width, and spines stay flush (no `space-between` stretch). Hero plank matches shelf planks at `--h3-plank-w`. Explore fills the content edge with covers in the 147–160px band and a stretching gap; `per_page` fills whole rows (`ceil(24/cols)*cols`).
+
+| Order | Section | Data | What it paints |
+|-------|---------|------|----------------|
+| 1 | Cinematic S hero | `h3.hero` + `h3.hero_meta` (`chapter_count`, `status`) + `reading_ritual` | Up to 10 stories: recent opens first (max 5), then featured / popular / trending / most-read. Unread: description + Genre / Length / **Published Mon YYYY** (from `published_ts`, including pre-1970 classics; hide only when missing/zero) + Start reading / Add to Library. Resume: chapter, progress, Continue / View story page. **Reading streak** (flat `--h3-streak` ember dots + today marker) always shows for logged-in readers in `.fbot` — it is reader-scoped, not story-scoped, so it stays while the hero rotates; unread keeps facts above the streak. Guests see no streak (cinematic never had a guest sign-in nudge). Spine rail with pager bottom-right of the rightmost spine (count + prev/next), just above the plank; no Up next label. |
+| 2 | New this week | `new_this_week` + `promos` | 156px face-out rail (covers → plank → captions) with CapStats (Views + Chapters always; Rating first when `rating_weighted` &gt; 0; pack glyphs 16px + cropped viewBox + `object-fit: contain`; values 13px). Optional Sponsored cover (token + AD chip, or real creative) at slot 6; caption = title + Sponsored. Hide if fewer than 4 real stories. |
+| 3 | Trending / Popular | `trending` (fallback `popular` + featured, excluding New this week ids) | Same geometry as New this week. Rank tabs only on genuine trending (≥4). Sparse data → unranked **Popular** title. |
+| 4 | Latest updates + Weekly prompt | `prompt`, `followed_updates` then `latest` | Equal-height **split** (`.cin-split`, updates **2/3 LEFT** · prompt **1/3 RIGHT**). Latest updates: title + `.seg.clay` All/Following (~32px) + See all pill; recessed 2-col rows (cover · title · chapter · `.cfol` Follow only — no CapStats / WTR). Weekly Prompt: solid ember `.pcol` slab with title + theme chip inside, cream type, white **Write to this prompt** (dark ink) + View prompt. Stacks Prompt above Updates below **1180px**. |
+| 5 | Story shelf | `h3.stories` / `h3.order` | Spine row. Sorts: date, readers, genre. Click opens the cover in the row. |
+| 6 | Footer | `h3.footer` | About, Guidelines, Help, Privacy, Terms. |
+
+**Removed from Home** (not mounted): Top genres, Quick reads, Author Collections. Cover hover on small face-out cards is **lift + warm cast only** (plain hover); Want to Read `.wtr-pin` (unsaved + on hover only; saved check always on). The old Hearth scrim blurb overlay and Room `hw-exr__overlay` hover-reveal are deleted — click/Enter opens **M1c** (molded-clay split modal). No Follow in the preview. Cards expose `author_id`, `chapters`, and `badges` from `hw_home_get_story_card_data()`; M1c renders real `badge-*` keys (max ~4 + `+N`). Badge keys come from real chapter / follow / streak / word / genre / age signals only; **Night Owl** ships in the r15c SVG pack but is not emitted until a real night-read metric exists (no invented meta).
+
+On desktop wider than 1180px the page sets CSS `zoom` so the hero and the New this week captions end just above the fold (zoom stays between 1 and 1.8, and the layout width stays at least 1240px). Below that width there is no zoom. At scroll 0 the global nav has no fill, border, shadow, or backdrop blur, so `.wallglow` and `.grain` show through it (`html.hw-h3-home`). Past 8px (`html.hw-h3-scrolled`) the existing scroll vignette fades in and hide-on-scroll still tucks the bar. The Room scene frost (`blur(16px) saturate(1.2)`) stays on other Room pages.
+
+**Payload.** `GET hw/v1/home` is still `hw_home_build_public_payload()`. `hw_home_h3_extend_payload()` in [`HearthWriteHomeH3.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeH3.php) adds `h3` (story rows, hero ids, genre stacks, author sets, follow state, footer). By default the full `hw_home_o3_extend_payload()` path is **off** (`apply_filters('hw_home_extend_o3_payload', false)`); H3 still receives slim list keys via `hw_home_h3_attach_legacy_list_keys()` (`new_this_week`, `quick_reads`, `rising_writers`). `most_boosted` and probe filtering still use r14 helpers. Opt in to the legacy O3 payload (genre tile stats, prompt entries, featured opening, `has_current_book`) with `add_filter('hw_home_extend_o3_payload', '__return_true')`. `HearthWriteHomeO3.php` lazy-loads on first H3 home request. Story rows include `hw_spine_public` when the story has a cover, otherwise a cloth colour from the slug. H3 drops dummy cards (`is_dummy` or a non-positive id) and does not invent counts: Most boosted uses real ember totals and fills the rest of the five rows with real stories at 0 boosts.
+
+**Locks the H3 paint follows.** Section headers are the title only. Art is CSS, SVG, and real covers. Cover hover is plain lift + WTR pin (no blurb overlay). Story Follow remains `hw_toggle_interaction` `type=follow` on non-hover controls (e.g. Latest updates rows). Story shelf (`.ssclip`) keeps horizontal inset on `.ssrow` only — never as scrollport pad — so sticky plank L/R match the rail and 3D spines cannot sit in a gutter past the plank. `.shelf.ssh` clips mid-scroll spines to the plank ends via `clip-path: inset(-72px 0 -24px 0)` (L/R flush; vertical expanded so open-spine pad / hover lift / focus rings are not sheared) plus solid shade curtains on `.shelf-band` ends — not a glow or gradient blob. Face-out rails keep `.shelf` `overflow` + `clip-path: inset(0)` and the same sticky plank. A small-card cover/title click opens **M1c** (Start/Continue + Want to Read equal orange primaries with white text; View story page link; Esc/X/scrim close; focus trap + restore; body scroll lock). Empty lists render nothing; they are not filled with fake books.
+
+### Replaces / deleted in this PR (M1c)
+
+| Removed | Replacement |
+|---------|-------------|
+| H3 `Book` Hearth scrim (`.ov` / `.ovi` blurb on large covers) | Plain lift + WTR pin; click opens M1c |
+| Room `hw-exr__overlay` hover-reveal (Explore / Popular / Hidden Gems / Collections Room) | Plain lift; click opens M1c |
+| Popular desk `hw-home-popular-modal` portal (legacy “ExploreRoomModal”-style preview) | Shared `StoryModalM1c` |
+| StoryCard default hover-reveal blurb | `hoverReveal` defaults off |
+| Planned parallel `StoryPreview.tsx` on Room `Dialog` as the Home/Explore card preview | M1c is the single story preview (Room `Dialog` remains for other sheets) |
+
+> Snapshot still builds trending, popular, and hidden-gem ID lists for Explore, Collections, and the hero pool. Reading streak (`reading_ritual`) counts consecutive **active days** (homepage visit, login, or chapter complete) via `hw_reader_streak_touch`, with Mon–Sun `week_marks` from the day log. If `streak_days > 0` but the streak window sits outside the current Mon–Sun (empty marks), PHP fills the last N days ending today; the hero also synthesizes that row client-side so the count and lit dots cannot contradict. Lit dots use flat `--h3-streak` (flat ember) under `.hero.cin` (not the kit gradient/glow). `flags.preview_fill` may still pad list arrays on local/dev; H3 does not paint those dummies.
+
+The live homepage is the H3 island (`frontend/src/sections/home/h3/HomeH3.tsx`). **#200** shipped the cinematic S hero (`HeroCinematic.tsx`); **#201** shipped below-the-fold rails, CapStats + r15c `HwPackIcon` pack, and Home Sponsored promos. Cinematic content width is `--hw-layout-content` (viewport − 2×48, safety max 2464; **1344 at 1440** — the approved edge-to-edge mockup fill). Above 1440 the hero cover/text/spine rail grow via `home-cinematic.css` so the bay stays filled; spine cap rises with width. Layout tokens are the source of truth (`--h3-plank-w` aliases content). Add to Library posts `hw_set_reader_status` (`want_to_read`) using `h3.hero_meta[id].status` for the initial In Library state. Homepage backdrop trials live in [`tools/archive/design-kit-mockups/homepage-backdrops.html`](../tools/archive/design-kit-mockups/homepage-backdrops.html) and are not on the live page.
 
 ---
 
@@ -140,7 +177,7 @@ Custom cron interval: `fifteen_minutes` registered via `hw_home_add_cron_interva
 
 1. **Event-driven meta:** Reads, interactions, and tracking events update story post meta used as **inputs** to gates and scores.
 2. **Snapshot output:** Homepage (and collections) snapshots **consume** that meta once per interval and output **ordered ID lists**.
-3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns. Legacy Collections hub (`[hearthwrite_collections]`) shows **Critically Acclaimed**, **Hidden Gems**, and **Genre Spotlight** from `hw_collections_snapshot_v1`. When `HW_COLLECTIONS_REACT` / `hw_collections_react_enabled()` is on, the shortcode mounts a blank-slate React hub (Want to Read / Best Story / Popular 2–16) via `GET hw/v1/collections` instead — see [`frontend-architecture.md`](frontend-architecture.md). Ranking lanes formerly under Collections “More Ways to Discover” (Popular, Bingeable, New & Noteworthy, Trending, etc.) are **Explore suggested lanes** that set `sort_by` via the existing Explore REST map. Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
+3. **Explore shortcode** (`[hearthwrite_explore]`) and **collections** page use separate query/UI patterns. Legacy Collections hub (`[hearthwrite_collections]`) shows **Critically Acclaimed**, **Hidden Gems**, and **Genre Spotlight** from `hw_collections_snapshot_v1`. When `HW_COLLECTIONS_REACT` / `hw_collections_react_enabled()` is on, the shortcode mounts the **H3 9c** React hub (Trending equal halves up to 8 with #1 no-hover + larger ember numeral, leaders row targeting up to four desktop columns with kit-plank sync, genre spotlight feature no-hover) via `GET hw/v1/collections` → `h3` — see [`collections-architecture.md`](collections-architecture.md) and [`frontend-architecture.md`](frontend-architecture.md). Ranking lanes formerly under Collections “More Ways to Discover” (Popular, Bingeable, New & Noteworthy, Trending, etc.) are **Explore suggested lanes** that set `sort_by` via the existing Explore REST map. Inactive collections genre panels wrap inner HTML in `<template data-hw-genre-lazy>` so covers are not decoded until the tab is shown. Explore REST (`hw_explore_rest_get_stories`) batches story meta and reader-status lookups.
 4. **Low-data / dev fallbacks:** `HW_HOME_LOW_DATA_MODE`, `HW_HOME_SNAPSHOT_LOW_DATA_MODE`, `HW_HOME_POPULAR_LOW_DATA_MODE`, or `local|development` + `WP_DEBUG` enable **relaxed trending/popular/hidden-gem fallbacks** inside `hw_home_build_snapshot_v1` so empty rails are unlikely on small datasets.
 
 ---
@@ -232,7 +269,7 @@ flowchart TB
 
 **Written during snapshot:** `hw_popularity_score` (per story).
 
-**Also used in hero/rows:** `total_views`, genre terms, cover, excerpt (via `hw_home_get_story_card_data`).
+**Also used in hero/rows:** `total_views`, genre terms, cover, excerpt (via `hw_home_get_story_card_data`). When the Room home surface is on and a story has no featured image, that cover is `hw_room_cover_url($id, 'shelf')`, a cached procedural SVG. Flag off keeps the external placeholder.
 
 ---
 
@@ -283,12 +320,12 @@ flowchart TB
 
 ---
 
-*Last reviewed against `HearthWriteHomeSnapshot.php`, `HearthWriteHomepage.php`, `HearthWriteHomepageRender.php`, and ranking helpers.*
+*Last reviewed 2026-11-18 against `HearthWriteHomeSnapshot.php`, `HearthWriteHomepage.php`, `HearthWriteHomepageReact.php`, `HearthWriteHomeH3.php`, and `frontend/src/sections/home/h3/`.*
 
 ## React island (default on)
 
-`[hearthwrite_homepage]` mounts `#hw-home-root` when `hw_homepage_react_enabled()` is true (default). Kill switch: `define('HW_HOMEPAGE_REACT', false)`. QA: `?hw_ui=php` (PHP fallback) or `?hw_ui=react`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries**.
+`[hearthwrite_homepage]` mounts `#hw-home-root` when `hw_homepage_react_enabled()` is true (default). Kill switch: `define('HW_HOMEPAGE_REACT', false)`. QA: `?hw_ui=php` (PHP fallback) or `?hw_ui=react`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries** — then `hw_home_h3_extend_payload()`.
 
-**Assembled stack:** cinematic hero carousel → Shelves → On the shelf → prompt band → continue/fresh → Quiet finds → Community CTA. Stage matches Collections cinematic width. See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
+**Assembled stack:** the H3 order in the sections table above. The homepage shell calls `hw_enqueue_design_tokens()` and `hw_reader_palette_boot('hw-h3-home', …)` before first paint (`HearthWriteDesignTokens.php`). See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md), [`css-system.md`](css-system.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
 
-On local/dev (`flags.preview_fill`), the React payload pads featured (5), continue (4), latest (6), and followed (4) with named dummy serials so layout slots stay filled. Dummy IDs are negative and are never written to `hw_home_snapshot_v1`. Production does not pad.
+On local/dev (`flags.preview_fill`), the JSON may still pad featured, continue, latest, and followed with named dummy serials. Dummy IDs are negative and are never written to `hw_home_snapshot_v1`. H3 filters them out before paint. Production does not pad.

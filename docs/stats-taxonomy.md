@@ -22,11 +22,11 @@ Related: [discovery-ranking.md](discovery-ranking.md), [tracking-system.md](trac
 | bingeable | Bingeable | `hw_bingeability_score` | Tracking |
 | acclaim | Critically Acclaimed | `hw_critical_score` | Tracking |
 
-**Consistency** (`hw_consistency_score`) = publishing cadence — surfaced on rankings, collections, and Explore (public replacement for Rising). Exposed via `hw_stats_public_summary()` → `rising_alias` and Studio Analytics placement tiles.
+**Consistency / Consistently Updated** (`hw_consistency_score`) = last-update recency (~55-day half-life, 55%) plus recent opens/completions relative to audience size (45%) — **not** publish cadence. Surfaced on Collections / Explore / rankings category defs (public replacement for Rising). Exposed via `hw_stats_public_summary()` → `rising_alias` and Studio Analytics placement tiles.
 
-**Rising** (`hw_rising_score`) remains computed internally (Momentum × newness) for benchmarks but is **not** shown on public discovery surfaces.
+**Rising** (`hw_rising_score`) remains computed internally as **Momentum × 150-day publish-age fade** for benchmarks but is **not** shown on public discovery surfaces.
 
-**Fandom / Strongest Fans** (`hw_fandom_score`) may still be written as an **internal** signal. It is **not** a public L2 shelf, Explore sort, or rankings board category. Legacy Strongest Fans URLs redirect to Trending.
+**Fandom / Strongest Fans** (`hw_fandom_score`) is live on Collections: snapshot `strongest_fandom_ids`, H3 rail, React hub shelf, and archive `/collections/strongest-fans/` (legacy `strongest-fandoms` / `fandom` slugs resolve to the same archive). Not an Explore lane key. Reader criteria: Guidebook `strongest-fans` / `how-discovery-decides`.
 
 **Chapter locals:** likes, comments — not discovery ranks. Chapter emoji reactions are retired.
 
@@ -35,7 +35,7 @@ Related: [discovery-ranking.md](discovery-ranking.md), [tracking-system.md](trac
 | Concept | Scope | Surface | Notes |
 |---------|-------|---------|--------|
 | **Fan Score** | Story | Studio Analytics (Overview + Reception breakdown) | Composite: ~35% loyalty / 30% strength / 20% community / **15% strong-fan share**. Share = strong fans ÷ unique readers (null until ≥ ~10 readers). |
-| **Dedication** | Reader × story | Story community + chapter discussion badges | Tiers: New Reader → Kindling → Ember → Hearthbound → Chronicle. Never labeled “Fan Score.” |
+| **Dedication** | Reader × story | Story community + chapter discussion badges | Tiers (decided D7, 2026-12-01): **New Reader → Regular → Devoted → Hearthsworn → Chronicler**. Current code still uses New Reader → Kindling → Ember → Hearthbound → Chronicle until the rename ships; the old names clashed with the Wanderer/Emberwright tiers. Never labeled “Fan Score.” Dedication is **not** gamification and never reads XP. |
 | Strong-fan share | Story input | Feeds Fan Score | `hw_story_strong_fan_share()` / meta `hw_strong_fan_share` |
 
 ## PHP helpers
@@ -62,16 +62,22 @@ Dedication: `hw_chapter_discussion_reader_fan_profile`, `hw_reader_dedication_ti
 | Critically Acclaimed | Critically Acclaimed |
 | New & Noteworthy | `hw_new_noteworthy_score` |
 | Consistently Updated | Consistency |
-| *(legacy Strongest Fans)* | → redirect Trending |
+| Strongest Fans | `hw_fandom_score` (`strongest_fandom_ids`) |
 
 ## Public ranked shelves (Collections)
 
 | Item | Detail |
 |------|--------|
 | Route | `/collections/` (legacy `/rankings/` → 301 redirect) |
-| Code | Shelves via Collections snapshot + React hub; scoring helpers in `PHP/HearthWriteRankings.php` |
-| Switcher | Momentum, Popular, Consistency, Hidden Gem, Bingeable, Critically Acclaimed (on Collections / Explore) |
-| Data | Prefer collections/home snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
+| Shell | `templates/collections-react-shell.php` + `frontend` island `CollectionsH3` (`flags.layout: h3_9c`) |
+| Payload | `GET /wp-json/hw/v1/collections` → `h3` (trending 7fr/5fr cinematic lead + ranks 2–5, CapStats rails, genre spotlight) via `hw_collections_build_h3_payload()` in `PHP/HearthWriteCollectionsH3.php` |
+| Test content | Hydration skips probe / `[LOCAL TEST]` stories via `hw_collections_h3_skip_card()` (delegates to Home O3 helpers when loaded; self-contained title regex otherwise); see [collections-architecture.md](collections-architecture.md) |
+| Trending | `CollectionsTrending` — #1 lead (`Book overlay={false}`; larger ember `--h3-acct` numeral) + ranks 2–8 (`HW_COLLECTIONS_H3_TRENDING_MAX` = 8); snapshot `trending_ids` + Explore hydrate backfill; real stats only |
+| H3 rails | Popular, Most Readers, Most Views, Bingeable, Critically Acclaimed, Hidden Gems, Consistently Updated — homepage H3 shelf/card DTOs |
+| Stat leaders row | Up to **four** distinct single-card segments (target `HW_COLLECTIONS_H3_LEADERS_TARGET` = 4: Most Boosted, Most Followed, Highest Rated, Most Recommended + fallbacks) via `hw_collections_h3_build_leaders_row()`; omitted when empty; one shared kit `Plank` whose **visible** left/right match Critically Acclaimed; desktop keeps all four columns in view; covers use `H3_CLOTH_FALLBACK` when no image |
+| Genre spotlight | Serif tab row per genre (`spot8a`); featured cover `overlay={false}` + kit-sized genre rail (`explore` genre sorts); empty sections omitted |
+| Scoring | `PHP/HearthWriteRankings.php` + snapshot ID lists; cached meta `ORDER BY` fallback — no per-request full-catalog recompute |
+| Explore parity | Same L1/L2 stat keys as Explore sort chips; zero stats hidden in UI |
 
 ## Author surfaces
 

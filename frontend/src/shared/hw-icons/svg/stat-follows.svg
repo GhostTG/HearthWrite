@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10.75 4.75 42.5 52.5" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c155"><path d="M16 6 H40 C48 6 52 12 52 18 V56 L32 44 L12 56 V18 C12 12 14 6 16 6 Z"/></clipPath>
+    <radialGradient id="sh156" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M16 6 H40 C48 6 52 12 52 18 V56 L32 44 L12 56 V18 C12 12 14 6 16 6 Z" fill="#ff5a3a"/>
+  <path d="M16 6 H40 C48 6 52 12 52 18 V56 L32 44 L12 56 V18 C12 12 14 6 16 6 Z" fill="url(#sh156)"/>
+  <g clip-path="url(#c155)"><path d="M24 10 A8 4 0 1 1 24 18 A8 4 0 1 1 24 10 Z" fill="#fff" opacity="0.78"/></g>
+  <path d="M16 6 H40 C48 6 52 12 52 18 V56 L32 44 L12 56 V18 C12 12 14 6 16 6 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M22 18 H44" fill="none" stroke="#1a120c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 28 H40" fill="none" stroke="#1a120c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

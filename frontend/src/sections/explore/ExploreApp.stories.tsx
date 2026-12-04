@@ -146,11 +146,6 @@ const fixture: ExploreFixture = {
       { sort: "hidden_gem", label: "Hidden Gems" },
     ],
   },
-  lists: [
-    { id: "list_3", label: "Weekend reads", active: false, count: 4 },
-    { id: "list_8", label: "Comfort", active: true, count: 2 },
-    { id: "list_12", label: "Later", active: false, count: 1 },
-  ],
 };
 
 function PhoneFrame({ children }: { children: ReactNode }) {

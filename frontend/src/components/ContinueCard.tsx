@@ -1,7 +1,11 @@
 import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
 import type { ContinueDTO } from "../types/home";
+import { roomUiEnabled } from "../lib/roomUi";
+import { chapterDisplayName } from "../sections/home/roomFormat";
+import { Vessel } from "../visual";
 import "./continue-card.css";
+import "./room-cards.css";
 
 type ContinueCardProps = {
   item: ContinueDTO;
@@ -10,7 +14,7 @@ type ContinueCardProps = {
 
 export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter, null, { ifNumericOnly: "arabic" }) || "Continue";
   const className = `hw-continue-card${item.is_dummy ? " hw-continue-card--dummy" : ""}`;
   const body = (
     <>
@@ -32,7 +36,7 @@ export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
         {item.title}
       </Text>
       <Text variant="meta" as="p" className="hw-continue-card__progress-line">
-        {chapter} · {pct}%
+        {chapter} Â· {pct}%
       </Text>
       <span className="hw-continue-card__bar" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
@@ -42,6 +46,13 @@ export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
   );
 
   if (item.is_dummy) {
+    if (roomUiEnabled()) {
+      return (
+        <div className="hw-card-vessel-slot" role="img" aria-label="Open slot">
+          <Vessel variant="portrait" motif="diamond" decorative />
+        </div>
+      );
+    }
     return (
       <div className={className} aria-hidden="true">
         {body}

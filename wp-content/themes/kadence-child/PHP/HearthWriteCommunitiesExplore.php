@@ -188,7 +188,11 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 if ($icon_key === 'science-fiction' || $icon_key === 'sci-fi') {
                     $icon_key = 'sci_fi';
                 }
-                $icon_rel = 'assets/genres/icons/' . $icon_key . '.webp';
+                // After the normalize above, sci-fi aliases are already `sci_fi`.
+                $pack_key = ($icon_key === 'sci_fi')
+                    ? 'sci-fi'
+                    : str_replace('_', '-', $icon_key);
+                $icon_rel = 'assets/hw-icons/genre-' . $pack_key . '.svg';
                 $icon_path = trailingslashit(get_stylesheet_directory()) . $icon_rel;
                 if (is_readable($icon_path)) {
                     $icon = trailingslashit(get_stylesheet_directory_uri()) . $icon_rel;
@@ -607,11 +611,9 @@ if (!function_exists('hw_communities_render_explore_hub')) {
                         $topics = (int) ($stats['topics'] ?? 0);
                         $title = get_the_title($sid);
                         $cover = (string) (get_the_post_thumbnail_url($sid, 'large') ?: '');
-                        $raw_ex = (string) get_post_field('post_excerpt', $sid);
-                        if ($raw_ex === '') {
-                            $raw_ex = (string) get_post_field('post_content', $sid);
-                        }
-                        $excerpt = wp_trim_words(wp_strip_all_tags($raw_ex), 16);
+                        $excerpt = function_exists('hw_story_card_excerpt')
+                            ? hw_story_card_excerpt($sid, 16)
+                            : wp_trim_words(wp_strip_all_tags((string) get_post_field('post_excerpt', $sid)), 16);
                         $search_blob = strtolower($title . ' ' . implode(' ', $genre_names) . ' ' . $excerpt);
                         $act_ts = !empty($stats['last']) ? (string) strtotime((string) $stats['last']) : '0';
                         $space_url = hw_community_space_url('story', $sid);

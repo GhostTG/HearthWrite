@@ -1,0 +1,28 @@
+/* H3 Home shell: page canvas + kit imports. Hero paint lives in home-cinematic.css. */
+@import "../../../shared/h3/h3-tokens.css";
+@import "../../../shared/h3/h3-components.css";
+
+html.hw-h3-home[data-hw-palette],
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
+  background: var(--h3-bg) !important;
+  background-image: none !important;
+  color: var(--h3-text);
+}
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
+  padding-top: 0 !important;
+  --hw-chrome-canvas: var(--h3-bg);
+  --hw-nav-text: var(--h3-text);
+  --hw-nav-text-soft: var(--h3-muted);
+  --hw-nav-muted: var(--h3-faint);
+  --hw-nav-flame: var(--h3-accent);
+  --hw-nav-gold: var(--h3-acct);
+}
+
+.hw-h3 .d2 {
+  --hw-btn-h-fol: 26px;
+}
+
+/* First below-fold section sits under the cinematic hero plank. */
+.hw-h3 .sec.first {
+  margin-top: 48px;
+}

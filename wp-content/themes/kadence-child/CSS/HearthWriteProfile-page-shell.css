@@ -1,0 +1,125 @@
+﻿/* HearthWrite Profile — warm ivory editorial (matches --hw-fe-* / frontend tokens) */
+
+body.hw-profile-page {
+  overflow-x: clip;
+  background: var(--hw-fe-bg, #f7f3ed) !important;
+  background-color: var(--hw-fe-bg, #f7f3ed) !important;
+  background-attachment: fixed !important;
+  color: var(--hw-fe-text, #211b16);
+}
+
+body.hw-profile-page.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+
+body.hw-profile-page #inner-wrap,
+body.hw-profile-page .content-wrap,
+body.hw-profile-page .content-container.site-container,
+body.hw-profile-page #primary.site-main,
+body.hw-profile-page article.page,
+body.hw-profile-page article.type-page {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+body.hw-profile-page #masthead,
+body.hw-profile-page .site-header,
+body.hw-profile-page header.site-header,
+body.hw-profile-page .kadence-header,
+body.hw-profile-page #mobile-header,
+body.hw-profile-page .site-header-wrap,
+body.hw-profile-page .site-main-header-wrap {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand,
+body.hw-profile-page.hw-global-nav-active .hw-global-nav__link,
+body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon-btn {
+  text-shadow: none;
+}
+
+body.hw-profile-page .content-container,
+body.hw-profile-page .site-container,
+body.hw-profile-page .container,
+body.hw-profile-page .wrap,
+body.hw-profile-page .content-wrap,
+body.hw-profile-page #inner-wrap,
+body.hw-profile-page .entry-content-wrap,
+body.hw-profile-page .entry-content,
+body.hw-profile-page .content-area,
+body.hw-profile-page .site-main,
+body.hw-profile-page main,
+body.hw-profile-page .inside-article,
+body.hw-profile-page .post-content,
+body.hw-profile-page .kadence-column-inner,
+body.hw-profile-page .kt-row-layout-inner,
+body.hw-profile-page .site-content,
+body.hw-profile-page #content,
+body.hw-profile-page #primary {
+  width: 100% !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  overflow: visible !important;
+}
+
+body.hw-profile-page .content-bg,
+body.hw-profile-page .entry-content,
+body.hw-profile-page .entry-content-wrap,
+body.hw-profile-page article.page,
+body.hw-profile-page .content-area,
+body.hw-profile-page .site,
+body.hw-profile-page #wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--hw-fe-text, #211b16) !important;
+}
+
+body.hw-profile-page .entry.single-entry,
+body.hw-profile-page .entry-content-wrap {
+  border: 0 !important;
+}
+
+body.hw-profile-page .entry-hero-container,
+body.hw-profile-page .entry-hero,
+body.hw-profile-page article.page > header.entry-header {
+  display: none !important;
+}
+
+.hw-profile-shell {
+  --hw-pf-ink: var(--hw-fe-text, #211b16);
+  --hw-pf-soft: var(--hw-fe-text-soft, #5c564e);
+  --hw-pf-muted: var(--hw-fe-muted, #8a8379);
+  --hw-pf-flame: var(--hw-fe-accent, #b85c3a);
+  --hw-pf-gold: var(--hw-fe-accent-light, #c9724f);
+  --hw-pf-line: var(--hw-fe-border, #e4ded4);
+  --hw-pf-glass: var(--hw-fe-elevated, #fcfaf7);
+  --hw-pf-glass-2: var(--hw-fe-bg-soft, #f1ebe2);
+  --hw-pf-deep: var(--hw-fe-bg, #f7f3ed);
+  --hw-pf-serif: var(--hw-fe-font-display, "Playfair Display", Georgia, "Times New Roman", serif);
+  --hw-pf-ui: var(--hw-fe-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-pf-accent: var(--hw-pf-flame);
+  --hw-pf-accent-rgb: var(--hw-fe-accent-rgb, 184, 92, 58);
+  --hw-pf-text-rgb: var(--hw-fe-text-rgb, 33, 27, 22);
+  color: var(--hw-pf-ink);
+  font-family: var(--hw-pf-ui);
+  max-width: min(var(--hw-layout-content), 100%);
+  margin: 0 auto;
+  padding: clamp(1.15rem, 2.8vw, 2.15rem) var(--hw-stage-pad, clamp(1rem, 3.5vw, 3.5rem)) 3.25rem;
+  background: transparent;
+  min-height: 70vh;
+  border-radius: 0;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}

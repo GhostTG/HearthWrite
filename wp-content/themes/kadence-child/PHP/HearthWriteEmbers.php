@@ -625,7 +625,8 @@ add_action('hw_progression_xp_granted', 'hw_embers_on_xp_granted', 10, 5);
 
 if (!function_exists('hw_embers_render_wallet_card')) {
     /**
-     * Wallet aside for profile Progress tab (self only).
+     * Compact Embers/Wisps aside for profile Progress tab (self only).
+     * Recent ledger activity stays on /wallet/ — not duplicated here.
      */
     function hw_embers_render_wallet_card($user_id, $is_self = true) {
         $user_id = absint($user_id);
@@ -639,7 +640,6 @@ if (!function_exists('hw_embers_render_wallet_card')) {
         $wisps_label = (string) ($wallet['wisps_label'] ?? __('Wisps', 'default'));
         $earn = (array) ($wallet['earn_cap'] ?? []);
         $gift = (int) ($wallet['gift_hearth_amount'] ?? 5);
-        $recent = (array) ($wallet['recent'] ?? []);
         $can_gift = $wisps >= $gift;
 
         ob_start();
@@ -649,22 +649,24 @@ if (!function_exists('hw_embers_render_wallet_card')) {
                 <?php if (function_exists('hw_progression_render_icon')) {
                     echo hw_progression_render_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 } ?>
-                <h3><?php echo esc_html(hw_embers_label(true)); ?></h3>
+                <h3><?php esc_html_e('My Wallet', 'default'); ?></h3>
             </div>
-            <p class="hw-embers-wallet__balance" aria-live="polite">
-                <?php if (function_exists('hw_icon')) : ?>
-                    <span class="hw-embers-wallet__glyph" aria-hidden="true"><?php echo hw_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                <?php endif; ?>
-                <span class="hw-embers-wallet__num" data-hw-embers-balance><?php echo esc_html((string) $balance); ?></span>
-                <span class="hw-embers-wallet__unit"><?php echo esc_html(hw_embers_label(true)); ?></span>
-            </p>
-            <p class="hw-embers-wallet__balance hw-embers-wallet__balance--wisps" aria-live="polite">
-                <?php if (function_exists('hw_icon')) : ?>
-                    <span class="hw-embers-wallet__glyph hw-embers-wallet__glyph--wisp" aria-hidden="true"><?php echo hw_icon('wisp'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                <?php endif; ?>
-                <span class="hw-embers-wallet__num" data-hw-wisps-balance><?php echo esc_html((string) $wisps); ?></span>
-                <span class="hw-embers-wallet__unit"><?php echo esc_html($wisps_label); ?></span>
-            </p>
+            <div class="hw-embers-wallet__balances">
+                <p class="hw-embers-wallet__balance" aria-live="polite">
+                    <?php if (function_exists('hw_icon')) : ?>
+                        <span class="hw-embers-wallet__glyph" aria-hidden="true"><?php echo hw_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <?php endif; ?>
+                    <span class="hw-embers-wallet__num" data-hw-embers-balance><?php echo esc_html((string) $balance); ?></span>
+                    <span class="hw-embers-wallet__unit"><?php echo esc_html(hw_embers_label(true)); ?></span>
+                </p>
+                <p class="hw-embers-wallet__balance hw-embers-wallet__balance--wisps" aria-live="polite">
+                    <?php if (function_exists('hw_icon')) : ?>
+                        <span class="hw-embers-wallet__glyph hw-embers-wallet__glyph--wisp" aria-hidden="true"><?php echo hw_icon('wisp'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <?php endif; ?>
+                    <span class="hw-embers-wallet__num hw-embers-wallet__num--wisps" data-hw-wisps-balance><?php echo esc_html((string) $wisps); ?></span>
+                    <span class="hw-embers-wallet__unit"><?php echo esc_html($wisps_label); ?></span>
+                </p>
+            </div>
             <p class="hw-embers-wallet__hint"><?php esc_html_e('Embers are purchased. Wisps are earned — use them for overlay boosts or send them to other members.', 'default'); ?></p>
             <div class="hw-embers-wallet__cap" role="status">
                 <span><?php esc_html_e('Wisps earn today', 'default'); ?></span>
@@ -717,21 +719,8 @@ if (!function_exists('hw_embers_render_wallet_card')) {
                 </button>
                 <p class="hw-embers-wallet__msg" data-hw-embers-msg hidden></p>
             </form>
-            <?php if ($recent) : ?>
-                <ul class="hw-embers-wallet__activity" aria-label="<?php esc_attr_e('Recent Ember activity', 'default'); ?>">
-                    <?php foreach ($recent as $row) : ?>
-                        <li>
-                            <span class="hw-embers-wallet__activity-label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                            <span class="hw-embers-wallet__activity-amt<?php echo ((int) ($row['amount'] ?? 0) < 0) ? ' is-spend' : ' is-earn'; ?>">
-                                <?php echo esc_html(((int) ($row['amount'] ?? 0) < 0 ? '' : '+') . (string) (int) ($row['amount'] ?? 0)); ?>
-                            </span>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
             <p class="hw-embers-wallet__hint">
-                <a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Open Wallet', 'default'); ?></a>
-                <?php esc_html_e(' for packs, ledger, and payouts.', 'default'); ?>
+                <a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Open Full Wallet', 'default'); ?></a>
             </p>
         </section>
         <?php

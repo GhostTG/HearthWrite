@@ -298,3 +298,10 @@
     min-height: 3.5rem;
   }
 }
+
+/* Room (P1A-05). One tab-bar height with the theme. Top bar stays 56px. */
+@media (max-width: 720px) {
+  html[data-hw-room="1"] {
+    --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}

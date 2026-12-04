@@ -1,5 +1,5 @@
 :root {
-  --hw-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-font-display: "Cormorant Garamond", Lora, Georgia, "Times New Roman", serif;
   --hw-font-body: Lora, Georgia, "Times New Roman", serif;
   --hw-font-ui: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 
@@ -9,9 +9,17 @@
   --hw-type-lg: clamp(1.15rem, 1.05rem + 0.5vw, 1.35rem);
   --hw-type-xl: clamp(1.4rem, 1.2rem + 0.8vw, 1.85rem);
   --hw-type-hero: clamp(2rem, 1.5rem + 2.2vw, 3.4rem);
+  /* StoryCard title: ~1–2px under the prior card clamp so more titles fit one line. */
+  --hw-story-card-title: clamp(0.8rem, 0.74rem + 0.18vw, 0.9375rem);
 
   --hw-leading-tight: 1.15;
   --hw-leading-body: 1.55;
   --hw-leading-meta: 1.4;
   --hw-tracking-kicker: 0.12em;
+}
+
+/* Room headings. P0-08 reads this as --hw-pg-font-display. It exists only
+   while the Room flag is on, so flag-off pages never resolve the family. */
+html[data-hw-room="1"] {
+  --hw-font-heading-room: "Cormorant Garamond", "Lora", Georgia, serif;
 }

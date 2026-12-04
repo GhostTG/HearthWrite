@@ -12,7 +12,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 | Ledger / Embers (hard) + Wisps (soft) | [`monetization-system.md`](monetization-system.md) |
 | Organic scores | [`discovery-ranking.md`](discovery-ranking.md) |
 | Schema | [`database-schema.md`](database-schema.md) § Jobs Board / Callings |
-| UI mockups | Removed from the theme tree. See `assets/design-kit-v2/mockups/README.md` (git history holds the old boards). |
+| UI mockups | Archived under `tools/archive/design-kit-mockups/` (git history holds older paths). |
 | Weekly Prompt (not this board) | [`weekly-prompt.md`](weekly-prompt.md) |
 
 **Status:** Peer paid jobs **enabled by default** via option `hw_calling_peer_posting_enabled` (default true) + filter `hw_calling_peer_posting_enabled`. Disable with `update_option('hw_calling_peer_posting_enabled', 0)` or `add_filter(..., '__return_false')`.
@@ -41,7 +41,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 | URL | Design | Purpose |
 |-----|--------|---------|
-| `/job-board/` | Browse (ticket bench) | Hero in-progress ticket, search + Post CTA, open-ticket grid, Tonight’s Official |
+| `/job-board/` | Browse (commission stage + labor index) | Stage hero (Post / My Jobs + snapshot), search/filter bar, open-job table, Tonight’s Official |
 | `/job-board/?view=mine` | My Jobs (mockup 03) | Posted, active, review queue, history, cancel/dispute |
 | `/job-board/?view=post` | Post (mockup 04) | Dedicated peer composer + live escrow preview |
 | `/job-board/?calling={key}` | Detail (mockup 02) | Platform or `peer_{id}`: meta bar, steps, claim CTA |
@@ -288,7 +288,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 ## Anti-farm / fairness
 
 - Daily claim caps; concurrent claim limits; claim rate limits; Turnstile on high-stake claims.
-- Cooldown after reject / expire; diminishing XP for same `template_key` same day.
+- Cooldown after reject / expire. Official job Wisps capped per user per week (see [`gamification.md`](gamification.md) §2.4). Jobs never grant XP. Matching Progress goals still complete through their own base action.
 - Story-scoped callings require ownership or community mod role.
 - Reciprocal graph damping (A↔B mutual settles).
 - Min account age / activity to post or claim above dust stake.

@@ -23,16 +23,18 @@ Engineering contract for the **first-class social layer**: Communities, posts/fe
 | Follow (member) | Content relationship — distinct from friends / join / DMs |
 | Reputation | **Commons Trust only** (`hw_community_reputation`) — no Social Score |
 
-### Commons Trust formula (current)
+### Commons Trust formula (decided 2026-12-01, D11: quality only; code still uses the old formula until v3 ships)
 
 Per community room (`story` / `genre` / Suggestions `platform`):
 
-| Signal | Weight |
-|--------|--------|
-| Topic posted | ×8 |
-| Reply posted | ×3 |
-| **Net votes** on your content (ups − downs; self-votes excluded; reciprocal upvote rings dampened) | ×2 |
-| Reactions received | ×1 |
+| Signal | Weight (decided) | Weight (current code) |
+|--------|--------|--------|
+| Topic posted | **0** | ×8 |
+| Reply posted | **0** | ×3 |
+| **Net votes** on your content from **eligible voters** (account ≥ 7 days, verified email; self-votes excluded; reciprocal upvote rings dampened) | ×2 | ×2 (any voter) |
+| Reactions received | **0** | ×1 |
+
+Volume is rewarded by XP only. Rules are in [`gamification.md`](gamification.md) §5.1.
 
 Score per scope clamped 0–5000. Profile total also includes a **sitewide** (`global`) row:
 
@@ -40,10 +42,12 @@ Score per scope clamped 0–5000. Profile total also includes a **sitewide** (`g
 |-------|--------|
 | Account age | Slight bonus (~+3 / 45 days, max 36) |
 | Weekly Prompt participation | Distinct recent prompts ×8 (max 48) + votes received on entries (max 40) |
-| Review helpful net votes | ×2 |
-| Chapter comment net votes | ×2 |
+| Review helpful net votes (eligible voters) | ×2 |
+| Chapter comment net votes (eligible voters) | ×2 |
 
 Affects: review weighting, Jobs Board capacity/sort chips. Not RPG XP. Not moderation report weight (Phase 2).
+
+**Firewall:** Trust never reads XP, tiers, badges, streaks or streak-freeze purchases, and XP never reads Trust. Chapter comment net votes **are** a Trust input (×2); `progression-system.md` previously said otherwise. Switching to quality-only needs a one-time `tools/hw-audit-trust-scores.php --recalc`, with a dry-run before/after report first, because review weights move with Trust.
 
 | Stack | WordPress auth + `hw_story_nonce` AJAX writes + Vite React islands |
 

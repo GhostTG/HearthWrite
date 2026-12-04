@@ -253,8 +253,8 @@ if (!function_exists('hw_auth_login_shortcode')) {
         ?>
         <section class="hw-auth hw-auth--login" aria-label="<?php esc_attr_e('Log in', 'default'); ?>">
             <header class="hw-auth__head">
-                <h1 class="hw-auth__title"><?php esc_html_e('Welcome back', 'default'); ?></h1>
-                <p class="hw-auth__lead"><?php esc_html_e('Log in to pick up your stories, shelves, and communities.', 'default'); ?></p>
+                <h1 class="hw-auth__title"><?php esc_html_e('Log in', 'default'); ?></h1>
+                <p class="hw-auth__lead"><?php esc_html_e('Welcome back. Your shelf and your streak are right where you left them.', 'default'); ?></p>
             </header>
 
             <?php if ($notice['text'] !== '') : ?>
@@ -270,11 +270,12 @@ if (!function_exists('hw_auth_login_shortcode')) {
 
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-auth-user"><?php esc_html_e('Email or username', 'default'); ?></label>
-                    <input class="hw-auth__input" type="text" name="user_login" id="hw-auth-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                    <input class="hw-auth__input" type="text" name="user_login" id="hw-auth-user" placeholder="you@example.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 </p>
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-auth-pass"><?php esc_html_e('Password', 'default'); ?></label>
-                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-auth-pass" autocomplete="current-password" required>
+                    <a class="hw-auth__link hw-auth__forgot" href="<?php echo esc_url(hw_auth_lostpassword_url()); ?>"><?php esc_html_e('Forgot password', 'default'); ?></a>
+                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-auth-pass" placeholder="<?php esc_attr_e('Your password', 'default'); ?>" autocomplete="current-password" required>
                 </p>
                 <p class="hw-auth__field hw-auth__remember">
                     <label class="hw-auth__check" for="hw-auth-remember">
@@ -287,9 +288,8 @@ if (!function_exists('hw_auth_login_shortcode')) {
             </form>
 
             <footer class="hw-auth__foot">
-                <a class="hw-auth__link" href="<?php echo esc_url(hw_auth_lostpassword_url()); ?>"><?php esc_html_e('Forgot password?', 'default'); ?></a>
                 <p class="hw-auth__switch">
-                    <?php esc_html_e('New to Hearthwrite?', 'default'); ?>
+                    <?php esc_html_e('New to HearthWrite?', 'default'); ?>
                     <a class="hw-auth__link hw-auth__link--strong" href="<?php echo esc_url($register_url); ?>"><?php esc_html_e('Create account', 'default'); ?></a>
                 </p>
             </footer>
@@ -326,7 +326,6 @@ if (!function_exists('hw_auth_register_shortcode')) {
         <section class="hw-auth hw-auth--register" aria-label="<?php esc_attr_e('Create account', 'default'); ?>">
             <header class="hw-auth__head">
                 <h1 class="hw-auth__title"><?php esc_html_e('Create your account', 'default'); ?></h1>
-                <p class="hw-auth__lead"><?php esc_html_e('Start reading, building shelves, and joining communities.', 'default'); ?></p>
             </header>
 
             <?php if ($notice !== '') : ?>
@@ -342,18 +341,19 @@ if (!function_exists('hw_auth_register_shortcode')) {
 
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-user"><?php esc_html_e('Username', 'default'); ?></label>
-                    <input class="hw-auth__input" type="text" name="user_login" id="hw-register-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                    <input class="hw-auth__input" type="text" name="user_login" id="hw-register-user" placeholder="mara-bell" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 </p>
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-email"><?php esc_html_e('Email', 'default'); ?></label>
-                    <input class="hw-auth__input" type="email" name="user_email" id="hw-register-email" autocomplete="email" inputmode="email" required>
+                    <input class="hw-auth__input" type="email" name="user_email" id="hw-register-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
                 </p>
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-pass"><?php esc_html_e('Password', 'default'); ?></label>
-                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-register-pass" autocomplete="new-password" minlength="8" required>
+                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-register-pass" placeholder="<?php esc_attr_e('At least 8 characters', 'default'); ?>" autocomplete="new-password" minlength="8" required>
                 </p>
 
                 <button class="hw-auth__submit" type="submit"><?php esc_html_e('Create account', 'default'); ?></button>
+                <p class="hw-auth__terms"><?php esc_html_e('By creating an account you agree to the', 'default'); ?> <a class="hw-auth__link" href="<?php echo esc_url(home_url('/terms/')); ?>"><?php esc_html_e('Terms', 'default'); ?></a> <?php esc_html_e('and', 'default'); ?> <a class="hw-auth__link" href="<?php echo esc_url(home_url('/privacy/')); ?>"><?php esc_html_e('Privacy Policy', 'default'); ?></a>.</p>
             </form>
 
             <footer class="hw-auth__foot">

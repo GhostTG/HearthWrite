@@ -1,0 +1,183 @@
+/**
+ * Studio shell primitives (visual only) — left rail, page header, tab slabs.
+ * Maps live Author Dashboard BEM onto clay raised/recessed tokens.
+ * Full Studio page redesign is later batches; this only ships shared chrome.
+ */
+
+body.hw-author-dashboard-page {
+  --hw-ad-bg: var(--room);
+  --hw-ad-bg-deep: var(--well);
+  --hw-ad-panel: var(--surface);
+  --hw-ad-panel-strong: var(--control);
+  --hw-ad-ember: var(--cbtn);
+  --hw-ad-ember-bright: var(--ember);
+  --hw-ad-gold: var(--gold);
+  --hw-ad-parchment: var(--text);
+  --hw-ad-muted: var(--muted);
+  --hw-ad-border: var(--cline);
+  --hw-dash-border: var(--cline);
+  --hw-dash-panel: var(--surface);
+  --hw-dash-text: var(--text);
+  --hw-dash-muted: var(--muted);
+  --hw-dash-gold: var(--gold);
+  --hw-dash-flame: var(--cbtn);
+  --hw-studio-canvas: var(--room);
+  background: var(--room);
+  background-color: var(--room);
+  color: var(--text);
+}
+
+.hw-author-dash,
+.hw-author-dashboard-shell {
+  color: var(--text);
+}
+
+/* Left Studio rail — raised clay slab */
+.hw-author-dash__sidebar {
+  padding: 14px 10px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.hw-author-dash__brand {
+  color: var(--text);
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-author-dash__brand-mark {
+  color: var(--cbtn);
+}
+
+.hw-author-dash__nav-link {
+  color: var(--muted);
+  border-radius: calc(var(--radius) - 8px);
+  background: transparent;
+  box-shadow: none;
+}
+.hw-author-dash__nav-link:hover,
+.hw-author-dash__nav-link:focus-visible {
+  color: var(--text);
+  background: var(--control);
+}
+.hw-author-dash__nav-link.is-active {
+  color: var(--text);
+  background: var(--control);
+  box-shadow: var(--raised);
+}
+
+/* Page header ≈ lib-top */
+.hw-ad-header,
+.hw-author-dash .lib-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.hw-ad-header__title {
+  margin: 0;
+  font: 600 clamp(36px, 4vw, 52px)/1 var(--disp);
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+.hw-ad-header__subtitle {
+  display: none; /* Guidebook owns long explanations — no captions under titles */
+}
+.hw-ad-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Primary Studio actions use clay shine */
+.hw-author-dash .cbtn.pri,
+.hw-ad-header__actions .hw-author-dash__btn--primary,
+.hw-author-dash__btn.is-primary {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--clay-press);
+  min-height: 36px;
+  font: 700 13px/1 var(--ui);
+}
+.hw-author-dash .cbtn.pri *,
+.hw-ad-header__actions .hw-author-dash__btn--primary *,
+.hw-author-dash__btn.is-primary * {
+  color: var(--pri-ink);
+}
+
+/* Tab slabs (Analytics / Stories / Monetization sub-nav) */
+.hw-author-dash .lib-tabs,
+.hw-ad-tabs,
+.hw-author-dash__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 22px;
+  background: var(--well);
+  box-shadow: var(--recess);
+  width: fit-content;
+  max-width: 100%;
+}
+.hw-author-dash .lib-tab,
+.hw-ad-tabs a,
+.hw-ad-tabs button,
+.hw-author-dash__tabs a,
+.hw-author-dash__tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--muted);
+  font: 600 15px/1 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hw-author-dash .lib-tab.on,
+.hw-author-dash .lib-tab.is-active,
+.hw-ad-tabs a.is-active,
+.hw-ad-tabs a[aria-current="page"],
+.hw-ad-tabs button.is-active,
+.hw-author-dash__tabs a.is-active,
+.hw-author-dash__tabs button.is-active {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--raised);
+}
+
+/* Content cards as raised slabs / wells */
+.hw-author-dash .lib-slab,
+.hw-author-dash .md-slab,
+.hw-author-overview-page .hw-ad-card,
+.hw-author-dash .hw-ad-card {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+.hw-author-dash .md-well,
+.hw-author-dash .lib-well {
+  background: var(--well);
+  border-radius: calc(var(--radius) - 6px);
+  box-shadow: var(--recess);
+}
+
+/* Segment control inside Studio */
+.hw-author-dash .lib-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+}

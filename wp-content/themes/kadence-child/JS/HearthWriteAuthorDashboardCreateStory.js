@@ -1,1690 +1,2009 @@
 (function () {
   "use strict";
-
-  var cfg = window.hwCreateStory || {};
-  var identityRoot = document.querySelector("[data-hw-new-story-wizard][data-hw-cs-wizard-step='identity']");
-  var onboardRoot = document.querySelector("[data-hw-cs-onboarding]");
-  var workflowRoot = document.querySelector("[data-hw-create-story]");
-
-  if (identityRoot && cfg.ajaxUrl) {
-    var autosaveTimer = null;
-    var warningListEl = identityRoot.querySelector("[data-hw-new-story-warning-list]");
-    var warningInputEl = identityRoot.querySelector("[data-hw-new-story-warning-input]");
-    var saveButtons = identityRoot.querySelectorAll("[data-hw-new-story-save-draft]");
-    var nextButtons = identityRoot.querySelectorAll("[data-hw-new-story-next]");
-    var autosaveLabel = identityRoot.querySelector("[data-hw-new-story-autosave]");
-    var warningItems = [];
-
-    function q(sel) { return identityRoot.querySelector(sel); }
-    function qa(sel) { return Array.prototype.slice.call(identityRoot.querySelectorAll(sel)); }
-    function val(sel) { var el = q(sel); return el ? el.value.trim() : ""; }
-    function setError(key, msg) {
-      var el = q('[data-hw-new-story-error="' + key + '"]');
-      if (!el) return;
-      el.textContent = msg || "";
-      el.hidden = !msg;
-    }
-    function clearErrors() {
-      qa("[data-hw-new-story-error]").forEach(function (el) {
-        el.textContent = "";
-        el.hidden = true;
-      });
-    }
-    function updateCounter(key, length, max) {
-      var el = q('[data-hw-new-story-counter="' + key + '"]');
-      if (el) el.textContent = length + " / " + max;
-    }
-    function refreshCounters() {
-      updateCounter("title", val("[data-hw-new-story-title]").length, 120);
-      updateCounter("subtitle", val("[data-hw-new-story-subtitle]").length, 160);
-      updateCounter("pitch", val("[data-hw-new-story-pitch]").length, 320);
-      updateCounter("synopsis", val("[data-hw-new-story-synopsis]").length, 4000);
-    }
-    function setAutosaveText(text) {
-      if (autosaveLabel) autosaveLabel.textContent = text;
-    }
-    function syncWizardStoryId(storyId) {
-      var id = parseInt(String(storyId || "0"), 10) || 0;
-      if (id <= 0) return;
-      var wizard = document.querySelector("[data-hw-new-story-wizard]");
-      if (wizard) wizard.setAttribute("data-hw-new-story-id", String(id));
-    }
-    function getState() {
-      var wizard = document.querySelector("[data-hw-new-story-wizard]");
-      return {
-        story_id: wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0",
-        title: val("[data-hw-new-story-title]"),
-        subtitle: val("[data-hw-new-story-subtitle]"),
-        pitch: val("[data-hw-new-story-pitch]"),
-        synopsis: val("[data-hw-new-story-synopsis]"),
-        language: val("[data-hw-new-story-language]") || "english",
-        story_status: val("[data-hw-new-story-status-input]") || "draft",
-        content_rating: val("[data-hw-new-story-rating]"),
-        content_warnings: warningItems.slice(),
-        original_language: val("[data-hw-new-story-original-language]"),
-        alternate_title: val("[data-hw-new-story-alternate-title]")
-      };
-    }
-    function setStatus(status) {
-      q("[data-hw-new-story-status-input]").value = status;
-      qa("[data-hw-new-story-status]").forEach(function (btn) {
-        btn.classList.toggle("is-active", btn.getAttribute("data-hw-new-story-status") === status);
-      });
-    }
-    function normalizeWarning(value) {
-      return (value || "").trim().replace(/\s+/g, " ");
-    }
-    function addWarning(value) {
-      var normalized = normalizeWarning(value);
-      if (!normalized) return;
-      if (warningItems.indexOf(normalized) >= 0) return;
-      warningItems.push(normalized);
-      renderWarnings();
-      scheduleAutosave();
-    }
-    function removeWarning(value) {
-      warningItems = warningItems.filter(function (item) { return item !== value; });
-      qa("[data-hw-new-story-warning-preset]").forEach(function (btn) {
-        if ((btn.getAttribute("data-hw-new-story-warning-preset") || "") === value) {
-          btn.classList.remove("is-active");
-        }
-      });
-      renderWarnings();
-      scheduleAutosave();
-    }
-    function renderWarnings() {
-      if (!warningListEl) return;
-      warningListEl.innerHTML = "";
-      warningItems.forEach(function (item) {
-        var chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "hw-new-story-warning-chip is-selected";
-        chip.setAttribute("data-hw-new-story-warning", item);
-        chip.textContent = item;
-        var remove = document.createElement("span");
-        remove.className = "hw-new-story-warning-chip__remove";
-        remove.setAttribute("aria-hidden", "true");
-        remove.textContent = "×";
-        chip.appendChild(remove);
-        chip.addEventListener("click", function () { removeWarning(item); });
-        warningListEl.appendChild(chip);
-      });
-    }
-    function post(action, payload) {
-      var fd = new FormData();
-      fd.append("action", action);
-      fd.append("nonce", cfg.nonce || "");
-      Object.keys(payload || {}).forEach(function (key) {
-        var v = payload[key];
-        if (Array.isArray(v)) {
-          v.forEach(function (item) { fd.append(key + "[]", item); });
-        } else {
-          fd.append(key, v == null ? "" : String(v));
-        }
-      });
-      return fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd }).then(function (r) { return r.json(); });
-    }
-    function validateIdentity() {
-      clearErrors();
-      var s = getState();
-      var ok = true;
-      if (!s.title) { setError("title", "Story title is required."); ok = false; }
-      if (!s.pitch) { setError("pitch", "Elevator pitch is required."); ok = false; }
-      if (!s.synopsis) { setError("synopsis", "Full synopsis is required."); ok = false; }
-      if (!s.content_rating) { setError("content_rating", "Content rating is required."); ok = false; }
-      return ok;
-    }
-    function autosaveNow() {
-      var s = getState();
-      setAutosaveText("Saving...");
-      return post((cfg.actions && cfg.actions.identityAutosave) || "hw_cs_identity_autosave", s)
-        .then(function (json) {
-          if (!json || !json.success) {
-            setAutosaveText("Autosave failed");
-            return;
-          }
-          setAutosaveText("Saved just now");
-        })
-        .catch(function () {
-          setAutosaveText("Autosave failed");
+  var o = window.hwCreateStory || {},
+    W = document.querySelector(
+      "[data-hw-new-story-wizard][data-hw-cs-wizard-step='identity']",
+    ),
+    Se = document.querySelector("[data-hw-cs-onboarding]"),
+    ee = document.querySelector("[data-hw-create-story]");
+  if (W && o.ajaxUrl) {
+    let e = function (a) {
+        return W.querySelector(a);
+      },
+      t = function (a) {
+        return Array.prototype.slice.call(W.querySelectorAll(a));
+      },
+      d = function (a) {
+        var u = e(a);
+        return u ? u.value.trim() : "";
+      },
+      c = function (a, u) {
+        var h = e('[data-hw-new-story-error="' + a + '"]');
+        h && ((h.textContent = u || ""), (h.hidden = !u));
+      },
+      l = function () {
+        t("[data-hw-new-story-error]").forEach(function (a) {
+          ((a.textContent = ""), (a.hidden = !0));
         });
-    }
-    function scheduleAutosave() {
-      setAutosaveText("Editing...");
-      clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(function () {
-        autosaveNow();
-      }, 900);
-    }
-    function saveDraft() {
-      clearErrors();
-      setAutosaveText("Saving draft...");
-      return post((cfg.actions && cfg.actions.identitySaveDraft) || "hw_cs_identity_save_draft", getState())
-        .then(function (json) {
-          if (!json || !json.success) {
-            setAutosaveText("Draft save failed");
-            if (json && json.data && json.data.errors) {
-              Object.keys(json.data.errors).forEach(function (key) { setError(key, json.data.errors[key]); });
-            }
-            return;
-          }
-          syncWizardStoryId(json.data && json.data.story_id);
-          setAutosaveText("Draft saved");
-        })
-        .catch(function () { setAutosaveText("Draft save failed"); });
-    }
-    function nextStep() {
-      if (!validateIdentity()) return;
-      setAutosaveText("Saving...");
-      post((cfg.actions && cfg.actions.identityNextStep) || "hw_cs_identity_next_step", getState())
-        .then(function (json) {
-          if (!json || !json.success) {
-            if (json && json.data && json.data.errors) {
-              Object.keys(json.data.errors).forEach(function (key) { setError(key, json.data.errors[key]); });
-            }
-            setAutosaveText("Fix required fields");
-            return;
-          }
-          syncWizardStoryId(json.data && json.data.story_id);
-          if (json.data && json.data.redirect) {
-            window.location.href = json.data.redirect;
-            return;
-          }
-          setAutosaveText("Saved");
-        })
-        .catch(function () { setAutosaveText("Navigation failed"); });
-    }
-
-    qa("[data-hw-new-story-status]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        setStatus(btn.getAttribute("data-hw-new-story-status") || "draft");
-        scheduleAutosave();
-      });
-    });
-
-    qa("[data-hw-new-story-warning-preset]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var warning = btn.getAttribute("data-hw-new-story-warning-preset") || "";
-        if (warningItems.indexOf(warning) >= 0) {
-          removeWarning(warning);
-          btn.classList.remove("is-active");
-        } else {
-          addWarning(warning);
-          btn.classList.add("is-active");
+      },
+      s = function (a, u, h) {
+        var q = e('[data-hw-new-story-counter="' + a + '"]');
+        q && (q.textContent = u + " / " + h);
+      },
+      p = function () {
+        (s("title", d("[data-hw-new-story-title]").length, 120),
+          s("subtitle", d("[data-hw-new-story-subtitle]").length, 160),
+          s("synopsis", d("[data-hw-new-story-synopsis]").length, 4e3));
+      },
+      g = function (a) {
+        Ce && (Ce.textContent = a);
+      },
+      N = function (a) {
+        var u = parseInt(String(a || "0"), 10) || 0;
+        if (!(u <= 0)) {
+          var h = document.querySelector("[data-hw-new-story-wizard]");
+          h && h.setAttribute("data-hw-new-story-id", String(u));
         }
+      },
+      P = function () {
+        var a = document.querySelector("[data-hw-new-story-wizard]");
+        return {
+          story_id: (a && a.getAttribute("data-hw-new-story-id")) || "0",
+          title: d("[data-hw-new-story-title]"),
+          subtitle: d("[data-hw-new-story-subtitle]"),
+          synopsis: d("[data-hw-new-story-synopsis]"),
+          language: d("[data-hw-new-story-language]") || "english",
+          story_status: d("[data-hw-new-story-status-input]") || "draft",
+          content_rating: d("[data-hw-new-story-rating]"),
+          content_warnings: M.slice(),
+          original_language: d("[data-hw-new-story-original-language]"),
+          alternate_title: d("[data-hw-new-story-alternate-title]"),
+        };
+      },
+      y = function (a) {
+        ((e("[data-hw-new-story-status-input]").value = a),
+          t("[data-hw-new-story-status]").forEach(function (u) {
+            u.classList.toggle(
+              "is-active",
+              u.getAttribute("data-hw-new-story-status") === a,
+            );
+          }));
+      },
+      f = function (a) {
+        return (a || "").trim().replace(/\s+/g, " ");
+      },
+      k = function (a) {
+        var u = f(a);
+        u && (M.indexOf(u) >= 0 || (M.push(u), E(), $()));
+      },
+      w = function (a) {
+        ((M = M.filter(function (u) {
+          return u !== a;
+        })),
+          t("[data-hw-new-story-warning-preset]").forEach(function (u) {
+            (u.getAttribute("data-hw-new-story-warning-preset") || "") === a &&
+              u.classList.remove("is-active");
+          }),
+          E(),
+          $());
+      },
+      E = function () {
+        he &&
+          ((he.innerHTML = ""),
+          M.forEach(function (a) {
+            var u = document.createElement("button");
+            ((u.type = "button"),
+              (u.className = "hw-new-story-warning-chip is-selected"),
+              u.setAttribute("data-hw-new-story-warning", a),
+              (u.textContent = a));
+            var h = document.createElement("span");
+            ((h.className = "hw-new-story-warning-chip__remove"),
+              h.setAttribute("aria-hidden", "true"),
+              (h.textContent = "×"),
+              u.appendChild(h),
+              u.addEventListener("click", function () {
+                w(a);
+              }),
+              he.appendChild(u));
+          }));
+      },
+      G = function (a, u) {
+        var h = new FormData();
+        return (
+          h.append("action", a),
+          h.append("nonce", o.nonce || ""),
+          Object.keys(u || {}).forEach(function (q) {
+            var I = u[q];
+            Array.isArray(I)
+              ? I.forEach(function (de) {
+                  h.append(q + "[]", de);
+                })
+              : h.append(q, I == null ? "" : String(I));
+          }),
+          fetch(o.ajaxUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            body: h,
+          }).then(function (q) {
+            return q.json();
+          })
+        );
+      },
+      O = function () {
+        var a = P();
+        return !!(a.title && a.subtitle && a.synopsis && a.content_rating);
+      },
+      ie = function () {
+        var a = P();
+        return (
+          g("Saving..."),
+          G(
+            (o.actions && o.actions.identityAutosave) ||
+              "hw_cs_identity_autosave",
+            a,
+          )
+            .then(function (u) {
+              if (!u || !u.success) {
+                g("Autosave failed");
+                return;
+              }
+              g("Saved just now");
+            })
+            .catch(function () {
+              g("Autosave failed");
+            })
+        );
+      },
+      $ = function () {
+        (g("Editing..."),
+          clearTimeout(Ee),
+          (Ee = setTimeout(function () {
+            ie();
+          }, 900)));
+      },
+      oe = function () {
+        return (
+          l(),
+          g("Saving draft..."),
+          G(
+            (o.actions && o.actions.identitySaveDraft) ||
+              "hw_cs_identity_save_draft",
+            P(),
+          )
+            .then(function (a) {
+              if (!a || !a.success) {
+                (g("Draft save failed"),
+                  a &&
+                    a.data &&
+                    a.data.errors &&
+                    Object.keys(a.data.errors).forEach(function (u) {
+                      c(u, a.data.errors[u]);
+                    }));
+                return;
+              }
+              (N(a.data && a.data.story_id), g("Draft saved"));
+            })
+            .catch(function () {
+              g("Draft save failed");
+            })
+        );
+      },
+      J = function (a) {
+        g(O() ? "Saving..." : "Saving progress...");
+        var u = P();
+        return (
+          a && (u.target_step = String(a)),
+          G(
+            (o.actions && o.actions.identityNextStep) ||
+              "hw_cs_identity_next_step",
+            u,
+          )
+            .then(function (h) {
+              return !h || !h.success
+                ? (g("Could not continue"), null)
+                : (N(h.data && h.data.story_id),
+                  h.data && h.data.redirect
+                    ? ((window.location.href = h.data.redirect), h)
+                    : (g("Saved"), h));
+            })
+            .catch(function () {
+              return (g("Navigation failed"), null);
+            })
+        );
+      };
+    var Ee = null,
+      he = W.querySelector("[data-hw-new-story-warning-list]"),
+      Y = W.querySelector("[data-hw-new-story-warning-input]"),
+      Ke = W.querySelectorAll("[data-hw-new-story-save-draft]"),
+      $e = W.querySelectorAll("[data-hw-new-story-next]"),
+      Ce = W.querySelector("[data-hw-new-story-autosave]"),
+      M = [];
+    (t("[data-hw-new-story-status]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        (y(a.getAttribute("data-hw-new-story-status") || "draft"), $());
       });
-    });
-
-    if (warningInputEl) {
-      warningInputEl.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          addWarning(warningInputEl.value);
-          warningInputEl.value = "";
-        }
+    }),
+      t("[data-hw-new-story-warning-preset]").forEach(function (a) {
+        a.addEventListener("click", function () {
+          var u = a.getAttribute("data-hw-new-story-warning-preset") || "";
+          M.indexOf(u) >= 0
+            ? (w(u), a.classList.remove("is-active"))
+            : (k(u), a.classList.add("is-active"));
+        });
+      }),
+      Y &&
+        Y.addEventListener("keydown", function (a) {
+          a.key === "Enter" && (a.preventDefault(), k(Y.value), (Y.value = ""));
+        }));
+    var ke = e("[data-hw-new-story-warning-add]");
+    ke &&
+      Y &&
+      ke.addEventListener("click", function () {
+        (k(Y.value), (Y.value = ""));
       });
-    }
-    var addWarningBtn = q("[data-hw-new-story-warning-add]");
-    if (addWarningBtn && warningInputEl) {
-      addWarningBtn.addEventListener("click", function () {
-        addWarning(warningInputEl.value);
-        warningInputEl.value = "";
-      });
-    }
-
-    var advToggle = q("[data-hw-new-story-advanced-toggle]");
-    if (advToggle) {
-      advToggle.addEventListener("click", function () {
-        var panel = q("#hw-new-story-advanced-panel");
-        var expanded = advToggle.getAttribute("aria-expanded") === "true";
-        advToggle.setAttribute("aria-expanded", expanded ? "false" : "true");
-        if (panel) panel.hidden = expanded;
-      });
-    }
-
-    [
-      "[data-hw-new-story-title]",
-      "[data-hw-new-story-subtitle]",
-      "[data-hw-new-story-pitch]",
-      "[data-hw-new-story-synopsis]",
-      "[data-hw-new-story-language]",
-      "[data-hw-new-story-rating]",
-      "[data-hw-new-story-original-language]",
-      "[data-hw-new-story-alternate-title]"
-    ].forEach(function (sel) {
-      var el = q(sel);
-      if (!el) return;
-      el.addEventListener("input", function () {
-        refreshCounters();
-        scheduleAutosave();
-      });
-      el.addEventListener("change", scheduleAutosave);
-    });
-
-    saveButtons.forEach(function (btn) { btn.addEventListener("click", saveDraft); });
-    nextButtons.forEach(function (btn) { btn.addEventListener("click", nextStep); });
-
+    var ae = e("[data-hw-new-story-advanced-toggle]");
+    (ae &&
+      ae.addEventListener("click", function () {
+        var a = e("#hw-new-story-advanced-panel"),
+          u = ae.getAttribute("aria-expanded") === "true";
+        (ae.setAttribute("aria-expanded", u ? "false" : "true"),
+          a && (a.hidden = u));
+      }),
+      [
+        "[data-hw-new-story-title]",
+        "[data-hw-new-story-subtitle]",
+        "[data-hw-new-story-synopsis]",
+        "[data-hw-new-story-language]",
+        "[data-hw-new-story-rating]",
+        "[data-hw-new-story-original-language]",
+        "[data-hw-new-story-alternate-title]",
+      ].forEach(function (a) {
+        var u = e(a);
+        u &&
+          (u.addEventListener("input", function () {
+            (p(), $());
+          }),
+          u.addEventListener("change", $));
+      }),
+      Ke.forEach(function (a) {
+        a.addEventListener("click", oe);
+      }),
+      $e.forEach(function (a) {
+        a.addEventListener("click", function () {
+          J("genre-discovery");
+        });
+      }),
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-hw-cs-step-link]"),
+        function (a) {
+          a.addEventListener("click", function (u) {
+            var h = a.getAttribute("data-hw-cs-step-link") || "";
+            !h || h === "identity" || (u.preventDefault(), J(h));
+          });
+        },
+      ));
     try {
-      var bootWarnings = JSON.parse(identityRoot.getAttribute("data-hw-new-story-warnings") || "[]");
-      if (Array.isArray(bootWarnings)) warningItems = bootWarnings.map(normalizeWarning).filter(Boolean);
-    } catch (err) {
-      warningItems = [];
+      var Le = JSON.parse(W.getAttribute("data-hw-new-story-warnings") || "[]");
+      Array.isArray(Le) && (M = Le.map(f).filter(Boolean));
+    } catch {
+      M = [];
     }
-    qa("[data-hw-new-story-warning-preset]").forEach(function (btn) {
-      var warning = btn.getAttribute("data-hw-new-story-warning-preset") || "";
-      btn.classList.toggle("is-active", warningItems.indexOf(warning) >= 0);
-    });
-    renderWarnings();
-    refreshCounters();
+    (t("[data-hw-new-story-warning-preset]").forEach(function (a) {
+      var u = a.getAttribute("data-hw-new-story-warning-preset") || "";
+      a.classList.toggle("is-active", M.indexOf(u) >= 0);
+    }),
+      E(),
+      p());
   }
-
-  /* Genre & Discovery step */
-  var genreRoot = document.querySelector("[data-hw-new-story-genre]");
-  if (genreRoot && cfg.ajaxUrl) {
+  var D = document.querySelector("[data-hw-new-story-genre]");
+  (D &&
+    o.ajaxUrl &&
     (function () {
-      var wizard = document.querySelector("[data-hw-new-story-wizard]");
-      var autosaveLabel = wizard ? wizard.querySelector("[data-hw-new-story-autosave]") : null;
-      var primaryInput = genreRoot.querySelector("[data-hw-new-story-primary-genre-input]");
-
-      function setError(key, msg) {
-        var el = genreRoot.querySelector('[data-hw-new-story-error="' + key + '"]');
-        if (!el) return;
-        el.textContent = msg || "";
-        el.hidden = !msg;
+      var e = document.querySelector("[data-hw-new-story-wizard]"),
+        t = e ? e.querySelector("[data-hw-new-story-autosave]") : null,
+        d = D.querySelector("[data-hw-new-story-primary-genre-input]");
+      function c(f, k) {
+        var w = D.querySelector('[data-hw-new-story-error="' + f + '"]');
+        w && ((w.textContent = k || ""), (w.hidden = !k));
       }
-      function clearErrors() {
-        Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-error]"), function (el) {
-          el.textContent = "";
-          el.hidden = true;
-        });
+      function l() {
+        Array.prototype.forEach.call(
+          D.querySelectorAll("[data-hw-new-story-error]"),
+          function (f) {
+            ((f.textContent = ""), (f.hidden = !0));
+          },
+        );
       }
-      function setStatus(text) {
-        if (autosaveLabel) autosaveLabel.textContent = text;
+      function s(f) {
+        t && (t.textContent = f);
       }
-      function getPrimary() {
-        return primaryInput ? parseInt(primaryInput.value || "0", 10) || 0 : 0;
+      function p() {
+        return (d && parseInt(d.value || "0", 10)) || 0;
       }
-      function getSecondary() {
-        return Array.prototype.map.call(
-          genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre].is-active"),
-          function (btn) { return parseInt(btn.getAttribute("data-hw-new-story-secondary-genre") || "0", 10) || 0; }
-        ).filter(Boolean);
+      function g() {
+        return Array.prototype.map
+          .call(
+            D.querySelectorAll("[data-hw-new-story-secondary-genre].is-active"),
+            function (f) {
+              return (
+                parseInt(
+                  f.getAttribute("data-hw-new-story-secondary-genre") || "0",
+                  10,
+                ) || 0
+              );
+            },
+          )
+          .filter(Boolean);
       }
-      function getTags() {
-        return Array.prototype.map.call(
-          genreRoot.querySelectorAll("[data-hw-new-story-tag].is-active"),
-          function (btn) { return parseInt(btn.getAttribute("data-hw-new-story-tag") || "0", 10) || 0; }
-        ).filter(Boolean);
+      function N() {
+        return Array.prototype.map
+          .call(
+            D.querySelectorAll("[data-hw-new-story-tag].is-active"),
+            function (f) {
+              return (
+                parseInt(f.getAttribute("data-hw-new-story-tag") || "0", 10) ||
+                0
+              );
+            },
+          )
+          .filter(Boolean);
       }
-      function syncSecondaryDisabled() {
-        var primary = getPrimary();
-        Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre]"), function (btn) {
-          var id = parseInt(btn.getAttribute("data-hw-new-story-secondary-genre") || "0", 10) || 0;
-          var isPrimary = id === primary && primary > 0;
-          btn.disabled = isPrimary;
-          if (isPrimary) btn.classList.remove("is-active");
-        });
+      function P() {
+        var f = p();
+        Array.prototype.forEach.call(
+          D.querySelectorAll("[data-hw-new-story-secondary-genre]"),
+          function (k) {
+            var w =
+                parseInt(
+                  k.getAttribute("data-hw-new-story-secondary-genre") || "0",
+                  10,
+                ) || 0,
+              E = w === f && f > 0;
+            ((k.disabled = E), E && k.classList.remove("is-active"));
+          },
+        );
       }
-
-      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-primary-genre]"), function (btn) {
-        btn.addEventListener("click", function () {
-          var id = parseInt(btn.getAttribute("data-hw-new-story-primary-genre") || "0", 10) || 0;
-          Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-primary-genre]"), function (b) {
-            b.classList.toggle("is-active", b === btn);
+      (Array.prototype.forEach.call(
+        D.querySelectorAll("[data-hw-new-story-primary-genre]"),
+        function (f) {
+          f.addEventListener("click", function () {
+            var k =
+              parseInt(
+                f.getAttribute("data-hw-new-story-primary-genre") || "0",
+                10,
+              ) || 0;
+            (Array.prototype.forEach.call(
+              D.querySelectorAll("[data-hw-new-story-primary-genre]"),
+              function (w) {
+                w.classList.toggle("is-active", w === f);
+              },
+            ),
+              d && (d.value = String(k)),
+              l(),
+              P());
           });
-          if (primaryInput) primaryInput.value = String(id);
-          clearErrors();
-          syncSecondaryDisabled();
-        });
-      });
-
-      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre]"), function (btn) {
-        btn.addEventListener("click", function () {
-          if (btn.disabled) return;
-          var active = genreRoot.querySelectorAll("[data-hw-new-story-secondary-genre].is-active");
-          if (!btn.classList.contains("is-active") && active.length >= 3) {
-            setError("secondary_genres", "You can select up to 3 secondary genres.");
-            return;
-          }
-          btn.classList.toggle("is-active");
-          clearErrors();
-        });
-      });
-
-      Array.prototype.forEach.call(genreRoot.querySelectorAll("[data-hw-new-story-tag]"), function (btn) {
-        btn.addEventListener("click", function () {
-          btn.classList.toggle("is-active");
-        });
-      });
-
-      function saveGenreNext() {
-        clearErrors();
-        var primary = getPrimary();
-        var hasGenreButtons = !!genreRoot.querySelector("[data-hw-new-story-primary-genre]");
-        if (hasGenreButtons && !primary) {
-          setError("primary_genre", "Primary genre is required.");
-          setStatus("Fix required fields");
-          return;
-        }
-        setStatus("Saving...");
-        var fd = new FormData();
-        fd.append("action", (cfg.actions && cfg.actions.genreNextStep) || "hw_cs_genre_next_step");
-        fd.append("nonce", cfg.nonce || "");
-        fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
-        fd.append("primary_genre", String(primary));
-        getSecondary().forEach(function (id) { fd.append("secondary_genres[]", String(id)); });
-        getTags().forEach(function (id) { fd.append("tag_ids[]", String(id)); });
-        fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
-          .then(function (r) { return r.json(); })
-          .then(function (json) {
-            if (!json || !json.success) {
-              if (json && json.data && json.data.errors) {
-                Object.keys(json.data.errors).forEach(function (key) { setError(key, json.data.errors[key]); });
+        },
+      ),
+        Array.prototype.forEach.call(
+          D.querySelectorAll("[data-hw-new-story-secondary-genre]"),
+          function (f) {
+            f.addEventListener("click", function () {
+              if (!f.disabled) {
+                var k = D.querySelectorAll(
+                  "[data-hw-new-story-secondary-genre].is-active",
+                );
+                if (!f.classList.contains("is-active") && k.length >= 3) {
+                  c(
+                    "secondary_genres",
+                    "You can select up to 3 secondary genres.",
+                  );
+                  return;
+                }
+                (f.classList.toggle("is-active"), l());
               }
-              setStatus("Fix required fields");
-              return;
-            }
-            if (json.data && json.data.redirect) {
-              window.location.href = json.data.redirect;
-              return;
-            }
-            setStatus("Saved");
+            });
+          },
+        ),
+        Array.prototype.forEach.call(
+          D.querySelectorAll("[data-hw-new-story-tag]"),
+          function (f) {
+            f.addEventListener("click", function () {
+              f.classList.toggle("is-active");
+            });
+          },
+        ));
+      function y(f) {
+        l();
+        var k = p();
+        s("Saving...");
+        var w = new FormData();
+        (w.append(
+          "action",
+          (o.actions && o.actions.genreNextStep) || "hw_cs_genre_next_step",
+        ),
+          w.append("nonce", o.nonce || ""),
+          w.append(
+            "story_id",
+            (e && e.getAttribute("data-hw-new-story-id")) || "0",
+          ),
+          w.append("primary_genre", String(k)),
+          w.append("target_step", f || "branding"),
+          g().forEach(function (E) {
+            w.append("secondary_genres[]", String(E));
+          }),
+          N().forEach(function (E) {
+            w.append("tag_ids[]", String(E));
+          }),
+          fetch(o.ajaxUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            body: w,
           })
-          .catch(function () { setStatus("Navigation failed"); });
+            .then(function (E) {
+              return E.json();
+            })
+            .then(function (E) {
+              if (!E || !E.success) {
+                s("Could not continue");
+                return;
+              }
+              if (
+                (E.data &&
+                  E.data.story_id &&
+                  e &&
+                  e.setAttribute(
+                    "data-hw-new-story-id",
+                    String(E.data.story_id),
+                  ),
+                E.data && E.data.redirect)
+              ) {
+                window.location.href = E.data.redirect;
+                return;
+              }
+              s("Saved");
+            })
+            .catch(function () {
+              s("Navigation failed");
+            }));
       }
-
-      Array.prototype.forEach.call(document.querySelectorAll("[data-hw-new-story-genre-next]"), function (btn) {
-        btn.addEventListener("click", saveGenreNext);
-      });
-      syncSecondaryDisabled();
-    })();
-  }
-
-  /* Branding / cover step */
-  (function () {
-    var branding = document.querySelector("[data-hw-cs-branding]");
-    if (!branding || !cfg.ajaxUrl) return;
-    var wizard = document.querySelector("[data-hw-new-story-wizard]");
-    var coverBlob = null;
-    var coverFile = branding.querySelector("[data-hw-cs-cover-file]");
-    var coverDrop = branding.querySelector("[data-hw-cs-cover-drop]");
-    var statusEl = branding.querySelector("[data-hw-cs-branding-status]");
-    function setStatus(t) { if (statusEl) statusEl.textContent = t; }
-    function setCover(file) {
-      if (!file) return;
-      var okType = /image\/(jpeg|png|webp)/i.test(file.type || "");
-      if (!okType) {
-        setStatus((cfg.i18n && cfg.i18n.coverType) || "Cover must be JPG, PNG, or WebP.");
-        return;
-      }
-      if (file.size > ((cfg.limits && cfg.limits.coverMaxBytes) || 5242880)) {
-        setStatus((cfg.i18n && cfg.i18n.coverTooLarge) || "Cover must be 5MB or smaller.");
-        return;
-      }
-      coverBlob = file;
-      var img = branding.querySelector("[data-hw-cs-cover-img]");
-      var ph = branding.querySelector("[data-hw-cs-cover-placeholder]");
-      if (img) {
-        img.src = URL.createObjectURL(file);
-        img.hidden = false;
-      }
-      if (ph) ph.hidden = true;
-      setStatus("Cover ready — click Save & Continue.");
-    }
-    var choose = branding.querySelector("[data-hw-cs-cover-choose]");
-    if (choose && coverFile) choose.addEventListener("click", function () { coverFile.click(); });
-    if (coverFile) {
-      coverFile.addEventListener("change", function () {
-        if (coverFile.files && coverFile.files[0]) setCover(coverFile.files[0]);
-      });
-    }
-    if (coverDrop) {
-      coverDrop.addEventListener("dragover", function (e) { e.preventDefault(); coverDrop.classList.add("is-dragover"); });
-      coverDrop.addEventListener("dragleave", function () { coverDrop.classList.remove("is-dragover"); });
-      coverDrop.addEventListener("drop", function (e) {
-        e.preventDefault();
-        coverDrop.classList.remove("is-dragover");
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) setCover(e.dataTransfer.files[0]);
-      });
-    }
-    var nextBtn = document.querySelector("[data-hw-cs-branding-next]");
-    if (nextBtn) {
-      nextBtn.addEventListener("click", function () {
-        setStatus("Saving...");
-        var fd = new FormData();
-        fd.append("action", (cfg.actions && cfg.actions.brandingNextStep) || "hw_cs_branding_next_step");
-        fd.append("nonce", cfg.nonce || "");
-        fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
-        if (coverBlob) fd.append("cover", coverBlob, coverBlob.name || "cover.jpg");
-        fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
-          .then(function (r) { return r.json(); })
-          .then(function (json) {
-            if (!json || !json.success) {
-              setStatus((json && json.data && json.data.message) || "Save failed");
-              return;
-            }
-            if (json.data && json.data.redirect) {
-              window.location.href = json.data.redirect;
-            }
-          })
-          .catch(function () { setStatus("Save failed"); });
-      });
-    }
-  })();
-
-  /* Reader experience step */
-  (function () {
-    var root = document.querySelector("[data-hw-cs-reader-exp]");
-    if (!root || !cfg.ajaxUrl) return;
-    var wizard = document.querySelector("[data-hw-new-story-wizard]");
-    var btn = root.querySelector("[data-hw-cs-reader-save]");
-    if (!btn) return;
-    btn.addEventListener("click", function () {
-      var fd = new FormData();
-      fd.append("action", (cfg.actions && cfg.actions.readerExperienceSave) || "hw_cs_reader_experience_save");
-      fd.append("nonce", cfg.nonce || "");
-      fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
-      var c = root.querySelector("[data-hw-cs-opt-comments]");
-      var r = root.querySelector("[data-hw-cs-opt-ratings]");
-      if (c && c.checked) fd.append("comments_enabled", "1");
-      if (r && r.checked) fd.append("ratings_enabled", "1");
-      fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
-        .then(function (res) { return res.json(); })
-        .then(function (json) {
-          if (json && json.success && json.data && json.data.redirect) {
-            window.location.href = json.data.redirect;
-          }
-        });
-    });
-  })();
-
-  /* Monetization step */
-  (function () {
-    var root = document.querySelector("[data-hw-cs-monetization]");
-    if (!root || !cfg.ajaxUrl) return;
-    var wizard = document.querySelector("[data-hw-new-story-wizard]");
-    var btn = root.querySelector("[data-hw-cs-monetization-save]");
-    if (!btn) return;
-    btn.addEventListener("click", function () {
-      var fd = new FormData();
-      fd.append("action", (cfg.actions && cfg.actions.monetizationSave) || "hw_cs_monetization_save");
-      fd.append("nonce", cfg.nonce || "");
-      fd.append("story_id", wizard ? (wizard.getAttribute("data-hw-new-story-id") || "0") : "0");
-      var input = root.querySelector("[data-hw-cs-support-url]");
-      fd.append("support_url", input ? input.value : "");
-      fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
-        .then(function (res) { return res.json(); })
-        .then(function (json) {
-          if (json && json.success && json.data && json.data.redirect) {
-            window.location.href = json.data.redirect;
-          }
-        });
-    });
-  })();
-
-  if (onboardRoot) {
-    onboardRoot.querySelectorAll("[data-hw-cs-onboard-card]").forEach(function (card) {
-      var link = card.querySelector(".hw-cs-btn--primary, .hw-cs-btn--secondary");
-      if (!link || !link.href) return;
-      card.setAttribute("tabindex", "0");
-      card.setAttribute("role", "link");
-      card.addEventListener("click", function (e) {
-        if (e.target.closest("a, button")) return;
-        window.location.href = link.href;
-      });
-      card.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          window.location.href = link.href;
-        }
-      });
-    });
-  }
-
-  /* ═══════════════════════════════════════════════════════════════════
-     Story Import System
-     ═══════════════════════════════════════════════════════════════════ */
-
-  var importRoot = document.querySelector("[data-hw-import-root]");
-  if (importRoot && cfg.ajaxUrl) {
+      (Array.prototype.forEach.call(
+        document.querySelectorAll("[data-hw-new-story-genre-next]"),
+        function (f) {
+          f.addEventListener("click", function () {
+            y("branding");
+          });
+        },
+      ),
+        Array.prototype.forEach.call(
+          document.querySelectorAll("[data-hw-cs-step-link]"),
+          function (f) {
+            f.addEventListener("click", function (k) {
+              var w = f.getAttribute("data-hw-cs-step-link") || "",
+                E = [
+                  "identity",
+                  "genre-discovery",
+                  "branding",
+                  "chapters",
+                  "reader-experience",
+                  "monetization",
+                  "publishing",
+                  "review-launch",
+                ].indexOf(w);
+              E <= 1 || (k.preventDefault(), y(w));
+            });
+          },
+        ),
+        P());
+    })(),
     (function () {
-      var importState = {
-        method: "file",
-        file: null,
-        token: null,
-        parsed: null,
-        busy: false,
-        attested: false,
-        ownershipStatus: "unverified",
-        verificationChallengeId: "",
-        verificationToken: ""
-      };
-
-      function q(s) { return importRoot.querySelector(s); }
-      function qa(s) { return Array.prototype.slice.call(importRoot.querySelectorAll(s)); }
-      function fmt(n) { return Number(n || 0).toLocaleString(); }
-
-      function showStep(name) {
-        qa("[data-hw-import-step]").forEach(function (s) {
-          s.hidden = s.getAttribute("data-hw-import-step") !== name;
-        });
-      }
-
-      function showError(msg) {
-        var el = q("[data-hw-import-error]");
-        if (!el) return;
-        el.textContent = msg || "";
-        el.hidden = !msg;
-      }
-
-      function setStage(name, status) {
-        var el = q('[data-hw-import-stage="' + name + '"]');
-        if (!el) return;
-        el.classList.remove("is-done", "is-active", "is-pending");
-        el.classList.add("is-" + status);
-      }
-
-      function setProgress(pct) {
-        var fill = q("[data-hw-import-progress-fill]");
-        var bar = fill && fill.parentElement;
-        if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
-        if (bar) bar.setAttribute("aria-valuenow", String(Math.round(pct)));
-      }
-
-      function runProgressSequence(callback) {
-        showStep("processing");
-        var stages = ["upload", "analyze", "extract-meta", "extract-chapters", "prepare"];
-        stages.forEach(function (s) { setStage(s, "pending"); });
-
-        setStage("upload", "active");
-        setProgress(10);
-
-        setTimeout(function () {
-          setStage("upload", "done");
-          setStage("analyze", "active");
-          setProgress(30);
-        }, 300);
-
-        setTimeout(function () {
-          setStage("analyze", "done");
-          setStage("extract-meta", "active");
-          setProgress(50);
-        }, 600);
-
-        setTimeout(function () {
-          setStage("extract-meta", "done");
-          setStage("extract-chapters", "active");
-          setProgress(70);
-        }, 900);
-
-        setTimeout(function () {
-          callback();
-        }, 1000);
-      }
-
-      function finishProgress() {
-        setStage("extract-chapters", "done");
-        setStage("prepare", "active");
-        setProgress(90);
-        setTimeout(function () {
-          setStage("prepare", "done");
-          setProgress(100);
-        }, 200);
-      }
-
-      function postAjax(action, fd) {
-        fd.append("action", action);
-        fd.append("nonce", cfg.nonce || "");
-        return fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd })
-          .then(function (r) { return r.json(); });
-      }
-
-      function setOwnershipStatus(status, note) {
-        importState.ownershipStatus = status || "unverified";
-        var badge = q("[data-hw-import-status-badge]");
-        var text = q("[data-hw-import-status-note]");
-        if (badge) {
-          badge.classList.remove("is-unverified", "is-pending", "is-verified");
-          if (status === "proof_verified" || status === "oauth_verified") {
-            badge.classList.add("is-verified");
-            badge.textContent = "Verified";
-          } else if (status === "proof_pending") {
-            badge.classList.add("is-pending");
-            badge.textContent = "Pending";
-          } else {
-            badge.classList.add("is-unverified");
-            badge.textContent = "Unverified";
-          }
-        }
-        if (text) {
-          text.textContent = note || (status === "proof_verified" || status === "oauth_verified"
-            ? "Ownership verified."
-            : "Complete attestation, then verify ownership to improve publishing trust.");
+      var e = document.querySelector("[data-hw-new-story-wizard]");
+      if (!e) return;
+      function t() {
+        try {
+          var l = e.getAttribute("data-hw-cs-wizard-gaps") || "[]",
+            s = JSON.parse(l);
+          return Array.isArray(s) ? s : [];
+        } catch {
+          return [];
         }
       }
-
-      function attestRightsIfNeeded() {
-        if (importState.attested) return Promise.resolve(true);
-        var ownershipCheck = q("[data-hw-import-ownership]");
-        if (!ownershipCheck || !ownershipCheck.checked) return Promise.resolve(false);
-        var fd = new FormData();
-        fd.append("token", importState.token || "");
-        fd.append("attestation_accepted", "1");
-        fd.append("attestation_version", "v1.0");
-        return postAjax(cfg.actions.importAttestRights, fd).then(function (json) {
-          if (!json || !json.success) return false;
-          importState.attested = true;
-          setOwnershipStatus(json.data && json.data.ownership_status ? json.data.ownership_status : "unverified");
-          return true;
-        }).catch(function () { return false; });
+      function d(l) {
+        var s = {};
+        (l.forEach(function (p) {
+          p && p.step && (s[String(p.step)] = !0);
+        }),
+          Object.keys(s).forEach(function (p) {
+            var g = document.querySelector(
+              '[data-hw-cs-step-item="' + p + '"]',
+            );
+            if (g) {
+              (g.classList.add("is-incomplete"),
+                g.classList.remove("is-complete", "is-upcoming"));
+              var N = g.querySelector(".hw-new-story-stepper__circle");
+              N &&
+                !N.querySelector(".hw-new-story-stepper__warn-x") &&
+                (N.innerHTML =
+                  '<span class="hw-new-story-stepper__warn-x" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" focusable="false"><path fill="currentColor" d="M3.05 2.15 8 7.1l4.95-4.95 1.05 1.05L9.05 8.15l4.95 4.95-1.05 1.05L8 9.2l-4.95 4.95-1.05-1.05 4.95-4.95-4.95-4.95z"/></svg></span>');
+            }
+          }));
       }
-
-      /* ─── Source selection ────────────────────────────────────── */
-
-      qa("[data-hw-import-method]").forEach(function (btn) {
-        if (btn.disabled) return;
-        btn.addEventListener("click", function () {
-          var method = btn.getAttribute("data-hw-import-method");
-          importState.method = method;
-          qa("[data-hw-import-method]").forEach(function (b) {
-            b.classList.toggle("is-selected", b.getAttribute("data-hw-import-method") === method);
+      function c() {
+        var l = document.querySelector("[data-hw-cs-gaps-banner]");
+        (l &&
+          ((l.hidden = !1),
+          l.removeAttribute("hidden"),
+          l.setAttribute("role", "alert"),
+          l.classList.add("is-revealed", "is-pulse"),
+          typeof l.scrollIntoView == "function" &&
+            l.scrollIntoView({ behavior: "smooth", block: "center" }),
+          window.setTimeout(function () {
+            l.classList.remove("is-pulse");
+          }, 1200)),
+          d(t()));
+        var s = e.querySelector("[data-hw-new-story-autosave]");
+        s &&
+          (s.textContent =
+            "Finish required items before opening the Story Hub");
+      }
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-hw-cs-finish-blocked]"),
+        function (l) {
+          l.addEventListener("click", function (s) {
+            (s.preventDefault(), c());
           });
-          qa("[data-hw-import-panel]").forEach(function (p) {
-            p.hidden = p.getAttribute("data-hw-import-panel") !== method;
-          });
-          showError("");
-        });
-      });
-
-      /* ─── File upload ─────────────────────────────────────────── */
-
-      var fileInput = q("[data-hw-import-file-input]");
-      var fileChooseBtn = q("[data-hw-import-file-choose]");
-      var dropzone = q("[data-hw-import-dropzone]");
-      var uploadBtn = q("[data-hw-import-upload-start]");
-
-      function setFile(file) {
-        if (!file) return;
-        var ext = (file.name || "").split(".").pop().toLowerCase();
-        var allowed = ["docx", "epub", "txt", "md"];
-        if (allowed.indexOf(ext) < 0) {
-          showError("Unsupported file type: ." + ext + ". Supported: " + allowed.join(", "));
-          return;
-        }
-        if (file.size > 20 * 1024 * 1024) {
-          showError("File is too large. Maximum size is 20MB.");
-          return;
-        }
-        importState.file = file;
-        var selectedEl = q("[data-hw-import-file-selected]");
-        var nameEl = q("[data-hw-import-file-name]");
-        var contentEl = q(".hw-import__dropzone-content");
-        if (selectedEl) selectedEl.hidden = false;
-        if (nameEl) nameEl.textContent = file.name + " (" + (file.size / 1024 < 1024 ? Math.round(file.size / 1024) + " KB" : (file.size / (1024 * 1024)).toFixed(1) + " MB") + ")";
-        if (contentEl) contentEl.hidden = true;
-        if (uploadBtn) uploadBtn.disabled = false;
-        showError("");
+        },
+      );
+    })(),
+    (function () {
+      var e = document.querySelector("[data-hw-cs-branding]");
+      if (!e || !o.ajaxUrl) return;
+      var t = document.querySelector("[data-hw-new-story-wizard]"),
+        d = null,
+        c = e.querySelector("[data-hw-cs-cover-file]"),
+        l = e.querySelector("[data-hw-cs-cover-drop]"),
+        s = e.querySelector("[data-hw-cs-branding-status]");
+      function p(y) {
+        s && (s.textContent = y);
       }
-
-      function clearFile() {
-        importState.file = null;
-        if (fileInput) fileInput.value = "";
-        var selectedEl = q("[data-hw-import-file-selected]");
-        var contentEl = q(".hw-import__dropzone-content");
-        if (selectedEl) selectedEl.hidden = true;
-        if (contentEl) contentEl.hidden = false;
-        if (uploadBtn) uploadBtn.disabled = true;
-      }
-
-      if (fileChooseBtn && fileInput) {
-        fileChooseBtn.addEventListener("click", function () { fileInput.click(); });
-      }
-      if (fileInput) {
-        fileInput.addEventListener("change", function () {
-          if (fileInput.files && fileInput.files[0]) setFile(fileInput.files[0]);
-        });
-      }
-      if (dropzone) {
-        dropzone.addEventListener("dragover", function (e) { e.preventDefault(); dropzone.classList.add("is-dragover"); });
-        dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("is-dragover"); });
-        dropzone.addEventListener("drop", function (e) {
-          e.preventDefault();
-          dropzone.classList.remove("is-dragover");
-          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-            setFile(e.dataTransfer.files[0]);
+      function g(y) {
+        if (y) {
+          var f = /image\/(jpeg|png|webp)/i.test(y.type || "");
+          if (!f) {
+            p(
+              (o.i18n && o.i18n.coverType) ||
+                "Cover must be JPG, PNG, or WebP.",
+            );
+            return;
           }
-        });
+          if (y.size > ((o.limits && o.limits.coverMaxBytes) || 5242880)) {
+            p(
+              (o.i18n && o.i18n.coverTooLarge) ||
+                "Cover must be 5MB or smaller.",
+            );
+            return;
+          }
+          d = y;
+          var k = e.querySelector("[data-hw-cs-cover-img]"),
+            w = e.querySelector("[data-hw-cs-cover-placeholder]");
+          (k && ((k.src = URL.createObjectURL(y)), (k.hidden = !1)),
+            w && (w.hidden = !0),
+            p("Cover ready — click Save & Continue."));
+        }
       }
-      var removeBtn = q("[data-hw-import-file-remove]");
-      if (removeBtn) {
-        removeBtn.addEventListener("click", clearFile);
-      }
-
-      if (uploadBtn) {
-        uploadBtn.addEventListener("click", function () {
-          if (importState.busy || !importState.file) return;
-          importState.busy = true;
-          uploadBtn.disabled = true;
-          showError("");
-
-          runProgressSequence(function () {
-            var fd = new FormData();
-            fd.append("import_file", importState.file);
-            postAjax(cfg.actions.importUpload, fd)
-              .then(function (json) {
-                importState.busy = false;
-                if (!json || !json.success) {
-                  showStep("source");
-                  showError((json && json.data && json.data.message) || "Import failed.");
-                  uploadBtn.disabled = false;
+      var N = e.querySelector("[data-hw-cs-cover-choose]");
+      (N &&
+        c &&
+        N.addEventListener("click", function () {
+          c.click();
+        }),
+        c &&
+          c.addEventListener("change", function () {
+            c.files && c.files[0] && g(c.files[0]);
+          }),
+        l &&
+          (l.addEventListener("dragover", function (y) {
+            (y.preventDefault(), l.classList.add("is-dragover"));
+          }),
+          l.addEventListener("dragleave", function () {
+            l.classList.remove("is-dragover");
+          }),
+          l.addEventListener("drop", function (y) {
+            (y.preventDefault(),
+              l.classList.remove("is-dragover"),
+              y.dataTransfer &&
+                y.dataTransfer.files &&
+                y.dataTransfer.files[0] &&
+                g(y.dataTransfer.files[0]));
+          })));
+      var P = document.querySelector("[data-hw-cs-branding-next]");
+      P &&
+        P.addEventListener("click", function () {
+          p("Saving...");
+          var y = new FormData();
+          (y.append(
+            "action",
+            (o.actions && o.actions.brandingNextStep) ||
+              "hw_cs_branding_next_step",
+          ),
+            y.append("nonce", o.nonce || ""),
+            y.append(
+              "story_id",
+              (t && t.getAttribute("data-hw-new-story-id")) || "0",
+            ),
+            d && y.append("cover", d, d.name || "cover.jpg"),
+            fetch(o.ajaxUrl, {
+              method: "POST",
+              credentials: "same-origin",
+              body: y,
+            })
+              .then(function (f) {
+                return f.json();
+              })
+              .then(function (f) {
+                if (!f || !f.success) {
+                  p((f && f.data && f.data.message) || "Save failed");
                   return;
                 }
-                finishProgress();
-                importState.token = json.data.token;
-                importState.parsed = json.data;
-                setTimeout(function () { renderReview(json.data); }, 400);
+                f.data &&
+                  f.data.redirect &&
+                  (window.location.href = f.data.redirect);
               })
               .catch(function () {
-                importState.busy = false;
-                showStep("source");
-                showError("Network error. Please try again.");
-                uploadBtn.disabled = false;
-              });
+                p("Save failed");
+              }));
+        });
+    })(),
+    (function () {
+      var e = document.querySelector("[data-hw-cs-reader-exp]");
+      if (!(!e || !o.ajaxUrl)) {
+        var t = document.querySelector("[data-hw-new-story-wizard]"),
+          d = e.querySelector("[data-hw-cs-reader-save]");
+        d &&
+          d.addEventListener("click", function () {
+            var c = new FormData();
+            (c.append(
+              "action",
+              (o.actions && o.actions.readerExperienceSave) ||
+                "hw_cs_reader_experience_save",
+            ),
+              c.append("nonce", o.nonce || ""),
+              c.append(
+                "story_id",
+                (t && t.getAttribute("data-hw-new-story-id")) || "0",
+              ));
+            var l = e.querySelector("[data-hw-cs-opt-comments]"),
+              s = e.querySelector("[data-hw-cs-opt-ratings]");
+            (l && l.checked && c.append("comments_enabled", "1"),
+              s && s.checked && c.append("ratings_enabled", "1"),
+              fetch(o.ajaxUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                body: c,
+              })
+                .then(function (p) {
+                  return p.json();
+                })
+                .then(function (p) {
+                  p &&
+                    p.success &&
+                    p.data &&
+                    p.data.redirect &&
+                    (window.location.href = p.data.redirect);
+                }));
           });
-        });
       }
-
-      /* ─── Paste ───────────────────────────────────────────────── */
-
-      var pasteInput = q("[data-hw-import-paste-input]");
-      var pasteBtn = q("[data-hw-import-paste-start]");
-      var pasteCount = q("[data-hw-import-paste-count]");
-
-      if (pasteInput) {
-        pasteInput.addEventListener("input", function () {
-          var len = pasteInput.value.length;
-          if (pasteCount) pasteCount.textContent = fmt(len) + " characters";
-          if (pasteBtn) pasteBtn.disabled = len < 30;
-        });
+    })(),
+    (function () {
+      var e = document.querySelector("[data-hw-cs-monetization]");
+      if (!(!e || !o.ajaxUrl)) {
+        var t = document.querySelector("[data-hw-new-story-wizard]"),
+          d = e.querySelector("[data-hw-cs-monetization-save]");
+        d &&
+          d.addEventListener("click", function () {
+            var c = new FormData();
+            (c.append(
+              "action",
+              (o.actions && o.actions.monetizationSave) ||
+                "hw_cs_monetization_save",
+            ),
+              c.append("nonce", o.nonce || ""),
+              c.append(
+                "story_id",
+                (t && t.getAttribute("data-hw-new-story-id")) || "0",
+              ));
+            var l = e.querySelector("[data-hw-cs-support-url]");
+            (c.append("support_url", l ? l.value : ""),
+              fetch(o.ajaxUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                body: c,
+              })
+                .then(function (s) {
+                  return s.json();
+                })
+                .then(function (s) {
+                  s &&
+                    s.success &&
+                    s.data &&
+                    s.data.redirect &&
+                    (window.location.href = s.data.redirect);
+                }));
+          });
       }
-      if (pasteBtn) {
-        pasteBtn.addEventListener("click", function () {
-          if (importState.busy) return;
-          var text = pasteInput ? pasteInput.value : "";
-          if (text.length < 30) {
-            showError("Please paste more text so chapters can be detected.");
-            return;
-          }
-          importState.busy = true;
-          pasteBtn.disabled = true;
-          showError("");
-
-          runProgressSequence(function () {
-            var fd = new FormData();
-            fd.append("text", text);
-            postAjax(cfg.actions.importParsePaste, fd)
-              .then(function (json) {
-                importState.busy = false;
-                if (!json || !json.success) {
-                  showStep("source");
-                  showError((json && json.data && json.data.message) || "Could not parse the text.");
-                  pasteBtn.disabled = false;
-                  return;
-                }
-                finishProgress();
-                importState.token = json.data.token;
-                importState.parsed = json.data;
-                setTimeout(function () { renderReview(json.data); }, 400);
+    })(),
+    Se &&
+      Se.querySelectorAll("[data-hw-cs-onboard-card]").forEach(function (e) {
+        var t = e.querySelector(".hw-cs-btn--primary, .hw-cs-btn--secondary");
+        !t ||
+          !t.href ||
+          (e.setAttribute("tabindex", "0"),
+          e.setAttribute("role", "link"),
+          e.addEventListener("click", function (d) {
+            d.target.closest("a, button") || (window.location.href = t.href);
+          }),
+          e.addEventListener("keydown", function (d) {
+            (d.key === "Enter" || d.key === " ") &&
+              (d.preventDefault(), (window.location.href = t.href));
+          }));
+      }));
+  var ve = document.querySelector("[data-hw-import-root]");
+  if (
+    (ve &&
+      o.ajaxUrl &&
+      (function () {
+        var e = {
+          method: "file",
+          file: null,
+          token: null,
+          parsed: null,
+          busy: !1,
+          attested: !1,
+          ownershipStatus: "unverified",
+          verificationChallengeId: "",
+          verificationToken: "",
+        };
+        function t(r) {
+          return ve.querySelector(r);
+        }
+        function d(r) {
+          return Array.prototype.slice.call(ve.querySelectorAll(r));
+        }
+        function c(r) {
+          return Number(r || 0).toLocaleString();
+        }
+        function l(r) {
+          d("[data-hw-import-step]").forEach(function (n) {
+            n.hidden = n.getAttribute("data-hw-import-step") !== r;
+          });
+        }
+        function s(r) {
+          var n = t("[data-hw-import-error]");
+          n && ((n.textContent = r || ""), (n.hidden = !r));
+        }
+        function p(r, n) {
+          var i = t('[data-hw-import-stage="' + r + '"]');
+          i &&
+            (i.classList.remove("is-done", "is-active", "is-pending"),
+            i.classList.add("is-" + n));
+        }
+        function g(r) {
+          var n = t("[data-hw-import-progress-fill]"),
+            i = n && n.parentElement;
+          (n && (n.style.width = Math.max(0, Math.min(100, r)) + "%"),
+            i && i.setAttribute("aria-valuenow", String(Math.round(r))));
+        }
+        function N(r) {
+          l("processing");
+          var n = [
+            "upload",
+            "analyze",
+            "extract-meta",
+            "extract-chapters",
+            "prepare",
+          ];
+          (n.forEach(function (i) {
+            p(i, "pending");
+          }),
+            p("upload", "active"),
+            g(10),
+            setTimeout(function () {
+              (p("upload", "done"), p("analyze", "active"), g(30));
+            }, 300),
+            setTimeout(function () {
+              (p("analyze", "done"), p("extract-meta", "active"), g(50));
+            }, 600),
+            setTimeout(function () {
+              (p("extract-meta", "done"),
+                p("extract-chapters", "active"),
+                g(70));
+            }, 900),
+            setTimeout(function () {
+              r();
+            }, 1e3));
+        }
+        function P() {
+          (p("extract-chapters", "done"),
+            p("prepare", "active"),
+            g(90),
+            setTimeout(function () {
+              (p("prepare", "done"), g(100));
+            }, 200));
+        }
+        function y(r, n) {
+          return (
+            n.append("action", r),
+            n.append("nonce", o.nonce || ""),
+            fetch(o.ajaxUrl, {
+              method: "POST",
+              credentials: "same-origin",
+              body: n,
+            }).then(function (i) {
+              return i.json();
+            })
+          );
+        }
+        function f(r, n) {
+          e.ownershipStatus = r || "unverified";
+          var i = t("[data-hw-import-status-badge]"),
+            _ = t("[data-hw-import-status-note]");
+          (i &&
+            (i.classList.remove("is-unverified", "is-pending", "is-verified"),
+            r === "proof_verified" || r === "oauth_verified"
+              ? (i.classList.add("is-verified"), (i.textContent = "Verified"))
+              : r === "proof_pending"
+                ? (i.classList.add("is-pending"), (i.textContent = "Pending"))
+                : (i.classList.add("is-unverified"),
+                  (i.textContent = "Unverified"))),
+            _ &&
+              (_.textContent =
+                n ||
+                (r === "proof_verified" || r === "oauth_verified"
+                  ? "Ownership verified."
+                  : "Complete attestation, then verify ownership to improve publishing trust.")));
+        }
+        function k() {
+          if (e.attested) return Promise.resolve(!0);
+          var r = t("[data-hw-import-ownership]");
+          if (!r || !r.checked) return Promise.resolve(!1);
+          var n = new FormData();
+          return (
+            n.append("token", e.token || ""),
+            n.append("attestation_accepted", "1"),
+            n.append("attestation_version", "v1.0"),
+            y(o.actions.importAttestRights, n)
+              .then(function (i) {
+                return !i || !i.success
+                  ? !1
+                  : ((e.attested = !0),
+                    f(
+                      i.data && i.data.ownership_status
+                        ? i.data.ownership_status
+                        : "unverified",
+                    ),
+                    !0);
               })
               .catch(function () {
-                importState.busy = false;
-                showStep("source");
-                showError("Network error. Please try again.");
-                pasteBtn.disabled = false;
-              });
-          });
+                return !1;
+              })
+          );
+        }
+        d("[data-hw-import-method]").forEach(function (r) {
+          r.disabled ||
+            r.addEventListener("click", function () {
+              var n = r.getAttribute("data-hw-import-method");
+              ((e.method = n),
+                d("[data-hw-import-method]").forEach(function (i) {
+                  i.classList.toggle(
+                    "is-selected",
+                    i.getAttribute("data-hw-import-method") === n,
+                  );
+                }),
+                d("[data-hw-import-panel]").forEach(function (i) {
+                  i.hidden = i.getAttribute("data-hw-import-panel") !== n;
+                }),
+                s(""));
+            });
         });
-      }
-
-      /* ─── URL import ──────────────────────────────────────────── */
-
-      var urlInput = q("[data-hw-import-url-input]");
-      var urlBtn = q("[data-hw-import-url-start]");
-      var urlProgress = q("[data-hw-import-url-progress]");
-      var urlProgressFill = q("[data-hw-import-url-progress-fill]");
-      var urlProgressLabel = q("[data-hw-import-url-progress-label]");
-      var bodyFetchBanner = q("[data-hw-import-body-fetch]");
-      var bodyFetchLabel = q("[data-hw-import-body-fetch-label]");
-      var bodyFetchFill = q("[data-hw-import-body-fetch-fill]");
-      var bodyFetchSkip = q("[data-hw-import-body-fetch-skip]");
-      var extractStageLabel = q("[data-hw-import-stage-extract-label]");
-      var urlBodyFetchAbort = false;
-
-      function updateUrlProgress(done, total) {
-        var pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-        if (urlProgressFill) urlProgressFill.style.width = pct + "%";
-        if (urlProgressLabel) {
-          urlProgressLabel.textContent = total > 0
-            ? ("Fetching chapter bodies… " + done + " / " + total)
-            : "Fetching chapter bodies…";
+        var w = t("[data-hw-import-file-input]"),
+          E = t("[data-hw-import-file-choose]"),
+          G = t("[data-hw-import-dropzone]"),
+          O = t("[data-hw-import-upload-start]");
+        function ie(r) {
+          if (r) {
+            var n = (r.name || "").split(".").pop().toLowerCase(),
+              i = ["docx", "epub", "txt", "md"];
+            if (i.indexOf(n) < 0) {
+              s(
+                "Unsupported file type: ." + n + ". Supported: " + i.join(", "),
+              );
+              return;
+            }
+            if (r.size > 20 * 1024 * 1024) {
+              s("File is too large. Maximum size is 20MB.");
+              return;
+            }
+            e.file = r;
+            var _ = t("[data-hw-import-file-selected]"),
+              x = t("[data-hw-import-file-name]"),
+              b = t(".hw-import__dropzone-content");
+            (_ && (_.hidden = !1),
+              x &&
+                (x.textContent =
+                  r.name +
+                  " (" +
+                  (r.size / 1024 < 1024
+                    ? Math.round(r.size / 1024) + " KB"
+                    : (r.size / (1024 * 1024)).toFixed(1) + " MB") +
+                  ")"),
+              b && (b.hidden = !0),
+              O && (O.disabled = !1),
+              s(""));
+          }
         }
-        if (extractStageLabel) {
-          extractStageLabel.textContent = total > 0
-            ? ("Downloading chapter text… " + done + " / " + total)
-            : "Downloading chapter text…";
+        function $() {
+          ((e.file = null), w && (w.value = ""));
+          var r = t("[data-hw-import-file-selected]"),
+            n = t(".hw-import__dropzone-content");
+          (r && (r.hidden = !0), n && (n.hidden = !1), O && (O.disabled = !0));
         }
-        setProgress(70 + Math.min(25, pct * 0.25));
-        if (bodyFetchBanner) bodyFetchBanner.hidden = false;
-        if (bodyFetchFill) bodyFetchFill.style.width = pct + "%";
-        if (bodyFetchLabel) {
-          bodyFetchLabel.textContent = total > 0
-            ? ("Downloading chapter text… " + done + " / " + total)
-            : "Downloading chapter text…";
-        }
-        if (bodyFetchSkip) bodyFetchSkip.hidden = false;
-        var wordsEl = q('[data-hw-import-stat="words"]');
-        if (wordsEl && importState.parsed) {
-          wordsEl.textContent = fmt(importState.parsed.word_count || 0);
-        }
-        var list = q("[data-hw-import-chapter-list]");
-        if (list && importState.parsed && Array.isArray(importState.parsed.chapters)) {
-          Array.prototype.forEach.call(list.querySelectorAll(".hw-import__chapter-wc"), function (el, idx) {
-            var ch = importState.parsed.chapters[idx];
-            if (ch) el.textContent = fmt(ch.word_count || 0) + " words";
-          });
-        }
-      }
-
-      function hideBodyFetchBanner() {
-        if (bodyFetchBanner) bodyFetchBanner.hidden = true;
-        if (bodyFetchSkip) bodyFetchSkip.hidden = true;
-        if (urlProgress) urlProgress.hidden = true;
-      }
-
-      function fetchUrlChunks(token, total, doneSoFar) {
-        var action = cfg.actions.importFetchUrlChunk;
-        if (!action || urlBodyFetchAbort) {
-          return Promise.resolve({ success: true, data: { complete: true, chapters: (importState.parsed && importState.parsed.chapters) || [] } });
-        }
-        var prevDone = Number(doneSoFar || 0);
-        var fd = new FormData();
-        fd.append("token", token);
-        return postAjax(action, fd).then(function (json) {
-          if (urlBodyFetchAbort) {
-            return { complete: true, chapters: (importState.parsed && importState.parsed.chapters) || [] };
-          }
-          if (!json || !json.success) {
-            // Soft-fail: keep going to review with whatever we have.
-            return {
-              complete: true,
-              soft_error: (json && json.data && json.data.message) || "Could not fetch all chapter bodies.",
-              chapters: (importState.parsed && importState.parsed.chapters) || [],
-            };
-          }
-          var data = json.data || {};
-          var pending = Number(data.bodies_pending || 0);
-          var tot = Number(data.bodies_total || total || 0);
-          var done = Number(data.bodies_done != null ? data.bodies_done : (tot - pending));
-          updateUrlProgress(done, tot);
-          if (importState.parsed) {
-            importState.parsed.chapters = data.chapters || importState.parsed.chapters;
-            importState.parsed.word_count = data.word_count || importState.parsed.word_count;
-            importState.parsed.warnings = data.warnings || importState.parsed.warnings;
-            importState.parsed.bodies_pending = pending;
-            importState.parsed.chapter_count = tot || importState.parsed.chapter_count;
-          }
-          if (data.complete || pending <= 0) {
-            return data;
-          }
-          // Stagnation guard: if a chunk made no progress, stop looping.
-          if (done <= prevDone) {
-            return Object.assign({}, data, { complete: true, soft_error: "Chapter download stalled; continuing with titles for remaining chapters." });
-          }
-          return fetchUrlChunks(token, tot, done);
-        }).catch(function () {
-          return {
-            complete: true,
-            soft_error: "Network error while downloading chapter text. Continuing with what we have.",
-            chapters: (importState.parsed && importState.parsed.chapters) || [],
-          };
-        });
-      }
-
-      if (bodyFetchSkip) {
-        bodyFetchSkip.addEventListener("click", function () {
-          urlBodyFetchAbort = true;
-          hideBodyFetchBanner();
-        });
-      }
-
-      if (urlInput) {
-        urlInput.addEventListener("input", function () {
-          var v = (urlInput.value || "").trim();
-          if (urlBtn) urlBtn.disabled = !/^https?:\/\//i.test(v);
-        });
-      }
-      if (urlBtn) {
-        urlBtn.addEventListener("click", function () {
-          if (importState.busy) return;
-          var url = urlInput ? (urlInput.value || "").trim() : "";
-          if (!/^https?:\/\//i.test(url)) {
-            showError("Enter a valid http(s) story URL.");
-            return;
-          }
-          if (!cfg.actions.importParseUrl) {
-            showError("URL import is not available.");
-            return;
-          }
-          importState.busy = true;
-          urlBodyFetchAbort = false;
-          urlBtn.disabled = true;
-          showError("");
-          if (urlProgress) urlProgress.hidden = true;
-          hideBodyFetchBanner();
-          if (extractStageLabel) extractStageLabel.textContent = "Extracting chapters";
-
-          runProgressSequence(function () {
-            var fd = new FormData();
-            fd.append("url", url);
-            postAjax(cfg.actions.importParseUrl, fd)
-              .then(function (json) {
-                if (!json || !json.success) {
-                  importState.busy = false;
-                  showStep("source");
-                  showError((json && json.data && json.data.message) || "Could not analyze that URL.");
-                  urlBtn.disabled = false;
-                  return null;
-                }
-                importState.token = json.data.token;
-                importState.parsed = json.data;
-                var pending = Number(json.data.bodies_pending || 0);
-                var total = Number(json.data.bodies_total || json.data.chapter_count || 0);
-
-                // Unblock review as soon as the TOC is ready.
-                finishProgress();
-                renderReview(json.data);
-                importState.busy = false;
-                urlBtn.disabled = false;
-
-                if (pending > 0 && cfg.actions.importFetchUrlChunk) {
-                  updateUrlProgress(Math.max(0, total - pending), total);
-                  return fetchUrlChunks(json.data.token, total, Math.max(0, total - pending)).then(function (chunkData) {
-                    if (importState.parsed && chunkData) {
-                      if (chunkData.chapters) importState.parsed.chapters = chunkData.chapters;
-                      if (chunkData.word_count != null) importState.parsed.word_count = chunkData.word_count;
-                      if (chunkData.warnings) importState.parsed.warnings = chunkData.warnings;
-                      importState.parsed.bodies_pending = Number(chunkData.bodies_pending || 0);
-                    }
-                    hideBodyFetchBanner();
-                    if (extractStageLabel) extractStageLabel.textContent = "Extracting chapters";
-                    // Refresh stats / flags after body download.
-                    if (importState.parsed) {
-                      q('[data-hw-import-stat="words"]').textContent = fmt(importState.parsed.word_count || 0);
-                      var reviewCount = 0;
-                      (importState.parsed.chapters || []).forEach(function (ch) {
-                        if (ch.needs_review) reviewCount++;
-                      });
-                      q('[data-hw-import-stat="warnings"]').textContent = String(reviewCount);
-                      if (chunkData && chunkData.soft_error) {
-                        var warnList = q("[data-hw-import-warnings-list]");
-                        var warnWrap = q("[data-hw-import-warnings]");
-                        if (warnWrap && warnList) {
-                          warnWrap.hidden = false;
-                          var li = document.createElement("li");
-                          li.textContent = chunkData.soft_error;
-                          warnList.appendChild(li);
+        (E &&
+          w &&
+          E.addEventListener("click", function () {
+            w.click();
+          }),
+          w &&
+            w.addEventListener("change", function () {
+              w.files && w.files[0] && ie(w.files[0]);
+            }),
+          G &&
+            (G.addEventListener("dragover", function (r) {
+              (r.preventDefault(), G.classList.add("is-dragover"));
+            }),
+            G.addEventListener("dragleave", function () {
+              G.classList.remove("is-dragover");
+            }),
+            G.addEventListener("drop", function (r) {
+              (r.preventDefault(),
+                G.classList.remove("is-dragover"),
+                r.dataTransfer &&
+                  r.dataTransfer.files &&
+                  r.dataTransfer.files[0] &&
+                  ie(r.dataTransfer.files[0]));
+            })));
+        var oe = t("[data-hw-import-file-remove]");
+        (oe && oe.addEventListener("click", $),
+          O &&
+            O.addEventListener("click", function () {
+              e.busy ||
+                !e.file ||
+                ((e.busy = !0),
+                (O.disabled = !0),
+                s(""),
+                N(function () {
+                  var r = new FormData();
+                  (r.append("import_file", e.file),
+                    y(o.actions.importUpload, r)
+                      .then(function (n) {
+                        if (((e.busy = !1), !n || !n.success)) {
+                          (l("source"),
+                            s(
+                              (n && n.data && n.data.message) ||
+                                "Import failed.",
+                            ),
+                            (O.disabled = !1));
+                          return;
                         }
-                      }
-                    }
-                    return importState.parsed;
-                  });
-                }
-                return json.data;
-              })
-              .catch(function (err) {
-                importState.busy = false;
-                showStep("source");
-                showError(typeof err === "string" ? err : "Network error. Please try again.");
-                urlBtn.disabled = false;
-                hideBodyFetchBanner();
-              });
-          });
-        });
-      }
-
-      /* ─── Review screen ───────────────────────────────────────── */
-
-      function renderReview(data) {
-        showStep("review");
-
-        var titleEl = q("[data-hw-import-title]");
-        var descEl = q("[data-hw-import-description]");
-        if (titleEl) titleEl.value = data.title || "";
-        if (descEl) descEl.value = data.description || "";
-
-        q('[data-hw-import-stat="chapters"]').textContent = fmt(data.chapter_count || 0);
-        q('[data-hw-import-stat="words"]').textContent = fmt(data.word_count || 0);
-        var reviewCount = 0;
-        var emptyIncluded = 0;
-        var bodiesPending = Number(data.bodies_pending || 0);
-        (data.chapters || []).forEach(function (ch) {
-          if (ch.needs_review) reviewCount++;
-          if (Number(ch.word_count || 0) <= 0) emptyIncluded++;
-        });
-        q('[data-hw-import-stat="warnings"]').textContent = String(reviewCount);
-        q('[data-hw-import-stat="source"]').textContent = (data.source_type || "file").toUpperCase();
-
-        var reviewBanner = q("[data-hw-import-review-banner]");
-        var reviewBannerBody = q("[data-hw-import-review-banner-body]");
-        if (reviewBanner) {
-          if (reviewCount > 0) {
-            reviewBanner.hidden = false;
-            if (reviewBannerBody) {
-              reviewBannerBody.textContent = reviewCount === 1
-                ? "1 chapter is flagged for review — check the reason under its title before publishing."
-                : (reviewCount + " chapters are flagged for review — check the reasons under each title before publishing.");
-            }
-          } else {
-            reviewBanner.hidden = true;
-          }
-        }
-
-        var emptyBanner = q("[data-hw-import-empty-banner]");
-        if (emptyBanner) {
-          emptyBanner.hidden = !(emptyIncluded > 0 && bodiesPending <= 0);
-        }
-
-        var prov = q("[data-hw-import-provenance]");
-        if (prov) {
-          var hasProv = !!(data.platform || data.source_url || data.quality_tier);
-          prov.hidden = !hasProv;
-          if (hasProv) {
-            var platEl = q('[data-hw-import-stat="platform"]');
-            var qualEl = q('[data-hw-import-stat="quality"]');
-            var srcEl = q('[data-hw-import-stat="source-url"]');
-            if (platEl) platEl.textContent = (data.platform || "url").toUpperCase();
-            if (qualEl) {
-              qualEl.textContent = data.quality_tier === "best_effort"
-                ? "Best effort — verify every chapter"
-                : (data.quality_tier === "certified" ? "Certified adapter" : "");
-            }
-            if (srcEl) {
-              if (data.source_url) {
-                srcEl.hidden = false;
-                srcEl.href = data.source_url;
-                srcEl.textContent = data.source_url;
-              } else {
-                srcEl.hidden = true;
-              }
-            }
-          }
-        }
-
-        var warningsWrap = q("[data-hw-import-warnings]");
-        var warningsList = q("[data-hw-import-warnings-list]");
-        if (warningsWrap && warningsList) {
-          warningsList.innerHTML = "";
-          if (data.warnings && data.warnings.length) {
-            warningsWrap.hidden = false;
-            data.warnings.forEach(function (w) {
-              var li = document.createElement("li");
-              li.textContent = w;
-              warningsList.appendChild(li);
-            });
-          } else {
-            warningsWrap.hidden = true;
-          }
-        }
-
-        var dupWrap = q("[data-hw-import-duplicate]");
-        if (dupWrap && data.duplicate) {
-          dupWrap.hidden = false;
-          var dupMsg = q("[data-hw-import-duplicate-msg]");
-          if (dupMsg) dupMsg.textContent = data.duplicate.message + ' ("' + (data.duplicate.title || "") + '")';
-        }
-        var dupDismiss = q("[data-hw-import-duplicate-dismiss]");
-        if (dupDismiss) {
-          dupDismiss.addEventListener("click", function () {
-            if (dupWrap) dupWrap.hidden = true;
-          });
-        }
-
-        var chapterList = q("[data-hw-import-chapter-list]");
-        if (chapterList) {
-          chapterList.innerHTML = "";
-          (data.chapters || []).forEach(function (ch, idx) {
-            var row = document.createElement("div");
-            var isEmpty = Number(ch.word_count || 0) <= 0;
-            row.className = "hw-import__chapter-row"
-              + (ch.needs_review ? " hw-import__chapter-row--review" : "")
-              + (isEmpty ? " hw-import__chapter-row--empty" : "");
-            row.setAttribute("role", "listitem");
-            var reason = (ch.review_reason || "").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-            row.innerHTML =
-              '<label class="hw-import__chapter-check">' +
-                '<input type="checkbox" checked data-hw-import-ch-include="' + idx + '" />' +
-              '</label>' +
-              '<div class="hw-import__chapter-main">' +
-                '<div class="hw-import__chapter-top">' +
-                  '<span class="hw-import__chapter-order">' + ch.order + '</span>' +
-                  '<input type="text" class="hw-import__chapter-title-input" data-hw-import-ch-title="' + idx + '" value="' + (ch.title || "").replace(/"/g, "&quot;") + '" />' +
-                  '<span class="hw-import__chapter-wc">' + fmt(ch.word_count) + ' words</span>' +
-                  (ch.needs_review
-                    ? '<span class="hw-import__chapter-flag" aria-hidden="true">&#9888;</span>'
-                    : '<span class="hw-import__chapter-ok" aria-hidden="true">&#10003;</span>') +
-                  '<button type="button" class="hw-import__chapter-preview-btn" data-hw-import-ch-preview="' + idx + '" aria-label="Preview">&#128065;</button>' +
-                '</div>' +
-                (ch.needs_review && reason
-                  ? '<p class="hw-import__chapter-reason" data-hw-import-ch-reason="' + idx + '">' + reason + '</p>'
-                  : '') +
-                (isEmpty
-                  ? '<p class="hw-import__chapter-empty-note">0 words — uncheck to exclude, or wait for download.</p>'
-                  : '') +
-              '</div>';
-            chapterList.appendChild(row);
-          });
-
-          chapterList.addEventListener("click", function (e) {
-            var previewBtn = e.target.closest("[data-hw-import-ch-preview]");
-            if (!previewBtn) return;
-            var idx = Number(previewBtn.getAttribute("data-hw-import-ch-preview"));
-            var ch = (data.chapters || [])[idx];
-            if (!ch) return;
-            var reasonLine = ch.review_reason ? ("\nReason: " + ch.review_reason + "\n") : "\n";
-            alert(ch.title + reasonLine + "\n" + (ch.preview || "(no preview available)"));
-          });
-
-          chapterList.addEventListener("change", function (e) {
-            if (!e.target || !e.target.matches("[data-hw-import-ch-include]")) return;
-            refreshCommitGate();
-          });
-        }
-
-        function refreshCommitGate() {
-          var emptyBannerEl = q("[data-hw-import-empty-banner]");
-          var ownershipCheckEl = q("[data-hw-import-ownership]");
-          var commitBtnEl = q("[data-hw-import-commit]");
-          var emptyChecked = 0;
-          qa("[data-hw-import-ch-include]").forEach(function (cb) {
-            if (!cb.checked) return;
-            var idx = Number(cb.getAttribute("data-hw-import-ch-include"));
-            var ch = (importState.parsed && importState.parsed.chapters) ? importState.parsed.chapters[idx] : null;
-            if (ch && Number(ch.word_count || 0) <= 0) emptyChecked++;
-          });
-          var pending = Number((importState.parsed && importState.parsed.bodies_pending) || 0);
-          if (emptyBannerEl) emptyBannerEl.hidden = !(emptyChecked > 0 && pending <= 0);
-          if (commitBtnEl) {
-            var ownershipOk = !!(ownershipCheckEl && ownershipCheckEl.checked && importState.attested);
-            commitBtnEl.disabled = !ownershipOk || (emptyChecked > 0 && pending <= 0);
-          }
-        }
-        importState.refreshCommitGate = refreshCommitGate;
-
-        setOwnershipStatus("unverified");
-
-        var ownershipCheck = q("[data-hw-import-ownership]");
-        var commitBtn = q("[data-hw-import-commit]");
-        if (ownershipCheck && commitBtn) {
-          ownershipCheck.addEventListener("change", function () {
-            if (!ownershipCheck.checked) {
-              commitBtn.disabled = true;
-              importState.attested = false;
-              return;
-            }
-            attestRightsIfNeeded().then(function (ok) {
-              importState.attested = !!ok;
-              refreshCommitGate();
-            });
-          });
-        }
-        refreshCommitGate();
-      }
-
-      /* ─── Verification challenge ─────────────────────────────── */
-      var verifyMethod = q("[data-hw-import-verify-method]");
-      var verifyUrlLabel = q("[data-hw-import-verify-url-label]");
-      var verifyStartBtn = q("[data-hw-import-verify-start]");
-      var verifyCheckBtn = q("[data-hw-import-verify-check]");
-      var verifyTokenWrap = q("[data-hw-import-verify-token-wrap]");
-      var verifyTokenText = q("[data-hw-import-verify-token]");
-      var verifyTokenHelp = q("[data-hw-import-verify-token-help]");
-      var verifyErr = q("[data-hw-import-error-verification]");
-      var verifyWrap = q("[data-hw-import-verification]");
-
-      if (verifyWrap && cfg.importConfig && cfg.importConfig.verificationEnabled === false) {
-        verifyWrap.hidden = true;
-      }
-
-      if (verifyMethod && verifyUrlLabel) {
-        verifyMethod.addEventListener("change", function () {
-          verifyUrlLabel.textContent = verifyMethod.value === "chapter_token" ? "Chapter URL" : "Profile URL";
-        });
-      }
-
-      if (verifyStartBtn) {
-        verifyStartBtn.addEventListener("click", function () {
-          if (!importState.token) return;
-          var platform = (q("[data-hw-import-verify-platform]") || {}).value || "wordpress";
-          var method = (q("[data-hw-import-verify-method]") || {}).value || "profile_token";
-          var url = (q("[data-hw-import-verify-url]") || {}).value || "";
-          if (!/^https?:\/\//i.test(url)) {
-            if (verifyErr) {
-              verifyErr.textContent = "Enter a valid verification URL.";
-              verifyErr.hidden = false;
-            }
-            return;
-          }
-          if (verifyErr) verifyErr.hidden = true;
-          var fd = new FormData();
-          fd.append("token", importState.token);
-          fd.append("platform", platform);
-          fd.append("method", method);
-          fd.append(method === "chapter_token" ? "chapter_url" : "profile_url", url);
-          postAjax(cfg.actions.importStartVerification, fd).then(function (json) {
-            if (!json || !json.success) {
-              if (verifyErr) {
-                verifyErr.textContent = (json && json.data && json.data.message) || "Could not start verification.";
-                verifyErr.hidden = false;
-              }
-              return;
-            }
-            importState.verificationChallengeId = json.data.challenge_id || "";
-            importState.verificationToken = json.data.token_text || "";
-            setOwnershipStatus("proof_pending", "Verification challenge started. Add the token to source, then check.");
-            if (verifyTokenWrap) verifyTokenWrap.hidden = false;
-            if (verifyTokenText) verifyTokenText.textContent = importState.verificationToken;
-            if (verifyTokenHelp) verifyTokenHelp.textContent = json.data.instructions || "";
-            if (verifyCheckBtn) verifyCheckBtn.disabled = !importState.verificationChallengeId;
-          }).catch(function () {
-            if (verifyErr) {
-              verifyErr.textContent = "Network error while starting verification.";
-              verifyErr.hidden = false;
-            }
-          });
-        });
-      }
-
-      if (verifyCheckBtn) {
-        verifyCheckBtn.addEventListener("click", function () {
-          if (!importState.token || !importState.verificationChallengeId) return;
-          var fd = new FormData();
-          fd.append("token", importState.token);
-          fd.append("challenge_id", importState.verificationChallengeId);
-          postAjax(cfg.actions.importCheckVerification, fd).then(function (json) {
-            if (!json || !json.success) {
-              if (verifyErr) {
-                verifyErr.textContent = (json && json.data && json.data.message) || "Verification did not pass yet.";
-                verifyErr.hidden = false;
-              }
-              return;
-            }
-            if (verifyErr) verifyErr.hidden = true;
-            setOwnershipStatus(json.data && json.data.ownership_status ? json.data.ownership_status : "proof_verified");
-          }).catch(function () {
-            if (verifyErr) {
-              verifyErr.textContent = "Network error while checking verification.";
-              verifyErr.hidden = false;
-            }
-          });
-        });
-      }
-
-      /* ─── Commit to draft ─────────────────────────────────────── */
-
-      var commitBtn = q("[data-hw-import-commit]");
-      if (commitBtn) {
-        commitBtn.addEventListener("click", function () {
-          if (importState.busy || !importState.token) return;
-
-          var ownershipCheck = q("[data-hw-import-ownership]");
-          var ownershipErr = q("[data-hw-import-error-ownership]");
-          if (!ownershipCheck || !ownershipCheck.checked) {
-            if (ownershipErr) {
-              ownershipErr.textContent = "You must confirm ownership before creating a draft.";
-              ownershipErr.hidden = false;
-            }
-            return;
-          }
-          if (ownershipErr) ownershipErr.hidden = true;
-
-          var emptyChecked = 0;
-          qa("[data-hw-import-ch-include]").forEach(function (cb) {
-            if (!cb.checked) return;
-            var idx = Number(cb.getAttribute("data-hw-import-ch-include"));
-            var ch = (importState.parsed && importState.parsed.chapters) ? importState.parsed.chapters[idx] : null;
-            if (ch && Number(ch.word_count || 0) <= 0) emptyChecked++;
-          });
-          if (emptyChecked > 0 && Number((importState.parsed && importState.parsed.bodies_pending) || 0) <= 0) {
-            var emptyBanner = q("[data-hw-import-empty-banner]");
-            if (emptyBanner) emptyBanner.hidden = false;
-            showError("Cannot create a draft while checked chapters have 0 words. Uncheck empty chapters first.");
-            return;
-          }
-
-          attestRightsIfNeeded().then(function (attestedOk) {
-            if (!attestedOk) {
-              importState.busy = false;
-              commitBtn.disabled = false;
-              commitBtn.textContent = "Create HearthWrite Draft";
-              if (ownershipErr) {
-                ownershipErr.textContent = "Could not record rights attestation. Please try again.";
-                ownershipErr.hidden = false;
-              }
-              return;
-            }
-
-            importState.busy = true;
-            commitBtn.disabled = true;
-            commitBtn.textContent = "Creating draft...";
-
-            var fd = new FormData();
-            fd.append("token", importState.token);
-            fd.append("title", (q("[data-hw-import-title]") && q("[data-hw-import-title]").value.trim()) || "");
-            fd.append("description", (q("[data-hw-import-description]") && q("[data-hw-import-description]").value.trim()) || "");
-            fd.append("ownership_confirmed", "1");
-
-            qa("[data-hw-import-ch-include]").forEach(function (cb) {
-              var idx = cb.getAttribute("data-hw-import-ch-include");
-              fd.append("chapters[" + idx + "][include]", cb.checked ? "1" : "0");
-              var titleInput = q('[data-hw-import-ch-title="' + idx + '"]');
-              if (titleInput) {
-                fd.append("chapters[" + idx + "][title]", titleInput.value.trim());
-              }
-            });
-
-            postAjax(cfg.actions.importCommitDraft, fd)
-              .then(function (json) {
-                importState.busy = false;
-                if (!json || !json.success) {
-                  commitBtn.disabled = false;
-                  commitBtn.textContent = "Create HearthWrite Draft";
-                  showError((json && json.data && json.data.message) || "Could not create the draft.");
+                        (P(),
+                          (e.token = n.data.token),
+                          (e.parsed = n.data),
+                          setTimeout(function () {
+                            ye(n.data);
+                          }, 400));
+                      })
+                      .catch(function () {
+                        ((e.busy = !1),
+                          l("source"),
+                          s("Network error. Please try again."),
+                          (O.disabled = !1));
+                      }));
+                }));
+            }));
+        var J = t("[data-hw-import-paste-input]"),
+          a = t("[data-hw-import-paste-start]"),
+          u = t("[data-hw-import-paste-count]");
+        (J &&
+          J.addEventListener("input", function () {
+            var r = J.value.length;
+            (u && (u.textContent = c(r) + " characters"),
+              a && (a.disabled = r < 30));
+          }),
+          a &&
+            a.addEventListener("click", function () {
+              if (!e.busy) {
+                var r = J ? J.value : "";
+                if (r.length < 30) {
+                  s("Please paste more text so chapters can be detected.");
                   return;
                 }
-                showStep("complete");
-                var msg = q("[data-hw-import-complete-msg]");
-                if (msg) {
-                  var baseMsg = json.data.message || "Story draft created.";
-                  if (json.data.publish_gate === "review_required") {
-                    baseMsg += " Publishing review is required before public release.";
-                  } else if (json.data.publish_gate === "blocked") {
-                    baseMsg += " Publishing is temporarily blocked pending ownership review.";
-                  }
-                  msg.textContent = baseMsg;
-                }
-                var link = q("[data-hw-import-complete-link]");
-                if (link) {
-                  link.href = json.data.chapters_url || json.data.redirect || "#";
-                  link.textContent = "Open chapters";
-                }
-                var manage = q("[data-hw-import-complete-manage]");
-                var verifyNote = q("[data-hw-import-complete-verify]");
-                if (manage && json.data.manage_url) {
-                  manage.hidden = false;
-                  manage.href = json.data.manage_url;
-                }
-                if (verifyNote) {
-                  if (json.data.verify_hint) {
-                    verifyNote.hidden = false;
-                    verifyNote.textContent = json.data.verify_hint;
-                  } else {
-                    verifyNote.hidden = true;
-                  }
-                }
+                ((e.busy = !0),
+                  (a.disabled = !0),
+                  s(""),
+                  N(function () {
+                    var n = new FormData();
+                    (n.append("text", r),
+                      y(o.actions.importParsePaste, n)
+                        .then(function (i) {
+                          if (((e.busy = !1), !i || !i.success)) {
+                            (l("source"),
+                              s(
+                                (i && i.data && i.data.message) ||
+                                  "Could not parse the text.",
+                              ),
+                              (a.disabled = !1));
+                            return;
+                          }
+                          (P(),
+                            (e.token = i.data.token),
+                            (e.parsed = i.data),
+                            setTimeout(function () {
+                              ye(i.data);
+                            }, 400));
+                        })
+                        .catch(function () {
+                          ((e.busy = !1),
+                            l("source"),
+                            s("Network error. Please try again."),
+                            (a.disabled = !1));
+                        }));
+                  }));
+              }
+            }));
+        var h = t("[data-hw-import-url-input]"),
+          q = t("[data-hw-import-url-start]"),
+          I = t("[data-hw-import-url-progress]"),
+          de = t("[data-hw-import-url-progress-fill]"),
+          Ne = t("[data-hw-import-url-progress-label]"),
+          se = t("[data-hw-import-body-fetch]"),
+          Pe = t("[data-hw-import-body-fetch-label]"),
+          ze = t("[data-hw-import-body-fetch-fill]"),
+          Z = t("[data-hw-import-body-fetch-skip]"),
+          j = t("[data-hw-import-stage-extract-label]"),
+          ce = !1;
+        function Be(r, n) {
+          var i = n > 0 ? Math.min(100, Math.round((r / n) * 100)) : 0;
+          (de && (de.style.width = i + "%"),
+            Ne &&
+              (Ne.textContent =
+                n > 0
+                  ? "Fetching chapter bodies… " + r + " / " + n
+                  : "Fetching chapter bodies…"),
+            j &&
+              (j.textContent =
+                n > 0
+                  ? "Downloading chapter text… " + r + " / " + n
+                  : "Downloading chapter text…"),
+            g(70 + Math.min(25, i * 0.25)),
+            se && (se.hidden = !1),
+            ze && (ze.style.width = i + "%"),
+            Pe &&
+              (Pe.textContent =
+                n > 0
+                  ? "Downloading chapter text… " + r + " / " + n
+                  : "Downloading chapter text…"),
+            Z && (Z.hidden = !1));
+          var _ = t('[data-hw-import-stat="words"]');
+          _ && e.parsed && (_.textContent = c(e.parsed.word_count || 0));
+          var x = t("[data-hw-import-chapter-list]");
+          x &&
+            e.parsed &&
+            Array.isArray(e.parsed.chapters) &&
+            Array.prototype.forEach.call(
+              x.querySelectorAll(".hw-import__chapter-wc"),
+              function (b, m) {
+                var C = e.parsed.chapters[m];
+                C && (b.textContent = c(C.word_count || 0) + " words");
+              },
+            );
+        }
+        function ue() {
+          (se && (se.hidden = !0), Z && (Z.hidden = !0), I && (I.hidden = !0));
+        }
+        function De(r, n, i) {
+          var _ = o.actions.importFetchUrlChunk;
+          if (!_ || ce)
+            return Promise.resolve({
+              success: !0,
+              data: {
+                complete: !0,
+                chapters: (e.parsed && e.parsed.chapters) || [],
+              },
+            });
+          var x = Number(i || 0),
+            b = new FormData();
+          return (
+            b.append("token", r),
+            y(_, b)
+              .then(function (m) {
+                if (ce)
+                  return {
+                    complete: !0,
+                    chapters: (e.parsed && e.parsed.chapters) || [],
+                  };
+                if (!m || !m.success)
+                  return {
+                    complete: !0,
+                    soft_error:
+                      (m && m.data && m.data.message) ||
+                      "Could not fetch all chapter bodies.",
+                    chapters: (e.parsed && e.parsed.chapters) || [],
+                  };
+                var C = m.data || {},
+                  T = Number(C.bodies_pending || 0),
+                  z = Number(C.bodies_total || n || 0),
+                  F = Number(C.bodies_done != null ? C.bodies_done : z - T);
+                return (
+                  Be(F, z),
+                  e.parsed &&
+                    ((e.parsed.chapters = C.chapters || e.parsed.chapters),
+                    (e.parsed.word_count = C.word_count || e.parsed.word_count),
+                    (e.parsed.warnings = C.warnings || e.parsed.warnings),
+                    (e.parsed.bodies_pending = T),
+                    (e.parsed.chapter_count = z || e.parsed.chapter_count)),
+                  C.complete || T <= 0
+                    ? C
+                    : F <= x
+                      ? Object.assign({}, C, {
+                          complete: !0,
+                          soft_error:
+                            "Chapter download stalled; continuing with titles for remaining chapters.",
+                        })
+                      : De(r, z, F)
+                );
               })
               .catch(function () {
-                importState.busy = false;
-                commitBtn.disabled = false;
-                commitBtn.textContent = "Create HearthWrite Draft";
-                showError("Network error. Please try again.");
+                return {
+                  complete: !0,
+                  soft_error:
+                    "Network error while downloading chapter text. Continuing with what we have.",
+                  chapters: (e.parsed && e.parsed.chapters) || [],
+                };
+              })
+          );
+        }
+        (Z &&
+          Z.addEventListener("click", function () {
+            ((ce = !0), ue());
+          }),
+          h &&
+            h.addEventListener("input", function () {
+              var r = (h.value || "").trim();
+              q && (q.disabled = !/^https?:\/\//i.test(r));
+            }),
+          q &&
+            q.addEventListener("click", function () {
+              if (!e.busy) {
+                var r = h ? (h.value || "").trim() : "";
+                if (!/^https?:\/\//i.test(r)) {
+                  s("Enter a valid http(s) story URL.");
+                  return;
+                }
+                if (!o.actions.importParseUrl) {
+                  s("URL import is not available.");
+                  return;
+                }
+                ((e.busy = !0),
+                  (ce = !1),
+                  (q.disabled = !0),
+                  s(""),
+                  I && (I.hidden = !0),
+                  ue(),
+                  j && (j.textContent = "Extracting chapters"),
+                  N(function () {
+                    var n = new FormData();
+                    (n.append("url", r),
+                      y(o.actions.importParseUrl, n)
+                        .then(function (i) {
+                          if (!i || !i.success)
+                            return (
+                              (e.busy = !1),
+                              l("source"),
+                              s(
+                                (i && i.data && i.data.message) ||
+                                  "Could not analyze that URL.",
+                              ),
+                              (q.disabled = !1),
+                              null
+                            );
+                          ((e.token = i.data.token), (e.parsed = i.data));
+                          var _ = Number(i.data.bodies_pending || 0),
+                            x = Number(
+                              i.data.bodies_total || i.data.chapter_count || 0,
+                            );
+                          return (
+                            P(),
+                            ye(i.data),
+                            (e.busy = !1),
+                            (q.disabled = !1),
+                            _ > 0 && o.actions.importFetchUrlChunk
+                              ? (Be(Math.max(0, x - _), x),
+                                De(i.data.token, x, Math.max(0, x - _)).then(
+                                  function (b) {
+                                    if (
+                                      (e.parsed &&
+                                        b &&
+                                        (b.chapters &&
+                                          (e.parsed.chapters = b.chapters),
+                                        b.word_count != null &&
+                                          (e.parsed.word_count = b.word_count),
+                                        b.warnings &&
+                                          (e.parsed.warnings = b.warnings),
+                                        (e.parsed.bodies_pending = Number(
+                                          b.bodies_pending || 0,
+                                        ))),
+                                      ue(),
+                                      j &&
+                                        (j.textContent = "Extracting chapters"),
+                                      e.parsed)
+                                    ) {
+                                      t(
+                                        '[data-hw-import-stat="words"]',
+                                      ).textContent = c(
+                                        e.parsed.word_count || 0,
+                                      );
+                                      var m = 0;
+                                      if (
+                                        ((e.parsed.chapters || []).forEach(
+                                          function (F) {
+                                            F.needs_review && m++;
+                                          },
+                                        ),
+                                        (t(
+                                          '[data-hw-import-stat="warnings"]',
+                                        ).textContent = String(m)),
+                                        b && b.soft_error)
+                                      ) {
+                                        var C = t(
+                                            "[data-hw-import-warnings-list]",
+                                          ),
+                                          T = t("[data-hw-import-warnings]");
+                                        if (T && C) {
+                                          T.hidden = !1;
+                                          var z = document.createElement("li");
+                                          ((z.textContent = b.soft_error),
+                                            C.appendChild(z));
+                                        }
+                                      }
+                                    }
+                                    return e.parsed;
+                                  },
+                                ))
+                              : i.data
+                          );
+                        })
+                        .catch(function (i) {
+                          ((e.busy = !1),
+                            l("source"),
+                            s(
+                              typeof i == "string"
+                                ? i
+                                : "Network error. Please try again.",
+                            ),
+                            (q.disabled = !1),
+                            ue());
+                        }));
+                  }));
+              }
+            }));
+        function ye(r) {
+          l("review");
+          var n = t("[data-hw-import-title]"),
+            i = t("[data-hw-import-description]");
+          (n && (n.value = r.title || ""),
+            i && (i.value = r.description || ""),
+            (t('[data-hw-import-stat="chapters"]').textContent = c(
+              r.chapter_count || 0,
+            )),
+            (t('[data-hw-import-stat="words"]').textContent = c(
+              r.word_count || 0,
+            )));
+          var _ = 0,
+            x = 0,
+            b = Number(r.bodies_pending || 0);
+          ((r.chapters || []).forEach(function (L) {
+            (L.needs_review && _++, Number(L.word_count || 0) <= 0 && x++);
+          }),
+            (t('[data-hw-import-stat="warnings"]').textContent = String(_)),
+            (t('[data-hw-import-stat="source"]').textContent = (
+              r.source_type || "file"
+            ).toUpperCase()));
+          var m = t("[data-hw-import-review-banner]"),
+            C = t("[data-hw-import-review-banner-body]");
+          m &&
+            (_ > 0
+              ? ((m.hidden = !1),
+                C &&
+                  (C.textContent =
+                    _ === 1
+                      ? "1 chapter is flagged for review — check the reason under its title before publishing."
+                      : _ +
+                        " chapters are flagged for review — check the reasons under each title before publishing."))
+              : (m.hidden = !0));
+          var T = t("[data-hw-import-empty-banner]");
+          T && (T.hidden = !(x > 0 && b <= 0));
+          var z = t("[data-hw-import-provenance]");
+          if (z) {
+            var F = !!(r.platform || r.source_url || r.quality_tier);
+            if (((z.hidden = !F), F)) {
+              var Q = t('[data-hw-import-stat="platform"]'),
+                We = t('[data-hw-import-stat="quality"]'),
+                te = t('[data-hw-import-stat="source-url"]');
+              (Q && (Q.textContent = (r.platform || "url").toUpperCase()),
+                We &&
+                  (We.textContent =
+                    r.quality_tier === "best_effort"
+                      ? "Best effort — verify every chapter"
+                      : r.quality_tier === "certified"
+                        ? "Certified adapter"
+                        : ""),
+                te &&
+                  (r.source_url
+                    ? ((te.hidden = !1),
+                      (te.href = r.source_url),
+                      (te.textContent = r.source_url))
+                    : (te.hidden = !0)));
+            }
+          }
+          var be = t("[data-hw-import-warnings]"),
+            _e = t("[data-hw-import-warnings-list]");
+          be &&
+            _e &&
+            ((_e.innerHTML = ""),
+            r.warnings && r.warnings.length
+              ? ((be.hidden = !1),
+                r.warnings.forEach(function (L) {
+                  var B = document.createElement("li");
+                  ((B.textContent = L), _e.appendChild(B));
+                }))
+              : (be.hidden = !0));
+          var fe = t("[data-hw-import-duplicate]");
+          if (fe && r.duplicate) {
+            fe.hidden = !1;
+            var He = t("[data-hw-import-duplicate-msg]");
+            He &&
+              (He.textContent =
+                r.duplicate.message + ' ("' + (r.duplicate.title || "") + '")');
+          }
+          var Ie = t("[data-hw-import-duplicate-dismiss]");
+          Ie &&
+            Ie.addEventListener("click", function () {
+              fe && (fe.hidden = !0);
+            });
+          var re = t("[data-hw-import-chapter-list]");
+          re &&
+            ((re.innerHTML = ""),
+            (r.chapters || []).forEach(function (L, B) {
+              var V = document.createElement("div"),
+                U = Number(L.word_count || 0) <= 0;
+              ((V.className =
+                "hw-import__chapter-row" +
+                (L.needs_review ? " hw-import__chapter-row--review" : "") +
+                (U ? " hw-import__chapter-row--empty" : "")),
+                V.setAttribute("role", "listitem"));
+              var X = (L.review_reason || "")
+                .replace(/</g, "&lt;")
+                .replace(/"/g, "&quot;");
+              ((V.innerHTML =
+                '<label class="hw-import__chapter-check"><input type="checkbox" checked data-hw-import-ch-include="' +
+                B +
+                '" /></label><div class="hw-import__chapter-main"><div class="hw-import__chapter-top"><span class="hw-import__chapter-order">' +
+                L.order +
+                '</span><input type="text" class="hw-import__chapter-title-input" data-hw-import-ch-title="' +
+                B +
+                '" value="' +
+                (L.title || "").replace(/"/g, "&quot;") +
+                '" /><span class="hw-import__chapter-wc">' +
+                c(L.word_count) +
+                " words</span>" +
+                (L.needs_review
+                  ? '<span class="hw-import__chapter-flag" aria-hidden="true">&#9888;</span>'
+                  : '<span class="hw-import__chapter-ok" aria-hidden="true">&#10003;</span>') +
+                '<button type="button" class="hw-import__chapter-preview-btn" data-hw-import-ch-preview="' +
+                B +
+                '" aria-label="Preview">&#128065;</button></div>' +
+                (L.needs_review && X
+                  ? '<p class="hw-import__chapter-reason" data-hw-import-ch-reason="' +
+                    B +
+                    '">' +
+                    X +
+                    "</p>"
+                  : "") +
+                (U
+                  ? '<p class="hw-import__chapter-empty-note">0 words — uncheck to exclude, or wait for download.</p>'
+                  : "") +
+                "</div>"),
+                re.appendChild(V));
+            }),
+            re.addEventListener("click", function (L) {
+              var B = L.target.closest("[data-hw-import-ch-preview]");
+              if (B) {
+                var V = Number(B.getAttribute("data-hw-import-ch-preview")),
+                  U = (r.chapters || [])[V];
+                if (U) {
+                  var X = U.review_reason
+                    ? `
+Reason: ` +
+                      U.review_reason +
+                      `
+`
+                    : `
+`;
+                  alert(
+                    U.title +
+                      X +
+                      `
+` +
+                      (U.preview || "(no preview available)"),
+                  );
+                }
+              }
+            }),
+            re.addEventListener("change", function (L) {
+              !L.target ||
+                !L.target.matches("[data-hw-import-ch-include]") ||
+                pe();
+            }));
+          function pe() {
+            var L = t("[data-hw-import-empty-banner]"),
+              B = t("[data-hw-import-ownership]"),
+              V = t("[data-hw-import-commit]"),
+              U = 0;
+            d("[data-hw-import-ch-include]").forEach(function (Je) {
+              if (Je.checked) {
+                var at = Number(Je.getAttribute("data-hw-import-ch-include")),
+                  Ye =
+                    e.parsed && e.parsed.chapters
+                      ? e.parsed.chapters[at]
+                      : null;
+                Ye && Number(Ye.word_count || 0) <= 0 && U++;
+              }
+            });
+            var X = Number((e.parsed && e.parsed.bodies_pending) || 0);
+            if ((L && (L.hidden = !(U > 0 && X <= 0)), V)) {
+              var rt = !!(B && B.checked && e.attested);
+              V.disabled = !rt || (U > 0 && X <= 0);
+            }
+          }
+          ((e.refreshCommitGate = pe), f("unverified"));
+          var xe = t("[data-hw-import-ownership]"),
+            Ve = t("[data-hw-import-commit]");
+          (xe &&
+            Ve &&
+            xe.addEventListener("change", function () {
+              if (!xe.checked) {
+                ((Ve.disabled = !0), (e.attested = !1));
+                return;
+              }
+              k().then(function (L) {
+                ((e.attested = !!L), pe());
               });
+            }),
+            pe());
+        }
+        var ge = t("[data-hw-import-verify-method]"),
+          Fe = t("[data-hw-import-verify-url-label]"),
+          Ue = t("[data-hw-import-verify-start]"),
+          le = t("[data-hw-import-verify-check]"),
+          Ge = t("[data-hw-import-verify-token-wrap]"),
+          Oe = t("[data-hw-import-verify-token]"),
+          Me = t("[data-hw-import-verify-token-help]"),
+          A = t("[data-hw-import-error-verification]"),
+          Re = t("[data-hw-import-verification]");
+        (Re &&
+          o.importConfig &&
+          o.importConfig.verificationEnabled === !1 &&
+          (Re.hidden = !0),
+          ge &&
+            Fe &&
+            ge.addEventListener("change", function () {
+              Fe.textContent =
+                ge.value === "chapter_token" ? "Chapter URL" : "Profile URL";
+            }),
+          Ue &&
+            Ue.addEventListener("click", function () {
+              if (e.token) {
+                var r =
+                    (t("[data-hw-import-verify-platform]") || {}).value ||
+                    "wordpress",
+                  n =
+                    (t("[data-hw-import-verify-method]") || {}).value ||
+                    "profile_token",
+                  i = (t("[data-hw-import-verify-url]") || {}).value || "";
+                if (!/^https?:\/\//i.test(i)) {
+                  A &&
+                    ((A.textContent = "Enter a valid verification URL."),
+                    (A.hidden = !1));
+                  return;
+                }
+                A && (A.hidden = !0);
+                var _ = new FormData();
+                (_.append("token", e.token),
+                  _.append("platform", r),
+                  _.append("method", n),
+                  _.append(
+                    n === "chapter_token" ? "chapter_url" : "profile_url",
+                    i,
+                  ),
+                  y(o.actions.importStartVerification, _)
+                    .then(function (x) {
+                      if (!x || !x.success) {
+                        A &&
+                          ((A.textContent =
+                            (x && x.data && x.data.message) ||
+                            "Could not start verification."),
+                          (A.hidden = !1));
+                        return;
+                      }
+                      ((e.verificationChallengeId = x.data.challenge_id || ""),
+                        (e.verificationToken = x.data.token_text || ""),
+                        f(
+                          "proof_pending",
+                          "Verification challenge started. Add the token to source, then check.",
+                        ),
+                        Ge && (Ge.hidden = !1),
+                        Oe && (Oe.textContent = e.verificationToken),
+                        Me && (Me.textContent = x.data.instructions || ""),
+                        le && (le.disabled = !e.verificationChallengeId));
+                    })
+                    .catch(function () {
+                      A &&
+                        ((A.textContent =
+                          "Network error while starting verification."),
+                        (A.hidden = !1));
+                    }));
+              }
+            }),
+          le &&
+            le.addEventListener("click", function () {
+              if (!(!e.token || !e.verificationChallengeId)) {
+                var r = new FormData();
+                (r.append("token", e.token),
+                  r.append("challenge_id", e.verificationChallengeId),
+                  y(o.actions.importCheckVerification, r)
+                    .then(function (n) {
+                      if (!n || !n.success) {
+                        A &&
+                          ((A.textContent =
+                            (n && n.data && n.data.message) ||
+                            "Verification did not pass yet."),
+                          (A.hidden = !1));
+                        return;
+                      }
+                      (A && (A.hidden = !0),
+                        f(
+                          n.data && n.data.ownership_status
+                            ? n.data.ownership_status
+                            : "proof_verified",
+                        ));
+                    })
+                    .catch(function () {
+                      A &&
+                        ((A.textContent =
+                          "Network error while checking verification."),
+                        (A.hidden = !1));
+                    }));
+              }
+            }));
+        var R = t("[data-hw-import-commit]");
+        R &&
+          R.addEventListener("click", function () {
+            if (!(e.busy || !e.token)) {
+              var r = t("[data-hw-import-ownership]"),
+                n = t("[data-hw-import-error-ownership]");
+              if (!r || !r.checked) {
+                n &&
+                  ((n.textContent =
+                    "You must confirm ownership before creating a draft."),
+                  (n.hidden = !1));
+                return;
+              }
+              n && (n.hidden = !0);
+              var i = 0;
+              if (
+                (d("[data-hw-import-ch-include]").forEach(function (x) {
+                  if (x.checked) {
+                    var b = Number(x.getAttribute("data-hw-import-ch-include")),
+                      m =
+                        e.parsed && e.parsed.chapters
+                          ? e.parsed.chapters[b]
+                          : null;
+                    m && Number(m.word_count || 0) <= 0 && i++;
+                  }
+                }),
+                i > 0 &&
+                  Number((e.parsed && e.parsed.bodies_pending) || 0) <= 0)
+              ) {
+                var _ = t("[data-hw-import-empty-banner]");
+                (_ && (_.hidden = !1),
+                  s(
+                    "Cannot create a draft while checked chapters have 0 words. Uncheck empty chapters first.",
+                  ));
+                return;
+              }
+              k().then(function (x) {
+                if (!x) {
+                  ((e.busy = !1),
+                    (R.disabled = !1),
+                    (R.textContent = "Create HearthWrite Draft"),
+                    n &&
+                      ((n.textContent =
+                        "Could not record rights attestation. Please try again."),
+                      (n.hidden = !1)));
+                  return;
+                }
+                ((e.busy = !0),
+                  (R.disabled = !0),
+                  (R.textContent = "Creating draft..."));
+                var b = new FormData();
+                (b.append("token", e.token),
+                  b.append(
+                    "title",
+                    (t("[data-hw-import-title]") &&
+                      t("[data-hw-import-title]").value.trim()) ||
+                      "",
+                  ),
+                  b.append(
+                    "description",
+                    (t("[data-hw-import-description]") &&
+                      t("[data-hw-import-description]").value.trim()) ||
+                      "",
+                  ),
+                  b.append("ownership_confirmed", "1"),
+                  d("[data-hw-import-ch-include]").forEach(function (m) {
+                    var C = m.getAttribute("data-hw-import-ch-include");
+                    b.append(
+                      "chapters[" + C + "][include]",
+                      m.checked ? "1" : "0",
+                    );
+                    var T = t('[data-hw-import-ch-title="' + C + '"]');
+                    T && b.append("chapters[" + C + "][title]", T.value.trim());
+                  }),
+                  y(o.actions.importCommitDraft, b)
+                    .then(function (m) {
+                      if (((e.busy = !1), !m || !m.success)) {
+                        ((R.disabled = !1),
+                          (R.textContent = "Create HearthWrite Draft"),
+                          s(
+                            (m && m.data && m.data.message) ||
+                              "Could not create the draft.",
+                          ));
+                        return;
+                      }
+                      l("complete");
+                      var C = t("[data-hw-import-complete-msg]");
+                      if (C) {
+                        var T = m.data.message || "Story draft created.";
+                        (m.data.publish_gate === "review_required"
+                          ? (T +=
+                              " Publishing review is required before public release.")
+                          : m.data.publish_gate === "blocked" &&
+                            (T +=
+                              " Publishing is temporarily blocked pending ownership review."),
+                          (C.textContent = T));
+                      }
+                      var z = t("[data-hw-import-complete-link]");
+                      z &&
+                        ((z.href =
+                          m.data.chapters_url || m.data.redirect || "#"),
+                        (z.textContent = "Open chapters"));
+                      var F = t("[data-hw-import-complete-manage]"),
+                        Q = t("[data-hw-import-complete-verify]");
+                      (F &&
+                        m.data.manage_url &&
+                        ((F.hidden = !1), (F.href = m.data.manage_url)),
+                        Q &&
+                          (m.data.verify_hint
+                            ? ((Q.hidden = !1),
+                              (Q.textContent = m.data.verify_hint))
+                            : (Q.hidden = !0)));
+                    })
+                    .catch(function () {
+                      ((e.busy = !1),
+                        (R.disabled = !1),
+                        (R.textContent = "Create HearthWrite Draft"),
+                        s("Network error. Please try again."));
+                    }));
+              });
+            }
           });
-        });
-      }
-
-    })();
-  }
-
-  /* ═══════════════════════════════════════════════════════════════════
-     Legacy Fresh Workflow (preserved for non-import flows)
-     ═══════════════════════════════════════════════════════════════════ */
-
-  if (!workflowRoot || !cfg.ajaxUrl) return;
-
-  var flow = workflowRoot.getAttribute("data-hw-cs-flow") || "fresh";
-  if (flow === "import") return;
-
-  var state = {
-    mode: "fresh",
-    primaryGenre: 0,
-    secondaryGenres: [],
-    selectedTags: [],
-    selectedWarnings: [],
-    mature: false,
-    coverBlob: null
-  };
-  var tagsGrouped = {};
+      })(),
+    !ee || !o.ajaxUrl)
+  )
+    return;
+  var Qe = ee.getAttribute("data-hw-cs-flow") || "fresh";
+  if (Qe === "import") return;
+  var S = {
+      mode: "fresh",
+      primaryGenre: 0,
+      secondaryGenres: [],
+      selectedTags: [],
+      selectedWarnings: [],
+      mature: !1,
+      coverBlob: null,
+    },
+    Ae = {};
   try {
-    tagsGrouped = JSON.parse(workflowRoot.getAttribute("data-hw-cs-tags-grouped") || "{}");
-  } catch (e) {
-    tagsGrouped = {};
+    Ae = JSON.parse(ee.getAttribute("data-hw-cs-tags-grouped") || "{}");
+  } catch {
+    Ae = {};
   }
-
-  function q(s, p) { return (p || workflowRoot).querySelector(s); }
-  function qa(s, p) { return Array.prototype.slice.call((p || workflowRoot).querySelectorAll(s)); }
-  function fmt(n) { return Number(n || 0).toLocaleString(); }
-
-  function showToast(m, err) {
-    var t = q("[data-hw-cs-toast]");
-    if (!t) return;
-    t.textContent = m;
-    t.hidden = false;
-    t.classList.toggle("is-error", !!err);
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { t.hidden = true; }, 3600);
+  function v(e, t) {
+    return (t || ee).querySelector(e);
   }
-
-  function setError(k, m) {
-    var el = q('[data-hw-cs-error="' + k + '"]');
-    if (!el) return;
-    el.textContent = m || "";
-    el.hidden = !m;
+  function K(e, t) {
+    return Array.prototype.slice.call((t || ee).querySelectorAll(e));
   }
-
-  function clearErrors() {
-    qa("[data-hw-cs-error]").forEach(function (x) {
-      x.hidden = true;
-      x.textContent = "";
+  function nt(e) {
+    return Number(e || 0).toLocaleString();
+  }
+  function H(e, t) {
+    var d = v("[data-hw-cs-toast]");
+    d &&
+      ((d.textContent = e),
+      (d.hidden = !1),
+      d.classList.toggle("is-error", !!t),
+      clearTimeout(H._t),
+      (H._t = setTimeout(function () {
+        d.hidden = !0;
+      }, 3600)));
+  }
+  function ne(e, t) {
+    var d = v('[data-hw-cs-error="' + e + '"]');
+    d && ((d.textContent = t || ""), (d.hidden = !t));
+  }
+  function Xe() {
+    K("[data-hw-cs-error]").forEach(function (e) {
+      ((e.hidden = !0), (e.textContent = ""));
     });
   }
-
-  function syncCounters() {
-    var t = q("[data-hw-cs-title]");
-    var d = q("[data-hw-cs-description]");
-    if (t && q('[data-hw-cs-counter="title"]')) {
-      q('[data-hw-cs-counter="title"]').textContent = t.value.length + " / " + ((cfg.limits && cfg.limits.titleMax) || 120);
-    }
-    if (d && q('[data-hw-cs-counter="description"]')) {
-      q('[data-hw-cs-counter="description"]').textContent = d.value.length + " / " + ((cfg.limits && cfg.limits.descriptionMax) || 300);
-    }
+  function we() {
+    var e = v("[data-hw-cs-title]"),
+      t = v("[data-hw-cs-description]");
+    (e &&
+      v('[data-hw-cs-counter="title"]') &&
+      (v('[data-hw-cs-counter="title"]').textContent =
+        e.value.length + " / " + ((o.limits && o.limits.titleMax) || 120)),
+      t &&
+        v('[data-hw-cs-counter="description"]') &&
+        (v('[data-hw-cs-counter="description"]').textContent =
+          t.value.length +
+          " / " +
+          ((o.limits && o.limits.descriptionMax) || 300)));
   }
-
-  function syncPrimaryGenre() {
-    qa("[data-hw-cs-primary-genre]").forEach(function (btn) {
-      btn.classList.toggle("is-selected", Number(btn.getAttribute("data-hw-cs-primary-genre")) === state.primaryGenre);
+  function qe() {
+    K("[data-hw-cs-primary-genre]").forEach(function (t) {
+      t.classList.toggle(
+        "is-selected",
+        Number(t.getAttribute("data-hw-cs-primary-genre")) === S.primaryGenre,
+      );
     });
-    var input = q("[data-hw-cs-primary-genre-input]");
-    if (input) input.value = state.primaryGenre ? String(state.primaryGenre) : "";
+    var e = v("[data-hw-cs-primary-genre-input]");
+    e && (e.value = S.primaryGenre ? String(S.primaryGenre) : "");
   }
-
-  function syncSecondaryGenres() {
-    qa("[data-hw-cs-secondary-genre]").forEach(function (btn) {
-      var id = Number(btn.getAttribute("data-hw-cs-secondary-genre"));
-      var active = state.secondaryGenres.indexOf(id) >= 0;
-      btn.classList.toggle("is-selected", active);
-      btn.disabled = (id === state.primaryGenre) || (!active && state.secondaryGenres.length >= 3);
+  function me() {
+    (K("[data-hw-cs-secondary-genre]").forEach(function (t) {
+      var d = Number(t.getAttribute("data-hw-cs-secondary-genre")),
+        c = S.secondaryGenres.indexOf(d) >= 0;
+      (t.classList.toggle("is-selected", c),
+        (t.disabled =
+          d === S.primaryGenre || (!c && S.secondaryGenres.length >= 3)));
+    }),
+      v("[data-hw-cs-secondary-count]") &&
+        (v("[data-hw-cs-secondary-count]").textContent =
+          S.secondaryGenres.length + " / 3"));
+    var e = v("[data-hw-cs-secondary-hidden]");
+    e &&
+      ((e.innerHTML = ""),
+      S.secondaryGenres.forEach(function (t) {
+        var d = document.createElement("input");
+        ((d.type = "hidden"),
+          (d.name = "secondary_genres[]"),
+          (d.value = String(t)),
+          e.appendChild(d));
+      }));
+  }
+  function Te() {
+    var e = v("[data-hw-planned-status-value]"),
+      t = e ? e.value : "ongoing";
+    K("[data-hw-planned-status]").forEach(function (d) {
+      d.classList.toggle(
+        "is-selected",
+        d.getAttribute("data-hw-planned-status") === t,
+      );
     });
-    if (q("[data-hw-cs-secondary-count]")) {
-      q("[data-hw-cs-secondary-count]").textContent = state.secondaryGenres.length + " / 3";
-    }
-    var hidden = q("[data-hw-cs-secondary-hidden]");
-    if (hidden) {
-      hidden.innerHTML = "";
-      state.secondaryGenres.forEach(function (id) {
-        var i = document.createElement("input");
-        i.type = "hidden";
-        i.name = "secondary_genres[]";
-        i.value = String(id);
-        hidden.appendChild(i);
-      });
-    }
   }
-
-  function syncPlannedStatus() {
-    var hidden = q("[data-hw-planned-status-value]");
-    var v = hidden ? hidden.value : "ongoing";
-    qa("[data-hw-planned-status]").forEach(function (btn) {
-      btn.classList.toggle("is-selected", btn.getAttribute("data-hw-planned-status") === v);
-    });
+  function Ze() {
+    Xe();
+    var e = !0;
+    return (
+      (!v("[data-hw-cs-title]") || !v("[data-hw-cs-title]").value.trim()) &&
+        (ne("title", "Story title is required."), (e = !1)),
+      (!v("[data-hw-cs-description]") ||
+        !v("[data-hw-cs-description]").value.trim()) &&
+        (ne("description", "Short description is required."), (e = !1)),
+      S.primaryGenre ||
+        (ne("primary_genre", "Primary genre is required."), (e = !1)),
+      e
+    );
   }
-
-  function validateFresh() {
-    clearErrors();
-    var ok = true;
-    if (!q("[data-hw-cs-title]") || !q("[data-hw-cs-title]").value.trim()) {
-      setError("title", "Story title is required.");
-      ok = false;
-    }
-    if (!q("[data-hw-cs-description]") || !q("[data-hw-cs-description]").value.trim()) {
-      setError("description", "Short description is required.");
-      ok = false;
-    }
-    if (!state.primaryGenre) {
-      setError("primary_genre", "Primary genre is required.");
-      ok = false;
-    }
-    return ok;
+  function je() {
+    var e = new FormData();
+    return (
+      e.append("action", o.actions.saveDraft),
+      e.append("nonce", o.nonce),
+      e.append("mode", "fresh"),
+      e.append(
+        "title",
+        (v("[data-hw-cs-title]") && v("[data-hw-cs-title]").value.trim()) || "",
+      ),
+      e.append(
+        "description",
+        (v("[data-hw-cs-description]") &&
+          v("[data-hw-cs-description]").value.trim()) ||
+          "",
+      ),
+      e.append("primary_genre", S.primaryGenre ? String(S.primaryGenre) : ""),
+      S.secondaryGenres.forEach(function (t) {
+        e.append("secondary_genres[]", String(t));
+      }),
+      S.selectedTags.forEach(function (t) {
+        e.append("tag_ids[]", String(t.id));
+      }),
+      S.selectedWarnings.forEach(function (t) {
+        e.append("warning_ids[]", String(t.id));
+      }),
+      e.append("mature_content", S.mature ? "1" : ""),
+      e.append(
+        "planned_status",
+        (v("[data-hw-planned-status-value]") &&
+          v("[data-hw-planned-status-value]").value) ||
+          "ongoing",
+      ),
+      S.coverBlob &&
+        e.append("cover", S.coverBlob, S.coverBlob.name || "cover.jpg"),
+      e
+    );
   }
-
-  function buildPayload() {
-    var fd = new FormData();
-    fd.append("action", cfg.actions.saveDraft);
-    fd.append("nonce", cfg.nonce);
-    fd.append("mode", "fresh");
-    fd.append("title", (q("[data-hw-cs-title]") && q("[data-hw-cs-title]").value.trim()) || "");
-    fd.append("description", (q("[data-hw-cs-description]") && q("[data-hw-cs-description]").value.trim()) || "");
-    fd.append("primary_genre", state.primaryGenre ? String(state.primaryGenre) : "");
-    state.secondaryGenres.forEach(function (id) { fd.append("secondary_genres[]", String(id)); });
-    state.selectedTags.forEach(function (tag) { fd.append("tag_ids[]", String(tag.id)); });
-    state.selectedWarnings.forEach(function (w) { fd.append("warning_ids[]", String(w.id)); });
-    fd.append("mature_content", state.mature ? "1" : "");
-    fd.append("planned_status", (q("[data-hw-planned-status-value]") && q("[data-hw-planned-status-value]").value) || "ongoing");
-    if (state.coverBlob) {
-      fd.append("cover", state.coverBlob, state.coverBlob.name || "cover.jpg");
-    }
-    return fd;
-  }
-
-  function submitDraft() {
-    if (!validateFresh()) {
-      showToast((cfg.i18n && cfg.i18n.saveError) || "Please fix highlighted fields.", true);
+  function et() {
+    if (!Ze()) {
+      H((o.i18n && o.i18n.saveError) || "Please fix highlighted fields.", !0);
       return;
     }
-    showToast((cfg.i18n && cfg.i18n.saving) || "Saving draft…");
-    fetch(cfg.ajaxUrl, { method: "POST", credentials: "same-origin", body: buildPayload() })
-      .then(function (r) { return r.json(); })
-      .then(function (json) {
-        if (!json || !json.success) {
-          if (json && json.data && json.data.errors) {
-            Object.keys(json.data.errors).forEach(function (k) { setError(k, json.data.errors[k]); });
-          }
-          showToast((json && json.data && json.data.message) || "Could not save draft.", true);
-          return;
-        }
-        showToast((json.data && json.data.message) || "Draft saved.");
-        if (json.data && json.data.redirect) {
-          setTimeout(function () { window.location.href = json.data.redirect; }, 900);
-        }
+    (H((o.i18n && o.i18n.saving) || "Saving draft…"),
+      fetch(o.ajaxUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        body: je(),
       })
-      .catch(function () { showToast("Draft save failed.", true); });
+        .then(function (e) {
+          return e.json();
+        })
+        .then(function (e) {
+          if (!e || !e.success) {
+            (e &&
+              e.data &&
+              e.data.errors &&
+              Object.keys(e.data.errors).forEach(function (t) {
+                ne(t, e.data.errors[t]);
+              }),
+              H(
+                (e && e.data && e.data.message) || "Could not save draft.",
+                !0,
+              ));
+            return;
+          }
+          (H((e.data && e.data.message) || "Draft saved."),
+            e.data &&
+              e.data.redirect &&
+              setTimeout(function () {
+                window.location.href = e.data.redirect;
+              }, 900));
+        })
+        .catch(function () {
+          H("Draft save failed.", !0);
+        }));
   }
-
-  function initEvents() {
-    qa("[data-hw-cs-primary-genre]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.primaryGenre = Number(btn.getAttribute("data-hw-cs-primary-genre"));
-        state.secondaryGenres = state.secondaryGenres.filter(function (x) { return x !== state.primaryGenre; });
-        syncPrimaryGenre();
-        syncSecondaryGenres();
+  function tt() {
+    (K("[data-hw-cs-primary-genre]").forEach(function (c) {
+      c.addEventListener("click", function () {
+        ((S.primaryGenre = Number(c.getAttribute("data-hw-cs-primary-genre"))),
+          (S.secondaryGenres = S.secondaryGenres.filter(function (l) {
+            return l !== S.primaryGenre;
+          })),
+          qe(),
+          me());
       });
-    });
-    qa("[data-hw-cs-secondary-genre]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var id = Number(btn.getAttribute("data-hw-cs-secondary-genre"));
-        var ix = state.secondaryGenres.indexOf(id);
-        if (ix >= 0) state.secondaryGenres.splice(ix, 1);
-        else if (state.secondaryGenres.length < 3 && id !== state.primaryGenre) state.secondaryGenres.push(id);
-        syncSecondaryGenres();
-      });
-    });
-    qa("[data-hw-planned-status]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var g = btn.closest("[data-hw-planned-status-group]");
-        if (!g) return;
-        var h = q("[data-hw-planned-status-value]", g);
-        if (h) h.value = btn.getAttribute("data-hw-planned-status") || "ongoing";
-        syncPlannedStatus();
-      });
-    });
-
-    if (q("[data-hw-cs-title]")) q("[data-hw-cs-title]").addEventListener("input", syncCounters);
-    if (q("[data-hw-cs-description]")) q("[data-hw-cs-description]").addEventListener("input", syncCounters);
-
-    var coverFile = q("[data-hw-cs-cover-file]");
-    var coverDrop = q("[data-hw-cs-cover-drop]");
-    function setCover(file) {
-      if (!file || !file.type.match(/^image\/(jpeg|png|webp)$/i)) {
-        showToast((cfg.i18n && cfg.i18n.coverType) || "Cover must be JPG, PNG, or WebP.", true);
+    }),
+      K("[data-hw-cs-secondary-genre]").forEach(function (c) {
+        c.addEventListener("click", function () {
+          var l = Number(c.getAttribute("data-hw-cs-secondary-genre")),
+            s = S.secondaryGenres.indexOf(l);
+          (s >= 0
+            ? S.secondaryGenres.splice(s, 1)
+            : S.secondaryGenres.length < 3 &&
+              l !== S.primaryGenre &&
+              S.secondaryGenres.push(l),
+            me());
+        });
+      }),
+      K("[data-hw-planned-status]").forEach(function (c) {
+        c.addEventListener("click", function () {
+          var l = c.closest("[data-hw-planned-status-group]");
+          if (l) {
+            var s = v("[data-hw-planned-status-value]", l);
+            (s &&
+              (s.value = c.getAttribute("data-hw-planned-status") || "ongoing"),
+              Te());
+          }
+        });
+      }),
+      v("[data-hw-cs-title]") &&
+        v("[data-hw-cs-title]").addEventListener("input", we),
+      v("[data-hw-cs-description]") &&
+        v("[data-hw-cs-description]").addEventListener("input", we));
+    var e = v("[data-hw-cs-cover-file]"),
+      t = v("[data-hw-cs-cover-drop]");
+    function d(c) {
+      if (!c || !c.type.match(/^image\/(jpeg|png|webp)$/i)) {
+        H(
+          (o.i18n && o.i18n.coverType) || "Cover must be JPG, PNG, or WebP.",
+          !0,
+        );
         return;
       }
-      if (file.size > ((cfg.limits && cfg.limits.coverMaxBytes) || 5242880)) {
-        showToast((cfg.i18n && cfg.i18n.coverTooLarge) || "Cover must be 5MB or smaller.", true);
+      if (c.size > ((o.limits && o.limits.coverMaxBytes) || 5242880)) {
+        H(
+          (o.i18n && o.i18n.coverTooLarge) || "Cover must be 5MB or smaller.",
+          !0,
+        );
         return;
       }
-      state.coverBlob = file;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = q("[data-hw-cs-cover-img]");
-        var ph = q("[data-hw-cs-cover-placeholder]");
-        if (img) { img.src = reader.result; img.hidden = false; }
-        if (ph) ph.hidden = true;
-      };
-      reader.readAsDataURL(file);
+      S.coverBlob = c;
+      var l = new FileReader();
+      ((l.onload = function () {
+        var s = v("[data-hw-cs-cover-img]"),
+          p = v("[data-hw-cs-cover-placeholder]");
+        (s && ((s.src = l.result), (s.hidden = !1)), p && (p.hidden = !0));
+      }),
+        l.readAsDataURL(c));
     }
-    if (q("[data-hw-cs-cover-choose]") && coverFile) {
-      q("[data-hw-cs-cover-choose]").addEventListener("click", function () { coverFile.click(); });
-    }
-    if (coverFile) {
-      coverFile.addEventListener("change", function () {
-        if (coverFile.files && coverFile.files[0]) setCover(coverFile.files[0]);
-      });
-    }
-    if (coverDrop) {
-      coverDrop.addEventListener("dragover", function (e) { e.preventDefault(); coverDrop.classList.add("is-dragover"); });
-      coverDrop.addEventListener("dragleave", function () { coverDrop.classList.remove("is-dragover"); });
-      coverDrop.addEventListener("drop", function (e) {
-        e.preventDefault();
-        coverDrop.classList.remove("is-dragover");
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) setCover(e.dataTransfer.files[0]);
-      });
-    }
-
-    if (q("[data-hw-cs-save-draft]")) q("[data-hw-cs-save-draft]").addEventListener("click", function () { submitDraft(); });
+    (v("[data-hw-cs-cover-choose]") &&
+      e &&
+      v("[data-hw-cs-cover-choose]").addEventListener("click", function () {
+        e.click();
+      }),
+      e &&
+        e.addEventListener("change", function () {
+          e.files && e.files[0] && d(e.files[0]);
+        }),
+      t &&
+        (t.addEventListener("dragover", function (c) {
+          (c.preventDefault(), t.classList.add("is-dragover"));
+        }),
+        t.addEventListener("dragleave", function () {
+          t.classList.remove("is-dragover");
+        }),
+        t.addEventListener("drop", function (c) {
+          (c.preventDefault(),
+            t.classList.remove("is-dragover"),
+            c.dataTransfer &&
+              c.dataTransfer.files &&
+              c.dataTransfer.files[0] &&
+              d(c.dataTransfer.files[0]));
+        })),
+      v("[data-hw-cs-save-draft]") &&
+        v("[data-hw-cs-save-draft]").addEventListener("click", function () {
+          et();
+        }));
   }
-
-  initEvents();
-  syncCounters();
-  syncPrimaryGenre();
-  syncSecondaryGenres();
-  syncPlannedStatus();
+  (tt(), we(), qe(), me(), Te());
 })();

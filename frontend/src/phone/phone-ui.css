@@ -325,3 +325,34 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Room (P1A-05). Sheet clears the shared tab bar and uses the page palette. */
+@media (max-width: 720px) {
+  html[data-hw-room="1"] .hw-phone-sheet__backdrop {
+    background: color-mix(in srgb, var(--hw-pg-text) 36%, transparent);
+  }
+
+  html[data-hw-room="1"] .hw-phone-sheet__panel {
+    background: var(--hw-pg-bg);
+    color: var(--hw-pg-text);
+    border: 1px solid var(--hw-pg-line);
+    box-shadow: none;
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 0.75rem);
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  html[data-hw-room="1"] .hw-phone-sheet__handle {
+    background: var(--hw-pg-line);
+  }
+
+  html[data-hw-room="1"] .hw-phone-sheet__close {
+    color: var(--hw-pg-accent);
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  html[data-hw-room="1"] .hw-phone-row__meta {
+    color: var(--hw-pg-muted);
+  }
+}

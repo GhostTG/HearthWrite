@@ -64,7 +64,7 @@ function hw_explore_sort_map() {
         'highest_rated' => ['orderby' => 'meta_value_num', 'meta_key' => 'rating_weighted', 'order' => 'DESC'],
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
-        'new' => ['orderby' => 'date', 'order' => 'DESC'],
+        'new' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_new_noteworthy_score', 'order' => 'DESC'],
         'published' => ['orderby' => 'date', 'order' => 'DESC'],
         'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
         'title' => ['orderby' => 'title', 'order' => 'ASC'],
@@ -378,61 +378,96 @@ function hw_explore_apply_sort_to_args(array &$args, $sort_by, $sort_dir, $lane 
         && !empty($sort_config['orderby'])
         && $sort_config['orderby'] === 'meta_value_num';
 
-    if ($primary_is_meta && $use_lane_secondary) {
-        $primary_meta = sanitize_key((string) $sort_config['meta_key']);
-        $meta_query = isset($args['meta_query']) && is_array($args['meta_query'])
-            ? $args['meta_query']
-            : [];
-        $named = [
-            'relation' => 'AND',
-            'explore_primary_sort' => [
-                'key' => $primary_meta,
-                'type' => 'NUMERIC',
-                'compare' => 'EXISTS',
-            ],
-            'explore_lane_sort' => [
-                'key' => $lane_meta,
-                'type' => 'NUMERIC',
-                'compare' => 'EXISTS',
-            ],
-        ];
-        if (!empty($meta_query)) {
-            $args['meta_query'] = [
-                'relation' => 'AND',
-                $named,
-                $meta_query,
-            ];
-        } else {
-            $args['meta_query'] = $named;
-        }
-        $args['orderby'] = [
-            'explore_primary_sort' => $sort_dir,
-            'explore_lane_sort' => 'DESC',
-            'modified' => 'DESC',
-        ];
-        return;
+    if (($sort_by === 'new' || $lane === 'new') && function_exists('hw_explore_apply_new_noteworthy_age_gate')) {
+        hw_explore_apply_new_noteworthy_age_gate($args);
     }
-
+    /* Score sorts must not drop unscored stories (meta EXISTS becomes INNER JOIN).
+       hw_explore_meta_sort_clauses() ranks scored first, unscored last. */
+    $order = [];
     if ($primary_is_meta) {
-        $args['meta_key'] = sanitize_key((string) $sort_config['meta_key']);
-        $args['orderby'] = ['meta_value_num' => $sort_dir, 'modified' => 'DESC'];
-        return;
-    }
-
-    if (!empty($sort_config['orderby'])) {
-        $primary = (string) $sort_config['orderby'];
+        $order[] = ['meta', sanitize_key((string) $sort_config['meta_key']), $sort_dir];
         if ($use_lane_secondary) {
-            $args['meta_key'] = $lane_meta;
-            $args['orderby'] = [
-                $primary => $sort_dir,
-                'meta_value_num' => 'DESC',
-            ];
+            $order[] = ['meta', $lane_meta, 'DESC'];
+        }
+        $order[] = ['col', 'modified', 'DESC'];
+    } elseif (!empty($sort_config['orderby'])) {
+        $primary = (string) $sort_config['orderby'];
+        if ($use_lane_secondary && hw_explore_sort_column($primary) !== '') {
+            $order[] = ['col', $primary, $sort_dir];
+            $order[] = ['meta', $lane_meta, 'DESC'];
+        } else {
+            $args['orderby'] = $primary;
+            $args['order'] = $sort_dir;
             return;
         }
-        $args['orderby'] = $primary;
-        $args['order'] = $sort_dir;
+    }
+    if (!empty($order)) {
+        /* Plain fallback order if the clauses filter is not running for some reason. */
+        $args['orderby'] = 'modified';
+        $args['order'] = 'DESC';
+        $args['hw_explore_order'] = $order;
     }
 }
+
+/**
+ * Posts column for a simple WP orderby name, or '' when not supported here.
+ */
+function hw_explore_sort_column($orderby) {
+    $map = ['date' => 'post_date', 'modified' => 'post_modified', 'title' => 'post_title', 'ID' => 'ID'];
+    return $map[(string) $orderby] ?? '';
+}
+
+/**
+ * ORDER BY for Explore's score sorts (query var `hw_explore_order`). Stories without
+ * the score sort after every scored story instead of being dropped from results.
+ */
+function hw_explore_meta_sort_clauses($clauses, $query) {
+    if (!($query instanceof WP_Query)) {
+        return $clauses;
+    }
+    $order = $query->get('hw_explore_order');
+    if (empty($order) || !is_array($order)) {
+        return $clauses;
+    }
+    global $wpdb;
+    $parts = [];
+    foreach ($order as $item) {
+        if (!is_array($item) || count($item) < 3) {
+            continue;
+        }
+        $dir = strtoupper((string) $item[2]) === 'ASC' ? 'ASC' : 'DESC';
+        if ($item[0] === 'meta') {
+            $key = sanitize_key((string) $item[1]);
+            if ($key === '') {
+                continue;
+            }
+            $value = $wpdb->prepare(
+                "(SELECT MAX(CAST(hw_pm.meta_value AS DECIMAL(30,10))) FROM {$wpdb->postmeta} hw_pm WHERE hw_pm.post_id = {$wpdb->posts}.ID AND hw_pm.meta_key = %s)",
+                $key
+            );
+            $parts[] = "({$value} IS NULL) ASC";
+            $parts[] = "{$value} {$dir}";
+        } elseif ($item[0] === 'col') {
+            $col = hw_explore_sort_column((string) $item[1]);
+            if ($col !== '') {
+                $parts[] = "{$wpdb->posts}.{$col} {$dir}";
+            }
+        }
+    }
+    if (!empty($parts)) {
+        $parts[] = "{$wpdb->posts}.ID DESC";
+        $clauses['orderby'] = implode(', ', $parts);
+    }
+    return $clauses;
+}
+add_filter('posts_clauses', 'hw_explore_meta_sort_clauses', 20, 2);
+
+function hw_explore_probe_where(string $where, WP_Query $query): string {
+    if (!(int) $query->get('hw_explore_exclude_probes')) return $where;
+    global $wpdb;
+    return $where . " AND {$wpdb->posts}.post_title NOT LIKE '%Probe%' AND {$wpdb->posts}.post_title NOT LIKE '%[LOCAL TEST]%' AND {$wpdb->posts}.post_title NOT LIKE '%delete me%' AND {$wpdb->posts}.post_title NOT LIKE '%Vivaria%'";
+}
+add_filter('posts_where', 'hw_explore_probe_where', 20, 2);
 
 function hw_explore_query_stories($filters = []) {
     $filters = is_array($filters) ? $filters : [];
@@ -453,6 +488,7 @@ function hw_explore_query_stories($filters = []) {
         'no_found_rows' => false,
         'orderby' => 'modified',
         'order' => 'DESC',
+        'hw_explore_exclude_probes' => 1,
     ];
     if (!empty($filters['tax_query']) && is_array($filters['tax_query'])) {
         $args['tax_query'] = $filters['tax_query'];
@@ -685,6 +721,55 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     if ($upd_max !== null && $upd_max !== '') {
         $meta_query[] = ['key' => 'hw_updates_per_week', 'value' => (float) $upd_max, 'compare' => '<=', 'type' => 'NUMERIC'];
     }
+    /* Maturity: everyone|teen|mature|explicit. Unrated stories count as Everyone.
+       The reader's content settings are ANDed in below, so a rating they hide never shows. */
+    $content_ratings = array_values(array_intersect(
+        hw_explore_parse_csv_or_array($request->get_param('content_rating')),
+        ['everyone', 'teen', 'mature', 'explicit']
+    ));
+    if (!empty($content_ratings)) {
+        $rating_or = [
+            'relation' => 'OR',
+            ['key' => 'hw_story_content_rating', 'value' => $content_ratings, 'compare' => 'IN'],
+        ];
+        if (in_array('everyone', $content_ratings, true)) {
+            $rating_or[] = ['key' => 'hw_story_content_rating', 'compare' => 'NOT EXISTS'];
+            $rating_or[] = ['key' => 'hw_story_content_rating', 'value' => '', 'compare' => '='];
+        }
+        $meta_query[] = $rating_or;
+    }
+    /* Language: english|spanish|french|german. Stories saved before the field default to English. */
+    $languages = array_values(array_intersect(
+        hw_explore_parse_csv_or_array($request->get_param('language')),
+        ['english', 'spanish', 'french', 'german']
+    ));
+    if (!empty($languages)) {
+        $language_or = [
+            'relation' => 'OR',
+            ['key' => 'hw_story_language', 'value' => $languages, 'compare' => 'IN'],
+        ];
+        if (in_array('english', $languages, true)) {
+            $language_or[] = ['key' => 'hw_story_language', 'compare' => 'NOT EXISTS'];
+            $language_or[] = ['key' => 'hw_story_language', 'value' => '', 'compare' => '='];
+        }
+        $meta_query[] = $language_or;
+    }
+    /* Updated within: week|month|3months|year, from the last published chapter time. */
+    $updated_within = sanitize_key((string) $request->get_param('updated_within'));
+    $updated_spans = [
+        'week' => 7 * DAY_IN_SECONDS,
+        'month' => 30 * DAY_IN_SECONDS,
+        '3months' => 90 * DAY_IN_SECONDS,
+        'year' => 365 * DAY_IN_SECONDS,
+    ];
+    if (isset($updated_spans[$updated_within])) {
+        $meta_query[] = [
+            'key' => 'hw_last_updated_ts',
+            'value' => time() - $updated_spans[$updated_within],
+            'compare' => '>=',
+            'type' => 'NUMERIC',
+        ];
+    }
     if (function_exists('hw_account_content_meta_query_clauses')) {
         foreach (hw_account_content_meta_query_clauses(get_current_user_id()) as $clause) {
             $meta_query[] = $clause;
@@ -881,7 +966,7 @@ function hw_explore_get_grid_promos() {
             'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
             'variant' => 'feature',
             'cta_label' => __('Open board', 'default'),
-            'sponsor_label' => __('From Hearthwrite', 'default'),
+            'sponsor_label' => __('Hearthwrite', 'default'),
         ],
     ];
 
@@ -905,7 +990,7 @@ function hw_explore_render_promo_card_html(array $promo) {
     if ($label === '') {
         $labels = [
             'external' => __('Sponsored', 'default'),
-            'internal' => __('From Hearthwrite', 'default'),
+            'internal' => __('Hearthwrite', 'default'),
             'story' => __('Promoted story', 'default'),
             'arena' => __('Weekly Prompts', 'default'),
             'competition' => __('Competition', 'default'),
@@ -918,33 +1003,261 @@ function hw_explore_render_promo_card_html(array $promo) {
     $excerpt = (string) ($promo['excerpt'] ?? '');
     $cta = (string) ($promo['cta_label'] ?? '');
     $cover = (string) ($promo['cover'] ?? '');
+    $is_text = $cover === '';
     $cover_style = $cover !== '' ? ' style="background-image:url(' . esc_url($cover) . ')"' : '';
+    $card_class = 'hw-promo-card hw-promo-card--' . $variant . ($is_text ? ' hw-promo-card--text' : '');
 
     ob_start();
     ?>
     <a
-      class="hw-promo-card hw-promo-card--<?php echo esc_attr($variant); ?>"
+      class="<?php echo esc_attr($card_class); ?>"
       href="<?php echo esc_url($url); ?>"
       data-hw-promo-id="<?php echo esc_attr((string) ($promo['id'] ?? '')); ?>"
       data-hw-promo-variant="<?php echo esc_attr($variant); ?>"
     >
-      <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
-      <span class="hw-promo-card__cover" aria-hidden="true"<?php echo $cover_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span>
-      <span class="hw-promo-card__body">
-        <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
-        <?php if ($excerpt !== '') : ?>
-          <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
-        <?php endif; ?>
-        <?php if ($cta !== '') : ?>
-          <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+      <?php endif; ?>
+      <span class="hw-promo-card__cover<?php echo $is_text ? ' hw-promo-card__cover--text' : ''; ?>"<?php echo $is_text ? '' : ' aria-hidden="true"'; ?><?php echo $cover_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+        <?php if ($is_text) : ?>
+          <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+          <span class="hw-promo-card__body hw-promo-card__body--stage">
+            <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+            <?php if ($excerpt !== '') : ?>
+              <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+            <?php endif; ?>
+            <?php if ($cta !== '') : ?>
+              <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+            <?php endif; ?>
+          </span>
         <?php endif; ?>
       </span>
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__body">
+          <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+          <?php if ($excerpt !== '') : ?>
+            <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+          <?php endif; ?>
+          <?php if ($cta !== '') : ?>
+            <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+          <?php endif; ?>
+        </span>
+      <?php endif; ?>
     </a>
     <?php
     return (string) ob_get_clean();
 }
 
+/**
+ * Plain text for the Room preview modal. $limit 0 keeps the whole string.
+ */
+function hw_explore_room_plain_text($raw, $limit = 0) {
+    $text = wp_strip_all_tags(strip_shortcodes((string) $raw));
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace('/\s+/u', ' ', $text);
+    $text = trim((string) $text);
+    $limit = (int) $limit;
+    if ($limit > 0 && function_exists('mb_strlen') && mb_strlen($text) > $limit) {
+        $cut = mb_substr($text, 0, $limit);
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space > (int) ($limit * 0.75)) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+        $text = rtrim($cut, " \t.,;:…—-") . '…';
+    }
+    return $text;
+}
+
+/**
+ * Published chapter 1 (lowest chapter_number), else the earliest chapter.
+ *
+ * @return WP_Post|null
+ */
+function hw_explore_room_first_chapter($story_id) {
+    $story_id = absint($story_id);
+    if ($story_id <= 0) {
+        return null;
+    }
+    $numbered = new WP_Query([
+        'post_type' => 'chapter',
+        'post_status' => 'publish',
+        'posts_per_page' => 1,
+        'no_found_rows' => true,
+        'ignore_sticky_posts' => true,
+        'meta_key' => 'chapter_number',
+        'orderby' => 'meta_value_num',
+        'order' => 'ASC',
+        'meta_query' => [
+            [
+                'key' => 'story',
+                'value' => (string) $story_id,
+                'compare' => '=',
+            ],
+        ],
+    ]);
+    if (!empty($numbered->posts[0]) && $numbered->posts[0] instanceof WP_Post) {
+        return $numbered->posts[0];
+    }
+    if (function_exists('hw_hero_get_first_chapter')) {
+        $fallback = hw_hero_get_first_chapter($story_id);
+        return $fallback instanceof WP_Post ? $fallback : null;
+    }
+    return null;
+}
+
+/**
+ * One-story payload for the Room Explore preview modal.
+ * Same route as the grid (`?preview=`), so no new REST registration.
+ * Runs only when the Room flag is on. Does not touch the list query.
+ *
+ * @return array<string,mixed>|WP_Error
+ */
+function hw_explore_room_story_preview($story_id) {
+    $story_id = absint($story_id);
+    $type = function_exists('hw_explore_get_story_post_type') ? hw_explore_get_story_post_type() : 'story';
+    $post = get_post($story_id);
+    if (!$post instanceof WP_Post || $post->post_type !== $type || $post->post_status !== 'publish') {
+        return new WP_Error('hw_explore_preview_unavailable', __('Story not found.', 'default'), ['status' => 404]);
+    }
+    $content_key = 'hw_story_content_rating';
+    $rating = function_exists('hw_hero_meta')
+        ? sanitize_key((string) hw_hero_meta($story_id, $content_key, ''))
+        : '';
+    $blocked = function_exists('hw_account_content_blocked_ratings')
+        ? hw_account_content_blocked_ratings(get_current_user_id())
+        : ['explicit'];
+    if ($rating !== '' && in_array($rating, $blocked, true)) {
+        return new WP_Error('hw_explore_preview_unavailable', __('Story not found.', 'default'), ['status' => 404]);
+    }
+
+    $synopsis = '';
+    if (has_excerpt($story_id)) {
+        $synopsis = hw_explore_room_plain_text(get_post_field('post_excerpt', $story_id), 1200);
+    }
+    $subtitle_key = 'hw_story_subtitle';
+    if ($synopsis === '' && function_exists('hw_hero_meta')) {
+        $synopsis = hw_explore_room_plain_text(hw_hero_meta($story_id, $subtitle_key, ''), 400);
+    }
+    if ($synopsis === '') {
+        $synopsis = hw_explore_room_plain_text(wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 80, '…'), 0);
+    }
+
+    $author_id = (int) $post->post_author;
+    $author_url = '';
+    if ($author_id > 0) {
+        $author_url = function_exists('hw_profile_url_for_user')
+            ? (string) hw_profile_url_for_user($author_id)
+            : (string) get_author_posts_url($author_id);
+    }
+    $continue = function_exists('hw_get_continue_reading_url')
+        ? (string) hw_get_continue_reading_url($story_id)
+        : (string) get_permalink($story_id);
+    if ($continue === '') {
+        $continue = (string) get_permalink($story_id);
+    }
+    $following = function_exists('hw_reader_follows_story') && hw_reader_follows_story($story_id);
+
+    $chapter_payload = null;
+    $chapter = hw_explore_room_first_chapter($story_id);
+    if ($chapter instanceof WP_Post) {
+        $text = hw_explore_room_plain_text($chapter->post_content, 600);
+        if ($text !== '') {
+            $number = trim((string) get_post_meta($chapter->ID, 'chapter_number', true));
+            if ($number === '') {
+                $number = '1';
+            }
+            $chapter_payload = [
+                'label' => sprintf(
+                    /* translators: %s: chapter number */
+                    __('Chapter %s', 'default'),
+                    $number
+                ),
+                'title' => hw_explore_room_plain_text(get_the_title($chapter), 0),
+                'text' => $text,
+            ];
+        }
+    }
+
+    $status_label = '';
+    $status_slug = '';
+    if (taxonomy_exists('story_status')) {
+        $status_terms = get_the_terms($story_id, 'story_status');
+        if (is_array($status_terms)) {
+            $names = [];
+            foreach ($status_terms as $term) {
+                if ($term instanceof WP_Term && $term->name !== '') {
+                    $names[] = $term->name;
+                    if ($status_slug === '' && !empty($term->slug)) {
+                        $status_slug = sanitize_key((string) $term->slug);
+                    }
+                }
+            }
+            $status_label = implode(', ', $names);
+        }
+    }
+
+    $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+    $chapter_count = function_exists('hw_explore_count_published_chapters')
+        ? max(0, (int) hw_explore_count_published_chapters($story_id))
+        : 0;
+    $word_key = 'hw_story_word_count_cached';
+    $word_count = function_exists('hw_hero_meta')
+        ? max(0, (int) hw_hero_meta($story_id, $word_key, 0))
+        : 0;
+    $readers = is_array($card) ? max(0, (int) ($card['readers'] ?? 0)) : 0;
+    $follow_count = function_exists('hw_get_int_meta')
+        ? max(0, (int) hw_get_int_meta($story_id, 'follow_count'))
+        : 0;
+    $rating_weighted = is_array($card) ? (float) ($card['rating'] ?? 0) : 0.0;
+    $rating_count = function_exists('hw_get_int_meta')
+        ? max(0, (int) hw_get_int_meta($story_id, 'rating_count'))
+        : 0;
+
+    return [
+        'id' => $story_id,
+        'synopsis' => $synopsis,
+        'author_url' => $author_url,
+        'continue_url' => $continue,
+        'following' => $following ? 1 : 0,
+        'chapter' => $chapter_payload,
+        'status_label' => $status_label,
+        'status_slug' => $status_slug,
+        'chapter_count' => $chapter_count,
+        'word_count' => $word_count,
+        'readers' => $readers,
+        'follow_count' => $follow_count,
+        'rating_weighted' => $rating_weighted,
+        'rating_count' => $rating_count,
+    ];
+}
+
+if (!function_exists('hw_explore_skip_story')) {
+    function hw_explore_skip_story(int $story_id): bool {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) return true;
+        if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) hw_home_require_o3_module();
+        if (!function_exists('hw_home_o3_skip_story')) {
+            $t = (string) get_the_title($story_id);
+            return $t !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $t);
+        }
+        $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+        return hw_home_o3_skip_story(is_array($card) ? $card : ['id' => $story_id, 'title' => (string) get_the_title($story_id)]);
+    }
+}
+
 function hw_explore_rest_get_stories(WP_REST_Request $request) {
+    $preview_id = absint($request->get_param('preview'));
+    if ($preview_id > 0 && function_exists('hw_room_surface_enabled') && hw_room_surface_enabled('explore')) {
+        $preview = hw_explore_room_story_preview($preview_id);
+        if (is_wp_error($preview)) {
+            return $preview;
+        }
+        return rest_ensure_response($preview);
+    }
+
+    if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
+        return hw_explore_rest_count_only_response($request);
+    }
     $args = hw_explore_build_story_query_args($request);
     if (is_wp_error($args)) {
         return $args;
@@ -974,6 +1287,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     foreach ((array) $q->posts as $post_obj) {
         if (!$post_obj instanceof WP_Post) continue;
         $sid = (int) $post_obj->ID;
+        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid)) {
+            continue;
+        }
         $rank++;
         $reader_status = sanitize_key((string) ($status_map[$sid] ?? 'none'));
         if ($reader_status === '') {
@@ -996,7 +1312,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $title = get_the_title($sid);
             $url = get_permalink($sid);
             $author = get_the_author_meta('display_name', (int) get_post_field('post_author', $sid));
-            $excerpt = wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, 'â€¦');
+            $excerpt = function_exists('hw_story_card_excerpt')
+                ? hw_story_card_excerpt($sid, 26)
+                : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, '…');
             $card_html = '<article class="hw-home-card hw-home-card--rail">'
                 . '<div class="hw-home-card-body">'
                 . '<h3><a href="' . esc_url($url) . '">' . esc_html((string) $title) . '</a></h3>'
@@ -1019,7 +1337,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
                 'rating' => (float) get_post_meta($sid, 'rating_weighted', true),
                 'readers' => (int) get_post_meta($sid, 'hw_story_unique_reader_count', true),
                 'views' => (int) get_post_meta($sid, 'total_views', true),
-                'excerpt' => wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
+                'excerpt' => function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($sid, 24)
+                    : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
                 'tags' => [],
             ];
         }
@@ -1041,6 +1361,31 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             'rank' => $rank,
             'card' => $card_dto,
         ];
+        /* Cached meta already primed above. Room overlay/modal only; flag-off JSON stays the same. */
+        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled() && function_exists('hw_hero_meta')) {
+            $word_key = 'hw_story_word_count_cached';
+            $item['word_count'] = max(0, (int) hw_hero_meta($sid, $word_key, 0));
+            $item['rating_count'] = max(0, (int) hw_hero_meta($sid, 'rating_count', 0));
+            $status_label = '';
+            $status_slug = '';
+            if (taxonomy_exists('story_status')) {
+                $status_terms = get_the_terms($sid, 'story_status');
+                if (is_array($status_terms)) {
+                    $names = [];
+                    foreach ($status_terms as $term) {
+                        if ($term instanceof WP_Term && $term->name !== '') {
+                            $names[] = $term->name;
+                            if ($status_slug === '' && !empty($term->slug)) {
+                                $status_slug = sanitize_key((string) $term->slug);
+                            }
+                        }
+                    }
+                    $status_label = implode(', ', $names);
+                }
+            }
+            $item['status_label'] = $status_label;
+            $item['status_slug'] = $status_slug;
+        }
         if (!$react) {
             $item['card_html'] = $card_html;
         }
@@ -1589,12 +1934,11 @@ function hw_explore_sort_labels() {
 }
 
 /**
- * Suggested ranking lanes under Explore search (absorb Collections â€œMore Ways to Discoverâ€).
- * Each `sort` key must exist in hw_explore_sort_map().
+ * Suggested ranking lanes under Explore search (`sort` must exist in hw_explore_sort_map()).
  *
  * @return list<array{sort:string,label:string}>
  */
-function hw_explore_suggested_lanes() {
+function hw_explore_suggested_lanes(): array {
     return [
         ['sort' => 'momentum', 'label' => __('Trending', 'default')],
         ['sort' => 'popularity', 'label' => __('Popular', 'default')],
@@ -1681,7 +2025,7 @@ function hw_explore_enqueue_assets() {
     if (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
         return;
     }
-    if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued')) {
+    if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued') || wp_style_is('kchw-hw-explore', 'registered') || wp_script_is('kchw-hw-explore', 'registered')) {
         return;
     }
     hw_homepage_enqueue_assets();

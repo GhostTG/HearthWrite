@@ -171,7 +171,8 @@ if (!function_exists('hw_reader_milestones_gather_signals')) {
 
 if (!function_exists('hw_reader_streak_touch')) {
     /**
-     * Record an active reader day for streak (login / visit / chapter). Returns current streak days.
+     * Record an active reader day for streak. Call only from real reading
+     * (qualified chapter completion). Login and Home must not call this.
      */
     function hw_reader_streak_touch($user_id) {
         $user_id = absint($user_id);
@@ -264,10 +265,17 @@ if (!function_exists('hw_reader_milestones_recalc')) {
 }
 
 if (!function_exists('hw_reader_milestones_tier_card')) {
-    /** @return array{name:string,xp:int,xp_max:int,next:string,slug:string,blurb:string,progress_pct:float} */
+    /**
+     * Read-only tier card for profile / nav. Never evaluates badges or grants XP.
+     *
+     * @return array{name:string,xp:int,xp_max:int,xp_min:int,next:string,slug:string,blurb:string,progress_pct:float}
+     */
     function hw_reader_milestones_tier_card($user_id) {
-        $state = hw_reader_milestones_recalc($user_id);
-        $tier = (array) ($state['tier'] ?? hw_reader_tier_from_xp(0));
+        $user_id = absint($user_id);
+        $xp = function_exists('hw_progression_get_xp')
+            ? hw_progression_get_xp($user_id, 'reader')
+            : max(0, (int) get_user_meta($user_id, 'hw_reader_xp', true));
+        $tier = hw_reader_tier_from_xp($xp);
         return [
             'name' => (string) ($tier['name'] ?? __('Kindling', 'default')),
             'xp' => (int) ($tier['xp'] ?? 0),
@@ -280,18 +288,3 @@ if (!function_exists('hw_reader_milestones_tier_card')) {
         ];
     }
 }
-
-add_action('wp_login', static function ($user_login, $user = null) {
-    $uid = 0;
-    if ($user instanceof WP_User) {
-        $uid = (int) $user->ID;
-    } elseif (is_numeric($user)) {
-        $uid = (int) $user;
-    } else {
-        $u = get_user_by('login', (string) $user_login);
-        $uid = $u ? (int) $u->ID : 0;
-    }
-    if ($uid > 0 && function_exists('hw_reader_streak_touch')) {
-        hw_reader_streak_touch($uid);
-    }
-}, 20, 2);

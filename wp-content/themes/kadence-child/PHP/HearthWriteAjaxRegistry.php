@@ -172,7 +172,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_create_custom_list' => ['auth' => 'guest', 'limit' => 20],
             'hw_get_custom_lists' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
             'hw_set_reader_status' => ['auth' => 'guest', 'limit' => 60, 'rest' => true],
-            'hw_submit_review' => ['auth' => 'guest', 'limit' => 10, 'window' => 300],
+            'hw_submit_review' => ['auth' => 'login', 'limit' => 10, 'window' => 300],
             'hw_toggle_chapter_like' => ['auth' => 'guest', 'limit' => 60],
             'hw_toggle_custom_list_story' => ['auth' => 'guest', 'limit' => 60],
             'hw_toggle_interaction' => ['auth' => 'guest', 'limit' => 60],

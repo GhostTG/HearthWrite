@@ -3,12 +3,21 @@
   margin-top: 0;
 }
 
+.hw-embers-wallet__balances {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.35rem;
+  margin: 0.35rem 0 0.5rem;
+}
+
 .hw-embers-wallet__balance {
   display: flex;
   align-items: baseline;
   gap: 0.35rem;
-  margin: 0.35rem 0 0.5rem;
+  margin: 0;
   font-family: "Playfair Display", Georgia, serif;
+  min-width: 0;
 }
 
 .hw-embers-wallet__glyph {
@@ -20,7 +29,7 @@
 }
 
 .hw-embers-wallet__glyph--wisp {
-  color: color-mix(in srgb, var(--hw-flame, #b85c3a) 55%, #6b5a48 45%);
+  color: #5a7a8c;
 }
 
 .hw-embers-wallet__num {
@@ -28,6 +37,10 @@
   font-weight: 600;
   color: var(--hw-flame, #b85c3a);
   line-height: 1.1;
+}
+
+.hw-embers-wallet__num--wisps {
+  color: #5a7a8c;
 }
 
 .hw-embers-wallet__unit {

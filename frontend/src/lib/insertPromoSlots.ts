@@ -3,6 +3,7 @@
  * Placement is deterministic from rules so monetization can swap
  * frequency/section algorithms later without touching layout.
  */
+import { roomVesselizeItem } from "./roomCardSlots";
 
 export type PromoInsertRules = {
   /** Insert a promo every N organic items (after offset). Default 6. */
@@ -30,7 +31,7 @@ export function insertPromoSlots<TOrganic, TPromo>(
 
   if (!organics.length) return [];
   if (!promos.length || max === 0) {
-    return organics.map((item) => ({ kind: "organic" as const, item }));
+    return organics.map((item) => ({ kind: "organic" as const, item: roomVesselizeItem(item) }));
   }
 
   const out: DiscoveryItem<TOrganic, TPromo>[] = [];
@@ -39,7 +40,7 @@ export function insertPromoSlots<TOrganic, TPromo>(
   let organicsSeen = 0;
 
   for (const organic of organics) {
-    out.push({ kind: "organic", item: organic });
+    out.push({ kind: "organic", item: roomVesselizeItem(organic) });
     organicsSeen += 1;
     sinceLastPromo += 1;
 

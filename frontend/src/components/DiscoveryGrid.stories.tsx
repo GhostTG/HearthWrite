@@ -40,7 +40,9 @@ function DiscoveryDemo() {
       <DiscoveryGrid aria-label="Sample discovery">
         {mixed.map((entry) =>
           entry.kind === "promo" ? (
-            <PromoCard key={`promo-${entry.item.id}`} promo={entry.item} />
+            <div key={`promo-${entry.item.id}`} className="hw-promo-card-slot" role="listitem">
+              <PromoCard promo={entry.item} />
+            </div>
           ) : (
             <StoryCard key={entry.item.id} story={entry.item} layout="grid" />
           ),

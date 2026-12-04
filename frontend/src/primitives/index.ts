@@ -1,4 +1,5 @@
 export { Text } from "./Text";
+export type { RoomTypeVariant } from "./Text";
 export { Button } from "./Button";
 export type { ButtonVariant, ButtonSize } from "./Button";
 export { IconButton } from "./IconButton";
@@ -11,6 +12,11 @@ export { Cluster } from "./Cluster";
 export { Icon } from "./Icon";
 export type { IconName } from "./Icon";
 export { Stage } from "./Stage";
-export type { StageDensity } from "./Stage";
+export type { StageDensity, StageVariant, RoomPaletteOverride } from "./Stage";
+export { SectionHead } from "./SectionHead";
 export { DiscoveryGrid } from "./DiscoveryGrid";
+export { Skeleton } from "./Skeleton";
+export type { SkeletonProps } from "./Skeleton";
+export { Dialog } from "./Dialog";
+export type { DialogProps } from "./Dialog";
 

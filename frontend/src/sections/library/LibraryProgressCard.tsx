@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { CardDTO } from "../../types/card";
+import { roomUiEnabled } from "../../lib/roomUi";
+import { Vessel } from "../../visual";
+import "../../components/room-cards.css";
 
 export type LibraryProgressMeta = {
   progress: number;
@@ -70,6 +73,14 @@ export function LibraryProgressCard({
       setFlipUp(window.innerHeight - rect.bottom < 180);
     }
   }, [menuOpen]);
+
+  if (story.is_dummy && roomUiEnabled()) {
+    return (
+      <div className="hw-card-vessel-slot" role="img" aria-label="Open slot">
+        <Vessel variant="portrait" motif="diamond" decorative />
+      </div>
+    );
+  }
 
   return (
     <article className={`hw-library-progress-card${menuOpen ? " is-menu-open" : ""}`}>

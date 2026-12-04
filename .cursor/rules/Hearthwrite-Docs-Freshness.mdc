@@ -1,0 +1,16 @@
+---
+description: Keep repo docs, the local graphify graph, and vault decisions current with code merges
+alwaysApply: true
+---
+
+# Docs stay current
+
+Repo `docs/` are the engineering manuals. `graphify-out/` is the local code graph. `D:\HearthWrite Intelligence` is the decision vault. A merge to `develop` that changes behavior and leaves those stale is an incomplete change.
+
+Every agent that merges a code change into `develop` must, in the same PR or straight after:
+
+1. **Update the affected files in `docs/`.** Describe what the code does now. Mark anything that is only planned as planned. If the change adds a system that has no doc, add one and add a row to the docs tables in `AGENTS.md` and `.cursor/rules/Hearthwrite-Engineering-Docs.mdc`.
+2. **Refresh the graph** when the `graphify` CLI is installed on that machine. From the repo root run `graphify update .` (AST-only, no API cost). Do not run `graphify label` or a full `graphify extract` unless someone asked for LLM labeling. If the CLI is not installed, say so; do not install it just for the merge.
+3. **Write the decision down** when the change includes a product or design decision and the vault `D:\HearthWrite Intelligence` is reachable. Add or update one note per decision, in the vault’s existing style (frontmatter, one topic, `[[wikilinks]]`), and link it from `Home.md`. If the vault is not on this machine, say so in the PR.
+
+Docs-only and rule-only edits still follow (1) for any manual they touch. They skip (2) when no code files changed. `graphify-out/` is gitignored and stays off the PR.

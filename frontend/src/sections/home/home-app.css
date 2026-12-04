@@ -5,9 +5,9 @@
    */
   --hw-home-cover-aspect: var(--hw-card-aspect, 2 / 3);
 
-  --hw-home-stage: 1600px;
-  --hw-stage-wide: var(--hw-home-stage);
-  --hw-stage-usable: min(var(--hw-home-stage), 100%);
+  --hw-home-stage: var(--hw-layout-content);
+  --hw-stage-wide: var(--hw-layout-content);
+  --hw-stage-usable: var(--hw-layout-content);
   --hw-home-section-gap: clamp(0.85rem, 1.4vw, 1.25rem);
   --hw-section-gap: var(--hw-home-section-gap);
 
@@ -410,10 +410,6 @@
 }
 
 @media (min-width: 1681px) {
-  .hw-home-app {
-    --hw-home-stage: 1680px;
-  }
-
   .hw-home-mid-pair {
     --hw-home-mid-h: 39rem;
     --hw-home-tags-h: 13rem;
@@ -421,19 +417,9 @@
 }
 
 /* STANDARD: desktop floor through 1920 — taller Popular (continuous band).
-   981 matches evening-desk / PopularRail deskScale; no exact-1920-only gap. */
+   981 matches evening-desk / PopularRail deskScale; no exact-1920-only gap.
+   Page width stays on --hw-layout-content (Home plank optic). */
 @media (min-width: 981px) and (max-width: 1920px) {
-
-  .hw-home-app {
-    --hw-home-stage: 1760px;
-  }
-
-  .hw-home-app.hw-stage--ad-aware {
-    --hw-stage-usable: min(
-      var(--hw-home-stage),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
 
   .hw-home-first-view {
     /* Mid landing: Popular (horizontal list) larger; hero leads but less dominant. */
@@ -490,17 +476,6 @@
 
 /* LARGE: above 1920. Meets STANDARD at 1920/1921 with no integer-pixel gap. */
 @media (min-width: 1921px) {
-  .hw-home-app {
-    --hw-home-stage: 1760px;
-  }
-
-  .hw-home-app.hw-stage--ad-aware {
-    --hw-stage-usable: min(
-      var(--hw-home-stage),
-      calc(100vw - 2 * var(--hw-ad-rail))
-    );
-  }
-
   .hw-home-first-view {
     --hw-home-popular-h: clamp(28rem, 36vh, 34rem);
   }

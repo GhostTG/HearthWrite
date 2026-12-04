@@ -1,0 +1,130 @@
+{
+  "generated": "2026-11-26T23:14:45.704Z",
+  "node": "v24.22.1",
+  "note": "Per-file, per-rule ESLint error counts for frontend/. npm run lint is already red on develop. CI fails only when a count grows or a new file reports errors. Counts may shrink. Refresh with: node frontend/scripts/eslint-ratchet.mjs --update",
+  "total": 68,
+  "files": {
+    "src/components/GenreIcon.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/GenreStageArt.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/components/SocialPost.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/components/Toast.tsx": {
+      "react-hooks/set-state-in-effect": 1,
+      "react-refresh/only-export-components": 1
+    },
+    "src/lib/chunkShelfItems.ts": {
+      "@typescript-eslint/no-unused-vars": 1
+    },
+    "src/lib/useSwipeNav.ts": {
+      "react-hooks/refs": 2
+    },
+    "src/sections/collections/CollectionsShelves.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/collections/GenreSpotlight.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/collections/WantToReadCarousel.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/communities/CommunitiesApp.tsx": {
+      "react-hooks/set-state-in-effect": 3
+    },
+    "src/sections/communities/CommunityManagePanel.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/sections/explore/ExploreApp.tsx": {
+      "react-hooks/set-state-in-effect": 3
+    },
+    "src/sections/explore/ExploreFiltersModal.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/explore/ExploreResults.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/feed/FeedApp.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/home/ContinueSection.tsx": {
+      "react-refresh/only-export-components": 1
+    },
+    "src/sections/home/CoverflowHero.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/FeaturedGalleryHero.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/FeaturedPosterHero.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/GenreExplorer.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/GenreSpineShowcase.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/HiddenGems.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/PopularRail.tsx": {
+      "react-hooks/set-state-in-effect": 4
+    },
+    "src/sections/home/RoomHiddenGems.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/RoomStoryLedge.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/home/StorySpineShelf.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/home/roomFormat.ts": {
+      "prefer-const": 1
+    },
+    "src/sections/library/LibraryApp.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/messages/MessagesApp.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/notifications/NotificationsApp.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/story-manager/ChapterEditor.tsx": {
+      "react-hooks/set-state-in-effect": 2,
+      "react-refresh/only-export-components": 1
+    },
+    "src/sections/story-manager/NotesSheet.tsx": {
+      "react-hooks/set-state-in-effect": 2
+    },
+    "src/sections/story-manager/SmCoach.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/story-manager/StoryManagerApp.tsx": {
+      "no-useless-assignment": 1,
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/story-manager/format.ts": {
+      "no-useless-assignment": 1
+    },
+    "src/sections/story-manager/views/DetailsView.tsx": {
+      "react-hooks/set-state-in-effect": 1
+    },
+    "src/sections/story-manager/views/ImportPanel.tsx": {
+      "prefer-const": 1
+    },
+    "src/sections/story-manager/views/Records.tsx": {
+      "react-hooks/set-state-in-effect": 3
+    },
+    "src/sections/story-manager/views/StoryMapView.tsx": {
+      "react-hooks/refs": 2,
+      "react-hooks/set-state-in-effect": 4,
+      "react-refresh/only-export-components": 2
+    }
+  }
+}

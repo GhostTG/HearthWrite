@@ -1,0 +1,24 @@
+# Asset set brief — Set 4b: tint-only marks
+
+- **Atmosphere level served:** tint-only. A mark is a ≤ 64 px geometric sign. It is not a scene, and it is not a book.
+- **Pages that consume it:** Explore, Collections, Communities, Profile, Shop, Premium and 404, once later slices adopt the kit. This slice builds the marks and the empty / loading / error states. It does not mount them on a route. `/library/` with an empty fixture user is the T3 check for the verifier.
+- **Tier per asset:**
+  - `partials/mark-vessel.svg` — T1, viewBox `0 0 64 64`, diamond vessel
+  - `partials/mark-lamp.svg` — T1, unlit lamp (404 and load failure)
+  - `partials/mark-shelf.svg` — T1, empty shelf rails (the hairline shelf rule)
+  - `partials/mark-door.svg` — T1, closed door
+  - `partials/mark-hearth.svg` — T1, cold coals (Profile progress adopts this in P3-07)
+  - `partials/mark-desk.svg` — T1, empty desk
+- **Inputs (CSS vars it reads):** `--hw-pg-text`, `--hw-pg-accent`, `--hw-pg-line`. No filters, so `hw-defs` is not required for the drawing. `hw_room_partial()` still prints the shared sprite once, as it does for every partial.
+- **Slots/props it exposes:** `mark-vessel`, `mark-lamp`, `mark-shelf`, `mark-door`, `mark-hearth`, `mark-desk`. Words stay in HTML beside the mark. Each root is `aria-hidden="true"`, `width="64"` and `height="64"`.
+- **Budgets (from budgets.json):** `mark` gzip 1 KB / raw 2 KB / 0 filter refs / 64 px.
+- **Reference:** ROLLOUT S1.8 and §3A (tint-only). Tre sign-off: [ ] yes
+- **Exit checklist:**
+  - [x] Built by `hw_marks.mark_partials()` through `dist_build.py` (never hand-drawn into `dist/`)
+  - [x] `qa_assets.py budget` PASS for the mark kind
+  - [ ] 5 non-scene looks screenshot-reviewed — verifier T3 on `/library/`
+  - [x] reduced-motion static (no `<animate>`, no CSS animation in the partials)
+  - [x] no hex in the marks
+  - [x] `manifest.json` version bumped for the shipped partials
+  - [x] README row updated in `design/assets/README.md`
+- **Later slices:** P1B-18 adopts the 404 mark. P3-07 adopts the hearth mark. P4-19 may use a mark on launch pages. Page adoption is not this slice.

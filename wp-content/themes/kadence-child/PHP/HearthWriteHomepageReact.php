@@ -46,7 +46,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             $snapshot = [];
         }
         $featured = hw_home_get_story_card_data(hw_home_get_featured_story_id());
-        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 8);
+        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 24);
         $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 8);
         $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 6);
         $hidden_gems = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('hidden_gem_ids'), 8);
@@ -80,9 +80,13 @@ if (!function_exists('hw_home_build_public_payload')) {
         $catalog_count = function_exists('hw_homepage_catalog_story_count') ? hw_homepage_catalog_story_count() : 0;
         $hidden_gem_low_data = !empty($snapshot['hidden_gem_low_data']);
         $preview_fill = hw_home_preview_fill_allowed($snapshot);
-        $featured_stories = hw_home_build_featured_stories_cards(5);
-        $latest = hw_home_enrich_update_cards($recent, 9);
-        $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 9);
+        $featured_stories = hw_home_build_featured_stories_cards(8);
+        // Room Home: the Latest column runs beside Gems + Popular tags, so it can use more
+        // recent rows (same card shape; only the count changes). Flag off keeps 6/9.
+        $latest_source = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 24);
+        $latest_limit = 24;
+        $latest = hw_home_enrich_update_cards($latest_source, $latest_limit);
+        $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 24);
 
         // Always pad featured to 5 for even carousel density (presentation-only dummies).
         $dummies = function_exists('hw_home_dummy_story_catalog') ? hw_home_dummy_story_catalog() : [];
@@ -155,7 +159,7 @@ if (!function_exists('hw_home_build_public_payload')) {
             'followed_updates' => $followed_updates,
             'trending' => $trending,
             'popular' => $popular,
-            'hidden_gems' => $show_gems ? array_slice($hidden_gems, 0, 6) : [],
+            'hidden_gems' => $show_gems ? array_slice($hidden_gems, 0, 12) : [],
             'flags' => [
                 'trending_low_data' => !empty($snapshot['trending_low_data']),
                 'generated_at' => (string) ($snapshot['generated_at'] ?? ''),
@@ -164,8 +168,34 @@ if (!function_exists('hw_home_build_public_payload')) {
             ],
             'cta' => hw_home_default_cta(),
         ];
+        
+        // O3 home (t583u): Spotlight, Classics and Hidden gems are off Home, so no spotlight query.
+        if (function_exists('hw_home_r14_most_boosted')) {
+            $payload['most_boosted'] = hw_home_r14_most_boosted(7);
+        }
+        if (apply_filters('hw_home_extend_o3_payload', false)) {
+            if (function_exists('hw_home_require_o3_module')) {
+                hw_home_require_o3_module();
+            }
+            if (function_exists('hw_home_o3_extend_payload')) {
+                $payload = hw_home_o3_extend_payload($payload);
+            }
+        } elseif (function_exists('hw_home_h3_attach_legacy_list_keys')) {
+            $payload = hw_home_h3_attach_legacy_list_keys($payload);
+        }
         if (function_exists('hw_ad_campaigns_mix_home_hero')) {
             $payload = hw_ad_campaigns_mix_home_hero($payload);
+        }
+        if (function_exists('hw_home_r14_apply_homepage_exclusions')) {
+            $payload = hw_home_r14_apply_homepage_exclusions($payload);
+        }
+        // H3 home (2026-11-18): hero set, genre stacks, Author Collections, spines.
+        if (function_exists('hw_home_h3_extend_payload')) {
+            $payload = hw_home_h3_extend_payload($payload);
+        }
+        // Cinematic Home: Sponsored tile in New this week (external PromoCard only).
+        if (function_exists('hw_discovery_grid_promos')) {
+            $payload['promos'] = hw_discovery_grid_promos('home');
         }
         return $payload;
     }
@@ -238,10 +268,7 @@ if (!function_exists('hw_homepage_render_react_island_markup')) {
         if (!$enqueued && current_user_can('manage_options')) {
             $html .= '<p class="hw-home-app__status">Hearthwrite React island assets missing. Run <code>npm run build</code> in <code>frontend/</code>.</p>';
         }
-        if (current_user_can('manage_options')) {
-            $rebuild_url = wp_nonce_url(admin_url('admin-post.php?action=hw_home_rebuild_snapshot'), 'hw_home_rebuild_snapshot');
-            $html .= '<div class="hw-home-admin-footer-slot"><a class="hw-home-btn hw-home-btn-small" href="' . esc_url($rebuild_url) . '">Rebuild Homepage Snapshot</a></div>';
-        }
+        // r14d ContentHome owns the surface — do not paint legacy snapshot rebuild chrome under it.
         return $html;
     }
 }
@@ -261,6 +288,27 @@ add_action('wp_enqueue_scripts', static function () {
         hw_homepage_prepare_react_island_assets();
     }
 }, 50);
+
+/**
+ * Kick the home REST payload during <head> so it overlaps CSS/JS instead of
+ * waiting for the island bundle to call fetch().
+ */
+add_action('wp_head', static function () {
+    if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {
+        return;
+    }
+    $url = rest_url('hw/v1/home');
+    $nonce = wp_create_nonce('wp_rest');
+    // Preload must carry the REST nonce. A credentials preload without it is answered as a
+    // guest; Chromium then reuses that body for the scripted fetch (headers are ignored on
+    // preload cache hit), so h3.logged_in / followed_updates stay wrong for signed-in readers.
+    $url_authed = add_query_arg('_wpnonce', $nonce, $url);
+    echo '<link rel="preload" href="' . esc_url($url_authed) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    $js = 'window.__hwHomePayloadPromise=fetch(' . wp_json_encode($url_authed)
+        . ',{credentials:"include",headers:{Accept:"application/json","X-WP-Nonce":'
+        . wp_json_encode($nonce) . '}}).then(function(r){if(!r.ok)throw new Error("home payload "+r.status);return r.json();});';
+    echo '<script id="hw-home-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}, 2);
 
 add_filter('body_class', static function ($classes) {
     if (!function_exists('hw_homepage_react_shell_active') || !hw_homepage_react_shell_active()) {

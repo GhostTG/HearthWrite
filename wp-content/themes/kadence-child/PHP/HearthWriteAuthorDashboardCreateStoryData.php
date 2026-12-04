@@ -634,8 +634,8 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
             if ($data['title'] === '') {
                 $errors['title'] = __('Story title is required.', 'default');
             }
-            if ($data['pitch'] === '') {
-                $errors['pitch'] = __('Elevator pitch is required.', 'default');
+            if ($data['subtitle'] === '') {
+                $errors['subtitle'] = __('Subtitle / hook is required.', 'default');
             }
             if ($data['synopsis'] === '') {
                 $errors['synopsis'] = __('Full synopsis is required.', 'default');
@@ -685,7 +685,8 @@ if (!function_exists('hw_cs_identity_post_from_state')) {
             $story_id = 0;
         }
         $post_title = $data['title'] !== '' ? $data['title'] : __('Untitled Story Draft', 'default');
-        $post_excerpt = $data['pitch'] !== '' ? $data['pitch'] : '';
+        // post_excerpt mirrors the hook for WP excerpt APIs; cards read hw_story_subtitle.
+        $post_excerpt = $data['subtitle'] !== '' ? $data['subtitle'] : '';
 
         if ($story_id > 0 && get_post_type($story_id) === 'story') {
             wp_update_post([
@@ -709,7 +710,6 @@ if (!function_exists('hw_cs_identity_post_from_state')) {
         }
 
         update_post_meta($story_id, 'hw_story_subtitle', (string) $data['subtitle']);
-        update_post_meta($story_id, 'hw_story_pitch', (string) $data['pitch']);
         update_post_meta($story_id, 'hw_story_synopsis', (string) $data['synopsis']);
         update_post_meta($story_id, 'hw_story_language', (string) $data['language']);
         update_post_meta($story_id, 'hw_story_content_rating', (string) $data['content_rating']);
@@ -801,11 +801,108 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
     }
 }
 
+if (!function_exists('hw_cs_wizard_completion_gaps')) {
+    /**
+     * Required items still missing before Review & Launch can finish.
+     *
+     * @param int $story_id
+     * @param int $user_id
+     * @return array<int, array{key:string,label:string,step:string,message:string}>
+     */
+    function hw_cs_wizard_completion_gaps($story_id = 0, $user_id = 0) {
+        $story_id = absint($story_id);
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            $user_id = get_current_user_id();
+        }
+
+        $title = '';
+        $subtitle = '';
+        $synopsis = '';
+        $rating = '';
+        $primary_genre = 0;
+
+        if ($story_id > 0 && get_post_type($story_id) === 'story') {
+            $title = trim((string) get_the_title($story_id));
+            if ($title === __('Untitled Story Draft', 'default')) {
+                $title = '';
+            }
+            $subtitle = trim((string) get_post_meta($story_id, 'hw_story_subtitle', true));
+            $synopsis = trim((string) get_post_meta($story_id, 'hw_story_synopsis', true));
+            $rating = sanitize_key((string) get_post_meta($story_id, 'hw_story_content_rating', true));
+            if (taxonomy_exists('genre')) {
+                $terms = wp_get_object_terms($story_id, 'genre', ['fields' => 'ids']);
+                if (!is_wp_error($terms) && !empty($terms)) {
+                    $primary_genre = absint($terms[0]);
+                }
+            }
+        } elseif (function_exists('hw_cs_get_identity_wizard_state')) {
+            $state = hw_cs_get_identity_wizard_state($user_id);
+            $title = trim((string) ($state['title'] ?? ''));
+            $subtitle = trim((string) ($state['subtitle'] ?? ''));
+            $synopsis = trim((string) ($state['synopsis'] ?? ''));
+            $rating = sanitize_key((string) ($state['content_rating'] ?? ''));
+        }
+
+        $gaps = [];
+        if ($title === '') {
+            $gaps[] = [
+                'key' => 'title',
+                'label' => __('Story title', 'default'),
+                'step' => 'identity',
+                'message' => __('Story title is required.', 'default'),
+            ];
+        }
+        if ($subtitle === '') {
+            $gaps[] = [
+                'key' => 'subtitle',
+                'label' => __('Subtitle / hook', 'default'),
+                'step' => 'identity',
+                'message' => __('Subtitle / hook is required.', 'default'),
+            ];
+        }
+        if ($synopsis === '') {
+            $gaps[] = [
+                'key' => 'synopsis',
+                'label' => __('Full synopsis', 'default'),
+                'step' => 'identity',
+                'message' => __('Full synopsis is required.', 'default'),
+            ];
+        }
+        if ($rating === '') {
+            $gaps[] = [
+                'key' => 'content_rating',
+                'label' => __('Content rating', 'default'),
+                'step' => 'identity',
+                'message' => __('Content rating is required.', 'default'),
+            ];
+        }
+
+        $has_genres = taxonomy_exists('genre') && function_exists('hw_cs_get_genre_terms') && !empty(hw_cs_get_genre_terms());
+        if ($has_genres && $primary_genre <= 0) {
+            $gaps[] = [
+                'key' => 'primary_genre',
+                'label' => __('Primary genre', 'default'),
+                'step' => 'genre-discovery',
+                'message' => __('Primary genre is required.', 'default'),
+            ];
+        }
+
+        return $gaps;
+    }
+}
+
 if (!function_exists('hw_cs_ajax_identity_next_step')) {
     function hw_cs_ajax_identity_next_step() {
         check_ajax_referer('hw_create_story', 'nonce');
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        $target_step = isset($_POST['target_step']) ? sanitize_key((string) wp_unslash($_POST['target_step'])) : 'genre-discovery';
+        if (!function_exists('hw_cs_normalize_wizard_step')) {
+            $target_step = 'genre-discovery';
+        } else {
+            $target_step = hw_cs_normalize_wizard_step($target_step);
         }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
@@ -820,26 +917,28 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
             'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
         ];
-        $sanitized = hw_cs_sanitize_identity_payload($payload, true);
-        if (!empty($sanitized['errors'])) {
-            wp_send_json_error([
-                'message' => __('Please complete required fields.', 'default'),
-                'errors' => $sanitized['errors'],
-            ]);
-        }
-        $created = hw_cs_identity_post_from_state(get_current_user_id(), $sanitized['data'], true);
+        // Soft save — navigation is free; Review & Launch gates finish.
+        $sanitized = hw_cs_sanitize_identity_payload($payload, false);
+        $missing = hw_cs_sanitize_identity_payload($payload, true);
+        $created = hw_cs_identity_post_from_state(get_current_user_id(), $sanitized['data'], false);
         if (!$created['ok']) {
             wp_send_json_error(['message' => $created['message'] ?? __('Could not continue to the next step.', 'default')]);
         }
+        $story_id = (int) ($created['story_id'] ?? 0);
         $redirect = hw_author_dashboard_create_story_url([
             'hw_cs_flow' => 'fresh',
-            'hw_cs_step' => 'genre-discovery',
-            'story_id' => (int) ($created['story_id'] ?? 0),
+            'hw_cs_step' => $target_step,
+            'story_id' => $story_id,
         ]);
         wp_send_json_success([
-            'message' => __('Identity saved. Continue to Genre & Discovery.', 'default'),
-            'story_id' => (int) ($created['story_id'] ?? 0),
+            'message' => !empty($missing['errors'])
+                ? __('Progress saved. Required fields are still missing — you can finish them before Review & Launch.', 'default')
+                : __('Identity saved. Continue to the next step.', 'default'),
+            'story_id' => $story_id,
             'redirect' => $redirect,
+            'complete' => empty($missing['errors']),
+            'errors' => $missing['errors'],
+            'gaps' => hw_cs_wizard_completion_gaps($story_id, get_current_user_id()),
         ]);
     }
 }
@@ -866,9 +965,10 @@ if (!function_exists('hw_cs_apply_genre_discovery')) {
     /**
      * @param int   $story_id
      * @param array $payload
+     * @param bool  $strict When false, missing primary genre still saves progress.
      * @return array{ok:bool,errors?:array<string,string>,message?:string}
      */
-    function hw_cs_apply_genre_discovery($story_id, array $payload) {
+    function hw_cs_apply_genre_discovery($story_id, array $payload, $strict = true) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
             return ['ok' => false, 'message' => __('Missing story draft.', 'default')];
@@ -889,7 +989,7 @@ if (!function_exists('hw_cs_apply_genre_discovery')) {
         if ($has_genres && $primary <= 0) {
             $errors['primary_genre'] = __('Primary genre is required.', 'default');
         }
-        if (!empty($errors)) {
+        if ($strict && !empty($errors)) {
             return ['ok' => false, 'errors' => $errors, 'message' => __('Please complete required fields.', 'default')];
         }
 
@@ -910,7 +1010,11 @@ if (!function_exists('hw_cs_apply_genre_discovery')) {
         }
 
         update_post_meta($story_id, 'hw_create_story_step', 3);
-        return ['ok' => true];
+        return [
+            'ok' => true,
+            'errors' => $errors,
+            'complete' => empty($errors),
+        ];
     }
 }
 
@@ -922,8 +1026,27 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
         }
         $user_id = get_current_user_id();
         $story_id = absint($_POST['story_id'] ?? 0);
+        $target_step = isset($_POST['target_step']) ? sanitize_key((string) wp_unslash($_POST['target_step'])) : 'branding';
+        if (function_exists('hw_cs_normalize_wizard_step')) {
+            $target_step = hw_cs_normalize_wizard_step($target_step);
+        }
+
+        // Soft-create an untitled draft so users can preview later steps freely.
         if ($story_id <= 0) {
-            wp_send_json_error(['message' => __('Missing story draft. Complete Story Setup first.', 'default')], 400);
+            $created = hw_cs_identity_post_from_state($user_id, hw_cs_sanitize_identity_payload([
+                'story_id' => 0,
+                'title' => '',
+                'subtitle' => '',
+                'synopsis' => '',
+                'language' => 'english',
+                'story_status' => 'draft',
+                'content_rating' => '',
+                'content_warnings' => [],
+            ], false)['data'], false);
+            if (!$created['ok']) {
+                wp_send_json_error(['message' => $created['message'] ?? __('Could not create a story draft.', 'default')]);
+            }
+            $story_id = (int) ($created['story_id'] ?? 0);
         }
         if (!hw_cs_user_owns_story($user_id, $story_id)) {
             wp_send_json_error(['message' => __('You cannot edit this story draft.', 'default')], 403);
@@ -934,7 +1057,7 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
             'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
             'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
         ];
-        $result = hw_cs_apply_genre_discovery($story_id, $payload);
+        $result = hw_cs_apply_genre_discovery($story_id, $payload, false);
         if (!$result['ok']) {
             wp_send_json_error([
                 'message' => $result['message'] ?? __('Could not save genres.', 'default'),
@@ -944,13 +1067,18 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
 
         $redirect = hw_author_dashboard_create_story_url([
             'hw_cs_flow' => 'fresh',
-            'hw_cs_step' => 'branding',
+            'hw_cs_step' => $target_step,
             'story_id' => $story_id,
         ]);
         wp_send_json_success([
-            'message' => __('Discovery details saved.', 'default'),
+            'message' => !empty($result['errors'])
+                ? __('Progress saved. A primary genre is still needed before you can finish.', 'default')
+                : __('Discovery details saved.', 'default'),
             'story_id' => $story_id,
             'redirect' => $redirect,
+            'complete' => !empty($result['complete']),
+            'errors' => $result['errors'] ?? [],
+            'gaps' => hw_cs_wizard_completion_gaps($story_id, $user_id),
         ]);
     }
 }

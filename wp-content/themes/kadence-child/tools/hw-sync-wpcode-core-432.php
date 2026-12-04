@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Sync child HearthWriteCoreSystems.php → WPCode snippet #432 + rebuild cache.
  * CLI: php wp-content/themes/kadence-child/tools/hw-sync-wpcode-core-432.php

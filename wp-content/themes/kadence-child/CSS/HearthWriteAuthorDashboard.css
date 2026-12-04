@@ -153,8 +153,8 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
   display: grid;
   grid-template-columns: var(--hw-dash-sidebar-w) minmax(0, 1fr);
   gap: 0;
-  width: min(1760px, calc(100vw - clamp(24px, 3vw, 48px)));
-  max-width: 1760px;
+  width: var(--hw-layout-content);
+  max-width: var(--hw-layout-content);
   margin: 0 auto;
   padding: 20px clamp(12px, 2vw, 24px) 48px;
   min-height: calc(100vh - var(--hw-global-nav-h, 68px) - 24px);
@@ -3000,7 +3000,7 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
 @media (max-width: 1320px) {
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    width: min(1760px, calc(100vw - 24px));
+    width: var(--hw-layout-content);
   }
 
   .hw-ad-hero-grid {

@@ -191,6 +191,38 @@
     });
   }
 
+  function bindToc(root) {
+    var list = root.querySelector('[data-hw-gb-toc]');
+    if (!list || !('IntersectionObserver' in window)) {
+      return;
+    }
+    var links = Array.prototype.slice.call(list.querySelectorAll('a[href^="#"]'));
+    var map = {};
+    var heads = [];
+    links.forEach(function (a) {
+      var h = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+      if (h) {
+        map[h.id] = a;
+        heads.push(h);
+      }
+    });
+    function mark(id) {
+      links.forEach(function (a) {
+        a.classList.toggle('is-active', a === map[id]);
+      });
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          mark(en.target.id);
+        }
+      });
+    }, { rootMargin: '-96px 0px -65% 0px' });
+    heads.forEach(function (h) {
+      io.observe(h);
+    });
+  }
+
   ready(function () {
     var root = document.querySelector('[data-hw-guidebook]');
     if (!root) {
@@ -211,16 +243,21 @@
       }
     }
 
-    // Nav drawer loads collapsed — only scroll the active topic once the user expands it.
+    var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+
+    // Desktop keeps the topic slab open; phones collapse it and scroll to the active topic on expand.
+    if (navDrawer && narrow && narrow.matches) {
+      navDrawer.open = false;
+    }
     if (navDrawer && active) {
       navDrawer.addEventListener('toggle', function () {
-        if (navDrawer.open) {
+        if (navDrawer.open && narrow && narrow.matches) {
           scrollActiveIntoView();
         }
       });
-    } else if (active) {
-      scrollActiveIntoView();
     }
+
+    bindToc(root);
 
     bindLiveSearch(root);
 

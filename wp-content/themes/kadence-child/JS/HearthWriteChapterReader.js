@@ -18,7 +18,13 @@
   var AUTO_ADVANCE_KEY = 'hw_reader_auto_advance';
   var DISTRACTION_KEY = 'hw:readerDistractionFree';
   var READER_THEME_KEY = 'hw:readerTheme';
-  var READER_THEMES = ['', 'hw-reader-theme-ember', 'hw-reader-theme-light'];
+  var READER_THEMES = [
+    'hw-reader-theme-ember',
+    'hw-reader-theme-dark',
+    'hw-reader-theme-light',
+    'hw-reader-theme-sepia'
+  ];
+  var READER_THEME_DEFAULT = 'hw-reader-theme-ember';
   var COMPLETE_THRESHOLD = 99.4;
   /** Prefetch payload early so append is instant when the reader nears the end. */
   var PREFETCH_THRESHOLD = 42;
@@ -27,6 +33,28 @@
   var preloadRequested = new Set();
   /** Short chapters: brief dwell then append (was 15s — felt like a stall). */
   var SHORT_CHAPTER_DWELL_MS = 2800;
+
+  /**
+   * Reader root. The chapter page uses .hw-chapter-reader; the Room story page
+   * (Band A) embeds the continue chapter under the story with
+   * data-hw-reader-embed="story" on its own wrapper.
+   */
+  var READER_ROOT_SEL = '.hw-chapter-reader[data-hw-chapter-layout-v1], [data-hw-reader-embed][data-hw-chapter-layout-v1]';
+
+  /**
+   * Embedded on the story page and the reader has not reached the chapter yet.
+   * While idle the stream does not touch the URL or title, does not prefetch,
+   * append or run the short-chapter dwell. HearthWriteRoomStoryBand.js flips
+   * data-hw-reading to "1" when the chapter reaches eye level and back to "0"
+   * when the reader scrolls up to the story.
+   */
+  function embedIdle(root) {
+    return !!root && root.hasAttribute('data-hw-reader-embed') && root.getAttribute('data-hw-reading') !== '1';
+  }
+
+  function isEmbedded(root) {
+    return !!root && root.hasAttribute('data-hw-reader-embed');
+  }
 
   var state = {
     activeChapterId: 0,
@@ -63,7 +91,20 @@
     '<span class="hw-icon hw-icon-emoji" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 10h.01M15 10h.01"/></svg></span>';
   var SEND_GLYPH =
     '<span class="hw-icon hw-icon-send" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><path d="M5 12h13M12 6l6 6-6 6"/></svg></span>';
+  var NEXT_ARROW_GLYPH =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var DISCUSSION_COMPOSE_MAX = 2000;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/"/g, '&quot;');
+  }
 
   function notifyDiscussion(message, tone) {
     if (typeof window.hwToast === 'function') {
@@ -223,37 +264,6 @@
     return 'comfortable';
   }
 
-  function setTripletControlAttrs(group, attrName, values) {
-    if (!group) return;
-    var buttons = group.querySelectorAll('.hw-reader-tool-btn');
-    if (buttons.length < 3) return;
-    for (var i = 0; i < 3; i++) {
-      buttons[i].setAttribute(attrName, values[i]);
-    }
-  }
-
-  /** Shortcode markup may omit data-* hooks; wire font/line rows by block order. Width uses presets. */
-  function wireReaderToolControlAttributes(root) {
-    var toolRoot = root.querySelector('.hw-reader-panel--tools .hw-reader-tools');
-    if (!toolRoot || toolRoot.getAttribute('data-hw-reader-tools-wired') === '1') return;
-    var blocks = toolRoot.querySelectorAll('.hw-reader-tools__block:not(.hw-reader-tools__block--switch)');
-    var groups = [];
-    blocks.forEach(function (b) {
-      var g = b.querySelector('.hw-reader-tools__group');
-      if (g) groups.push(g);
-    });
-    if (groups.length >= 4) {
-      setTripletControlAttrs(groups[0], 'data-reader-font', ['decrease', 'default', 'increase']);
-      setTripletControlAttrs(groups[2], 'data-reader-line-height', ['decrease', 'default', 'increase']);
-      var widthGroup = groups[3];
-      var presetBtns = widthGroup.querySelectorAll('[data-hw-reader-width-preset]');
-      if (presetBtns.length < 3) {
-        setTripletControlAttrs(widthGroup, 'data-hw-reader-width-preset', ['narrow', 'comfortable', 'wide']);
-      }
-    }
-    toolRoot.setAttribute('data-hw-reader-tools-wired', '1');
-  }
-
   function clampPct(v) {
     var n = Number(v);
     if (!isFinite(n)) return 0;
@@ -263,7 +273,7 @@
   function labelText(pct) {
     var cfg = window.HearthWriteChapterReader || {};
     var tail = typeof cfg.afterNumber === 'string' ? cfg.afterNumber : 'through chapter';
-    return String(Math.round(pct)) + '% ' + tail;
+    return window.HWProgress.text(pct) + ' ' + tail;
   }
 
   function readAutoAdvance() {
@@ -298,17 +308,21 @@
     }
   }
 
+  function normalizeReaderTheme(cls) {
+    return READER_THEMES.indexOf(cls) !== -1 ? cls : READER_THEME_DEFAULT;
+  }
+
   function readReaderTheme() {
     try {
-      return String(window.localStorage.getItem(READER_THEME_KEY) || '');
+      return normalizeReaderTheme(String(window.localStorage.getItem(READER_THEME_KEY) || ''));
     } catch (_e) {
-      return '';
+      return READER_THEME_DEFAULT;
     }
   }
 
   function writeReaderTheme(cls) {
     try {
-      window.localStorage.setItem(READER_THEME_KEY, cls || '');
+      window.localStorage.setItem(READER_THEME_KEY, cls || READER_THEME_DEFAULT);
     } catch (_e) {
       // ignore storage failure
     }
@@ -318,11 +332,14 @@
     var html = document.documentElement;
     var pack = html.getAttribute('data-hw-theme') || 'ember';
     if (pack === 'cinder') pack = 'ember';
+    var mode = scheme === 'light' ? 'light' : 'dark';
     html.setAttribute('data-hw-theme', pack);
-    html.setAttribute('data-hw-scheme', scheme === 'light' ? 'light' : 'dark');
+    html.setAttribute('data-hw-scheme', mode);
+    html.setAttribute('data-hw-palette', mode);
+    html.setAttribute('data-theme', mode);
     var themeMode = document.querySelector('[data-hw-theme-mode]');
     if (!themeMode) return;
-    var dark = scheme !== 'light';
+    var dark = mode !== 'light';
     themeMode.setAttribute('aria-checked', dark ? 'true' : 'false');
     themeMode.setAttribute(
       'aria-label',
@@ -332,21 +349,20 @@
     if (sr) sr.textContent = dark ? 'Dark' : 'Light';
   }
 
+  /** Ember and Dark sit on the dark clay scheme; Light and Sepia on the light one. */
   function applyReaderTheme(root, themeClass, opts) {
-    if (!root) root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    if (!root) root = document.querySelector(READER_ROOT_SEL);
     if (!root) return;
     opts = opts || {};
+    themeClass = normalizeReaderTheme(themeClass);
     READER_THEMES.forEach(function (cls) {
-      if (cls) root.classList.remove(cls);
+      root.classList.remove(cls);
     });
-    if (themeClass) root.classList.add(themeClass);
+    root.classList.add(themeClass);
     writeReaderTheme(themeClass);
-    var isLight = themeClass === 'hw-reader-theme-light';
-    document.body.classList.toggle('hw-reader-page-light', isLight);
-    document.documentElement.setAttribute(
-      'data-hw-reader-scheme',
-      isLight ? 'light' : themeClass === 'hw-reader-theme-ember' ? 'ember' : 'dark'
-    );
+    var slug = themeClass.replace('hw-reader-theme-', '');
+    var isLight = slug === 'light' || slug === 'sepia';
+    document.documentElement.setAttribute('data-hw-reader-scheme', slug);
     syncReaderThemeButtons(root);
     if (!opts.fromSite) {
       syncSiteSchemeChrome(isLight ? 'light' : 'dark');
@@ -354,10 +370,15 @@
   }
 
   function setThemeFromSiteScheme(scheme) {
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
-    if (!root) return;
-    var next = scheme === 'light' ? 'hw-reader-theme-light' : '';
-    applyReaderTheme(root, next, { fromSite: true });
+    var root = document.querySelector(READER_ROOT_SEL);
+    if (!root || isEmbedded(root)) return;
+    var current = readReaderTheme();
+    var currentLight = current === 'hw-reader-theme-light' || current === 'hw-reader-theme-sepia';
+    if (scheme === 'light') {
+      applyReaderTheme(root, currentLight ? current : 'hw-reader-theme-light', { fromSite: true });
+    } else {
+      applyReaderTheme(root, currentLight ? READER_THEME_DEFAULT : current, { fromSite: true });
+    }
   }
 
   function syncReaderThemeButtons(root) {
@@ -372,16 +393,10 @@
     });
   }
 
-  function cycleReaderTheme(root) {
-    var current = readReaderTheme();
-    var idx = READER_THEMES.indexOf(current);
-    var next = READER_THEMES[(idx + 1) % READER_THEMES.length];
-    applyReaderTheme(root, next);
-  }
-
   window.HearthWriteChapterReader = Object.assign(window.HearthWriteChapterReader || {}, {
     setThemeFromSiteScheme: setThemeFromSiteScheme,
-    applyReaderTheme: applyReaderTheme
+    applyReaderTheme: applyReaderTheme,
+    readReaderTheme: readReaderTheme
   });
 
   function readWidthPreset() {
@@ -402,12 +417,8 @@
   function syncWidthButtonHints(root, widthPx) {
     var w = snapReaderWidth(widthPx);
     var activePreset = widthPresetForPx(w);
-    root.querySelectorAll('[data-hw-focus-width], [data-hw-reader-width-preset]').forEach(function (btn) {
-      var mode = String(
-        btn.getAttribute('data-hw-focus-width') ||
-        btn.getAttribute('data-hw-reader-width-preset') ||
-        ''
-      );
+    root.querySelectorAll('[data-hw-reader-width-preset]').forEach(function (btn) {
+      var mode = String(btn.getAttribute('data-hw-reader-width-preset') || '');
       var active = mode === activePreset;
       btn.classList.toggle('is-active', active);
       btn.classList.toggle('is-selected', active);
@@ -418,75 +429,10 @@
   function applyDistractionMode(root, on, toolSettings) {
     document.body.classList.toggle('hw-distraction-free', !!on);
     root.classList.toggle('hw-reader--focus-mode', !!on);
-    if (on) {
-      root.classList.remove('is-phone-tools', 'is-phone-toc');
-    }
-    var chrome = root.querySelector('[data-hw-focus-chrome]');
-    var foot = root.querySelector('[data-hw-focus-foot]');
-    var topProgress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
-    if (chrome) {
-      chrome.hidden = !on;
-      if (on) {
-        chrome.classList.add('hw-focus-toolbar-visible');
-        chrome.classList.remove('hw-focus-toolbar-hidden');
-      } else {
-        chrome.classList.remove('hw-focus-toolbar-visible');
-        chrome.classList.add('hw-focus-toolbar-hidden');
-      }
-    }
-    if (foot) foot.hidden = !on;
-    if (topProgress) topProgress.hidden = !!on;
     root.querySelectorAll('[data-hw-distraction-toggle]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     if (toolSettings) applyReaderWidth(root, toolSettings, null);
-    if (on) initFocusToolbarAutoHide(root);
-  }
-
-  function initFocusToolbarAutoHide(root) {
-    var chrome = root.querySelector('[data-hw-focus-chrome]');
-    if (!chrome || chrome._hwFocusToolbarWired) return;
-    chrome._hwFocusToolbarWired = true;
-    var lastScrollY = getDocumentScrollY();
-    var ticking = false;
-
-    function showToolbar() {
-      chrome.classList.add('hw-focus-toolbar-visible');
-      chrome.classList.remove('hw-focus-toolbar-hidden');
-    }
-
-    function hideToolbar() {
-      if (getDocumentScrollY() < 100) return;
-      chrome.classList.add('hw-focus-toolbar-hidden');
-      chrome.classList.remove('hw-focus-toolbar-visible');
-    }
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(function () {
-        var y = getDocumentScrollY();
-        var delta = y - lastScrollY;
-        if (y < 100) showToolbar();
-        else if (delta > 8) hideToolbar();
-        else if (delta < -8) showToolbar();
-        lastScrollY = y;
-        ticking = false;
-      });
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('mousemove', function (event) {
-      if (event && event.clientY < 90) showToolbar();
-    }, { passive: true });
-    window.addEventListener(
-      'touchstart',
-      function (event) {
-        var touch = event.touches && event.touches[0];
-        if (touch && touch.clientY < 120) showToolbar();
-      },
-      { passive: true }
-    );
   }
 
   function initDistractionMode(root, toolSettings) {
@@ -569,14 +515,6 @@
         tick();
       }
     });
-  }
-
-  function createChapterSeparator() {
-    var sep = document.createElement('div');
-    sep.className = 'hw-reader-chapter-separator';
-    sep.setAttribute('aria-hidden', 'true');
-    sep.innerHTML = '<span></span><span class="hw-reader-chapter-separator__icon">✦</span><span></span>';
-    return sep;
   }
 
   function getSectionByChapterId(stream, chapterId) {
@@ -887,9 +825,6 @@
 
   var chapterLikeState = new Map();
 
-  /** Fallback bottom heart markup when cfg.icons.heart is not custom HTML. */
-  var READER_BOTTOM_HEART_ICON = '<span class="hw-reader-bottom-heart-icon" aria-hidden="true">♡</span>';
-
   function getReaderTotalChapters(root, stream) {
     var r = Number(root.getAttribute('data-hw-total-chapters') || 0) || 0;
     if (r >= 1) return Math.max(1, r);
@@ -905,6 +840,8 @@
    */
   function updateReaderProgressUI(root, activeChapter, chapterProgressFraction) {
     if (!root || !activeChapter) return;
+    /* Story page embed: until reading starts the bar shows the band's book %. */
+    if (embedIdle(root)) return;
     var stream = root.querySelector('[data-hw-reader-stream]');
     if (!stream) return;
     var total = getReaderTotalChapters(root, stream);
@@ -912,15 +849,16 @@
     var safeFraction = Math.max(0, Math.min(1, Number(chapterProgressFraction) || 0));
     var bookProgress = (((ord - 1) + safeFraction) / total) * 100;
     var chapterPercent = safeFraction * 100;
-    var bookText = String(Math.round(bookProgress)) + '%';
-    var chapterText = String(Math.round(chapterPercent)) + '%';
+    // Displayed numbers use the shared rule (JS/HearthWriteProgress.js, floor); fills keep the exact width.
+    var bookText = window.HWProgress.text(bookProgress);
+    var chapterText = window.HWProgress.text(chapterPercent);
 
     root.querySelectorAll(
       '[data-reader-book-progress-fill], .hw-reader-book-progress-fill, .hw-reader-sidebar-progress-fill, [data-hw-book-progress-fill]'
     ).forEach(function (el) {
       el.style.width = String(bookProgress) + '%';
       if (el.getAttribute('role') === 'progressbar' || el.hasAttribute('aria-valuenow')) {
-        el.setAttribute('aria-valuenow', String(Math.round(bookProgress)));
+        el.setAttribute('aria-valuenow', String(window.HWProgress.pct(bookProgress)));
       }
     });
     root.querySelectorAll(
@@ -938,10 +876,10 @@
     ).forEach(function (el) {
       el.textContent = chapterText;
     });
-    root.querySelectorAll('[data-hw-chapter-progress-label]').forEach(function (el) {
-      el.textContent = labelText(chapterPercent);
+    root.querySelectorAll('[data-hw-rd-top-ch]').forEach(function (el) {
+      el.textContent = 'Chapter ' + ord + ' of ' + total;
     });
-    root.querySelectorAll('[data-hw-focus-progress-status]').forEach(function (el) {
+    root.querySelectorAll('[data-hw-chapter-progress-label]').forEach(function (el) {
       el.textContent = labelText(chapterPercent);
     });
     var chapterDone = Math.round(chapterPercent) >= 99;
@@ -1011,15 +949,6 @@
     }
   }
 
-  function flashChrome(root) {
-    var el = root.querySelector('[data-reader-top-progress], .hw-reader-top-progress, .hw-chapter-progress-chrome');
-    if (!el) return;
-    el.classList.remove('is-hidden');
-    setTimeout(function () {
-      el.classList.remove('is-hidden');
-    }, 1200);
-  }
-
   function updateActiveChapter(chapterSection, root) {
     if (!chapterSection) return;
     var chapterId = Number(chapterSection.getAttribute('data-chapter-id') || 0) || 0;
@@ -1037,7 +966,8 @@
     syncLikeUIForChapter(root, chapterSection);
 
     var permalink = chapterSection.getAttribute('data-chapter-url') || chapterSection.getAttribute('data-permalink') || '';
-    if (permalink) {
+    var embedQuiet = embedIdle(root);
+    if (permalink && !embedQuiet) {
       try {
         var next = new URL(permalink, window.location.origin);
         var curPath = window.location.pathname + window.location.search + window.location.hash;
@@ -1052,8 +982,7 @@
     root.setAttribute('data-hw-active-chapter-id', String(chapterId));
     window.HearthWriteChapterReader.activeChapterId = chapterId;
     var titleEl = chapterSection.querySelector('.hw-chapter-main__title');
-    if (titleEl && titleEl.textContent) document.title = titleEl.textContent + ' | Hearthwrite';
-    flashChrome(root);
+    if (titleEl && titleEl.textContent && !embedQuiet) document.title = titleEl.textContent + ' | Hearthwrite';
   }
 
   function setActiveChapter(chapter, root) {
@@ -1063,7 +992,7 @@
     if (!chapterId) return false;
     var idNum = Number(chapterId) || 0;
     if (!idNum) return false;
-    if (chapterUrl) {
+    if (chapterUrl && !embedIdle(root)) {
       try {
         var nextUrl = new URL(chapterUrl, window.location.origin);
         if (window.location.href !== nextUrl.href) {
@@ -1072,7 +1001,7 @@
       } catch (_err) {
         console.log('[HW Reader] replaceState skipped invalid URL', chapterUrl);
       }
-    } else {
+    } else if (!chapterUrl) {
       console.log('[HW Reader] replaceState skipped missing chapterUrl', chapterId);
     }
     updateActiveChapter(chapter, root);
@@ -1100,14 +1029,12 @@
     var autoToggle = root.querySelector('[data-hw-auto-advance-toggle]');
     if (!autoToggle) return;
     state.autoAdvanceEnabled = readAutoAdvance();
-    autoToggle.classList.toggle('hw-reader-switch--on', state.autoAdvanceEnabled);
-    autoToggle.classList.toggle('hw-reader-switch--off', !state.autoAdvanceEnabled);
     autoToggle.setAttribute('aria-pressed', state.autoAdvanceEnabled ? 'true' : 'false');
-    var labels = autoToggle.querySelectorAll('.hw-reader-switch__label');
-    if (labels.length >= 2) {
-      labels[0].classList.toggle('hw-reader-switch__label--active', !state.autoAdvanceEnabled);
-      labels[1].classList.toggle('hw-reader-switch__label--active', state.autoAdvanceEnabled);
-    }
+    autoToggle.setAttribute('aria-checked', state.autoAdvanceEnabled ? 'true' : 'false');
+    /* The Next chapter card is hidden by CSS while auto-advance is on. */
+    var autoState = state.autoAdvanceEnabled ? 'on' : 'off';
+    root.setAttribute('data-autoadvance', autoState);
+    document.documentElement.setAttribute('data-hw-autoadvance', autoState);
     refreshEndActions(root);
   }
 
@@ -1162,7 +1089,6 @@
   function makeDiscussionHtml(payload, cfg) {
     var commentCount = String(payload.comment_count || 0);
     var discussionLabel = String(cfg.discussionLabel || 'Discussion');
-    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
     var icons = (cfg && cfg.icons) || {};
     var iconComment = String(icons.comment || '💬');
     var chapterId = String(payload.chapter_id || 0);
@@ -1176,7 +1102,6 @@
       '        <strong>' + discussionLabel + '</strong>' +
       '        <span class="hw-discussion-count" data-discussion-count>' + commentCount + '</span>' +
       '      </span>' +
-      '      <span class="hw-discussion-cta">' + discussionCta + '</span>' +
       '    </button>' +
       '    <button type="button" class="hw-discussion-chevron-toggle" data-discussion-toggle aria-expanded="false" aria-label="Show or hide discussion">' +
       '      <span class="hw-discussion-chevron" aria-hidden="true">' + CHEVRON_DOWN + '</span>' +
@@ -1209,7 +1134,7 @@
       '      </label>' +
       '    </div>' +
       '    <div class="hw-discussion-comments" data-discussion-comments>' +
-      '      <div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>' +
+      '      <div class="hw-chapter-discussion-empty">No comments yet.</div>' +
       '    </div>' +
       '  </div>' +
       '</section>'
@@ -1234,31 +1159,53 @@
     else section.appendChild(disc);
   }
 
+  function tocTitleFor(payload, chapterId) {
+    var items = Array.isArray(payload.toc_items) ? payload.toc_items : [];
+    for (var i = 0; i < items.length; i++) {
+      if (Number(items[i].chapter_id || 0) === chapterId) return String(items[i].title || '');
+    }
+    return '';
+  }
+
+  function makeNextCardHtml(payload) {
+    var nextId = Number(payload.next_chapter_id || 0) || 0;
+    var nextUrl = String(payload.next_permalink || '');
+    if (!nextId || !nextUrl) return '';
+    var title = tocTitleFor(payload, nextId);
+    return (
+      '<a class="hw-rd-next" data-hw-rd-next data-hw-stream-continue data-next-chapter-id="' + nextId + '" href="' + escapeAttr(nextUrl) + '">' +
+      '<span class="hw-rd-next__k">Next chapter</span>' +
+      '<span class="hw-rd-next__t" data-hw-rd-next-title></span>' +
+      '<span class="hw-rd-next__go" aria-hidden="true">' + NEXT_ARROW_GLYPH + '</span>' +
+      '</a>'
+    );
+  }
+
   function makeSectionHtml(payload, cfg) {
     var chapterNo = String(payload.current_chapter_index || payload.chapter_number || 1);
     var readTime = String(payload.read_time || 1);
     var publishDate = String(payload.publish_date || '');
+    var wordCount = Number(payload.word_count || 0) || 0;
     var likeCount = String(payload.like_count || 0);
     var likedOn = !!payload.liked;
     var commentCount = String(payload.comment_count || 0);
-    var discussionLabel = String(cfg.discussionLabel || 'Discussion');
-    var discussionCta = String(cfg.discussionCta || 'Talk about this chapter');
-    var nextLabel = String(cfg.nextLabel || 'Continue to Next Chapter');
     var icons = (cfg && cfg.icons) || {};
-    var iconClock = String(icons.clock || '◷');
-    var iconCalendar = String(icons.calendar || '◉');
     var iconHeart = String(icons.heart || '♡');
     var iconComment = String(icons.comment || '💬');
+    var readerRoot = document.querySelector(READER_ROOT_SEL);
+    var storyTitle = readerRoot ? String(readerRoot.getAttribute('data-hw-story-title') || '') : '';
     return (
-      '<p class="hw-chapter-main__kicker">CHAPTER ' + chapterNo + '</p>' +
-      '<h1 class="hw-chapter-main__title"></h1>' +
-      '<div class="hw-chapter-main__meta">' +
-      '  <span>' + metaIconHtml(iconClock) + readTime + ' min read</span>' +
-      '  <span>' + metaIconHtml(iconCalendar) + publishDate + '</span>' +
-      '</div>' +
-      '<div class="hw-chapter-main__ornament" aria-hidden="true"><span></span><span class="hw-chapter-main__ornament-icon">✦</span><span></span></div>' +
+      '<header class="hw-rd-head">' +
+      '<p class="hw-chapter-main__kicker hw-rd-kicker" data-hw-rd-kicker-story="' + escapeAttr(storyTitle) + '"></p>' +
+      '<h1 class="hw-chapter-main__title hw-rd-title"></h1>' +
+      '<p class="hw-chapter-main__meta hw-rd-meta">' +
+      (wordCount > 0 ? '<span>' + wordCount.toLocaleString() + ' words</span>' : '') +
+      '<span>' + readTime + ' min read</span>' +
+      '<span>' + escapeHtml(publishDate) + '</span>' +
+      '</p>' +
+      '</header>' +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
-      '<div class="hw-chapter-end-actions">' +
+      '<div class="hw-chapter-end-actions hw-rd-foot">' +
       '  <span class="hw-chapter-main__meta-like-wrap">' +
       '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter" aria-label="Like chapter">' +
       '      <span class="hw-chapter-main__meta-icon" aria-hidden="true">' + iconHeart + '</span>' +
@@ -1268,6 +1215,7 @@
       '  <span class="hw-chapter-main__meta-comments">' + metaIconHtml(iconComment) + '<span data-chapter-comment-count>' + commentCount + '</span></span>' +
       '</div>' +
       makeDiscussionHtml(payload, cfg) +
+      makeNextCardHtml(payload) +
       '<span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>'
     );
   }
@@ -1297,6 +1245,14 @@
     section.innerHTML = makeSectionHtml(payload, cfg);
     var titleEl = section.querySelector('.hw-chapter-main__title');
     var articleEl = section.querySelector('[data-hw-reader-article]');
+    var kickerEl = section.querySelector('.hw-rd-kicker');
+    if (kickerEl) {
+      var kickerParts = [String(kickerEl.getAttribute('data-hw-rd-kicker-story') || ''), 'Chapter ' + String(payload.current_chapter_index || payload.chapter_number || 1)];
+      kickerEl.removeAttribute('data-hw-rd-kicker-story');
+      kickerEl.textContent = kickerParts.filter(Boolean).join(' · ');
+    }
+    var nextTitleEl = section.querySelector('[data-hw-rd-next-title]');
+    if (nextTitleEl) nextTitleEl.textContent = tocTitleFor(payload, Number(payload.next_chapter_id || 0) || 0);
     if (titleEl) titleEl.textContent = String(payload.title || '');
     if (articleEl) articleEl.innerHTML = String(payload.chapter_html || '');
     refreshLikeStateFromSection(section);
@@ -1317,19 +1273,31 @@
   }
 
   function fetchChapterPayload(chapterId, restBase, storyId) {
+    /* Story page embed: one chapter only, no prefetch (the handoff opens the custom reader). */
+    if (state.singleChapter) return Promise.resolve(null);
     if (!chapterId || chapterId <= 0) return Promise.resolve(null);
     if (state.prefetchedPayloads[chapterId]) return Promise.resolve(state.prefetchedPayloads[chapterId]);
-    return fetch(restBase + String(chapterId), { credentials: 'same-origin' })
+    /* One request per chapter: progress ticks past 42% used to refetch until the first reply landed. */
+    if (!state.inflightPayloads) state.inflightPayloads = {};
+    if (state.inflightPayloads[chapterId]) return state.inflightPayloads[chapterId];
+    var req = fetch(restBase + String(chapterId), { credentials: 'same-origin' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (payload) {
         if (!payload || Number(payload.story_id || 0) !== storyId) return null;
         state.prefetchedPayloads[chapterId] = payload;
         return payload;
       })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .then(function (payload) {
+        delete state.inflightPayloads[chapterId];
+        return payload;
+      });
+    state.inflightPayloads[chapterId] = req;
+    return req;
   }
 
   function appendChapter(payload, stream, cfg, observer) {
+    if (state.singleChapter) return null;
     if (!payload) return null;
     var chapterId = Number(payload.chapter_id || 0) || 0;
     if (!chapterId || state.loadedChapters[chapterId]) return null;
@@ -1337,13 +1305,11 @@
     var afterSection = sections.length ? sections[sections.length - 1] : null;
     if (!afterSection) return null;
     var section = makeChapterSection(payload, cfg);
-    var sep = createChapterSeparator();
-    afterSection.insertAdjacentElement('afterend', sep);
-    sep.insertAdjacentElement('afterend', section);
+    afterSection.insertAdjacentElement('afterend', section);
     observer.observe(section);
     state.loadedChapters[chapterId] = section;
     debugLog('HW stream appended chapter', payload);
-    var rootReader = stream.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var rootReader = stream.closest(READER_ROOT_SEL);
     if (rootReader && typeof rootReader._hwRequestProgressTick === 'function') {
       rootReader._hwRequestProgressTick();
     }
@@ -1357,6 +1323,7 @@
   }
 
   function goToStreamChapter(chapterId, stream, cfg, observer, restBase, storyId) {
+    if (state.singleChapter) return false;
     chapterId = Number(chapterId || 0) || 0;
     if (!chapterId) return false;
     var existing = state.loadedChapters[chapterId];
@@ -1384,23 +1351,25 @@
     var nextId = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
     if (!nextId || state.loadedChapters[nextId]) return;
     var key = String(nextId);
+    /* The payload is always warmed; it only streams in by itself while Auto-advance is on.
+       With it off, the Next chapter card (or Contents) opens the next chapter. */
     if (preloadRequested.has(key)) {
-      /* Payload may already be warm from init — append as soon as threshold hits. */
       var warm = state.prefetchedPayloads[nextId];
-      if (warm && !state.loadedChapters[nextId]) {
+      if (warm && state.autoAdvanceEnabled && !state.loadedChapters[nextId]) {
         appendChapter(warm, stream, cfg, observer);
       }
       return;
     }
     preloadRequested.add(key);
     fetchChapterPayload(nextId, restBase, storyId).then(function (payload) {
-      if (payload && !state.loadedChapters[nextId]) {
+      if (payload && state.autoAdvanceEnabled && !state.loadedChapters[nextId]) {
         appendChapter(payload, stream, cfg, observer);
       }
     });
   }
 
   function updateProgress(root, stream, restBase, storyId, cfg, observer) {
+    if (embedIdle(root)) return;
     var activeSection = resolveActiveChapterSection(stream);
     if (!activeSection) return;
     var chapterId = Number(activeSection.getAttribute('data-chapter-id') || 0) || 0;
@@ -1442,7 +1411,7 @@
           revealDiscussion(activeSection);
           refreshEndActions(root);
           var nextIdForDwell = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
-          if (nextIdForDwell && !state.loadedChapters[nextIdForDwell]) {
+          if (nextIdForDwell && !state.loadedChapters[nextIdForDwell] && state.autoAdvanceEnabled) {
             fetchChapterPayload(nextIdForDwell, restBase, storyId).then(function (payload) {
               appendChapter(payload, stream, cfg, observer);
             });
@@ -1518,10 +1487,6 @@
         toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, -1);
       } else if (fontMode === 'increase') {
         toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, 1);
-      } else if (btn.hasAttribute('data-hw-focus-font-down')) {
-        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, -1);
-      } else if (btn.hasAttribute('data-hw-focus-font-up')) {
-        toolSettings.fontScale = stepReaderFontScale(toolSettings.fontScale, 1);
       } else {
         var widthMode = btn.getAttribute('data-reader-width');
         if (widthMode === 'decrease') {
@@ -1544,14 +1509,13 @@
       if (fontMode === 'decrease' || fontMode === 'increase') return true;
       var widthMode = btn.getAttribute('data-reader-width');
       if (widthMode === 'decrease' || widthMode === 'increase') return true;
-      if (btn.hasAttribute('data-hw-focus-font-down') || btn.hasAttribute('data-hw-focus-font-up')) return true;
       return false;
     }
 
     root.addEventListener('pointerdown', function (event) {
       if (event.button != null && event.button !== 0) return;
       var btn = event.target.closest(
-        '[data-reader-font], [data-reader-width], [data-hw-focus-font-down], [data-hw-focus-font-up]'
+        '[data-reader-font], [data-reader-width]'
       );
       if (!isHoldableControl(btn)) return;
       clearHold();
@@ -1671,7 +1635,7 @@
     var current = getReadingProgress(storyId);
     if (current && Number(current.index) > index) return;
     window.localStorage.setItem(readingProgressKey(storyId), JSON.stringify({ id: id, index: index }));
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var root = document.querySelector(READER_ROOT_SEL);
     if (root) updateTocCompletedStates(root, storyId, id);
   }
 
@@ -1797,24 +1761,6 @@
     }
     if (!st) return;
 
-    var bottomBtn = root.querySelector('[data-reader-bottom-like], .hw-reader-bottom-heart');
-    var bottomCount = null;
-    if (bottomBtn) {
-      bottomCount = bottomBtn.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
-    }
-    if (!bottomCount) {
-      bottomCount = root.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
-    }
-
-    if (bottomBtn) {
-      bottomBtn.classList.toggle('is-active', !!st.liked);
-      bottomBtn.setAttribute('aria-pressed', st.liked ? 'true' : 'false');
-      bottomBtn.dataset.activeChapterId = id;
-    }
-    if (bottomCount) {
-      bottomCount.textContent = String(st.count || 0);
-    }
-
     var esc = escapeChapterIdForSelector(id);
     root.querySelectorAll(
       '.hw-reader-chapter[data-chapter-id="' + esc + '"] [data-chapter-like-count], .hw-reader-chapter[data-chapter-id="' + esc + '"] .hw-chapter-like-count'
@@ -1827,78 +1773,6 @@
     ).forEach(function (btn) {
       btn.classList.toggle('is-active', !!st.liked);
       btn.setAttribute('aria-pressed', st.liked ? 'true' : 'false');
-    });
-  }
-
-  function bottomHeartIconHtml(cfg) {
-    var icons = (cfg && cfg.icons) || {};
-    var h = String(icons.heart || '');
-    if (h && h.indexOf('<') !== -1) return h;
-    return READER_BOTTOM_HEART_ICON;
-  }
-
-  function hydrateBottomLikeBar(root, cfg) {
-    var nav = root.querySelector('.hw-chapter-bottom');
-    if (!nav) return;
-    var wrap = nav.querySelector('.hw-chapter-bottom__likes') || nav;
-    var existing = nav.querySelector('[data-reader-bottom-like]');
-    if (existing) {
-      existing.classList.add('hw-reader-bottom-action', 'hw-reader-bottom-like-action');
-      existing.classList.remove('hw-reader-bottom-heart');
-      existing.setAttribute('title', 'Like this chapter');
-      var innerCnt = existing.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
-      var countText = innerCnt ? String(innerCnt.textContent || '0') : '0';
-      if (!innerCnt) {
-        var siblingCnt = wrap.querySelector('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count');
-        if (siblingCnt && !existing.contains(siblingCnt)) {
-          countText = String(siblingCnt.textContent || '0');
-        }
-        innerCnt = document.createElement('span');
-        innerCnt.className = 'hw-reader-bottom-heart-count';
-        innerCnt.setAttribute('data-reader-bottom-like-count', '');
-        innerCnt.textContent = countText;
-      } else {
-        innerCnt.classList.add('hw-reader-bottom-heart-count');
-        innerCnt.setAttribute('data-reader-bottom-like-count', '');
-      }
-      existing.innerHTML = bottomHeartIconHtml(cfg);
-      var lbl = existing.querySelector('.hw-reader-bottom-like-label');
-      if (!lbl) {
-        lbl = document.createElement('span');
-        lbl.className = 'hw-reader-bottom-like-label';
-        lbl.textContent = 'Like chapter';
-        existing.appendChild(lbl);
-      }
-      existing.appendChild(innerCnt);
-      // Remove orphan sibling counters outside the button (legacy markup).
-      wrap.querySelectorAll('[data-reader-bottom-like-count], .hw-reader-bottom-heart-count').forEach(function (el) {
-        if (!existing.contains(el)) el.parentNode.removeChild(el);
-      });
-      return;
-    }
-    var statics = nav.querySelectorAll('.hw-chapter-bottom__static');
-    statics.forEach(function (span) {
-      var t = (span.textContent || '').trim();
-      if (!/^Like/i.test(t)) return;
-      var m = t.match(/([\d,]+)\s*$/);
-      var n = m ? parseInt(String(m[1]).replace(/,/g, ''), 10) : 0;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hw-reader-bottom-action hw-reader-bottom-like-action';
-      btn.setAttribute('data-reader-bottom-like', '');
-      btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('title', 'Like this chapter');
-      btn.innerHTML = bottomHeartIconHtml(cfg);
-      var lbl = document.createElement('span');
-      lbl.className = 'hw-reader-bottom-like-label';
-      lbl.textContent = 'Like chapter';
-      btn.appendChild(lbl);
-      var cnt = document.createElement('span');
-      cnt.className = 'hw-reader-bottom-heart-count';
-      cnt.setAttribute('data-reader-bottom-like-count', '');
-      cnt.textContent = String(isNaN(n) ? 0 : n);
-      btn.appendChild(cnt);
-      span.parentNode.replaceChild(btn, span);
     });
   }
 
@@ -2440,7 +2314,7 @@
       if (!list.querySelector('.hw-chapter-discussion-empty')) {
         var empty = document.createElement('div');
         empty.className = 'hw-chapter-discussion-empty';
-        empty.textContent = 'No comments yet. Be the first spark in this chapter.';
+        empty.textContent = 'No comments yet.';
         list.appendChild(empty);
       }
       return;
@@ -2736,37 +2610,6 @@
       emoji: emoji
     });
   }
-
-  function initTopProgressChrome(_root, topProgress) {
-    if (!topProgress) return;
-    topProgress.classList.remove('is-hidden');
-  }
-
-  document.addEventListener('click', async function (event) {
-    var btn = event.target.closest('[data-reader-bottom-like]');
-    if (!btn) return;
-    event.preventDefault();
-    console.log('[HW Like] click detected');
-    var root =
-      btn.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]') ||
-      document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
-    if (!root) return;
-    var stream = root.querySelector('[data-hw-reader-stream]');
-    if (!stream) return;
-    var cfg = window.HearthWriteChapterReader || {};
-    var core = window.HearthwriteCore || {};
-    var resolvedAjaxUrl = String(cfg.ajaxUrl || core.ajaxUrl || (typeof window.ajaxurl === 'string' ? window.ajaxurl : '') || '');
-    var resolvedNonce = String(cfg.likeNonce || cfg.nonce || core.nonce || '');
-    var activeChapter = getCurrentActiveChapter(stream);
-    console.log('[HW Like] active chapter', activeChapter ? activeChapter.getAttribute('data-chapter-id') : undefined);
-    console.log('[HW Like] ajax URL', resolvedAjaxUrl);
-    console.log('[HW Like] nonce exists', !!resolvedNonce);
-    if (!activeChapter) {
-      console.warn('[HW Like] no active chapter');
-      return;
-    }
-    await toggleChapterLike(activeChapter, root, stream, cfg);
-  });
 
   document.addEventListener('submit', async function (event) {
     var replyForm = event.target.closest('[data-reply-form]');
@@ -3084,7 +2927,7 @@
         updateDiscussionCommentCount(sectionDel);
         var listDel = sectionDel.querySelector('[data-discussion-comments]');
         if (listDel && !listDel.querySelector('.hw-discussion-comment')) {
-          listDel.innerHTML = '<div class="hw-chapter-discussion-empty">No comments yet. Be the first spark in this chapter.</div>';
+          listDel.innerHTML = '<div class="hw-chapter-discussion-empty">No comments yet.</div>';
         }
       }
 
@@ -3165,23 +3008,51 @@
   });
 
   function init() {
-    var root = document.querySelector('.hw-chapter-reader[data-hw-chapter-layout-v1]');
+    var root = document.querySelector(READER_ROOT_SEL);
     if (!root) return;
     var cfg = window.HearthWriteChapterReader || {};
     var stream = root.querySelector('[data-hw-reader-stream]');
     if (!stream) return;
     var storyId = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
     var restBase = String(cfg.restBase || '');
+    /*
+     * Story page (Band A) embed renders ONE chapter: the continue chapter. No 42% prefetch,
+     * no 58% append, no short-chapter dwell append; a "Next chapter" pill hands off to the
+     * custom reader. The custom reader (.hw-chapter-reader) keeps streaming as before.
+     */
+    state.singleChapter = isEmbedded(root);
     /* Progress / TOC must still run even if REST base is missing (streaming disabled). */
-    var topProgress = root.querySelector('[data-reader-top-progress], .hw-reader-top-progress') || root.querySelector('.hw-chapter-progress-chrome');
     state.autoAdvanceEnabled = readAutoAdvance();
-    wireReaderToolControlAttributes(root);
     var toolSettings = readToolSettings();
     applyReaderWidth(root, toolSettings, null);
-    initTopProgressChrome(root, topProgress);
-    if (topProgress) topProgress.classList.add('hw-reader-progress-sticky');
-    hydrateBottomLikeBar(root, cfg);
-    initDistractionMode(root, toolSettings);
+    refreshAutoToggle(root);
+    /* Story page embed: never apply distraction-free or the stored reader theme to the story page. */
+    if (!isEmbedded(root)) initDistractionMode(root, toolSettings);
+    /* The Display sheet (ReaderChrome.js) sets size / line height / width / auto-advance through here. */
+    window.HearthWriteChapterReader = Object.assign(window.HearthWriteChapterReader || {}, {
+      getToolSettings: function () {
+        return { fontScale: toolSettings.fontScale, lineHeight: toolSettings.lineHeight, width: toolSettings.width };
+      },
+      setToolSettings: function (next) {
+        next = next || {};
+        if (next.fontScale != null && isFinite(Number(next.fontScale))) {
+          toolSettings.fontScale = Math.max(READER_FONT_MIN, Math.min(READER_FONT_MAX, Number(next.fontScale)));
+        }
+        if (next.lineHeight != null) toolSettings.lineHeight = snapReaderLineHeight(next.lineHeight);
+        if (next.width != null) toolSettings.width = snapReaderWidth(next.width);
+        applyReaderWidth(root, toolSettings, widthPresetForPx(toolSettings.width));
+      },
+      getToolDefaults: function () {
+        return { fontScale: READER_FONT_DEFAULT, lineHeight: READER_LH_DEFAULT, width: READER_WIDTH_DEFAULT };
+      },
+      setAutoAdvance: function (on) {
+        writeAutoAdvance(!!on);
+        refreshAutoToggle(root);
+      },
+      placeBookmark: function () {
+        placeScrollBookmark(root, stream, storyId, cfg);
+      }
+    });
     initSessionTimeSpent(root);
     var progressStored = getReadingProgress(storyId);
     updateTocCompletedStates(root, storyId, progressStored ? String(progressStored.id || '') : '');
@@ -3386,34 +3257,6 @@
         return;
       }
 
-      var focusFontDown = event.target.closest('[data-hw-focus-font-down]');
-      if (focusFontDown) return; /* hold-repeat */
-      var focusFontUp = event.target.closest('[data-hw-focus-font-up]');
-      if (focusFontUp) return; /* hold-repeat */
-
-      var focusFontReset = event.target.closest('[data-hw-focus-font-reset]');
-      if (focusFontReset) {
-        toolSettings.fontScale = READER_FONT_DEFAULT;
-        applyReaderVars(root, toolSettings);
-        saveToolSettings(toolSettings);
-        syncToolButtonState(root, toolSettings);
-        return;
-      }
-
-      var focusWidth = event.target.closest('[data-hw-focus-width]');
-      if (focusWidth) {
-        var preset = String(focusWidth.getAttribute('data-hw-focus-width') || WIDTH_PRESET_DEFAULT);
-        toolSettings.width = widthStepForPresetButton(preset, toolSettings.width);
-        applyReaderWidth(root, toolSettings, preset);
-        return;
-      }
-
-      var focusTheme = event.target.closest('[data-hw-focus-theme]');
-      if (focusTheme) {
-        cycleReaderTheme(root);
-        return;
-      }
-
       var footerLink = event.target.closest('[data-hw-footer-next], [data-hw-footer-prev]');
       if (footerLink) {
         var isNext = footerLink.hasAttribute('data-hw-footer-next');
@@ -3441,12 +3284,24 @@
         var section = continueBtn.closest('[data-hw-stream-chapter]');
         if (!section) return;
         var nextId = Number(section.getAttribute('data-next-chapter-id') || 0) || 0;
-        if (!nextId || state.loadedChapters[nextId]) return;
+        if (!nextId) return;
+        var loadedNext = state.loadedChapters[nextId];
+        if (loadedNext) {
+          event.preventDefault();
+          scrollElementIntoReaderView(loadedNext, 'smooth');
+          return;
+        }
+        /* No stream endpoint (or embed): let the card's href open the chapter. */
+        if (!restBase || state.singleChapter) return;
+        event.preventDefault();
+        var revealNext = function (payload) {
+          var appended = appendChapter(payload, stream, cfg, observer);
+          if (appended) scrollElementIntoReaderView(appended, 'smooth');
+          else if (continueBtn.getAttribute('href')) window.location.href = continueBtn.getAttribute('href');
+        };
         var cached = state.prefetchedPayloads[nextId];
-        if (cached) appendChapter(cached, stream, cfg, observer);
-        else fetchChapterPayload(nextId, restBase, storyId).then(function (payload) {
-          appendChapter(payload, stream, cfg, observer);
-        });
+        if (cached) revealNext(cached);
+        else fetchChapterPayload(nextId, restBase, storyId).then(revealNext);
       }
     });
 
@@ -3514,154 +3369,5 @@
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
-  }
-})();
-
-/* Phone reader: chrome hide-on-scroll, Contents/Type sheets, progress scroll collapse, sheet dismiss. */
-(function () {
-  function bootPhoneReaderChrome() {
-  if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) return;
-  var root = document.querySelector('.hw-chapter-reader');
-  if (!root || !document.body.classList.contains('single-chapter')) return;
-  if (root.getAttribute('data-hw-phone-chrome') === '1') return;
-  root.setAttribute('data-hw-phone-chrome', '1');
-
-  /* Enable safe-area insets on iOS so DF / progress clear the notch */
-  try {
-    var vp = document.querySelector('meta[name="viewport"]');
-    if (vp) {
-      var vc = vp.getAttribute('content') || '';
-      if (vc.indexOf('viewport-fit') === -1) {
-        vp.setAttribute('content', vc.replace(/\s+$/, '') + ', viewport-fit=cover');
-      }
-    }
-  } catch (e) {}
-
-  var lastY = window.scrollY || 0;
-  var progress = root.querySelector('[data-reader-top-progress], .hw-chapter-progress-chrome');
-  var backdrop = root.querySelector('.hw-reader-phone-sheet-backdrop');
-  var tocToggleBtn = root.querySelector('[data-hw-phone-toc-toggle]');
-  var toolsToggleBtn = root.querySelector('[data-hw-phone-tools-toggle]');
-
-  function setHidden(on) {
-    document.body.classList.toggle('hw-phone-reader-chrome-off', on);
-  }
-
-  /** Full by default; collapsed = thin top bar. Never hide progress in normal mode. */
-  function setProgressCollapsed(on) {
-    if (!progress) return;
-    if (document.body.classList.contains('hw-distraction-free')) {
-      progress.classList.remove('is-collapsed', 'is-expanded');
-      return;
-    }
-    progress.classList.toggle('is-collapsed', !!on);
-    progress.classList.remove('is-expanded');
-  }
-
-  function syncPhoneToggleAria() {
-    if (tocToggleBtn) tocToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-toc') ? 'true' : 'false');
-    if (toolsToggleBtn) toolsToggleBtn.setAttribute('aria-expanded', root.classList.contains('is-phone-tools') ? 'true' : 'false');
-  }
-
-  function syncBackdrop() {
-    var open = root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc');
-    if (!backdrop) return;
-    if (open) backdrop.removeAttribute('hidden');
-    else backdrop.setAttribute('hidden', '');
-  }
-
-  function closePhoneSheets() {
-    root.classList.remove('is-phone-tools', 'is-phone-toc');
-    syncPhoneToggleAria();
-    syncBackdrop();
-  }
-
-  window.addEventListener('scroll', function () {
-    if (document.body.classList.contains('hw-distraction-free')) {
-      lastY = window.scrollY || 0;
-      return;
-    }
-    var y = window.scrollY || 0;
-    if (y < 32) {
-      setHidden(false);
-      setProgressCollapsed(false);
-    } else if (y > lastY + 10) {
-      setHidden(true);
-      setProgressCollapsed(true);
-    } else if (y < lastY - 10) {
-      setHidden(false);
-      setProgressCollapsed(false);
-    }
-    lastY = y;
-  }, { passive: true });
-
-  if (progress) {
-    progress.classList.add('hw-reader-progress-sticky');
-    progress.classList.remove('is-expanded', 'is-collapsed');
-  }
-
-  root.addEventListener('click', function (event) {
-    var target = event.target;
-    if (!target || !target.closest) return;
-
-    if (target.closest('[data-hw-phone-sheet-dismiss]')) {
-      closePhoneSheets();
-      return;
-    }
-
-    if (target.closest('[data-hw-phone-tools-toggle]')) {
-      root.classList.toggle('is-phone-tools');
-      root.classList.remove('is-phone-toc');
-      setHidden(false);
-      syncPhoneToggleAria();
-      syncBackdrop();
-      return;
-    }
-    if (target.closest('[data-hw-phone-toc-toggle]')) {
-      root.classList.toggle('is-phone-toc');
-      root.classList.remove('is-phone-tools');
-      setHidden(false);
-      syncPhoneToggleAria();
-      syncBackdrop();
-      return;
-    }
-
-    if (target.closest('a, button, input, textarea, select, label, .hw-chapter-sidebar--right, .hw-chapter-sidebar--left, .hw-reader-phone-toolbar, .hw-chapter-progress-chrome, .hw-reader-phone-sheet-backdrop')) return;
-    if (!target.closest('.hw-chapter-body, .hw-reader-chapter-body, [data-hw-reader-article]')) return;
-    if (root.classList.contains('is-phone-tools') || root.classList.contains('is-phone-toc')) {
-      closePhoneSheets();
-      return;
-    }
-    setHidden(false);
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closePhoneSheets();
-  });
-
-
-  /* After Exit DF only — restore scroll-driven full/thin (ignore chrome-off toggles) */
-  var wasDistractionFree = document.body.classList.contains('hw-distraction-free');
-  var dfObserver = new MutationObserver(function () {
-    var isDF = document.body.classList.contains('hw-distraction-free');
-    if (wasDistractionFree && !isDF && progress) {
-      var y = window.scrollY || 0;
-      setProgressCollapsed(y >= 48);
-      if (y < 32) setHidden(false);
-    }
-    if (isDF && progress) {
-      progress.classList.remove('is-collapsed', 'is-expanded');
-    }
-    wasDistractionFree = isDF;
-  });
-  dfObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-  syncBackdrop();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootPhoneReaderChrome);
-  } else {
-    bootPhoneReaderChrome();
   }
 })();

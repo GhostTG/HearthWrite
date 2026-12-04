@@ -1,5 +1,6 @@
 import { Text } from "../primitives/Text";
 import "./promo-card.css";
+import "./room-cards.css";
 
 export type PromoCardVariant =
   | "external"
@@ -27,7 +28,7 @@ export type PromoCardDTO = {
 
 const VARIANT_LABEL: Record<PromoCardVariant, string> = {
   external: "Sponsored",
-  internal: "From Hearthwrite",
+  internal: "Hearthwrite",
   story: "Promoted story",
   arena: "Weekly Prompts",
   competition: "Competition",
@@ -43,22 +44,43 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
   const variant = promo.variant ?? "internal";
   const label = promo.sponsorLabel ?? VARIANT_LABEL[variant];
   const hasAdFrame = Boolean(promo.adHtml || promo.adSlot || promo.networkUnit);
+  const hasCover = Boolean(promo.cover && !promo.adHtml);
+  const isTextPromo = !hasCover && !hasAdFrame;
+
+  const body = (
+    <>
+      <Text variant="title" as="span" className="hw-promo-card__title">
+        {promo.title}
+      </Text>
+      {!isTextPromo && promo.excerpt ? (
+        <Text variant="meta" as="span" className="hw-promo-card__excerpt">
+          {promo.excerpt}
+        </Text>
+      ) : null}
+      {promo.ctaLabel ? (
+        <Text variant="label" as="span" className="hw-promo-card__cta">
+          {promo.ctaLabel}
+        </Text>
+      ) : null}
+    </>
+  );
+
+  const badge = <span className="hw-promo-card__badge">{label}</span>;
 
   return (
     <a
-      className={`hw-promo-card hw-promo-card--${variant} ${className}`.trim()}
+      className={`hw-promo-card hw-promo-card--${variant}${isTextPromo ? " hw-promo-card--text" : ""} ${className}`.trim()}
       href={promo.url}
       data-hw-promo-id={promo.id}
       data-hw-promo-variant={variant}
       data-hw-ad-slot={promo.adSlot || undefined}
       data-hw-network-unit={promo.networkUnit || undefined}
-      role="listitem"
     >
-      <span className="hw-promo-card__badge">{label}</span>
+      {!isTextPromo ? badge : null}
       <span
-        className={`hw-promo-card__cover${hasAdFrame ? " hw-promo-card__cover--ad" : ""}`}
-        style={{ backgroundImage: !promo.adHtml && promo.cover ? `url(${promo.cover})` : undefined }}
-        aria-hidden={promo.adHtml ? undefined : true}
+        className={`hw-promo-card__cover${hasAdFrame ? " hw-promo-card__cover--ad" : ""}${isTextPromo ? " hw-promo-card__cover--text" : ""}`}
+        style={{ backgroundImage: hasCover ? `url(${promo.cover})` : undefined }}
+        aria-hidden={isTextPromo || promo.adHtml ? undefined : true}
       >
         {promo.adHtml ? (
           <span
@@ -67,22 +89,11 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
             dangerouslySetInnerHTML={{ __html: promo.adHtml }}
           />
         ) : null}
-      </span>
-      <span className="hw-promo-card__body">
-        <Text variant="title" as="span" className="hw-promo-card__title">
-          {promo.title}
-        </Text>
-        {promo.excerpt ? (
-          <Text variant="meta" as="span" className="hw-promo-card__excerpt">
-            {promo.excerpt}
-          </Text>
-        ) : null}
-        {promo.ctaLabel ? (
-          <Text variant="label" as="span" className="hw-promo-card__cta">
-            {promo.ctaLabel}
-          </Text>
+        {isTextPromo ? (
+          <span className="hw-promo-card__body hw-promo-card__body--stage">{body}</span>
         ) : null}
       </span>
+      {!isTextPromo ? <span className="hw-promo-card__body">{body}</span> : null}
     </a>
   );
 }

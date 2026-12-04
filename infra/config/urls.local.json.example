@@ -9,7 +9,8 @@
     "suggestions": "/suggestions/",
     "studio": "/studio/",
     "premium": "/premium/",
-    "migrate": "/migrate-from-royal-road/",
+    "migrate": "/guidebook/topic/importing-a-story/",
+    "how_discovery": "/guidebook/topic/how-discovery-decides/",
     "originality": "/originality/",
     "messages": "/messages/"
   },

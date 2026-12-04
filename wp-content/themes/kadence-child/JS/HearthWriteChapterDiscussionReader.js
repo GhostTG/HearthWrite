@@ -159,7 +159,7 @@
   }
 
   function findReaderRoot(el) {
-    return el && el.closest ? el.closest('.hw-chapter-reader[data-hw-chapter-layout-v1]') : null;
+    return el && el.closest ? el.closest('.hw-chapter-reader[data-hw-chapter-layout-v1], [data-hw-reader-embed][data-hw-chapter-layout-v1]') : null;
   }
 
   document.addEventListener('click', function (event) {

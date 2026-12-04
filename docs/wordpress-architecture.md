@@ -66,7 +66,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 | Domain | File | Examples |
 |--------|------|----------|
-| **Interactions & library** | `HearthWriteCoreFoundation.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Interactions & library** | `HearthWriteCoreFoundation.php` (+ `HearthWriteReaderStatusAjax.php` for `hw_set_reader_status`) | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
 | **Story art** | `HearthWriteStoryArt.php` | `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref` |
 | **Moderation** | `HearthWriteModeration.php`, `HearthWriteMediaScreening.php`, `HearthWriteModerationAdmin.php` | `hw_moderation_report`, `hw_moderation_resolve`, `hw_moderation_resolve_bulk` |
 | **Chapter read tracking** | `HearthWriteTracking1.php` | `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` |
@@ -91,6 +91,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 - `hw_chapter_reader_enqueue_frontend_script` in `HearthWriteStoryHeroShortcode.php` (priority 19) for alternate reader bootstrap.
 - Inline **chapter tracking** script on empty handle `hw-chapter-tracking` (`HearthWriteTracking1.php`).
+- **Legacy shortcode inline CSS** (`hw-homepage-style`, `hw-explore-style`) still exists for WPCode-only boots. When `functions.php` registers **`kchw-hw-*`** handles or a React hub shell is active, module enqueue bails so the theme does not `file_get_contents` the same sheets twice.
 
 ---
 
@@ -158,6 +159,7 @@ kadence-child/
     HearthWriteDiscoveryHelpers.php
     HearthWriteDiscoveryTaxonomy.php
     HearthWriteExplore.php           # Explore REST + React shortcode (PHP grid is HearthWriteExploreRender.php)
+    HearthWriteExploreCount.php      # count_only + cover preview helper for the filter panel
     HearthWriteHomeSnapshot.php
     HearthWriteCollectionsSnapshot.php
     HearthWriteCollections.php       # Archive + genre helpers; hub HTML is HearthWriteCollectionsRender.php

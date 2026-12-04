@@ -1265,6 +1265,7 @@ if (!function_exists('hw_profile_render_imported_author_notice')) {
      * progression, or member chrome.
      *
      * @param WP_User $user
+     * @return string
      */
     function hw_profile_render_imported_author_notice($user) {
         $uid = (int) $user->ID;

@@ -13,6 +13,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+$hw_gb_seed_discovery = __DIR__ . '/HearthWriteGuidebookSeedDiscovery.php';
+if (is_readable($hw_gb_seed_discovery)) {
+    require_once $hw_gb_seed_discovery;
+}
+
 if (!function_exists('hw_guidebook_seed_defs')) {
     /**
      * @return list<array<string,mixed>>
@@ -26,7 +31,6 @@ if (!function_exists('hw_guidebook_seed_defs')) {
         $studio = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('studio', '/studio/') : home_url('/studio/');
         $profile = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('profile', '/profile/') : home_url('/profile/');
         $rankings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('collections', '/collections/') : home_url('/collections/');
-        $how_rankings = home_url('/how-rankings-work/');
         $settings = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('settings', '/settings/') : home_url('/settings/');
         $notif = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('notifications', '/notifications/') : home_url('/notifications/');
         $messages = function_exists('hw_messages_url') ? hw_messages_url() : home_url('/messages/');
@@ -63,7 +67,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             return home_url('/guidebook/section/' . sanitize_title((string) $slug) . '/');
         };
 
-        return [
+        $articles = [
 
             /* ========== LEXICON — orientation ========== */
             [
@@ -83,10 +87,12 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — loved without being huge yet</li>
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — people keep reading once they start</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — strong ratings and “I’d recommend this”</li>
-<li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter updates</li>
+<li><a href="' . $topic('consistency') . '">Consistently Updated</a> — recent updates plus ongoing reader activity</li>
+<li><a href="' . $topic('new-noteworthy') . '">New &amp; Noteworthy</a> — newer stories already earning readers</li>
+<li><a href="' . $topic('strongest-fans') . '">Strongest Fans</a> — devoted readership strength</li>
 </ul>
 <p>Authors also see <a href="' . $topic('fan-score') . '">Fan Score</a> in Studio (how devoted the audience is). Community names show a separate <a href="' . $topic('dedication') . '">Dedication</a> badge for that reader on that story. Neither of those is the same as star ratings on the story page.</p>
-<p>Public boards and Explore sorts read the same score family. There is no secret second ranking system. For a short public summary, see also <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
+<p>Public boards and Explore sorts read the same score family. There is no secret second ranking system. The Guidebook is the only educational center for these mechanics — start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
 
             /* ========== LEXICON — process deep-dives ========== */
@@ -118,35 +124,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <p>Other readers can mark a review up or down. Helpfulness shapes how trustworthy a reviewer’s voice becomes over time — it does not delete stars, and it does not let anyone buy a higher score.</p>
 <p>Authors see the roll-up under Studio → Analytics → Reception. For the short how-to on leaving a review, see <a href="' . $topic('ratings-and-reviews') . '">Ratings &amp; Reviews</a>.</p>',
             ],
-            [
-                'slug' => 'how-discovery-decides',
-                'title' => 'How Discovery Decides',
-                'section' => 'the-lexicon',
-                'audience' => 'everyone',
-                'subtitle' => 'From reading habits to shelves — the path a story takes to be found.',
-                'menu_order' => 9,
-                'feature_url' => $collections,
-                'feature_label' => 'Browse Collections',
-                'body' => '<p>Discovery on HearthWrite is a pipeline, not a popularity contest you can tip in one afternoon.</p>
-<ol>
-<li><strong>People read.</strong> Opens, unique readers, finishes, follows, reviews, and recommendations accumulate on each story.</li>
-<li><strong>Scores refresh.</strong> Those signals update story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each asking a different question.</li>
-<li><strong>Confidence damps noise.</strong> Until a story has a real audience (or real recent activity), scores stay muted so a handful of friends cannot look like a movement.</li>
-<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule from those scores. Explore sorts read the same numbers live against filters you choose.</li>
-<li><strong>Eligibility gates apply.</strong> Some rails also require minimum recent readers, unique readers, or rating counts before a title can appear — even if a raw score is nonzero.</li>
-</ol>
-<p>Money, Wisps, and Embers never buy organic scores. Overlay boosts (when you spend Wisps) can add optional visibility chrome; they do not rewrite Momentum or Popular.</p>
-<p>Quick map of the main public scores:</p>
-<ul>
-<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — this week’s buzz (opens, new readers, finishes, follows, reviews).</li>
-<li><a href="' . $topic('popular') . '">Popular</a> — reach, follows, and rating quality compared with the catalog.</li>
-<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — strong love + stickiness while the audience is still relatively small.</li>
-<li><a href="' . $topic('bingeable') . '">Bingeable</a> — chapters per sitting, completion, early retention.</li>
-<li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — ratings + recommend percent, with a sample-size check.</li>
-<li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter publishing rhythm.</li>
-</ul>
-<p>For shelf-by-shelf browsing tips, see <a href="' . $topic('using-collections') . '">Using Collections</a> and <a href="' . $topic('using-explore') . '">Using Explore</a>. Authors: <a href="' . $topic('discovery-and-shelves') . '">How Discovery Fits Together</a> in the Almanac stays close while you work in Studio.</p>',
-            ],
+            /* how-discovery-decides → HearthWriteGuidebookSeedDiscovery.php */
 
             /* ========== LEXICON — one term each ========== */
             [
@@ -169,7 +147,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 </ul>
 <p>Opens and new readers matter most; finishes, follows, and reviews still count. Huge lifetime totals do not rescue a quiet week — Momentum cools when recent activity cools.</p>
 <p>Brand-new stories often look soft here. The site waits for real recent readers before letting the number climb, so one lucky day does not look like a permanent trend. Trending rails usually also require a modest amount of recent activity before a title can appear at all.</p>
-<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep a steady schedule. A viral day matters less than readers coming back. Popular is broader fame; Consistency is update rhythm; Momentum is the near-term pulse.</p>',
+<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep writing. A viral day matters less than readers coming back. Popular is broader fame; Consistently Updated is recent updates plus ongoing reader activity; Momentum is the near-term pulse.</p>',
             ],
             [
                 'slug' => 'critically-acclaimed',
@@ -367,11 +345,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Popular vs Consistency',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Fame versus a steady publishing rhythm.',
+                'subtitle' => 'Fame versus recent updates and ongoing reader activity.',
                 'menu_order' => 55,
                 'body' => '<p><strong><a href="' . $topic('popular') . '">Popular</a></strong> is about reach and solid ratings across the catalog — the “lots of people know this, and it holds up” shelf.</p>
-<p><strong><a href="' . $topic('consistency') . '">Consistency</a></strong> is about showing up on a reliable chapter schedule.</p>
-<p>A story can be Consistent without being Popular yet, and Popular without updating every week. They answer different questions.</p>',
+<p><strong><a href="' . $topic('consistency') . '">Consistently Updated</a></strong> is about how recently the story was updated and whether readers are still opening and finishing chapters relative to its audience — not how often the author promises to publish.</p>
+<p>A story can look Consistently Updated without being Popular yet, and Popular without a fresh update this month. They answer different questions.</p>',
             ],
             [
                 'slug' => 'confidence-and-snapshots',
@@ -694,11 +672,15 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <li>Trending → <a href="' . $topic('what-is-momentum') . '">Momentum</a></li>
 <li>Popular → <a href="' . $topic('popular') . '">Popular</a></li>
 <li>Hidden Gems → <a href="' . $topic('hidden-gem') . '">Hidden Gem</a></li>
-<li>Binge → <a href="' . $topic('bingeable') . '">Bingeable</a></li>
-<li>Critically loved → <a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></li>
-<li>Steady updaters → <a href="' . $topic('consistency') . '">Consistency</a></li>
+<li>Bingeable → <a href="' . $topic('bingeable') . '">Bingeable</a></li>
+<li>Critically Acclaimed → <a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></li>
+<li>Consistently Updated → <a href="' . $topic('consistency') . '">Consistently Updated</a></li>
+<li>New &amp; Noteworthy → <a href="' . $topic('new-noteworthy') . '">New &amp; Noteworthy</a></li>
+<li>Strongest Fans → <a href="' . $topic('strongest-fans') . '">Strongest Fans</a></li>
+<li>Most Readers / Most Views / Highest Rated / Most Followed / Most Recommended — counter shelves</li>
+<li>Most Boosted — paid Embers, not organic heat</li>
 </ul>
-<p>Leaderboard-style shelves live here too — there is no separate Rankings page. Explore filters the same score family with more precision.</p>',
+<p>Leaderboard-style shelves live here too — there is no separate Rankings page. Explore filters the same score family with more precision. Full criteria: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'using-rankings',
@@ -709,9 +691,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 16,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p>Ranked shelves on Collections answer one question at a time — Momentum, Popular, Hidden Gem, Consistency, and the rest.</p>
+                'body' => '<p>Ranked shelves on Collections answer one question at a time — Trending, Popular, Hidden Gems, Consistently Updated, New &amp; Noteworthy, and the rest.</p>
 <p>They use the same snapshot scores as Explore lanes. Browse moods on Collections; filter precisely on Explore. Scores stay quiet early on purpose (<a href="' . $topic('confidence') . '">Confidence</a>), and shelves rebuild on a clock (<a href="' . $topic('snapshots') . '">Snapshots</a>).</p>
-<p>Deep dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>. Short public page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
+<p>Deep dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
             [
                 'slug' => 'reading-a-story',
@@ -911,18 +893,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'body' => '<p><strong>Story Health</strong> is the Overview pulse: Momentum, Retention, Fan Score, and publishing checklist items (cover, blurb, cadence) rolled into a readable status.</p>
 <p>Follow the next-action hint when Health is soft. It is guidance for you — not a public shelf score readers browse, and not something money can buy.</p>',
             ],
-            [
-                'slug' => 'consistency',
-                'title' => 'Consistency',
-                'section' => 'the-almanac',
-                'audience' => 'author',
-                'subtitle' => 'Do you show up on a steady schedule?',
-                'menu_order' => 40,
-                'feature_url' => $collections,
-                'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Consistency</strong> rewards a reliable chapter rhythm. Readers and shelves use it when they want “authors who keep the fire lit.”</p>
-<p>It looks at how regularly you publish and how recently you updated. A long silence cools it even if older chapters still earn love. It is the public cadence score on Collections and Explore — separate from Momentum (this week’s reading heat) and Popular (broad reach).</p>',
-            ],
+            /* consistency / new-noteworthy / strongest-fans → HearthWriteGuidebookSeedDiscovery.php */
             [
                 'slug' => 'popular',
                 'title' => 'Popular',
@@ -1003,9 +974,12 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <li>Trending → Momentum</li>
 <li>Popular → Popular</li>
 <li>Hidden Gems → Hidden Gem</li>
-<li>Binge → Bingeable</li>
-<li>Critically loved → Critically Acclaimed</li>
-<li>Steady updaters → Consistency</li>
+<li>Bingeable → Bingeable</li>
+<li>Critically Acclaimed → Critically Acclaimed</li>
+<li>Consistently Updated → Consistently Updated (update recency + recent activity, not cadence)</li>
+<li>New &amp; Noteworthy → New &amp; Noteworthy</li>
+<li>Strongest Fans → Strongest Fans</li>
+<li>Most Boosted → paid Embers</li>
 </ul>
 <p>Explore lanes and ranked shelves read the same family. One language across the site. Process deep-dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
             ],
@@ -1019,11 +993,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'body' => '<p>In everyday language:</p>
 <ol>
 <li>People read, follow, rate, recommend, and finish chapters.</li>
-<li>Those actions refresh story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each with its own ingredients and Confidence damping.</li>
+<li>Those actions refresh story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistently Updated, New &amp; Noteworthy, Strongest Fans, and Popular — each with its own ingredients and Confidence damping.</li>
 <li>Scheduled snapshot jobs rebuild homepage and Collections shelves from those scores (and apply eligibility gates so low-evidence stories stay off primary rails).</li>
 <li>Explore lanes read the same numbers with filters you choose — they do not invent a second ranking system.</li>
 </ol>
-<p>Ratings have their own path into that world — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>. Lexicon words are just friendly names for the same ideas. Public summary page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
+<p>Ratings have their own path into that world — see <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>. Lexicon words are just friendly names for the same ideas. The Guidebook article <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> is the public deep-dive.</p>',
             ],
 
             /* ========== WORKSHOP ========== */
@@ -1282,6 +1256,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <p>Authors can also manage story-community reports from Studio → Community.</p>',
             ],
         ];
+
+        if (function_exists('hw_guidebook_seed_discovery_articles')) {
+            $articles = array_merge(
+                $articles,
+                hw_guidebook_seed_discovery_articles($topic, $section, $collections, $explore)
+            );
+        }
+        return $articles;
     }
 }
 

@@ -1,22 +1,16 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { StoryCard } from "../../components/StoryCard";
-import { Button } from "../../primitives/Button";
+import { RoomPopularRail } from "./RoomPopularRail";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
-import { genreBucketFromSlug } from "../../components/GenreIcon";
-import { genreColorToken } from "../../components/genreColors";
 import { useMediaMax, useSwipeNav } from "../../lib/useSwipeNav";
+import { openStoryPreview, StoryModalProvider, useStoryModal } from "../../shared/story-modal";
 import type { CardDTO } from "../../types/card";
 import "./popular-rail.css";
 
 type PopularRailProps = {
   stories: CardDTO[];
-};
-
-type OpenDetail = {
-  story: CardDTO;
-  origin: DOMRect;
 };
 
 const DESKTOP_VISIBLE = 8;
@@ -32,8 +26,7 @@ const GAP_PX = 12;
  *   STANDARD: 981–1920      (typical desktop; not exact-1920 only)
  *   LARGE:    width ≥ 1921
  *
- * Story detail modal: ALL widths (phone + standard + large). Card click opens modal; does not navigate.
- * Hover blurbs / expand: LARGE only (>=1921). Hover is additive — click still opens modal on large.
+ * Story detail: M1c modal on click (hover-reveal / legacy popular modal removed).
  * CARD_HARD_CAP for `small` stays tight; desktop uses standard/large caps (not 3.5rem).
  */
 type DeskScale = "small" | "standard" | "large";
@@ -75,25 +68,14 @@ function useDeskScale(): DeskScale {
     const update = () => setScale(deskScaleFromWidth(window.innerWidth));
     update();
     window.addEventListener("resize", update);
-    const mqs = [
-      window.matchMedia("(max-width: 980px)"),
-      window.matchMedia("(min-width: 981px) and (max-width: 1920px)"),
-      window.matchMedia("(min-width: 1921px)"),
-    ];
-    mqs.forEach((mq) => mq.addEventListener("change", update));
-    return () => {
-      window.removeEventListener("resize", update);
-      mqs.forEach((mq) => mq.removeEventListener("change", update));
-    };
+    return () => window.removeEventListener("resize", update);
   }, []);
 
   return scale;
 }
 
-/** Cover width caps (px). small is tablet/phone only; desktop uses standard/large. */
 const CARD_HARD_CAP: Record<DeskScale, number> = {
-  small: 3.5 * 16,
-  /* STANDARD laptops: ~7.25rem mid cap - nudge up from 6.5rem. */
+  small: 5.5 * 16,
   standard: 7.25 * 16,
   large: 12.5 * 16,
 };
@@ -104,11 +86,21 @@ const META_RESERVE: Record<DeskScale, number> = {
   large: 54,
 };
 
-/** Popular rail: click->modal all widths; LARGE hover blurbs (additive); touch layout <=720. */
+/** Popular rail: click → M1c; plain hover lift only (no hover-reveal overlay). */
 export function PopularRail({ stories }: PopularRailProps) {
+  if (roomUiEnabled()) return <RoomPopularRail stories={stories} />;
+  return (
+    <StoryModalProvider>
+      <PopularRailDesk stories={stories} />
+    </StoryModalProvider>
+  );
+}
+
+function PopularRailDesk({ stories }: PopularRailProps) {
   const visibleCount = useVisibleCount();
   const nativeRail = useMediaMax(720);
   const scale = useDeskScale();
+  const modal = useStoryModal();
   const [genreFilter, setGenreFilter] = useState("all");
   const genres = useMemo(() => {
     const map = new Map<string, string>();
@@ -132,9 +124,6 @@ export function PopularRail({ stories }: PopularRailProps) {
   const [index, setIndex] = useState(0);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [cardPx, setCardPx] = useState(0);
-  const [open, setOpen] = useState<OpenDetail | null>(null);
-  const [entered, setEntered] = useState(false);
-  const titleId = useId();
 
   useEffect(() => {
     setIndex((prev) => Math.min(prev, maxIndex));
@@ -153,45 +142,31 @@ export function PopularRail({ stories }: PopularRailProps) {
     if (nativeRail) return;
     const el = viewportRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    const host = el.parentElement instanceof HTMLElement ? el.parentElement : el;
+    let lockedWidth = -1;
     const measure = () => {
-      const width = el.clientWidth;
-      const height = el.clientHeight;
+      const width = host.clientWidth;
+      if (width <= 0) return;
+      if (lockedWidth > 0 && Math.abs(width - lockedWidth) < 18) return;
+      lockedWidth = width;
       const slot = Math.max(0, (width - GAP_PX * (visibleCount - 1)) / visibleCount);
-      const metaReserve = META_RESERVE[scale];
-      const maxByHeight = height > 0 ? Math.max(64, (height - metaReserve) * (2 / 3)) : slot;
-      setCardPx(Math.min(slot, maxByHeight, CARD_HARD_CAP[scale]));
+      const cap = CARD_HARD_CAP[scale];
+      let next = Math.min(slot, cap);
+      const specified = getComputedStyle(host).height;
+      if (specified.endsWith("px")) {
+        const height = el.clientHeight;
+        const metaReserve = META_RESERVE[scale];
+        const maxByHeight = height > 0 ? Math.max(64, (height - metaReserve) * (2 / 3)) : next;
+        next = Math.min(next, maxByHeight);
+      }
+      const rounded = Math.max(0, Math.floor(next));
+      setCardPx((prev) => (prev === rounded ? prev : rounded));
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    ro.observe(host);
     return () => ro.disconnect();
   }, [visibleCount, nativeRail, scale]);
-
-  useEffect(() => {
-    if (!open) {
-      setEntered(false);
-      return;
-    }
-    const id = window.requestAnimationFrame(() => setEntered(true));
-    return () => window.cancelAnimationFrame(id);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setEntered(false);
-        window.setTimeout(() => setOpen(null), 220);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  const close = () => {
-    setEntered(false);
-    window.setTimeout(() => setOpen(null), 220);
-  };
 
   const canPrev = index > 0;
   const canNext = index < maxIndex;
@@ -207,102 +182,10 @@ export function PopularRail({ stories }: PopularRailProps) {
 
   if (!stories.length) return null;
 
-  const openStory = open?.story ?? null;
-  const bucket = openStory
-    ? genreBucketFromSlug(openStory.genre || "", undefined)
-    : "fantasy";
-  const readUrl = openStory?.chapter_url || openStory?.url || "#";
-
-  const modal =
-    open && openStory
-      ? createPortal(
-          <div
-            className={`hw-home-popular-modal${entered ? " hw-home-popular-modal--open" : ""}`}
-            role="presentation"
-            onClick={close}
-          >
-            <div
-              className="hw-home-popular-modal__dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              style={
-                {
-                  "--hw-spine-origin-x": `${open.origin.left + open.origin.width / 2}px`,
-                  "--hw-spine-origin-y": `${open.origin.top + open.origin.height / 2}px`,
-                  "--hw-popular-modal-bg": genreColorToken(bucket),
-                } as CSSProperties
-              }
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="hw-home-popular-modal__close"
-                onClick={close}
-                aria-label="Close"
-              >
-                ×
-              </button>
-              <div className="hw-home-popular-modal__body">
-                <div className="hw-home-popular-modal__cover-wrap" aria-hidden="true">
-                  {openStory.cover ? (
-                    <img
-                      className="hw-home-popular-modal__cover-img"
-                      src={openStory.cover}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="hw-home-popular-modal__cover-fallback" />
-                  )}
-                </div>
-                <div className="hw-home-popular-modal__copy">
-                  {openStory.genre ? (
-                    <Text variant="label" as="p" className="hw-home-popular-modal__genre">
-                      {openStory.genre}
-                    </Text>
-                  ) : null}
-                  <Text
-                    variant="title"
-                    as="h3"
-                    id={titleId}
-                    className="hw-home-popular-modal__story-title"
-                  >
-                    {openStory.title}
-                  </Text>
-                  <Text variant="meta" as="p" className="hw-home-popular-modal__meta">
-                    {[
-                      openStory.author,
-                      openStory.rating > 0 ? `★ ${openStory.rating.toFixed(1)}` : "",
-                      openStory.readers > 0 ? `${openStory.readers} readers` : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                  {openStory.excerpt ? (
-                    <Text variant="body" as="p" className="hw-home-popular-modal__excerpt">
-                      {openStory.excerpt}
-                    </Text>
-                  ) : null}
-                  <div className="hw-home-popular-modal__actions">
-                    <Button href={readUrl} variant="primary" size="small">
-                      Open story
-                      <Icon name="chevron" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )
-      : null;
-
   return (
     <section
       data-hw-section="home.popular"
-      data-hw-popular-mode={scale === "large" ? "hover" : "modal"}
+      data-hw-popular-mode="modal"
       className={`hw-home-popular${nativeRail ? " hw-home-popular--touch" : ""} hw-home-popular--${scale}`}
       data-hw-desk-scale={scale}
       aria-label="Popular stories"
@@ -389,8 +272,17 @@ export function PopularRail({ stories }: PopularRailProps) {
                 <StoryCard
                   story={story}
                   layout="rail"
-                  hoverReveal={scale === "large"}
-                  onActivate={(s, origin) => setOpen({ story: s, origin })}
+                  hoverReveal={false}
+                  onActivate={(s, origin) => {
+                    const el =
+                      typeof document !== "undefined"
+                        ? (document.elementFromPoint(
+                            origin.left + origin.width / 2,
+                            origin.top + origin.height / 2,
+                          ) as HTMLElement | null)
+                        : null;
+                    openStoryPreview(modal, s, el);
+                  }}
                 />
               </div>
             ))}
@@ -399,8 +291,6 @@ export function PopularRail({ stories }: PopularRailProps) {
           <p className="hw-home-popular__empty">No popular stories in this genre yet.</p>
         )}
       </div>
-
-      {modal}
     </section>
   );
 }
