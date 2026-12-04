@@ -459,6 +459,55 @@ add_action('save_post_' . HW_GUIDE_CPT, static function ($post_id) {
     update_post_meta($post_id, 'hw_guide_feature_url', $url);
 });
 
+if (!function_exists('hw_guidebook_render_crumbs')) {
+    /**
+     * @param array<int,array{0:string,1:string}> $trail [label, url|''] pairs after the Guidebook root.
+     */
+    function hw_guidebook_render_crumbs(array $trail): string {
+        $html = '<nav class="hw-gb-crumbs" aria-label="' . esc_attr__('Breadcrumb', 'default') . '"><a href="' . esc_url(hw_guidebook_home_url()) . '">' . esc_html__('Guidebook', 'default') . '</a>';
+        foreach ($trail as $crumb) {
+            $html .= '<span aria-hidden="true">›</span>';
+            $html .= $crumb[1] !== ''
+                ? '<a href="' . esc_url($crumb[1]) . '">' . esc_html($crumb[0]) . '</a>'
+                : '<span>' . esc_html($crumb[0]) . '</span>';
+        }
+        return $html . '</nav>';
+    }
+}
+
+if (!function_exists('hw_guidebook_toc_from_html')) {
+    /**
+     * Anchor every h2 in the article body and return the "On this page" list.
+     *
+     * @return array{0:string,1:array<int,array{0:string,1:string}>} [html, [[id, label], …]]
+     */
+    function hw_guidebook_toc_from_html(string $html): array {
+        $items = [];
+        $used = [];
+        $html = (string) preg_replace_callback('/<h2([^>]*)>(.*?)<\/h2>/is', static function ($m) use (&$items, &$used) {
+            $label = trim(wp_strip_all_tags($m[2]));
+            if ($label === '') {
+                return $m[0];
+            }
+            if (preg_match('/\sid=["\']([^"\']+)["\']/i', $m[1], $idm)) {
+                $id = $idm[1];
+                $attrs = $m[1];
+            } else {
+                $base = sanitize_title($label) ?: 'section';
+                $id = $base;
+                for ($n = 2; isset($used[$id]); $n++) {
+                    $id = $base . '-' . $n;
+                }
+                $attrs = $m[1] . ' id="' . esc_attr($id) . '"';
+            }
+            $used[$id] = true;
+            $items[] = [$id, $label];
+            return '<h2' . $attrs . '>' . $m[2] . '</h2>';
+        }, $html);
+        return [$html, $items];
+    }
+}
+
 if (!function_exists('hw_guidebook_format_body_html')) {
     /**
      * Format guide HTML for display without running `the_content`.

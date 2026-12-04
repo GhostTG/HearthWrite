@@ -633,7 +633,7 @@
     z-index: 4;
     width: 100%;
     padding-bottom: 0.35rem;
-    background: var(--hw-fe-bg, #f7f3ed);
+    background: var(--surface);
   }
 
   .hw-settings__rail-link {

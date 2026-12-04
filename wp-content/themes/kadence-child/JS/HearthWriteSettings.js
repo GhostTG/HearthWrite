@@ -141,45 +141,54 @@
       return el && el.value ? el.value : 'auto';
     }
 
-    appearanceForm.addEventListener('change', function (e) {
-      var t = e.target;
-      if (!t) return;
-      if (roomOn() && (t.name === 'theme' || t.name === 'room_time')) {
-        var themeEl = appearanceForm.querySelector('[name="theme"]:checked');
-        var pack = themeEl ? themeEl.value : 'ember';
-        paintRoom(pack, selectedLamp());
-        return;
-      }
-      if (t.name !== 'theme' || !t.checked) return;
-      var pack = t.value || 'ember';
-      if (pack === 'cinder') pack = 'ember';
-      document.documentElement.setAttribute('data-hw-theme', pack);
-      if (!document.documentElement.getAttribute('data-hw-scheme')) {
-        document.documentElement.setAttribute('data-hw-scheme', pack === 'ember' ? 'light' : 'dark');
-      }
-    });
-
-    appearanceForm.addEventListener('submit', function (e) {
-      e.preventDefault();
+    function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
-      var theme = el ? el.value : 'ember';
-      var fields = { theme: theme };
+      return {
+        pack: (el && (el.getAttribute('data-pack') || el.value)) || 'ember',
+        scheme: (el && el.getAttribute('data-scheme')) || '',
+      };
+    }
+
+    function paintSite(pack, scheme) {
+      var html = document.documentElement;
+      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      if (scheme !== 'dark' && scheme !== 'light') return;
+      html.setAttribute('data-hw-scheme', scheme);
+      html.setAttribute('data-hw-palette', scheme);
+      html.setAttribute('data-theme', scheme);
+      try {
+        window.localStorage.setItem('hw:sitePalette', scheme);
+      } catch (err) {}
+      var sw = document.querySelector('[data-hw-wnav-switch]');
+      if (sw) {
+        sw.classList.toggle('is-night', scheme === 'dark');
+        sw.classList.toggle('is-day', scheme !== 'dark');
+        sw.setAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false');
+      }
+    }
+
+    var saveSeq = 0;
+
+    function saveAppearance() {
+      var choice = picked();
+      var fields = { theme: choice.pack };
       var saveUrl = ajax;
       if (roomOn()) {
         fields.room_time = selectedLamp();
         saveUrl += (saveUrl.indexOf('?') === -1 ? '?' : '&') + 'hw_room=1';
+      } else if (choice.scheme) {
+        fields.scheme = choice.scheme;
       }
-      var btn = appearanceForm.querySelector('button[type="submit"]');
+      var seq = ++saveSeq;
       var navBtn = document.querySelector('[data-hw-theme-mode]');
-      if (btn) btn.disabled = true;
       if (roomOn() && navBtn) navBtn.disabled = true;
       setMsg('appearance', 'Saving…', true);
       post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
-          if (btn) btn.disabled = false;
           if (navBtn) navBtn.disabled = false;
+          if (seq !== saveSeq) return;
           if (json && json.success) {
-            var saved = (json.data && json.data.theme) || theme;
+            var saved = (json.data && json.data.theme) || choice.pack;
             if (roomOn()) {
               var pref = (json.data && json.data.room_time) || fields.room_time || 'auto';
               paintRoom(saved, pref);
@@ -191,22 +200,32 @@
                 }
               }
             } else {
-              var pack = saved === 'cinder' ? 'ember' : saved;
-              document.documentElement.setAttribute('data-hw-theme', pack);
-              if (json.data && json.data.scheme) {
-                document.documentElement.setAttribute('data-hw-scheme', json.data.scheme);
-              }
+              paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
             }
-            setMsg('appearance', 'Appearance saved.', true);
+            setMsg('appearance', 'Saved', true);
             return;
           }
           setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
         })
         .catch(function () {
-          if (btn) btn.disabled = false;
           if (navBtn) navBtn.disabled = false;
+          if (seq !== saveSeq) return;
           setMsg('appearance', i18n.error || 'Could not save.', false);
         });
+    }
+
+    appearanceForm.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || (t.name !== 'theme' && t.name !== 'room_time')) return;
+      var choice = picked();
+      if (roomOn()) paintRoom(choice.pack, selectedLamp());
+      else if (t.name === 'theme' && t.checked) paintSite(choice.pack, choice.scheme);
+      saveAppearance();
+    });
+
+    appearanceForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveAppearance();
     });
   }
 
