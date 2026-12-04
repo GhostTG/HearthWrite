@@ -4,11 +4,8 @@
 
 body.hw-cosmetics-page {
   overflow-x: clip;
-  background:
-    radial-gradient(ellipse 70% 45% at 12% 0%, rgba(184, 92, 58, 0.12), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 90% 8%, rgba(90, 120, 140, 0.08), transparent 50%),
-    var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
-  color: var(--hw-fe-text, #211b16);
+  background: var(--room);
+  color: var(--text);
 }
 
 body.hw-cosmetics-page .site,
@@ -24,42 +21,49 @@ body.hw-cosmetics-page article.page {
 }
 
 .hw-cosmetics {
-  --hw-cos-ink: var(--hw-fe-text, #211b16);
-  --hw-cos-soft: var(--hw-fe-text-soft, #5c564e);
-  --hw-cos-muted: var(--hw-fe-muted, #8a8379);
-  --hw-cos-line: var(--hw-fe-border, #e4ded4);
-  --hw-cos-panel: var(--hw-fe-elevated, #fcfaf7);
-  --hw-cos-flame: var(--hw-fe-accent, #b85c3a);
-  width: min(1120px, calc(100% - 2rem));
+  --hw-cos-ink: var(--text);
+  --hw-cos-soft: var(--muted);
+  --hw-cos-muted: var(--faint);
+  --hw-cos-line: var(--cline);
+  --hw-cos-panel: var(--surface);
+  --hw-cos-flame: var(--cbtn);
+  width: min(1344px, calc(100% - 2 * var(--hw-layout-edge, 48px)));
   margin: 0 auto;
-  padding: calc(var(--hw-global-nav-h, 68px) + 1.75rem) 0 3.5rem;
+  padding: 1.5rem 0 3.5rem;
   color: var(--hw-cos-ink);
-  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+  font-family: var(--ui);
 }
 
-.hw-cosmetics__eyebrow {
-  margin: 0 0 0.35rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--hw-cos-flame);
+.hw-cosmetics__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 
 .hw-cosmetics__title {
-  margin: 0 0 0.4rem;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(2rem, 4vw, 2.75rem);
+  margin: 0;
+  font-family: var(--disp);
+  font-size: clamp(2.2rem, 4vw, 3.3rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1;
 }
 
-.hw-cosmetics__lead {
-  margin: 0 0 1rem;
-  max-width: 40rem;
-  color: var(--hw-cos-soft);
-  line-height: 1.5;
+.m2-bal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 .hw-cosmetics__balances {
@@ -67,9 +71,12 @@ body.hw-cosmetics-page article.page {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.5rem;
-  margin: 0 0 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.hw-cosmetics__balances.m2-bal {
+  flex-wrap: nowrap;
 }
 
 .hw-cosmetics__bal-sep {
@@ -77,8 +84,8 @@ body.hw-cosmetics-page article.page {
 }
 
 .hw-cosmetics__wallet-link {
-  margin-left: 0.5rem;
-  color: var(--hw-cos-flame);
+  margin-left: 0.25rem;
+  color: var(--clink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -90,15 +97,15 @@ body.hw-cosmetics-page article.page {
 .hw-cosmetics__msg {
   margin: 0.5rem 0 0;
   padding: 0.65rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--hw-cos-line);
-  background: rgba(184, 92, 58, 0.08);
+  border-radius: calc(var(--radius) - 6px);
+  border: 1px solid var(--cline);
+  background: var(--surface);
   color: var(--hw-cos-ink);
 }
 
 .hw-cosmetics__msg.is-ok {
-  border-color: rgba(90, 140, 100, 0.35);
-  background: rgba(90, 140, 100, 0.1);
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--cline));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
 }
 
 .hw-cosmetics__guest-card {
@@ -116,42 +123,43 @@ body.hw-cosmetics-page article.page {
   margin-top: 1rem;
   padding: 0.65rem 1.25rem;
   border-radius: 999px;
-  background: var(--hw-cos-flame);
-  color: #fff;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
   text-decoration: none;
   font-weight: 600;
 }
 
 .hw-cosmetics__layout {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0;
 }
 
 @media (max-width: 800px) {
   .hw-cosmetics__layout {
     grid-template-columns: 1fr;
   }
+
+  .hw-cosmetics__header {
+    align-items: flex-start;
+  }
 }
 
 .hw-cosmetics__rail {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-@media (max-width: 800px) {
-  .hw-cosmetics__rail {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
+  flex-direction: row;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
 }
 
 .hw-cosmetics__rail-link {
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  color: var(--hw-cos-soft);
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius);
+  color: var(--muted);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.92rem;
@@ -159,13 +167,32 @@ body.hw-cosmetics-page article.page {
 
 .hw-cosmetics__rail-link.is-active,
 .hw-cosmetics__rail-link:hover {
-  background: rgba(184, 92, 58, 0.1);
-  color: var(--hw-cos-ink);
+  background: var(--control);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+
+.hw-cosmetics__rail-count {
+  display: inline-flex;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.3rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 0.68rem/1 var(--ui);
+}
+
+.hw-cosmetics__rail-link.is-active .hw-cosmetics__rail-count {
+  background: var(--cbtn);
+  color: var(--pri-ink);
 }
 
 .hw-cosmetics__panel-head h2 {
   margin: 0 0 0.25rem;
-  font-size: 1.35rem;
+  font: 600 1.8rem/1 var(--disp);
 }
 
 .hw-cosmetics__panel-head p {
@@ -182,26 +209,36 @@ body.hw-cosmetics-page article.page {
 }
 
 .hw-cosmetics__filters select {
-  padding: 0.45rem 0.65rem;
-  border-radius: 8px;
-  border: 1px solid var(--hw-cos-line);
-  background: var(--hw-cos-panel);
+  min-height: 2rem;
+  padding: 0 0.65rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--control);
   color: var(--hw-cos-ink);
   font: inherit;
 }
 
+.hw-cosmetics__panel:not([hidden]) {
+  padding: 1.25rem;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
 .hw-cosmetics__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
 }
 
 .hw-cosmetics__card {
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  border: 1px solid var(--hw-cos-line);
-  background: var(--hw-cos-panel);
+  border-radius: calc(var(--radius) - 6px);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--raised);
   overflow: hidden;
 }
 
@@ -211,24 +248,14 @@ body.hw-cosmetics-page article.page {
 
 .hw-cosmetics__card-preview {
   height: 88px;
-  background:
-    radial-gradient(circle at 30% 40%, rgba(224, 112, 64, 0.35), transparent 55%),
-    linear-gradient(145deg, #2a1c16, #1a1210);
+  background: var(--well);
 }
 
 .hw-cosmetics__pack-preview {
   position: relative;
   height: 168px;
   overflow: visible;
-  background: #1a1410;
-}
-
-.hw-cosmetics__pack-scene {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  background: var(--well);
 }
 
 .hw-cosmetics__pack-avatar {
@@ -247,19 +274,15 @@ body.hw-cosmetics-page article.page {
 }
 
 .hw-cosmetic-preview--gilded-ember {
-  background:
-    radial-gradient(circle at 50% 30%, rgba(212, 175, 55, 0.45), transparent 50%),
-    linear-gradient(145deg, #3a2a12, #1a1210);
+  background: var(--ledge);
 }
 
 .hw-cosmetic-preview--night {
-  background: linear-gradient(145deg, #0a0b0d, #1a2030);
+  background: var(--well);
 }
 
 .hw-cosmetic-preview--seasonal-wash {
-  background:
-    radial-gradient(ellipse at 50% 80%, rgba(184, 92, 58, 0.3), transparent 60%),
-    linear-gradient(180deg, #c4b8a8, #8a7460);
+  background: var(--control);
 }
 
 .hw-cosmetics__card-body {
@@ -296,7 +319,7 @@ body.hw-cosmetics-page article.page {
 
 .rarity-legendary .hw-cosmetics__pill:first-child,
 .rarity-epic .hw-cosmetics__pill:first-child {
-  border-color: rgba(184, 92, 58, 0.45);
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
   color: var(--hw-cos-flame);
 }
 
@@ -330,14 +353,15 @@ body.hw-cosmetics-page article.page {
 }
 
 .hw-cosmetics__btn:hover {
-  border-color: rgba(184, 92, 58, 0.45);
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
 }
 
 .hw-cosmetics__btn--buy,
 .hw-cosmetics__btn--ember {
-  background: var(--hw-cos-flame);
+  background: var(--pri-shine);
   border-color: transparent;
-  color: #fff;
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
 }
 
 .hw-cosmetics__btn:disabled {
@@ -363,7 +387,7 @@ body.hw-cosmetics-page article.page {
   padding: 0.85rem;
   border-radius: 12px;
   border: 1px dashed var(--hw-cos-line);
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--well);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -399,8 +423,8 @@ body.hw-cosmetics-page article.page {
   margin: 1rem 0 0;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--cline);
+  background: var(--well);
 }
 
 .hw-cosmetics-showcase__label {
@@ -424,8 +448,8 @@ body.hw-cosmetics-page article.page {
 .hw-cosmetics-showcase__item {
   padding: 0.35rem 0.65rem;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--cline);
+  background: var(--control);
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
@@ -439,4 +463,30 @@ body.hw-cosmetics-page article.page {
 .hw-cosmetics-showcase__acq {
   font-size: 0.7rem;
   opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .hw-cosmetics {
+    width: calc(100% - 1.5rem);
+    padding-top: 1rem;
+  }
+
+  .hw-cosmetics__header {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .hw-cosmetics__balances.m2-bal {
+    gap: 0.25rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.68rem;
+  }
+
+  .hw-cosmetics__panel:not([hidden]) {
+    padding: 0.85rem;
+  }
+
+  .hw-cosmetics__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -2,20 +2,25 @@
  * Premium marketing page.
  */
 
+body.hw-premium-page {
+  background: var(--room);
+  color: var(--text);
+}
+
 body.hw-premium-page .hw-premium {
-  --hw-prem-ink: var(--hw-fe-text, #211b16);
-  --hw-prem-soft: var(--hw-fe-text-soft, #5c564e);
-  --hw-prem-line: var(--hw-fe-border, #e4ded4);
-  --hw-prem-panel: var(--hw-fe-elevated, #fcfaf7);
-  --hw-prem-flame: var(--hw-fe-accent, #b85c3a);
+  --hw-prem-ink: var(--text);
+  --hw-prem-soft: var(--muted);
+  --hw-prem-line: var(--cline);
+  --hw-prem-panel: var(--surface);
+  --hw-prem-flame: var(--cbtn);
   box-sizing: border-box;
-  width: min(960px, calc(100% - 2rem));
+  width: min(1344px, calc(100% - 2 * var(--hw-layout-edge, 48px)));
   max-width: 100%;
   min-width: 0;
   margin: 0 auto;
-  padding: calc(var(--hw-global-nav-h, 68px) + 2rem) 0 3.5rem;
+  padding: 1.5rem 0 3.5rem;
   color: var(--hw-prem-ink);
-  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+  font-family: var(--ui);
 }
 
 .hw-premium__eyebrow {
@@ -28,7 +33,7 @@ body.hw-premium-page .hw-premium {
 
 .hw-premium__title {
   margin: 0 0 0.5rem;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--disp);
   font-size: clamp(2rem, 4vw, 2.75rem);
 }
 
@@ -44,7 +49,7 @@ body.hw-premium-page .hw-premium {
 .hw-premium__guest {
   margin-top: 1.25rem;
   padding: 0.9rem 1rem;
-  border-radius: 12px;
+  border-radius: calc(var(--radius) - 6px);
   border: 1px solid var(--hw-prem-line);
   background: var(--hw-prem-panel);
 }
@@ -62,9 +67,10 @@ body.hw-premium-page .hw-premium {
 
 .hw-premium__plan {
   padding: 1.25rem;
-  border-radius: 16px;
+  border-radius: calc(var(--radius) - 6px);
   border: 1px solid var(--hw-prem-line);
   background: var(--hw-prem-panel);
+  box-shadow: var(--raised);
 }
 
 .hw-premium__plan h2 {
@@ -91,7 +97,7 @@ body.hw-premium-page .hw-premium {
   align-items: center;
   justify-content: center;
   padding: 0.55rem 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   border: 1px solid transparent;
   font: inherit;
   cursor: pointer;
@@ -100,8 +106,9 @@ body.hw-premium-page .hw-premium {
 
 .hw-premium__btn--primary,
 .hw-premium__cta {
-  background: var(--hw-prem-flame);
-  color: #fff;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
 }
 
 .hw-premium__btn--ghost {
@@ -164,6 +171,6 @@ body.hw-premium-page .hw-premium {
   .hw-premium__btn,
   .hw-premium__cta {
     width: 100%;
-    min-height: 2.75rem;
+    min-height: 2rem;
   }
 }

@@ -102,10 +102,6 @@ if (!function_exists('hw_wallet_enqueue_assets')) {
                     ? hw_embers_checkout_available()
                     : (function_exists('hw_monetization_stripe_configured') && hw_monetization_stripe_configured()),
                 'testCheckout' => function_exists('hw_embers_test_checkout_enabled') && hw_embers_test_checkout_enabled(),
-                'premiumUrl' => home_url('/premium/'),
-                'studioMonetizationUrl' => function_exists('hw_author_dashboard_panel_url')
-                    ? hw_author_dashboard_panel_url('monetization')
-                    : home_url('/studio/?hw_dashboard=monetization'),
                 'peerEmberFeeBps' => $peer_bps,
                 'i18n' => [
                     'error' => __('Something went wrong.', 'default'),
@@ -182,6 +178,9 @@ if (!function_exists('hw_wallet_shortcode')) {
         $studio_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('monetization')
             : home_url('/studio/?hw_dashboard=monetization');
+        $studio_url = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('monetization')
+            : home_url('/studio/?hw_dashboard=monetization');
         $wisps_guide_url = function_exists('hw_guidebook_topic_url')
             ? hw_guidebook_topic_url('wisps')
             : home_url('/guidebook/topic/wisps/');
@@ -194,9 +193,12 @@ if (!function_exists('hw_wallet_shortcode')) {
         ?>
         <div class="hw-wallet" data-hw-wallet data-embers="<?php echo esc_attr((string) $embers); ?>" data-wisps="<?php echo esc_attr((string) $wisps); ?>">
             <header class="hw-wallet__header">
-                <p class="hw-wallet__eyebrow"><?php esc_html_e('Member wallet', 'default'); ?></p>
                 <h1 class="hw-wallet__title"><?php esc_html_e('Wallet', 'default'); ?></h1>
-                <p class="hw-wallet__lead"><?php esc_html_e('Embers are purchased for the marketplace. Wisps are earned for soft boosts. Neither buys rankings or Trust.', 'default'); ?></p>
+                <nav class="hw-wallet__header-actions" aria-label="<?php esc_attr_e('Wallet actions', 'default'); ?>">
+                    <a class="hw-wallet__btn hw-wallet__btn--ghost" href="<?php echo esc_url(home_url('/cosmetics/')); ?>"><?php esc_html_e('Cosmetics', 'default'); ?></a>
+                    <a class="hw-wallet__btn hw-wallet__btn--ghost" href="<?php echo esc_url(home_url('/premium/')); ?>"><?php esc_html_e('Premium', 'default'); ?></a>
+                    <a class="hw-wallet__btn hw-wallet__btn--primary" href="#buy" data-hw-wallet-jump="buy"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                </nav>
                 <?php if ($purchase === 'success') : ?>
                     <p class="hw-wallet__banner hw-wallet__banner--ok"><?php esc_html_e('Purchase complete. Embers will appear once payment confirms.', 'default'); ?></p>
                 <?php elseif ($purchase === 'cancel') : ?>
@@ -210,16 +212,13 @@ if (!function_exists('hw_wallet_shortcode')) {
                     <a class="hw-wallet__rail-link" href="#buy" data-hw-wallet-nav="buy"><?php esc_html_e('Buy Embers', 'default'); ?></a>
                     <a class="hw-wallet__rail-link" href="#send" data-hw-wallet-nav="send"><?php esc_html_e('Send', 'default'); ?></a>
                     <a class="hw-wallet__rail-link" href="#ledger" data-hw-wallet-nav="ledger"><?php esc_html_e('Activity', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="<?php echo esc_url(home_url('/premium/')); ?>"><?php esc_html_e('Premium', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="<?php echo esc_url(home_url('/cosmetics/')); ?>"><?php esc_html_e('Cosmetics', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="<?php echo esc_url($studio_url); ?>"><?php esc_html_e('Creator payouts', 'default'); ?></a>
                 </nav>
 
                 <div class="hw-wallet__main">
                     <section class="hw-wallet__panel" id="balances" data-hw-wallet-panel="balances">
                         <div class="hw-wallet__panel-head">
-                            <h2><?php esc_html_e('Your hearth currencies', 'default'); ?></h2>
-                            <p><?php esc_html_e('Embers power marketplace spend. Wisps come from reading and presence.', 'default'); ?></p>
+                            <h2><?php esc_html_e('Balances', 'default'); ?></h2>
+                            <a class="hw-wallet__text-link" href="<?php echo esc_url($studio_url); ?>"><?php esc_html_e('Creator payouts in Studio →', 'default'); ?></a>
                         </div>
                         <div class="hw-wallet__balance-grid">
                             <article class="hw-wallet__coin hw-wallet__coin--embers">
@@ -245,7 +244,7 @@ if (!function_exists('hw_wallet_shortcode')) {
                         </div>
                     </section>
 
-                    <section class="hw-wallet__panel" id="buy" data-hw-wallet-panel="buy" hidden>
+                    <section class="hw-wallet__panel" id="buy" data-hw-wallet-panel="buy">
                         <div class="hw-wallet__panel-head">
                             <h2><?php esc_html_e('Buy Embers', 'default'); ?></h2>
                             <p><?php esc_html_e('Secure Stripe checkout. Credits land after the payment webhook confirms — never before.', 'default'); ?></p>
@@ -313,7 +312,7 @@ if (!function_exists('hw_wallet_shortcode')) {
                         <p class="hw-wallet__msg" data-hw-wallet-msg="buy" hidden></p>
                     </section>
 
-                    <section class="hw-wallet__panel" id="send" data-hw-wallet-panel="send" hidden>
+                    <section class="hw-wallet__panel" id="send" data-hw-wallet-panel="send">
                         <div class="hw-wallet__panel-head">
                             <h2><?php esc_html_e('Send to a member', 'default'); ?></h2>
                             <p><?php esc_html_e('Look up a username, confirm their identity, then choose Embers or Wisps. Transfers are final.', 'default'); ?></p>
@@ -363,7 +362,7 @@ if (!function_exists('hw_wallet_shortcode')) {
                         </form>
                     </section>
 
-                    <section class="hw-wallet__panel" id="ledger" data-hw-wallet-panel="ledger" hidden>
+                    <section class="hw-wallet__panel" id="ledger" data-hw-wallet-panel="ledger">
                         <div class="hw-wallet__panel-head">
                             <h2><?php esc_html_e('Recent activity', 'default'); ?></h2>
                         </div>

@@ -41,7 +41,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 | URL | Design | Purpose |
 |-----|--------|---------|
-| `/job-board/` | Browse (commission stage + labor index) | Stage hero (Post / My Jobs + snapshot), search/filter bar, open-job table, Tonight’s Official |
+| `/job-board/` | Browse (J-d2 compact dashboard hero + labor index) | Post / My Jobs, board snapshot, Tonight’s Official, search/filter bar, open-job table |
 | `/job-board/?view=mine` | My Jobs (mockup 03) | Posted, active, review queue, history, cancel/dispute |
 | `/job-board/?view=post` | Post (mockup 04) | Dedicated peer composer + live escrow preview |
 | `/job-board/?calling={key}` | Detail (mockup 02) | Platform or `peer_{id}`: meta bar, steps, claim CTA |
