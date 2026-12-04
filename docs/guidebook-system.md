@@ -89,4 +89,4 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 
 Body class `hw-hide-entry-title` (via `functions.php` + GlobalNav CSS) removes Kadence’s white page-title banner on Guidebook and other HW nav shells.
 
-**Visual (clay, Batch 4):** hub title is "The Guidebook" with no caption; section cards are `md-slab` with ordinal, live count, article list, and a View all button. Article layout is crumbs + title/search row, then Sections & topics slab (open on desktop, collapsed by JS under 860px), article slab, and an "On this page" slab built from the article's `h2`s (`hw_guidebook_toc_from_html`). Tokens only from `CSS/tokens/hw-clay.css`.
+**Visual (clay, Batch 4):** hub title is "The Guidebook" with no caption; section cards are `md-slab` with ordinal, live count, and article list. A View all CTA appears only on The Almanac and The Lexicon (locked shot). Article layout is crumbs + title/search row, then Sections & topics slab (open on desktop, collapsed by JS under 860px), article slab, and an "On this page" slab built from the article's `h2`s (`hw_guidebook_toc_from_html`). Tokens only from `CSS/tokens/hw-clay.css`.

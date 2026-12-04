@@ -450,7 +450,12 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
                         echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
                     } ?>
                 </ul>
+                <?php
+                // Shot draws the bottom CTA only on Almanac + Lexicon (not every section card).
+                if (in_array($slug, ['the-almanac', 'the-lexicon'], true)) :
+                    ?>
                 <a class="hw-gb-folio__all cbtn" href="<?php echo esc_url($url); ?>"><?php esc_html_e('View all', 'default'); ?></a>
+                <?php endif; ?>
             </section>
             <?php
         endforeach;
@@ -601,7 +606,9 @@ if (!function_exists('hw_guidebook_render_landing')) {
                                         echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
                                     } ?>
                                 </ul>
+                                <?php if (in_array((string) ($sec_block['slug'] ?? ''), ['the-almanac', 'the-lexicon'], true)) : ?>
                                 <a class="hw-gb-folio__all cbtn" href="<?php echo esc_url($sec_block['url']); ?>"><?php esc_html_e('View all', 'default'); ?></a>
+                                <?php endif; ?>
                             </section>
                         <?php endforeach; ?>
                         <?php if (!empty($grouped['loose'])) : ?>
