@@ -701,6 +701,7 @@ function hw_render_global_nav() {
                     Hearthwrite
                 </a>
                 <nav class="wnav-nav" aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
+                    <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>" <?php echo $home_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Home', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>" <?php echo $explore_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Explore', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>" <?php echo $collections_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Collections', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>" <?php echo $library_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Library', 'default'); ?></a>
@@ -887,6 +888,7 @@ function hw_render_global_nav() {
                             </button>
                         </div>
                         <nav class="wnav-sheet-nav" aria-label="<?php esc_attr_e('Site menu', 'default'); ?>">
+                            <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>"><?php esc_html_e('Home', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>"><?php esc_html_e('Explore', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>"><?php esc_html_e('Collections', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>"><?php esc_html_e('Library', 'default'); ?></a>

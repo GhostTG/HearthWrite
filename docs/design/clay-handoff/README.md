@@ -42,17 +42,23 @@ Repo: GhostTG/HearthWrite. Work branch base: `develop`. WordPress theme: `wp-con
 - Feed: the panel is called "Prompts" and shows the weekly prompt plus community prompts.
 - The Story Manager Overview has a compact Import chapters section for the formats the live importer supports: `.txt`, `.docx`, `.epub`, paste and URL.
 
-## 4. Open questions (ask Tre; don't guess)
-My recommendations are in brackets.
-1. Studio home version: v3, v4 or v5? [v3]
-2. Lock the latest versions of the other Studio pages (Stories, Community, Art, Monetization, Settings)? [yes, `hard/studio-pages/shots-v3/`]
-3. Profile P2d or p2e? [P2d]
-4. Story Manager Records: build the "Find a record…" search box and the "Open all notes" link? [build as drawn]
-5. Focus Write: dark, following the site theme, instead of the live ivory? [follow the theme]
-6. Dark-only pages: in light mode, use the shared light tokens with no separate designs? [yes]
-7. Nav: the live nav keeps a Communities link where the locked Home shot shows a Home link. [Tre's call; it's a one-line change]
+## 4. Open questions — answered by Tre (Batch 3)
 
-Questions 1–5 block batches 5, 7 and 8 only. Batches 2–4 and 6 can go ahead.
+| # | Question | Tre's answer |
+|---|---|---|
+| 1 | Studio home version: v3, v4 or v5? | **v3** |
+| 2 | Lock other Studio pages (Stories, Community, Art, Monetization, Settings)? | **Yes** — `hard/studio-pages/shots-v3/` |
+| 3 | Profile P2d or p2e? | **P2d** |
+| 4 | Story Manager Records: "Find a record…" search + "Open all notes" link? | **Build as drawn** |
+| 5 | Focus Write: dark / site theme vs live ivory? | **Follow the site theme** (not live ivory) |
+| 6 | Dark-only mockup pages in light mode? | **Use shared light tokens** (no separate designs) |
+| 7 | Nav: Home link vs Communities? | **Primary nav gets a `Home` link labeled `Home` (first item)**; wordmark/logo links to Home. Keep every other existing nav link (including Communities). Implemented in Batch 3. |
+
+Also confirmed with Tre for this PR:
+- **Group chats stay deferred** (DM only in Batch 6).
+- **True dark preview** (README §6) is **out of scope** for code — mockup-only, not shipped.
+
+Questions 1–5 still gate batches 5, 7 and 8 implementation; the answers above are the lock.
 
 ## 5. Process rules
 - Open PRs into `develop`. A CI-green PR that matches the locked spec may merge to develop. Anything that deviates from the spec, involves an unlocked design choice, carries risk or fails a check goes to Tre first.

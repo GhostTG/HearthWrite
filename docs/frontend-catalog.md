@@ -114,12 +114,14 @@ Small-card cover hover is plain lift + WTR pin. Cover/title click opens **M1c** 
 
 ## Section ids (library)
 
+Clay L1 (Batch 3): Currently reading slab + shelf tab slab + My lists. Shared `CapStats` / Batch 1 `.lib-*` / `.cbtn`.
+
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `library.continue` | `continue_items` | `LibraryApp` (`ContinueCard`) |
-| `library.shelves` | `shelves` | `LibraryApp` (`DiscoveryGrid` + `StoryCard`) |
-| `library.history` | `history` | `LibraryApp` |
-| `library.lists` | `lists` | `LibraryApp` (`Rail` + `StoryCard`, read-only) |
+| `library.continue` | `continue_items` | `LibraryReadingSlab` (Currently reading carousel) |
+| `library.shelves` | `shelves` | `LibraryShelfSlab` (Want to Read / Finished / On hold / Dropped tabs + cover ledge) |
+| `library.history` | `history` | `LibraryShelfSlab` (History tab) |
+| `library.lists` | `lists` | `LibraryListsSlab` (My lists + create) |
 
 ## Section ids (story manager)
 

@@ -756,52 +756,12 @@ if (!function_exists('hw_room_story_band_reader_config')) {
 
 if (!function_exists('hw_room_story_band_enqueue')) {
     /**
-     * Band A assets, called from hw_room_story_enqueue() (story singular, Room on).
-     *
-     * Adds the band sheet, the chapter stream script (no reader CSS: the band
-     * sheet styles the embedded chapter, so reader rules never touch the story
-     * page), the discussion client, and the scroll controller.
+     * Retired with Clay S5: Room story band CSS/JS are deleted. Kept as a
+     * permanent no-op so older call sites do not fatal.
      *
      * @return void
      */
     function hw_room_story_band_enqueue() {
-        if (!hw_room_story_band_enabled()) {
-            return;
-        }
-        wp_enqueue_style(
-            'kchw-hw-room-story-band',
-            kchw_hw_child_asset_uri('CSS/HearthWriteRoomStoryBand.css'),
-            ['kchw-hw-room-story'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteRoomStoryBand.css')
-        );
-        // WPCode may enqueue its own reader; the child theme owns it (same as the chapter page).
-        wp_dequeue_script('hw-chapter-reader');
-        wp_deregister_script('hw-chapter-reader');
-        wp_enqueue_script(
-            'kchw-hw-chapter-reader',
-            kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-            [hw_progress_register_script()],
-            kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
-            true
-        );
-        wp_enqueue_script(
-            'kchw-hw-chapter-discussion',
-            kchw_hw_child_asset_uri('JS/HearthWriteChapterDiscussionReader.js'),
-            ['kchw-hw-chapter-reader'],
-            kchw_hw_child_asset_ver('JS/HearthWriteChapterDiscussionReader.js'),
-            true
-        );
-        wp_localize_script('kchw-hw-chapter-reader', 'HearthWriteChapterReader', hw_room_story_band_reader_config());
-        wp_enqueue_script(
-            'kchw-hw-room-story-band',
-            kchw_hw_child_asset_uri('JS/HearthWriteRoomStoryBand.js'),
-            ['kchw-hw-room-story', 'kchw-hw-chapter-reader'],
-            kchw_hw_child_asset_ver('JS/HearthWriteRoomStoryBand.js'),
-            true
-        );
-        wp_localize_script('kchw-hw-room-story-band', 'HWRoomStoryBand', [
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('hw_story_nonce'),
-        ]);
+        // Room story band CSS/JS deleted with Clay S5.
     }
 }

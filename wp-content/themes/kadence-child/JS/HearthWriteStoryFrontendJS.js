@@ -224,7 +224,7 @@ function hwStoryHeroHasMetaPalette(root) {
 function hwApplyCoverDye(root) {
   /* P1B-02 stamps this when hw_cover_palette is in use. Until then the sampler runs. */
   if (hwStoryHeroHasMetaPalette(root)) return;
-  if (document.documentElement.getAttribute("data-hw-room") === "1" && root.classList && root.classList.contains("hw-story-page--room")) return;
+  if (root.classList && (root.classList.contains("hw-story-page--clay") || (document.documentElement.getAttribute("data-hw-room") === "1" && root.classList.contains("hw-story-page--room")))) return;
   const img = root.querySelector("img.hw-cover");
   if (!img) return;
   const src = img.getAttribute("src") || "";
@@ -628,6 +628,7 @@ document.addEventListener("DOMContentLoaded", function () {
     visibleCards.sort((a, b) => {
       if (reviewSortValue === "recent") return Number(b.dataset.reviewDate || 0) - Number(a.dataset.reviewDate || 0);
       if (reviewSortValue === "rating") return Number(b.dataset.reviewScore || 0) - Number(a.dataset.reviewScore || 0);
+      if (reviewSortValue === "critical") return Number(a.dataset.reviewScore || 0) - Number(b.dataset.reviewScore || 0);
       return Number(b.dataset.reviewHelpful || 0) - Number(a.dataset.reviewHelpful || 0);
     });
     visibleCards.forEach(card => list.appendChild(card));
