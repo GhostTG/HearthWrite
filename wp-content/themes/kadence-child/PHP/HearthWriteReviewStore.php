@@ -693,16 +693,13 @@ if (!function_exists('hw_review_store_star_counts')) {
         }
 
         $table = hw_review_store_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
-            return [];
-        }
-
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT ROUND(rating_overall) AS stars, COUNT(*) AS c
-                 FROM {$table}
+                'SELECT ROUND(rating_overall) AS stars, COUNT(*) AS c
+                 FROM %i
                  WHERE story_id = %d AND rating_overall > 0
-                 GROUP BY ROUND(rating_overall)",
+                 GROUP BY ROUND(rating_overall)',
+                $table,
                 $story_id
             ),
             ARRAY_A

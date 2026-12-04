@@ -60,7 +60,7 @@ if (!function_exists('hw_room_story_enqueue')) {
      * @return void
      */
     function hw_room_story_enqueue() {
-        return;
+        // Room story CSS/JS deleted; Clay S5 owns the page.
     }
 }
 add_action('wp_enqueue_scripts', 'hw_room_story_enqueue', 102);

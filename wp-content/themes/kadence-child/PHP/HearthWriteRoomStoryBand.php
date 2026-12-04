@@ -762,6 +762,6 @@ if (!function_exists('hw_room_story_band_enqueue')) {
      * @return void
      */
     function hw_room_story_band_enqueue() {
-        return;
+        // Room story band CSS/JS deleted with Clay S5.
     }
 }
