@@ -116,19 +116,20 @@ Lazy-loaded:
 
 | File | When |
 |------|------|
-| `HearthWriteArenaRender.php` | Weekly Prompt hub (`/writing-arena/`, also `weekly-prompt` slug) and pages with `[hearthwrite_writing_arena]` / `[hearthwrite_weekly_prompt]` |
+| `HearthWriteArenaRender.php` | Soft-nav shell, helpers, shortcode enqueue for hub (`/writing-arena/`, also `weekly-prompt` slug) and `[hearthwrite_writing_arena]` / `[hearthwrite_weekly_prompt]` |
+| `HearthWriteArenaPanels.php` | Hub / write / entry / archive / archive-week panel markup (loaded with Render) |
 | `HearthWriteArenaAjax.php` | Hub page + `hw_arena_*` admin-ajax |
 | `HearthWriteArenaAdmin.php` | wp-admin screens (not `admin-ajax.php`) |
 
-Front CSS/JS: Vite island `weekly-prompt` (shared H3 kit + `frontend/src/sections/weekly-prompt/weekly-prompt.css`), plus slim `CSS/HearthWriteArena.css` for write/entry/archive/leaderboard-tab chrome, and `JS/HearthWriteArena.js` (enqueued by the shortcode). Palette boot: `hw_reader_palette_boot('hw-h3-home', …)` so D1/S1 tokens resolve via `hw:sitePalette`. Body class `hw-arena-page`: island CSS paints `html`/`body` with `--h3-bg` and clears Kadence `#wrapper` / `.content-bg` (and siblings) to transparent so the D1 Espresso / S1 page canvas shows through — same contract as Home/Explore H3.
+Front CSS/JS: Vite island `weekly-prompt` (`frontend/src/sections/weekly-prompt/weekly-prompt.css` + `weekly-prompt-views.css`, clay tokens — no H3 kit import), plus `CSS/HearthWriteArena.css` for write/podium chrome, and `JS/HearthWriteArena.js`. View panels live in `HearthWriteArenaPanels.php` (loaded with `HearthWriteArenaRender.php`). Palette boot still uses `hw_reader_palette_boot`. Body class `hw-arena-page`: island CSS paints the page canvas with `--room` and clears Kadence chrome to transparent.
 
-**Visual (mockup B, no hourglass):** Hub is an H3 page (`.hw-h3.wp2`) — title + Hub/Write/Leaderboard/Archive seg (active pill via shared `.seg ….on`), tall `.pband` invitation, Responses as a **one-post-per-row list** (rank tab | title + Featured + byline + 3-line excerpt + CapStats | Vote/Read). CapStats uses shared glyphs: votes/`stat-votes` (Vote-pill up-arrow, not rating), words/`stat-chapters`, and comments/`stat-comments` only when a real reply count exists; zeros omitted. Sidebar cards (Your week = three bordered number tiles + vote pips, Leaderboard ranked rows, What counts, Past prompts). No hourglass prop, no drawers, no lede under the page title. Soft-nav + vote AJAX unchanged (`hw_arena_fragment`, `hw_arena_vote`).
+**Visual (clay Batch 4):** Hub is `.hw-h3.wp2` with clay slabs — prompt hero (theme / word range / week chips, title, body, Write + View leaderboard, closes-in wells), Responses list with up/net/down vote rails from live `vote_count` (backend remains a single toggle per entry: up casts, down withdraws), Featured when live, Read links, sidebar "Your Weekly Prompts" stats and leaderboard from live data only. Soft-nav + vote AJAX unchanged (`hw_arena_fragment`, `hw_arena_vote`). Entry / archive / results match medium2 shots using live fields only. No hourglass, no drawers, no invented stats.
 
-**Phone (≤720):** Same composition reordered (invite → Your week → Responses → Leaderboard → rules → past). Seg tabs stretch full width. Response rows keep rank + body; Vote/Read wrap under the body. Write still collapses the duplicate prompt into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`.
+**Phone (≤720):** Same composition reordered; seg tabs stretch; Vote/Read wrap under the body. Write still docks Save/Submit above `--hw-phone-tab-h`.
 
-**Desktop (≥721):** Two columns (main + sticky 380px aside); response grid is 3-up (2-up ≤1180). Shared H3 tokens only (`--h3-*` / `--hw-*`); no page-local hex.
+**Desktop (≥721):** Two columns (main + sticky aside). Clay tokens only; no page-local hex.
 
-Approved reference: Tre mockup B (`wp2b-nohg`) — one post per row, hourglass removed.
+Approved reference: clay handoff shots `easy/shots/weekly-prompt-dark-*` and `medium2/shots/wp-{entry,archive,results}-dark-*`.
 
 ## Smoke / seed
 

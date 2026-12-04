@@ -4,3 +4,4 @@
  * plus page layout from sections/weekly-prompt/weekly-prompt.css.
  */
 import "../../sections/weekly-prompt/weekly-prompt.css";
+import "../../sections/weekly-prompt/weekly-prompt-views.css";
