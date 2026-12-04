@@ -17,6 +17,128 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_story_clay_volume_chapter_count')) {
+    /**
+     * Chapters under a volume (arcs + volume-only).
+     *
+     * @param array<string, mixed> $volume Structure volume row.
+     * @return int
+     */
+    function hw_story_clay_volume_chapter_count($volume) {
+        $count = count($volume['volume_only'] ?? []);
+        foreach ($volume['arcs'] ?? [] as $arc) {
+            $count += count($arc['chapters'] ?? []);
+        }
+        return $count;
+    }
+}
+
+if (!function_exists('hw_story_clay_build_toc')) {
+    /**
+     * Chapter TOC rows + volume grouping for the Contents tab.
+     *
+     * @param int $story_id
+     * @param int $last_read_chapter_id
+     * @return array{
+     *   chapter_rows: array<int, array<string, mixed>>,
+     *   volumes: array<int, array<string, mixed>>,
+     *   ungrouped: array<int, array<string, mixed>>,
+     *   has_volume_groups: bool,
+     *   has_arc_groups: bool,
+     *   read_state_by_id: array<int, string>,
+     *   toc_total_chapters: int
+     * }
+     */
+    function hw_story_clay_build_toc($story_id, $last_read_chapter_id) {
+        $story_id = (int) $story_id;
+        $last_read_chapter_id = (int) $last_read_chapter_id;
+        $chapter_rows = [];
+        $chapters = function_exists('hw_hero_get_chapters')
+            ? hw_hero_get_chapters($story_id)
+            : null;
+        if ($chapters instanceof WP_Query) {
+            $chapter_number = 1;
+            while ($chapters->have_posts()) {
+                $chapters->the_post();
+                $chapter_id = (int) get_the_ID();
+                $chapter_title = (string) get_the_title();
+                $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
+                $chapter_words = function_exists('hw_chapter_word_count')
+                    ? hw_chapter_word_count($chapter_id)
+                    : str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $chapter_id)));
+                $chapter_minutes = max(1, (int) ceil($chapter_words / 225));
+                $chapter_rows[] = [
+                    'id' => $chapter_id,
+                    'number' => $chapter_number,
+                    'title' => $chapter_title,
+                    'title_search' => strtolower($chapter_title),
+                    'date_u' => (int) get_the_date('U'),
+                    'date_human' => get_the_date(),
+                    'likes' => $chapter_likes,
+                    'url' => get_permalink(),
+                    'is_new' => (time() - (int) get_the_time('U', $chapter_id)) <= WEEK_IN_SECONDS,
+                    'is_last_read' => $last_read_chapter_id > 0 && $last_read_chapter_id === $chapter_id,
+                    'minutes' => $chapter_minutes,
+                    'volume_id' => function_exists('hw_story_chapter_volume_id')
+                        ? hw_story_chapter_volume_id($chapter_id)
+                        : (function_exists('hw_hero_get_chapter_volume_id') ? hw_hero_get_chapter_volume_id($chapter_id) : 0),
+                    'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id($chapter_id) : 0,
+                ];
+                $chapter_number++;
+            }
+            wp_reset_postdata();
+        }
+
+        $structure = function_exists('hw_story_structure_for_story')
+            ? hw_story_structure_for_story($story_id, $chapter_rows, 'publish')
+            : ['volumes' => [], 'ungrouped' => $chapter_rows, 'has_volumes' => false, 'has_arcs' => false];
+        $volumes = is_array($structure['volumes'] ?? null) ? $structure['volumes'] : [];
+        $ungrouped = is_array($structure['ungrouped'] ?? null) ? $structure['ungrouped'] : $chapter_rows;
+        $has_volume_groups = false;
+        foreach ($volumes as $volume) {
+            if (hw_story_clay_volume_chapter_count($volume) > 0) {
+                $has_volume_groups = true;
+                break;
+            }
+        }
+
+        $reader_key_for_progress = function_exists('hw_tracking_reader_key')
+            ? hw_tracking_reader_key()
+            : (function_exists('hw_hero_get_reader_key_safe') ? hw_hero_get_reader_key_safe() : '');
+        $opened_chapter_ids = function_exists('hw_get_reader_opened_chapter_ids')
+            ? hw_get_reader_opened_chapter_ids($story_id, $reader_key_for_progress)
+            : [];
+        $completed_chapter_ids = function_exists('hw_get_reader_completed_chapter_ids')
+            ? hw_get_reader_completed_chapter_ids($story_id, $reader_key_for_progress)
+            : [];
+        $read_chapter_lookup = array_fill_keys(
+            array_map('absint', array_merge($opened_chapter_ids, $completed_chapter_ids)),
+            true
+        );
+        foreach ($chapter_rows as &$row) {
+            $chapter_id_for_state = (int) $row['id'];
+            if (!empty($row['is_last_read'])) {
+                $row['read_state'] = 'last_read';
+            } elseif (!empty($read_chapter_lookup[$chapter_id_for_state])) {
+                $row['read_state'] = 'read';
+            } else {
+                $row['read_state'] = 'unread';
+            }
+        }
+        unset($row);
+
+        return [
+            'chapter_rows' => $chapter_rows,
+            'volumes' => $volumes,
+            'ungrouped' => $ungrouped,
+            'has_volume_groups' => $has_volume_groups,
+            'has_arc_groups' => !empty($structure['has_arcs']),
+            'read_state_by_id' => array_column($chapter_rows, 'read_state', 'id'),
+            'toc_total_chapters' => count($chapter_rows),
+        ];
+    }
+}
+
 if (!function_exists('hw_story_clay_detail_cell')) {
     /**
      * @param string $label
@@ -64,8 +186,8 @@ if (!function_exists('hw_story_clay_about_panel')) {
      * About: Author's Note (dominant, left) + Details rail (right).
      * No synopsis block and no schedule block by design.
      *
-     * @param int   $story_id
-     * @param array $m
+     * @param int                  $story_id
+     * @param array<string, mixed> $m
      * @return string
      */
     function hw_story_clay_about_panel($story_id, array $m) {
@@ -196,8 +318,8 @@ if (!function_exists('hw_story_clay_stats_panel')) {
     /**
      * Stats: recommend banner, six reader facts, public score family.
      *
-     * @param int   $story_id
-     * @param array $m
+     * @param int                  $story_id
+     * @param array<string, mixed> $m
      * @return string
      */
     function hw_story_clay_stats_panel($story_id, array $m) {
@@ -274,8 +396,8 @@ if (!function_exists('hw_story_clay_vote_html')) {
 
 if (!function_exists('hw_story_clay_review_card')) {
     /**
-     * @param int   $story_id
-     * @param array $card hw_review_cards() row.
+     * @param int                  $story_id
+     * @param array<string, mixed> $card hw_review_cards() row.
      * @return string
      */
     function hw_story_clay_review_card($story_id, array $card) {
@@ -409,8 +531,8 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
     /**
      * Reviews: rating block, composer, written reviews with up/down + net score.
      *
-     * @param int   $story_id
-     * @param array $m
+     * @param int                  $story_id
+     * @param array<string, mixed> $m
      * @return string
      */
     function hw_story_clay_reviews_panel($story_id, array $m) {
