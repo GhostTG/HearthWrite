@@ -765,7 +765,7 @@ if (!function_exists('hw_room_story_band_enqueue')) {
      * @return void
      */
     function hw_room_story_band_enqueue() {
-        if (!hw_room_story_band_enabled()) {
+        if (!apply_filters('hw_room_story_assets_enabled', false) || !hw_room_story_band_enabled()) {
             return;
         }
         wp_enqueue_style(

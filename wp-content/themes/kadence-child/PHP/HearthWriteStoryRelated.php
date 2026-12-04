@@ -1,0 +1,231 @@
+<?php
+/**
+ * Story page (clay S5): related-stories rail + shared CapStats helpers.
+ *
+ * Related = published stories that share a genre with the current story,
+ * ranked by the stored popularity score (cheap meta reads, IDs cached in a
+ * short transient). Cards show cover, title and CapStats only (rating, views,
+ * chapters) — no author, no invented numbers. Zero stats are omitted.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_story_clay_icon')) {
+    /**
+     * Small inline icon set for the story page (stroke icons inherit currentColor).
+     *
+     * @param string $name star|eye|chapters|book|bookmark|search|heart.
+     * @return string
+     */
+    function hw_story_clay_icon($name) {
+        $paths = [
+            'star' => '<path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6 5.8 21.2l1.6-6.9L2.1 9.6l7-.7z" fill="currentColor" stroke="none"/>',
+            'eye' => '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+            'chapters' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+            'book' => '<path d="M2.5 4.5H9a3 3 0 0 1 3 3V20a2.2 2.2 0 0 0-2.2-2.2H2.5z"/><path d="M21.5 4.5H15a3 3 0 0 0-3 3V20a2.2 2.2 0 0 1 2.2-2.2h7.3z"/>',
+            'bookmark' => '<path d="M6.5 3.5h11v17L12 16.8 6.5 20.5z"/>',
+            'search' => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+            'heart' => '<path d="M12 20.5S3.5 15 3.5 9a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11.5-8.5 11.5z" fill="currentColor" stroke="none"/>',
+        ];
+        if (!isset($paths[$name])) {
+            return '';
+        }
+        return '<svg class="hw-story-ico hw-story-ico--' . esc_attr($name) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths[$name] . '</svg>';
+    }
+}
+
+if (!function_exists('hw_story_clay_compact_count')) {
+    /**
+     * 14900 -> 14.9k, 1250000 -> 1.3m.
+     *
+     * @param int|float $n
+     * @return string
+     */
+    function hw_story_clay_compact_count($n) {
+        $n = max(0, (int) $n);
+        if ($n >= 1000000) {
+            return rtrim(rtrim(number_format($n / 1000000, 1), '0'), '.') . 'm';
+        }
+        if ($n >= 1000) {
+            return rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'k';
+        }
+        return (string) $n;
+    }
+}
+
+if (!function_exists('hw_story_clay_capstats_html')) {
+    /**
+     * CapStats row: star rating, views, chapter count. Zero values are skipped
+     * so a brand-new story never shows fake numbers.
+     *
+     * @param float $rating
+     * @param int   $views
+     * @param int   $chapters
+     * @param string $class
+     * @return string
+     */
+    function hw_story_clay_capstats_html($rating, $views, $chapters, $class = 'hw-story-capstats') {
+        $items = [];
+        if ((float) $rating > 0) {
+            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--rating">' . hw_story_clay_icon('star') . '<span>' . esc_html(number_format_i18n((float) $rating, 1)) . '</span></li>';
+        }
+        if ((int) $views > 0) {
+            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--views">' . hw_story_clay_icon('eye') . '<span>' . esc_html(hw_story_clay_compact_count($views)) . '</span></li>';
+        }
+        if ((int) $chapters > 0) {
+            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--chapters">' . hw_story_clay_icon('chapters') . '<span>' . esc_html(number_format_i18n((int) $chapters)) . '</span></li>';
+        }
+        if (empty($items)) {
+            return '';
+        }
+        return '<ul class="' . esc_attr($class) . '">' . implode('', $items) . '</ul>';
+    }
+}
+
+if (!function_exists('hw_story_related_ids')) {
+    /**
+     * Genre-based related story IDs (no author, no private/unpublished).
+     *
+     * @param int $story_id
+     * @param int $limit
+     * @return int[]
+     */
+    function hw_story_related_ids($story_id, $limit = 6) {
+        $story_id = (int) $story_id;
+        $limit = max(1, min(12, (int) $limit));
+        if ($story_id <= 0) {
+            return [];
+        }
+        $cache_key = 'hw_story_related_' . $story_id . '_' . $limit;
+        $cached = get_transient($cache_key);
+        if (is_array($cached)) {
+            return array_values(array_map('absint', $cached));
+        }
+
+        $genre_ids = wp_get_object_terms($story_id, 'genre', ['fields' => 'ids']);
+        $ids = [];
+        if (!empty($genre_ids) && !is_wp_error($genre_ids)) {
+            $base = [
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => $limit,
+                'post__not_in' => [$story_id],
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'ignore_sticky_posts' => true,
+                'update_post_term_cache' => false,
+                'tax_query' => [[
+                    'taxonomy' => 'genre',
+                    'field' => 'term_id',
+                    'terms' => array_map('intval', $genre_ids),
+                ]],
+            ];
+            $ids = array_map('absint', (array) get_posts($base + [
+                'meta_key' => 'hw_popularity_score',
+                'orderby' => 'meta_value_num',
+                'order' => 'DESC',
+            ]));
+            if (count($ids) < $limit) {
+                $fill = get_posts(array_merge($base, [
+                    'posts_per_page' => $limit - count($ids),
+                    'post__not_in' => array_merge([$story_id], $ids),
+                    'orderby' => 'date',
+                    'order' => 'DESC',
+                ]));
+                $ids = array_merge($ids, array_map('absint', (array) $fill));
+            }
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+        set_transient($cache_key, $ids, 15 * MINUTE_IN_SECONDS);
+        return $ids;
+    }
+}
+
+if (!function_exists('hw_story_clay_related_html')) {
+    /**
+     * Related rail: equal-height cards, fixed 2:3 covers, title + CapStats.
+     *
+     * @param int $story_id
+     * @return string Empty when there is nothing related.
+     */
+    function hw_story_clay_related_html($story_id) {
+        $ids = hw_story_related_ids((int) $story_id, 6);
+        if (empty($ids)) {
+            return '';
+        }
+        $cards = '';
+        foreach ($ids as $rid) {
+            $cover = get_the_post_thumbnail_url($rid, 'medium');
+            if (!$cover && function_exists('hw_room_nocover_url')) {
+                $cover = hw_room_nocover_url((int) $rid, 'card', 'story', '');
+            }
+            $rating = (float) get_post_meta($rid, 'rating_weighted', true);
+            $views = (int) get_post_meta($rid, 'total_views', true);
+            $chapters = function_exists('hw_story_get_published_chapter_ids') ? count(hw_story_get_published_chapter_ids($rid)) : 0;
+            $cards .= '<li class="hw-story-related__card"><a class="hw-story-related__link" href="' . esc_url(get_permalink($rid)) . '">'
+                . '<span class="hw-story-related__cover">'
+                . ($cover ? '<img src="' . esc_url($cover) . '" alt="" loading="lazy" decoding="async">' : '')
+                . '</span>'
+                . '<span class="hw-story-related__title">' . esc_html(get_the_title($rid)) . '</span>'
+                . hw_story_clay_capstats_html($rating, $views, $chapters)
+                . '</a></li>';
+        }
+        return '<section class="hw-story-related" aria-labelledby="hw-story-related-title">'
+            . '<h2 class="hw-story-related__head" id="hw-story-related-title">' . esc_html__('Related stories', 'default') . '</h2>'
+            . '<ul class="hw-story-related__rail">' . $cards . '</ul>'
+            . '</section>';
+    }
+}
+
+if (!function_exists('hw_story_clay_roman')) {
+    /**
+     * Roman numeral for PART headings (1-39 is plenty for volumes).
+     *
+     * @param int $n
+     * @return string
+     */
+    function hw_story_clay_roman($n) {
+        $n = max(1, min(3999, (int) $n));
+        $map = ['M' => 1000, 'CM' => 900, 'D' => 500, 'CD' => 400, 'C' => 100, 'XC' => 90, 'L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1];
+        $out = '';
+        foreach ($map as $roman => $value) {
+            while ($n >= $value) {
+                $out .= $roman;
+                $n -= $value;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_story_clay_liked_chapter_ids')) {
+    /**
+     * Which of these chapters the current reader liked, in one query.
+     *
+     * @param int[] $chapter_ids
+     * @return array<int,true> chapter_id => true
+     */
+    function hw_story_clay_liked_chapter_ids(array $chapter_ids) {
+        global $wpdb;
+        $chapter_ids = array_values(array_unique(array_filter(array_map('absint', $chapter_ids))));
+        if (empty($chapter_ids) || !function_exists('hw_table_name') || !function_exists('hw_current_user_or_guest_key')) {
+            return [];
+        }
+        $reader_key = (string) hw_current_user_or_guest_key();
+        if ($reader_key === '') {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+        $sql = $wpdb->prepare(
+            "SELECT chapter_id FROM %i WHERE reader_key = %s AND chapter_id IN ($placeholders)", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            ...array_merge([hw_table_name('hw_chapter_likes'), $reader_key], $chapter_ids)
+        );
+        $liked = [];
+        foreach ((array) $wpdb->get_col($sql) as $id) {
+            $liked[(int) $id] = true;
+        }
+        return $liked;
+    }
+}

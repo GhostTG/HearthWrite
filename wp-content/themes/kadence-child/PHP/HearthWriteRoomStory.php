@@ -54,12 +54,12 @@ if (!function_exists('hw_room_story_render')) {
 
 if (!function_exists('hw_room_story_enqueue')) {
     /**
-     * Room story sheet, after the legacy story CSS. No-op when the flag is off.
+     * Retired (Clay S5 owns the story page): no-op unless hw_room_story_assets_enabled is true.
      *
      * @return void
      */
     function hw_room_story_enqueue() {
-        if (!function_exists('is_singular') || !is_singular('story') || !hw_room_story_enabled()) {
+        if (!apply_filters('hw_room_story_assets_enabled', false) || !function_exists('is_singular') || !is_singular('story') || !hw_room_story_enabled()) {
             return;
         }
         if (!function_exists('kchw_hw_child_asset_uri') || !function_exists('kchw_hw_child_asset_ver')) {

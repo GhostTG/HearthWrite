@@ -14,7 +14,7 @@ Room design handoff (not current product CSS): [The Room](design/room/README.md)
 | Clay nav | [`CSS/tokens/hw-nav-clay.css`](../wp-content/themes/kadence-child/CSS/tokens/hw-nav-clay.css) + [`hw-nav-clay-dd.css`](../wp-content/themes/kadence-child/CSS/tokens/hw-nav-clay-dd.css) | Replaces wood plank nav. Imported from `HearthWriteGlobalNav.css` with glue. |
 | Studio shell | [`CSS/tokens/hw-studio-shell.css`](../wp-content/themes/kadence-child/CSS/tokens/hw-studio-shell.css) | Visual primitives for Studio left rail / `lib-top` header / tab slabs (full Studio pages are later batches). |
 | UI theme packs | [`HearthWriteThemePacks.css`](../wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css) | `html[data-hw-theme]` remaps |
-| Story hero + tabs | [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) | `.hw-story-page`, `body.single-story` bleed (includes Art tab gallery/queue) |
+| Story hero + tabs (clay S5) | [`HearthWriteStoryPageCSS.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryPageCSS.css) (thin `@import` of `HearthWriteStoryClay{Page,Overlays,Contents,About,Reviews}.css`) | `.hw-story-page--clay`, `body.single-story` (includes Art tab gallery/queue); clay tokens only |
 | Studio Monetization | [`HearthWriteAuthorDashboardMonetization.css`](../wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardMonetization.css) | `.hw-ad-mono` on `/studio/?hw_dashboard=monetization` |
 | Story Boost | [`HearthWriteStoryBoost.css`](../wp-content/themes/kadence-child/CSS/HearthWriteStoryBoost.css) | `.hw-story-boost` on singular `story` |
 | Chapter reader | [`HearthWriteChapterReader.css`](../wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css) | `body.single-chapter`, `.hw-chapter-reader` |
@@ -79,7 +79,7 @@ The boot script does not read or write the chapter reader's theme class or `loca
 
 ## Ember / parchment theme (tokens)
 
-`HearthWriteStoryPageCSS.css` defines **`:root` tokens** reused across the story surface (homepage uses a parallel set inside `.hw-homepage-shell` for similar semantics).
+`HearthWriteStoryPageCSS.css` is now a thin `@import` aggregator for the clay S5 split files; `.hw-story-page--clay` maps the legacy `--hw-*` vars (used by Community, Trust, Boost) onto clay tokens (`--text`, `--surface`, `--well`, `--cline`, `--cbtn`). The homepage keeps its own parallel set inside `.hw-homepage-shell`.
 
 | Token group | Examples | Role |
 |-------------|-----------|------|
@@ -409,7 +409,7 @@ When adding a new surface, **start by copying the token block** and renaming onl
 
 ## File size and maintainability
 
-- `HearthWriteStoryPageCSS.css` is **very large** (multi-thousand lines) by design—**part comments** (`Part 1/8`, …) mark regions. Prefer **editing the documented section** or the polish pass block over scattering one-off rules.
+- `HearthWriteStoryPageCSS.css` is a thin `@import` list; each split `HearthWriteStoryClay*.css` file is capped at 800 lines. Edit the split file that owns the surface.
 
 ---
 

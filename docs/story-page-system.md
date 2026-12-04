@@ -32,6 +32,16 @@ Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-syste
 - **Optional `id`:** Defaults to **`get_the_ID()`** when omitted; must resolve to `post_type === 'story'`.
 - **Auto-hero:** `hw_auto_render_story_hero` filters `the_content` at priority **20** on singular `story` main query when the post body **does not** already contain the shortcode—so editors can omit the shortcode and still get the full layout.
 
+### Clay S5 (current paint)
+
+The story page is the clay **S5** remount. It replaces both Quiet Stage and the Room story composition; the two sections below are historical and describe markup that no longer renders. Room story assets (`HearthWriteRoomStory.css/.js`, `HearthWriteRoomStoryBand.css/.js`) are deleted, and the `hw_room_story_*` enqueue hooks return early unless `hw_room_story_assets_enabled` is filtered on.
+
+- **Render:** `hw_story_hero_shortcode_html()` in `HearthWriteStoryHeroRender.php` emits `.hw-story-page.hw-story-page--clay`. The shortcode, `data-hw-story-root`, `data-story-id`, `hw_story_nonce` and all `data-hw-action` hooks are unchanged. About, Stats and Reviews panels render from `HearthWriteStoryClayTabs.php`; the genre-based Related rail from `HearthWriteStoryRelated.php` (`hw_story_related_ids()`, 15 min transient, no fake stats).
+- **Hero:** one raised `.lib-slab`. Cover sits in a recessed `.md-well` with CapStats (rating, views, chapters) underneath. Right column: title, author, genre/status, badges, blurb, CTAs, links row. Guest: `Start reading` + `+ Want to Read`, text links Share / Add to list / Report. Reader (has progress): `Continue · Ch. N`, Follow (`.cfol`, bookmark), `Chapter X of Y` progress bar.
+- **Tabs (order):** Contents, Reviews, About, Stats, Art, Community. Contents shows at most 20 rows per page (pager in `JS/HearthWriteStoryClay.js`), PART groups, date, reading time and chapter likes (`toggle-chapter-like`). About is the Author's Note plus a Details rail (no synopsis, no schedule block).
+- **CSS:** `CSS/HearthWriteStoryPageCSS.css` (handle `kchw-hw-story-page`) is only an `@import` list of `HearthWriteStoryClayPage.css`, `...Overlays.css`, `...Contents.css`, `...About.css` (About, Stats, Art, Community paint) and `...Reviews.css`. Clay tokens only; no hex outside `CSS/tokens/`.
+- **JS:** `HearthWriteStoryFrontendJS.js` still owns tabs, sorting, menus, reviews and likes. `HearthWriteStoryClay.js` adds the contents pager, Share and the Tip popover. `hwApplyCoverDye` is skipped on clay pages.
+
 ### Which hero is on screen
 
 Two paints exist. Only one runs for a given request.
