@@ -115,6 +115,41 @@ function hw_arena_render_view_body($view, $args = []) {
 }
 
 /**
+ * Up / net score / down rail. Contest votes are one toggle per entry (`hw_arena_vote`):
+ * up casts the vote, down withdraws it. Score is the live published vote_count.
+ *
+ * @param int  $submission_id
+ * @param int  $count         Live vote_count.
+ * @param bool $voted         Viewer has an active vote.
+ * @param bool $can_vote      Viewer may vote (active prompt, not own entry).
+ * @param bool $guest         Logged-out viewer (buttons send them to login).
+ */
+function hw_arena_render_vote_rail($submission_id, $count, $voted = false, $can_vote = false, $guest = false) {
+    $submission_id = (int) $submission_id;
+    $count = max(0, (int) $count);
+    $live = $can_vote || $guest;
+    ob_start();
+    ?>
+    <div class="wp2-vr<?php echo $voted ? ' is-voted' : ''; ?>" data-hw-arena-rail role="group" aria-label="<?php esc_attr_e('Votes', 'default'); ?>">
+        <button type="button" class="wp2-vr__b wp2-vr__b--up<?php echo $voted ? ' is-active' : ''; ?>"
+                <?php if ($live): ?>data-hw-arena-vote="<?php echo esc_attr((string) $submission_id); ?>" data-hw-arena-dir="up"<?php else: ?>disabled<?php endif; ?>
+                aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>"
+                aria-label="<?php esc_attr_e('Vote up', 'default'); ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10 8 5.5 12.5 10"/></svg>
+        </button>
+        <span class="wp2-vr__n" data-hw-arena-vote-count aria-live="polite"><?php echo esc_html((string) $count); ?></span>
+        <button type="button" class="wp2-vr__b wp2-vr__b--down"
+                <?php if ($live): ?>data-hw-arena-vote="<?php echo esc_attr((string) $submission_id); ?>" data-hw-arena-dir="down"<?php else: ?>disabled<?php endif; ?>
+                <?php echo ($can_vote && !$voted) ? 'disabled' : ''; ?>
+                aria-label="<?php esc_attr_e('Remove your vote', 'default'); ?>">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>
+        </button>
+    </div>
+    <?php
+    return (string) ob_get_clean();
+}
+
+/**
  * Shared H3 CapStats markup (icon 16px + value 13px) for prompt responses.
  * Votes → `stat-votes`; words → `stat-chapters`; comments → `stat-comments` only when > 0.
  * Never uses `stat-rating`. Omits zeros. No parallel CapStats skin.
@@ -201,15 +236,12 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
     /* Comments glyph only when a real count is already on the row (no invented / N+1 lookup). */
     $comments = max(0, (int) ($sub['comment_count'] ?? $sub['reply_count'] ?? 0));
     $rank = max(0, (int) $rank);
-    $rk_class = 'wp2-rk' . ($rank > 0 && $rank <= 3 ? ' top' : '');
+    $guest = $me <= 0;
+    $words_fmt = $words > 0 ? sprintf(_n('%s word', '%s words', $words, 'default'), number_format_i18n($words)) : '';
     ob_start();
     ?>
     <article class="wp2-row" data-submission-id="<?php echo esc_attr((string) $sid); ?>">
-        <?php if ($rank > 0): ?>
-            <span class="<?php echo esc_attr($rk_class); ?>" aria-hidden="true"><?php echo esc_html((string) $rank); ?></span>
-        <?php else: ?>
-            <span class="wp2-rk" aria-hidden="true">·</span>
-        <?php endif; ?>
+        <?php echo hw_arena_render_vote_rail($sid, $votes, $voted, $can_vote, $guest); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         <div class="wp2-rm">
             <div class="wp2-rt">
                 <a class="ut" href="<?php echo esc_url($entry_url); ?>">
@@ -220,23 +252,16 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
                     <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
                 <?php endif; ?>
             </div>
-            <div class="ua"><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></div>
             <?php if ($opening !== ''): ?>
-                <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>">“<?php echo esc_html($opening); ?>”</a></p>
+                <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>"><?php echo esc_html($opening); ?></a></p>
             <?php endif; ?>
-            <?php echo hw_arena_render_cap_stats($votes, $words, $comments); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <div class="ua">
+                <span><?php echo esc_html(sprintf(__('by %s', 'default'), $name)); ?></span>
+                <?php if ($words_fmt !== ''): ?><b><?php echo esc_html($words_fmt); ?></b><?php endif; ?>
+                <?php if ($comments > 0): ?><b><?php echo esc_html(sprintf(_n('%s comment', '%s comments', $comments, 'default'), number_format_i18n($comments))); ?></b><?php endif; ?>
+            </div>
         </div>
         <div class="wp2-ra">
-            <?php if ($can_vote): ?>
-                <button type="button" class="btn wp2-vote<?php echo $voted ? ' pri is-active' : ''; ?>"
-                        data-hw-arena-vote="<?php echo esc_attr((string) $sid); ?>"
-                        aria-pressed="<?php echo $voted ? 'true' : 'false'; ?>">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 8.5H10v5H6v-5H3z"/></svg>
-                    <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
-                </button>
-            <?php elseif (!$me): ?>
-                <a class="btn wp2-vote" href="<?php echo esc_url(wp_login_url(hw_arena_url())); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
-            <?php endif; ?>
             <a class="lnk" href="<?php echo esc_url($entry_url); ?>"><?php esc_html_e('Read', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
         </div>
     </article>
@@ -366,11 +391,12 @@ function hw_arena_icon($name) {
  * @param int                      $votes_used
  * @param int                      $votes_budget
  */
-function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, $votes_budget = 0) {
+function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, $votes_budget = 0, $compact = false) {
     if (!is_user_logged_in() || !is_array($progress)) {
         return '';
     }
     $streak = (int) ($progress['streak_current'] ?? 0);
+    $best = (int) ($progress['streak_longest'] ?? 0);
     $published = (int) ($progress['prompts_published'] ?? 0);
     $votes_recv = (int) ($progress['votes_received'] ?? 0);
     $profile_url = function_exists('hw_profile_url_for_user')
@@ -378,25 +404,22 @@ function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, 
         : '';
     $votes_used = max(0, (int) $votes_used);
     $votes_budget = max(0, (int) $votes_budget);
+    $title = $compact ? __('Your week', 'default') : __('Your Weekly Prompts', 'default');
+    $arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     ob_start();
     ?>
-    <section class="wp2-card" aria-label="<?php esc_attr_e('Your week', 'default'); ?>">
+    <section class="wp2-card wp2-card--you" aria-label="<?php echo esc_attr($title); ?>">
         <div class="sh">
-            <h2 class="st"><?php esc_html_e('Your week', 'default'); ?></h2>
+            <h2 class="st"><?php echo esc_html($title); ?></h2>
             <?php if ($write_url !== '' && $published <= 0): ?>
-                <a class="lnk" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"><?php esc_html_e('Write first response', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+                <a class="lnk" href="<?php echo esc_url($write_url); ?>" data-hw-arena-nav data-hw-arena-view="write"><?php esc_html_e('Write first response', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
             <?php elseif ($profile_url !== ''): ?>
-                <a class="lnk" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Profile', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+                <a class="lnk" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Profile', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
             <?php endif; ?>
         </div>
-        <div class="wp2-facts">
+        <div class="wp2-facts<?php echo $compact ? ' wp2-facts--3' : ''; ?>">
             <div>
-                <span class="v">
-                    <?php if ($streak > 0): ?>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--h3-accent)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/></svg>
-                    <?php endif; ?>
-                    <?php echo esc_html((string) $streak); ?>
-                </span>
+                <span class="v"><?php echo esc_html((string) $streak); ?></span>
                 <span class="k"><?php esc_html_e('Streak', 'default'); ?></span>
             </div>
             <div>
@@ -405,8 +428,14 @@ function hw_arena_render_you_strip($progress, $write_url = '', $votes_used = 0, 
             </div>
             <div>
                 <span class="v"><?php echo esc_html((string) $votes_recv); ?></span>
-                <span class="k"><?php esc_html_e('Votes received', 'default'); ?></span>
+                <span class="k" title="<?php esc_attr_e('Votes received on your responses', 'default'); ?>"><?php esc_html_e('Votes', 'default'); ?></span>
             </div>
+            <?php if (!$compact): ?>
+                <div>
+                    <span class="v"><?php echo esc_html((string) $best); ?></span>
+                    <span class="k"><?php esc_html_e('Best streak', 'default'); ?></span>
+                </div>
+            <?php endif; ?>
         </div>
         <?php if ($votes_budget > 0): ?>
             <div class="wp2-used">
@@ -481,12 +510,12 @@ function hw_arena_render_leaderboard_panel($prompt, $meta, $rows_week, $rows_all
     $preview_week = array_slice($rows_week, 0, 8);
     ob_start();
     ?>
-    <section class="wp2-card" aria-label="<?php esc_attr_e('Leaderboard', 'default'); ?>"
+    <section class="wp2-card wp2-card--lb" aria-label="<?php esc_attr_e('Leaderboard', 'default'); ?>"
              data-hw-arena-leaderboard
              data-prompt-id="<?php echo esc_attr((string) $prompt_id); ?>">
         <div class="sh">
             <h2 class="st"><?php esc_html_e('Leaderboard', 'default'); ?></h2>
-            <a class="lnk" href="<?php echo esc_url($lb_url); ?>" data-hw-arena-nav data-hw-arena-view="leaderboard"><?php esc_html_e('Full board', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+            <span class="wp2-pill"><?php esc_html_e('This week', 'default'); ?></span>
         </div>
         <div data-hw-arena-lb-pane="week" class="is-active">
             <?php if (!$week_enabled): ?>
@@ -497,6 +526,7 @@ function hw_arena_render_leaderboard_panel($prompt, $meta, $rows_week, $rows_all
                 <?php echo hw_arena_render_leaderboard_list($preview_week, 'week'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <?php endif; ?>
         </div>
+        <a class="lnk wp2-card__more" href="<?php echo esc_url($lb_url); ?>" data-hw-arena-nav data-hw-arena-view="leaderboard"><?php esc_html_e('Full board', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
     </section>
     <?php
     return (string) ob_get_clean();
@@ -522,65 +552,87 @@ function hw_arena_render_leaderboard_view($prompt, $meta, $progress = null) {
 
     ob_start();
     ?>
-    <div class="hw-arena__layout hw-arena__layout--lb">
-        <div class="hw-arena__main">
-            <section class="hw-arena-panel hw-arena-lb-hero">
-                <p class="hw-arena-lb-hero__kicker"><?php esc_html_e('Weekly Prompt standings', 'default'); ?></p>
-                <h2 class="hw-arena-lb-hero__title"><?php esc_html_e('Leaderboard', 'default'); ?></h2>
-                <p class="hw-arena-lb-hero__lede">
-                    <?php esc_html_e('This week ranks published responses by votes. All time ranks writers by total votes received across every prompt.', 'default'); ?>
-                </p>
-                <?php if ($prompt): ?>
-                    <p class="hw-arena-lb-hero__meta">
-                        <span><?php echo esc_html(get_the_title($prompt)); ?></span>
-                        <?php if ($week_label !== ''): ?>
-                            <span aria-hidden="true">·</span>
-                            <span><?php echo esc_html($week_label); ?></span>
-                        <?php endif; ?>
-                        <?php if ($ends_label !== ''): ?>
-                            <span aria-hidden="true">·</span>
-                            <span><?php echo esc_html($ends_label); ?></span>
-                        <?php endif; ?>
-                    </p>
+    <?php
+    $podium_view = $podium;
+    if (count($podium) === 3) {
+        $podium_view = [$podium[1], $podium[0], $podium[2]];
+    }
+    $uid_lb = get_current_user_id();
+    $my_row = null;
+    if ($uid_lb > 0) {
+        foreach ($rows_week as $lb_row) {
+            if ((int) ($lb_row['user_id'] ?? 0) === $uid_lb) {
+                $my_row = $lb_row;
+                break;
+            }
+        }
+    }
+    $lb_guide_url = '';
+    if (post_type_exists('hw_guide')) {
+        $lb_guide = get_page_by_path('weekly-prompt', OBJECT, 'hw_guide');
+        $lb_guide_url = $lb_guide instanceof WP_Post
+            ? (string) get_permalink($lb_guide)
+            : (function_exists('hw_guidebook_home_url') ? (string) hw_guidebook_home_url() : '');
+    }
+    $arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+    ?>
+    <div class="wp2-lbv hw-arena__layout--lb">
+        <p class="hw-arena-entry__crumb wp2-crumb">
+            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
+            <span aria-hidden="true">›</span>
+            <span><?php esc_html_e('Leaderboard', 'default'); ?></span>
+        </p>
+        <?php if ($prompt): ?>
+            <div class="wp2-lbhead">
+                <span class="wp2-pill"><?php echo esc_html(implode(' · ', array_filter([$week_label, $ends_label]))); ?></span>
+                <h2 class="wp2-lbhead__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
+                <span class="wp2-pill"><?php echo esc_html(sprintf(_n('%d response', '%d responses', (int) ($meta['submission_count'] ?? 0), 'default'), (int) ($meta['submission_count'] ?? 0))); ?></span>
+            </div>
+        <?php endif; ?>
+        <div class="wp2-cols">
+            <div class="wp2-main wp2-lbv__main">
+                <?php if ($podium): ?>
+                    <section class="wp2-card wp2-card--podium hw-arena-podium" aria-label="<?php esc_attr_e('Top three this week', 'default'); ?>">
+                        <div class="sh">
+                            <h2 class="st"><?php esc_html_e('Podium', 'default'); ?></h2>
+                        </div>
+                        <ol class="hw-arena-podium__list">
+                            <?php foreach ($podium_view as $i => $row):
+                                $place = (int) ($row['rank'] ?? ($i + 1));
+                                $row_name = (string) ($row['display_name'] ?? '');
+                                $row_ini = function_exists('mb_substr') ? mb_strtoupper(mb_substr($row_name, 0, 1)) : strtoupper(substr($row_name, 0, 1));
+                                $row_xp = (int) ($row['points_earned'] ?? 0);
+                                ?>
+                                <li class="hw-arena-podium__item hw-arena-podium__item--<?php echo esc_attr((string) $place); ?>">
+                                    <span class="hw-arena-podium__place">#<?php echo esc_html((string) $place); ?></span>
+                                    <a class="hw-arena-podium__title" href="<?php echo esc_url(hw_arena_entry_url((int) ($row['submission_id'] ?? 0))); ?>">
+                                        <?php echo esc_html((string) ($row['title'] ?? __('Untitled', 'default'))); ?>
+                                    </a>
+                                    <span class="hw-arena-podium__by"><span class="wp2-ini wp2-ini--sm" aria-hidden="true"><?php echo esc_html($row_ini); ?></span><?php echo esc_html($row_name); ?></span>
+                                    <span class="hw-arena-podium__votes">
+                                        <b><?php echo esc_html((string) (int) ($row['vote_count'] ?? 0)); ?></b> <?php echo esc_html(_n('vote', 'votes', (int) ($row['vote_count'] ?? 0), 'default')); ?>
+                                    </span>
+                                    <?php if ($row_xp > 0): ?><span class="wp2-chip wp2-chip--xp">+<?php echo esc_html((string) $row_xp); ?> XP</span><?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    </section>
                 <?php endif; ?>
-            </section>
 
-            <?php if ($podium): ?>
-                <section class="hw-arena-panel hw-arena-podium" aria-label="<?php esc_attr_e('Top three this week', 'default'); ?>">
-                    <h3 class="hw-arena-panel__title"><?php esc_html_e('Podium', 'default'); ?></h3>
-                    <ol class="hw-arena-podium__list">
-                        <?php foreach ($podium as $i => $row):
-                            $place = (int) ($row['rank'] ?? ($i + 1));
-                            ?>
-                            <li class="hw-arena-podium__item hw-arena-podium__item--<?php echo esc_attr((string) $place); ?>">
-                                <span class="hw-arena-podium__place">#<?php echo esc_html((string) $place); ?></span>
-                                <a class="hw-arena-podium__title" href="<?php echo esc_url(hw_arena_entry_url((int) ($row['submission_id'] ?? 0))); ?>">
-                                    <?php echo esc_html((string) ($row['title'] ?? __('Untitled', 'default'))); ?>
-                                </a>
-                                <span class="hw-arena-podium__by"><?php echo esc_html((string) ($row['display_name'] ?? '')); ?></span>
-                                <span class="hw-arena-podium__votes">
-                                    <?php echo esc_html(sprintf(_n('%d vote', '%d votes', (int) ($row['vote_count'] ?? 0), 'default'), (int) ($row['vote_count'] ?? 0))); ?>
-                                </span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ol>
-                </section>
-            <?php endif; ?>
-
-            <section class="hw-arena-panel hw-arena-lb-page"
+            <section class="wp2-card wp2-card--rank hw-arena-lb-page"
                      data-hw-arena-leaderboard
                      data-prompt-id="<?php echo esc_attr((string) $prompt_id); ?>"
                      data-hw-arena-lb-default="<?php echo esc_attr($scope); ?>">
-                <div class="hw-arena-panel__head hw-arena-lb-card__head">
-                    <h2 class="hw-arena-panel__title"><?php esc_html_e('Rankings', 'default'); ?></h2>
-                    <div class="hw-arena-lb-tabs" role="tablist" aria-label="<?php esc_attr_e('Leaderboard range', 'default'); ?>">
+                <div class="sh">
+                    <h2 class="st"><?php esc_html_e('Rankings', 'default'); ?></h2>
+                    <div class="hw-arena-lb-tabs wp2-yrs" role="tablist" aria-label="<?php esc_attr_e('Leaderboard range', 'default'); ?>">
                         <button type="button"
-                                class="hw-arena-lb-tabs__btn<?php echo $scope === 'week' ? ' is-active' : ''; ?>"
+                                class="hw-arena-lb-tabs__btn<?php echo $scope === 'week' ? ' is-active on' : ''; ?>"
                                 role="tab"
                                 aria-selected="<?php echo $scope === 'week' ? 'true' : 'false'; ?>"
                                 data-hw-arena-lb-tab="week"><?php esc_html_e('This week', 'default'); ?></button>
                         <button type="button"
-                                class="hw-arena-lb-tabs__btn<?php echo $scope === 'alltime' ? ' is-active' : ''; ?>"
+                                class="hw-arena-lb-tabs__btn<?php echo $scope === 'alltime' ? ' is-active on' : ''; ?>"
                                 role="tab"
                                 aria-selected="<?php echo $scope === 'alltime' ? 'true' : 'false'; ?>"
                                 data-hw-arena-lb-tab="alltime"><?php esc_html_e('All time', 'default'); ?></button>
@@ -628,23 +680,56 @@ function hw_arena_render_leaderboard_view($prompt, $meta, $progress = null) {
                     </div>
                 </div>
             </section>
-        </div>
+            </div>
 
-        <aside class="hw-arena__aside" aria-label="<?php esc_attr_e('Leaderboard sidebar', 'default'); ?>">
-            <?php
-            echo hw_arena_render_you_strip($progress, $write_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            ?>
-            <section class="hw-arena-panel hw-arena-rules">
-                <h2 class="hw-arena-panel__title"><?php esc_html_e('How rankings work', 'default'); ?></h2>
-                <ul class="hw-arena-rules__list">
-                    <li><?php esc_html_e('This week: published entries ordered by vote count.', 'default'); ?></li>
-                    <li><?php esc_html_e('All time: writers ordered by total votes across every prompt.', 'default'); ?></li>
-                    <li><?php esc_html_e('Self-votes are never counted.', 'default'); ?></li>
-                    <li><?php esc_html_e('Ties break by earlier submission time.', 'default'); ?></li>
-                </ul>
-                <a class="hw-arena-btn hw-arena-btn--ghost hw-arena-btn--wide" href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Back to hub', 'default'); ?></a>
-            </section>
-        </aside>
+            <aside class="wp2-aside" aria-label="<?php esc_attr_e('Leaderboard sidebar', 'default'); ?>">
+                <?php if ($my_row): ?>
+                    <section class="wp2-card wp2-card--you" aria-label="<?php esc_attr_e('Your result', 'default'); ?>">
+                        <div class="sh">
+                            <h2 class="st"><?php esc_html_e('Your result', 'default'); ?></h2>
+                            <a class="wp2-pill wp2-pill--link" href="<?php echo esc_url(hw_arena_entry_url((int) ($my_row['submission_id'] ?? 0))); ?>"><?php esc_html_e('View entry', 'default'); ?> →</a>
+                        </div>
+                        <div class="wp2-facts">
+                            <div><span class="v">#<?php echo esc_html((string) (int) ($my_row['rank'] ?? 0)); ?></span><span class="k"><?php esc_html_e('Placement', 'default'); ?></span></div>
+                            <div><span class="v"><?php echo esc_html((string) (int) ($my_row['vote_count'] ?? 0)); ?></span><span class="k"><?php esc_html_e('Votes', 'default'); ?></span></div>
+                            <div><span class="v"><?php echo esc_html((string) (int) ($my_row['points_earned'] ?? 0)); ?></span><span class="k"><?php esc_html_e('XP earned', 'default'); ?></span></div>
+                            <div><span class="v"><?php echo esc_html((string) (int) (is_array($progress) ? ($progress['streak_current'] ?? 0) : 0)); ?></span><span class="k"><?php esc_html_e('Streak', 'default'); ?></span></div>
+                        </div>
+                    </section>
+                <?php else: ?>
+                    <?php echo hw_arena_render_you_strip($progress, $write_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php endif; ?>
+                <?php if ($rows_alltime): ?>
+                    <section class="wp2-card wp2-card--alltime" aria-label="<?php esc_attr_e('All time', 'default'); ?>">
+                        <div class="sh">
+                            <h2 class="st"><?php esc_html_e('All time', 'default'); ?></h2>
+                            <a class="wp2-pill wp2-pill--link" href="<?php echo esc_url(add_query_arg(['hw_arena_view' => 'leaderboard', 'hw_arena_lb' => 'alltime'], hw_arena_url())); ?>" data-hw-arena-nav data-hw-arena-view="leaderboard"><?php esc_html_e('Leaderboard', 'default'); ?> →</a>
+                        </div>
+                        <div class="wp2-list">
+                            <?php foreach (array_slice($rows_alltime, 0, 5) as $row):
+                                $at_name = (string) ($row['display_name'] ?? '');
+                                ?>
+                                <div class="rw">
+                                    <span class="wp2-rk sm<?php echo ((int) ($row['rank'] ?? 0)) === 1 ? ' top' : ''; ?>"><?php echo esc_html((string) (int) ($row['rank'] ?? 0)); ?></span>
+                                    <div>
+                                        <?php if (!empty($row['profile_url'])): ?>
+                                            <a class="nm" href="<?php echo esc_url((string) $row['profile_url']); ?>"><?php echo esc_html($at_name); ?></a>
+                                        <?php else: ?>
+                                            <span class="nm"><?php echo esc_html($at_name); ?></span>
+                                        <?php endif; ?>
+                                        <div class="rd"><?php echo esc_html(sprintf(_n('%d response', '%d responses', (int) ($row['responses'] ?? 0), 'default'), (int) ($row['responses'] ?? 0))); ?></div>
+                                    </div>
+                                    <span class="wp2-lv"><?php echo esc_html((string) (int) ($row['vote_count'] ?? 0)); ?><small><?php esc_html_e('votes', 'default'); ?></small></span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endif; ?>
+                <?php if ($lb_guide_url !== ''): ?>
+                    <a class="lnk wp2-aside__guide" href="<?php echo esc_url($lb_guide_url); ?>"><?php esc_html_e('Guidebook', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                <?php endif; ?>
+            </aside>
+        </div>
     </div>
     <?php
     return (string) ob_get_clean();
@@ -725,43 +810,56 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
     ?>
     <div class="wp2-cols"<?php echo ($votes_budget > 0 && $uid) ? ' data-hw-arena-votes-used="' . esc_attr((string) $votes_used) . '" data-hw-arena-votes-budget="' . esc_attr((string) $votes_budget) . '"' : ''; ?>>
         <div class="wp2-main">
+            <?php
+            $lb_view_url = add_query_arg('hw_arena_view', 'leaderboard', hw_arena_url());
+            $ends_ts = ($prompt && !empty($meta['ends_at']) && ($meta['status'] ?? '') === 'active') ? (int) strtotime((string) $meta['ends_at']) : 0;
+            $left = $ends_ts > 0 ? max(0, $ends_ts - current_time('timestamp')) : 0;
+            $clock_days = (int) floor($left / DAY_IN_SECONDS);
+            $clock_hours = (int) floor(($left % DAY_IN_SECONDS) / HOUR_IN_SECONDS);
+            $clock_mins = (int) floor(($left % HOUR_IN_SECONDS) / MINUTE_IN_SECONDS);
+            ?>
             <?php if ($prompt): ?>
-                <section class="pband pband--tall" aria-label="<?php esc_attr_e('This week’s prompt', 'default'); ?>">
-                    <div class="pb1">
-                        <span class="ptag"><?php esc_html_e('This week’s invitation', 'default'); ?></span>
-                        <?php if ($theme !== ''): ?><span class="ptime"><?php echo esc_html($theme); ?></span><?php endif; ?>
-                        <?php if ($week_label !== ''): ?><span class="ptime"><?php echo esc_html($week_label); ?></span><?php endif; ?>
-                    </div>
-                    <div class="pb2">
-                        <h2 class="ptitle"><?php echo esc_html(get_the_title($prompt)); ?></h2>
-                        <div class="pexcerpt"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
-                    </div>
-                    <div class="pbf">
-                        <div class="pchips">
-                            <?php if ($ends_label !== ''): ?><span><?php echo esc_html($ends_label); ?></span><?php endif; ?>
-                            <span><?php echo esc_html(sprintf(__('%1$d–%2$s words', 'default'), (int) $cfg['min_words'], number_format_i18n((int) $cfg['max_words']))); ?></span>
-                            <?php if ($votes_budget > 0): ?><span><?php echo esc_html(sprintf(__('Up to %d votes', 'default'), $votes_budget)); ?></span><?php endif; ?>
+                <section class="wp2-hero" aria-label="<?php esc_attr_e('This week’s prompt', 'default'); ?>">
+                    <div class="wp2-hero__main">
+                        <div class="wp2-chips">
+                            <?php if ($theme !== ''): ?><span class="wp2-chip"><?php echo esc_html($theme); ?></span><?php endif; ?>
+                            <span class="wp2-chip"><?php echo esc_html(sprintf(__('%1$d–%2$s words', 'default'), (int) $cfg['min_words'], number_format_i18n((int) $cfg['max_words']))); ?></span>
+                            <?php if ($week_label !== ''): ?><span class="wp2-chip"><?php echo esc_html($week_label); ?></span><?php endif; ?>
+                            <?php if ($ends_ts <= 0 && $ends_label !== ''): ?><span class="wp2-chip"><?php echo esc_html($ends_label); ?></span><?php endif; ?>
                         </div>
-                        <div class="pb3">
-                            <a class="pbtn" href="<?php echo esc_url($primary_url); ?>">
+                        <h2 class="wp2-hero__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
+                        <div class="wp2-hero__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+                        <div class="wp2-hero__actions">
+                            <a class="cbtn pri" href="<?php echo esc_url($primary_url); ?>">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>
                                 <?php echo esc_html($primary_label); ?>
                             </a>
-                            <a class="plk" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View archive', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+                            <a class="cbtn" href="<?php echo esc_url($lb_view_url); ?>" data-hw-arena-nav data-hw-arena-view="leaderboard"><?php esc_html_e('View leaderboard', 'default'); ?></a>
                         </div>
                     </div>
+                    <?php if ($ends_ts > 0 && $left > 0): ?>
+                        <div class="wp2-hero__clock" role="timer" aria-label="<?php echo esc_attr($ends_label); ?>">
+                            <span class="k"><?php esc_html_e('Closes in', 'default'); ?></span>
+                            <div class="wp2-clock">
+                                <?php if ($clock_days > 0): ?>
+                                    <div><b><?php echo esc_html((string) $clock_days); ?></b><span><?php echo esc_html(_n('day', 'days', $clock_days, 'default')); ?></span></div>
+                                    <div><b><?php echo esc_html((string) $clock_hours); ?></b><span><?php echo esc_html(_n('hour', 'hours', $clock_hours, 'default')); ?></span></div>
+                                <?php else: ?>
+                                    <div><b><?php echo esc_html((string) $clock_hours); ?></b><span><?php echo esc_html(_n('hour', 'hours', $clock_hours, 'default')); ?></span></div>
+                                    <div><b><?php echo esc_html((string) $clock_mins); ?></b><span><?php echo esc_html(_n('minute', 'minutes', $clock_mins, 'default')); ?></span></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </section>
             <?php else: ?>
-                <section class="pband pband--tall" aria-label="<?php esc_attr_e('Weekly Prompt', 'default'); ?>">
-                    <div class="pb1"><span class="ptag"><?php esc_html_e('Weekly Prompt', 'default'); ?></span></div>
-                    <div class="pb2">
-                        <h2 class="ptitle"><?php esc_html_e('No active prompt', 'default'); ?></h2>
-                        <div class="pexcerpt"><p><?php esc_html_e('Check the archive for past weeks, or come back when the next invitation goes live.', 'default'); ?></p></div>
-                    </div>
-                    <div class="pbf">
-                        <div class="pchips"></div>
-                        <div class="pb3">
-                            <a class="plk" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View archive', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
+                <section class="wp2-hero" aria-label="<?php esc_attr_e('Weekly Prompt', 'default'); ?>">
+                    <div class="wp2-hero__main">
+                        <div class="wp2-chips"><span class="wp2-chip"><?php esc_html_e('Weekly Prompt', 'default'); ?></span></div>
+                        <h2 class="wp2-hero__title"><?php esc_html_e('No active prompt', 'default'); ?></h2>
+                        <div class="wp2-hero__body"><p><?php esc_html_e('Check the archive for past weeks, or come back when the next invitation goes live.', 'default'); ?></p></div>
+                        <div class="wp2-hero__actions">
+                            <a class="cbtn pri" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View archive', 'default'); ?></a>
                         </div>
                     </div>
                 </section>
@@ -773,10 +871,10 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
                         <h2 class="st"><?php esc_html_e('Responses', 'default'); ?></h2>
                         <div class="shc">
                             <?php if ($subs_total > 0): ?>
-                                <span class="wp2-ct"><?php echo esc_html(sprintf(_n('%d response', '%d responses', $subs_total, 'default'), $subs_total)); ?></span>
+                                <span class="wp2-ct" title="<?php echo esc_attr(sprintf(_n('%d response', '%d responses', $subs_total, 'default'), $subs_total)); ?>"><?php echo esc_html((string) $subs_total); ?></span>
                                 <div class="seg" role="group" aria-label="<?php esc_attr_e('Sort responses', 'default'); ?>">
-                                    <a class="hw-arena__sort<?php echo $sort === 'votes' ? ' on' : ''; ?>" href="<?php echo esc_url($sort_votes_url); ?>" data-hw-arena-nav data-hw-arena-view="hub" data-hw-arena-sort="votes"><?php esc_html_e('Top votes', 'default'); ?></a>
-                                    <a class="hw-arena__sort<?php echo $sort === 'recent' ? ' on' : ''; ?>" href="<?php echo esc_url($sort_recent_url); ?>" data-hw-arena-nav data-hw-arena-view="hub" data-hw-arena-sort="recent"><?php esc_html_e('Newest', 'default'); ?></a>
+                                    <a class="hw-arena__sort<?php echo $sort === 'votes' ? ' on' : ''; ?>" href="<?php echo esc_url($sort_votes_url); ?>" data-hw-arena-nav data-hw-arena-view="hub" data-hw-arena-sort="votes"><?php esc_html_e('Votes', 'default'); ?></a>
+                                    <a class="hw-arena__sort<?php echo $sort === 'recent' ? ' on' : ''; ?>" href="<?php echo esc_url($sort_recent_url); ?>" data-hw-arena-nav data-hw-arena-view="hub" data-hw-arena-sort="recent"><?php esc_html_e('Recent', 'default'); ?></a>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -817,7 +915,7 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
             <?php echo hw_arena_render_you_strip($progress, $write_url, $votes_used, $votes_budget); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <?php echo hw_arena_render_leaderboard_panel($prompt, $meta, $lb_week, []); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
-            <section class="wp2-card" aria-label="<?php esc_attr_e('What counts as a response', 'default'); ?>">
+            <section class="wp2-card wp2-card--rules" aria-label="<?php esc_attr_e('What counts as a response', 'default'); ?>">
                 <div class="sh"><h2 class="st"><?php esc_html_e('What counts as a response', 'default'); ?></h2></div>
                 <ul class="wp2-rules">
                     <li><?php echo esc_html(sprintf(__('%1$d–%2$s words.', 'default'), (int) $cfg['min_words'], number_format_i18n((int) $cfg['max_words']))); ?></li>
@@ -836,7 +934,7 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
                 <?php endif; ?>
             </section>
 
-            <section class="wp2-card" aria-label="<?php esc_attr_e('Past prompts', 'default'); ?>">
+            <section class="wp2-card wp2-card--past" aria-label="<?php esc_attr_e('Past prompts', 'default'); ?>">
                 <div class="sh">
                     <h2 class="st"><?php esc_html_e('Past prompts', 'default'); ?></h2>
                     <a class="lnk" href="<?php echo esc_url($archive_url); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('View full archive', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></a>
@@ -982,83 +1080,139 @@ function hw_arena_render_entry_panel($submission_id) {
         ? hw_profile_url_for_user((int) $author->ID)
         : '';
     ?>
-    <article class="hw-arena-panel hw-arena-entry" data-submission-id="<?php echo esc_attr((string) $submission_id); ?>">
-        <p class="hw-arena-entry__crumb">
-            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
-            <?php if ($prompt instanceof WP_Post && in_array((string) ($meta['status'] ?? ''), ['closed', 'archived'], true)): ?>
-                <span aria-hidden="true">/</span>
-                <a href="<?php echo esc_url(hw_arena_prompt_archive_url($prompt_id)); ?>"><?php echo esc_html(get_the_title($prompt)); ?></a>
-            <?php elseif ($prompt instanceof WP_Post): ?>
-                <span aria-hidden="true">/</span>
-                <span><?php echo esc_html(get_the_title($prompt)); ?></span>
-            <?php endif; ?>
-        </p>
-        <?php if (!empty($sub['featured'])): ?>
-            <span class="hw-arena-card__badge"><?php esc_html_e('Featured', 'default'); ?></span>
-        <?php endif; ?>
-        <header class="hw-arena-entry__head">
-            <h2 class="hw-arena-entry__title"><?php echo esc_html((string) ($sub['title'] ?: __('Untitled', 'default'))); ?></h2>
-            <p class="hw-arena-entry__by">
-                <?php if ($profile_url !== ''): ?>
-                    <a href="<?php echo esc_url($profile_url); ?>"><?php echo esc_html($name); ?></a>
-                <?php else: ?>
-                    <?php echo esc_html($name); ?>
-                <?php endif; ?>
-                <span class="hw-arena-entry__meta">
-                    <?php echo esc_html(sprintf(_n('%d vote', '%d votes', (int) ($sub['vote_count'] ?? 0), 'default'), (int) ($sub['vote_count'] ?? 0))); ?>
-                    ·
-                    <?php echo esc_html(sprintf(_n('%d word', '%d words', (int) ($sub['word_count'] ?? 0), 'default'), (int) ($sub['word_count'] ?? 0))); ?>
-                </span>
-            </p>
-        </header>
-        <div class="hw-arena-entry__body">
-            <?php echo wp_kses_post(wpautop((string) ($sub['content'] ?? ''))); ?>
-        </div>
-        <footer class="hw-arena-entry__foot">
-            <?php if ($can_vote): ?>
-                <button type="button" class="hw-arena-btn hw-arena-btn--vote<?php echo $voted ? ' is-active' : ''; ?>"
-                        data-hw-arena-vote="<?php echo esc_attr((string) $submission_id); ?>">
-                    <?php echo $voted ? esc_html__('Voted', 'default') : esc_html__('Vote', 'default'); ?>
-                </button>
-            <?php elseif (!$me): ?>
-                <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url(wp_login_url(hw_arena_entry_url($submission_id))); ?>"><?php esc_html_e('Log in to vote', 'default'); ?></a>
-            <?php endif; ?>
-            <?php if ($me > 0 && $me !== (int) ($sub['user_id'] ?? 0)): ?>
-                <?php
-                $opp_id = (int) ($sub['user_id'] ?? 0);
-                $following_opp = function_exists('hw_user_is_following') && hw_user_is_following($me, $opp_id);
-                ?>
-                <span class="hw-arena-entry__follow" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $opp_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
-                    <button type="button" class="hw-arena-btn hw-arena-btn--ghost<?php echo $following_opp ? ' is-active' : ''; ?>" data-hw-social-follow>
-                        <?php echo $following_opp ? esc_html__('Following', 'default') : esc_html__('Follow writer', 'default'); ?>
-                    </button>
-                </span>
-                <button type="button" class="hw-arena-btn hw-arena-btn--ghost" data-hw-arena-report="<?php echo esc_attr((string) $submission_id); ?>"><?php esc_html_e('Report', 'default'); ?></button>
-            <?php endif; ?>
-            <a class="hw-arena-btn hw-arena-btn--ghost" href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Back to hub', 'default'); ?></a>
-        </footer>
-    </article>
     <?php
-    $topic_id = 0;
-    if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
-        $topic_id = (int) hw_arena_ensure_entry_discussion_topic($submission_id);
+    $author_id = (int) ($sub['user_id'] ?? 0);
+    $initials = '';
+    foreach (array_slice(preg_split('/\s+/', trim($name)) ?: [], 0, 2) as $part) {
+        $initials .= function_exists('mb_substr') ? mb_strtoupper(mb_substr($part, 0, 1)) : strtoupper(substr($part, 0, 1));
     }
+    $submitted_ts = !empty($sub['submitted_at']) ? (int) strtotime((string) $sub['submitted_at']) : 0;
+    $entry_words = (int) ($sub['word_count'] ?? 0);
+    $by_bits = array_filter([
+        $entry_words > 0 ? sprintf(_n('%s word', '%s words', $entry_words, 'default'), number_format_i18n($entry_words)) : '',
+        $submitted_ts > 0 ? sprintf(__('Published %s', 'default'), date_i18n('M j', $submitted_ts)) : '',
+    ]);
+    $entry_week = ($prompt instanceof WP_Post) ? hw_arena_week_of_label((string) ($meta['starts_at'] ?? ''), $prompt) : '';
+    $entry_theme = trim((string) ($meta['theme'] ?? ''));
+    $cfg_entry = hw_arena_config();
+    $budget = max(0, (int) ($cfg_entry['votes_per_user_per_prompt'] ?? 0));
+    $used = ($me > 0 && $prompt_id > 0) ? hw_arena_user_vote_count_for_prompt($prompt_id, $me) : 0;
+    $more = $prompt_id > 0 ? array_values(array_filter(
+        hw_arena_list_submissions($prompt_id, ['per_page' => 5, 'order' => 'votes']),
+        static function ($row) use ($submission_id) {
+            return (int) ($row['id'] ?? 0) !== (int) $submission_id;
+        }
+    )) : [];
+    $more = array_slice($more, 0, 4);
+    $comments_html = '';
+    $topic_id = function_exists('hw_arena_ensure_entry_discussion_topic') ? (int) hw_arena_ensure_entry_discussion_topic($submission_id) : 0;
     if (function_exists('hw_community_load_php_render')) {
         hw_community_load_php_render();
     }
     if (function_exists('hw_community_render_topics_panel') && $topic_id > 0) {
-        ?>
-        <section class="hw-arena-entry-comments" aria-label="<?php echo esc_attr__('Entry comments', 'default'); ?>">
-            <?php
-            echo hw_community_render_topics_panel('prompt_entry', $submission_id, [ // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                'comments_only' => true,
-                'force_topic_id' => $topic_id,
-                'variant' => 'prompt_entry',
-            ]);
-            ?>
-        </section>
-        <?php
+        $comments_html = hw_community_render_topics_panel('prompt_entry', $submission_id, [
+            'comments_only' => true,
+            'force_topic_id' => $topic_id,
+            'variant' => 'prompt_entry',
+        ]);
     }
+    $progress_entry = $me > 0 && function_exists('hw_arena_user_progress_summary') ? hw_arena_user_progress_summary($me) : null;
+    ?>
+    <div class="wp2-entry hw-arena-entry" data-submission-id="<?php echo esc_attr((string) $submission_id); ?>">
+        <p class="hw-arena-entry__crumb wp2-crumb">
+            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
+            <?php if ($prompt instanceof WP_Post && in_array((string) ($meta['status'] ?? ''), ['closed', 'archived'], true)): ?>
+                <span aria-hidden="true">›</span>
+                <a href="<?php echo esc_url(hw_arena_prompt_archive_url($prompt_id)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) $prompt_id); ?>"><?php echo esc_html(get_the_title($prompt)); ?></a>
+            <?php elseif ($prompt instanceof WP_Post): ?>
+                <span aria-hidden="true">›</span>
+                <span><?php echo esc_html(get_the_title($prompt)); ?></span>
+            <?php endif; ?>
+        </p>
+        <header class="wp2-ehead">
+            <div class="wp2-ehead__main">
+                <div class="wp2-chips">
+                    <?php if (!empty($sub['featured'])): ?><span class="wp2-chip wp2-chip--ember"><?php esc_html_e('Featured', 'default'); ?></span><?php endif; ?>
+                    <?php if ($entry_week !== ''): ?><span class="wp2-chip"><?php echo esc_html($entry_week); ?></span><?php endif; ?>
+                    <?php if ($entry_theme !== ''): ?><span class="wp2-chip"><?php echo esc_html($entry_theme); ?></span><?php endif; ?>
+                </div>
+                <h2 class="wp2-ehead__title hw-arena-entry__title"><?php echo esc_html((string) ($sub['title'] ?: __('Untitled', 'default'))); ?></h2>
+                <div class="wp2-ehead__by">
+                    <span class="wp2-ini" aria-hidden="true"><?php echo esc_html($initials); ?></span>
+                    <div class="wp2-ehead__who">
+                        <?php if ($profile_url !== ''): ?>
+                            <a class="wp2-ehead__name" href="<?php echo esc_url($profile_url); ?>"><?php echo esc_html($name); ?></a>
+                        <?php else: ?>
+                            <span class="wp2-ehead__name"><?php echo esc_html($name); ?></span>
+                        <?php endif; ?>
+                        <?php if ($by_bits): ?><span class="wp2-ehead__meta"><?php echo esc_html(implode(' · ', $by_bits)); ?></span><?php endif; ?>
+                    </div>
+                    <?php if ($me > 0 && $me !== $author_id): ?>
+                        <?php
+                        $following_opp = function_exists('hw_user_is_following') && hw_user_is_following($me, $author_id);
+                        ?>
+                        <span class="hw-arena-entry__follow" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $opp_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
+                    <button type="button" class="cbtn cfol<?php echo $following_opp ? ' is-active' : ''; ?>" data-hw-social-follow>
+                        <?php echo $following_opp ? esc_html__('Following', 'default') : esc_html__('Follow writer', 'default'); ?>
+                    </button>
+                </span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="wp2-ehead__side">
+                <?php echo hw_arena_render_vote_rail($submission_id, (int) ($sub['vote_count'] ?? 0), $voted, $can_vote, $me <= 0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <div class="wp2-ehead__acts">
+                    <?php if ($budget > 0 && $me > 0): ?>
+                        <span class="wp2-pill wp2-pill--votes"><?php esc_html_e('Votes used', 'default'); ?> <b data-hw-arena-vote-budget><?php echo esc_html($used . ' / ' . $budget); ?></b></span>
+                    <?php endif; ?>
+                    <?php if ($me > 0 && $me !== $author_id): ?>
+                        <button type="button" class="wp2-link-btn" data-hw-arena-report="<?php echo esc_attr((string) $submission_id); ?>"><?php esc_html_e('Report', 'default'); ?></button>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </header>
+        <div class="wp2-cols wp2-cols--entry">
+            <div class="wp2-main">
+                <article class="wp2-prose hw-arena-entry__body">
+                    <?php echo wp_kses_post(wpautop((string) ($sub['content'] ?? ''))); ?>
+                </article>
+                <?php if ($comments_html !== ''): ?>
+                    <section class="hw-arena-entry-comments" aria-label="<?php echo esc_attr__('Entry comments', 'default'); ?>">
+                        <?php echo $comments_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </section>
+                <?php endif; ?>
+            </div>
+            <aside class="wp2-aside" aria-label="<?php esc_attr_e('Weekly Prompt sidebar', 'default'); ?>">
+                <?php if ($more): ?>
+                    <section class="wp2-card wp2-card--more" aria-label="<?php esc_attr_e('This week', 'default'); ?>">
+                        <div class="sh">
+                            <h2 class="st"><?php esc_html_e('This week', 'default'); ?></h2>
+                            <a class="wp2-pill wp2-pill--link" href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Hub', 'default'); ?> →</a>
+                        </div>
+                        <div class="wp2-mini">
+                            <?php foreach ($more as $row):
+                                $row_id = (int) ($row['id'] ?? 0);
+                                $row_user = get_userdata((int) ($row['user_id'] ?? 0));
+                                $row_words = (int) ($row['word_count'] ?? 0);
+                                $row_voted = $me > 0 && hw_arena_user_voted($row_id, $me);
+                                $row_can = $me > 0 && $me !== (int) ($row['user_id'] ?? 0) && (($meta['status'] ?? '') === 'active') && !empty($meta['voting_enabled']);
+                                ?>
+                                <div class="wp2-mini__row" data-submission-id="<?php echo esc_attr((string) $row_id); ?>">
+                                    <div class="wp2-mini__txt">
+                                        <a class="nm" href="<?php echo esc_url(hw_arena_entry_url($row_id)); ?>"><?php echo esc_html((string) ($row['title'] ?: __('Untitled', 'default'))); ?></a>
+                                        <span class="rd"><?php echo esc_html(trim(($row_user ? $row_user->display_name : __('Writer', 'default')) . ($row_words > 0 ? ' · ' . sprintf(_n('%s word', '%s words', $row_words, 'default'), number_format_i18n($row_words)) : ''))); ?></span>
+                                    </div>
+                                    <?php echo hw_arena_render_vote_rail($row_id, (int) ($row['vote_count'] ?? 0), $row_voted, $row_can, $me <= 0); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endif; ?>
+                <?php echo hw_arena_render_you_strip($progress_entry, add_query_arg('hw_arena_view', 'write', hw_arena_url()), 0, 0, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            </aside>
+        </div>
+    </div>
+    <?php
     return (string) ob_get_clean();
 }
 
@@ -1073,37 +1227,152 @@ function hw_arena_render_archive_panel($opts = []) {
         echo hw_arena_render_archive_week($focus_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         return (string) ob_get_clean();
     }
-    $prompts = hw_arena_list_archive_prompts(20);
+    $prompts = hw_arena_list_archive_prompts(50);
+    $uid = get_current_user_id();
+    $progress = $uid ? hw_arena_user_progress_summary($uid) : null;
+    $active = hw_arena_get_active_prompt();
+    $active_meta = $active ? hw_arena_get_prompt_meta((int) $active->ID) : [];
+    $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
+    $total_responses = 0;
+    $by_month = [];
+    $years = [];
+    foreach ($prompts as $p) {
+        $m = hw_arena_get_prompt_meta((int) $p->ID);
+        $n = (int) ($m['submission_count'] ?? 0);
+        $total_responses += $n;
+        $ts = !empty($m['ends_at']) ? (int) strtotime((string) $m['ends_at']) : (int) strtotime((string) $p->post_date);
+        $lb_rows = json_decode((string) get_post_meta((int) $p->ID, 'hw_prompt_leaderboard_json', true), true);
+        $lb_rows = is_array($lb_rows) ? $lb_rows : [];
+        $winner = !empty($lb_rows[0]) && is_array($lb_rows[0]) ? $lb_rows[0] : null;
+        $mine_rank = 0;
+        if ($uid > 0) {
+            foreach ($lb_rows as $lb_row) {
+                if (is_array($lb_row) && (int) ($lb_row['user_id'] ?? 0) === $uid) {
+                    $mine_rank = (int) ($lb_row['rank'] ?? 0);
+                    break;
+                }
+            }
+        }
+        $wk = hw_arena_week_key_for_prompt((int) $p->ID);
+        $month_key = date_i18n('Y-m', $ts);
+        $years[date_i18n('Y', $ts)] = true;
+        $by_month[$month_key]['label'] = strtoupper(date_i18n('M Y', $ts));
+        $by_month[$month_key]['rows'][] = [
+            'post' => $p,
+            'meta' => $m,
+            'n' => $n,
+            'ts' => $ts,
+            'year' => date_i18n('Y', $ts),
+            'week_no' => (int) substr($wk, -2),
+            'winner' => $winner,
+            'mine_rank' => $mine_rank,
+        ];
+    }
+    $arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     ?>
-    <section class="hw-arena-panel hw-arena-archive-panel">
-        <h2 class="hw-arena-panel__title"><?php esc_html_e('Past prompts', 'default'); ?></h2>
+    <div class="wp2-arch hw-arena-archive-panel" data-hw-arena-archive>
+        <p class="hw-arena-entry__crumb wp2-crumb">
+            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
+            <span aria-hidden="true">›</span>
+            <span><?php esc_html_e('Archive', 'default'); ?></span>
+        </p>
         <?php if (!$prompts): ?>
-            <div class="hw-arena-empty-state">
-                <span class="hw-arena-empty-state__icon" aria-hidden="true"><?php echo hw_arena_icon('quill'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                <p><?php esc_html_e('Archive will fill as weeks close.', 'default'); ?></p>
-            </div>
+            <section class="wp2-card">
+                <div class="hw-arena-empty-state">
+                    <span class="hw-arena-empty-state__icon" aria-hidden="true"><?php echo hw_arena_icon('quill'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <p><?php esc_html_e('Archive will fill as weeks close.', 'default'); ?></p>
+                </div>
+            </section>
         <?php else: ?>
-            <ul class="hw-arena-archive">
-                <?php foreach ($prompts as $p):
-                    $m = hw_arena_get_prompt_meta((int) $p->ID);
-                    $n = (int) ($m['submission_count'] ?? 0);
-                    ?>
-                    <li>
-                        <a class="hw-arena-archive__link" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>">
-                            <div class="hw-arena-archive__main">
-                                <strong><?php echo esc_html(get_the_title($p)); ?></strong>
-                                <?php if (!empty($m['theme'])): ?>
-                                    <span class="hw-arena-archive__theme"><?php echo esc_html($m['theme']); ?></span>
-                                <?php endif; ?>
+            <div class="wp2-arch__top">
+                <section class="wp2-card wp2-arch__sum" aria-label="<?php esc_attr_e('Past weeks', 'default'); ?>">
+                    <div class="sh">
+                        <h2 class="st"><?php esc_html_e('Past weeks', 'default'); ?></h2>
+                        <span class="wp2-pill"><?php echo esc_html((string) count($prompts)); ?></span>
+                    </div>
+                    <div class="wp2-stats">
+                        <div><span class="v"><?php echo esc_html(number_format_i18n(count($prompts))); ?></span><span class="k"><?php esc_html_e('Weeks run', 'default'); ?></span></div>
+                        <div><span class="v"><?php echo esc_html(number_format_i18n($total_responses)); ?></span><span class="k"><?php esc_html_e('Responses', 'default'); ?></span></div>
+                        <?php if (is_array($progress)): ?>
+                            <div><span class="v"><?php echo esc_html(number_format_i18n((int) ($progress['prompts_published'] ?? 0))); ?></span><span class="k"><?php esc_html_e('Your entries', 'default'); ?></span></div>
+                            <div><span class="v"><?php echo esc_html(number_format_i18n((int) ($progress['votes_received'] ?? 0))); ?></span><span class="k"><?php esc_html_e('Votes received', 'default'); ?></span></div>
+                        <?php endif; ?>
+                    </div>
+                </section>
+                <?php if ($active): ?>
+                    <section class="wp2-card wp2-arch__now" aria-label="<?php esc_attr_e('This week', 'default'); ?>">
+                        <div class="sh"><h2 class="st"><?php esc_html_e('This week', 'default'); ?></h2></div>
+                        <div class="wp2-now">
+                            <div class="wp2-now__txt">
+                                <span class="wp2-now__kicker"><?php echo esc_html(trim(__('Open now', 'default') . ' · ' . hw_arena_week_of_label((string) ($active_meta['starts_at'] ?? ''), $active))); ?></span>
+                                <a class="wp2-now__title" href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php echo esc_html(get_the_title($active)); ?></a>
+                                <span class="wp2-now__meta"><?php echo esc_html(implode(' · ', array_filter([
+                                    hw_arena_ends_in_label((string) ($active_meta['ends_at'] ?? '')),
+                                    sprintf(_n('%d response', '%d responses', (int) ($active_meta['submission_count'] ?? 0), 'default'), (int) ($active_meta['submission_count'] ?? 0)),
+                                ]))); ?></span>
                             </div>
-                            <span class="hw-arena-archive__status"><?php echo esc_html((string) $m['status']); ?></span>
-                            <span class="hw-arena-archive__count"><?php echo esc_html(sprintf(_n('%d response', '%d responses', $n, 'default'), $n)); ?></span>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+                            <a class="cbtn pri" href="<?php echo esc_url($uid ? $write_url : wp_login_url($write_url)); ?>" data-hw-arena-nav data-hw-arena-view="write"><?php esc_html_e('Write', 'default'); ?></a>
+                        </div>
+                    </section>
+                <?php endif; ?>
+            </div>
+            <section class="wp2-card wp2-arch__list" aria-label="<?php esc_attr_e('Past prompts', 'default'); ?>">
+                <div class="wp2-arch__bar">
+                    <label class="wp2-search">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+                        <span class="hw-h3-sr"><?php esc_html_e('Search past prompts', 'default'); ?></span>
+                        <input type="search" data-hw-arena-archive-search placeholder="<?php esc_attr_e('Search past prompts', 'default'); ?>" autocomplete="off">
+                    </label>
+                    <?php if (count($years) > 1): ?>
+                        <div class="wp2-yrs" role="group" aria-label="<?php esc_attr_e('Year', 'default'); ?>">
+                            <button type="button" class="on" data-hw-arena-archive-year=""><?php esc_html_e('All', 'default'); ?></button>
+                            <?php foreach (array_keys($years) as $yr): ?>
+                                <button type="button" data-hw-arena-archive-year="<?php echo esc_attr((string) $yr); ?>"><?php echo esc_html((string) $yr); ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="wp2-arch__months">
+                    <?php foreach ($by_month as $month): ?>
+                        <div class="wp2-month" data-hw-arena-archive-month>
+                            <div class="wp2-month__h">
+                                <span><?php echo esc_html($month['label']); ?></span>
+                                <span><?php echo esc_html(sprintf(_n('%d week', '%d weeks', count($month['rows']), 'default'), count($month['rows']))); ?></span>
+                            </div>
+                            <?php foreach ($month['rows'] as $r):
+                                $p = $r['post'];
+                                $m = $r['meta'];
+                                $theme = trim((string) ($m['theme'] ?? ''));
+                                $winner = $r['winner'];
+                                $search_blob = strtolower(trim(get_the_title($p) . ' ' . $theme . ' ' . (is_array($winner) ? (string) ($winner['display_name'] ?? '') : '')));
+                                ?>
+                                <article class="wp2-arow" data-hw-arena-archive-row data-year="<?php echo esc_attr((string) $r['year']); ?>" data-search="<?php echo esc_attr($search_blob); ?>">
+                                    <span class="wp2-arow__no" title="<?php echo esc_attr(sprintf(__('Week %d', 'default'), (int) $r['week_no'])); ?>"><?php echo esc_html((string) $r['week_no']); ?></span>
+                                    <div class="wp2-arow__main">
+                                        <a class="wp2-arow__title" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>"><?php echo esc_html(get_the_title($p)); ?></a>
+                                        <div class="wp2-chips">
+                                            <?php if ($theme !== ''): ?><span class="wp2-chip"><?php echo esc_html($theme); ?></span><?php endif; ?>
+                                            <?php if ((int) $r['mine_rank'] > 0): ?><span class="wp2-chip wp2-chip--ember"><?php echo esc_html(sprintf(__('You · #%d', 'default'), (int) $r['mine_rank'])); ?></span><?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="wp2-arow__n"><b><?php echo esc_html(number_format_i18n((int) $r['n'])); ?></b><span><?php echo esc_html(_n('response', 'responses', (int) $r['n'], 'default')); ?></span></div>
+                                    <div class="wp2-arow__closed"><span><?php esc_html_e('Closed', 'default'); ?></span><b><?php echo esc_html(date_i18n('M j', (int) $r['ts'])); ?></b></div>
+                                    <div class="wp2-arow__win">
+                                        <?php if (is_array($winner) && !empty($winner['display_name'])): ?>
+                                            <span class="wp2-ini wp2-ini--sm" aria-hidden="true"><?php echo esc_html(function_exists('mb_substr') ? mb_strtoupper(mb_substr((string) $winner['display_name'], 0, 1)) : strtoupper(substr((string) $winner['display_name'], 0, 1))); ?></span>
+                                            <span><b><?php echo esc_html((string) $winner['display_name']); ?></b><em><?php echo esc_html(sprintf(_n('%d vote', '%d votes', (int) ($winner['vote_count'] ?? 0), 'default'), (int) ($winner['vote_count'] ?? 0))); ?></em></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <a class="lnk wp2-arow__open" href="<?php echo esc_url(hw_arena_prompt_archive_url((int) $p->ID)); ?>" data-hw-arena-nav data-hw-arena-view="archive" data-hw-arena-prompt="<?php echo esc_attr((string) (int) $p->ID); ?>"><?php esc_html_e('Open week', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endforeach; ?>
+                    <p class="meta wp2-arch__empty" data-hw-arena-archive-empty hidden><?php esc_html_e('No past prompts match.', 'default'); ?></p>
+                </div>
+            </section>
         <?php endif; ?>
-    </section>
+    </div>
     <?php
     return (string) ob_get_clean();
 }
@@ -1130,41 +1399,50 @@ function hw_arena_render_archive_week($prompt_id) {
         return !empty($s['featured']);
     }));
     ?>
-    <section class="hw-arena-panel hw-arena-archive-week">
-        <p class="hw-arena-entry__crumb">
+    <div class="wp2-arch hw-arena-archive-week">
+        <p class="hw-arena-entry__crumb wp2-crumb">
+            <a href="<?php echo esc_url(hw_arena_url()); ?>" data-hw-arena-nav data-hw-arena-view="hub"><?php esc_html_e('Weekly Prompt hub', 'default'); ?></a>
+            <span aria-hidden="true">›</span>
             <a href="<?php echo esc_url(add_query_arg('hw_arena_view', 'archive', hw_arena_url())); ?>" data-hw-arena-nav data-hw-arena-view="archive"><?php esc_html_e('Archive', 'default'); ?></a>
-            <span aria-hidden="true">/</span>
+            <span aria-hidden="true">›</span>
             <span><?php echo esc_html(get_the_title($prompt)); ?></span>
         </p>
-        <div class="hw-arena-prompt__head">
-            <?php if (!empty($meta['theme'])): ?>
-                <span class="hw-arena-prompt__theme"><?php echo esc_html((string) $meta['theme']); ?></span>
-            <?php endif; ?>
-            <span class="hw-arena-archive__status"><?php echo esc_html((string) ($meta['status'] ?? '')); ?></span>
-        </div>
-        <h2 class="hw-arena-prompt__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
-        <div class="hw-arena-prompt__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+        <section class="wp2-hero wp2-hero--week" aria-label="<?php esc_attr_e('Prompt', 'default'); ?>">
+            <div class="wp2-hero__main">
+                <div class="wp2-chips">
+                    <?php if (!empty($meta['theme'])): ?><span class="wp2-chip"><?php echo esc_html((string) $meta['theme']); ?></span><?php endif; ?>
+                    <span class="wp2-chip"><?php echo esc_html(hw_arena_week_of_label((string) ($meta['starts_at'] ?? ''), $prompt)); ?></span>
+                    <span class="wp2-chip"><?php echo esc_html(sprintf(_n('%d response', '%d responses', (int) ($meta['submission_count'] ?? 0), 'default'), (int) ($meta['submission_count'] ?? 0))); ?></span>
+                </div>
+                <h2 class="wp2-hero__title"><?php echo esc_html(get_the_title($prompt)); ?></h2>
+                <div class="wp2-hero__body"><?php echo wp_kses_post(wpautop($prompt->post_content)); ?></div>
+            </div>
+        </section>
 
         <?php if ($featured): ?>
-            <h3 class="hw-arena-panel__subtitle"><?php esc_html_e('Featured winners', 'default'); ?></h3>
-            <div class="hw-arena-grid">
-                <?php foreach ($featured as $sub) {
-                    echo hw_arena_render_submission_card($sub, $meta); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                } ?>
-            </div>
+            <section class="wp2-sec" aria-label="<?php esc_attr_e('Featured winners', 'default'); ?>">
+                <div class="sh"><h2 class="st"><?php esc_html_e('Featured winners', 'default'); ?></h2></div>
+                <div class="wp2-rows">
+                    <?php foreach ($featured as $sub) {
+                        echo hw_arena_render_submission_card($sub, $meta); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } ?>
+                </div>
+            </section>
         <?php endif; ?>
 
-        <h3 class="hw-arena-panel__subtitle"><?php esc_html_e('Top responses', 'default'); ?></h3>
-        <?php if (!$subs): ?>
-            <p class="hw-arena-muted"><?php esc_html_e('No published responses for this week.', 'default'); ?></p>
-        <?php else: ?>
-            <div class="hw-arena-grid">
-                <?php foreach ($subs as $sub) {
-                    echo hw_arena_render_submission_card($sub, $meta); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                } ?>
-            </div>
-        <?php endif; ?>
-    </section>
+        <section class="wp2-sec" aria-label="<?php esc_attr_e('Top responses', 'default'); ?>">
+            <div class="sh"><h2 class="st"><?php esc_html_e('Top responses', 'default'); ?></h2></div>
+            <?php if (!$subs): ?>
+                <p class="meta"><?php esc_html_e('No published responses for this week.', 'default'); ?></p>
+            <?php else: ?>
+                <div class="wp2-rows">
+                    <?php foreach ($subs as $sub) {
+                        echo hw_arena_render_submission_card($sub, $meta); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    </div>
     <?php
     return (string) ob_get_clean();
 }

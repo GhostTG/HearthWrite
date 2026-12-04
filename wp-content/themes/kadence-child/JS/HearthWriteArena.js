@@ -365,6 +365,24 @@
     });
   }
 
+  function syncRail(rail, active, count) {
+    if (!rail) return;
+    rail.classList.toggle('is-voted', active);
+    var up = rail.querySelector('[data-hw-arena-dir="up"]');
+    var down = rail.querySelector('[data-hw-arena-dir="down"]');
+    if (up) {
+      up.classList.toggle('is-active', active);
+      up.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (down) {
+      down.disabled = !active;
+    }
+    var n = rail.querySelector('[data-hw-arena-vote-count]');
+    if (n && typeof count !== 'undefined') {
+      n.textContent = String(count);
+    }
+  }
+
   function bindVotes() {
     root.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-hw-arena-vote]');
@@ -374,8 +392,16 @@
         window.location.href = cfg.loginUrl || '/wp-login.php';
         return;
       }
+      var rail = btn.closest('[data-hw-arena-rail]');
+      var dir = btn.getAttribute('data-hw-arena-dir') || '';
+      var wasActive = !!(rail && rail.classList.contains('is-voted'));
+      /* One toggle endpoint: up only casts, down only withdraws. */
+      if (rail && ((dir === 'up' && wasActive) || (dir === 'down' && !wasActive))) return;
       var sid = btn.getAttribute('data-hw-arena-vote');
-      btn.disabled = true;
+      var buttons = rail ? rail.querySelectorAll('button') : [btn];
+      buttons.forEach(function (b) {
+        b.disabled = true;
+      });
       post('hw_arena_vote', { submission_id: sid })
         .then(function (json) {
           if (!(json && json.success)) {
@@ -386,41 +412,12 @@
             return;
           }
           var active = !!(json.data && json.data.active);
-          btn.classList.toggle('is-active', active);
-          btn.classList.toggle('pri', active);
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-          var label = active ? 'Voted' : 'Vote';
-          var svg = btn.querySelector('svg');
-          btn.textContent = '';
-          if (svg) btn.appendChild(svg);
-          btn.appendChild(document.createTextNode(label));
-          var card = btn.closest('.wp2-row, .hw-arena-card, .hw-arena-entry');
-          var meta =
-            (card && card.querySelector('[data-hw-arena-vote-count]')) ||
-            (card && card.querySelector('.hw-arena-card__meta, .hw-arena-entry__meta'));
-          if (meta && json.data && typeof json.data.vote_count !== 'undefined') {
-            var c = json.data.vote_count;
-            if (meta.classList.contains('cap-stat__val') || meta.hasAttribute('data-hw-arena-vote-count')) {
-              meta.textContent = String(c);
-              var unit = meta.parentElement;
-              if (unit && unit.classList.contains('cap-stat')) {
-                var nodes = unit.childNodes;
-                for (var ni = 0; ni < nodes.length; ni++) {
-                  if (nodes[ni].nodeType === 3) {
-                    nodes[ni].textContent = ' ' + (c === 1 ? 'vote' : 'votes');
-                  }
-                }
-              }
-            } else if (meta.classList.contains('hw-arena-entry__meta')) {
-              var wordsMatch = meta.textContent.match(/·\s*.+$/);
-              meta.textContent =
-                c +
-                (c === 1 ? ' vote' : ' votes') +
-                (wordsMatch ? ' ' + wordsMatch[0].replace(/^\s*/, '') : '');
-            } else {
-              meta.textContent = c + (c === 1 ? ' vote' : ' votes');
-            }
-          }
+          var count = json.data && typeof json.data.vote_count !== 'undefined' ? json.data.vote_count : undefined;
+          syncRail(rail, active, count);
+          root.querySelectorAll('[data-hw-arena-rail]').forEach(function (other) {
+            var ob = other.querySelector('[data-hw-arena-vote="' + sid + '"]');
+            if (ob && other !== rail) syncRail(other, active, count);
+          });
           if (json.data) {
             updateVoteBudget(json.data.votes_used, json.data.votes_budget);
           }
@@ -435,7 +432,13 @@
           btn.title = (cfg.i18n && cfg.i18n.voteError) || 'Vote failed';
         })
         .finally(function () {
-          btn.disabled = false;
+          buttons.forEach(function (b) {
+            b.disabled = false;
+          });
+          if (rail) {
+            var d = rail.querySelector('[data-hw-arena-dir="down"]');
+            if (d) d.disabled = !rail.classList.contains('is-voted');
+          }
         });
     });
   }
@@ -471,6 +474,46 @@
         .catch(function () {
           btn.disabled = false;
         });
+    });
+  }
+
+  function applyArchiveFilter(host) {
+    var search = host.querySelector('[data-hw-arena-archive-search]');
+    var q = ((search && search.value) || '').trim().toLowerCase();
+    var yearBtn = host.querySelector('[data-hw-arena-archive-year].on');
+    var year = yearBtn ? yearBtn.getAttribute('data-hw-arena-archive-year') || '' : '';
+    var shown = 0;
+    host.querySelectorAll('[data-hw-arena-archive-month]').forEach(function (month) {
+      var monthShown = 0;
+      month.querySelectorAll('[data-hw-arena-archive-row]').forEach(function (row) {
+        var okYear = !year || row.getAttribute('data-year') === year;
+        var okText = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+        row.hidden = !(okYear && okText);
+        if (!row.hidden) monthShown += 1;
+      });
+      month.hidden = monthShown === 0;
+      shown += monthShown;
+    });
+    var empty = host.querySelector('[data-hw-arena-archive-empty]');
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  function bindArchive() {
+    root.addEventListener('input', function (e) {
+      var input = e.target.closest('[data-hw-arena-archive-search]');
+      if (!input) return;
+      var host = input.closest('[data-hw-arena-archive]');
+      if (host) applyArchiveFilter(host);
+    });
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-hw-arena-archive-year]');
+      if (!btn) return;
+      var host = btn.closest('[data-hw-arena-archive]');
+      if (!host) return;
+      host.querySelectorAll('[data-hw-arena-archive-year]').forEach(function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      applyArchiveFilter(host);
     });
   }
 
@@ -695,6 +738,7 @@
   bindSoftNav();
   bindVotes();
   bindReports();
+  bindArchive();
   mountPanel();
 
   if (!window.history.state || !window.history.state.hwArena) {
