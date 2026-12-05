@@ -626,16 +626,10 @@ if (!function_exists('hw_account_mark_imported_author')) {
      * role). Never touches password, display name, email, or post_author.
      * Refuses privileged users.
      *
-     * @param int    $user_id
-     * @param string $source
-     * @param bool   $set_role
      * @return bool True when the user is (now) marked.
      */
-    function hw_account_mark_imported_author(
-        int|string $user_id,
-        string $source = '',
-        bool $set_role = true
-    ): bool {
+    function hw_account_mark_imported_author(int|string $user_id, string $source = '',
+        bool $set_role = true): bool {
         $user_id = absint($user_id);
         $user = $user_id > 0 ? get_userdata($user_id) : false;
         if (!$user) {
