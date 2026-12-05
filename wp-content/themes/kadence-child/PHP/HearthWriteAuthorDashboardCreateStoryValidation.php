@@ -6,12 +6,43 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_cs_is_onboarding_draft_request')) {
+    /**
+     * @param array<string, mixed> $request
+     */
+    function hw_cs_is_onboarding_draft_request(array $request): bool {
+        if (sanitize_key((string) ($request['context'] ?? '')) !== 'onboarding') {
+            return false;
+        }
+
+        $nonce = sanitize_text_field((string) ($request['onboarding_nonce'] ?? ''));
+        return $nonce !== '' && wp_verify_nonce($nonce, 'hw_cs_onboarding_draft') !== false;
+    }
+}
+
+if (!function_exists('hw_cs_onboarding_draft_context_args')) {
+    /**
+     * @param array<string, mixed> $request
+     * @return array<string, string>
+     */
+    function hw_cs_onboarding_draft_context_args(array $request): array {
+        if (!hw_cs_is_onboarding_draft_request($request)) {
+            return [];
+        }
+
+        return [
+            'context' => 'onboarding',
+            'onboarding_nonce' => sanitize_text_field((string) $request['onboarding_nonce']),
+        ];
+    }
+}
+
 if (!function_exists('hw_cs_validate_story_payload')) {
     /**
      * @param array<string, mixed> $payload
      * @return array{ok:bool,errors:array<string,string>,data:array<string,mixed>}
      */
-    function hw_cs_validate_story_payload(array $payload) {
+    function hw_cs_validate_story_payload(array $payload, bool $onboarding_draft = false) {
         $errors = [];
         $mode = sanitize_key((string) ($payload['mode'] ?? 'fresh'));
         if (!in_array($mode, ['fresh', 'import'], true)) {
@@ -36,14 +67,13 @@ if (!function_exists('hw_cs_validate_story_payload')) {
         if ($primary_genre <= 0) {
             $errors['primary_genre'] = __('Primary genre is required.', 'default');
         }
-        $context = sanitize_key((string) ($payload['context'] ?? ''));
         $subtitle = sanitize_text_field((string) ($payload['subtitle'] ?? ''));
         $content_rating = sanitize_key((string) ($payload['content_rating'] ?? ''));
         $valid_ratings = ['everyone', 'teen', 'mature', 'explicit'];
         if ($subtitle !== '' && mb_strlen($subtitle) > 160) {
             $errors['subtitle'] = __('Subtitle / hook must be 160 characters or fewer.', 'default');
         }
-        if ($context !== 'onboarding') {
+        if (!$onboarding_draft) {
             if ($subtitle === '') {
                 $errors['subtitle'] = __('Subtitle / hook is required and must be 160 characters or fewer.', 'default');
             }
@@ -127,7 +157,6 @@ if (!function_exists('hw_cs_validate_story_payload')) {
                 'description' => $description,
                 'subtitle' => $subtitle,
                 'content_rating' => $content_rating,
-                'context' => $context,
                 'primary_genre' => $primary_genre,
                 'secondary_genres' => $secondary,
                 'tag_ids' => $tag_ids,

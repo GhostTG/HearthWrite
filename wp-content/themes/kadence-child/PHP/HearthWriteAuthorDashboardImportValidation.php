@@ -45,11 +45,18 @@ if (!function_exists('hw_import_validate_draft_details')) {
         }
 
         $context = isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '';
+        $onboarding_nonce = isset($_POST['onboarding_nonce'])
+            ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce']))
+            : '';
+        $onboarding_draft = hw_cs_is_onboarding_draft_request([
+            'context' => $context,
+            'onboarding_nonce' => $onboarding_nonce,
+        ]);
         $subtitle = isset($_POST['subtitle']) ? sanitize_text_field(wp_unslash($_POST['subtitle'])) : '';
         $content_rating = isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '';
         $valid_ratings = ['everyone', 'teen', 'mature', 'explicit'];
-        if ($context !== 'onboarding') {
-            if ($subtitle === '' || strlen($subtitle) > 160) {
+        if (!$onboarding_draft) {
+            if ($subtitle === '' || mb_strlen($subtitle) > 160) {
                 wp_send_json_error([
                     'code' => 'invalid_subtitle',
                     'message' => __('A subtitle / hook of 160 characters or fewer is required.', 'default'),
@@ -62,8 +69,18 @@ if (!function_exists('hw_import_validate_draft_details')) {
                 ], 400);
             }
         } else {
-            $subtitle = '';
-            $content_rating = '';
+            if ($subtitle !== '' && mb_strlen($subtitle) > 160) {
+                wp_send_json_error([
+                    'code' => 'invalid_subtitle',
+                    'message' => __('Subtitle / hook must be 160 characters or fewer.', 'default'),
+                ], 400);
+            }
+            if ($content_rating !== '' && !in_array($content_rating, $valid_ratings, true)) {
+                wp_send_json_error([
+                    'code' => 'invalid_content_rating',
+                    'message' => __('Choose a valid content rating.', 'default'),
+                ], 400);
+            }
         }
 
         return [

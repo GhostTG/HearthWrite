@@ -226,9 +226,14 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
         $profile_url = $logged_in && function_exists('hw_profile_url_for_user')
             ? hw_profile_url_for_user($user_id)
             : ($logged_in ? get_author_posts_url($user_id) : '');
+        $onboarding_nonce = $is_creator ? wp_create_nonce('hw_cs_onboarding_draft') : '';
+        $create_story_args = [
+            'context' => 'onboarding',
+            'onboarding_nonce' => $onboarding_nonce,
+        ];
         $create_story_url = function_exists('hw_author_dashboard_create_story_url')
-            ? hw_author_dashboard_create_story_url(['context' => 'onboarding'])
-            : add_query_arg(['hw_dashboard' => 'create-story', 'context' => 'onboarding'], $studio);
+            ? hw_author_dashboard_create_story_url($create_story_args)
+            : add_query_arg(array_merge(['hw_dashboard' => 'create-story'], $create_story_args), $studio);
         $reader_stats = $logged_in && function_exists('hw_profile_reader_stats')
             ? hw_profile_reader_stats($user_id)
             : ['chapters' => 0, 'finished' => 0, 'streak' => 0];

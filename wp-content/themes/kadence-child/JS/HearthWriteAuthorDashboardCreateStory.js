@@ -59,6 +59,8 @@
           original_language: d("[data-hw-new-story-original-language]"),
           alternate_title: d("[data-hw-new-story-alternate-title]"),
           context: W.getAttribute("data-hw-cs-context") || "",
+          onboarding_nonce:
+            W.getAttribute("data-hw-cs-onboarding-nonce") || "",
         };
       },
       y = function (a) {
@@ -110,25 +112,32 @@
       },
       G = function (a, u) {
         var h = new FormData();
-        return (
-          h.append("action", a),
-          h.append("nonce", o.nonce || ""),
-          Object.keys(u || {}).forEach(function (q) {
-            var I = u[q];
-            Array.isArray(I)
-              ? I.forEach(function (de) {
-                  h.append(q + "[]", de);
-                })
-              : h.append(q, I == null ? "" : String(I));
-          }),
-          fetch(o.ajaxUrl, {
-            method: "POST",
-            credentials: "same-origin",
-            body: h,
-          }).then(function (q) {
-            return q.json();
-          })
-        );
+        h.append("action", a);
+        h.append("nonce", o.nonce || "");
+        Object.keys(u || {}).forEach(function (q) {
+          var I = u[q];
+          Array.isArray(I)
+            ? I.forEach(function (de) {
+                h.append(q + "[]", de);
+              })
+            : h.append(q, I == null ? "" : String(I));
+        });
+        if (ee && ee.getAttribute("data-hw-cs-context") === "onboarding") {
+          if (!h.has("context")) h.append("context", "onboarding");
+          if (!h.has("onboarding_nonce")) {
+            h.append(
+              "onboarding_nonce",
+              ee.getAttribute("data-hw-cs-onboarding-nonce") || "",
+            );
+          }
+        }
+        return fetch(o.ajaxUrl, {
+          method: "POST",
+          credentials: "same-origin",
+          body: h,
+        }).then(function (q) {
+          return q.json();
+        });
       },
       O = function () {
         var a = P();
@@ -1677,6 +1686,7 @@ Reason: ` +
                       "",
                   ),
                   b.append("context", (ee && ee.getAttribute("data-hw-cs-context")) || ""),
+                  b.append("onboarding_nonce", (ee && ee.getAttribute("data-hw-cs-onboarding-nonce")) || ""),
                   b.append("ownership_confirmed", "1"),
                   d("[data-hw-import-ch-include]").forEach(function (m) {
                     var C = m.getAttribute("data-hw-import-ch-include");

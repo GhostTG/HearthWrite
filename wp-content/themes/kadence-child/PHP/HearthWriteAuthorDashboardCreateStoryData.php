@@ -229,15 +229,16 @@ if (!function_exists('hw_cs_create_story_from_payload')) {
      * @param int   $author_id
      * @param array $payload
      * @param int   $cover_attachment_id
+     * @param bool  $onboarding_draft
      * @return array{ok:bool,story_id?:int,redirect?:string,message?:string}
      */
-    function hw_cs_create_story_from_payload($author_id, array $payload, $cover_attachment_id = 0) {
+    function hw_cs_create_story_from_payload($author_id, array $payload, $cover_attachment_id = 0, bool $onboarding_draft = false) {
         $author_id = absint($author_id);
         if ($author_id <= 0 || !current_user_can('edit_posts')) {
             return ['ok' => false, 'message' => __('You do not have permission to create stories.', 'default')];
         }
 
-        $validation = hw_cs_validate_story_payload($payload);
+        $validation = hw_cs_validate_story_payload($payload, $onboarding_draft);
         if (!$validation['ok']) {
             return [
                 'ok' => false,
@@ -350,6 +351,7 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
             'content_rating' => isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '',
             'description' => isset($_POST['description']) ? wp_unslash($_POST['description']) : '',
             'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
             'primary_genre' => isset($_POST['primary_genre']) ? wp_unslash($_POST['primary_genre']) : 0,
             'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
             'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
@@ -373,7 +375,8 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
             $cover_id = (int) ($upload['attachment_id'] ?? 0);
         }
 
-        $result = hw_cs_create_story_from_payload(get_current_user_id(), $payload, $cover_id);
+        $onboarding_draft = hw_cs_is_onboarding_draft_request($payload);
+        $result = hw_cs_create_story_from_payload(get_current_user_id(), $payload, $cover_id, $onboarding_draft);
         if (!$result['ok']) {
             wp_send_json_error($result);
         }
@@ -491,7 +494,7 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
      * @param bool $strict
      * @return array{errors:array<string,string>,data:array<string,mixed>}
      */
-    function hw_cs_sanitize_identity_payload(array $source, $strict = false) {
+    function hw_cs_sanitize_identity_payload(array $source, bool $strict = false, bool $onboarding_draft = false) {
         $allowed_status = ['draft', 'ongoing', 'completed'];
         $allowed_rating = ['', 'everyone', 'teen', 'mature', 'explicit'];
         $allowed_lang = ['english', 'spanish', 'french', 'german'];
@@ -532,7 +535,7 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
             } elseif (mb_strlen($data['synopsis']) > 2000) {
                 $errors['synopsis'] = __('Description must be 2,000 characters or fewer.', 'default');
             }
-            if (sanitize_key((string) ($source['context'] ?? '')) !== 'onboarding') {
+            if (!$onboarding_draft) {
                 if ($data['subtitle'] === '') {
                     $errors['subtitle'] = __('Subtitle / hook is required.', 'default');
                 }
@@ -687,9 +690,11 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
             'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
             'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
         ];
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
-        $required = hw_cs_sanitize_identity_payload($payload, true);
+        $onboarding_draft = hw_cs_is_onboarding_draft_request($payload);
+        $required = hw_cs_sanitize_identity_payload($payload, true, $onboarding_draft);
         if (!empty($required['errors'])) {
             wp_send_json_error([
                 'message' => __('Add a title and description before saving the draft.', 'default'),
@@ -822,20 +827,25 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
             'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
             'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
         ];
+        $onboarding_draft = hw_cs_is_onboarding_draft_request($payload);
         // Soft save — navigation is free; Review & Launch gates finish.
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
-        $missing = hw_cs_sanitize_identity_payload($payload, true);
+        $missing = hw_cs_sanitize_identity_payload($payload, true, $onboarding_draft);
         $created = hw_cs_identity_post_from_state(get_current_user_id(), $sanitized['data'], false);
         if (!$created['ok']) {
             wp_send_json_error(['message' => $created['message'] ?? __('Could not continue to the next step.', 'default')]);
         }
         $story_id = (int) ($created['story_id'] ?? 0);
-        $redirect = hw_author_dashboard_create_story_url([
+        $redirect_args = [
             'hw_cs_flow' => 'fresh',
             'hw_cs_step' => $target_step,
             'story_id' => $story_id,
-        ]);
+        ];
+        $redirect_args = array_merge($redirect_args, hw_cs_onboarding_draft_context_args($payload));
+        $redirect = hw_author_dashboard_create_story_url($redirect_args);
         wp_send_json_success([
             'message' => !empty($missing['errors'])
                 ? __('Progress saved. Required fields are still missing — you can finish them before Review & Launch.', 'default')
@@ -971,11 +981,16 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
             ]);
         }
 
-        $redirect = hw_author_dashboard_create_story_url([
+        $redirect_args = [
             'hw_cs_flow' => 'fresh',
             'hw_cs_step' => $target_step,
             'story_id' => $story_id,
-        ]);
+        ];
+        $redirect_args = array_merge($redirect_args, hw_cs_onboarding_draft_context_args([
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+        ]));
+        $redirect = hw_author_dashboard_create_story_url($redirect_args);
         wp_send_json_success([
             'message' => !empty($result['errors'])
                 ? __('Progress saved. A primary genre is still needed before you can finish.', 'default')
@@ -1016,11 +1031,16 @@ if (!function_exists('hw_cs_ajax_branding_next_step')) {
         }
 
         update_post_meta($story_id, 'hw_create_story_step', 4);
-        $redirect = hw_author_dashboard_create_story_url([
+        $redirect_args = [
             'hw_cs_flow' => 'fresh',
             'hw_cs_step' => 'chapters',
             'story_id' => $story_id,
-        ]);
+        ];
+        $redirect_args = array_merge($redirect_args, hw_cs_onboarding_draft_context_args([
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+        ]));
+        $redirect = hw_author_dashboard_create_story_url($redirect_args);
         $thumb = get_the_post_thumbnail_url($story_id, 'medium');
         wp_send_json_success([
             'message' => __('Cover saved.', 'default'),
@@ -1047,11 +1067,16 @@ if (!function_exists('hw_cs_ajax_reader_experience_save')) {
         update_post_meta($story_id, 'hw_story_comments_enabled', $comments);
         update_post_meta($story_id, 'hw_story_ratings_enabled', $ratings);
         update_post_meta($story_id, 'hw_create_story_step', 5);
-        $redirect = hw_author_dashboard_create_story_url([
+        $redirect_args = [
             'hw_cs_flow' => 'fresh',
             'hw_cs_step' => 'monetization',
             'story_id' => $story_id,
-        ]);
+        ];
+        $redirect_args = array_merge($redirect_args, hw_cs_onboarding_draft_context_args([
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+        ]));
+        $redirect = hw_author_dashboard_create_story_url($redirect_args);
         wp_send_json_success(['redirect' => $redirect, 'story_id' => $story_id]);
     }
 }
@@ -1074,11 +1099,16 @@ if (!function_exists('hw_cs_ajax_monetization_save')) {
             update_post_meta($story_id, 'hw_support_url', $url);
         }
         update_post_meta($story_id, 'hw_create_story_step', 6);
-        $redirect = hw_author_dashboard_create_story_url([
+        $redirect_args = [
             'hw_cs_flow' => 'fresh',
             'hw_cs_step' => 'publishing',
             'story_id' => $story_id,
-        ]);
+        ];
+        $redirect_args = array_merge($redirect_args, hw_cs_onboarding_draft_context_args([
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+        ]));
+        $redirect = hw_author_dashboard_create_story_url($redirect_args);
         wp_send_json_success(['redirect' => $redirect, 'story_id' => $story_id]);
     }
 }

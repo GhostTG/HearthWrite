@@ -57,8 +57,7 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
             'synopsis' => str_repeat('a', 2000),
             'subtitle' => '',
             'content_rating' => '',
-            'context' => 'onboarding',
-        ], true);
+        ], true, true);
         $too_long = hw_cs_sanitize_identity_payload([
             'title' => 'Draft story',
             'synopsis' => str_repeat('a', 2001),
@@ -80,6 +79,7 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
         $missing = hw_cs_sanitize_identity_payload([
             'title' => 'Draft story',
             'synopsis' => 'Description',
+            'context' => 'onboarding',
         ], true);
         $complete = hw_cs_sanitize_identity_payload([
             'title' => 'Draft story',
@@ -112,16 +112,17 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
             'primary_genre' => 1,
         ];
         $normal = hw_cs_validate_story_payload($draft);
-        $onboarding = hw_cs_validate_story_payload(array_merge($draft, ['context' => 'onboarding']));
+        $unverified_context = hw_cs_validate_story_payload(array_merge($draft, ['context' => 'onboarding']));
+        $onboarding = hw_cs_validate_story_payload($draft, true);
         $onboarding_with_details = hw_cs_validate_story_payload(array_merge($draft, [
-            'context' => 'onboarding',
             'subtitle' => 'A story hook',
             'content_rating' => 'teen',
-        ]));
+        ]), true);
 
         $this->assertFalse($normal['ok']);
         $this->assertArrayHasKey('subtitle', $normal['errors']);
         $this->assertArrayHasKey('content_rating', $normal['errors']);
+        $this->assertFalse($unverified_context['ok']);
         $this->assertTrue($onboarding['ok']);
         $this->assertTrue($onboarding_with_details['ok']);
         $this->assertSame('A story hook', $onboarding_with_details['data']['subtitle']);
@@ -181,13 +182,16 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
         $this->assertSame('teen', $details['content_rating']);
     }
 
-    public function test_onboarding_import_draft_skips_hook_and_rating(): void {
+    public function test_onboarding_import_draft_allows_optional_hook_and_rating(): void {
         Functions\when('sanitize_text_field')->returnArg(1);
         Functions\when('sanitize_textarea_field')->returnArg(1);
         Functions\when('sanitize_key')->alias(static function ($value) {
             return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value));
         });
         Functions\when('wp_unslash')->returnArg(1);
+        Functions\when('wp_verify_nonce')->alias(static function ($nonce, $action) {
+            return $nonce === 'valid-onboarding-nonce' && $action === 'hw_cs_onboarding_draft' ? 1 : false;
+        });
         Functions\when('absint')->alias(static function ($value) {
             return abs((int) $value);
         });
@@ -202,15 +206,26 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
             'description' => 'Description',
             'primary_genre' => '7',
             'context' => 'onboarding',
+            'onboarding_nonce' => 'valid-onboarding-nonce',
         ];
 
         try {
-            $details = hw_import_validate_draft_details([]);
+            $without_optional_fields = hw_import_validate_draft_details([]);
+            $_POST['subtitle'] = str_repeat('é', 160);
+            $_POST['content_rating'] = 'teen';
+            $with_optional_fields = hw_import_validate_draft_details([]);
         } finally {
             $_POST = $previous_post;
         }
 
-        $this->assertSame('', $details['subtitle']);
-        $this->assertSame('', $details['content_rating']);
+        $this->assertSame('', $without_optional_fields['subtitle']);
+        $this->assertSame('', $without_optional_fields['content_rating']);
+        $this->assertSame(str_repeat('é', 160), $with_optional_fields['subtitle']);
+        $this->assertSame('teen', $with_optional_fields['content_rating']);
+        $this->assertFalse(hw_cs_is_onboarding_draft_request(['context' => 'onboarding']));
+        $this->assertTrue(hw_cs_is_onboarding_draft_request([
+            'context' => 'onboarding',
+            'onboarding_nonce' => 'valid-onboarding-nonce',
+        ]));
     }
 }
