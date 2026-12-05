@@ -4,12 +4,9 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_cs_render_create_story_onboarding')) {
-    function hw_cs_render_create_story_onboarding($user_id) {
+    function hw_cs_render_create_story_onboarding(int $user_id): string {
         $user_id = absint($user_id);
-        $onboarding_context = hw_cs_onboarding_draft_context_args([
-            'context' => isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '',
-            'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-        ]);
+        $onboarding_context = hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context());
         $entry_url = hw_author_dashboard_create_story_url($onboarding_context);
         $fresh_url = hw_author_dashboard_create_story_url(array_merge(
             ['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup', 'hw_cs_new' => '1'],
@@ -131,6 +128,6 @@ if (!function_exists('hw_cs_render_create_story_onboarding')) {
             </section>
         </div>
         <?php
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }

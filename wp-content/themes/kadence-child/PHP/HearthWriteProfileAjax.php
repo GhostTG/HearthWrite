@@ -72,8 +72,8 @@ add_action('wp_ajax_hw_profile_save', static function () {
             : (taxonomy_exists('story_genre') ? 'story_genre' : '');
         if ($taxonomy !== '') {
             $selected_terms = [];
-            foreach (array_slice((array) wp_unslash($_POST['author_genres']), 0, 3) as $term_id) {
-                $term = get_term(absint($term_id), $taxonomy);
+            foreach (array_slice(array_map('absint', (array) wp_unslash($_POST['author_genres'])), 0, 3) as $term_id) {
+                $term = $term_id > 0 ? get_term($term_id, $taxonomy) : null;
                 if ($term && !is_wp_error($term)) {
                     $selected_terms[$term->term_id] = $term;
                 }

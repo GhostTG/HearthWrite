@@ -6,6 +6,27 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+
+if (!function_exists('hw_cs_request_onboarding_context')) {
+    /**
+     * Onboarding flags from the request query. These are display/routing
+     * context only; relaxed draft mode still requires a verified
+     * hw_cs_onboarding_draft nonce.
+     *
+     * @return array{context:string,onboarding_nonce:string}
+     */
+    function hw_cs_request_onboarding_context(): array {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        $context = isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '';
+        $nonce = isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        return [
+            'context' => $context,
+            'onboarding_nonce' => $nonce,
+        ];
+    }
+}
+
 if (!function_exists('hw_cs_is_onboarding_draft_request')) {
     /**
      * @param array<string, mixed> $request

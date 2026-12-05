@@ -347,7 +347,7 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
         $payload = [
             'mode' => isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : 'fresh',
             'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
-            'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
+            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field(wp_unslash($_POST['subtitle'])) : '',
             'content_rating' => isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '',
             'description' => isset($_POST['description']) ? wp_unslash($_POST['description']) : '',
             'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',

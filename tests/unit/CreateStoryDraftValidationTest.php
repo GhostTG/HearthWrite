@@ -134,6 +134,7 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
             return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value));
         });
         Functions\when('sanitize_text_field')->returnArg(1);
+        Functions\when('sanitize_textarea_field')->returnArg(1);
         Functions\when('get_user_meta')->justReturn([
             'title' => 'Draft story',
             'synopsis' => 'Description',
@@ -151,6 +152,9 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
     public function test_import_draft_details_keep_the_existing_primary_genre(): void {
         Functions\when('sanitize_text_field')->returnArg(1);
         Functions\when('sanitize_textarea_field')->returnArg(1);
+        Functions\when('sanitize_key')->alias(static function ($value) {
+            return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value));
+        });
         Functions\when('wp_unslash')->returnArg(1);
         Functions\when('absint')->alias(static function ($value) {
             return abs((int) $value);

@@ -373,15 +373,18 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             <div class="hw-profile__rail-achievements">
                                 <?php foreach (['reader' => $reader_badges, 'author' => $author_badges] as $badge_mode => $badge_rows) : ?>
                                     <section data-hw-mode-pane="<?php echo esc_attr($badge_mode); ?>">
-                                        <?php $earned_badges = count(array_filter($badge_rows, static function ($row) {
+                                        <?php
+                                        $visible_badges = array_slice($badge_rows, 0, 9);
+                                        $earned_badges = count(array_filter($visible_badges, static function ($row) {
                                             return (int) ($row['tier'] ?? 0) > 0;
-                                        })); ?>
+                                        }));
+                                        ?>
                                         <div class="hw-profile__card-head">
                                             <h2><?php esc_html_e('Achievements', 'default'); ?></h2>
-                                            <span class="hw-profile__achievement-count"><?php echo esc_html(sprintf(__('%1$d of %2$d', 'default'), $earned_badges, count($badge_rows))); ?></span>
+                                            <span class="hw-profile__achievement-count"><?php echo esc_html(sprintf(__('%1$d of %2$d', 'default'), $earned_badges, count($visible_badges))); ?></span>
                                         </div>
                                         <div class="hw-profile__achievement-grid">
-                                            <?php foreach (array_slice($badge_rows, 0, 9) as $badge_row) : ?>
+                                            <?php foreach ($visible_badges as $badge_row) : ?>
                                                 <?php echo hw_profile_render_badge_card($badge_row, false, in_array((string) ($badge_row['family'] ?? ''), $featured, true)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                             <?php endforeach; ?>
                                         </div>

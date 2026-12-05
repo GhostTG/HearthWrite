@@ -123,7 +123,7 @@ if (!function_exists('hw_cs_render_wizard_stepper')) {
      * @param int    $story_id
      * @param array<int, array{key?:string,step?:string}> $gaps
      */
-    function hw_cs_render_wizard_stepper($active_slug = 'identity', $story_id = 0, array $gaps = [], $context = '') {
+    function hw_cs_render_wizard_stepper($active_slug = 'identity', $story_id = 0, array $gaps = [], string $context = ''): string {
         $steps = hw_cs_wizard_steps();
         $active_slug = hw_cs_normalize_wizard_step($active_slug);
         $active_index = hw_cs_wizard_step_index($active_slug);
@@ -145,10 +145,7 @@ if (!function_exists('hw_cs_render_wizard_stepper')) {
                         'hw_cs_step' => $slug,
                         'story_id' => $story_id,
                     ];
-                    $step_args = array_merge($step_args, hw_cs_onboarding_draft_context_args([
-                        'context' => $context,
-                        'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-                    ]));
+                    $step_args = array_merge($step_args, hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context()));
                     $step_url = hw_author_dashboard_create_story_url($step_args);
                     ?>
                     <li class="hw-new-story-stepper__item is-<?php echo esc_attr($state); ?><?php echo $is_active ? ' is-active' : ''; ?><?php echo $is_complete ? ' is-complete' : ''; ?>" data-hw-cs-step-item="<?php echo esc_attr($slug); ?>">
@@ -190,10 +187,7 @@ if (!function_exists('hw_cs_render_create_story_workflow')) {
         $tags_grouped = hw_cs_get_story_tags_grouped();
         $genres = hw_cs_get_genre_terms();
         $statuses = hw_cs_story_status_options();
-        $onboarding_context = hw_cs_onboarding_draft_context_args([
-            'context' => isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '',
-            'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-        ]);
+        $onboarding_context = hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context());
         $draft_context = $onboarding_context ? 'onboarding' : '';
         $entry_url = hw_author_dashboard_create_story_url($onboarding_context);
         $close_url = hw_author_dashboard_panel_url('overview');
@@ -254,10 +248,7 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
             : ['story_id' => 0, 'draft' => []];
         $draft = (array) ($context['draft'] ?? []);
         $story_id = absint($context['story_id'] ?? 0);
-        $onboarding_context = hw_cs_onboarding_draft_context_args([
-            'context' => isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '',
-            'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-        ]);
+        $onboarding_context = hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context());
         $draft_context = $onboarding_context ? 'onboarding' : '';
 
         // Previewing later steps soft-creates a private draft so navigation stays free.
@@ -361,10 +352,7 @@ if (!function_exists('hw_cs_render_identity_step_body')) {
      */
     function hw_cs_render_identity_step_body(array $draft, array $gaps = []) {
         unset($gaps);
-        $onboarding_context = !empty(hw_cs_onboarding_draft_context_args([
-            'context' => isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '',
-            'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-        ]));
+        $onboarding_context = !empty(hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context()));
         $hook_label = $onboarding_context ? __('Needed before publishing', 'default') : '*';
         $rating_label = $onboarding_context ? __('Needed before publishing', 'default') : '*';
         ob_start();
@@ -1022,10 +1010,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                         <label for="hwImportDescription"><?php esc_html_e('Description / Synopsis', 'default'); ?></label>
                         <textarea id="hwImportDescription" class="hw-import__textarea" data-hw-import-description rows="4" maxlength="2000"></textarea>
                     </div>
-                    <?php if (empty(hw_cs_onboarding_draft_context_args([
-                        'context' => isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '',
-                        'onboarding_nonce' => isset($_GET['onboarding_nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['onboarding_nonce'])) : '',
-                    ]))) : ?>
+                    <?php if (empty(hw_cs_onboarding_draft_context_args(hw_cs_request_onboarding_context()))) : ?>
                         <div class="hw-import__field">
                             <label for="hwImportSubtitle"><?php esc_html_e('Subtitle / Hook', 'default'); ?></label>
                             <input id="hwImportSubtitle" class="hw-import__input" type="text" maxlength="160" required data-hw-import-subtitle />
