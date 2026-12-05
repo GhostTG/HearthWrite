@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CommunityCard } from "../../components/CommunityCard";
 import { SocialSideNav } from "../../components/SocialSideNav";
-import { communityColorTheme } from "../../lib/communityColorTheme";
 import { formatCommunityActivity } from "../../lib/formatCommunityActivity";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { usePhone } from "../../phone";
@@ -62,11 +61,6 @@ export function DiscoveryView({
   const activeCategoryLabel =
     discovery.categories.find((c) => c.key === category)?.label ?? "Filter";
   const hero = discovery.hero ?? { title: "Communities", subtitle: "", blurb: "" };
-  const circleCount = discovery.communities.length;
-  const memberTotal = discovery.communities.reduce(
-    (sum, c) => sum + (Number(c.member_count) || 0),
-    0,
-  );
   const categoryLabelFor = (c: CommunityDTO) =>
     discovery.categories.find((cat) => cat.key === c.category_key)?.label ?? "";
   const mostActive = useMemo(() => {
@@ -101,25 +95,75 @@ export function DiscoveryView({
 
   return (
     <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
-      <SocialSideNav
-        boot={boot}
-        active="communities"
-        myCommunities={discovery.my_communities}
-        onOpenCommunity={onOpen}
-      />
+      <aside className="hw-communities-app__discovery-sidebar">
+        <SocialSideNav
+          boot={boot}
+          active="communities"
+          myCommunities={discovery.my_communities}
+          onOpenCommunity={onOpen}
+        />
+        {hubTab === "discover" && inviteCount > 0 ? (
+          <Surface tone="soft" className="hw-communities-app__discovery-rail">
+            <div className="hw-communities-app__discovery-rail-head">
+              <Text variant="title" as="h2">
+                Invites
+              </Text>
+              <span className="hw-communities-app__pill-badge">{inviteCount}</span>
+            </div>
+            <Stack gap="sm">
+              {discovery.pending_invites.map((inv) => (
+                <div key={inv.id} className="hw-communities-app__discovery-invite">
+                  <Text variant="body" as="strong">
+                    {inv.community.name}
+                  </Text>
+                  <Text variant="meta" as="span">
+                    from {inv.inviter?.name || "a member"}
+                  </Text>
+                  <Cluster gap="xs">
+                    <Button
+                      variant="primary"
+                      size="small"
+                      disabled={busyId === inv.id}
+                      onClick={() => onInviteRespond(inv.id, true)}
+                    >
+                      Accept
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      disabled={busyId === inv.id}
+                      onClick={() => onInviteRespond(inv.id, false)}
+                    >
+                      Decline
+                    </Button>
+                  </Cluster>
+                </div>
+              ))}
+            </Stack>
+          </Surface>
+        ) : null}
+        {hubTab === "discover" && discovery.popular_topics.length > 0 ? (
+          <Surface tone="soft" className="hw-communities-app__discovery-rail">
+            <Text variant="title" as="h2">
+              Topics
+            </Text>
+            <ul className="hw-communities-app__topic-list">
+              {discovery.popular_topics.map((topic) => (
+                <li key={topic.id}>
+                  <span>#{topic.name}</span>
+                  <span>{topic.count.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          </Surface>
+        ) : null}
+      </aside>
       <div className="hw-communities-app__layout">
         <header className="hw-communities-app__hall">
           <div className="hw-communities-app__hall-top">
             <div className="hw-communities-app__hero-copy">
-              <Text variant="label" as="p" className="hw-communities-app__hero-kicker">
-                {circleCount} {circleCount === 1 ? "circle" : "circles"}
-                {memberTotal ? ` · ${memberTotal.toLocaleString()} members` : ""}
-              </Text>
               <Text variant="title" as="h1" className="hw-communities-app__hero-title">
                 {hero.title}
-              </Text>
-              <Text variant="body" as="p" className="hw-communities-app__hero-lede">
-                {hero.subtitle}
               </Text>
             </div>
           </div>
@@ -289,14 +333,16 @@ export function DiscoveryView({
             className="hw-communities-app__section hw-communities-app__featured-hero"
             id="hw-communities-featured"
           >
-            <CommunityCard
-              community={discovery.featured[0]}
-              variant="hero"
-              categoryLabel={categoryLabelFor(discovery.featured[0])}
-              onJoin={discovery.featured[0].joined ? undefined : onJoin}
-              onOpen={onOpen}
-              joining={busyId === discovery.featured[0].id}
-            />
+            {discovery.featured.slice(0, 3).map((community) => (
+              <CommunityCard
+                key={community.id}
+                community={community}
+                categoryLabel={categoryLabelFor(community)}
+                onJoin={community.joined ? undefined : onJoin}
+                onOpen={onOpen}
+                joining={busyId === community.id}
+              />
+            ))}
           </section>
         ) : null}
 
@@ -349,7 +395,7 @@ export function DiscoveryView({
               </div>
               {secondary.length === 0 ? (
                 <div className="hw-communities-app__empty-vessel">
-                  <span className="hw-community-vessel hw-communities-app__empty-mark" aria-hidden="true" />
+                  <span className="hw-communities-app__empty-mark" aria-hidden="true" />
                   <p className="hw-communities-app__empty">
                     {hubTab === "mine"
                       ? "You have not joined a circle yet."
@@ -367,7 +413,6 @@ export function DiscoveryView({
                     <CommunityCard
                       key={c.id}
                       community={c}
-                      variant="compact"
                       categoryLabel={categoryLabelFor(c)}
                       onJoin={c.joined ? undefined : onJoin}
                       onOpen={onOpen}
@@ -391,7 +436,6 @@ export function DiscoveryView({
               </div>
               <div className="hw-communities-app__active-list">
                 {mostActive.map((c) => {
-                  const theme = communityColorTheme(c.id, c.slug);
                   const active = formatCommunityActivity(c.last_active_at);
                   return (
                     <button
@@ -407,11 +451,7 @@ export function DiscoveryView({
                           alt=""
                         />
                       ) : (
-                        <span
-                          className="hw-communities-app__active-icon"
-                          style={{ background: theme.base, color: theme.ink }}
-                          aria-hidden="true"
-                        >
+                        <span className="hw-communities-app__active-icon" aria-hidden="true">
                           {c.name.slice(0, 1).toUpperCase()}
                         </span>
                       )}

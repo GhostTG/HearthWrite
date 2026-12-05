@@ -65,10 +65,73 @@
 
 .hw-communities-app__shell {
   display: grid;
-  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  grid-template-columns: minmax(13rem, 14.25rem) minmax(0, 1fr);
   gap: var(--hw-space-lg);
   align-items: start;
   width: 100%;
+}
+
+.hw-communities-app__discovery-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-md);
+  min-width: 0;
+}
+
+.hw-communities-app .hw-social-side-nav {
+  position: static;
+  min-height: 0;
+}
+
+.hw-communities-app__discovery-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-sm);
+  padding: var(--hw-space-md);
+}
+
+.hw-communities-app__discovery-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-sm);
+}
+
+.hw-communities-app__discovery-rail h2 {
+  margin: 0;
+  font-size: var(--hw-type-lg);
+}
+
+.hw-communities-app__discovery-invite {
+  display: grid;
+  gap: var(--hw-space-2xs);
+  padding-bottom: var(--hw-space-sm);
+  border-bottom: 1px solid var(--hw-border-subtle);
+}
+
+.hw-communities-app__discovery-invite:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.hw-communities-app__topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-communities-app__topic-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--hw-space-sm);
+  padding: var(--hw-space-xs) 0;
+  border-bottom: 1px solid var(--hw-border-subtle);
+  color: var(--hw-text-soft);
+  font-size: var(--hw-type-sm);
+}
+
+.hw-communities-app__topic-list li:last-child {
+  border-bottom: 0;
 }
 
 .hw-communities-app__layout {
@@ -76,6 +139,18 @@
   flex-direction: column;
   gap: var(--hw-section-gap);
   min-width: 0;
+}
+
+.hw-communities-app__featured-hero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hw-space-sm);
+}
+
+.hw-communities-app__featured-hero .hw-community-card {
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg);
+  box-shadow: var(--hw-shadow-sm);
 }
 
 .hw-communities-app__hall {
@@ -141,23 +216,8 @@
   padding: 0 0.28rem;
   border-radius: var(--hw-radius-pill);
   background: var(--hw-accent);
-  color: var(--hw-on-accent, #fff);
+  color: var(--hw-accent-ink, var(--hw-text));
   font-size: 0.7rem;
-}
-
-.hw-community-vessel {
-  position: relative;
-  overflow: hidden;
-}
-
-.hw-community-vessel::after {
-  content: "";
-  position: absolute;
-  inset: 18%;
-  border: 1px solid color-mix(in srgb, var(--hw-ambient-cream, #f4ead8) 42%, transparent);
-  border-radius: 0.35rem;
-  transform: rotate(14deg);
-  pointer-events: none;
 }
 
 .hw-communities-app__hub-tabs {
@@ -389,25 +449,15 @@
   container-type: inline-size;
   border-radius: var(--hw-radius-xl);
   border: 2px solid color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--hw-accent) 18%, var(--hw-elevated)),
-      color-mix(in srgb, var(--hw-accent) 6%, var(--hw-elevated))
-    );
+  background: var(--hw-panel-soft);
   color: var(--hw-text);
   cursor: pointer;
-  box-shadow: var(--hw-shadow-md), 0 10px 24px rgba(var(--hw-accent-rgb, 196, 98, 45), 0.12);
+  box-shadow: var(--hw-shadow-md), 0 10px 24px rgba(var(--hw-accent-rgb), 0.12);
 }
 
 .hw-communities-app__create-box:hover {
   border-color: color-mix(in srgb, var(--hw-accent) 70%, var(--hw-border));
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--hw-accent) 24%, var(--hw-elevated)),
-      color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated))
-    );
+  background: var(--hw-surface-2, var(--hw-elevated));
   transform: translateY(-1px);
 }
 
@@ -425,7 +475,7 @@
   height: clamp(2.75rem, 22cqi, 3.5rem);
   border-radius: var(--hw-radius-lg);
   background: var(--hw-accent);
-  color: var(--hw-on-accent, #fff);
+  color: var(--hw-accent-ink, var(--hw-text));
   font-size: clamp(1.5rem, 12cqi, 2rem);
   font-weight: 700;
   flex-shrink: 0;
@@ -480,8 +530,8 @@
 
 .hw-communities-app__grid-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
-  gap: var(--hw-space-xl);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hw-space-md);
   align-items: start;
 }
 
@@ -501,71 +551,24 @@
 /* Featured rail: outer is NOT a scrollport (avoids Overflow L3 y-clip + aspect-ratio
    height lock that sliced Join after #68/#71). Inner track owns horizontal scroll
    with padding-bottom so Join + fire/card shadows clear the clip edge. */
-.hw-communities-app__cards--featured,
-.hw-communities-app__featured-rail {
-  overflow: visible;
-  max-height: none;
-  min-height: min-content;
-}
-
-.hw-communities-app__featured-track {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: var(--hw-space-md);
-  width: 100%;
-  box-sizing: border-box;
-  /* Structural: do NOT set overflow-y:hidden. Overflow L3 turns visible to auto when
-     overflow-x is auto; with height:auto sized to content that does not clip Join.
-     No negative margin - padding is real space so card radius/shadow stay painted. */
-  overflow-x: auto;
-  overflow-y: visible;
-  padding-block: 0.35rem 1.5rem;
-  margin-bottom: 0;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  min-height: 0;
-  height: auto;
-  max-height: none;
-}
-
-.hw-communities-app__featured-track::-webkit-scrollbar {
-  display: none;
-}
-
-.hw-communities-app__featured-track > * {
-  flex: 0 0 min(14.5rem, 80%);
-  align-self: flex-start;
-  height: auto;
-  max-height: none;
-  min-height: min-content;
-  scroll-snap-align: start;
-  min-width: 0;
-}
-
-/* Legacy: direct card child of rail (pre-track markup). */
-.hw-communities-app__featured-rail > .hw-community-card {
-  flex: 0 0 min(14.5rem, 80%);
-  align-self: flex-start;
-  height: auto;
-  max-height: none;
-  min-height: min-content;
-  scroll-snap-align: start;
-  min-width: 0;
-}
-
 .hw-communities-app__cards--compact {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: var(--hw-space-md);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg);
+  background: var(--hw-border);
 }
 
 .hw-communities-app__rails {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-lg);
-  position: sticky;
-  top: calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-md));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hw-space-md);
+}
+
+.hw-communities-app__rails .hw-communities-app__rail {
+  min-width: 0;
+  background: var(--hw-panel-soft);
 }
 
 .hw-communities-app__rail {
@@ -596,21 +599,19 @@
   .hw-communities-app__cards--compact {
     grid-template-columns: 1fr;
   }
+
+  .hw-communities-app__featured-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1100px) {
-  .hw-communities-app__featured-track > * {
-    flex-basis: min(13.5rem, 78%);
-    /* Smaller than STANDARD default; keep Join in content height. */
-    min-height: min-content;
-  }
-
   .hw-communities-app__grid-wrap {
     grid-template-columns: 1fr;
   }
 
   .hw-communities-app__rails {
-    position: static;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -631,6 +632,14 @@
 
   .hw-communities-app__shell {
     grid-template-columns: 1fr;
+  }
+
+  .hw-communities-app__featured-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hw-communities-app__discovery-sidebar {
+    display: contents;
   }
 
   .hw-communities-app__cards--compact {
@@ -763,23 +772,6 @@
   background: color-mix(in srgb, var(--hw-accent) 12%, transparent);
 }
 
-.hw-communities-app__featured-stack {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 100%;
-  gap: 0.65rem;
-  box-sizing: border-box;
-}
-
-.hw-communities-app__featured-stack > .hw-community-card {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  box-sizing: border-box;
-}
-
 .hw-communities-app__rec-card {
   display: flex;
   flex-direction: column;
@@ -835,19 +827,13 @@
   min-width: 0;
 }
 
-.hw-communities-app__dock-banner {
-  height: 8rem;
+.hw-communities-app__dock-cover {
+  display: block;
   width: 100%;
-  border-radius: var(--hw-radius-lg);
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
-  isolation: isolate;
-  flex-shrink: 0;
-}
-
-.hw-communities-app__dock-banner--swatch {
-  background-size: 100% 100%;
+  max-height: 12rem;
+  object-fit: contain;
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-surface);
 }
 
 .hw-communities-app__dock-row {
@@ -871,9 +857,17 @@
 .hw-communities-app__dock-icon--fallback {
   display: grid;
   place-items: center;
+  background: var(--hw-accent);
+  color: var(--hw-accent-ink, var(--hw-text));
   font-family: var(--hw-font-display);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: var(--hw-type-xl);
+}
+
+.hw-communities-app__dock-title {
+  font-family: var(--hw-font-display);
+  font-size: clamp(2rem, 3.4vw, 3.75rem);
+  line-height: 1;
 }
 
 .hw-communities-app__dock-copy {
@@ -1025,7 +1019,7 @@
 .hw-communities-app__field select:focus {
   outline: none;
   border-color: var(--hw-accent);
-  box-shadow: 0 0 0 3px var(--hw-accent-ring, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.18));
+  box-shadow: 0 0 0 3px var(--hw-accent-ring);
 }
 
 .hw-communities-app__composer-tags {
@@ -1361,7 +1355,7 @@
   display: grid;
   place-items: center;
   padding: var(--hw-space-md);
-  background: rgba(12, 8, 5, 0.58);
+  background: color-mix(in srgb, var(--hw-bg-deep) 85%, transparent);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
@@ -1410,16 +1404,16 @@
 }
 
 @media (max-width: 720px) {
+  .hw-communities-app__featured-hero {
+    grid-template-columns: 1fr;
+  }
+
   .hw-communities-app {
     --hw-stage-usable: 100%;
     --hw-section-gap: 1rem;
     padding-inline: max(0.85rem, env(safe-area-inset-left));
     padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
     /* No app-level overflow-x clip - rail owns horizontal scroll; parent clip sliced Join. */
-  }
-
-  .hw-communities-app__dock-banner {
-    height: 5.75rem;
   }
 
   .hw-communities-app__dock-row {
@@ -1470,13 +1464,6 @@
    the smaller default flex-basis above so Join + radius clear the stage. */
 
 @media (min-width: 1921px) {
-  .hw-communities-app__featured-track > * {
-    flex-basis: 20rem;
-  }
-
-  .hw-communities-app__dock-banner {
-    height: 9.5rem;
-  }
 }
 
 /* P-SOCIALS-MOBILE: phone communities redesign — iterate C structural */
@@ -1646,7 +1633,7 @@
     flex: 0 0 auto;
     border-radius: var(--hw-radius-pill);
     border: 1px solid color-mix(in srgb, var(--hw-border) 70%, transparent);
-    background: color-mix(in srgb, var(--hw-fe-canvas, #f7f3ed) 88%, transparent);
+    background: color-mix(in srgb, var(--hw-bg) 88%, transparent);
   }
 
   .hw-communities-app__pill {
@@ -1695,62 +1682,6 @@
 
   .hw-communities-app__section-head .hw-text--title {
     font-size: 0.98rem;
-  }
-
-  /* Iterate E: phone Featured = block stack (no flex-basis). Markup uses featured-stack. */
-  .hw-communities-app__featured-stack {
-    display: flex;
-    flex-direction: column;
-    width: 100% !important;
-    max-width: 100% !important;
-    gap: 0.65rem;
-    box-sizing: border-box;
-  }
-
-  .hw-communities-app__featured-stack > .hw-community-card,
-  .hw-communities-app__featured-stack > * {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    flex: unset !important;
-    flex-basis: auto !important;
-    box-sizing: border-box;
-  }
-
-  /* Belt-and-suspenders: if track still mounts, kill flex entirely (EQ&A). */
-  .hw-communities-app__featured-rail,
-  .hw-communities-app__featured-rail--stack,
-  .hw-communities-app__featured-track {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
-    overflow-x: visible !important;
-    overflow-y: visible !important;
-    scroll-snap-type: none !important;
-    padding-block: 0.1rem 0.5rem;
-    height: auto !important;
-    max-height: none !important;
-  }
-
-  .hw-communities-app__featured-track > *,
-  .hw-communities-app__featured-track > .hw-community-card,
-  .hw-communities-app__featured-rail > .hw-community-card,
-  .hw-communities-app__featured-rail--stack .hw-community-card {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin: 0 0 0.65rem !important;
-    flex: unset !important;
-    flex-grow: unset !important;
-    flex-shrink: unset !important;
-    flex-basis: auto !important;
-    align-self: stretch !important;
-    box-sizing: border-box;
-    scroll-snap-align: none !important;
   }
 
   .hw-communities-app__grid-wrap,
@@ -1990,7 +1921,7 @@
     padding: 0.12rem;
     border-radius: var(--hw-radius-pill);
     border: 1px solid color-mix(in srgb, var(--hw-border) 70%, transparent);
-    background: color-mix(in srgb, var(--hw-fe-canvas, #f7f3ed) 88%, transparent);
+    background: color-mix(in srgb, var(--hw-bg) 88%, transparent);
   }
 
   .hw-communities-app__room-info-controls .hw-communities-app__pill {
@@ -2017,27 +1948,11 @@
   flex: 1 1 30rem;
 }
 
-.hw-communities-app__hero-kicker {
-  margin: 0;
-}
-
-/* Kickers use the pack's secondary "gold" role (readable in every theme),
-   not --hw-accent which is clay-on-brown in Cinder. */
-.hw-communities-app .hw-communities-app__hero-kicker.hw-text--label {
-  color: var(--hw-gold, var(--hw-accent));
-}
-
 .hw-communities-app .hw-communities-app__hero-title.hw-text--title {
   margin: 0;
   font-size: clamp(1.7rem, 1.2rem + 2vw, 2.7rem);
   letter-spacing: -0.02em;
   line-height: 1.05;
-}
-
-.hw-communities-app__hero-lede {
-  margin: 0.1rem 0 0;
-  color: var(--hw-text-soft);
-  max-width: 42rem;
 }
 
 /* Most active now rail */

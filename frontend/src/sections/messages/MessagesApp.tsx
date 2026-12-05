@@ -146,6 +146,11 @@ function buildRows(messages: UiMessage[]): BubbleRow[] {
 export function MessagesApp({ boot }: MessagesAppProps) {
   const loggedIn = !!boot.loggedIn;
   const withUserId = boot.withUserId || 0;
+  const homeUrl = boot.homeUrl || window.location.origin;
+  const settingsUrl = new URL(
+    "settings/#privacy",
+    `${homeUrl.replace(/\/?$/, "/")}`,
+  ).toString();
   const [conversationId, setConversationId] = useState(boot.conversationId || 0);
   const [payload, setPayload] = useState<MessagesPayload | null>(null);
   const [loading, setLoading] = useState(loggedIn);
@@ -304,11 +309,22 @@ export function MessagesApp({ boot }: MessagesAppProps) {
               <Text variant="hero" as="h1">
                 Messages
               </Text>
-              {payload && payload.unread > 0 ? (
-                <Text variant="meta" as="p">
-                  {payload.unread} unread
-                </Text>
-              ) : null}
+              <div className="hw-messages-app__hero-actions">
+                {payload && payload.unread > 0 ? (
+                  <span className="hw-messages-app__unread">
+                    {payload.unread} unread
+                  </span>
+                ) : null}
+                <a className="hw-messages-app__action" href={settingsUrl}>
+                  DM privacy
+                </a>
+                <a
+                  className="hw-messages-app__action hw-messages-app__action--primary"
+                  href={boot.profileUrl || "/profile/"}
+                >
+                  New message
+                </a>
+              </div>
             </header>
 
             {loading && !payload ? <p className="hw-messages-app__status">Loading…</p> : null}
