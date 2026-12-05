@@ -1422,7 +1422,7 @@ function hw_author_dashboard_enqueue_assets() {
             ]);
         }
     }
-    if ($panel === 'almanac') {
+    if (in_array($panel, ['almanac', 'analytics'], true)) {
         $almanac_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStudioAlmanac.css';
         if (is_readable($almanac_css)) {
             wp_enqueue_style(
