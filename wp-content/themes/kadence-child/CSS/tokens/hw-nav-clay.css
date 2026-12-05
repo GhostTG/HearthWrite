@@ -4,11 +4,12 @@
  */
 
 .wnav {
-  --wnav-face: 64px;
+  --wnav-face: var(--nav-h, 60px);
   --wnav-top: 0px;
   position: sticky;
   top: 0;
   z-index: 40;
+  overflow: visible;
   color: var(--text);
   font-family: var(--ui);
   background: var(--surface);
@@ -32,6 +33,12 @@
   --wnav-top: 0px;
 }
 
+.wnav-bar,
+.wnav-inner,
+.wnav-nav,
+.wnav-tools {
+  overflow: visible;
+}
 .wnav-inner {
   position: relative;
   z-index: 2;
@@ -82,7 +89,7 @@
   align-items: center;
   gap: 4px;
   margin-inline: auto;
-  font: 600 15.5px/1 var(--ui);
+  font: 600 13.5px/1 var(--ui);
   min-width: 0;
 }
 .wnav-nav a {
@@ -294,7 +301,7 @@
   text-decoration: none;
 }
 .wnav-av {
-  border-radius: 50%;
+  border-radius: var(--radius);
 }
 .wnav-ib svg {
   width: 16px;

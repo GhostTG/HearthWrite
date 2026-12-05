@@ -31,17 +31,9 @@ const LIBRARY_STATUSES = new Set(["want_to_read", "currently_reading", "on_hold"
 
 function titleStyle(t: string): CSSProperties {
   const n = t.length;
-  if (n <= 18) return { fontSize: 64 };
-  if (n <= 24) return { fontSize: Math.floor((64 * 18) / n) };
-  return {
-    fontSize: 46,
-    lineHeight: 1.02,
-    whiteSpace: "normal",
-    display: "-webkit-box",
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: "vertical",
-    overflow: "hidden",
-  };
+  if (n <= 22) return {};
+  if (n <= 36) return { fontSize: 46 };
+  return { fontSize: 40, lineHeight: 1.02 };
 }
 
 function stripExcerpt(raw?: string | null): string {
@@ -138,7 +130,7 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
 function legacySpineCap(viewportW: number): number | null {
   if (viewportW < 1181) return 9;
   if (viewportW < 1440) return 6;
-  if (viewportW <= 1440) return 7;
+  if (viewportW <= 1440) return 9;
   return null;
 }
 
@@ -400,7 +392,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
       tabIndex={0}
     >
       <div className="xscene" aria-hidden="true" />
-      <div className="cin-stage reading">
+      <div className="reading">
         <div className="fcv chcv" aria-hidden={false}>
           <div className="cov">
             {isRealCover(story.cover) ? (
@@ -495,9 +487,10 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             </div>
           </div>
         </div>
+      </div>
 
-        {n > 1 ? (
-          <div className="s5">
+      {n > 1 ? (
+        <div className="s5">
             <div className="u7">
               <div className="row7" role="list">
                 {spineStories.map(({ s, i, w, h }) => {
@@ -538,9 +531,8 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
           </div>
         ) : null}
 
-        <div className="xfront">
-          <Plank l={1} lx="30%" className="cplank full tall" />
-        </div>
+      <div className="xfront">
+        <Plank l={1} lx="30%" className="cplank full tall" />
       </div>
     </section>
   );

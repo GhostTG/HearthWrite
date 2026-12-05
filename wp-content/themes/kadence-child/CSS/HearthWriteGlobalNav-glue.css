@@ -1,6 +1,6 @@
 /* Production glue for clay wnav — Kadence hide, offsets, notif, phone tabbar */
 :root {
-  --hw-global-nav-h: 64px;
+  --hw-global-nav-h: 60px;
 }
 /* Belt-and-suspenders: kill global/Kadence focus chrome on the search field + pill. */
 body.hw-global-nav-active .wnav--c .wnav-q,
@@ -54,7 +54,7 @@ body.hw-global-nav-active.hw-nav-menu-open {
    * Clay paints the bar itself (bevel layers are hidden); keep surface + shade
    * so the sticky header stays opaque over page content.
    */
-  --hw-global-nav-h: 64px;
+  --hw-global-nav-h: 60px;
   --hw-nav-tuck: var(--hw-global-nav-h);
   height: auto !important;
   min-height: 0 !important;

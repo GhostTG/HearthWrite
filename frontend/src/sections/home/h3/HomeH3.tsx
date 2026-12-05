@@ -127,7 +127,7 @@ function FaceRail({
         <h2 className="st">{title}</h2>
         <Lnk href={href} />
       </div>
-      <div className="shelf" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label={label}>
           <div className="rail-track">
             <div className="books books--cin">
@@ -135,7 +135,7 @@ function FaceRail({
                 <Book key={s.id} card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
               ))}
             </div>
-            <Plank l={1} lx="30%" />
+            <Plank l={1} lx="30%" className="cplank" />
             <Caps items={items} cw={COVER_W} stats />
           </div>
         </ShelfRail>
@@ -155,7 +155,7 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
         <h2 className="st">New this week</h2>
         <Lnk href={exploreUrl()} label="See all" />
       </div>
-      <div className="shelf" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label="New this week">
           <div className="rail-track">
             <div className="books books--cin">
@@ -177,7 +177,7 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                 return <Book key={slot.item.id} card={slot.item} w={COVER_W} />;
               })}
             </div>
-            <Plank l={1} lx="30%" />
+            <Plank l={1} lx="30%" className="cplank" />
             <div className="caps caps--cin" style={{ ["--cw" as string]: `${COVER_W}px` }}>
               {mixed.map((slot, i) => {
                 if (slot.kind === "promo") {
@@ -265,26 +265,32 @@ function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; empty
       </div>
     );
   }
-  const rows = items.slice(0, 8);
+  const rows = items.slice(0, 4);
+  const pairs: UpdateCard[][] = [];
+  for (let i = 0; i < rows.length; i += 2) pairs.push(rows.slice(i, i + 2));
   return (
     <div className="ublk">
       <div className="ulist ugrid2">
-        {rows.map((s) => (
-          <div className="u8" key={s.id}>
-            <a className="uth ccv th" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
-              <CoverFace s={s} w={44} />
-            </a>
-            <div className="um m">
-              <a className="ut t" href={s.url}>
-                {decode(s.title)}
-              </a>
-              {s.last_chapter ? (
-                <a className="uc c" href={s.chapter_url || s.url}>
-                  {tidyCaps(decode(s.last_chapter))}
+        {pairs.map((pair) => (
+          <div className="u8row" key={pair.map((s) => s.id).join("-")}>
+            {pair.map((s) => (
+              <div className="u8" key={s.id}>
+                <a className="uth ccv th" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
+                  <CoverFace s={s} w={48} />
                 </a>
-              ) : null}
-            </div>
-            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+                <div className="um m">
+                  <a className="ut t" href={s.url}>
+                    {decode(s.title)}
+                  </a>
+                  {s.last_chapter ? (
+                    <a className="uc c" href={s.chapter_url || s.url}>
+                      {tidyCaps(decode(s.last_chapter))}
+                    </a>
+                  ) : null}
+                </div>
+                {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -455,15 +461,15 @@ function StoryShelf() {
           <Lnk href={exploreUrl()} />
         </div>
       </div>
-      <div className="shelf ssh">
-        <ShelfRail label="Story shelf spines" className="rail ssclip">
+      <div className="shelf ssh clay-rail">
+        <ShelfRail label="Story shelf spines" className="rail ssclip cspr">
           <div className="rail-track">
             <div className="ssrow">
               {items.map(({ s, w, h, cw }) => (
                 <ShelfSpine key={s.id} s={s} w={w} h={h} cw={cw} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
               ))}
             </div>
-            <Plank l={0.42} lx="50%" />
+            <Plank l={0.42} lx="50%" className="cplank" />
           </div>
         </ShelfRail>
       </div>
