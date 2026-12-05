@@ -204,7 +204,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const [spineCap, setSpineCap] = useState(initialSpineCap);
   const [spineScale, setSpineScale] = useState(1);
   const rootRef = useRef<HTMLElement | null>(null);
-  const hdescRef = useRef<HTMLParagraphElement | null>(null);
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
     [],
@@ -276,7 +275,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const m = story ? meta[String(story.id)] : undefined;
   const opened = Boolean(m?.opened);
   const title = story ? decode(story.title) : "";
-  const excerpt = story && !opened ? stripExcerpt(story.excerpt) : "";
+  const excerpt = story ? stripExcerpt(story.excerpt) : "";
   const genre = story?.genres?.slice(0, 2).map((g) => g.name).filter(Boolean).join(", ") || story?.genre || "";
   const chapters = Math.max(0, Math.round(Number(m?.chapter_count) || 0));
   const published = story ? publishedLabel(story.published_ts) : "";
@@ -284,53 +283,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const status = story ? statusMap[String(story.id)] || "none" : "none";
   const inLibrary = LIBRARY_STATUSES.has(status);
   const boot = useMemo(() => getWpBootstrap(), []);
-
-  // Fill leftover ftop height with whole lines only; write clamp onto the node (no setState).
-  useEffect(() => {
-    const el = hdescRef.current;
-    if (opened || !excerpt || !el) {
-      if (el) {
-        el.style.removeProperty("--h3-hdesc-lines");
-        el.style.removeProperty("height");
-        el.style.removeProperty("max-height");
-        el.style.removeProperty("flex");
-      }
-      return;
-    }
-    const ftop = el.parentElement;
-    if (!ftop) return;
-    const measure = () => {
-      const cs = getComputedStyle(el);
-      const lhRaw = parseFloat(cs.lineHeight);
-      const fs = parseFloat(cs.fontSize) || 18;
-      const lh = Number.isFinite(lhRaw) && lhRaw > 0 ? lhRaw : fs * 1.6;
-      // .ftop is flex:1 above .fbot — its clientHeight is the true leftover column.
-      // Fixed height on .hdesc avoids a measure feedback loop.
-      let headed = 0;
-      for (const child of Array.from(ftop.children)) {
-        if (child === el) continue;
-        headed += (child as HTMLElement).getBoundingClientRect().height;
-      }
-      const marginTop = parseFloat(cs.marginTop) || 0;
-      const available = ftop.clientHeight - headed - marginTop;
-      if (available <= 0) return;
-      const lines = Math.max(2, Math.floor(available / lh));
-      const px = `${Math.round(lines * lh)}px`;
-      el.style.setProperty("--h3-hdesc-lines", String(lines));
-      el.style.height = px;
-      el.style.maxHeight = px;
-      el.style.flex = "0 0 auto";
-    };
-    const schedule = () => requestAnimationFrame(measure);
-    schedule();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
-    ro?.observe(ftop);
-    window.addEventListener("resize", schedule);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener("resize", schedule);
-    };
-  }, [opened, excerpt, cur, spineScale, loggedIn, title]);
 
   // Featured is also the active Up-next spine (locked mockup).
   const spineStories = useMemo(() => {
@@ -411,11 +363,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             </h1>
             {story.author ? <div className="chau">{decode(story.author)}</div> : null}
 
-            {!opened && excerpt ? (
-              <p ref={hdescRef} className="hdesc">
-                {excerpt}
-              </p>
-            ) : null}
+            {excerpt ? <p className="hdesc">{excerpt}</p> : null}
 
             {opened ? (
               <>

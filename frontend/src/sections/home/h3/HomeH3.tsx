@@ -4,7 +4,7 @@
  * Story shelf · footer. Top genres / Quick reads / Author Collections removed from Home.
  * Follow never Like; overlays stay inside the cover.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -144,10 +144,58 @@ function FaceRail({
   );
 }
 
+function promoCopy(p: PromoCardDTO) {
+  const raw = p as PromoCardDTO & { cta_label?: string; sponsor_label?: string };
+  const sponsor = decode(raw.sponsorLabel || raw.sponsor_label || "Sponsored");
+  const title = decode(raw.title || "") || sponsor;
+  const excerpt = decode(raw.excerpt || "");
+  const cta = decode(raw.ctaLabel || raw.cta_label || "");
+  return { title, excerpt, cta, sponsor, url: raw.url || exploreUrl(), cover: raw.cover || "" };
+}
+
+/** Geometric book mark from the locked ad card (chrome, not a cover). */
+function AdMark() {
+  return (
+    <svg className="adart" viewBox="0 0 120 120" aria-hidden="true">
+      <rect x="30" y="18" width="60" height="84" rx="4" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M42 40h36M42 52h36M42 64h24" stroke="currentColor" strokeWidth="3" />
+      <rect x="24" y="24" width="8" height="72" fill="currentColor" opacity="0.35" />
+    </svg>
+  );
+}
+
+/** Column width follows the cover. Flex max-content collapses here, so the frame's used width is copied onto the column. */
+function FitCol({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const col = ref.current;
+    if (!col) return;
+    const size = () => {
+      const img = col.querySelector<HTMLImageElement>(".cov img");
+      const box = col.querySelector<HTMLElement>(".cov, .adcv");
+      const w = (img && img.getBoundingClientRect().width) || box?.getBoundingClientRect().width || 0;
+      if (w > 1) {
+        const px = `${Math.round(w)}px`;
+        col.style.width = px;
+        col.style.flexBasis = px;
+      }
+    };
+    size();
+    const img = col.querySelector("img");
+    img?.addEventListener("load", size);
+    return () => img?.removeEventListener("load", size);
+  }, []);
+  return (
+    <div className="fit-col" ref={ref}>
+      {children}
+    </div>
+  );
+}
+
 function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
   if (items.length < 4) return null;
-  // Slot 6 (after 5 organics): Sponsored tile when ads placement returns a home unit.
-  // Covers → plank → captions (same as FaceRail) so CapStats never sit under the plank.
+  // Slot 6 (after 5 organics): Sponsored card when ads placement returns a home unit.
+  // Height-locked covers (shared .books--fit-h); caption sits in the same column as its cover.
   const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
     <section className="sec first" aria-label="New this week">
@@ -158,54 +206,48 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
       <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label="New this week">
           <div className="rail-track">
-            <div className="books books--cin">
+            <div className="books books--cin books--fit-h">
               {mixed.map((slot, i) => {
                 if (slot.kind === "promo") {
-                  const p = slot.item;
-                  const title = decode(p.title || "Sponsored");
+                  const ad = promoCopy(slot.item);
                   return (
-                    <div className="bk cin-ad" key={`promo-${p.id}-${i}`} style={{ width: COVER_W, flex: `0 0 ${COVER_W}px` }}>
-                      <a className="cov adcv" href={p.url || exploreUrl()} aria-label={title}>
-                        <span className="adtag">Ad</span>
-                        {p.cover ? (
-                          <img className="ad-cover-img" src={p.cover} alt="" loading="lazy" decoding="async" />
-                        ) : null}
-                      </a>
-                    </div>
-                  );
-                }
-                return <Book key={slot.item.id} card={slot.item} w={COVER_W} />;
-              })}
-            </div>
-            <Plank l={1} lx="30%" className="cplank" />
-            <div className="caps caps--cin" style={{ ["--cw" as string]: `${COVER_W}px` }}>
-              {mixed.map((slot, i) => {
-                if (slot.kind === "promo") {
-                  const p = slot.item;
-                  const title = decode(p.title || "Sponsored");
-                  const host = (() => {
-                    try {
-                      return p.url ? new URL(p.url, "https://hearthwrite.local").hostname.replace(/^www\./, "") : "";
-                    } catch {
-                      return "";
-                    }
-                  })();
-                  return (
-                    <div className="cap ad-cap" key={`promo-cap-${p.id}-${i}`}>
-                      <div className="t">
-                        <a href={p.url || exploreUrl()} title={title}>
-                          {title}
+                    <FitCol key={`promo-${slot.item.id}-${i}`}>
+                      <div className="bk cin-ad">
+                        <a className="adcv" href={ad.url} aria-label={ad.title}>
+                          <span className="adtag">Ad</span>
+                          {ad.cover ? (
+                            <img className="adart" src={ad.cover} alt="" loading="lazy" decoding="async" />
+                          ) : (
+                            <AdMark />
+                          )}
+                          <span className="adtx">
+                            <b>{ad.title}</b>
+                            {ad.excerpt ? <span>{ad.excerpt}</span> : null}
+                          </span>
+                          {ad.cta ? <span className="adbtn">{ad.cta}</span> : null}
                         </a>
                       </div>
-                      {host ? <div className="a">{host}</div> : null}
-                      <div className="r sp">{p.sponsorLabel || "Sponsored"}</div>
-                    </div>
+                      <div className="cap ad-cap">
+                        <div className="t">
+                          <a href={ad.url} title={ad.title}>
+                            {ad.title}
+                          </a>
+                        </div>
+                        <div className="r sp">{ad.sponsor}</div>
+                      </div>
+                    </FitCol>
                   );
                 }
                 const s = slot.item;
-                return <Cap key={s.id} card={s} />;
+                return (
+                  <FitCol key={s.id}>
+                    <Book card={s} w={COVER_W} />
+                    <Cap card={s} />
+                  </FitCol>
+                );
               })}
             </div>
+            <Plank l={1} lx="30%" className="cplank" />
           </div>
         </ShelfRail>
       </div>

@@ -11,7 +11,7 @@
   align-items: flex-end;
   transform: translateY(5px);
 }
-.hw-h3 .books--cin .bk {
+.hw-h3 .books--cin:not(.books--fit-h) .bk {
   flex: 0 0 var(--cw, 156px);
   width: var(--cw, 156px);
 }
@@ -137,51 +137,28 @@
   }
 }
 
-/* Sponsored tile in New this week — cover-shaped box + caption (title + Sponsored) */
+/* Sponsored card — mockup .adcv (156×234). Copy comes from the promo payload. */
 .hw-h3 .cin-ad .adcv {
-  position: relative;
-  display: block;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: var(--hw-r-cover, 2px);
-  background: var(--h3-ad-bg);
-  color: var(--h3-ad-fg);
-  text-decoration: none;
-  box-shadow: 0 14px 18px -12px rgba(var(--h3-shade-rgb), 0.85), 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-html.hw-h3-home[data-hw-palette="light"] .hw-h3 .cin-ad .adcv,
-html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adcv {
-  background: var(--h3-ad-bg);
-  color: var(--h3-ad-fg);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; box-sizing: border-box; width: 100%; height: 100%; padding: 20px 14px; overflow: hidden;
+  border-radius: var(--jacket, var(--hw-clay-jacket)); background: var(--adbg, var(--h3-ad-bg));
+  color: var(--adfg, var(--h3-ad-fg)); text-decoration: none; text-align: center; box-shadow: var(--clay-cover);
 }
 .hw-h3 .cin-ad .adtag {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 2;
-  font: 700 10px/1 var(--h3-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 4px 6px;
-  border-radius: 3px;
-  background: var(--h3-ad-fg);
-  color: var(--h3-ad-bg);
+  position: absolute; top: 8px; left: 8px; z-index: 2; font: 700 10px/1 var(--h3-ui);
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: var(--hw-r-card);
+  background: var(--adfg, var(--h3-ad-fg)); color: var(--adbg, var(--h3-ad-bg));
 }
-html.hw-h3-home[data-hw-palette="light"] .hw-h3 .cin-ad .adtag,
-html.hw-h3-home[data-hw-palette="sepia"] .hw-h3 .cin-ad .adtag {
-  background: var(--h3-ad-fg);
-  color: var(--h3-ad-bg);
+.hw-h3 .cin-ad .adart { flex: none; display: block; width: 56px; height: 56px; }
+.hw-h3 .cin-ad .adtx { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.hw-h3 .cin-ad .adtx b,
+.hw-h3 .cin-ad .adtx span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.hw-h3 .cin-ad .adtx b { font: 700 13px/1.2 var(--h3-ui); -webkit-line-clamp: 2; line-clamp: 2; }
+.hw-h3 .cin-ad .adtx span { margin-top: 2px; font: 500 12px/1.2 var(--h3-ui); opacity: 0.75; -webkit-line-clamp: 2; line-clamp: 2; }
+.hw-h3 .cin-ad .adbtn {
+  flex: none; margin-top: 2px; padding: 8px 12px; border-radius: var(--hw-r-card);
+  font: 700 12px/1 var(--h3-ui); box-shadow: inset 0 0 0 1px currentColor;
 }
-.hw-h3 .cin-ad .ad-cover-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-}
-/* No mockup/dev face copy — token cover + AD chip only when creative is missing */
 
 /* Weekly prompt + Latest updates — W1c: updates 2/3 LEFT, prompt 1/3 RIGHT */
 .hw-h3 .cin-split {
@@ -626,25 +603,28 @@ html.hw-h3-home .hw-h3 .books .bk.trk:nth-child(-n + 4) .rk {
   background: var(--cbtn);
   color: var(--rank-ink);
 }
-html.hw-h3-home .hw-h3 .cin-ad .adcv {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  aspect-ratio: 2 / 3;
-  padding: 16px 8px 6px;
-  background: var(--adbg);
-  color: var(--adfg);
-  box-shadow: var(--clay-cover);
-  border-radius: var(--jacket);
+/* New this week: captions under each height-locked cover; plank sits on the bottoms. */
+html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--fit-h { transform: none; align-items: flex-start; }
+html.hw-h3-home .hw-h3 .books--fit-h .fit-col {
+  display: flex; flex-direction: column; align-items: flex-start; flex: 0 0 auto; width: max-content; scroll-snap-align: start;
 }
-html.hw-h3-home .hw-h3 .cin-ad .ad-cover-img {
-  position: static;
-  width: 72px;
-  height: auto;
-  inset: auto;
-  object-fit: fill;
+html.hw-h3-home .hw-h3 .books--fit-h .fit-col :is(.cap, .ad-cap) {
+  align-self: stretch; width: 0; min-width: 100%; max-width: 100%; flex: none;
+  padding-top: calc(var(--ledge-height, 16px) + 8px); overflow: hidden;
+}
+html.hw-h3-home .hw-h3 .books--fit-h .cin-ad {
+  width: calc(var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) * 2 / 3);
+  height: var(--cover-h, calc(var(--cw, 156px) * 3 / 2));
+  flex: none;
+}
+html.hw-h3-home .hw-h3 .shelf.clay-rail .rail-track:has(.books--fit-h) > .cplank {
+  order: -1;
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  /* .cplank sets margin-top: 0 !important — this shelf has to place the lip on the cover bottoms. */
+  margin-top: calc(13px + var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) - var(--ledge-top, 3px)) !important;
+  margin-bottom: calc(-1 * (13px + var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) - var(--ledge-top, 3px) + var(--ledge-height, 16px)));
 }
 html.hw-h3-home .hw-h3 .sh .lnk,
 html.hw-h3-home .hw-h3 #upd .lnk {
