@@ -114,21 +114,25 @@
   align-items: center;
   gap: 0.65rem 0.95rem;
 }
-
-
-  # leave via separate edit if needed
-
+.hw-almanac__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
   font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 6px 14px rgba(var(--hw-flame-rgb),  0.16);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  box-shadow: var(--clay-press);
+  transition: transform 0.15s ease;
 }
 
-.hw-almanac__cta:hover {
-  border-color: rgba(var(--hw-flame-light-rgb),  0.75);
-  background: linear-gradient(180deg, rgba(255, 140, 40, 0.45), rgba(200, 80, 16, 0.5));
+.hw-almanac__cta:hover,
+.hw-almanac__cta:focus-visible {
+  color: var(--pri-ink);
   transform: translateY(-1px);
 }
 
@@ -462,8 +466,8 @@ a.hw-almanac-term[data-blurb]:focus-visible::after {
   padding: 0.55rem 0.7rem;
   border-radius: 8px;
   border: 1px solid var(--hw-ad-border, rgba(var(--hw-flame-rgb),  0.35));
-  background: var(--hw-fe-elevated, #fcfaf7);
-  color: var(--hw-ad-parchment, var(--hw-ad-parchment, #211b16));
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.78rem;
   font-weight: 400;
   line-height: 1.4;

@@ -317,8 +317,8 @@ if (!function_exists('hw_ad_analytics_render_visibility_card')) {
             $highlight = 'momentum';
         }
         $public_url = hw_ad_analytics_rankings_public_url($highlight);
-        $almanac_url = function_exists('hw_almanac_topic_url')
-            ? hw_almanac_topic_url('discovery-and-shelves')
+        $guide_url = function_exists('hw_guidebook_topic_url')
+            ? hw_guidebook_topic_url('how-discovery-decides')
             : '';
 
         // Normalize legacy string placements.
@@ -413,8 +413,8 @@ if (!function_exists('hw_ad_analytics_render_visibility_card')) {
 
             <div class="hw-analytics-visibility__actions">
                 <a class="hw-analytics-link" href="<?php echo esc_url($public_url); ?>"><?php esc_html_e('View public rankings', 'default'); ?></a>
-                <?php if ($almanac_url !== '') : ?>
-                    <a class="hw-analytics-link" href="<?php echo esc_url($almanac_url); ?>"><?php esc_html_e('How shelves work', 'default'); ?></a>
+                <?php if ($guide_url !== '') : ?>
+                    <a class="hw-analytics-link" href="<?php echo esc_url($guide_url); ?>"><?php esc_html_e('How shelves work', 'default'); ?></a>
                 <?php endif; ?>
             </div>
         </article>

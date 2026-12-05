@@ -40,8 +40,10 @@ Assets: `assets/almanac/` (hero atmosphere + crest).
 
 - **Hover:** one-sentence blurb (`data-blurb`)
 - **Click:** Almanac topic for that term
+- **Assets:** Almanac and Analytics load the shared dotted-term and hover/focus hint styles.
 - Wired on Analytics headlines only (Fan Score, Momentum, Retention, drop-off, Story Health, loyalty/strength/share) — not every KPI
 - Index shows a **compact chip strip** of Studio pulse terms (not the full Lexicon / discovery shelf terms)
+- Analytics Visibility’s “How shelves work” action links to the Guidebook’s `how-discovery-decides` article (or the Guidebook home if the article is unavailable).
 
 ## Sections (Guidebook hub)
 
