@@ -242,14 +242,14 @@ UI type is **DM Sans**. Display type is **Cormorant Garamond**, then Lora, then 
 
 Browsers size layouts by **CSS viewport**, not physical monitor inches. Dual-monitor QA should compare similar **window widths** at the same browser zoom and OS display scaling.
 
-Hearthwrite uses one **page content width** shared by every hub (Home optic) in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) and mirrored in [`frontend/src/tokens/layout.css`](../frontend/src/tokens/layout.css):
+Hearthwrite uses one **page content width** for Explore and the other hubs in [`HearthWriteDesignTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css) and mirrored in [`frontend/src/tokens/layout.css`](../frontend/src/tokens/layout.css). Home is capped separately at `--home-col` (max 1344):
 
 | Token | Default | Use |
 |-------|---------|-----|
 | `--hw-layout-cap` | `2560px` | Outer hero/shell frame safety (content max = cap − 2×edge → 2464) |
 | `--hw-layout-content-max` | `2464px` | Hard ceiling on content column |
 | `--hw-layout-edge` | `48px` (40 ≤1180, 16 ≤767) | Horizontal gutter outside the content column |
-| `--hw-layout-content` | `min(100vw − 2×edge, content-max)` | **Canonical page content** — **1344 at 1440**, **1824 at 1920**, **2464 at ≥2560** |
+| `--hw-layout-content` | `min(100vw − 2×edge, content-max)` | **Canonical page content** for hubs other than Home — **1344 at 1440**, **1824 at 1920**, **2464 at ≥2560**. Home uses `--home-col` (max 1344) instead |
 | `--hw-content-width` / `--hw-page-pad` | aliases of layout content / edge | Legacy names kept for PHP shells |
 | `--hw-stage-wide` / `--content` / `--cozy` / `--rail` | `var(--hw-layout-content)` | Stage densities all resolve to the Home plank |
 | `--hw-stage-max` | `1920px` | Rare full-bleed plateau (e.g. Communities commons ad-aware cap math) |
@@ -263,7 +263,7 @@ Hearthwrite uses one **page content width** shared by every hub (Home optic) in 
 | `--hw-card-aspect` | `2 / 3` | Cover aspect ratio |
 | `--hw-measure` / `--hw-measure-wide` | `42ch` / `56ch` | Cap text-heavy columns on ultrawide |
 
-**Behavior:** H3 shelves (`.W`, Explore `.hw-e7-w`) and Stage hubs share `--hw-layout-content`. From 1181px up the column is **viewport − 2×48** (capped at 2464) so cinematic hubs fill the display the way the 1440 mockup filled edge-to-edge. Do **not** remount per-page `*-stage: 2360px` overrides or reintroduce a 1440 frame cap. Carousel shelves: sticky visible plank + overlay `.snav` so plank/rail L/R match the content column; Story shelf keeps horizontal inset on `.ssrow` (not the `.ssclip` scrollport); `.shelf.ssh` clips L/R to plank ends with vertically expanded `clip-path` plus solid end shade curtains (no glow/gradient blob); other shelves keep `.shelf` `overflow` + `clip-path: inset(0)`. Under-plank shadow feathers ~56px at each end; `--sg` is fit-distributed so covers are never mid-cropped at the track edge; `--pin` stays at `30px`. Explore `exploreFitRow()` keeps **8 columns at ≤1344 content** and grows columns on ultrawide so covers stay ~147–160px.
+**Behavior:** Explore (`.hw-e7-w`) and Stage hubs share `--hw-layout-content`. From 1181px up that column is **viewport − 2×48** (capped at 2464). **Home is the exception (round 6):** `.W` uses `--home-col` = `min(1344px, 100vw − 96px)` so the W1c tray stays 1382 and the shelf wells stay ~1324 above 1440. Do **not** remount per-page `*-stage: 2360px` overrides on Explore. Carousel shelves: sticky visible plank + overlay `.snav` so plank/rail L/R match the content column; Story shelf keeps horizontal inset on `.ssrow` (not the `.ssclip` scrollport); `.shelf.ssh` clips L/R to plank ends with vertically expanded `clip-path` plus solid end shade curtains (no glow/gradient blob); other shelves keep `.shelf` `overflow` + `clip-path: inset(0)`. Under-plank shadow feathers ~56px at each end; `--sg` is fit-distributed so covers are never mid-cropped at the track edge; `--pin` stays at `30px`. Explore `exploreFitRow()` keeps **8 columns at ≤1344 content** and grows columns on ultrawide so covers stay ~147–160px.
 
 **Discovery grids:** Prefer `repeat(auto-fill, minmax(min(100%, var(--hw-card-min)), 1fr))` so column count grows with viewport while cards keep an intentional minimum width. Do **not** hard-code `repeat(6)` / `repeat(4)` ladders for story discovery. Horizontal rails (`Rail`) keep `--hw-card-rail-min` + scroll-snap.
 

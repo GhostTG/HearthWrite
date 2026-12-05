@@ -13,6 +13,7 @@ html[data-hw-scheme="dark"] {
   --disp: "Cormorant Garamond", Lora, Georgia, serif;
   --acc: Lora, Georgia, serif;
   --cbtn: #b85c3a;
+  --cbtn-hi: #c17052;
   --pri-top: #c17052;
   --pri-bot: #b85c3a;
   --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
@@ -28,11 +29,14 @@ html[data-hw-scheme="dark"] {
   --r-tray: 30px;
   --r-well: 20px;
   --r-lip: 24px;
+  --r-bar: 4px;
   --hero-gap: 30px;
   --hero-title: 61px;
   --hero-spine: 0.82;
   --hero-top: 23px;
-  --hero-inset: calc(var(--gx, 48px) - 19px);
+  --gx: max(48px, calc((100vw - 1344px) / 2));
+  --hero-inset: calc(var(--gx) - 19px);
+  --u-thumb: 56px;
   --frame: minmax(0, 1fr) 438px;
   --section-title: 34px;
   --ledge-top: 3px;
@@ -55,6 +59,7 @@ html[data-hw-scheme="dark"] {
   --ledge-drop: #291a13;
   --adbg: #4a3326;
   --adfg: #f3d9bd;
+  --csurf: #fff4e809;
   --paper: #ffefdc;
   --lit-clay: #9c6a4e52;
   --shade-clay: #190d09b3;
@@ -104,6 +109,7 @@ html[data-hw-scheme="light"] {
   --ledge-drop: #b48d6d;
   --adbg: #e2c6a9;
   --adfg: #4e3223;
+  --csurf: #ffffff8c;
   --paper: #ffefdc;
   --lit-clay: #fff9ebd9;
   --shade-clay: #83583c42;

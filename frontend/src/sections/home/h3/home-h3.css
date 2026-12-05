@@ -26,3 +26,6 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
 .hw-h3 .sec.first {
   margin-top: 48px;
 }
+html.hw-h3-home .hw-h3 .foot nav a {
+  color: var(--clink);
+}

@@ -62,17 +62,17 @@ function exploreUrl(): string {
   return String(getWpBootstrap().exploreUrl || homeUrl("explore/"));
 }
 
-/** Real member follow (hw_social_follow_toggle). Imported authors have no pill. */
+/** Real member follow (hw_social_follow_toggle). One pill on every update row that has an author. */
 function FollowPill({ uid, name }: { uid: number; name: string }) {
   const { h3, boot } = useH3();
+  if (!uid) return null;
   const st = h3.follow[String(uid)];
-  if (!st?.followable) return null;
   return (
     <FollowPillKit
       uid={uid}
       name={name}
       followable
-      following={Boolean(st.following)}
+      following={Boolean(st?.following)}
       loggedIn={h3.logged_in}
       loginUrl={h3.login_url}
       boot={boot}
@@ -311,31 +311,25 @@ function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; empty
     );
   }
   const rows = items.slice(0, 4);
-  const pairs: UpdateCard[][] = [];
-  for (let i = 0; i < rows.length; i += 2) pairs.push(rows.slice(i, i + 2));
   return (
     <div className="ublk">
       <div className="ulist ugrid2">
-        {pairs.map((pair) => (
-          <div className="u8row" key={pair.map((s) => s.id).join("-")}>
-            {pair.map((s) => (
-              <div className="u8" key={s.id}>
-                <a className="uth ccv th" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
-                  <CoverFace s={s} w={48} />
+        {rows.map((s) => (
+          <div className="u8" key={s.id}>
+            <a className="uth ccv th" href={s.chapter_url || s.url} aria-label={decode(s.title)}>
+              <CoverFace s={s} w={56} />
+            </a>
+            <div className="um m">
+              <a className="ut t" href={s.url}>
+                {decode(s.title)}
+              </a>
+              {s.last_chapter ? (
+                <a className="uc c" href={s.chapter_url || s.url}>
+                  {tidyCaps(decode(s.last_chapter))}
                 </a>
-                <div className="um m">
-                  <a className="ut t" href={s.url}>
-                    {decode(s.title)}
-                  </a>
-                  {s.last_chapter ? (
-                    <a className="uc c" href={s.chapter_url || s.url}>
-                      {tidyCaps(decode(s.last_chapter))}
-                    </a>
-                  ) : null}
-                </div>
-                {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
-              </div>
-            ))}
+              ) : null}
+            </div>
+            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
           </div>
         ))}
       </div>

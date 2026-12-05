@@ -2,12 +2,15 @@
  * Discovery page surfaces (Home / Explore / Collections) — Batch 2 clay remount.
  * Maps legacy --h3-* roles onto Batch 1 clay tokens. Do not re-declare clay hex here.
  */
-html.hw-h3-home,
+/* Beat html[data-hw-palette] in h3-tokens.css (same 0,1,1 specificity, later file). */
+html.hw-h3-home[data-hw-palette],
+html.hw-h3-home[data-theme],
+html.hw-e7-explore[data-hw-palette],
+html.hw-e7-explore[data-theme],
 html.hw-h3-home .hw-h3,
-html.hw-e7-explore,
 html.hw-e7-explore .hw-h3,
 .hw-h3 {
-  /* Layout */
+  /* Layout — Explore stays on the fluid cap. Home overrides the column in home-cinematic.css. */
   --h3-edge: 48px;
   --hw-layout-edge: 48px;
   --hw-layout-cap: 2560px;
@@ -18,6 +21,14 @@ html.hw-e7-explore .hw-h3,
   );
   --h3-hero-cap: min(100vw, var(--hw-layout-cap));
   --h3-plank-w: var(--hw-layout-content);
+
+  /* Reader-palette roles on these pages resolve to clay, so the page is walnut not #1f140f. */
+  --hw-rp-bg: var(--room);
+  --hw-rp-text: var(--text);
+  --hw-rp-muted: var(--muted);
+  --hw-rp-faint: var(--faint);
+  --hw-rp-accent: var(--cbtn);
+  --hw-rp-acct: var(--clink);
 
   /* Type aliases → Batch 1 clay faces */
   --h3-ui: var(--ui);
