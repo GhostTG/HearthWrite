@@ -4,7 +4,11 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_quest_board_render_official_tonight')) {
-    function hw_quest_board_render_official_tonight(array $catalog, array $maps, $progress_url) {
+    /**
+     * @param array<int, array<string, mixed>> $catalog
+     * @param array<string, mixed> $maps
+     */
+    function hw_quest_board_render_official_tonight(array $catalog, array $maps, string $progress_url): string {
         ob_start();
         ?>
         <div class="hw-qb__tonight-head">

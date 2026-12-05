@@ -1126,7 +1126,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                         <select id="hwImportGenre" class="hw-import__input" data-hw-import-primary-genre>
                             <option value=""><?php esc_html_e('Choose a genre', 'default'); ?></option>
                             <?php foreach ($genres as $genre) : ?>
-                                <option value="<?php echo esc_attr((string) $genre->term_id); ?>"><?php echo esc_html($genre->name); ?></option>
+                                <option value="<?php echo esc_attr((string) (int) $genre['id']); ?>"><?php echo esc_html((string) $genre['name']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

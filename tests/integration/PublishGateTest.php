@@ -17,7 +17,7 @@ final class PublishGateTest extends HearthwriteTestCase {
         $this->assertNotEmpty($gate['blockers']);
     }
 
-    public function test_a_story_without_a_synopsis_hook_or_rating_is_blocked() {
+    public function test_a_story_without_a_synopsis_hook_or_rating_is_blocked(): void {
         $story_id = $this->make_story([
             'post_title' => 'Untitled Gate Story',
             'post_excerpt' => '',

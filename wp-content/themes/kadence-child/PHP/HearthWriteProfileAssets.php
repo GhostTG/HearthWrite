@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_profile_enqueue_assets')) {
-    function hw_profile_enqueue_assets() {
+    function hw_profile_enqueue_assets(): void {
         if (is_admin() || !hw_profile_is_page()) {
             return;
         }

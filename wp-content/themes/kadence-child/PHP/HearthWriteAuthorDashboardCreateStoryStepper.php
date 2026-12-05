@@ -4,7 +4,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_cs_onboarding_steps')) {
-    function hw_cs_onboarding_steps() {
+    /**
+     * @return array<int, array{slug:string,label:string}>
+     */
+    function hw_cs_onboarding_steps(): array {
         return [
             ['slug' => 'creator', 'label' => __('Creator', 'default')],
             ['slug' => 'profile', 'label' => __('Profile', 'default')],
@@ -15,7 +18,7 @@ if (!function_exists('hw_cs_onboarding_steps')) {
 }
 
 if (!function_exists('hw_cs_render_onboarding_stepper')) {
-    function hw_cs_render_onboarding_stepper($active_slug = 'story-draft') {
+    function hw_cs_render_onboarding_stepper(string $active_slug = 'story-draft'): string {
         $steps = hw_cs_onboarding_steps();
         ob_start();
         ?>
@@ -42,6 +45,6 @@ if (!function_exists('hw_cs_render_onboarding_stepper')) {
             <span class="hw-cs-onboard-steps__count"><?php echo esc_html(sprintf(__('Step %1$d of %2$d', 'default'), $active_index + 1, count($steps))); ?></span>
         </nav>
         <?php
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }

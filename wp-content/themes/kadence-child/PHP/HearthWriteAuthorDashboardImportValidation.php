@@ -4,7 +4,16 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_import_validate_draft_details')) {
-    function hw_import_validate_draft_details(array $parsed) {
+    /**
+     * Draft details for the import commit handler. The only caller,
+     * hw_import_ajax_commit_draft(), has already passed hw_import_check_auth()
+     * (nonce and capability), so these $_POST reads are covered.
+     *
+     * @param array<string, mixed> $parsed Parsed import payload.
+     * @return array{title:string,description:string,primary_genre:int}
+     */
+    // phpcs:disable WordPress.Security.NonceVerification.Missing
+    function hw_import_validate_draft_details(array $parsed): array {
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
         if ($title === '') {
             $title = $parsed['title'] ?: __('Imported Story', 'default');
@@ -41,10 +50,11 @@ if (!function_exists('hw_import_validate_draft_details')) {
             'primary_genre' => $primary_genre,
         ];
     }
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 }
 
 if (!function_exists('hw_import_publish_gate_mode')) {
-    function hw_import_publish_gate_mode() {
+    function hw_import_publish_gate_mode(): string {
         $mode = (string) apply_filters(
             'hw_import_publish_gate_mode',
             defined('HW_IMPORT_PUBLISH_GATE_MODE') ? (string) HW_IMPORT_PUBLISH_GATE_MODE : 'monitor'

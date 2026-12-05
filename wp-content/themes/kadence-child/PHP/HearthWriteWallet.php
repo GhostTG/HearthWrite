@@ -178,9 +178,6 @@ if (!function_exists('hw_wallet_shortcode')) {
         $studio_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('monetization')
             : home_url('/studio/?hw_dashboard=monetization');
-        $studio_url = function_exists('hw_author_dashboard_panel_url')
-            ? hw_author_dashboard_panel_url('monetization')
-            : home_url('/studio/?hw_dashboard=monetization');
         $wisps_guide_url = function_exists('hw_guidebook_topic_url')
             ? hw_guidebook_topic_url('wisps')
             : home_url('/guidebook/topic/wisps/');

@@ -24,7 +24,7 @@
     data.append('action', 'hw_profile_save');
     data.append('nonce', form.getAttribute('data-nonce') || '');
     data.append('bio', bio.value);
-    data.append('digest', form.getAttribute('data-digest') === '0' ? '0' : '1');
+    data.append('digest', form.getAttribute('data-digest') === '1' ? '1' : '0');
 
     fetch(form.getAttribute('data-ajax-url') || '', {
       method: 'POST',
