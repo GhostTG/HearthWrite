@@ -27,7 +27,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
-import { Book, Cap, Caps, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
+import { Book, Cap, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import "../../../tokens/h3-home.css";
 import "./home-h3.css";
@@ -130,13 +130,15 @@ function FaceRail({
       <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label={label}>
           <div className="rail-track">
-            <div className="books books--cin">
+            <div className="books books--cin books--fit-h">
               {items.map((s, i) => (
-                <Book key={s.id} card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
+                <FitCol key={s.id}>
+                  <Book card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
+                  <Cap card={s} stats />
+                </FitCol>
               ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
-            <Caps items={items} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>
@@ -173,8 +175,9 @@ function FitCol({ children }: { children: ReactNode }) {
     const size = () => {
       const img = col.querySelector<HTMLImageElement>(".cov img");
       const box = col.querySelector<HTMLElement>(".cov, .adcv");
-      const w = (img && img.getBoundingClientRect().width) || box?.getBoundingClientRect().width || 0;
-      if (w > 1) {
+      const imgW = img && img.naturalWidth > 0 ? img.getBoundingClientRect().width : 0;
+      const w = imgW > 1 ? imgW : box?.getBoundingClientRect().width || 0;
+      if (w > 40) {
         const px = `${Math.round(w)}px`;
         col.style.width = px;
         col.style.flexBasis = px;
