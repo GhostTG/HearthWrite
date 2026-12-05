@@ -14,7 +14,7 @@ First-class weekly writing contest on HearthWrite. Submissions are **prompt-nati
 | Entry reader | `/writing-arena/?hw_arena_view=entry&hw_arena_entry={id}` |
 | Archive week | `/writing-arena/?hw_arena_view=archive&hw_arena_prompt={id}` |
 | Nav | Global nav **Weekly Prompts** (slug key still `contests`) |
-| Homepage | Live band from `hw_arena_get_homepage_card()` (title, excerpt, countdown, real participant count; `0` hides the joined line) |
+| Homepage | Card from `hw_arena_get_homepage_card()` (transient `hw_arena_home_card_v5`). Body is the prompt post’s excerpt, or its content if the excerpt is empty: tags and shortcodes stripped, whitespace collapsed, trimmed to 60 words (`hw_arena_card_body`). Active cards include theme, countdown (`time_remaining`), and `participants` (submission count). Closed/archive cards still expose real theme + submission count, with `time_remaining` = **Past prompt** (no invented countdown). Cinematic Home places the prompt in the left column of `.cin-split` (~1/3) under a shared **Weekly prompt** title: solid card (`--h3-prompt-band` → `--hw-rp-accent`, locked terracotta `#b85c3a` in dark) with those chips when present, title, body, **Write to this prompt** / **View prompt** (no hourglass). Right column is dense Latest updates (Following/All). Submit still happens only on the arena write view. |
 | Profile | Weekly Prompt strip (streak / responses / votes / best streak) when the user has activity |
 | Guidebook | Article slug `weekly-prompt` (Commons) — refreshed with guidebook seed v13 |
 | Admin | CPT **Weekly Prompts** (`hw_weekly_prompt`) · **Submissions** queue · **Settings** |
@@ -86,11 +86,23 @@ Prefix via `hw_table_name()`:
 
 ## Progression
 
-Reader-track XP via `hw_progression_grant_xp` (reasons `arena_submit`, `arena_vote_cast`, `arena_votes_received`, `arena_placement`, `arena_streak`) when the prompt has **points enabled**.
+Amounts, gates and caps live in [`gamification.md`](gamification.md) §2.2. Awards go through `hw_gam_award()` when the prompt has **points enabled**:
 
-Badge families: `reader_prompts`, `reader_prompt_votes`, `reader_prompt_streak`, `reader_prompt_place`.
+| Reason | Track | When |
+|---|---|---|
+| `prompt_submit` | Emberwright (moved from Wanderer, decided D4) | Entry published (≥ `min_words`) |
+| `prompt_vote` | Wanderer | At close, for each vote still active (≤ vote budget); voter must be eligible |
+| `prompt_votes_received` | Emberwright | At close, per 5 **eligible** votes |
+| `prompt_placement` | Emberwright | At close; prompt needs ≥ 5 published entries and ≥ 5 eligible voters |
+| `prompt_streak` | Emberwright | Streak 3 / 10 / 25 |
 
-User meta streaks: `hw_prompt_streak_current`, `hw_prompt_streak_longest`, `hw_prompt_streak_last_week_key`.
+**Eligible voter:** account ≥ 7 days, verified email, ≥ 1 qualified read, not the entry author, no block either way. Toggling a vote never pays XP; only votes active at close count.
+
+**Streak:** consecutive **scheduled prompts** (ordered by `hw_prompt_starts_at`), not ISO weeks. A week with no prompt never breaks a streak. Stored in `hw_streaks` (`kind=prompt`); the old meta `hw_prompt_streak_*` is seeded at migration and then retired.
+
+Badge families: `author_prompts`, `author_prompt_votes`, `author_prompt_streak`, `author_prompt_place` (renamed from `reader_prompt*` with the track move). Existing rows are migrated, not duplicated.
+
+Reversal: a disqualified or hidden entry reverses `prompt_submit` and removes it from close-time awards.
 
 Config option: `hw_arena_config` (JSON merge over defaults in `hw_arena_default_config()`), editable under Weekly Prompts → Settings.
 
@@ -104,21 +116,20 @@ Lazy-loaded:
 
 | File | When |
 |------|------|
-| `HearthWriteArenaRender.php` | Weekly Prompt hub (`/writing-arena/`, also `weekly-prompt` slug) and pages with `[hearthwrite_writing_arena]` / `[hearthwrite_weekly_prompt]` |
+| `HearthWriteArenaRender.php` | Soft-nav shell, helpers, shortcode enqueue for hub (`/writing-arena/`, also `weekly-prompt` slug) and `[hearthwrite_writing_arena]` / `[hearthwrite_weekly_prompt]` |
+| `HearthWriteArenaPanels.php` | Hub / write / entry / archive / archive-week panel markup (loaded with Render) |
 | `HearthWriteArenaAjax.php` | Hub page + `hw_arena_*` admin-ajax |
 | `HearthWriteArenaAdmin.php` | wp-admin screens (not `admin-ajax.php`) |
 
-Front CSS/JS: `CSS/HearthWriteArena.css`, `JS/HearthWriteArena.js` (enqueued by the shortcode).
+Front CSS/JS: Vite island `weekly-prompt` (`frontend/src/sections/weekly-prompt/weekly-prompt.css` + `weekly-prompt-views.css`, clay tokens — no H3 kit import), plus `CSS/HearthWriteArena.css` for write/podium chrome, and `JS/HearthWriteArena.js`. View panels live in `HearthWriteArenaPanels.php` (loaded with `HearthWriteArenaRender.php`). Palette boot still uses `hw_reader_palette_boot`. Body class `hw-arena-page`: island CSS paints the page canvas with `--room` and clears Kadence chrome to transparent.
 
-**Visual:** Hub uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), same pack as global nav / React discovery. Layout uses the cinematic stage ladder (`--hw-stage-content`, `--hw-stage-pad`).
+**Visual (clay Batch 4):** Hub is `.hw-h3.wp2` with clay slabs — prompt hero (theme / word range / week chips, title, body, Write + View leaderboard, closes-in wells), Responses list with up/net/down vote rails from live `vote_count` (backend remains a single toggle per entry: up casts, down withdraws), Featured when live, Read links, sidebar "Your Weekly Prompts" stats and leaderboard from live data only. Soft-nav + vote AJAX unchanged (`hw_arena_fragment`, `hw_arena_vote`). Entry / archive / results match medium2 shots using live fields only. No hourglass, no drawers, no invented stats.
 
-**Phone (≤720, P-PROMPT-HUB):** Compact “Weekly Prompt” chrome + sticky Hub/Write/Leaderboard/Archive pills (≥44px). The **invitation card is the first-screen composition** (theme/week, prompt title H2, body, meta chips, primary CTA ≥48px) with the constructed hourglass as in-card object art. **Your week** streak strip sits under the invite; Rules / Leaderboard / Past become collapsible sheets. Responses stay a dense vertical letter stack with Vote thumb-first and Top votes/Newest on one row. Write collapses the duplicate prompt hero into a sticky chip and docks Save/Submit above `--hw-phone-tab-h`. Empty active week keeps the invite shell plus a soft archive teaser.
+**Phone (≤720):** Same composition reordered; seg tabs stretch; Vote/Read wrap under the body. Write still docks Save/Submit above `--hw-phone-tab-h`.
 
-**Batch J (2026-10):** Write no longer repeats the prompt title — the hero shows the plain “Weekly Prompt” title band on every tab, and the phone sticky chip carries the prompt **body** only (kicker + body + deadline). The phone hourglass is a small top-right background prop (absolute, z 0, behind the title/lede, which clear it). Desktop Write keeps the prompt title once, in the panel prompt block.
+**Desktop (≥721):** Two columns (main + sticky aside). Clay tokens only; no page-local hex.
 
-**Desktop (≥721):** Cinematic right-anchored hourglass on `.hw-arena__hero` (invite art hidden); 2-column main + aside unchanged in spirit (sheet chrome collapses to static panels). Sand phase: mid-week while more than a day remains, last-day sand otherwise (`hw_arena_render_header_hourglass()`).
-
-Draft SVG art comps are not live. The design-kit mockup notes that used to live beside the theme were removed from the tree; recover them from git history if needed ([`assets/design-kit-v2/mockups/README.md`](../wp-content/themes/kadence-child/assets/design-kit-v2/mockups/README.md)).
+Approved reference: clay handoff shots `easy/shots/weekly-prompt-dark-*` and `medium2/shots/wp-{entry,archive,results}-dark-*`.
 
 ## Smoke / seed
 

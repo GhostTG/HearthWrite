@@ -43,3 +43,26 @@
   text-transform: uppercase;
   color: var(--hw-accent);
 }
+
+html[data-hw-room="1"] .hw-text--display {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-display);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+html[data-hw-room="1"] .hw-text--subtitle {
+  font-family: var(--hw-pg-font-display);
+  font-size: var(--hw-pg-type-title);
+  font-weight: 500;
+  line-height: var(--hw-pg-leading-display);
+  color: var(--hw-pg-text);
+}
+
+/* Retired: Text variant=kicker removed (Slice 1 AI-feel). */
+html[data-hw-room="1"] .hw-text--kicker {
+  /* no-op: do not style eyebrows */
+  all: unset;
+  display: none !important;
+}

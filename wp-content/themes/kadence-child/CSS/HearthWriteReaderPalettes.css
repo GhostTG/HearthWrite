@@ -1,0 +1,14 @@
+/* Reader palettes (--hw-rp-*) — split token files for H3 uniformity (P0). */
+@import url("tokens/hw-theme-base.css");
+@import url("tokens/hw-theme-dark.css");
+@import url("tokens/hw-theme-ember.css");
+@import url("tokens/hw-theme-light.css");
+@import url("tokens/hw-theme-sepia.css");
+@import url("tokens/hw-buttons.css");
+@import url("tokens/hw-scale.css");
+/* Clay system (Batch 1) — dark/light token sets + shared components + Studio shell. */
+@import url("tokens/hw-clay.css");
+@import url("tokens/hw-clay-components.css");
+@import url("tokens/hw-studio-shell.css");
+/* Chapter reader themes (Ember default, true Dark, Light, Sepia). */
+@import url("tokens/hw-reader-clay.css");

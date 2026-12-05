@@ -54,7 +54,7 @@ jobs:
         run: php infra/bin/hw-phpcs-ratchet.php
 
       - name: PHPStan (against committed baseline)
-        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+        run: vendor/bin/phpstan analyse --memory-limit=-1 --no-progress
 
       - name: Secret scan (blocking)
         run: |

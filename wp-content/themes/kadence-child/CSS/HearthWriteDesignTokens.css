@@ -5,6 +5,9 @@
  */
 
 :root {
+  /* Chapter reader page surface (dark/ember, light). Top band and void use these. */
+  --hw-reader-void: #050201;
+  --hw-reader-void-light: #efe4d6;
   /* Canvas */
   --hw-bg: #0f0a08;
   --hw-bg-soft: #140a05;
@@ -73,23 +76,28 @@
   /* Layout */
   /*
    * Desktop stage — cinematic hubs share one composition ladder.
-   * QA refs: ~1280 / 1440 / 1920. Below stage-max, pad/width grow with vw;
-   * above stage-max the column plateaus and side gutters absorb extra space.
-   * Reading surfaces (chapter body) stay on their own reader tokens — do not
-   * stretch forever with --hw-stage-max.
+   * Edge 48; content = viewport − 2×edge, safety max 2464 (frame cap 2560).
+   * At 1440 → 1344 (mockup fill). Reading surfaces stay on reader tokens.
    */
+  --hw-layout-cap: 2560px;
+  --hw-layout-content-max: 2464px;
+  --hw-layout-edge: 48px;
+  --hw-layout-content: min(
+    calc(100vw - 2 * var(--hw-layout-edge)),
+    var(--hw-layout-content-max)
+  );
   --hw-stage-max: 1920px;
-  --hw-stage-wide: 1680px;
-  --hw-stage-content: 1600px;
-  --hw-stage-cozy: 1480px;
-  --hw-stage-rail: 1280px;
+  --hw-stage-wide: var(--hw-layout-content);
+  --hw-stage-content: var(--hw-layout-content);
+  --hw-stage-cozy: var(--hw-layout-content);
+  --hw-stage-rail: var(--hw-layout-content);
   /* Phone-first floor: never edge-flush; grows on tablet/desktop */
   --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
   --hw-stage-pad-sm: clamp(0.7rem, 2.5vw, 2rem);
   /* Side flanks reserved for ads when the viewport is wide enough */
   --hw-ad-rail: 200px;
-  --hw-content-width: var(--hw-stage-content);
-  --hw-page-pad: clamp(16px, 5vw, 72px);
+  --hw-content-width: var(--hw-layout-content);
+  --hw-page-pad: var(--hw-layout-edge);
   --hw-global-nav-h: 68px;
   --hw-phone-top-h: 0px;
   --hw-phone-tab-h: 0px;
@@ -118,7 +126,7 @@
   --hw-measure-wide: 56ch;
 
   /* Typography */
-  --hw-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-font-display: "Cormorant Garamond", Lora, Georgia, "Times New Roman", serif;
   --hw-font-body: Lora, Georgia, "Times New Roman", serif;
   --hw-font-ui: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
 
@@ -167,6 +175,18 @@
  * Content caps so it does not expand into --hw-ad-rail gutters.
  * Below 1680px, hubs use their normal stage max + page pad (ads typically hidden).
  */
+@media (max-width: 1180px) {
+  :root {
+    --hw-layout-edge: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --hw-layout-edge: 16px;
+  }
+}
+
 @media (min-width: 1680px) {
   body:not(.hw-homepage-react-shell) .hw-homepage-shell,
   .hw-rk,
@@ -177,14 +197,14 @@
   .hw-suggestions.hw-suggestions--page,
   .hw-home-app.hw-stage--ad-aware {
     max-width: min(
-      var(--hw-stage-content, 1600px),
+      var(--hw-layout-content, var(--hw-stage-content, 1296px)),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     ) !important;
   }
 
   .hw-home-app.hw-stage--ad-aware {
     max-width: min(
-      var(--hw-stage-wide, 1680px),
+      var(--hw-layout-content),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     ) !important;
     margin-inline: auto;
@@ -201,7 +221,7 @@
 
   body.hw-explore-page .hw-explore-shell {
     max-width: min(
-      var(--hw-stage-wide, 1680px),
+      var(--hw-layout-content),
       calc(100vw - 2 * var(--hw-ad-rail, 200px))
     );
   }
@@ -466,7 +486,7 @@ body a.hw-btn--primary:active {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", Lora, Georgia, serif);
   font-size: 0.52em;
   font-weight: 650;
   letter-spacing: 0.05em;
@@ -637,4 +657,36 @@ body.hw-explore-page .hw-explore-tags-nav-item.is-active {
   box-shadow:
     inset 0 1px 0 rgba(var(--hw-text-rgb),  0.06),
     0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Story page Band A (r8). S1 Deep Flame (Day) and D1 Espresso (Dark) literals,
+   read only by HearthWriteRoomStoryBand.css on .hw-story-page--band pages.
+   Kept here (not HearthWriteRoomTokens.css, which mirrors frontend room.css
+   and holds --hw-pg-* only). */
+html[data-hw-room="1"] {
+  --hw-sb-day-bg: #ffffff;
+  --hw-sb-day-card: #ffffff;
+  --hw-sb-day-line: #e8e4df;
+  --hw-sb-day-line-soft: #f1eeea;
+  --hw-sb-day-text: #1f1712;
+  --hw-sb-day-body: #3c2c23;
+  --hw-sb-day-2nd: #6b5a50;
+  --hw-sb-day-link: #b83c14;
+  --hw-sb-day-bar-bg: #fbece4;
+  --hw-sb-day-wash: #faf7f4;
+  --hw-sb-dark-bg: #2a1710;
+  --hw-sb-dark-card: #40251c;
+  --hw-sb-dark-text: #f6ede4;
+  --hw-sb-dark-body: #eadccf;
+  --hw-sb-dark-2nd: #d2b8a4;
+  --hw-sb-dark-link: #f08040;
+  --hw-sb-dark-wash: #351e16;
+  --hw-sb-btn: #cc4c18;
+  --hw-sb-btn-hover: #b8410f;
+  --hw-sb-btn-ink: #ffffff;
+  --hw-sb-bar: #e0601a;
+  --hw-sb-tint: #3a1e14;
+  --hw-sb-ink: #f6ede4;
+  --hw-sb-ink-2: #d2b8a4;
+  --hw-sb-ink-link: #f08040;
 }

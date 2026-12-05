@@ -18,6 +18,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteAuthorDashboardImportValidation.php';
+
 /* ═══════════════════════════════════════════════════════════════════
    Story Import — AJAX Handlers
    ═══════════════════════════════════════════════════════════════════ */
@@ -407,11 +409,12 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
             ], 400);
         }
 
-        $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
-        if ($title === '') {
-            $title = $parsed['title'] ?: __('Imported Story', 'default');
-        }
-        $description = isset($_POST['description']) ? sanitize_textarea_field(wp_unslash($_POST['description'])) : ($parsed['description'] ?? '');
+        $draft_details = hw_import_validate_draft_details($parsed);
+        $title = $draft_details['title'];
+        $description = $draft_details['description'];
+        $primary_genre = $draft_details['primary_genre'];
+        $subtitle = $draft_details['subtitle'];
+        $content_rating = $draft_details['content_rating'];
 
         $ownership = !empty($_POST['ownership_confirmed']);
         if (!$ownership) {
@@ -496,9 +499,12 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         update_post_meta($story_id, 'hw_create_story_mode', 'import');
         update_post_meta($story_id, 'hw_create_story_step', 1);
         update_post_meta($story_id, 'story_status', 'ongoing');
-        if (!empty($description)) {
-            update_post_meta($story_id, 'hw_story_synopsis', $description);
+        if ($primary_genre > 0 && function_exists('hw_cs_apply_genre_discovery')) {
+            hw_cs_apply_genre_discovery($story_id, ['primary_genre' => $primary_genre], true);
+        } elseif ($primary_genre > 0 && taxonomy_exists('genre')) {
+            wp_set_object_terms($story_id, [$primary_genre], 'genre', false);
         }
+        hw_import_save_story_details($story_id, $description, $subtitle, $content_rating);
         if (!empty($import_data['verification']) && is_array($import_data['verification']) && function_exists('hw_story_persist_verification_meta')) {
             hw_story_persist_verification_meta($story_id, (array) $import_data['verification'], $ownership_status);
         } elseif (function_exists('hw_publish_gate_import_ownership')) {
@@ -702,16 +708,6 @@ if (!function_exists('hw_import_ajax_check_duplicate')) {
 }
 
 /* ─── Ownership / Verification / Publish Gate ─────────────────────── */
-
-if (!function_exists('hw_import_publish_gate_mode')) {
-    function hw_import_publish_gate_mode() {
-        $mode = (string) apply_filters(
-            'hw_import_publish_gate_mode',
-            defined('HW_IMPORT_PUBLISH_GATE_MODE') ? (string) HW_IMPORT_PUBLISH_GATE_MODE : 'monitor'
-        );
-        return in_array($mode, ['monitor', 'enforce'], true) ? $mode : 'monitor';
-    }
-}
 
 if (!function_exists('hw_import_verification_enabled')) {
     function hw_import_verification_enabled() {

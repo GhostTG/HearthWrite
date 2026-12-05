@@ -33,7 +33,7 @@ if (!function_exists('hw_external_ad_units')) {
         $defaults = [
             [
                 'id' => 'ext-discovery-1',
-                'surfaces' => ['explore', 'collections'],
+                'surfaces' => ['explore', 'collections', 'home'],
                 'title' => __('A story waiting by the hearth', 'default'),
                 'url' => home_url('/explore/'),
                 'excerpt' => __('Sponsored placement — styled like a shelf card so the room stays warm.', 'default'),
@@ -57,7 +57,7 @@ if (!function_exists('hw_external_ad_units')) {
             }
             $surfaces = isset($unit['surfaces']) && is_array($unit['surfaces'])
                 ? array_map('sanitize_key', $unit['surfaces'])
-                : ['explore', 'collections'];
+                : ['explore', 'collections', 'home'];
             if ($surface !== '' && !in_array($surface, $surfaces, true)) {
                 continue;
             }
@@ -97,6 +97,9 @@ if (!function_exists('hw_discovery_grid_promos')) {
             $promos = hw_explore_get_internal_grid_promos();
         } elseif ($surface === 'collections') {
             $promos = hw_collections_get_internal_grid_promos();
+        } elseif ($surface === 'home') {
+            // Home New this week uses external PromoCards only (no internal house promos).
+            $promos = [];
         }
         if (!hw_external_ads_suppressed_for_user()) {
             foreach (hw_external_ad_units($surface) as $ext) {
@@ -133,7 +136,7 @@ if (!function_exists('hw_explore_get_internal_grid_promos')) {
                 'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
                 'variant' => 'feature',
                 'cta_label' => __('Open board', 'default'),
-                'sponsor_label' => __('From Hearthwrite', 'default'),
+                'sponsor_label' => __('Hearthwrite', 'default'),
             ],
         ];
     }

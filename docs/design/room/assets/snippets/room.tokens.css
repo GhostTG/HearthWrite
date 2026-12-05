@@ -1,0 +1,152 @@
+/* frontend/src/tokens/room.css  (+ PHP mirror: kadence-child/CSS/HearthWriteRoomTokens.css)
+ * Hex lives here and in theme packs only. Components consume var(--hw-room-*) / var(--hw-lamp-*).
+ * Values are taken from the approved round-2 mock-ups (src2/geo.py MODES, base.css, geo.css, shelves.css).
+ */
+:root {
+  /* ---------- Light parameters (time-agnostic defaults = dusk) ---------- */
+  --hw-lamp: 1;                 /* 0..1.2  lamp intensity; drives every glow */
+  --hw-fire: 1;                 /* 0..1.2  fireplace intensity */
+  --hw-shaft: 0.9;              /* 0..1.1  window light shaft (moon or sun) */
+  --hw-haze-o: 0.28;            /* atmospheric haze opacity */
+  --hw-vignette: 0.35;          /* edge darkening alpha */
+  --hw-grain-o: 0.09;           /* film grain overlay opacity (0 when fx=off) */
+  --hw-lamp-rgb: 242, 180, 90;  /* default lamp = ember amber #f2b45a ; packs may remap */
+  --hw-lamp-core-rgb: 255, 240, 207;  /* #fff0cf hot core */
+  --hw-lamp-cone-top: rgba(255, 226, 160, 0.62);   /* cone gradient: 0%  */
+  --hw-lamp-cone-mid: rgba(242, 180, 90, 0.20);    /* cone gradient: 55% */
+  --hw-lamp-pool-a: 0.55;       /* radial pool alpha at centre; 0.18 at 40%; 0 at 100% */
+  --hw-lamp-x: -22%;            /* key-light direction (matches visual/tokens/object.css) */
+  --hw-lamp-y: 10%;
+
+  /* ---------- Scene palette: DUSK (default evening) ---------- */
+  --hw-room-wall-a: #2e2018;  --hw-room-wall-b: #150d0a;
+  --hw-room-pattern: #f2b45a; --hw-room-pattern-o: 0.07;
+  --hw-room-wood: #4a2d1b;    --hw-room-wood-hi: #b07a44;
+  --hw-room-back: #120b08;
+  --hw-room-stone-a: #4a3528; --hw-room-stone-b: #2a1d16; --hw-room-stone-edge: #8a6240;
+  --hw-room-floor-a: #2f1f15; --hw-room-floor-b: #0b0705;
+  --hw-room-desk-top: #6a3f26; --hw-room-desk-front: #1a110c; --hw-room-desk-body: #0f0a07;
+  --hw-room-near: #060403;      /* foreground silhouette ink */
+  --hw-room-paper: #f3e8d2;
+  --hw-room-seat: #1f4a52;
+  --hw-room-shaft: #5fb4bc;     /* moon shaft */
+  --hw-room-haze: #4a2a1c;
+  --hw-room-glow: #f2b45a;
+  --hw-room-sky-0: #150f38; --hw-room-sky-1: #3c2358; --hw-room-sky-2: #9a4852; --hw-room-sky-3: #e68a4c; /* stops 0, .38, .72, 1 */
+  --hw-room-hill-0: #8a4560; --hw-room-hill-1: #4a2a50; --hw-room-hill-2: #1c1226;
+  --hw-room-stars: 1; --hw-room-moon: 1; --hw-room-sun: 0;
+
+  /* ---------- UI chrome on the room (glass, hairlines, text ladder over scenes) ---------- */
+  --hw-room-ink-0: #120d0a; --hw-room-ink-1: #1c1410; --hw-room-ink-2: #2a1d15;   /* page voids */
+  --hw-room-cream: #f3e8d2;
+  --hw-room-text: var(--hw-room-cream);
+  --hw-room-text-dim: rgba(243, 232, 210, 0.62);    /* 6.3:1 on ink-1  (AA ok) */
+  --hw-room-text-faint: rgba(243, 232, 210, 0.38);  /* 3.2:1 — decorative only, never for text a user must read */
+  --hw-room-accent: #f2b45a;    /* amber (labels, rules, active nav) */
+  --hw-room-terra: #c8643c;     /* ember CTA family */
+  --hw-room-glass: linear-gradient(180deg, rgba(40, 28, 20, 0.46), rgba(22, 15, 11, 0.34));
+  --hw-room-glass-blur: 22px;
+  --hw-room-glass-edge: rgba(255, 214, 160, 0.14);
+
+  /* ---------- Paper objects (notes, bookplate, catalog card, flyleaf) ---------- */
+  --hw-room-paper-a: #fbf1da; --hw-room-paper-b: #efdbb0;
+  --hw-room-paper-ink: #2a1608;      /* 13.6:1 on paper */
+  --hw-room-paper-ink-2: #6a4a2e;    /* 5.9:1 */
+  --hw-room-paper-kicker: #a24a2a;   /* 5.3:1 */
+  --hw-room-paper-fold: #c9ad7c;
+
+  /* ---------- Brass (bookplate holder, plaques) ---------- */
+  --hw-room-brass-0: #f3d391; --hw-room-brass-1: #c79448; --hw-room-brass-2: #8a5a22;
+
+  /* ---------- Type (families come from tokens/typography.css; see §2.3) ---------- */
+  --hw-room-font-accent: "Cormorant Garamond", "Lora", Georgia, serif;   /* italic subtitles, chapter label */
+  --hw-room-type-display: clamp(2.6rem, 1.4rem + 4.4vw, 4.4rem);   /* home greeting ~70px @1440 */
+  --hw-room-type-h1: clamp(2rem, 1.2rem + 2.6vw, 3.4rem);          /* reader chapter title ~68px max */
+  --hw-room-type-h2: clamp(1.6rem, 1.2rem + 1.2vw, 2.4rem);        /* shelf titles ~38px */
+  --hw-room-type-h3: clamp(1.25rem, 1.1rem + .5vw, 1.6rem);        /* plate title 25px */
+  --hw-room-type-sub: clamp(1.05rem, 1rem + .3vw, 1.5rem);         /* italic subtitle 19-24px */
+  --hw-room-type-prose: calc(1.4375rem * var(--hw-reader-font-scale, 1)); /* 23px reader default */
+  --hw-room-type-label: 0.6875rem;   /* 11px caps UI labels */
+  --hw-room-track-label: 0.16em;     /* caps tracking 0.07em (nav) .. 0.2em (kickers) */
+  --hw-room-lh-prose: 1.72;
+
+  /* ---------- Space (4px base; map to --hw-space-* in tokens/space.css) ---------- */
+  --hw-room-s-1: 4px; --hw-room-s-2: 8px; --hw-room-s-3: 12px; --hw-room-s-4: 16px;
+  --hw-room-s-5: 24px; --hw-room-s-6: 32px; --hw-room-s-7: 48px; --hw-room-s-8: 64px; --hw-room-s-9: 96px;
+  --hw-room-shelf-gap: 36px;        /* space between book and neighbour (16 + lean allowance) */
+  --hw-room-label-zone: 190px;      /* vertical space reserved under a shelf rail for the bookplate */
+
+  /* ---------- Radii ---------- */
+  --hw-room-r-book: 2px 3px 3px 2px; --hw-room-r-plate: 3px; --hw-room-r-nav: 20px;
+  --hw-room-r-alcove: 6px; --hw-room-r-board: 5px; --hw-room-r-pill: 999px;
+  /* controls keep --hw-control-radius (10px) */
+
+  /* ---------- Shadow / glow recipes ---------- */
+  --hw-room-shadow-rail: 0 1px 0 rgba(0,0,0,.5), 0 24px 30px rgba(0,0,0,.7);
+  --hw-room-shadow-book-rest: 0 0 0 .5px rgba(0,0,0,.6);
+  --hw-room-shadow-lift: drop-shadow(0 26px 30px rgba(0,0,0,.7)) drop-shadow(0 0 40px rgba(var(--hw-lamp-rgb), .38));
+  --hw-room-shadow-plate: drop-shadow(0 18px 20px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(var(--hw-lamp-rgb), .16));
+  --hw-room-shadow-nav: inset 0 1px 0 rgba(255,214,160,.14), inset 0 0 40px rgba(242,180,90,.05), 0 14px 40px rgba(0,0,0,.35);
+  --hw-room-glow-cta: 0 0 0 1px rgba(255,220,160,.35) inset, 0 0 38px rgba(var(--hw-lamp-rgb), .55), 0 0 110px rgba(var(--hw-lamp-rgb), .28), 0 10px 24px rgba(0,0,0,.45);
+  --hw-room-glow-text: 0 0 40px rgba(var(--hw-lamp-rgb), .25), 0 4px 30px rgba(0,0,0,.6);
+  --hw-room-focus: 0 0 0 2px #1c1410, 0 0 0 4px #ffd98a, 0 0 24px rgba(255,217,138,.6);   /* keyboard ring (see a11y §8.7) */
+
+  /* ---------- Shelf wood (rail) — consumes existing --hw-shelf-* where defined ---------- */
+  --hw-room-rail-h: 20px;
+  --hw-room-rail: linear-gradient(180deg, #d39a5c 0, #a8703c 2px, #7c4c28 8px, #53321a 70%, #3a2212);
+  --hw-room-alcove: linear-gradient(180deg, rgba(0,0,0,.62), rgba(0,0,0,.28) 22%, rgba(10,6,4,.18) 70%, rgba(0,0,0,.25));
+
+  /* ---------- Motion ---------- */
+  --hw-ease-room: var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  --hw-dur-press: 90ms;     /* book press */
+  --hw-dur-label: 180ms;    /* bookplate fade/drop (after --hw-dur-intent-delay) */
+  --hw-dur-lift: 280ms;     /* book pull-forward */
+  --hw-dur-intent: 120ms;   /* pointer intent delay before hover reveal */
+  --hw-dur-page: 420ms;     /* view transition */
+  --hw-dur-scene: 600ms;    /* time-of-day crossfade */
+  --hw-dur-flicker: 3.2s;   /* flame loop (jittered per flame 2.4–3.6s) */
+  --hw-dur-ember: 12s;      /* ember drift loop (9–16s) */
+  --hw-dur-breathe: 6s;     /* lamp breathing */
+}
+
+/* ===================== TIME OF DAY ===================== */
+html[data-hw-room="1"][data-hw-time="day"] {
+  --hw-lamp: 0; --hw-fire: 0.1; --hw-shaft: 0.95; --hw-haze-o: 0.22; --hw-vignette: 0.12;
+  --hw-room-wall-a: #f0dfbc; --hw-room-wall-b: #d6bc92;
+  --hw-room-pattern: #8a5a38; --hw-room-pattern-o: 0.10;
+  --hw-room-wood: #8a5a38; --hw-room-wood-hi: #e8b87a; --hw-room-back: #9d7c58;
+  --hw-room-stone-a: #c6ae92; --hw-room-stone-b: #a58e76; --hw-room-stone-edge: #e8d2b0;
+  --hw-room-floor-a: #b98c5c; --hw-room-floor-b: #7b5638;
+  --hw-room-desk-top: #c58e58; --hw-room-desk-front: #6b4630; --hw-room-desk-body: #4a3022;
+  --hw-room-near: #35241a; --hw-room-paper: #fff6e0; --hw-room-seat: #3d7a80;
+  --hw-room-shaft: #ffd98a; --hw-room-haze: #fff0cf; --hw-room-glow: #ffcf7a;
+  --hw-room-sky-0: #8fbfd2; --hw-room-sky-1: #cfe3dc; --hw-room-sky-2: #f7e3b2; --hw-room-sky-3: #f9cb86;
+  --hw-room-hill-0: #d6c3a0; --hw-room-hill-1: #b3ae88; --hw-room-hill-2: #8a9068;
+  --hw-room-stars: 0; --hw-room-moon: 0; --hw-room-sun: 1;
+  --hw-grain-o: 0.06;
+}
+html[data-hw-room="1"][data-hw-time="night"] {
+  --hw-lamp: 1.1; --hw-fire: 1.15; --hw-shaft: 1.1; --hw-haze-o: 0.35; --hw-vignette: 0.45;
+  --hw-room-wall-a: #192033; --hw-room-wall-b: #0b0e18;
+  --hw-room-pattern: #78b8c8; --hw-room-pattern-o: 0.06;
+  --hw-room-wood: #2e1f1a; --hw-room-wood-hi: #7a5a50; --hw-room-back: #06070b;
+  --hw-room-stone-a: #33333f; --hw-room-stone-b: #1a1a24; --hw-room-stone-edge: #5a6070;
+  --hw-room-floor-a: #161620; --hw-room-floor-b: #040406;
+  --hw-room-desk-top: #3e2a20; --hw-room-desk-front: #0b0809; --hw-room-desk-body: #060506;
+  --hw-room-near: #020203; --hw-room-paper: #efe2c8; --hw-room-seat: #1c3a48;
+  --hw-room-shaft: #7fc4d0; --hw-room-haze: #16203a; --hw-room-glow: #f2b45a;
+  --hw-room-sky-0: #04050d; --hw-room-sky-1: #0a1230; --hw-room-sky-2: #18295a; --hw-room-sky-3: #2f4d80;
+  --hw-room-hill-0: #1c2c50; --hw-room-hill-1: #101a34; --hw-room-hill-2: #080c1a;
+  --hw-room-stars: 1.7; --hw-room-moon: 1.6; --hw-room-sun: 0;
+}
+/* dusk = :root defaults above; explicit selector kept for specificity parity */
+html[data-hw-room="1"][data-hw-time="dusk"] { --hw-lamp: 1; }
+
+/* ===================== FX TIERS ===================== */
+html[data-hw-fx="lite"] { --hw-grain-o: 0.05; --hw-room-glass-blur: 12px; }
+html[data-hw-fx="off"]  { --hw-grain-o: 0;    --hw-room-glass-blur: 0px; --hw-vignette: 0.2; }
+
+/* ===================== PACK ADAPTERS (lamp colour follows pack accent) ===================== */
+html[data-hw-theme="midnight"]  { --hw-lamp-rgb: 184, 190, 200; --hw-room-accent: #b8bec8; }  /* cold silver lamp */
+html[data-hw-theme="parchment"] { --hw-lamp-rgb: 224, 208, 176; --hw-room-accent: #e0d0b0; }
+/* ember / cinder keep amber */

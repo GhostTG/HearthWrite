@@ -1,0 +1,16 @@
+html[data-hw-palette="sepia"] {
+  --hw-rp-card1: #fcf3e0;
+  --hw-rp-card2: #f9ecd4;
+  --hw-rp-head: #f0dcba;
+  --hw-rp-w1: #c49b6c;
+  --hw-rp-w2: #a2774c;
+  --hw-rp-w3: #7a5434;
+  --hw-rp-wtop: #d1ab7d;
+  --hw-rp-wlit: 255, 206, 140;
+  --hw-rp-wall-sh: 70, 45, 25;
+  --hw-rp-lipA: 0.35;
+  --hw-rp-wsh: 90, 55, 25;
+  --hw-rp-wshA: 0.3;
+  --hw-rp-shade-rgb: 63, 49, 42;
+  --hw-rp-lit: 0.8;
+}

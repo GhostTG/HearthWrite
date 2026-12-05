@@ -97,10 +97,7 @@ function hw_ratings_review_user_id($review_id) {
     }
     return 0;
 }
-
-/**
- * Sticky exclusion: reviews written while the claimer was score-quarantined.
- */
+/** Sticky exclusion: quarantined claim reviews, or the story author's own review. */
 function hw_ratings_review_is_quarantined($review_id, $story_id = 0) {
     $review_id = (int) $review_id;
     $story_id = absint($story_id);
@@ -118,13 +115,16 @@ function hw_ratings_review_is_quarantined($review_id, $story_id = 0) {
             return true;
         }
     }
-    if ($story_id > 0) {
-        $ids = get_post_meta($story_id, 'hw_rating_quarantined_review_ids', true);
-        if (is_array($ids) && in_array($review_id, array_map('intval', $ids), true)) {
-            return true;
-        }
+    if ($story_id <= 0) {
+        return false;
     }
-    return false;
+    $ids = get_post_meta($story_id, 'hw_rating_quarantined_review_ids', true);
+    if (is_array($ids) && in_array($review_id, array_map('intval', $ids), true)) {
+        return true;
+    }
+    $uid = hw_ratings_review_user_id($review_id);
+    $author_id = (int) get_post_field('post_author', $story_id);
+    return $author_id > 0 && $uid === $author_id;
 }
 
 function hw_ratings_mark_review_quarantined($story_id, $review_id) {

@@ -87,7 +87,6 @@ function hw_homepage_hearth_flanks_urls() {
     $uri = trailingslashit(get_stylesheet_directory_uri());
     $candidates = [
         'assets/backgrounds/hw-hearth-quiet-atmosphere.png',
-        'assets/backgrounds/hw-hearth-quiet-atmosphere-alt.png',
     ];
     foreach ($candidates as $rel) {
         if (!is_readable($dir . $rel)) {
@@ -138,7 +137,7 @@ function hw_homepage_ornament_url($rel) {
 function hw_homepage_enqueue_assets() {
     static $loaded = false;
     if ($loaded) return;
-    if (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled()) {
+    if ((function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active()) || (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled())) {
         return;
     }
     if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
@@ -158,6 +157,35 @@ function hw_homepage_enqueue_assets() {
     }
 }
 
+if (!function_exists('hw_story_card_excerpt')) {
+    /**
+     * Hover-card blurb text: subtitle/hook first, then legacy post_excerpt.
+     * Never falls back to full synopsis or post body.
+     *
+     * @param int $story_id
+     * @param int $words Trim length; 0 keeps the full hook line.
+     * @return string
+     */
+    function hw_story_card_excerpt($story_id, $words = 28) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $hook = trim((string) get_post_meta($story_id, 'hw_story_subtitle', true));
+        if ($hook !== '') {
+            $clean = wp_strip_all_tags($hook);
+            return $words > 0 ? (string) wp_trim_words($clean, $words) : $clean;
+        }
+        if (has_excerpt($story_id)) {
+            $ex = trim(wp_strip_all_tags((string) get_the_excerpt($story_id)));
+            if ($ex !== '') {
+                return $words > 0 ? (string) wp_trim_words($ex, $words) : $ex;
+            }
+        }
+        return '';
+    }
+}
+
 function hw_home_get_story_card_data($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') return null;
@@ -165,21 +193,41 @@ function hw_home_get_story_card_data($story_id) {
     $terms = get_the_terms($story_id, 'genre');
     $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : 'Fantasy';
     $cover = get_the_post_thumbnail_url($story_id, 'large');
-    if (!$cover) $cover = 'https://via.placeholder.com/480x720?text=Hearthwrite';
-    return [
+    // Gutenberg auto geometric covers (white band + cyan/magenta triangles) look
+    // like platform noise on Room shelves - omit and use the cloth fallback.
+    if ($cover && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
+        $cover = false;
+    }
+    // Stock generic-book placeholder uploads are not real covers either.
+    if ($cover && is_string($cover) && (
+        stripos($cover, 'generic-book-placeholder') !== false
+        || stripos($cover, 'generic-book') !== false
+        || stripos($cover, 'via.placeholder.com') !== false
+    )) {
+        $cover = false;
+    }
+    if (!$cover) {
+        $legacy = 'https://via.placeholder.com/480x720?text=Hearthwrite';
+        $cover = function_exists('hw_room_nocover_url')
+            ? hw_room_nocover_url($story_id, 'shelf', 'home', $legacy)
+            : $legacy;
+    }
+    $row = [
         'id' => $story_id,
         'title' => (string) get_the_title($story_id),
         'url' => (string) get_permalink($story_id),
         'cover' => (string) $cover,
         'author' => $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : 'Hearthwrite Author',
+        'author_id' => $author_id,
         'genre' => $genre,
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
         'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
         'views' => function_exists('hw_get_int_meta') ? (int) hw_get_int_meta($story_id, 'total_views') : max(0, (int) get_post_meta($story_id, 'total_views', true)),
-        'excerpt' => has_excerpt($story_id)
-            ? (string) get_the_excerpt($story_id)
-            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 24),
+        'excerpt' => hw_story_card_excerpt($story_id, 28),
     ];
+    return function_exists('hw_home_attach_pack_card_fields')
+        ? hw_home_attach_pack_card_fields($row, $story_id)
+        : $row;
 }
 
 function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
@@ -195,26 +243,6 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
         if ($row) $rows[] = $row;
     }
     return $rows;
-}
-
-function hw_home_format_relative_ago($timestamp) {
-    $ts = (int) $timestamp;
-    if ($ts <= 0) {
-        return '';
-    }
-    $now = (int) current_time('timestamp');
-    if ($now < $ts) {
-        $now = $ts;
-    }
-    $delta = $now - $ts;
-    if ($delta < 60) {
-        return __('just now', 'default');
-    }
-    return sprintf(
-        /* translators: %s: human time difference, e.g. "3 hours" */
-        __('%s ago', 'default'),
-        human_time_diff($ts, $now)
-    );
 }
 
 function hw_home_explore_url($sort = '', $genre = '') {
@@ -877,12 +905,8 @@ function hw_home_get_continue_reading_cards($limit = 4) {
  */
 function hw_home_get_reading_ritual($continue_count = 0, $continue_url = '') {
     $uid = get_current_user_id();
-    // Count consecutive active days (homepage visit / login / chapter) for logged-in readers.
-    if ($uid > 0 && function_exists('hw_reader_streak_touch')) {
-        $streak = (int) hw_reader_streak_touch($uid);
-    } else {
-        $streak = $uid > 0 ? max(0, (int) get_user_meta($uid, 'hw_reader_streak_days', true)) : 0;
-    }
+    // Read-only: streak ticks only from real reading (chapter completion), not Home visits.
+    $streak = $uid > 0 ? max(0, (int) get_user_meta($uid, 'hw_reader_streak_days', true)) : 0;
     $library = function_exists('hw_get_page_url_by_path')
         ? hw_get_page_url_by_path('library', '/library/')
         : home_url('/library/');
@@ -921,6 +945,15 @@ function hw_home_get_reading_ritual($continue_count = 0, $continue_url = '') {
                 $day = $monday->modify('+' . $i . ' day')->format('Y-m-d');
                 if (!empty($active[$day])) {
                     $marks[$i] = 1;
+                }
+            }
+            // Streak window can sit entirely before this Mon–Sun (e.g. Fri–Sun when
+            // viewing Monday before touch). Never return streak_days>0 with an empty row.
+            if (array_sum($marks) === 0) {
+                $today_idx = max(0, min(6, (int) $now->format('N') - 1));
+                $filled = min(7, max(0, (int) $streak));
+                for ($i = 0; $i < $filled; $i++) {
+                    $marks[($today_idx - $i + 7) % 7] = 1;
                 }
             }
         } catch (Exception $e) {
@@ -1016,10 +1049,15 @@ function hw_home_enrich_update_cards($stories, $limit = 6) {
         $chapter = hw_home_get_latest_published_chapter_row($sid);
         $story['last_chapter'] = $chapter ? (string) ($chapter['display'] ?? $chapter['title'] ?? '') : '';
         $story['chapter_url'] = $chapter ? (string) ($chapter['url'] ?? '') : '';
-        $ts = hw_home_story_update_ts($sid);
-        $story['updated_label'] = function_exists('hw_home_format_relative_ago')
-            ? hw_home_format_relative_ago($ts)
+        // Relative time from the latest chapter's GMT post date only (never invent).
+        // Pre-1970 classics have negative Unix timestamps — still valid.
+        $ch_ts = $chapter ? (int) ($chapter['ts'] ?? 0) : 0;
+        $story['updated_label'] = ($chapter && $ch_ts !== 0 && function_exists('hw_home_format_relative_ago'))
+            ? hw_home_format_relative_ago($ch_ts, true)
             : '';
+        $story = function_exists('hw_home_attach_pack_card_fields')
+            ? hw_home_attach_pack_card_fields($story, $sid)
+            : $story;
         $out[] = $story;
         if (count($out) >= $limit) {
             break;
@@ -1056,7 +1094,6 @@ function hw_home_format_continue_last_read_label($hours) {
     return sprintf(__('LAST READ %dY AGO', 'default'), $years);
 }
 
-
 /** Inline SVG for Latest Updates metrics (stroke icons, currentColor). */
 
 function hw_home_metric_svg($which) {
@@ -1081,13 +1118,21 @@ function hw_home_card_rank_markup($rank) {
     if ($rank <= 0) {
         return '';
     }
+    // File medals when present; else shared numeric kit badge (H3 .rk).
     if ($rank <= 3 && function_exists('hw_rank_icon_name') && function_exists('hw_icon')) {
-        $icon_name = hw_rank_icon_name($rank);
-        if ($icon_name !== '') {
-            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . hw_icon($icon_name, 'hw-home-card-rank__medal') . '</span>';
+        $medal = (($n = hw_rank_icon_name($rank)) !== '') ? hw_icon($n, 'hw-home-card-rank__medal') : '';
+        if (is_string($medal) && $medal !== '') {
+            return '<span class="hw-home-card-rank hw-home-card-rank--medal" aria-hidden="true">' . $medal . '</span>';
         }
     }
-    return '<span class="hw-home-card-rank" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
+    $top = $rank <= 3 ? ' hw-home-card-rank--top' : '';
+    return '<span class="hw-home-card-rank' . $top . '" aria-hidden="true">' . esc_html((string) $rank) . '</span>';
+}
+/** @param array<string,mixed> $story Inline --hw-cloth-* from story cloth pair. */
+function hw_home_card_cloth_style(array $story): string {
+    $c = (isset($story['cloth']) && is_array($story['cloth'])) ? $story['cloth'] : null;
+    return (is_array($c) && !empty($c[0]) && !empty($c[1]) && is_string($c[0]) && is_string($c[1]))
+        ? ('--hw-cloth-bg:' . $c[0] . ';--hw-cloth-fg:' . $c[1] . ';') : '';
 }
 
 function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0) {
@@ -1103,11 +1148,23 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     $rank = max(0, (int) $rank);
     $genre_label = (string) ($story['genre'] ?? '');
     $genre_slug = sanitize_title($genre_label);
+    $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
+    $cover_url = (string) ($story['cover'] ?? '');
+    $cover_alt = ($room_on && function_exists('hw_room_cover_alt'))
+        ? hw_room_cover_alt((string) ($story['title'] ?? ''))
+        : (string) ($story['title'] ?? '');
+    $cover_tint = ($room_on && function_exists('hw_room_card_tint_value'))
+        ? hw_room_card_tint_value((int) ($story['id'] ?? 0))
+        : '';
     ?>
     <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
-        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
+        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>"<?php echo $cover_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $cover_tint) . '"' : ''; ?>>
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
+            <?php if ($cover_url === ''): $cloth_style = hw_home_card_cloth_style($story); ?>
+                <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><b><?php echo esc_html((string) ($story['title'] ?? '')); ?></b><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
+            <?php else: ?>
+                <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($cover_alt); ?>" loading="<?php echo $rank === 1 ? 'eager' : 'lazy'; ?>" decoding="async">
+            <?php endif; ?>
         </a>
         <div class="hw-home-card-body">
             <?php if ($genre_label !== ''): ?>
@@ -1198,8 +1255,22 @@ function hw_home_render_latest_update_row($story) {
     $readers = max(0, (int) ($story['readers'] ?? 0));
     ?>
     <article class="hw-home-update-row">
-        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>">
-            <img src="<?php echo esc_url($story['cover']); ?>" alt="<?php echo esc_attr($story['title']); ?>" loading="lazy" decoding="async">
+        <?php
+        $update_room = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
+        $update_cover = (string) ($story['cover'] ?? '');
+        $update_alt = ($update_room && function_exists('hw_room_cover_alt'))
+            ? hw_room_cover_alt((string) ($story['title'] ?? ''))
+            : (string) ($story['title'] ?? '');
+        $update_tint = ($update_room && function_exists('hw_room_card_tint_value'))
+            ? hw_room_card_tint_value($story_id)
+            : '';
+        ?>
+        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>"<?php echo $update_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $update_tint) . '"' : ''; ?>>
+            <?php if ($update_room && $update_cover === ''): ?>
+                <span class="hw-home-card-imprint"><?php echo esc_html((string) ($story['title'] ?? '')); ?></span>
+            <?php else: ?>
+                <img src="<?php echo esc_url($update_cover); ?>" alt="<?php echo esc_attr($update_alt); ?>" loading="lazy" decoding="async">
+            <?php endif; ?>
         </a>
         <div class="hw-home-update-main">
             <div class="hw-home-update-top">
@@ -1287,7 +1358,6 @@ function hw_home_get_story_chapter_count($story_id) {
     ]);
     return count($q2->posts ?: []);
 }
-
 
 function hw_home_build_hero_slides($snapshot, $featured_story, $trending, $popular, $hidden_gems = [], $recent = [], $random_story = null, $limit = 5) {
     $slides = [];

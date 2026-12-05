@@ -38,6 +38,7 @@ function hw_install_scalable_tables() {
         UNIQUE KEY uniq_story_reader_type (story_id, reader_key, interaction_type),
         KEY idx_story_type (story_id, interaction_type),
         KEY idx_story_reader (story_id, reader_key),
+        KEY idx_reader_type (reader_key, interaction_type),
         KEY idx_created (created_at)
     ) $charset;";
 
@@ -1122,69 +1123,7 @@ function hw_ajax_toggle_interaction() {
 add_action('wp_ajax_hw_toggle_interaction', 'hw_ajax_toggle_interaction');
 add_action('wp_ajax_nopriv_hw_toggle_interaction', 'hw_ajax_toggle_interaction');
 
-/* ============================================================
-   READER STATUS AJAX
-============================================================ */
-
-function hw_ajax_set_reader_status() {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-
-    $story_id = hw_get_story_id_from_request();
-    $status = isset($_POST['status']) ? sanitize_text_field($_POST['status']) : '';
-
-    $allowed = ['want_to_read', 'currently_reading', 'on_hold', 'dropped', 'completed', 'none'];
-
-    if (!$story_id) hw_json_fail('Invalid story.');
-    if (!in_array($status, $allowed, true)) hw_json_fail('Invalid reader status.');
-
-    $reader_key = hw_current_user_or_guest_key();
-    $old_status = hw_reader_status_value($story_id, $reader_key);
-
-    // Shelf status is the reader's own; the per-status public tallies are gated.
-    $scored = !function_exists('hw_discovery_ingest_current_allowed')
-        || hw_discovery_ingest_current_allowed($story_id, 'reader_status');
-
-    if ($status === 'none') {
-        hw_remove_interaction($story_id, 'reader_status', $reader_key);
-    } else {
-        $existing_row = hw_db_get_interaction($story_id, 'reader_status', $reader_key);
-        $interaction_id = (int) ($existing_row['interaction_post_id'] ?? 0);
-        if (empty($existing_row)) {
-            $interaction_id = hw_create_interaction($story_id, 'reader_status', $reader_key);
-        }
-        if ($interaction_id > 0) {
-            update_post_meta($interaction_id, 'interaction_reader_status', $status);
-        }
-        hw_db_upsert_interaction($story_id, 'reader_status', $reader_key, $status, (int) $interaction_id);
-        if ($old_status !== $status && $scored) {
-            if ($old_status !== '') {
-                $old_key = $old_status . '_count';
-                hw_set_int_meta($story_id, $old_key, hw_get_int_meta($story_id, $old_key) - 1);
-            }
-            $new_key = $status . '_count';
-            hw_set_int_meta($story_id, $new_key, hw_get_int_meta($story_id, $new_key) + 1);
-        }
-    }
-
-    /**
-     * @param int    $story_id
-     * @param string $status
-     * @param string $old_status
-     * @param string $reader_key
-     */
-    do_action('hw_reader_status_changed', (int) $story_id, (string) $status, (string) $old_status, (string) $reader_key);
-
-    hw_json_success([
-        'status' => $status,
-        'want_to_read_count' => hw_get_int_meta($story_id, 'want_to_read_count'),
-        'currently_reading_count' => hw_get_int_meta($story_id, 'currently_reading_count'),
-        'on_hold_count' => hw_get_int_meta($story_id, 'on_hold_count'),
-        'dropped_count' => hw_get_int_meta($story_id, 'dropped_count'),
-        'completed_count' => hw_get_int_meta($story_id, 'completed_count')
-    ]);
-}
-add_action('wp_ajax_hw_set_reader_status', 'hw_ajax_set_reader_status');
-add_action('wp_ajax_nopriv_hw_set_reader_status', 'hw_ajax_set_reader_status');
+/* Reader-status AJAX lives in HearthWriteReaderStatusAjax.php (line-cap). */
 
 /* ============================================================
    STORY VIEW TRACKING AJAX
@@ -1247,8 +1186,24 @@ function hw_ajax_submit_review() {
         hw_rate_limit_fail_json('submit_review', 12, 300);
     }
 
+    if (!is_user_logged_in()) {
+        hw_json_fail(__('Please log in to leave a review.', 'default'));
+    }
+
     $story_id = hw_get_story_id_from_request();
     if (!$story_id) hw_json_fail('Invalid story.');
+
+    $uid = (int) get_current_user_id();
+    $author_id = (int) get_post_field('post_author', $story_id);
+    $owner_keys = function_exists('hw_tracking_story_owner_reader_keys')
+        ? hw_tracking_story_owner_reader_keys($story_id)
+        : ($author_id > 0 ? ['user_' . $author_id] : []);
+    if ($uid > 0 && (
+        ($author_id > 0 && $uid === $author_id)
+        || in_array('user_' . $uid, $owner_keys, true)
+    )) {
+        hw_json_fail(__("You can't review your own story.", 'default'));
+    }
 
     $reader_key = hw_current_user_or_guest_key();
 
@@ -1331,7 +1286,7 @@ function hw_ajax_submit_review() {
     ]);
 }
 add_action('wp_ajax_hw_submit_review', 'hw_ajax_submit_review');
-add_action('wp_ajax_nopriv_hw_submit_review', 'hw_ajax_submit_review');
+// Guests cannot review (gamification §5.3). Login-only via Ajax registry too.
 
 /* ============================================================
    FRONTEND DATA EXPORT

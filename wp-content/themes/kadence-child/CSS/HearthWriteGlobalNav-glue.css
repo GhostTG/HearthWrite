@@ -1,0 +1,759 @@
+/* Production glue for clay wnav — Kadence hide, offsets, notif, phone tabbar */
+:root {
+  --hw-global-nav-h: 64px;
+}
+/* Belt-and-suspenders: kill global/Kadence focus chrome on the search field + pill. */
+body.hw-global-nav-active .wnav--c .wnav-q,
+body.hw-global-nav-active .wnav--c .wnav-q:focus,
+body.hw-global-nav-active .wnav--c .wnav-q:focus-within {
+  outline: 0 !important;
+  outline-width: 0 !important;
+}
+body.hw-global-nav-active .wnav--c .wnav-q input,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus,
+body.hw-global-nav-active .wnav--c .wnav-q input:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+body.hw-global-nav-active #masthead,
+body.hw-global-nav-active .mobile-header,
+body.hw-global-nav-active #mobile-header,
+body.hw-global-nav-active .kadence-header-nav,
+body.hw-global-nav-active .site-header:not(.hw-site-header) {
+  display: none !important;
+}
+/* Spec C: plank is in-flow sticky (not fixed/absolute) so hero gaps match the mockup. */
+body.hw-distraction-free .hw-site-header,
+body.hw-distraction-free .wnav {
+  display: none !important;
+}
+body.is-phone-menu {
+  overflow: hidden;
+}
+body.hw-global-nav-active.hw-nav-account-open,
+body.hw-global-nav-active.hw-nav-notif-open,
+body.hw-global-nav-active.hw-nav-menu-open {
+  overflow: hidden;
+}
+.wnav.wnav--c.hw-site-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12000;
+  width: 100%;
+  margin: 0;
+  transform: translateY(0);
+  /*
+   * Kill HomepageReactShell’s 72px header chrome under the clay face.
+   * Clay paints the bar itself (bevel layers are hidden); keep surface + shade
+   * so the sticky header stays opaque over page content.
+   */
+  --hw-global-nav-h: 64px;
+  --hw-nav-tuck: var(--hw-global-nav-h);
+  height: auto !important;
+  min-height: 0 !important;
+  background: var(--surface) !important;
+  background-color: var(--surface) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 7px 18px var(--shade-clay) !important;
+}
+@media (max-width: 767px) {
+  .wnav.wnav--c.hw-site-header {
+    --hw-global-nav-h: 86px;
+  }
+}
+body.admin-bar .wnav.wnav--c.hw-site-header {
+  top: var(--hw-admin-bar-live, 32px);
+}
+@media screen and (max-width: 782px) {
+  body.admin-bar .wnav.wnav--c.hw-site-header {
+    top: var(--hw-admin-bar-live, 46px);
+  }
+}
+/* Hide-on-scroll-down / show-on-scroll-up — sticky + transform (JS is-nav-*). */
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+.wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed.is-nav-tucked {
+  transform: translateY(calc(-1 * var(--hw-nav-tuck, 84px)));
+  opacity: 0.98;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wnav.wnav--c.hw-site-header.is-nav-floating.is-nav-armed {
+    transition: none;
+  }
+}
+/* Sticky in-flow: never reserve a fixed-nav body pad (gap above plank). */
+body.hw-global-nav-active {
+  padding-top: 0 !important;
+}
+/* Notifications: hanging card using wnav flyout shell */
+.wnav-notif {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.wnav-notif.is-open > .wnav-ib.bell {
+  color: var(--hw-rp-text, var(--text));
+}
+.wnav-notif .wnav-flyout--notif {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: min(24rem, calc(100vw - 1.5rem));
+  z-index: 12020;
+}
+.wnav-notif .wnav-flyout--notif[hidden] {
+  display: none !important;
+}
+.wnav-notif .wnav-flyout-body {
+  padding: 8px;
+}
+.hw-global-nav__notif-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hw-rp-text) 10%, transparent);
+}
+.hw-global-nav__notif-title {
+  margin: 0;
+  font: 700 15px/1 var(--hw-rp-ui, var(--ui));
+  color: var(--hw-rp-text);
+}
+.hw-global-nav__notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: min(22rem, 55vh);
+  overflow-y: auto;
+}
+.hw-global-nav__notif-link {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.hw-global-nav__notif-link:hover {
+  background: color-mix(in srgb, var(--hw-rp-text) 5%, transparent);
+}
+.hw-global-nav__notif-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--hw-rp-text) 10%, transparent);
+}
+/* Phone tabbar + bottom more sheet (ported from legacy part5) */
+.wnav-sheet[hidden] {
+  display: none !important;
+}
+body.is-phone-menu .wnav-sheet {
+  display: block;
+}
+.wnav-item.is-open > .wnav-flyout,
+.wnav-account.is-open > .wnav-flyout,
+.wnav-q.is-open > .wnav-flyout {
+  display: block;
+}
+.wnav-account .wnav-av,
+button.wnav-av {
+  cursor: pointer;
+  border: 0;
+  /* Keep monogram sizing from tokens — do not inherit Kadence button 17px. */
+  font: 700 11px/1 var(--hw-rp-ui, var(--ui));
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.wnav-ib.bell {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.wnav-ib.bell i {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hw-rp-accent, #c4623a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hw-rp-card1) 80%, transparent);
+}
+.wnav-ib.bell:not(.has-unread) i {
+  display: none;
+}
+/* Desktop kill-switch: phone tabbar/more stay out of the layout above 720. */
+.hw-phone-tabbar,
+.hw-phone-tabbar__hump,
+.hw-phone-tab,
+.hw-phone-tab__studio-orb,
+.hw-phone-more {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+@media (max-width: 720px) {
+  body.single-story.hw-global-nav-active {
+    --hw-phone-dock-fill: var(--hw-story-void, #070303);
+    --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
+    --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, #ead6c2);
+  }
+  .hw-global-nav__inner,
+  .hw-site-header__inner {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  body.hw-global-nav-active:not(.single-chapter) {
+    padding-bottom: var(--hw-phone-tab-h);
+  }
+  .hw-global-nav__menu-toggle,
+  .hw-global-nav__wallet {
+    display: none;
+  }
+  /* Bell stays reachable on phone; avatar opens the account menu, not this panel. */
+  .hw-global-nav__notif {
+    display: inline-flex;
+  }
+  .hw-global-nav__inner {
+    min-height: var(--hw-phone-top-h);
+    gap: 8px;
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+  .hw-global-nav__brand-text {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: nowrap;
+    max-width: none;
+    font-size: 1.2rem;
+  }
+  .hw-global-nav__account {
+    display: flex;
+    align-items: center;
+    align-self: center;
+  }
+  .hw-global-nav__avatar-btn {
+    position: relative;
+    overflow: visible;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+  }
+  .hw-global-nav__avatar-img {
+    display: block;
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 999px;
+  }
+  /* Iterate E: avatar must stay clean — count lives on bell only */
+  .hw-phone-account-badge {
+    display: none !important;
+  }
+  .hw-phone-tabbar {
+    /*
+      Tight well: SVG R=26 @ cy=30/38, plate y=34.
+      Tiny ease into the circular arc — circle owns the collar, not extra humps.
+    */
+    --hw-phone-orb-d: 2.65rem;
+    --hw-phone-orb-clear: 0.52rem;
+    /* R_phys = 26/72 * hump-w = orb/2 + clear */
+    --hw-phone-hump-w: calc((var(--hw-phone-orb-d) / 2 + var(--hw-phone-orb-clear)) * 72 / 26);
+    --hw-phone-hump-h: calc(var(--hw-phone-hump-w) * 38 / 72);
+    --hw-phone-collar-rise: calc(var(--hw-phone-hump-h) * 34 / 38);
+    --hw-phone-orb-center: calc(var(--hw-phone-hump-h) * 30 / 38);
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    position: fixed;
+    z-index: 12010;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto;
+    min-height: calc(3.8rem + env(safe-area-inset-bottom, 0px));
+    margin: 0 !important;
+    padding: var(--hw-phone-collar-rise) max(0.15rem, env(safe-area-inset-left, 0px)) env(safe-area-inset-bottom, 0px) max(0.15rem, env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+    align-items: flex-end;
+    justify-content: space-evenly;
+    gap: 0;
+    background: transparent;
+    background-color: transparent;
+    background-image: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible;
+    font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+    color: var(--hw-phone-dock-ink, var(--hw-fe-text, #211b16));
+  }
+  /* Soft-filleted circular hump (inline SVG) — same fill as plate */
+  .hw-phone-tabbar__hump {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: var(--hw-phone-hump-w);
+    height: var(--hw-phone-hump-h);
+    color: var(--hw-phone-dock-fill, var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)));
+    z-index: 0;
+    pointer-events: none;
+    overflow: visible;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  /* Pseudo circle retired — hump SVG owns the collar silhouette */
+  .hw-phone-tabbar::after {
+    display: none;
+    content: none;
+  }
+  body.hw-global-nav-active .site-footer,
+  body.hw-global-nav-active #colophon {
+    display: none;
+  }
+  .hw-phone-tab {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.1rem;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.1rem 0.1rem 0.16rem;
+    border: 0;
+    background: transparent;
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, var(--hw-fe-text-soft, #5c564e)));
+    font: inherit;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .hw-phone-tab__icon,
+  .hw-phone-tab .hw-icon {
+    width: 1.18rem;
+    height: 1.18rem;
+    stroke-width: 1.45;
+  }
+  /* Iterate I: More (vertical dots) reads tiny vs home/compass/users — enlarge + weight */
+  .hw-phone-tab .hw-icon-more,
+  .hw-phone-tab .hw-phone-tab__icon.hw-icon-more {
+    width: 1.38rem;
+    height: 1.38rem;
+  }
+  .hw-phone-tab .hw-icon-more svg {
+    stroke-width: 2.85;
+  }
+  .hw-phone-tab.is-active,
+  .hw-phone-tab[aria-current="page"] {
+    color: var(--hw-nav-flame);
+  }
+  .hw-phone-tab:focus-visible {
+    outline: 2px solid var(--hw-nav-flame);
+    outline-offset: 2px;
+    border-radius: 0.6rem;
+  }
+  .hw-phone-tab__badge {
+    position: absolute;
+    top: 0.15rem;
+    right: calc(50% - 1.35rem);
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.2rem;
+    border-radius: 999px;
+    background: var(--hw-nav-flame);
+    color: #fff;
+    font-size: 0.6rem;
+    line-height: 1rem;
+    text-align: center;
+  }
+  .hw-phone-more {
+    display: block;
+  }
+  .hw-phone-more[hidden] {
+    display: none;
+  }
+  .hw-phone-more__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 12030;
+    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 36%, transparent);
+  }
+  .hw-phone-more__sheet {
+    position: fixed;
+    z-index: 12040;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: min(78dvh, 36rem);
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0.85rem calc(var(--hw-phone-tab-h) + 0.35rem);
+    border-radius: 1.15rem 1.15rem 0 0;
+    background: var(--hw-nav-panel, #fcfaf7);
+    box-shadow: 0 -16px 40px rgba(36, 33, 29, 0.16);
+    overflow: auto;
+  }
+  .hw-phone-more__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+    font-size: 1.25rem;
+  }
+  .hw-phone-more__close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+  }
+  .hw-phone-more__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .hw-phone-more__link,
+  .hw-phone-more__logout {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 48px;
+    padding: 0.35rem 0.2rem;
+    color: var(--hw-nav-text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hw-nav-border);
+  }
+  .hw-phone-more__link.is-active {
+    color: var(--hw-nav-flame);
+  }
+  .hw-phone-more__icon,
+  .hw-phone-more__link .hw-icon,
+  .hw-phone-more__logout .hw-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: 0 0 auto;
+  }
+  .hw-phone-more__foot {
+    padding-top: 0.35rem;
+  }
+  .hw-phone-more__logout {
+    border-bottom: 0;
+    font-weight: 600;
+  }
+  body.single-chapter .hw-phone-tabbar,
+  body.single-chapter .hw-phone-more,
+  body.hw-distraction-free .hw-phone-tabbar,
+  body.hw-distraction-free .hw-phone-more {
+    display: none;
+  }
+  body.single-chapter.hw-global-nav-active,
+  body.hw-distraction-free.hw-global-nav-active {
+    padding-bottom: 0;
+  }
+}
+/* ============================================================
+   iterate K / P-PROFILE-MOBILE #79 - transparent header + readable wordmark
+   Keep the profile chrome transparent so the theme wash remains visible.
+   Keep the theme-aware wordmark/icon ink and existing control chrome.
+   Do not reintroduce overflow/min-width chrome hacks.
+============================================================ */
+.hw-site-header.hw-global-nav .hw-global-nav__brand,
+.hw-global-nav .hw-global-nav__brand {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  position: relative;
+  z-index: 2;
+}
+.hw-site-header.hw-global-nav .hw-global-nav__brand-text,
+.hw-global-nav .hw-global-nav__brand-text {
+  color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+}
+@media (max-width: 720px) {
+  /* Transparent phone header on profile; preserve theme-aware ink over the wash.
+     Room (P1A-05): :not(.hw-room), matching the desktop guard. Position rules stay. */
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  }
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand-text,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon-btn,
+  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon {
+    color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
+  }
+}
+/* Account menu on phone — same sheet treatment as the notifications panel */
+@media (max-width: 720px) {
+  /* Dim page only — header stacking raised so the panel stays opaque above the scrim. */
+  body.hw-nav-account-open::before {
+    content: "";
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 12005;
+    background: rgba(18, 10, 6, 0.52);
+    pointer-events: auto;
+  }
+  body.hw-nav-account-open .hw-site-header,
+  body.hw-nav-account-open .hw-global-nav {
+    overflow: visible;
+    z-index: 12030;
+  }
+  .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif) {
+    position: fixed;
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px) + 0.4rem);
+    left: max(0.65rem, env(safe-area-inset-left, 0px));
+    right: max(0.65rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(
+      32rem,
+      calc(
+        100dvh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 56px) - var(--hw-phone-tab-h, 3.4rem) - 0.9rem
+      )
+    );
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 12040;
+    padding: 0.75rem 0.75rem 0.55rem;
+    background:
+      radial-gradient(circle at 14% 12%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.07), transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.05), transparent 38%),
+      linear-gradient(
+        165deg,
+        var(--hw-fe-elevated, #fcfaf7) 0%,
+        color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-surface, #efe8dc)) 100%
+      );
+    opacity: 1;
+    filter: none;
+  }
+  .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif)[hidden] {
+    display: none !important;
+  }
+  .hw-global-nav__account .hw-global-nav__dropdown-header,
+  .hw-global-nav__account .hw-global-nav__mode-switch {
+    flex: 0 0 auto;
+  }
+  .hw-global-nav__account .hw-global-nav__dropdown-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hw-global-nav__account .hw-global-nav__dropdown-footer {
+    flex: 0 0 auto;
+    position: sticky;
+    bottom: 0;
+    margin-top: 0.15rem;
+    padding: 0.55rem 0.35rem 0.15rem;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 0%, transparent) 0%,
+      var(--hw-fe-elevated, #fcfaf7) 28%
+    );
+  }
+  .hw-global-nav__dropdown-item--desktop-studio {
+    display: none;
+  }
+  /* Reader / Author — HW track + sliding thumb (not OS toggle) */
+  .hw-global-nav__mode-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin: 0.2rem 0 0.75rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 22%, var(--hw-fe-border, #e4ded4));
+    background: color-mix(in srgb, var(--hw-fe-surface, #efe8dc) 82%, var(--hw-fe-elevated, #fcfaf7));
+    box-shadow: inset 0 1px 2px rgba(33, 27, 22, 0.06);
+  }
+  .hw-global-nav__mode-track {
+    position: absolute;
+    inset: 0.2rem;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .hw-global-nav__mode-thumb {
+    display: block;
+    width: calc(50% - 0.05rem);
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(
+      165deg,
+      var(--hw-fe-accent-light, #c9724f) 0%,
+      var(--hw-fe-accent, #b85c3a) 55%,
+      var(--hw-fe-accent-strong, #8f4027) 100%
+    );
+    box-shadow:
+      0 2px 6px rgba(143, 64, 39, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: translateX(0);
+    transition: transform 0.22s ease;
+  }
+  .hw-global-nav__mode-switch[data-mode="author"] .hw-global-nav__mode-thumb {
+    transform: translateX(calc(100% + 0.1rem));
+  }
+  .hw-global-nav__mode-btn {
+    position: relative;
+    z-index: 1;
+    min-height: 2.35rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--hw-nav-text-soft, #5c564e);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+  .hw-global-nav__mode-btn.is-active {
+    background: transparent;
+    color: #fff;
+  }
+  /* Opaque edge-flush plate — overlaps hump join so fill is continuous */
+  .hw-phone-tabbar::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--hw-phone-collar-rise) - 2px);
+    bottom: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--hw-phone-dock-fill, var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)));
+    background-color: var(--hw-phone-dock-fill, var(--hw-cosmetic-theme-fallback, var(--hw-fe-bg, #f7f3ed)));
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .hw-phone-tab {
+    position: relative;
+    z-index: 1;
+  }
+  .hw-phone-tab--studio {
+    position: relative;
+    overflow: visible;
+    align-self: stretch;
+    /* Reach into hump zone so orb can be centered with equal clearance */
+    margin-top: calc(-1 * var(--hw-phone-collar-rise));
+    padding-top: var(--hw-phone-collar-rise);
+    justify-content: flex-end;
+    gap: 0.1rem;
+    padding-bottom: 0.28rem;
+    z-index: 2;
+  }
+  .hw-phone-tab__studio-well {
+    display: none !important;
+  }
+  .hw-phone-tab__studio-orb {
+    position: absolute;
+    left: 50%;
+    /* Orb center = SVG circle center — equal collar air top/sides */
+    top: calc(var(--hw-phone-orb-center) - (var(--hw-phone-orb-d) / 2));
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: var(--hw-phone-orb-d);
+    height: var(--hw-phone-orb-d);
+    margin: 0;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at 32% 28%,
+      var(--hw-fe-accent-light, #c9724f) 0%,
+      var(--hw-fe-accent, #b85c3a) 52%,
+      var(--hw-fe-accent-strong, #8f4027) 100%
+    );
+    color: #fff;
+    border: 0;
+    box-shadow:
+      0 3px 10px rgba(143, 64, 39, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .hw-phone-tab--studio.is-active .hw-phone-tab__studio-orb,
+  .hw-phone-tab--studio[aria-current="page"] .hw-phone-tab__studio-orb {
+    background: radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--hw-fe-accent-light, #c9724f) 88%, #fff) 0%,
+      var(--hw-fe-accent, #b85c3a) 48%,
+      var(--hw-fe-accent-strong, #8f4027) 100%
+    );
+    box-shadow:
+      0 4px 16px rgba(143, 64, 39, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  .hw-phone-tab__icon--studio,
+  .hw-phone-tab--studio .hw-icon {
+    width: 1.55rem;
+    height: 1.55rem;
+    color: #fff;
+    stroke-width: 1.45;
+  }
+  .hw-phone-tab--studio > span:last-child {
+    margin-top: 0;
+    /* Clear only the orb's dock overhang (most of the orb lives in the hump),
+       not the full orb height — this is what keeps the bar short. */
+    padding-top: 1.3rem;
+    font-weight: 500;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    position: relative;
+    z-index: 2;
+    color: var(--hw-phone-dock-ink-muted, var(--hw-phone-dock-ink, var(--hw-fe-text-soft, #5c564e)));
+  }
+  .hw-phone-tab--studio.is-active > span:last-child,
+  .hw-phone-tab--studio[aria-current="page"] > span:last-child {
+    color: var(--hw-nav-flame, var(--hw-fe-accent, #b85c3a));
+  }
+}

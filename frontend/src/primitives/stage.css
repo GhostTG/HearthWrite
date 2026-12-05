@@ -41,6 +41,15 @@
   max-width: min(100%, var(--hw-stage-usable, var(--hw-stage-rail)));
 }
 
+html[data-hw-room="1"] .hw-stage--room {
+  position: relative;
+  isolation: isolate;
+  background: var(--hw-pg-bg);
+  color: var(--hw-pg-text);
+  font-family: var(--hw-pg-font-body);
+  font-variant-numeric: lining-nums;
+}
+
 @media (min-width: 1680px) {
   .hw-stage--ad-aware {
     --hw-stage-usable: min(

@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthwrite — Story cover orientations (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Mockup only — Quiet Stage story hero cover hierarchy / orientation.
+   Geometric CSS covers (no AI art). Compare Today vs three proposals.
+------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  color: #f3e8d8;
+  background: #12100e;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --void: #070303;
+  --bg-deep: #120805;
+  --flame: #c45a2a;
+  --flame-rgb: 196, 90, 42;
+  --gold: #e8b86a;
+  --gold-rgb: 232, 184, 106;
+  --text: #f3e8d8;
+  --muted: rgba(243, 232, 216, 0.58);
+  --ink-soft: rgba(243, 232, 216, 0.78);
+  --elevated: rgba(28, 16, 12, 0.72);
+  --page-pad: 28px;
+  --stage-max: 920px;
+}
+
+/* Page chrome ------------------------------------------------------ */
+.page-head {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 32px 20px;
+}
+.page-head h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.85rem;
+  margin: 0 0 8px;
+  color: #fff4e8;
+}
+.page-head p {
+  margin: 0;
+  max-width: 68ch;
+  line-height: 1.55;
+  color: #a89888;
+  font-size: 0.95rem;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 32px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(180deg, #12100e 70%, transparent);
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 106, 0.22);
+  background: rgba(28, 16, 12, 0.85);
+  color: #f3e8d8;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nav a:hover { border-color: rgba(232, 184, 106, 0.45); color: var(--gold); }
+.nav a .tag {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  opacity: 0.9;
+}
+
+.gallery {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 80px;
+  display: grid;
+  gap: 48px;
+}
+
+.option {
+  scroll-margin-top: 64px;
+}
+.option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.option-head h2 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #fff4e8;
+}
+.option-head .badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+.option-head .badge--today {
+  color: #a89888;
+  border-color: rgba(168, 152, 136, 0.35);
+}
+.option-desc {
+  margin: 0 0 16px;
+  color: #a89888;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 72ch;
+}
+
+/* Framed desktop preview ------------------------------------------- */
+.frame {
+  border-radius: 16px;
+  border: 1px solid rgba(232, 184, 106, 0.14);
+  overflow: hidden;
+  background: var(--void);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+.frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #1a1210;
+  border-bottom: 1px solid rgba(255, 244, 232, 0.06);
+}
+.frame-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 244, 232, 0.18);
+  display: block;
+}
+.frame-bar span {
+  margin-left: 8px;
+  font-size: 0.68rem;
+  color: rgba(243, 232, 216, 0.4);
+  letter-spacing: 0.04em;
+}
+
+/* Shared hero tokens inside frames --------------------------------- */
+.hero {
+  --cover: 210px;
+  position: relative;
+  padding: 88px var(--page-pad) 20px;
+  overflow: hidden;
+  min-height: 420px;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(
+      -18deg,
+      transparent 0 42px,
+      rgba(var(--gold-rgb), 0.035) 42px 43px
+    ),
+    radial-gradient(ellipse 70% 55% at 14% 0%, rgba(var(--flame-rgb), 0.30), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 92% 18%, rgba(var(--gold-rgb), 0.10), transparent 52%),
+    linear-gradient(180deg, #2a140c 0%, var(--bg-deep) 72%);
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 3, 3, 0.08) 0%,
+    rgba(7, 3, 3, 0.18) 46%,
+    rgba(7, 3, 3, 0.58) 100%
+  );
+  pointer-events: none;
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage-max), 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.1rem;
+  align-items: end;
+}
+
+/* Geometric cover object ------------------------------------------- */
+.cover-wrap {
+  width: var(--cover);
+  padding: 7px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background:
+    linear-gradient(145deg, rgba(var(--gold-rgb), 0.12), transparent 62%),
+    var(--elevated);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+.cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255, 180, 90, 0.35), transparent 55%),
+    radial-gradient(circle at 30% 70%, rgba(196, 90, 42, 0.55), transparent 45%),
+    linear-gradient(165deg, #3a1c12 0%, #1a0c08 48%, #0c0604 100%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 12% 18% auto;
+  height: 38%;
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.35)),
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(232,184,106,0.06) 10px 11px);
+}
+.cover::after {
+  content: "EMBER\A ROAD";
+  white-space: pre;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14%;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(0.55rem, 0.28em + 1.8vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 244, 232, 0.88);
+  line-height: 1.35;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Content column --------------------------------------------------- */
+.kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.35rem;
+}
+.title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.6rem, 1rem + 1.6vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.25rem;
+  line-height: 1.1;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.pill {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.tax {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+.chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 232, 0.06);
+  border: 1px solid rgba(255, 244, 232, 0.1);
+  color: var(--ink-soft);
+}
+.summary {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 52ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d0704c 0%, #b85c3a 100%);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: 0;
+}
+.dock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.dock-btn {
+  min-height: 2.15rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: rgba(20, 12, 10, 0.55);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.side {
+  text-align: right;
+  align-self: end;
+  max-width: 7.5rem;
+}
+.score {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stars { color: var(--gold); font-size: 0.85rem; letter-spacing: 0.05em; margin: 0.25rem 0; }
+.side a {
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.rec {
+  margin-top: 0.55rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.rec span { display: block; font-size: 0.65rem; color: var(--muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Ledger stub ------------------------------------------------------ */
+.ledger {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage-max), calc(100% - 2 * var(--page-pad)));
+  margin: 0.75rem auto 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0 var(--page-pad) 28px;
+}
+.ledger > div {
+  padding: 0.55rem 0.35rem 0.6rem;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.18);
+}
+.ledger strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.ledger span {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ========== A: Monument Left ========== */
+.opt-a .hero { --cover: 300px; min-height: 480px; }
+.opt-a .hero-inner { align-items: center; gap: 1.45rem; }
+.opt-a .cover-wrap {
+  padding: 9px;
+  border-radius: 20px;
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(var(--gold-rgb), 0.08);
+}
+.opt-a .cover-wrap::before {
+  content: "";
+  position: absolute;
+  /* ground plane under cover */
+}
+.opt-a .cover-column {
+  position: relative;
+}
+.opt-a .cover-column::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -10px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.55), transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+}
+.opt-a .title { font-size: clamp(1.75rem, 1.1rem + 1.8vw, 2.65rem); }
+.opt-a .summary { -webkit-line-clamp: 4; }
+
+/* ========== B: Top-aligned Duo ========== */
+.opt-b .hero { --cover: 280px; min-height: 470px; }
+.opt-b .hero-inner {
+  align-items: start;
+  gap: 1.6rem;
+}
+.opt-b .cover-wrap {
+  box-shadow:
+    0 32px 64px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(255, 244, 232, 0.06) inset;
+}
+.opt-b .content {
+  padding-top: 0.15rem;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--cover) * 1.5);
+}
+.opt-b .actions { margin-top: auto; padding-top: 1rem; }
+.opt-b .side { align-self: start; padding-top: 0.15rem; }
+.opt-b .title { font-size: clamp(1.7rem, 1rem + 1.7vw, 2.55rem); }
+
+/* ========== C: Centered Poster ========== */
+.opt-c .hero {
+  --cover: 240px;
+  min-height: 560px;
+  padding-top: 72px;
+  padding-bottom: 8px;
+}
+.opt-c .hero-inner {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  align-items: start;
+}
+.opt-c .cover-wrap {
+  width: var(--cover);
+  box-shadow:
+    0 36px 72px rgba(0, 0, 0, 0.6),
+    0 0 80px rgba(var(--flame-rgb), 0.18);
+}
+.opt-c .content {
+  max-width: 36rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.opt-c .summary {
+  max-width: 48ch;
+  text-align: center;
+  -webkit-line-clamp: 3;
+}
+.opt-c .tax { justify-content: center; }
+.opt-c .meta-row { justify-content: center; }
+.opt-c .actions { justify-content: center; }
+.opt-c .side {
+  text-align: center;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  justify-content: center;
+  align-items: center;
+  order: -1;
+  width: 100%;
+  padding-bottom: 0.15rem;
+}
+.opt-c .side .score-block,
+.opt-c .side .rec { text-align: center; }
+.opt-c .side a { display: inline-block; margin-top: 0.2rem; }
+.opt-c .hero-bg {
+  background:
+    repeating-linear-gradient(
+      -18deg,
+      transparent 0 42px,
+      rgba(var(--gold-rgb), 0.03) 42px 43px
+    ),
+    radial-gradient(ellipse 55% 48% at 50% 22%, rgba(var(--flame-rgb), 0.38), transparent 58%),
+    radial-gradient(ellipse 40% 30% at 50% 8%, rgba(var(--gold-rgb), 0.12), transparent 50%),
+    linear-gradient(180deg, #2a140c 0%, var(--bg-deep) 72%);
+}
+.opt-c .ledger { margin-top: 1.1rem; }
+
+/* ========== D: Cover-Right Mirror ========== */
+.opt-d .hero { --cover: 290px; min-height: 470px; }
+.opt-d .hero-inner {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.35rem;
+}
+.opt-d .cover-column { order: 3; }
+.opt-d .side {
+  order: 1;
+  text-align: left;
+  align-items: flex-start;
+}
+.opt-d .side .score-block { text-align: left; }
+.opt-d .content { order: 2; }
+.opt-d .cover-wrap {
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.55),
+    -12px 0 40px rgba(var(--flame-rgb), 0.12);
+}
+.opt-d .hero-bg {
+  background:
+    repeating-linear-gradient(
+      18deg,
+      transparent 0 42px,
+      rgba(var(--gold-rgb), 0.035) 42px 43px
+    ),
+    radial-gradient(ellipse 70% 55% at 86% 0%, rgba(var(--flame-rgb), 0.30), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 8% 18%, rgba(var(--gold-rgb), 0.10), transparent 52%),
+    linear-gradient(180deg, #2a140c 0%, var(--bg-deep) 72%);
+}
+
+@media (max-width: 780px) {
+  .page-head, .nav, .gallery { padding-left: 16px; padding-right: 16px; }
+  .hero-inner {
+    grid-template-columns: 1fr !important;
+    justify-items: start;
+  }
+  .opt-c .hero-inner { justify-items: center; }
+  .opt-d .cover-column,
+  .opt-d .side,
+  .opt-d .content { order: unset; }
+  .side { text-align: left; max-width: none; }
+  .ledger { grid-template-columns: repeat(3, 1fr); }
+  .ledger > div:nth-child(n+4) { display: none; }
+  .cover-wrap { width: min(var(--cover), 180px); }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>Story cover orientations</h1>
+  <p>
+    Quiet Stage hero experiments. Goal: give the cover clearer hierarchy, and try different
+    compositional orientations — without leaving the dye-void story page language.
+    Geometric stand-in cover only. Pick a direction and we can implement it on the live page.
+  </p>
+</header>
+
+<nav class="nav" aria-label="Mockup options">
+  <a href="#today"><span class="tag">Now</span> Today</a>
+  <a href="#a"><span class="tag">A</span> Monument left</a>
+  <a href="#b"><span class="tag">B</span> Top-aligned duo</a>
+  <a href="#c"><span class="tag">C</span> Centered poster</a>
+  <a href="#d"><span class="tag">D</span> Cover-right</a>
+</nav>
+
+<main class="gallery">
+
+  <!-- TODAY -->
+  <section class="option" id="today">
+    <div class="option-head">
+      <h2>Today — Quiet Stage</h2>
+      <span class="badge badge--today">Current</span>
+    </div>
+    <p class="option-desc">
+      Compact left cover (~210px max), three-column row bottom-aligned with title block and typographic score.
+      Cover shares weight with title — readable, but the object doesn’t own the stage.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>story / ember-road</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside class="cover-column"><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <div class="dock">
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Support</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+            </div>
+          </div>
+          <aside class="side">
+            <div class="score-block">
+              <div class="score">4.7</div>
+              <div class="stars">★★★★☆</div>
+              <a href="#">View full breakdown</a>
+            </div>
+            <div class="rec">92%<span>recommend</span></div>
+          </aside>
+        </div>
+        <div class="ledger">
+          <div><span>Views</span><strong>128.4k</strong></div>
+          <div><span>Followers</span><strong>4,812</strong></div>
+          <div><span>Reviews</span><strong>316</strong></div>
+          <div><span>Chapters</span><strong>64</strong></div>
+          <div><span>Words</span><strong>214k</strong></div>
+          <div><span>Avg / ch</span><strong>3.3k</strong></div>
+          <div><span>Updated</span><strong>2d ago</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A -->
+  <section class="option opt-a" id="a">
+    <div class="option-head">
+      <h2>A — Monument left</h2>
+      <span class="badge">Proposed</span>
+    </div>
+    <p class="option-desc">
+      Same left-cover orientation, but the cover scales up (~300px) and sits on a soft ground shadow
+      so it reads as the primary object. Content vertically centers to the cover; synopsis gets one more line.
+      Smallest structural change from Today.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>option A · monument left</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside class="cover-column"><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <div class="dock">
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Support</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+            </div>
+          </div>
+          <aside class="side">
+            <div class="score-block">
+              <div class="score">4.7</div>
+              <div class="stars">★★★★☆</div>
+              <a href="#">View full breakdown</a>
+            </div>
+            <div class="rec">92%<span>recommend</span></div>
+          </aside>
+        </div>
+        <div class="ledger">
+          <div><span>Views</span><strong>128.4k</strong></div>
+          <div><span>Followers</span><strong>4,812</strong></div>
+          <div><span>Reviews</span><strong>316</strong></div>
+          <div><span>Chapters</span><strong>64</strong></div>
+          <div><span>Words</span><strong>214k</strong></div>
+          <div><span>Avg / ch</span><strong>3.3k</strong></div>
+          <div><span>Updated</span><strong>2d ago</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="option opt-b" id="b">
+    <div class="option-head">
+      <h2>B — Top-aligned duo</h2>
+      <span class="badge">Proposed</span>
+    </div>
+    <p class="option-desc">
+      Large cover left, but the title block aligns to the <em>top</em> of the cover (storefront / Apple Books feel).
+      Actions pin to the cover’s bottom edge, so the cover sets the vertical rhythm of the whole hero.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>option B · top-aligned duo</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside class="cover-column"><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <div class="dock">
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Support</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+            </div>
+          </div>
+          <aside class="side">
+            <div class="score-block">
+              <div class="score">4.7</div>
+              <div class="stars">★★★★☆</div>
+              <a href="#">View full breakdown</a>
+            </div>
+            <div class="rec">92%<span>recommend</span></div>
+          </aside>
+        </div>
+        <div class="ledger">
+          <div><span>Views</span><strong>128.4k</strong></div>
+          <div><span>Followers</span><strong>4,812</strong></div>
+          <div><span>Reviews</span><strong>316</strong></div>
+          <div><span>Chapters</span><strong>64</strong></div>
+          <div><span>Words</span><strong>214k</strong></div>
+          <div><span>Avg / ch</span><strong>3.3k</strong></div>
+          <div><span>Updated</span><strong>2d ago</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="option opt-c" id="c">
+    <div class="option-head">
+      <h2>C — Centered poster</h2>
+      <span class="badge">Proposed</span>
+    </div>
+    <p class="option-desc">
+      Vertical orientation: cover becomes the compositional center with a soft ember bloom behind it.
+      Score/recommend sit as a slim meta row above the cover; title and CTAs stack beneath.
+      Strongest cover hierarchy — most different from Today.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>option C · centered poster</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside class="side">
+            <div class="score-block">
+              <div class="score">4.7</div>
+              <div class="stars">★★★★☆</div>
+              <a href="#">View full breakdown</a>
+            </div>
+            <div class="rec">92%<span>recommend</span></div>
+          </aside>
+          <aside class="cover-column"><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <div class="dock">
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Support</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ledger">
+          <div><span>Views</span><strong>128.4k</strong></div>
+          <div><span>Followers</span><strong>4,812</strong></div>
+          <div><span>Reviews</span><strong>316</strong></div>
+          <div><span>Chapters</span><strong>64</strong></div>
+          <div><span>Words</span><strong>214k</strong></div>
+          <div><span>Avg / ch</span><strong>3.3k</strong></div>
+          <div><span>Updated</span><strong>2d ago</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="option opt-d" id="d">
+    <div class="option-head">
+      <h2>D — Cover-right mirror</h2>
+      <span class="badge">Proposed</span>
+    </div>
+    <p class="option-desc">
+      Flipped orientation: score left, copy center, large cover right with the dye bloom mirrored.
+      Gives the cover “closing weight” on the reading axis — useful if you want title copy to lead and the object to land.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>option D · cover-right</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside class="cover-column"><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <div class="dock">
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Support</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+            </div>
+          </div>
+          <aside class="side">
+            <div class="score-block">
+              <div class="score">4.7</div>
+              <div class="stars">★★★★☆</div>
+              <a href="#">View full breakdown</a>
+            </div>
+            <div class="rec">92%<span>recommend</span></div>
+          </aside>
+        </div>
+        <div class="ledger">
+          <div><span>Views</span><strong>128.4k</strong></div>
+          <div><span>Followers</span><strong>4,812</strong></div>
+          <div><span>Reviews</span><strong>316</strong></div>
+          <div><span>Chapters</span><strong>64</strong></div>
+          <div><span>Words</span><strong>214k</strong></div>
+          <div><span>Avg / ch</span><strong>3.3k</strong></div>
+          <div><span>Updated</span><strong>2d ago</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,170 @@
+/* Room overlay (P1A-08). Dialog at ≥ 721 px, bottom sheet at ≤ 720 px.
+   Colour is --hw-pg-* only. Rules match only while the Room flag is on.
+   Z-index is the sheet token (70). Reduced motion and fx=off do not slide.
+   Reduced transparency drops the scrim blur. */
+
+html[data-hw-room="1"].hw-overlay-open {
+  scrollbar-gutter: stable;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--hw-pg-z-sheet, 70);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hw-pg-text);
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-overlay[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-hw-room="1"] .hw-overlay--sheet[open] {
+  align-items: flex-end;
+}
+
+html[data-hw-room="1"] .hw-overlay:focus {
+  outline: none;
+}
+
+html[data-hw-room="1"] .hw-overlay::backdrop {
+  background: rgba(0, 0, 0, 0.46);
+  backdrop-filter: blur(9px);
+}
+
+html[data-hw-room="1"] .hw-overlay__backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-hw-room="1"] .hw-overlay__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(48rem, calc(100% - 2 * var(--hw-space-xl)));
+  max-height: min(85vh, 44rem);
+  overflow: hidden;
+  background: var(--hw-pg-bg);
+  color: var(--hw-pg-text);
+  border: 1px solid var(--hw-pg-line);
+  border-radius: var(--hw-radius-xl);
+  box-shadow: var(--hw-shadow-lg);
+}
+
+html[data-hw-room="1"] .hw-overlay--sheet .hw-overlay__panel {
+  width: 100%;
+  max-height: min(92vh, 100%);
+  border-radius: var(--hw-radius-xl) var(--hw-radius-xl) 0 0;
+}
+
+html[data-hw-room="1"] .hw-overlay__grabber {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  touch-action: none;
+  cursor: grab;
+}
+
+html[data-hw-room="1"] .hw-overlay__grabber::before {
+  content: "";
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-overlay__drag {
+  touch-action: none;
+}
+
+html[data-hw-room="1"] .hw-overlay__close {
+  position: absolute;
+  top: var(--hw-space-sm);
+  right: var(--hw-space-sm);
+  z-index: 2;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 var(--hw-space-sm);
+  border: 1px solid var(--hw-pg-line);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-pg-bg);
+  color: var(--hw-pg-text);
+  font: 600 var(--hw-pg-type-ui) / 1.2 var(--hw-pg-font-ui);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-overlay__close:hover {
+  background: var(--hw-pg-surf);
+}
+
+html[data-hw-room="1"] .hw-overlay__close:focus-visible {
+  outline: 3px solid var(--hw-pg-focus);
+  outline-offset: 2px;
+}
+
+html[data-hw-room="1"] .hw-overlay__body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--hw-space-xs) var(--hw-space-lg) var(--hw-space-lg);
+  padding-inline-end: calc(var(--hw-space-lg) + 3.5rem);
+}
+
+html[data-hw-room="1"] .hw-overlay--sheet .hw-overlay__body {
+  padding-bottom: calc(var(--hw-space-lg) + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hw-room="1"]:not([data-hw-fx="off"]) .hw-overlay:not(.hw-overlay--sheet) .hw-overlay__panel {
+    animation: hw-overlay-rise var(--hw-pg-dur-bar) var(--hw-pg-ease, ease);
+  }
+
+  html[data-hw-room="1"]:not([data-hw-fx="off"]) .hw-overlay--sheet .hw-overlay__panel {
+    animation: hw-overlay-sheet 240ms var(--hw-pg-ease, ease);
+  }
+}
+
+@keyframes hw-overlay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hw-overlay-sheet {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-hw-room="1"] .hw-overlay::backdrop {
+    backdrop-filter: none;
+    background: rgba(var(--hw-pg-bg-rgb), 0.92);
+  }
+}

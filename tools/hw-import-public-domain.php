@@ -10,6 +10,12 @@
  *   php tools/hw-import-public-domain.php                  # import all
  *   php tools/hw-import-public-domain.php --dry-run        # download+parse, no DB writes
  *   php tools/hw-import-public-domain.php --only 43,84     # import only these Gutenberg IDs
+ *   php tools/hw-import-public-domain.php --reimport --only 236   # replace only these books
+ *   php tools/hw-import-public-domain.php --reimport       # replace every book in the list
+ *
+ * --reimport replaces a book only after its new text has downloaded and parsed,
+ * and only the books being processed (all of them, or just the --only IDs).
+ * The old story is deleted together with its chapters and cover.
  *
  * Idempotent: stories carry `hw_pd_gutenberg_id` meta and are skipped on re-run.
  */
@@ -451,8 +457,17 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
     // Pass 2: standalone roman/arabic numerals — sequence only (>= 3).
     // Skip when the book already uses "I. TITLE" story headings (collections):
     // a bare "I."/"II." there is an internal section marker, not a chapter.
+    // Count only roman-title headings that start real text. A table of contents
+    // lists "I. TITLE" lines back to back; those must not hide a body that uses a
+    // bare "I." numeral line (Moreau, War of the Worlds, Treasure Island).
     $roman_title_count = 0;
-    foreach ($cands as $c) { if ($c[2] === 'roman_title') $roman_title_count++; }
+    $cand_count = count($cands);
+    foreach ($cands as $ci => $c) {
+        if ($c[2] !== 'roman_title') continue;
+        $s = $c[0] + 1;
+        $e = ($ci + 1 < $cand_count) ? $cands[$ci + 1][0] : $n;
+        if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 80) $roman_title_count++;
+    }
     if ($roman_title_count < 3) {
         $numerals = [];
         for ($i = 0; $i < $n; $i++) {
@@ -492,6 +507,14 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
                 }
             }
         }
+    }
+
+    // Pass 4 (only when nothing else matched): use the book's own Contents list.
+    // Some books (e.g. The Jungle Book) title each story in plain mixed case with
+    // no "Chapter" word, so the passes above find nothing. Each Contents entry
+    // that later appears again as a standalone line becomes a heading.
+    if (empty($cands)) {
+        $cands = hw_pd_contents_headings($lines);
     }
 
     usort($cands, static function ($a, $b) { return $a[0] <=> $b[0]; });
@@ -537,6 +560,13 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         if (hw_pd_word_count(implode("\n", array_slice($lines, $s, max(0, $e - $s)))) >= 80) { $start_idx = $k; break; }
     }
     if ($start_idx === null) $start_idx = 0;
+    // Keep a "BOOK ONE" / "PART ONE" divider sitting just above the first chapter,
+    // so chapter 1 carries its Book/Part like the later ones do.
+    if ($start_idx > 0
+        && hw_pd_is_divider_heading($headings[$start_idx - 1][1])
+        && ($headings[$start_idx][0] - $headings[$start_idx - 1][0]) <= 12) {
+        $start_idx--;
+    }
 
     $chapters = [];
     $warnings = [];
@@ -604,11 +634,90 @@ function hw_pd_split_gutenberg($raw, $expected_title = '', $author_name = '') {
         }
     }
 
+    // Repair a single misprinted chapter numeral (Treasure Island's source prints
+    // "XXVII" between XVI and XVIII): only when both neighbours agree.
+    $cc = count($chapters);
+    for ($k = 1; $k + 1 < $cc; $k++) {
+        $prev = hw_pd_lead_roman($chapters[$k - 1]['title']);
+        $cur = hw_pd_lead_roman($chapters[$k]['title']);
+        $next = hw_pd_lead_roman($chapters[$k + 1]['title']);
+        if (!$prev || !$cur || !$next) continue;
+        if ($next['n'] === $prev['n'] + 2 && $cur['n'] !== $prev['n'] + 1) {
+            $chapters[$k]['title'] = $cur['before'] . hw_pd_int_to_roman($prev['n'] + 1) . $cur['after'];
+        }
+    }
+
     if (empty($chapters)) {
         $warnings[] = 'headings found but no chapter content could be extracted';
     }
 
     return ['chapters' => $chapters, 'warnings' => $warnings];
+}
+
+/**
+ * Leading chapter numeral of a built title ("XVI — ...", "Part Four — XVI — ...").
+ * Returns ['before', 'n', 'after'] or null.
+ */
+function hw_pd_lead_roman($title) {
+    if (!preg_match('/^((?:[A-Z][a-z]+ [A-Za-z]+ — )?)([IVXLC]{1,7})(\.?(?:\s+—.*)?)$/u', (string) $title, $m)) return null;
+    $n = hw_pd_roman_to_int($m[2]);
+    if ($n < 1) return null;
+    return ['before' => $m[1], 'n' => $n, 'after' => $m[3]];
+}
+
+function hw_pd_int_to_roman($n) {
+    $map = ['M' => 1000, 'CM' => 900, 'D' => 500, 'CD' => 400, 'C' => 100, 'XC' => 90, 'L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1];
+    $out = '';
+    foreach ($map as $r => $v) { while ($n >= $v) { $out .= $r; $n -= $v; } }
+    return $out;
+}
+
+/**
+ * Headings taken from a "Contents" list: each entry that reappears later as a
+ * standalone line (blank line before and after) marks the start of a section.
+ * Returns [] unless at least 3 entries are found, so it cannot invent a split.
+ */
+function hw_pd_contents_headings(array $lines) {
+    $n = count($lines);
+    $toc_at = null;
+    for ($i = 0; $i < $n; $i++) {
+        if (preg_match('/^\s*(?:table of\s+)?contents\.?\s*$/i', $lines[$i])) { $toc_at = $i; break; }
+    }
+    if ($toc_at === null) return [];
+
+    // Collect entries until the first run of 2+ blank lines after the list starts.
+    $entries = [];
+    $blank = 0;
+    $end = $toc_at;
+    for ($i = $toc_at + 1; $i < $n; $i++) {
+        $t = trim($lines[$i]);
+        if ($t === '') {
+            $blank++;
+            if ($blank >= 2 && !empty($entries)) { $end = $i; break; }
+            continue;
+        }
+        $blank = 0;
+        if (mb_strlen($t) > 80) return []; // prose, not a list
+        $entries[] = $t;
+        $end = $i;
+        if (count($entries) > 200) return [];
+    }
+    if (count($entries) < 3) return [];
+
+    $found = [];
+    $from = $end + 1;
+    foreach ($entries as $entry) {
+        for ($i = $from; $i < $n; $i++) {
+            if (trim($lines[$i]) !== $entry) continue;
+            $before = ($i === 0) || trim($lines[$i - 1]) === '';
+            $after = ($i + 1 >= $n) || trim($lines[$i + 1]) === '';
+            if (!$before || !$after) continue;
+            $found[] = [$i, $entry, 'contents'];
+            $from = $i + 1;
+            break;
+        }
+    }
+    return count($found) >= 3 ? $found : [];
 }
 
 /**
@@ -696,7 +805,9 @@ if (!function_exists('hw_pd_is_title_line')) {
         }
         if ($total === 0 || $upper === 0) return false;
         if ($lower === 0) return true;                 // all-caps title (may end with punctuation)
-        if ($total > 10) return false;                 // long line reads as prose
+        // Long line reads as prose, unless it is a "Narrative Continued by the
+        // Doctor: End of the First Day's Fighting" style title (colon, title case).
+        if ($total > 10 && !($total <= 14 && strpos($line, ':') !== false && $upper > $lower)) return false;
         if ($upper < $lower) return false;             // sentence case → prose
         if (preg_match('/\.\s*$/', $line)) return false; // ends in a full stop → prose
         return true;
@@ -965,6 +1076,10 @@ function hw_pd_attach_cover($story_id, $gutenberg_id, $title) {
         return 0;
     }
     set_post_thumbnail((int) $story_id, (int) $attach_id);
+    // Stamp _hw_pg_auto_cover so Room shelves can omit Gutenberg geometric autos.
+    if (function_exists('hw_attachment_is_pg_auto_cover')) {
+        hw_attachment_is_pg_auto_cover((int) $attach_id);
+    }
     return (int) $attach_id;
 }
 
@@ -972,21 +1087,18 @@ function hw_pd_attach_cover($story_id, $gutenberg_id, $title) {
    IMPORT
    ═══════════════════════════════════════════════════════════════════ */
 
-function hw_pd_import_book(array $book, $dry_run = false) {
+function hw_pd_import_book(array $book, $dry_run = false, $replace = false) {
     $gid = (int) $book['id'];
 
-    // Skip if already imported (idempotent).
+    // Skip if already imported (idempotent), unless this book is being replaced.
+    $replace_ids = [];
     if (!$dry_run) {
-        $existing = get_posts([
-            'post_type'   => 'story',
-            'post_status' => ['publish', 'draft', 'private', 'pending'],
-            'meta_key'    => 'hw_pd_gutenberg_id',
-            'meta_value'  => (string) $gid,
-            'numberposts' => 1,
-            'fields'      => 'ids',
-        ]);
+        $existing = hw_pd_find_imported_story_ids($gid);
         if (!empty($existing)) {
-            return ['status' => 'skipped', 'reason' => 'already imported (story ' . $existing[0] . ')'];
+            if (!$replace) {
+                return ['status' => 'skipped', 'reason' => 'already imported (story ' . $existing[0] . ')'];
+            }
+            $replace_ids = $existing;
         }
     }
 
@@ -1035,6 +1147,14 @@ function hw_pd_import_book(array $book, $dry_run = false) {
             'first'       => $chapters[0]['title'],
             'warnings'    => $split['warnings'],
         ];
+    }
+
+    // Replace: the new text parsed fine, so only now remove the old copy of this book.
+    $replaced = 0;
+    foreach ($replace_ids as $old_sid) {
+        if (hw_pd_delete_story((int) $old_sid)) {
+            $replaced++;
+        }
     }
 
     // Author user.
@@ -1152,7 +1272,7 @@ function hw_pd_import_book(array $book, $dry_run = false) {
     }
 
     return [
-        'status'   => 'imported',
+        'status'   => $replaced > 0 ? 'replaced' : 'imported',
         'story_id' => $story_id,
         'chapters' => count($chapter_ids),
         'words'    => array_sum(array_column($chapters, 'word_count')),
@@ -1163,37 +1283,81 @@ function hw_pd_import_book(array $book, $dry_run = false) {
 }
 
 /**
- * Delete all previously-imported public-domain stories, their chapters, and
- * their cover attachments, so a fixed parser can re-import cleanly.
+ * Story IDs already imported for one Gutenberg book (any status, trash included).
  */
-function hw_pd_delete_imported() {
+function hw_pd_find_imported_story_ids($gutenberg_id) {
+    return array_map('intval', (array) get_posts([
+        'post_type'   => 'story',
+        'post_status' => ['publish', 'draft', 'private', 'pending', 'future', 'trash'],
+        'meta_key'    => 'hw_pd_gutenberg_id',
+        'meta_value'  => (string) (int) $gutenberg_id,
+        'numberposts' => -1,
+        'fields'      => 'ids',
+    ]));
+}
+
+/**
+ * Permanently delete one imported story with all of its chapters and its cover.
+ * Chapters are found by their `story` meta and by the story's chapter list.
+ */
+function hw_pd_delete_story($story_id) {
+    $story_id = (int) $story_id;
+    if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+        return false;
+    }
+    if ((string) get_post_meta($story_id, 'hw_pd_gutenberg_id', true) === '') {
+        return false; // Never touch stories this importer did not create.
+    }
+    $thumb = (int) get_post_thumbnail_id($story_id);
+    $chapter_ids = get_posts([
+        'post_type'   => 'chapter',
+        'post_status' => ['publish', 'draft', 'private', 'pending', 'future', 'trash', 'auto-draft'],
+        'numberposts' => -1,
+        'meta_key'    => 'story',
+        'meta_value'  => (string) $story_id,
+        'fields'      => 'ids',
+    ]);
+    $listed = get_post_meta($story_id, 'hw_story_chapter_ids', true);
+    if (is_array($listed)) {
+        foreach ($listed as $cid) {
+            $cid = (int) $cid;
+            if ($cid > 0 && get_post_type($cid) === 'chapter' && (int) get_post_meta($cid, 'story', true) === $story_id) {
+                $chapter_ids[] = $cid;
+            }
+        }
+    }
+    foreach (array_unique(array_map('intval', (array) $chapter_ids)) as $cid) {
+        wp_delete_post($cid, true);
+    }
+    wp_delete_post($story_id, true);
+    if ($thumb > 0) {
+        wp_delete_attachment($thumb, true);
+    }
+    return true;
+}
+
+/**
+ * Delete imported public-domain stories (with chapters and covers).
+ * With $only_ids, only those Gutenberg books; with none, every imported book.
+ */
+function hw_pd_delete_imported(array $only_ids = []) {
+    $only_ids = array_values(array_filter(array_map('intval', $only_ids)));
     $stories = get_posts([
         'post_type'   => 'story',
-        'post_status' => 'any',
+        'post_status' => ['publish', 'draft', 'private', 'pending', 'future', 'trash'],
         'meta_key'    => 'hw_pd_gutenberg_id',
         'numberposts' => -1,
         'fields'      => 'ids',
     ]);
     $removed = 0;
     foreach ((array) $stories as $sid) {
-        $sid = (int) $sid;
-        $thumb = (int) get_post_thumbnail_id($sid);
-        $chapters = get_posts([
-            'post_type'   => 'chapter',
-            'post_status' => 'any',
-            'numberposts' => -1,
-            'meta_key'    => 'story',
-            'meta_value'  => $sid,
-            'fields'      => 'ids',
-        ]);
-        foreach ((array) $chapters as $cid) {
-            wp_delete_post((int) $cid, true);
+        $gid = (int) get_post_meta((int) $sid, 'hw_pd_gutenberg_id', true);
+        if (!empty($only_ids) && !in_array($gid, $only_ids, true)) {
+            continue;
         }
-        wp_delete_post($sid, true);
-        if ($thumb > 0) {
-            wp_delete_attachment($thumb, true);
+        if (hw_pd_delete_story((int) $sid)) {
+            $removed++;
         }
-        $removed++;
     }
     return $removed;
 }
@@ -1226,8 +1390,7 @@ for ($ai = 0; $ai < count($argv); $ai++) {
 }
 
 if ($reimport && !$dry_run) {
-    $removed = hw_pd_delete_imported();
-    hw_pd_log('Reimport: removed ' . $removed . ' previously-imported stories.');
+    hw_pd_log('Reimport: replacing ' . (empty($only_ids) ? 'every listed book' : 'only Gutenberg IDs ' . implode(',', $only_ids)) . ' (each one after its new text parses).');
 }
 
 hw_pd_log('HearthWrite public-domain import' . ($dry_run ? ' (DRY RUN)' : ''));
@@ -1241,7 +1404,7 @@ foreach ($HW_PD_ALL_BOOKS as $book) {
         continue;
     }
     $label = str_pad('[' . $book['id'] . '] ' . $book['title'], 60);
-    $res = hw_pd_import_book($book, $dry_run);
+    $res = hw_pd_import_book($book, $dry_run, $reimport);
     $summary[] = array_merge(['id' => $book['id'], 'title' => $book['title']], $res);
 
     $line = $label . ' => ' . $res['status'];
@@ -1274,7 +1437,7 @@ $total_words = array_sum(array_map(static function ($s) { return (int) ($s['word
 $total_chapters = array_sum(array_map(static function ($s) { return (int) ($s['chapters'] ?? 0); }, $summary));
 hw_pd_log('SUMMARY: ' . implode(', ', array_map(static function ($k) use ($counts) { return $k . '=' . $counts[$k]; }, array_keys($counts))));
 if (!$dry_run) {
-    hw_pd_log('Total stories imported: ' . ($counts['imported'] ?? 0));
+    hw_pd_log('Total stories imported: ' . ($counts['imported'] ?? 0) . ', replaced: ' . ($counts['replaced'] ?? 0));
     hw_pd_log('Total chapters: ' . $total_chapters);
     hw_pd_log('Total words: ' . number_format($total_words));
 }

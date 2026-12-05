@@ -1,6 +1,9 @@
 import { Text } from "../primitives/Text";
 import type { CardDTO } from "../types/card";
+import { roomUiEnabled } from "../lib/roomUi";
+import { Vessel } from "../visual";
 import "./story-card.css";
+import "./room-cards.css";
 
 export type StoryCardDensity = "default" | "compact" | "ranked";
 export type StoryCardLayout = "rail" | "grid";
@@ -16,11 +19,10 @@ type StoryCardProps = {
   onToggleWantToRead?: (story: CardDTO) => void;
   bookmarkBusy?: boolean;
   /**
-   * When set, click opens a detail surface instead of navigating.
-   * Explore uses this on mobile only (≤720px); desktop keeps href + hover blurbs.
+   * When set, click opens a detail surface instead of navigating (e.g. M1c story preview).
    */
   onActivate?: (story: CardDTO, origin: DOMRect) => void;
-  /** When set, force hover blurb on/off. Default: true if no onActivate, false if onActivate (Explore). Explicit true keeps LARGE Popular blurbs with click-modal. */
+  /** Hover blurb overlay; default off (lift-only). Set true only where hover copy is still intentional. */
   hoverReveal?: boolean;
   /** 0–100. When set, a read-progress bar sits on the cover (Continue). */
   progress?: number;
@@ -67,15 +69,38 @@ export function StoryCard({
   const ratingLabel = formatRating(story.rating);
   const excerpt = (story.excerpt || "").trim();
   const tags = (story.tags ?? []).map((t) => t.trim()).filter(Boolean).slice(0, 4);
-  // Explicit hoverReveal wins so Popular LARGE can keep blurbs while always using onActivate (click→modal).
-  const allowHoverBlurb = hoverReveal !== undefined ? hoverReveal : !onActivate;
-  const showBlurb = Boolean(excerpt || tags.length) && allowHoverBlurb;
+  const allowHoverBlurb = hoverReveal === true;
+  const hasStats = Boolean(ratingLabel) || (story.recommend_percent ?? 0) > 0 || (story.readers ?? 0) > 0;
+  const showBlurb = (Boolean(excerpt || tags.length) || hasStats) && allowHoverBlurb;
   const pct =
     typeof progress === "number" && Number.isFinite(progress)
       ? Math.max(0, Math.min(100, progress))
       : null;
   const canBookmark =
     Boolean(onToggleWantToRead) && story.id > 0 && !story.is_dummy;
+  const room = roomUiEnabled();
+
+  if (room && story.is_dummy) {
+    const slot = (
+      <div
+        className={`hw-card-vessel-slot hw-story-card--layout-${layout}`}
+        role="img"
+        aria-label="Open slot"
+      >
+        <Vessel variant="portrait" motif="diamond" decorative />
+      </div>
+    );
+    if (layout === "grid") {
+      return (
+        <div className="hw-story-card-slot" role="listitem">
+          {slot}
+        </div>
+      );
+    }
+    return slot;
+  }
+
+  const coverLabel = room ? `Cover of ${story.title}` : story.title;
 
   const card = (
     <a
@@ -93,8 +118,14 @@ export function StoryCard({
           className="hw-story-card__cover"
           style={{ backgroundImage: story.cover ? `url("${story.cover}")` : undefined }}
           role="img"
-          aria-label={story.title}
-        />
+          aria-label={coverLabel}
+        >
+          {room && !story.cover ? (
+            <span className="hw-story-card__imprint" aria-hidden="true">
+              {story.title}
+            </span>
+          ) : null}
+        </div>
         {pct != null ? (
           <span className="hw-story-card__progress" aria-hidden="true">
             <span style={{ width: `${pct}%` }} />
@@ -112,6 +143,25 @@ export function StoryCard({
               </div>
             ) : null}
             {excerpt ? <p className="hw-story-card__excerpt">{excerpt}</p> : null}
+            {ratingLabel || (story.recommend_percent ?? 0) > 0 || (story.readers ?? 0) > 0 ? (
+              <div className="hw-story-card__stats">
+                {ratingLabel ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    ★ {ratingLabel}
+                  </Text>
+                ) : null}
+                {(story.readers ?? 0) > 0 ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    {story.readers} {story.readers === 1 ? "read" : "reads"}
+                  </Text>
+                ) : null}
+                {(story.recommend_percent ?? 0) > 0 ? (
+                  <Text variant="meta" as="span" className="hw-story-card__stat">
+                    {Math.round(story.recommend_percent!)}% recommend
+                  </Text>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -121,26 +171,13 @@ export function StoryCard({
             {rank}
           </Text>
         ) : null}
-        <Text variant="title" as="h3" className="hw-story-card__title">
+        <Text variant="title" as="h3" className="hw-story-card__title" title={story.title}>
           {story.title}
         </Text>
-        <Text variant="meta" as="p" className="hw-story-card__meta">
-          {story.author}
-          {story.genre ? ` · ${story.genre}` : ""}
-        </Text>
-        {ratingLabel || (story.recommend_percent ?? 0) > 0 ? (
-          <div className="hw-story-card__stats">
-            {ratingLabel ? (
-              <Text variant="meta" as="span" className="hw-story-card__stat">
-                ★ {ratingLabel}
-              </Text>
-            ) : null}
-            {(story.recommend_percent ?? 0) > 0 ? (
-              <Text variant="meta" as="span" className="hw-story-card__stat">
-                {Math.round(story.recommend_percent!)}% recommend
-              </Text>
-            ) : null}
-          </div>
+        {story.author ? (
+          <Text variant="meta" as="p" className="hw-story-card__meta">
+            {story.author}
+          </Text>
         ) : null}
       </div>
     </a>

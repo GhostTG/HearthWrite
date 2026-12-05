@@ -1,108 +1,84 @@
-# Dual-track RPG progression (Wanderer + Emberwright)
+# Dual-track progression (Wanderer + Emberwright)
 
-Public identity at `/profile/` (`[hearthwrite_profile]`). Two **independent** XP pools and tier ladders; badges level in families (Bronze → Silver → Gold → Ember).
+> Rules, numbers, anti-abuse and migration: **[`gamification.md`](gamification.md)** (single source of truth).
+> This page covers wiring: files, tables, hooks, surfaces.
+
+Public identity at `/profile/` (`[hearthwrite_profile]`). Two **independent** XP pools and tier ladders. Badges level in families (Bronze → Silver → Gold → Ember).
+
+## Separation (do not break)
+- **Commons Trust** is the only public reputation. It never reads XP, tiers or badges. XP never reads Trust.
+- Discovery, rankings, Collections, Explore, review weighting and Job Board standing **never** read XP, tiers or badges (DriftCheck `gam_firewall`).
+- Embers can never buy XP, tiers, badges, Trust, votes or rank. Wisps are earned from milestones and spent on cosmetics/overlays.
+- **Only paid progression touchpoint:** streak freezes, bought with Wisps or Embers (bank max 2, 2 purchases/month shared, see `gamification.md` §4.4). A freeze bridges one missed day and never adds a streak day, XP, badge or tier. DriftCheck `gam_paid_touchpoint` guards it.
+- XP numbers are private. Only the tier title is public, and users can opt out (`hw_profile_show_progression_title`).
 
 ## Tracks
+| Track | Public name | Totals | Engine |
+|---|---|---|---|
+| `reader` | **Wanderer** | `hw_progression_totals` (mirror meta `hw_reader_xp`, `hw_reader_tier_slug`) | `HearthWriteReaderMilestones.php` (tiers, signals) |
+| `author` | **Emberwright** | `hw_progression_totals` (mirror meta `hw_author_xp`, `hw_author_tier_slug`) | `HearthWriteAuthorMilestones.php` (tiers, signals) |
 
-| Track | Public name | Meta | Engine |
-|-------|-------------|------|--------|
-| `reader` | **Wanderer** | `hw_reader_xp`, `hw_reader_tier_slug`, streak meta | `HearthWriteReaderMilestones.php` |
-| `author` | **Emberwright** | `hw_author_xp`, `hw_author_tier_slug` (existing) | `HearthWriteAuthorMilestones.php` |
+Shared: `HearthWriteProgression.php`: `hw_gam_award()` (the only write path; `hw_progression_grant_xp()` is a wrapper), award table `hw_gam_award_table()`, badge catalog `hw_progression_badge_catalog()`.
+UI: `HearthWriteProfile*.php`, `HearthWriteProgressionRender.php` (lazy on `/profile/`, `/studio/`), icons in `HearthWriteProgressionIcons.php`.
 
-Shared: `HearthWriteProgression.php` (`hw_progression_grant_xp`, badge catalog, `hw_user_badges` table). UI: `HearthWriteProfile.php` + `CSS/HearthWriteProfile.css` + `JS/HearthWriteProfile.js`. Nav titles/avatars/URLs: `HearthWriteProfileHelpers.php` (always loaded). The profile **page** module is lazy-loaded. Profile shell uses the ivory `--hw-fe-*` frontend token pack (same as nav / Weekly Prompts / Guidebook / Suggestions); cinema hero type stays light on banner art. Progression **v2 icons** (cream stroke motifs in `assets/progression/icons/`): `HearthWriteProgressionIcons.php` (always). **Seals / medals / quests**: `HearthWriteProgressionRender.php` (lazy on `/profile/` and `/studio/`) + `CSS/HearthWriteProgression.css` — toggled via `hw_progression_visual_v2_enabled()` filter or `HW_PROGRESSION_VISUAL_V2` constant (default on). Badge metals escalate motion: Bronze shine → Silver halo → Gold breath → Ember flame pulse (lightning deferred).
+## Tables
+| Table | Purpose | Keys |
+|---|---|---|
+| `{prefix}hw_progression_log` (DB v3) | Award ledger: every grant, cap, reversal | UNIQUE `(user_id, reason, ref_key)`; `(user_id, day_key, track)`; `(source_type, source_id)` |
+| `{prefix}hw_progression_totals` | Hot XP counter + today's activity XP | PK `(user_id, track)` |
+| `{prefix}hw_user_badges` | Badge tiers | UNIQUE `(user_id, family, tier)` |
+| `{prefix}hw_streaks` | read / write / prompt streaks + freeze bank | PK `(user_id, kind)` |
+| `{prefix}hw_streak_freeze_purchases` | Freeze purchases (Wisps or Embers) | UNIQUE `(user_id, month_key, n)` |
+| `{prefix}hw_gam_admin_log`, `hw_gam_daily_stats` | Admin audit, daily metrics | |
 
-## Reader tiers
+Write path: eligibility → transaction (lock totals row → insert log → update totals) → commit → mirror meta → `hw_progression_xp_granted`. Badge insert and badge XP happen in one transaction. Badge XP is `lifetime` class and is never cut by the daily cap.
 
-Kindling → Pathfinder → Hearthguest → Lorebound → Chronicle Keeper (XP bands mirror author).
-
-## Author tiers
-
-Unchanged: Ember Spark → Rising Flame → Established Hearth → Hearthbound → Legend of the Ember.
-
-## Badge families
-
-Catalog in `hw_progression_badge_catalog()`. Each family has tiers 1–4 with thresholds + bonus XP. Awards land in `{prefix}hw_user_badges` (`user_id`, `track`, `family`, `tier`, unique). Legacy `hw_author_milestones_json` migrates once via `hw_progression_migrate_author_json`.
-
-**Integrity:** Community reputation (`hw_community_reputation`) stays a **trust** signal for review weight — shown on profile as “Commons trust”, never as RPG level. Score uses **net** votes (ups − downs) across community boards, Suggestions, reviews, and chapter comments, plus slight account-age and Weekly Prompt participation bonuses. See [`social-system.md`](social-system.md).
-
-## Earn paths (capped)
-
-Daily caps: reader 250 XP, author 400 XP (`hw_progression_daily_cap`). Grants are idempotent when `ref` is set; logged in `{prefix}hw_progression_log` with **UNIQUE** `(user_id, reason, ref_key)` (DB v2). Empty refs are auto-generated so uniqueness always applies; callers that need idempotency must pass a stable `ref`.
-
-**Anti-stacking (2026-08):** Base action XP is primary. Personal Progress goals that share a verb pay a **small bonus** only (`hw_progression_quest_xp_catalog`). Official Jobs Board work pays **Wisps**, not XP. Surfaces: Progress = “Daily/Weekly goals”; Jobs Board = official Wisps + peer Embers (legacy “Callings”).
-
-**Wisps (soft currency):** Progression earn paths may grant Wisps via `hw_wisps_*` helpers — never Embers. Embers are hard currency from purchases only. See [`monetization-system.md`](monetization-system.md).
-
-| Event | Action | Track |
-|-------|--------|-------|
-| Chapter complete (new) | `hw_tracking_chapter_completed` | Reader + streak (+ Progress bonus) |
-| Shelf status change | `hw_reader_status_changed` | Reader |
-| New review | `hw_review_submitted` | Reader (+ Progress bonus) |
-| Community reply | `hw_community_after_reply` | Reader (+ author recalc) |
-| Community react | `hw_community_after_react` | Reader quest bonus |
-| Chapter comment | `hw_chapter_comment_created` | Reader base + daily goal bonus |
-| Chapter publish | `transition_post_status` | Author micro-XP + weekly goal bonus |
-| Weekly Prompt submit / vote / placement / streak | `hw_arena_progress_*` | Reader (`arena_*` reasons); Progress goal bonus if Arena XP already paid |
-| Calling settle | `calling_complete` | Official jobs grant Wisps (`hw_wisps_grant`); peer jobs grant Embers escrow only |
-
-## Progressive disclosure
-
-Paths UI unlocks after **3 chapter completes**, any published story, or `hw_rpg_opt_in` user meta (`hw_progression_paths_unlocked`). AJAX: `hw_progression_opt_in`.
-
-## Quests (self view) — “Daily / Weekly goals”
-
-**Daily:** read a chapter, react in community, leave a chapter comment, post in community.
-
-**Weekly:** finish a story, publish a chapter, leave a **review**, submit a Weekly Prompt response, follow a story.
-
-State in user meta `hw_progression_quests`. Goal completion grants XP via idempotent `quest_{id}` refs (bonus amounts when base XP already exists). User-created quests: gated by `hw_progression_user_created_quests_enabled` filter (**off by default**).
-
-**Streaks:** Reader = calendar **days**; author seal shows **publish weeks** (meta key `hw_author_streak_days` is legacy naming); Arena = prompt-week streak.
-
-**Author XP SoT:** event log only. `hw_author_legacy_behavior_xp_estimate()` (alias `hw_author_milestones_compute_xp`) is repair/estimate only — see `tools/hw-snapshot-progression-state.php`.
-
-Profile Progress aside shows **daily cap remaining** for Wanderer (and Emberwright when earned today).
+## Tiers
+Wanderer: Kindling 0 → Pathfinder 1,000 → Hearthguest 3,000 → Lorebound 7,000 → Chronicle Keeper 15,000.
+Emberwright: Ember Spark 0 → Rising Flame 1,000 → Established Hearth 3,000 → Hearthbound 7,000 → Legend of the Ember 15,000.
 
 ## Domain hooks (unification contract)
+Emitters write authoritative stores first, then fire hooks. **Consumers must not re-detect the same action.** Gamification consumes only *qualified* events (see `gamification.md` §1.2).
 
-Emitters write authoritative stores first, then fire hooks. **Consumers must not re-detect the same action.**
+| Hook | Emitter | Gamification use |
+|---|---|---|
+| `hw_tracking_chapter_completed` | Tracking1 | → `hw_gam_qualified_read()` check → `read_chapter`, `read_day`, streak, goal |
+| `hw_reader_status_changed` | CoreSystems | `completed` → qualified completion check → `finish_story` |
+| `hw_review_submitted` | CoreFoundation | qualified review → `review`, goal |
+| `hw_community_after_reply` | Community | qualified post → `community_post`, goal |
+| `hw_chapter_comment_created` | ChapterDiscussion | qualified comment → `chapter_comment`, goal |
+| `transition_post_status` (chapter) | WP core | qualified publish → `chapter_publish`, goal, streak day; unpublish < 24 h → reversal |
+| `hw_story_manager_words_saved` (NEW) | StoryManager | writing goal / write streak |
+| `hw_arena_submission_published` / prompt close | ArenaProgress | `prompt_submit`; at close: votes, placements, prompt streak |
+| `hw_content_removed` (NEW) | Moderation | reversal by `source_type/source_id` |
+| `hw_progression_xp_granted` | Progression | Activity cache bust, Wisps milestone grants (no drip) |
+| `hw_progression_badge_awarded` | Progression | Notification, cosmetic earn rules, Wisps tier grant |
+| `hw_community_after_react`, `hw_chapter_comment_voted`, `hw_chapter_liked` | — | *(none)* |
 
-| Hook | Emitter | May touch |
-|------|---------|-----------|
-| `hw_tracking_chapter_completed` | Tracking1 | XP, streaks, quests |
-| `hw_reader_status_changed` | CoreSystems | XP, quests |
-| `hw_review_submitted` | CoreSystems | XP, badges |
-| `hw_interaction_event` | CoreSystems | Discovery, aggregates |
-| `hw_community_after_reply` / `_react` | Community | XP, Trust, quests |
-| `hw_chapter_comment_created` | ChapterDiscussion | Base XP + daily goal |
-| `hw_chapter_comment_voted` | ChapterDiscussion | *(none)* |
-| `hw_chapter_liked` | CoreSystems | *(none)* |
-| `hw_arena_submission_published` | ArenaProgress | Weekly goal (+ Arena XP path) |
-| `hw_interaction_event` (follow) | CoreSystems | Weekly follow goal |
-| `hw_progression_xp_granted` | Progression | Activity cache bust |
-| `hw_progression_badge_awarded` | Progression | Activity cache bust + progression badge notification |
+## Read-only surfaces
+Profile, Studio sidebar, nav title and Home read the totals, badges and streaks tables only. **No `*_recalc()` on render.** Badges are evaluated on write hooks and by the nightly cron `hw_gam_nightly`.
 
-**SoT:** XP totals = `hw_progression_grant_xp` log + user meta (`hw_reader_xp` / `hw_author_xp`). Badges = `{prefix}hw_user_badges`. Legacy `hw_author_milestones_json` is read-only after migration; new unlocks go to badge table only.
+## Progressive disclosure
+The Paths UI unlocks after **3 qualified reads**, any story with a published chapter, or `hw_rpg_opt_in` (AJAX `hw_progression_opt_in`).
 
-**Repair:** `tools/hw-snapshot-progression-state.php` snapshots state; `--reconcile` runs idempotent behavior backfill via `hw_progression_reconcile_behavior_xp`.
+## Goals (self view): "Daily goals" / "Weekly goals"
+Daily: Read a chapter · Comment on a chapter · Post in community · Write today (authors).
+Weekly: Finish a story · Leave a review · Publish a chapter · Weekly Prompt · Follow a story.
+State is read from the ledger (`reason=goal_{id}`, `ref={period_key}`), in the user's timezone.
 
-**Commons Trust quality (Phase 4):** Self-votes excluded from trust upvote counts; reciprocal vote pairs damped. Preview: `tools/hw-audit-trust-scores.php` (`--recalc` to apply). Chapter comment upvotes are **not** trust inputs.
-
-**Activity feed:** `hw_profile_activity_feed()` in Profile.php composes timeline from progression log, badges, notifications (self only), community, publishes, Weekly Prompts — 60s transient cache (`hw_prof_act_v3_*`). Profile **Overview** (4 items) and **Activity tab** (30 items, filter chips, timestamps) share `hw_profile_render_activity_items()`. Public viewers do not see notifications or behavior-reconcile XP rows.
-
-**Weekly Prompt badge families:** `reader_prompts`, `reader_prompt_votes`, `reader_prompt_streak`, `reader_prompt_place` — see [`weekly-prompt.md`](weekly-prompt.md).
-
-**Quest Board / Callings:** Separate table-backed jobs — see [`quest-board-system.md`](quest-board-system.md). Do not overload `hw_progression_quests` for peer posts. Calling XP settles via `hw_progression_grant_xp()` and is dampened when the matching Progress goal is already complete.
+## Streaks
+Reading (qualified-read days), Writing (daily word goal or qualified publish), Weekly Prompt (consecutive scheduled prompts). The current value is computed on read, so it decays to 0 after a missed day unless a freeze covers it. Freezes are earned (1 per 7 real days) or bought, with at most 2 banked. The Weekly Prompt streak has no freezes. The default daily writing goal is **500 words** (100–5,000).
 
 ## Profile surface
+- Progress tab: path seal opens the control modal (gated until Paths unlock). Reader display mode = Wanderer; author display mode = Emberwright.
+- Path modal: rank ladder plus in-progress / unlocked / locked badge lanes.
+- Daily/Weekly goals, daily XP meter and Commons Trust stay in the Progress aside (self view). Other users see the tier title only, and only if `hw_profile_show_progression_title` is not `0`.
+- UI copy: titles only (no blurbs).
 
-- Progress tab: clickable path seal opens a control modal (gated until Paths unlock)
-  - **Reader display mode:** Wanderer only
-  - **Author display mode:** Emberwright only
-- Path modal: clickable rank ladder (completed / current / locked previews) + in-progress / unlocked / locked badge lanes
-- Featured showcase uses compact circular medals when v2 is on (Overview)
-- Daily/Weekly goals + Commons trust remain in the Progress aside (self view)
+## Admin / repair
+`wp hw gam …` (ledger, rebuild, reverse, badge grant/revoke, reset-user, flags, audit, migrate-v3). Tools → Gamification screen. Legacy `tools/hw-snapshot-progression-state.php` remains for snapshots. `--reconcile` behavior backfill is **retired** after v3 (replaced by `rebuild`).
 
-Studio sidebar: Emberwright seal + circular medal milestone wall (same motifs/metals as profile Progress). Data from `hw_author_milestones_panel_rows()` / `hw_progression_badge_wall_rows()`.
+## Retired (v3)
+`hw_progression_calling_xp_amount()` + `hw_progression_calling_verb_map()` dampening (jobs pay Wisps). The legacy `hw_author_milestones_json` evaluator. The `hw_cosmetic_chapters_complete` counter. Meta `hw_author_streak_days` (now `hw_author_publish_weeks`, lifetime). Login- and Home-visit streak touches. The Wisps drip per XP grant.
 
-Profile mockup boards left the theme tree with the design-kit archive (`assets/design-kit-v2/mockups/README.md`). Badge seal drafts stay in `assets/progression/mockups/` (`preview.html`, `BADGE_MOCKUPS.md`, `effects-demo.html`).
+Mockups: `tools/archive/progression-mockups/`, `tools/archive/design-kit-mockups/`.

@@ -45,6 +45,12 @@ if (!function_exists('hw_public_branding_register')) {
     kchw_hw_require_child_php('HearthWritePublicBranding.php');
 }
 
+// Cover palette math and cover-change hooks (P0-12). No page output.
+// Nothing reads hw_cover_palette until a later slice stamps data-hw-palette="meta".
+if (!function_exists('hw_cover_palette_compute')) {
+    kchw_hw_require_child_php('HearthWriteCoverPalette.php');
+}
+
 // Fallback registration for the Pods-backed `story` / `chapter` post types.
 // Loaded unconditionally so discovery, singular templates, and permalinks keep
 // working on hosts where Pods is absent. No-op when Pods already registers them.
@@ -225,8 +231,17 @@ if (!function_exists('hw_story_ads_mock_allowed')) {
 if (!function_exists('hw_reader_ads_mock_allowed')) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }
+if (!function_exists('hw_progress_pct')) {
+    kchw_hw_require_child_php('HearthWriteProgress.php');
+}
 if (!function_exists('hw_reader_prefs_get')) {
     kchw_hw_require_child_php('HearthWriteReaderPrefs.php');
+}
+if (!function_exists('hw_reader_dock_html')) {
+    kchw_hw_require_child_php('HearthWriteReaderChrome.php');
+}
+if (!function_exists('hw_room_story_enabled')) {
+    kchw_hw_require_child_php('HearthWriteRoomStory.php');
 }
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
@@ -283,6 +298,17 @@ if (!function_exists('hw_progression_render_icon')) {
 }
 if (!function_exists('hw_ui_theme_catalog')) {
     kchw_hw_require_child_php('HearthWriteUiTheme.php');
+}
+// Room flag. Loaded on every request, not only when the child-PHP loader flag
+// is on, so the stamps exist even if WPCode never defined them. The guard
+// keeps a later duplicate from fataling. Flag off is a no-op inside the module.
+if (!function_exists('hw_room_ui_enabled')) {
+    kchw_hw_require_child_php('HearthWriteRoom.php');
+}
+// Procedural covers. Loaded with the flag module so the cache stream is
+// registered before template_redirect. Flag off returns the legacy URL.
+if (!function_exists('hw_room_cover_svg')) {
+    kchw_hw_require_child_php('HearthWriteRoomCovers.php');
 }
 if (!function_exists('hw_cosmetic_packs_catalog')) {
     kchw_hw_require_child_php('HearthWriteCosmeticPacks.php');
@@ -943,7 +969,7 @@ add_filter('body_class', static function ($classes) {
         'studio', 'explore', 'collections', 'library', 'notifications',
         'communities', 'profile', 'guidebook', 'rankings', 'contests', 'writing-arena', 'quest-board', 'job-board',
         'creators', 'premium', 'wallet', 'creator-onboarding', 'settings', 'suggestions',
-        'migrate-from-royal-road', 'originality', 'how-rankings-work',
+        'originality',
     ];
 
     if (is_singular('page')) {
@@ -1442,13 +1468,15 @@ add_action('wp_enqueue_scripts', static function () {
             ['kchw-hw-design-tokens', 'kchw-hw-fonts'],
             kchw_hw_child_asset_ver('CSS/HearthWriteStoryPageCSS.css')
         );
+        /* Head + defer: cover-dye can run right after parse (less light-pack FOUC). */
         wp_enqueue_script(
             'kchw-hw-story-frontend',
             kchw_hw_child_asset_uri('JS/HearthWriteStoryFrontendJS.js'),
             [],
             kchw_hw_child_asset_ver('JS/HearthWriteStoryFrontendJS.js'),
-            true
+            false
         );
+        wp_script_add_data('kchw-hw-story-frontend', 'strategy', 'defer');
         // Story tabs/JS expect HearthwriteCore; CoreSystems.php may not load when WPCode owns Core — merge here.
         $hw_story_core_json = wp_json_encode([
             'ajaxUrl' => admin_url('admin-ajax.php'),
@@ -1474,7 +1502,7 @@ add_action('wp_enqueue_scripts', static function () {
         wp_enqueue_script(
             'kchw-hw-chapter-reader',
             kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-            [],
+            [hw_progress_register_script()],
             kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
             true
         );
@@ -1496,7 +1524,6 @@ add_action('wp_enqueue_scripts', static function () {
                 'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
                 'nextLabel' => __('Continue to Next Chapter', 'default'),
                 'discussionLabel' => __('Discussion', 'default'),
-                'discussionCta' => __('Join the conversation', 'default'),
                 'discussionActions' => [
                     'getComments' => 'hw_get_chapter_comments',
                     'submitComment' => 'hw_submit_chapter_comment',

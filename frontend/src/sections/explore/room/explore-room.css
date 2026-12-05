@@ -1,0 +1,2986 @@
+/* Room Explore (Phase 2, R6): the stacks. Every rule is under the room flag.
+   Colour is --hw-room-* / --hw-spine-* / --hw-pg-* / --hw-genre-* tokens only
+   (the --hw-wall-* aliases are colour-mixes of those, copied from room-wall.css). */
+
+html[data-hw-room="1"] .hw-explore-react-shell,
+html[data-hw-room="1"] .hw-explore-app--room {
+  --hw-ex-bay: min(1280px, calc(100vw - 240px));
+  /* Distance from the top of the hero to the window. The site nav sits above <main>,
+     so the window starts right under it (the mockup's 64px is the nav overlap). */
+  --hw-ex-wintop: 0px;
+  --hw-ex-pad: 28px;
+  --hw-ex-cols: 6;
+  --hw-ex-gap: 44px;
+  /* r8 "One wall": the window is a share of the page width (the backdrop draws it at the
+     same percentage), and the stacks start just under its stone sill. */
+  --hw-ex-win: 74vw;
+  /* min() keeps the inset non-negative when 60vw exceeds the bay on ultra-wide. */
+  --hw-ex-wx: max(40px, calc((var(--hw-ex-bay) - min(var(--hw-ex-win), calc(var(--hw-ex-bay) - 80px))) / 2));
+  /* Match explore-room-md.svg sill; clamp/vh keeps first row above the fold on short desktops. */
+  --hw-ex-hero-h: clamp(190px, calc(100vh - 500px), 218px);
+  --hw-wall-0: color-mix(in srgb, var(--hw-room-wood) 38%, var(--hw-room-near));
+  --hw-wall-1: color-mix(in srgb, color-mix(in srgb, var(--hw-room-wood) 70%, var(--hw-spine-9)) 62%, var(--hw-room-near));
+  --hw-wall-2: color-mix(in srgb, var(--hw-room-wood) 74%, var(--hw-spine-9));
+  --hw-wall-3: color-mix(in srgb, var(--hw-room-desk-top) 62%, var(--hw-spine-9));
+  --hw-wall-4: color-mix(in srgb, var(--hw-spine-9) 72%, var(--hw-room-wood-hi));
+  --hw-wall-brass: var(--hw-spine-2);
+  --hw-wall-brass-hi: color-mix(in srgb, var(--hw-spine-2) 50%, var(--hw-room-lamp-hi));
+  --hw-wall-brass-lo: var(--hw-spine-6);
+  --hw-wall-lamp: var(--hw-room-lamp-mid);
+  --hw-wall-hi: var(--hw-room-lamp-hi);
+  --hw-wall-shade: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+@media (min-width: 1280px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-win: 70vw;
+    /* Match explore-room-lg.svg sill (y1=236). */
+    --hw-ex-hero-h: clamp(200px, calc(100vh - 490px), 236px);
+  }
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-win: 60vw;
+    /* Match explore-room-xl.svg sill (y1=262). */
+    --hw-ex-hero-h: clamp(210px, calc(100vh - 500px), 262px);
+  }
+}
+
+/* ---- page: one painted wall (Room r8 v1 "One wall") ------------------------
+   The whole page is ONE room, drawn by the asset pipeline as a single full-width
+   backdrop per breakpoint (partials/explore-room-xl|lg|md|sm.svg, printed by the shell
+   into .hw-exroom): plaster from edge to edge, the moonlit window with incense on its
+   stone sill, two arched niches holding Home's shelf books, brass sconces whose light
+   falls across the niches, the window reveal and the wall behind the stacks.
+   The floor is the site footer mantel (#colophon), same as Home. Nothing here paints a panel, a column or a frame: the hero, the rail and the
+   compartment are transparent, so the greeting, the search glass and the grid sit
+   straight on that wall. Its lights follow --hw-lamp / --hw-moon / --hw-stars. */
+
+/* Same plaster as explore-room-*.svg WALL so soft-light grain blends with Room,
+   not the Night chrome-canvas radials / 52% linear stop. */
+html[data-hw-room="1"] .hw-explore-react-shell,
+html[data-hw-room="1"] .hw-explore-app--room {
+  --hw-ex-wall: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--hw-room-wall-b) 65%, var(--hw-room-near)) 55%,
+    color-mix(in srgb, var(--hw-room-wall-b) 65%, var(--hw-room-wood))
+  );
+}
+
+html[data-hw-room="1"] .hw-explore-react-shell {
+  isolation: isolate;
+  overflow-x: clip;
+  background: var(--hw-ex-wall);
+}
+
+/* The shell class is on both <body> and <main>; only <main> anchors the stacks.
+   A positioned <body> made the absolute site nav's admin-bar top:32px count from
+   the body (already 32px down), so logged-in users saw the nav 32px below Home's. */
+html[data-hw-room="1"] .hw-explore-react-shell:not(body) {
+  position: relative;
+  /* ExploreReactShell zeros main to transparent; keep the wall continuous. */
+  background: var(--hw-ex-wall);
+}
+
+/* Legal/GlobalNav paint body with !important --hw-chrome-canvas (Night radials +
+   a fixed 52% linear stop). Replace the whole shorthand so Room is the only layer
+   from the hero to the mantel, not a wash sitting on the old palette. */
+html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell {
+  --hw-chrome-canvas: var(--hw-ex-wall);
+  --hw-fe-canvas: var(--hw-ex-wall);
+  --hw-canvas-bg: var(--hw-ex-wall);
+  background: var(--hw-ex-wall) !important;
+  background-color: var(--hw-ex-wall) !important;
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+
+html[data-hw-room="1"] body.hw-global-nav-active.hw-explore-react-shell::before {
+  opacity: 0 !important;
+}
+
+html[data-hw-room="1"]:has(body.hw-explore-react-shell) {
+  background: var(--hw-ex-wall, var(--hw-room-near));
+  background-color: var(--hw-ex-wall, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] body.hw-explore-react-shell #page,
+html[data-hw-room="1"] body.hw-explore-react-shell #wrapper,
+html[data-hw-room="1"] body.hw-explore-react-shell #inner-wrap,
+html[data-hw-room="1"] body.hw-explore-react-shell #primary,
+html[data-hw-room="1"] body.hw-explore-react-shell .site-main {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html[data-hw-room="1"] .hw-exroom {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Exactly one backdrop shows: xl >= 1600, lg 1280-1599, md 1024-1279, sm below. */
+html[data-hw-room="1"] .hw-exroom__svg {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-exroom__svg--sm {
+    display: block;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-hw-room="1"] .hw-exroom__svg--md {
+    display: block;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  html[data-hw-room="1"] .hw-exroom__svg--lg {
+    display: block;
+  }
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-exroom__svg--xl {
+    display: block;
+  }
+}
+
+html[data-hw-room="1"] .hw-explore-app.hw-explore-app--room {
+  position: relative;
+  z-index: 1;
+  /* Column so a short result page still fills the app's min-height and the floor
+     lands on the footer instead of leaving a band of page background above it. */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: visible;
+}
+
+html[data-hw-room="1"] .hw-exr {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+html[data-hw-room="1"] .hw-exr__bay {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: var(--hw-ex-bay);
+  margin: 0 auto;
+}
+
+/* ---- hero: the window ----------------------------------------------------- */
+/* The window itself is in the backdrop; the hero is a transparent box down to its
+   sill, with the greeting and the search glass placed inside the drawn glazing. */
+
+html[data-hw-room="1"] .hw-exr__hero {
+  position: relative;
+  z-index: 2;
+  height: var(--hw-ex-hero-h);
+  background: transparent;
+}
+
+html[data-hw-room="1"] .hw-exr__hshade {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--hw-ex-wx) + 8px);
+  top: calc(var(--hw-ex-wintop) + 32px);
+  width: 500px;
+  height: 220px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hw-room-sky0) 72%, transparent),
+    color-mix(in srgb, var(--hw-room-sky0) 40%, transparent) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__hero::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 8px);
+  width: calc(100% + 120px);
+  height: 190px;
+  z-index: 6;
+  transform: translateX(-50%);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(42% 70% at 44% 0%, color-mix(in srgb, var(--hw-room-shaft-col) 20%, transparent), transparent 75%);
+}
+
+html[data-hw-room="1"] .hw-exr__greet {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--hw-ex-wx) + 48px);
+  /* Track the shorter hero: keep title inside the glazing, above the sill. */
+  top: calc(var(--hw-ex-wintop) + clamp(48px, calc(var(--hw-ex-hero-h) * 0.30), 86px));
+  max-width: min(520px, calc(var(--hw-ex-bay) * 0.42));
+}
+
+html[data-hw-room="1"] .hw-exr__gt {
+  margin: 0;
+  font: 600 clamp(3.2rem, calc(var(--hw-ex-hero-h) * 0.017), 4.4rem)/0.92 var(--hw-pg-font-display);
+  letter-spacing: -0.012em;
+  color: var(--hw-room-ink);
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__gs {
+  margin: 0.35rem 0 0;
+  font: italic 500 clamp(1.05rem, calc(var(--hw-ex-hero-h) * 0.0052), 1.35rem)/1.3 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__gs b {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__hk {
+  display: block;
+  margin: 0;
+  font: 600 var(--hw-pg-type-kicker, 0.62rem) var(--hw-pg-font-ui);
+  letter-spacing: var(--hw-pg-tracking-kicker, 0.16em);
+  text-transform: uppercase;
+  color: var(--hw-room-accent);
+}
+
+html[data-hw-room="1"] .hw-exr__glass {
+  position: absolute;
+  z-index: 3;
+  right: calc(var(--hw-ex-wx) + 48px);
+  top: calc(var(--hw-ex-wintop) + clamp(48px, calc(var(--hw-ex-hero-h) * 0.30), 94px));
+  /* Wide enough for Try + three chips on one line; scales with the hero. */
+  width: clamp(360px, 32vw, 440px);
+  max-height: calc(
+    var(--hw-ex-hero-h)
+    - clamp(48px, calc(var(--hw-ex-hero-h) * 0.30), 94px)
+    - 14px
+  );
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.95rem 0.7rem;
+  border-radius: 1.125rem;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hw-room-wall-a) calc(var(--hw-glass-a) * 100%), transparent),
+    color-mix(in srgb, var(--hw-room-wall-b) calc(var(--hw-glass-b) * 100%), transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-wood-hi) 22%, transparent),
+    0 10px 22px color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+@media (min-width: 1600px) {
+  html[data-hw-room="1"] .hw-exr__greet {
+    left: calc(var(--hw-ex-wx) + 56px);
+  }
+  html[data-hw-room="1"] .hw-exr__gt {
+    font-size: clamp(4rem, calc(var(--hw-ex-hero-h) * 0.02), 5.5rem);
+  }
+  html[data-hw-room="1"] .hw-exr__gs {
+    font-size: clamp(1.25rem, calc(var(--hw-ex-hero-h) * 0.0055), 1.6rem);
+  }
+  html[data-hw-room="1"] .hw-exr__glass {
+    right: calc(var(--hw-ex-wx) + 56px);
+    width: clamp(400px, 28vw, 440px);
+  }
+  html[data-hw-room="1"] .hw-exr__hshade {
+    top: calc(var(--hw-ex-wintop) + 36px);
+    width: 600px;
+    height: 250px;
+  }
+}
+
+html[data-hw-room="1"] .hw-exr__sf {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  padding: 0.22rem 0.28rem 0.22rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hw-room-near) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__sf > svg {
+  flex: none;
+  color: var(--hw-room-ink3);
+}
+
+html[data-hw-room="1"] .hw-exr__sf input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  font: 400 1.12rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__sf input::placeholder {
+  font-style: italic;
+  color: var(--hw-room-ink3);
+  opacity: 1;
+}
+
+html[data-hw-room="1"] .hw-exr__sf input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+html[data-hw-room="1"] .hw-exr__sf:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 70%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__try {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 0.45rem;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__trylab {
+  flex: none;
+  font: 600 0.55rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+  padding: 0.28rem 0.1rem 0.28rem 0;
+}
+
+/* Explore-only: keep the three try chips on one line inside the shorter window. */
+html[data-hw-room="1"] .hw-exr__try .hw-room-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.26rem 0.5rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* ---- crown + rail (the r11a library wall pieces) ------------------------- */
+
+/* r8: the crown band is gone (the stone sill in the backdrop is the line); the element
+   stays as the scroll anchor under the window. */
+html[data-hw-room="1"] .hw-exr__crown {
+  position: relative;
+  z-index: 3;
+  height: 0;
+  scroll-margin-top: 80px;
+}
+
+html[data-hw-room="1"] .hw-exr__rail {
+  position: relative;
+  z-index: 3;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0 var(--hw-ex-pad);
+  /* No box: sit on the wall. Sill shadow softened in the SVG pipeline. */
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  border: 0;
+  outline: 0;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__rhead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__kick {
+  font: 600 0.6rem var(--hw-pg-font-ui);
+  letter-spacing: var(--hw-pg-tracking-kicker, 0.16em);
+  text-transform: uppercase;
+  color: var(--hw-room-glow);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__rt {
+  margin: 0;
+  font: 600 clamp(1.3rem, 1.32vw, 1.6rem)/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__rtools {
+  display: flex;
+  align-items: center;
+  gap: 0.08rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  /* Fallback: rare overflow scrolls with no bar; no fade mask (would tint PAGE). */
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html[data-hw-room="1"] .hw-exr__rtools::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__lanes {
+  display: flex;
+  align-items: center;
+  gap: 0.08rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 0.28rem;
+  flex: none;
+  background: var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__wchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.32rem 0.4rem;
+  border: 0;
+  border-radius:  0.35rem;
+  background: transparent;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+html[data-hw-room="1"] .hw-exr__wchip:hover {
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__wchip.is-on {
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-wall-hi) 12%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__wchip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html[data-hw-room="1"] .hw-exr__wchip:focus-visible,
+html[data-hw-room="1"] .hw-exr__viewall:focus-visible,
+html[data-hw-room="1"] .hw-exr__fbtn:focus-visible,
+html[data-hw-room="1"] .hw-exr__ach:focus-visible {
+  outline: 2px solid var(--hw-room-glow);
+  outline-offset: 2px;
+}
+
+html[data-hw-room="1"] .hw-exr__perpage {
+  position: relative;
+  flex: none;
+  padding: 0;
+  white-space: nowrap;
+  /* Keep the control from shrinking inside the tightened rail. */
+  min-width: max-content;
+}
+
+html[data-hw-room="1"] .hw-exr__perpage select {
+  appearance: none;
+  -webkit-appearance: none;
+  /* Padding + min-width sized for "24 PER PAGE" with letter-spacing. */
+  padding: 0.32rem 0.35rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+  box-sizing: content-box;
+  min-width: 9.6em;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+}
+
+html[data-hw-room="1"] .hw-exr__perpage option {
+  color: var(--hw-room-ink);
+  background: var(--hw-room-near);
+}
+
+/* ---- compartment: toolbar + grid ----------------------------------------- */
+
+html[data-hw-room="1"] .hw-exr__cmp {
+  position: relative;
+  z-index: 3;
+  flex: 1 0 auto;
+  padding: 0 var(--hw-ex-pad) 34px;
+}
+
+html[data-hw-room="1"] .hw-exr__tbar {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__tl,
+html[data-hw-room="1"] .hw-exr__tr,
+html[data-hw-room="1"] .hw-exr__chips {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__chips {
+  flex-wrap: wrap;
+}
+
+html[data-hw-room="1"] .hw-exr__tr {
+  flex: none;
+}
+
+html[data-hw-room="1"] .hw-exr__tdiv {
+  width: 1px;
+  height: 18px;
+  margin: 0 0.3rem;
+  background: var(--hw-pg-line);
+  flex: none;
+}
+
+html[data-hw-room="1"] .hw-exr__fbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.5rem 0.9rem 0.5rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  font: 700 0.66rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__fbtn:hover,
+html[data-hw-room="1"] .hw-exr__fbtn.is-open {
+  box-shadow: inset 0 0 0 1px var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+  color: var(--hw-pg-on-accent);
+  font: 700 0.6rem var(--hw-pg-font-ui);
+  letter-spacing: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__ach {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem 0.3rem 0.65rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+  font: 600 0.6rem var(--hw-pg-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hw-room-ink2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__ach:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ach i {
+  font-style: normal;
+  font-size: 0.62rem;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__ach.is-out {
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__ach.is-out s {
+  text-decoration-color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__viewall {
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  background: transparent;
+  font: 600 0.6rem var(--hw-pg-font-ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-room-glow);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__viewall:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html[data-hw-room="1"] .hw-exr__more {
+  font-size: 0.56rem;
+}
+
+html[data-hw-room="1"] .hw-exr__more::after,
+html[data-hw-room="1"] .hw-exr__next::after {
+  content: " \2192";
+}
+
+html[data-hw-room="1"] .hw-exr__reads {
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__reads b {
+  font-weight: 700;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__sortwrap {
+  position: relative;
+}
+
+html[data-hw-room="1"] .hw-exr__sortchip {
+  font-family: var(--hw-pg-font-ui);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__sortchip b {
+  font-weight: 700;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__sortchip.is-open {
+  background: color-mix(in srgb, var(--hw-room-near) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 70%, transparent);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__caret {
+  width: 9px;
+  height: 9px;
+  margin-left: 0.1rem;
+  opacity: 0.7;
+}
+
+html[data-hw-room="1"] .hw-exr__pop {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 300px;
+  padding: 0.75rem 0.6rem 0.7rem;
+  border-radius: 1.125rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-wall-a) 96%, transparent), color-mix(in srgb, var(--hw-room-wall-b) 98%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-wood-hi) 22%, transparent),
+    0 0 0 1px var(--hw-pg-line-soft),
+    0 28px 60px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__pophk {
+  padding: 0 0.7rem 0.45rem;
+}
+
+html[data-hw-room="1"] .hw-exr__sl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__sl button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__sl b {
+  display: block;
+  font: 600 1.06rem/1.1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__sl em {
+  display: block;
+  font: italic 400 0.85rem/1.2 var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__sl button:hover,
+html[data-hw-room="1"] .hw-exr__sl button.is-on {
+  background: color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__sl button.is-on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 35%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ok {
+  font: 700 0.7rem var(--hw-pg-font-ui);
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__popseg {
+  margin: 0.6rem 0.7rem 0;
+}
+
+html[data-hw-room="1"] .hw-exr__status {
+  margin: 1rem 0 0;
+  font: italic 400 1rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__loading {
+  min-height: 430px;
+}
+
+/* ---- grid of Popular-style books ----------------------------------------- */
+
+html[data-hw-room="1"] .hw-exr__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--hw-ex-cols), minmax(0, 1fr));
+  column-gap: var(--hw-ex-gap);
+  row-gap: 30px;
+  margin-top: 26px;
+  transition: opacity var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
+}
+
+html[data-hw-room="1"] .hw-exr__grid.is-loading {
+  opacity: 0.55;
+}
+
+html[data-hw-room="1"] .hw-exr__item {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  text-align: center;
+  --hw-pop-lit: 0.07;
+  --hw-pop-dk: 0.08;
+}
+
+html[data-hw-room="1"] .hw-exr__item:hover,
+html[data-hw-room="1"] .hw-exr__item:focus-within {
+  z-index: 20;
+}
+
+html[data-hw-room="1"] .hw-exr__book {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
+html[data-hw-room="1"] .hw-exr__body {
+  position: relative;
+  height: 100%;
+  transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
+}
+
+/* Slice 2: one hover treatment — body lift only; no extra glow filter. */
+html[data-hw-room="1"] .hw-exr__item:hover .hw-exr__body,
+html[data-hw-room="1"] .hw-exr__item:focus-within .hw-exr__body {
+  transform: translateY(-0.75rem);
+}
+
+/* `.hw-exr-cards` opts another host (Home shelves) into the same Explore card hover; same specificity as `.hw-exr`. */
+/* Explore H1 overlay stays in the cover, so the book does not lift. Collections still lifts. */
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__body {
+  transform: none;
+}
+
+html[data-hw-room="1"] .hw-exr__cover {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 2px 3px 3px 2px;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+}
+
+/* Hinge shading on the left edge, as on Home's covers. */
+html[data-hw-room="1"] .hw-exr__cover::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: clamp(0.45rem, 8%, 0.7rem);
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--hw-room-wood) 85%, transparent) 0%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 45%, transparent) 42%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 12%, transparent) 78%,
+    transparent 100%);
+  box-shadow: 2px 0 6px color-mix(in srgb, var(--hw-room-near) 12%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__cover img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+}
+
+html[data-hw-room="1"] .hw-exr__cover .hw-room-titlecover {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__dim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(270deg,
+    color-mix(in srgb, var(--hw-room-lamp-hi) calc(var(--hw-pop-lit, 0) * 100%), transparent),
+    color-mix(in srgb, var(--hw-room-near) calc(var(--hw-pop-dk, 0) * 100%), transparent));
+}
+
+/* Rank ribbon: a bookmark hanging from the top edge. */
+html[data-hw-room="1"] .hw-exr__rk {
+  position: absolute;
+  z-index: 7;
+  top: -4px;
+  right: 12%;
+  width: 24px;
+  height: 38px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px color-mix(in srgb, var(--hw-room-near) 70%, transparent));
+}
+
+html[data-hw-room="1"] .hw-exr__rk i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding-top: 9px;
+  font: 700 0.62rem/1 var(--hw-pg-font-ui);
+  font-style: normal;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--hw-pg-on-accent);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hw-pg-accent) 80%, var(--hw-room-near)) 0 4px,
+    var(--hw-pg-accent) 4px,
+    color-mix(in srgb, var(--hw-pg-accent) 86%, var(--hw-room-near)));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+
+html[data-hw-room="1"] .hw-exr__rk.is-top i {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hw-room-glow) 70%, var(--hw-room-near)) 0 4px,
+    var(--hw-room-glow) 4px,
+    color-mix(in srgb, var(--hw-room-glow) 80%, var(--hw-room-near)));
+}
+
+html[data-hw-room="1"] .hw-exr__rk i:is([data-wide]) {
+  font-size: 0.5rem;
+}
+
+html[data-hw-room="1"] .hw-exr__nm {
+  margin: 14px 0 0;
+  font: 600 clamp(0.98rem, 0.86vw, 1.08rem)/1.2 var(--hw-pg-font-display);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  max-height: 2.4em;
+}
+
+html[data-hw-room="1"] .hw-exr__nm a {
+  color: var(--hw-room-ink);
+  text-decoration: none;
+}
+
+html[data-hw-room="1"] .hw-exr__nm a:hover {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__au {
+  margin: 3px 0 0;
+  font: italic 400 0.86rem/1.15 var(--hw-pg-font-display);
+  color: var(--hw-room-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-exr__meta {
+  margin: 6px 0 0;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-exr__meta em {
+  font-style: normal;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__meta b {
+  font-weight: 700;
+  color: var(--hw-pg-faint);
+}
+
+/* H1 cover overlay. Hidden until hover/focus so it stays out of the tab order.
+   Clicks on the scrim pass through to the cover link; only the actions catch clicks. */
+html[data-hw-room="1"] .hw-exr__overlay {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 0;
+  aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  text-align: left;
+  color: var(--hw-room-paper);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s linear 0.32s;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 90%, transparent);
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta) {
+  opacity: 0.55;
+}
+
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+  opacity: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay * {
+  pointer-events: none;
+}
+
+html[data-hw-room="1"] .hw-exr__otags,
+html[data-hw-room="1"] .hw-exr__ox,
+html[data-hw-room="1"] .hw-exr__ost,
+html[data-hw-room="1"] .hw-exr__acts {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-hw-room="1"] .hw-exr__otags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-hw-room="1"] .hw-exr__otag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hw-pg-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+  color: color-mix(in srgb, var(--hw-room-paper) 92%, var(--hw-pg-accent) 8%);
+  font: 600 0.55rem/1.2 var(--hw-pg-font-ui);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__ox {
+  margin: 0;
+  flex: 1;
+  min-height: 0;
+  font: 400 0.7rem/1.35 var(--hw-pg-font-body);
+  color: var(--hw-room-paper);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-exr__ost {
+  margin: 0;
+  font: 700 0.5rem/1.35 var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hw-room-paper) 78%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ost em {
+  font-style: normal;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__acts,
+html[data-hw-room="1"] .hw-exr__acts * {
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] .hw-exr__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay :is(.hw-room-read, .hw-room-follow) {
+  padding: 0.36rem 0.7rem;
+  font-size: 0.52rem;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.is-on {
+  background: transparent;
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+}
+
+/* Paper hover card (Home's Popular card, placed like the mockup's). */
+html[data-hw-room="1"] .hw-exr .hw-room-popular__card.hw-exr__peek {
+  left: -14px;
+  right: auto;
+  top: calc(100% + 8px);
+  width: 280px;
+  padding: 0.85rem 0.95rem 0.95rem;
+  text-align: left;
+  transform: rotate(-0.6deg);
+  box-shadow: 0 18px 34px color-mix(in srgb, var(--hw-room-near) 70%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__item:hover .hw-room-popular__card.hw-exr__peek,
+html[data-hw-room="1"] .hw-exr__item:focus-within .hw-room-popular__card.hw-exr__peek {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-hw-room="1"] .hw-exr__pk {
+  margin: 0;
+  font: 700 0.58rem/1.4 var(--hw-pg-font-ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-room-paper-cta);
+}
+
+html[data-hw-room="1"] .hw-exr__pt {
+  margin: 0.3rem 0 0;
+  font: 600 1.4rem/1.05 var(--hw-pg-font-display);
+  color: var(--hw-room-paper-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__pa {
+  margin: 0;
+  font: italic 400 1rem var(--hw-pg-font-display);
+  color: var(--hw-room-paper-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__pb {
+  margin: 0.45rem 0 0;
+  font: 400 0.82rem/1.45 var(--hw-pg-font-body);
+  color: var(--hw-room-paper-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"] .hw-exr__pm {
+  margin: 0.5rem 0 0;
+  font: 700 0.56rem/1.5 var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-room-paper-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__pr {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+/* Promo cells keep their PromoCard; only the slot sizing is the stacks'. */
+html[data-hw-room="1"] .hw-exr__promo {
+  text-align: left;
+}
+
+html[data-hw-room="1"] .hw-exr__promo .hw-promo-card {
+  width: 100%;
+}
+
+/* ---- pager, empty, floor -------------------------------------------------- */
+
+html[data-hw-room="1"] .hw-exr__pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 44px;
+}
+
+html[data-hw-room="1"] .hw-exr__pager .hw-exr__wchip {
+  min-width: 30px;
+  justify-content: center;
+  font-size: 0.62rem;
+}
+
+html[data-hw-room="1"] .hw-exr__gap {
+  cursor: default;
+}
+
+html[data-hw-room="1"] .hw-exr__next {
+  margin-left: 0.8rem;
+}
+
+html[data-hw-room="1"] .hw-exr__pmeta {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-exr__empty {
+  min-height: 430px;
+  padding: 96px 0 40px;
+  text-align: center;
+}
+
+html[data-hw-room="1"] .hw-exr__et {
+  margin: 0;
+  font: 600 clamp(1.3rem, 1.32vw, 1.6rem) var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__empty > p {
+  max-width: 30rem;
+  margin: 0.5rem auto 0;
+  font: 400 0.95rem/1.55 var(--hw-pg-font-body);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__erow {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.2rem;
+}
+
+/* Clearance above the Room footer (#colophon paints the only floor / mantel). */
+html[data-hw-room="1"] .hw-exr__floor {
+  position: relative;
+  z-index: 3;
+  height: 36px;
+}
+
+/* Hover card flips inward on the last two columns. */
+@media (min-width: 1200px) {
+  html[data-hw-room="1"] .hw-exr__item:nth-child(6n) .hw-room-popular__card.hw-exr__peek,
+  html[data-hw-room="1"] .hw-exr__item:nth-child(6n - 1) .hw-room-popular__card.hw-exr__peek {
+    left: auto;
+    right: -14px;
+  }
+}
+
+/* ---- breakpoints ---------------------------------------------------------- */
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-cols: 5;
+    --hw-ex-gap: 28px;
+  }
+  html[data-hw-room="1"] .hw-exr__item:nth-child(5n) .hw-room-popular__card.hw-exr__peek,
+  html[data-hw-room="1"] .hw-exr__item:nth-child(5n - 1) .hw-room-popular__card.hw-exr__peek {
+    left: auto;
+    right: -14px;
+  }
+}
+
+@media (max-width: 1199px) {
+  html[data-hw-room="1"] .hw-exr__gt {
+    font-size: 3.6rem;
+  }
+  html[data-hw-room="1"] .hw-exr__gs {
+    font-size: 1.15rem;
+  }
+  html[data-hw-room="1"] .hw-exr__greet {
+    left: calc(var(--hw-ex-wx) + 40px);
+  }
+  html[data-hw-room="1"] .hw-exr__glass {
+    right: calc(var(--hw-ex-wx) + 40px);
+    width: clamp(320px, 36vw, 380px);
+  }
+  html[data-hw-room="1"] .hw-exr__try .hw-exr__trylab {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exr__hshade {
+    width: 420px;
+  }
+  html[data-hw-room="1"] .hw-exr__lanes .hw-exr__wchip:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-bay: 100%;
+    --hw-ex-cols: 4;
+    --hw-ex-gap: 24px;
+    --hw-ex-pad: 20px;
+    --hw-ex-win: 76vw;
+  }
+  html[data-hw-room="1"] .hw-exr__item:nth-child(4n) .hw-room-popular__card.hw-exr__peek {
+    left: auto;
+    right: -14px;
+  }
+  /* Hold the column to the viewport: the greeting's 12vw insets plus its
+     subtitle's min-content would otherwise widen it past the screen. */
+  html[data-hw-room="1"] .hw-exr,
+  html[data-hw-room="1"] .hw-exr__bay {
+    width: 100%;
+    min-width: 0;
+  }
+  /* The greeting sits in the drawn window (glass from 12vw); the search glass hangs
+     on the wall under the sill (sill at 244px + its 14px lip). */
+  html[data-hw-room="1"] .hw-exr__hero {
+    height: auto;
+    min-height: 0;
+    padding: 64px 16px 10px;
+    text-align: left;
+  }
+  html[data-hw-room="1"] .hw-exr__greet,
+  html[data-hw-room="1"] .hw-exr__glass {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+  }
+  html[data-hw-room="1"] .hw-exr__greet {
+    box-sizing: border-box;
+    height: 210px;
+    max-width: none;
+    padding: 0 calc(12vw + 18px) 0 calc(12vw + 12px);
+  }
+  html[data-hw-room="1"] .hw-exr__hshade {
+    left: calc(12vw + 4px);
+    top: 40px;
+    width: min(420px, 70vw);
+    height: 180px;
+    transform: none;
+  }
+  html[data-hw-room="1"] .hw-exr__glass {
+    width: min(560px, 100%);
+    margin: 0 auto;
+  }
+  html[data-hw-room="1"] .hw-exr__gt {
+    font-size: 3.2rem;
+  }
+  html[data-hw-room="1"] .hw-exr__rail {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  html[data-hw-room="1"] .hw-exr__tbar {
+    flex-wrap: wrap;
+  }
+  html[data-hw-room="1"] .hw-exr__tr {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-cols: 3;
+    --hw-ex-gap: 18px;
+    --hw-ex-pad: 16px;
+  }
+  html[data-hw-room="1"] .hw-exr__item:nth-child(3n) .hw-room-popular__card.hw-exr__peek {
+    left: auto;
+    right: -8px;
+  }
+  html[data-hw-room="1"] .hw-exr__item:nth-child(4n) .hw-room-popular__card.hw-exr__peek {
+    left: -14px;
+    right: auto;
+  }
+}
+
+@media (max-width: 559px) {
+  html[data-hw-room="1"] .hw-explore-react-shell,
+  html[data-hw-room="1"] .hw-explore-app--room {
+    --hw-ex-cols: 2;
+    --hw-ex-gap: 16px;
+    --hw-ex-pad: 14px;
+  }
+  html[data-hw-room="1"] .hw-exr__hero {
+    padding: 60px 16px 8px;
+  }
+  html[data-hw-room="1"] .hw-exr__gt {
+    font-size: 2.9rem;
+  }
+  html[data-hw-room="1"] .hw-exr__gs {
+    font-size: 1.05rem;
+  }
+  html[data-hw-room="1"] .hw-exr__glass {
+    width: 100%;
+  }
+  html[data-hw-room="1"] .hw-exr__try .hw-exr__trylab {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exr__rail {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+  html[data-hw-room="1"] .hw-exr__rtools {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-hw-room="1"] .hw-exr__lanes .hw-exr__wchip:nth-child(n + 5) {
+    display: inline-flex;
+  }
+  html[data-hw-room="1"] .hw-exr__sep,
+  html[data-hw-room="1"] .hw-exr__perpage {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exr__tbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  html[data-hw-room="1"] .hw-exr__tl {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-hw-room="1"] .hw-exr__chips {
+    flex-wrap: nowrap;
+  }
+  html[data-hw-room="1"] .hw-exr__tr {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  html[data-hw-room="1"] .hw-exr__tr .hw-exr__tdiv {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exr__nm {
+    margin-top: 10px;
+  }
+  /* No hover on a phone: the cover and title are the links. */
+  html[data-hw-room="1"] .hw-exr .hw-room-popular__card.hw-exr__peek,
+  html[data-hw-room="1"] .hw-exr__overlay {
+    display: none;
+  }
+  html[data-hw-room="1"] .hw-exr__item:hover .hw-exr__body {
+    transform: none;
+  }
+  html[data-hw-room="1"] .hw-exr__pager {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- filters: modal on desktop, sheet on phone ----------------------------- */
+
+html[data-hw-room="1"] .hw-exr-filters {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 70%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__mx {
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  bottom: 40px;
+  width: min(1140px, calc(100% - 80px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 1.5rem 1rem;
+  border-radius: 1.25rem;
+  outline: 0;
+  color: var(--hw-room-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-room-wall-a) 97%, transparent), color-mix(in srgb, var(--hw-room-wall-b) 98%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hw-room-wood-hi) 24%, transparent),
+    0 0 0 1px var(--hw-pg-line-soft),
+    0 40px 90px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__t {
+  margin: 0;
+  font: 600 clamp(1.6rem, 1.7vw, 2rem)/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__index {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1rem 1.1rem 0 0;
+  border-right: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__idxwrap {
+  display: contents;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__index button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  text-align: left;
+  font: 600 1.06rem/1.1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__index button:hover {
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__index button.is-on {
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 55%, transparent);
+  box-shadow: inset 2px 0 0 var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__index .hw-exr__n {
+  font-size: 0.58rem;
+  background: color-mix(in srgb, var(--hw-pg-accent-fill, var(--hw-pg-accent)) 85%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__sep {
+  display: block;
+  height: 1px;
+  margin: 0.5rem 0.7rem;
+  background: var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__picks {
+  margin: auto 0 0;
+  padding: 0.9rem 0.7rem 1rem;
+  font: italic 400 0.92rem/1.35 var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__picks b {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__pane {
+  position: relative;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem 1.2rem 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--hw-room-glow) 45%, transparent) transparent;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__foot {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__go {
+  display: inline-flex;
+  align-items: center;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__live {
+  margin-right: 1rem;
+  font: italic 400 1rem var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__live b {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr-filters__show {
+  padding: 0.65rem 1.3rem;
+  font-size: 0.7rem;
+  border: 0;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr-filters__grip {
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: -0.4rem auto 0.7rem;
+  border-radius: 2px;
+  background: var(--hw-pg-line);
+}
+
+/* sections */
+html[data-hw-room="1"] .hw-exr__fsx {
+  padding: 0 0 1.4rem;
+  margin-bottom: 1.3rem;
+  border-bottom: 1px dashed var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__fsx:last-child {
+  border-bottom: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+html[data-hw-room="1"] .hw-exr__tt {
+  margin: 0;
+  font: 600 1.5rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 1rem 0 0.5rem;
+}
+
+html[data-hw-room="1"] .hw-exr__sub--top {
+  margin-top: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__sub .hw-exr__kick,
+html[data-hw-room="1"] .hw-exr__gh .hw-exr__kick {
+  font-size: 0.56rem;
+}
+
+html[data-hw-room="1"] .hw-exr__segwrap {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+html[data-hw-room="1"] .hw-exr__segl {
+  margin-right: 0.4rem;
+  font: 600 0.54rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__or {
+  margin-left: 0.5rem;
+}
+
+html[data-hw-room="1"] .hw-exr__seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__seg button {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-faint);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__seg button.is-on {
+  background: color-mix(in srgb, var(--hw-room-glow) 22%, var(--hw-room-near));
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__cw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+html[data-hw-room="1"] .hw-exr__mt {
+  margin-top: 0.7rem;
+}
+
+html[data-hw-room="1"] .hw-exr__fchip {
+  cursor: pointer;
+  border: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__fchip:disabled {
+  cursor: not-allowed;
+}
+
+html[data-hw-room="1"] .hw-exr__fchip.is-ex {
+  color: var(--hw-pg-faint);
+  background: color-mix(in srgb, var(--hw-genre-thriller) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-genre-thriller) 75%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__fchip.is-ex .hw-exr__t {
+  text-decoration: line-through;
+  text-decoration-color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__mk {
+  font-weight: 700;
+}
+
+html[data-hw-room="1"] .hw-exr__fchip.is-ex .hw-exr__mk {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__x {
+  margin-left: 0.1rem;
+  opacity: 0.75;
+}
+
+html[data-hw-room="1"] .hw-exr__st {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__fchip.is-on .hw-exr__st {
+  color: var(--hw-pg-on-accent);
+}
+
+html[data-hw-room="1"] .hw-exr__fchip.is-blocked {
+  opacity: 0.5;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__lock {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* genre tiles (Home's genre stage art) */
+html[data-hw-room="1"] .hw-exr__gtiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-hw-room="1"] .hw-exr__gt2 {
+  position: relative;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  overflow: hidden;
+  background: var(--hw-room-near);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+  cursor: pointer;
+  text-align: left;
+}
+
+html[data-hw-room="1"] .hw-exr__art {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-hw-room="1"] .hw-exr__gt2::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--hw-room-near) 78%, transparent));
+}
+
+html[data-hw-room="1"] .hw-exr__lb {
+  position: absolute;
+  z-index: 2;
+  left: 9px;
+  bottom: 7px;
+}
+
+html[data-hw-room="1"] .hw-exr__lb b {
+  display: block;
+  font: 600 1.02rem/1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__gt2.is-on {
+  box-shadow: 0 0 0 2px var(--hw-pg-accent), 0 0 18px color-mix(in srgb, var(--hw-pg-accent) 40%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ck {
+  position: absolute;
+  z-index: 2;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 700 0.66rem var(--hw-pg-font-ui);
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+}
+
+html[data-hw-room="1"] .hw-exr__gt2.is-out .hw-exr__art {
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+html[data-hw-room="1"] .hw-exr__gt2.is-out .hw-exr__lb b {
+  color: var(--hw-room-ink2);
+  text-decoration: line-through;
+  text-decoration-color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__gt2.is-out .hw-exr__ck {
+  color: var(--hw-room-glow);
+  background: var(--hw-room-near);
+  box-shadow: inset 0 0 0 1px var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__gt2:focus-visible,
+html[data-hw-room="1"] .hw-exr__fchip:focus-visible {
+  outline: 2px solid var(--hw-room-glow);
+  outline-offset: 2px;
+}
+
+/* tags */
+html[data-hw-room="1"] .hw-exr__pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__lab {
+  margin-right: 0.25rem;
+  font: 600 0.54rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__gap {
+  width: 1px;
+  height: 18px;
+  margin: 0 0.3rem;
+  background: var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__sp {
+  flex: 1;
+}
+
+html[data-hw-room="1"] .hw-exr__small {
+  font-size: 0.54rem;
+}
+
+html[data-hw-room="1"] .hw-exr__tsearch {
+  position: relative;
+  margin-top: 0.8rem;
+}
+
+html[data-hw-room="1"] .hw-exr__tsearch .hw-exr__sf {
+  margin-top: 0;
+  padding: 0.5rem 0.7rem 0.5rem 0.95rem;
+  cursor: text;
+}
+
+html[data-hw-room="1"] .hw-exr__tsearch .hw-exr__sf input {
+  font-size: 1.02rem;
+}
+
+html[data-hw-room="1"] .hw-exr__k {
+  flex: none;
+  font: 600 0.54rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__ta {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 0.4rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, var(--hw-room-wall-a), var(--hw-room-wall-b));
+  box-shadow: 0 0 0 1px var(--hw-pg-line), 0 22px 50px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__tarow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.6rem;
+}
+
+html[data-hw-room="1"] .hw-exr__tarow.is-kb {
+  background: color-mix(in srgb, var(--hw-room-glow) 14%, var(--hw-room-near));
+}
+
+html[data-hw-room="1"] .hw-exr__tanm {
+  font: 600 1.08rem/1.1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__tanm mark {
+  background: none;
+  color: var(--hw-room-glow);
+  font-weight: 700;
+}
+
+html[data-hw-room="1"] .hw-exr__tagrp {
+  font: italic 400 0.9rem var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__taacts {
+  display: flex;
+  gap: 0.3rem;
+}
+
+html[data-hw-room="1"] .hw-exr__taacts button {
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+  font: 700 0.52rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-room-ink2);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__taacts button + button {
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__tarow.is-kb .hw-exr__taacts button:first-child,
+html[data-hw-room="1"] .hw-exr__taacts button.is-on {
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+  color: var(--hw-pg-on-accent);
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-exr__taacts button.is-out {
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__tf {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.2rem;
+  padding: 0.5rem 0.55rem 0.25rem;
+  border-top: 1px solid var(--hw-pg-line-soft);
+  font: 600 0.52rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__tf kbd {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.3rem;
+  font: inherit;
+  color: var(--hw-room-ink3);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__gtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  margin: 0.95rem 0 0.2rem;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__gtabs .hw-exr__wchip {
+  padding: 0.45rem 0.5rem;
+  font-size: 0.54rem;
+}
+
+html[data-hw-room="1"] .hw-exr__gtabs .hw-exr__wchip b {
+  margin-left: 0.2rem;
+  font-weight: 600;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__gtabs .hw-exr__wchip.is-on {
+  border-radius: 0;
+  background: transparent;
+  color: var(--hw-room-ink);
+  box-shadow: inset 0 -2px 0 var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__gtabs .hw-exr__wchip.is-on b {
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__tg {
+  margin-top: 0.95rem;
+}
+
+html[data-hw-room="1"] .hw-exr__gh {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+html[data-hw-room="1"] .hw-exr__k2 {
+  font: italic 400 0.9rem var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__cw .hw-exr__more {
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  font: 700 0.54rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-room-glow);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__cw .hw-exr__more::after {
+  content: none;
+}
+
+html[data-hw-room="1"] .hw-exr__two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.8rem;
+}
+
+html[data-hw-room="1"] .hw-exr__note {
+  margin: 0.55rem 0 0;
+  font: italic 400 0.95rem/1.4 var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__note--inline {
+  margin: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__note b {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__note a {
+  margin-left: 0.4rem;
+  font: 700 0.54rem var(--hw-pg-font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__tog {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 600 1.02rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__tog i {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__tog i::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--hw-pg-faint);
+  transition: transform var(--hw-pg-dur-hover, 0.2s) var(--hw-pg-ease, ease);
+}
+
+html[data-hw-room="1"] .hw-exr__tog.is-on i {
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+}
+
+html[data-hw-room="1"] .hw-exr__tog.is-on i::after {
+  transform: translateX(16px);
+  background: var(--hw-pg-on-accent);
+}
+
+/* length range */
+html[data-hw-room="1"] .hw-exr__lenrange {
+  max-width: 460px;
+  margin-top: 1.1rem;
+}
+
+html[data-hw-room="1"] .hw-exr__rlab {
+  display: flex;
+  justify-content: space-between;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__rlab b {
+  color: var(--hw-room-ink2);
+}
+
+html[data-hw-room="1"] .hw-exr__range {
+  position: relative;
+  height: 30px;
+  margin: 0.3rem 0 0;
+}
+
+html[data-hw-room="1"] .hw-exr__rtr,
+html[data-hw-room="1"] .hw-exr__rfl {
+  position: absolute;
+  top: 13px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+html[data-hw-room="1"] .hw-exr__rtr {
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line-soft);
+}
+
+html[data-hw-room="1"] .hw-exr__rfl {
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+}
+
+html[data-hw-room="1"] .hw-exr__range input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-hw-room="1"] .hw-exr__range input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent;
+}
+
+html[data-hw-room="1"] .hw-exr__range input[type="range"]::-moz-range-track {
+  background: transparent;
+}
+
+html[data-hw-room="1"] .hw-exr__range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 0 3px var(--hw-pg-accent), 0 3px 8px var(--hw-room-near);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+html[data-hw-room="1"] .hw-exr__range input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 0 3px var(--hw-pg-accent), 0 3px 8px var(--hw-room-near);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+/* One-thumb sliders (Rating, Update frequency): the whole track takes the pointer, the
+   thumb is the warm accent ring on paper, and keyboard focus gets the glow ring. */
+html[data-hw-room="1"] .hw-exr__slider {
+  max-width: 420px;
+  margin-top: 0.7rem;
+  padding-bottom: 1.3rem;
+}
+
+html[data-hw-room="1"] .hw-exr__slab {
+  margin-top: 0.2rem;
+}
+
+html[data-hw-room="1"] .hw-exr__slab.hw-exr__mt {
+  margin-top: 0.9rem;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one {
+  height: 34px;
+  touch-action: pan-y;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one .hw-exr__rtr,
+html[data-hw-room="1"] .hw-exr__range--one .hw-exr__rfl {
+  top: 15px;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"] {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: 7px;
+  background: var(--hw-room-paper);
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus {
+  outline: none;
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 0 0 7px var(--hw-room-glow), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__range--one input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--hw-pg-accent), 0 0 0 7px var(--hw-room-glow), 0 3px 10px var(--hw-room-near);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks {
+  position: relative;
+  height: 0;
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span {
+  position: absolute;
+  top: 0.15rem;
+  transform: translateX(-50%);
+  font: 600 0.62rem var(--hw-pg-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span:first-child {
+  transform: translateX(-9px);
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span:last-child {
+  transform: translateX(calc(-100% + 9px));
+}
+
+html[data-hw-room="1"] .hw-exr__ticks span.is-on {
+  color: var(--hw-room-ink);
+}
+
+html[data-hw-room="1"] .hw-exr__rval {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+html[data-hw-room="1"] .hw-exr__bx {
+  width: 8.5rem;
+  padding: 0.28rem 0.75rem;
+  border: 0;
+  border-radius: 0.55rem;
+  outline: 0;
+  font: 600 1rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 40%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hw-pg-line);
+}
+
+html[data-hw-room="1"] .hw-exr__bx:focus {
+  box-shadow: inset 0 0 0 1px var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr__to {
+  font: italic 400 0.95rem var(--hw-pg-font-display);
+  color: var(--hw-pg-faint);
+}
+
+html[data-hw-room="1"] .hw-exr__starsrow {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+html[data-hw-room="1"] .hw-exr__stars5 {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+html[data-hw-room="1"] .hw-exr__rnum {
+  font: 600 1.3rem var(--hw-pg-font-display);
+  color: var(--hw-room-ink);
+}
+
+/* sort lists */
+html[data-hw-room="1"] .hw-exr__msort {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.15rem 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-hw-room="1"] .hw-exr__msort button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.34rem 0.5rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  text-align: left;
+  font: 600 1rem/1.1 var(--hw-pg-font-display);
+  color: var(--hw-room-ink2);
+  cursor: pointer;
+}
+
+html[data-hw-room="1"] .hw-exr__msort i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--hw-pg-ghost);
+}
+
+html[data-hw-room="1"] .hw-exr__msort button.is-on {
+  color: var(--hw-room-ink);
+  background: color-mix(in srgb, var(--hw-room-near) 50%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__msort button.is-on i {
+  background: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1.5px var(--hw-room-glow), inset 0 0 0 4px var(--hw-room-near);
+}
+
+/* phone sheet */
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__mx {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: 92vh;
+  height: 92dvh;
+  transform: none;
+  padding: 1rem 1rem 0.8rem;
+  border-radius: 1.25rem 1.25rem 0 0;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__index {
+  flex-direction: row;
+  gap: 0.2rem;
+  padding: 0.6rem 0 0.4rem;
+  border-right: 0;
+  border-bottom: 1px solid var(--hw-pg-line-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__index button {
+  flex: none;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  font: 600 0.56rem var(--hw-pg-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__index button.is-on {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--hw-room-glow);
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__sep {
+  display: none;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr-filters__pane {
+  padding: 0.9rem 0.1rem 1rem;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__gtiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__two {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__msort {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__tarow {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__tagrp {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 0.8rem;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__taacts {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+html[data-hw-room="1"] .hw-exr-filters.is-phone .hw-exr__hd {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  html[data-hw-room="1"] .hw-exr-filters__mx {
+    width: calc(100% - 40px);
+  }
+  html[data-hw-room="1"] .hw-exr-filters__grid {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  html[data-hw-room="1"] .hw-exr__gtiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  /* Phone taps the cover or title and goes to the story. No overlay, no sheet. */
+  html[data-hw-room="1"] .hw-exr__overlay {
+    display: none;
+  }
+
+  html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) :is(.hw-exr__nm, .hw-exr__au, .hw-exr__meta),
+  html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__rk {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hw-room="1"] .hw-exr__body,
+  html[data-hw-room="1"] .hw-exr__grid,
+  html[data-hw-room="1"] .hw-exr__tog i::after,
+  html[data-hw-room="1"] .hw-exr__overlay,
+  html[data-hw-room="1"] .hw-exr__overlay::before {
+    transition: none;
+  }
+}
+
+/* ---- Day (light) mode ------------------------------------------------------
+   Day flips the room ink (--hw-room-ink*, --hw-pg-*) to dark. Since r8 the rail and
+   the stacks sit straight on the plaster wall, which is light by day, so they keep
+   that dark ink (the old walnut rail/compartment needed the paper re-point; it is
+   gone with them). Paper surfaces (the search glass, sort menu, promo cards, filters
+   modal) keep dark ink, but their pale gold accents and 32-68% greys were too faint
+   on paper, so they take the room accent and Home's paper-card ink. Night/dusk and
+   flag-off are untouched. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr {
+  /* Day ink saved before the wood re-points it, for paper cards on the wood. */
+  --hw-exr-day-ink: var(--hw-room-ink);
+  --hw-exr-day-glow: var(--hw-room-glow);
+  --hw-exr-day-ink2: var(--hw-room-ink2);
+  --hw-exr-day-ink3: var(--hw-room-ink3);
+  --hw-exr-day-text: var(--hw-pg-text);
+  --hw-exr-day-muted: var(--hw-pg-muted);
+  --hw-exr-day-line: var(--hw-pg-line);
+  --hw-exr-day-line-soft: var(--hw-pg-line-soft);
+}
+
+/* Paper cards in the stacks keep the Day ink. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp :is(.hw-promo-card, .hw-exr__pop, .hw-exr__peek) {
+  --hw-room-ink: var(--hw-exr-day-ink);
+  --hw-room-ink2: var(--hw-exr-day-ink2);
+  --hw-room-ink3: var(--hw-exr-day-ink3);
+  --hw-pg-text: var(--hw-exr-day-text);
+  --hw-pg-muted: var(--hw-exr-day-muted);
+  --hw-pg-line: var(--hw-exr-day-line);
+  --hw-pg-line-soft: var(--hw-exr-day-line-soft);
+}
+
+/* Text straight on the plaster: the Day wall is a mid tan (around 0.30 luminance under the
+   wash, darker under the vignette near the floor), where the pale gold accents and
+   32-68% greys fall far below AA. Quiet text and gold marks take a deep ink (5:1 or
+   better on the darkest wall behind the stacks); selected chips and the Filters
+   button become pale plaster pills instead of walnut ones. The rank ribbons keep
+   their gold. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__rail, .hw-exr__cmp) {
+  --hw-exr-wall-ink: color-mix(in srgb, var(--hw-room-ink) 70%, var(--hw-room-ink2));
+  --hw-room-glow: var(--hw-exr-wall-ink);
+  --hw-pg-faint: var(--hw-exr-wall-ink);
+  --hw-pg-ghost: var(--hw-exr-wall-ink);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-exr__rk {
+  --hw-room-glow: var(--hw-exr-day-glow);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__wchip.is-on, .hw-exr__fbtn, .hw-exr__sortchip.is-open) {
+  background: color-mix(in srgb, var(--hw-room-wall-a) 78%, transparent);
+}
+
+/* Paper surfaces: the room accent for links and marks, Home's paper-card ink
+   for the quiet text. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__glass, .hw-exr__pop, .hw-exr__peek, .hw-promo-card, .hw-exr-filters__mx) {
+  --hw-room-glow: var(--hw-room-accent);
+  --hw-pg-faint: var(--hw-room-paper-ink2);
+  --hw-pg-ghost: var(--hw-room-paper-ink2);
+}
+
+/* Day promo tiles: Flatland-adjacent parchment-tan (wall-b / page), not cream
+   paper. Drop-shadow on the promo slot (same as .hw-exr__book) so depth is not
+   clipped by .hw-promo-card overflow. Dark/dusk untouched. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__promo {
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--hw-room-near) 60%, transparent));
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card {
+  /* Flatland parchment-tan: wall-b aged with near (not cream paper / page). */
+  --hw-exr-promo-face: color-mix(in srgb, var(--hw-room-wall-b) 70%, var(--hw-room-near));
+  --hw-elevated: var(--hw-exr-promo-face);
+  --hw-card: var(--hw-exr-promo-face);
+  --hw-card-face: var(--hw-exr-promo-face);
+  background: var(--hw-exr-promo-face);
+  border: 0;
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  filter: none;
+  transform: none;
+  overflow: hidden;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:hover,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card:focus-visible {
+  transform: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 60%, transparent);
+  filter: none;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--text {
+  position: relative;
+  background-color: var(--hw-exr-promo-face);
+  background-image: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-near) 14%, transparent);
+}
+
+/* Same left hinge shade as .hw-exr__cover so promos read as shelf covers. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover::before,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cover--text::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: clamp(0.45rem, 8%, 0.7rem);
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--hw-room-wood) 85%, transparent) 0%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 45%, transparent) 42%,
+    color-mix(in srgb, var(--hw-room-wood-hi) 12%, transparent) 78%,
+    transparent 100%);
+  box-shadow: 2px 0 6px color-mix(in srgb, var(--hw-room-near) 12%, transparent);
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__badge {
+  background: color-mix(in srgb, var(--hw-exr-promo-face) 82%, var(--hw-room-near));
+  border-color: color-mix(in srgb, var(--hw-room-near) 28%, transparent);
+  color: var(--hw-room-paper-ink2);
+}
+
+/* Keep Slice 2 Day CTA #8f4027 with readable contrast on parchment. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__cta,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-text--label.hw-promo-card__cta {
+  color: #8f4027;
+}
+
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__cmp .hw-promo-card__title {
+  color: var(--hw-room-paper-ink);
+}
+
+/* Cover overlay is a dark scrim on every scheme, so it keeps light paper ink
+   even when Day repoints the stacks to dark wall ink. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__overlay {
+  --hw-room-glow: var(--hw-exr-day-glow);
+  --hw-pg-faint: color-mix(in srgb, var(--hw-room-paper) 82%, transparent);
+  color: var(--hw-room-paper);
+}
+
+/* Tints inside paper surfaces mix toward the walnut "near" tone, which turns
+   fields and selected rows brown under dark ink by day. Use the paper wall. */
+html[data-hw-room="1"][data-hw-time="day"] :is(.hw-exr__pop, .hw-exr-filters__mx) > *,
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__glass .hw-exr__sf {
+  --hw-room-near: var(--hw-room-wall-b);
+}
+
+/* The keyboard row in the tag search: a light accent wash, not walnut. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr-filters__mx .hw-exr__tarow.is-kb {
+  background: color-mix(in srgb, var(--hw-room-accent) 12%, var(--hw-room-wall-a));
+}
+
+/* The top rank ribbon is gold; dark ink reads on it, white does not. */
+html[data-hw-room="1"][data-hw-time="day"] .hw-exr__rk.is-top i {
+  color: var(--hw-room-paper-ink);
+}
+
+/* fix1028b: compact cover overlay CTAs + icon follow + modal polish */
+html[data-hw-room="1"] .hw-exr__overlay {
+  border-radius: 2px 3px 3px 2px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+html[data-hw-room="1"] .hw-exr__ox {
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-hw-room="1"] .hw-exr__acts {
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 0.62rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow:not(.hw-room-follow--icon) {
+  min-height: 26px;
+  padding: 0 0.62rem;
+  font-size: 0.58rem;
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow--icon,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.hw-room-follow--icon {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__overlay .hw-room-follow--icon.is-on,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__follow.hw-room-follow--icon.is-on {
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent-fill, var(--hw-pg-accent));
+  box-shadow: none;
+}
+
+html[data-hw-room="1"] .hw-exr__body {
+  position: relative;
+}
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: inherit;
+}
+html[data-hw-room="1"] .hw-exr__cover {
+  border-radius: 2px 3px 3px 2px;
+}
+
+/* fix1028c: explore/collections blurb clamp + ellipsis; overlay fills cover */
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay .hw-exr__ox {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.62rem;
+  line-height: 1.3;
+}
+/* fix1028d-explore-hover: compact shared overlay details */
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more::after,
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__next::after {
+  content: none !important;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__more {
+  text-transform: none !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  min-height: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 11px;
+  padding: 0 0.55rem;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ox {
+  -webkit-line-clamp: 3 !important;
+  line-clamp: 3 !important;
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ost {
+  margin: 0;
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__otags {
+  display: none !important;
+}
+html[data-hw-room="1"] .hw-exr__body {
+  overflow: hidden;
+}
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  aspect-ratio: auto !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* fix1028e-explore-scrim: solid full-cover background + faster reveal */
+html[data-hw-room="1"] .hw-exr__overlay {
+  background: color-mix(in srgb, var(--hw-room-near) 88%, transparent);
+  transition:
+    opacity 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+html[data-hw-room="1"] .hw-exr__overlay::before {
+  background: color-mix(in srgb, var(--hw-room-near) 92%, transparent);
+  opacity: 1; /* rides parent opacity */
+  transition: none;
+}
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay,
+html[data-hw-room="1"] :is(.hw-exr, .hw-exr-cards) .hw-exr__item:is(:hover, :focus-within) .hw-exr__overlay::before {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.18s ease,
+    visibility 0s;
+}
+
+/* fix1028f-explore-clamp: 5 lines above the button row, no mid-line clip */
+html[data-hw-room="1"] .hw-exr__overlay {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ost {
+  flex: 0 0 auto;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__ox,
+html[data-hw-room="1"] .hw-exr__body > .hw-exr__overlay .hw-exr__ox {
+  flex: 0 0 auto !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 5 !important;
+  line-clamp: 5 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  max-height: 6.25em; /* 5 * 1.25 */
+  margin: 0;
+  line-height: 1.25;
+}
+html[data-hw-room="1"] .hw-exr__overlay .hw-exr__acts {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+/* ===== Story card r5 (Home + Explore): no gradients; IBM Plex Sans text, left-aligned. =====
+   Overrides the card rules above (same selectors, later in the file). */
+@font-face{font-family:"IBM Plex Sans";src:url("../../home/o3/fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}
+
+html[data-hw-room="1"] .hw-exr__item {
+  text-align: left;
+  /* Hosts may repoint these (Home: S1/D1). Explore keeps its room tokens. */
+  --hw-exr-card-ink: var(--hw-room-ink);
+  --hw-exr-card-secondary: var(--hw-room-ink3);
+}
+
+/* Soft drop-shadow -> solid offset shadow (0 blur). */
+html[data-hw-room="1"] .hw-exr__book {
+  filter: none;
+  border-radius: 2px 3px 3px 2px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--hw-room-near) 28%, transparent);
+}
+
+/* Hinge shading -> one solid darker spine band. */
+html[data-hw-room="1"] .hw-exr__cover::before {
+  width: 6px;
+  background: rgba(20, 10, 5, 0.26);
+  box-shadow: 1px 0 0 rgba(255, 240, 220, 0.14);
+}
+
+/* Lamp/shade wash -> none (the hover scrim is already solid). */
+html[data-hw-room="1"] .hw-exr__dim {
+  background: none;
+}
+
+/* Rank ribbons: solid fills. */
+html[data-hw-room="1"] .hw-exr__rk {
+  filter: none;
+}
+html[data-hw-room="1"] .hw-exr__rk i {
+  background: var(--hw-pg-accent);
+}
+html[data-hw-room="1"] .hw-exr__rk.is-top i {
+  background: var(--hw-room-glow);
+}
+
+/* No-cover title cover inside the card: solid dye, no cloth stripes. */
+html[data-hw-room="1"] .hw-exr__cover .hw-room-titlecover {
+  background: color-mix(in srgb, var(--hw-room-titlecover-dye, var(--hw-room-cta)) 38%, var(--hw-room-near));
+}
+
+/* Text under the cover: IBM Plex Sans, left. */
+html[data-hw-room="1"] .hw-exr__nm {
+  margin-top: 14px;
+  font: 500 15px/20px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0;
+  max-height: 40px;
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__nm a {
+  color: var(--hw-exr-card-ink);
+}
+html[data-hw-room="1"] .hw-exr__au {
+  margin-top: 2px;
+  font: 400 13px/18px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  font-style: normal;
+  color: var(--hw-exr-card-secondary);
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__meta {
+  margin-top: 2px;
+  font: 400 12px/16px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hw-exr-card-secondary);
+  text-align: left;
+}
+html[data-hw-room="1"] .hw-exr__meta em,
+html[data-hw-room="1"] .hw-exr__meta b {
+  color: var(--hw-exr-card-secondary);
+  font-weight: 500;
+}
+
+/* Stats live in the hover overlay, same line on Home and Explore. */
+html[data-hw-room="1"] .hw-exr__ometa {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font: 600 0.62rem/1.3 var(--hw-pg-font-ui);
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--hw-room-paper) 88%, transparent);
+}
+
+html[data-hw-room="1"] .hw-exr__ometa em {
+  font-style: normal;
+  color: var(--hw-room-glow, #e7b08a);
+}
+
+html[data-hw-room="1"] .hw-exr__ometa b {
+  font-weight: 700;
+  color: inherit;
+}
+

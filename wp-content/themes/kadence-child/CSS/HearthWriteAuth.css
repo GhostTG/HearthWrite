@@ -1,256 +1,240 @@
 /**
- * Hearthwrite auth gate — warm ivory editorial (matches --hw-fe-*).
- * Scoped to body.hw-auth-page (login + register). P-AUTH.
+ * Hearthwrite auth gate (clay): login, register, lost password + post-register flash.
+ * Clay tokens only (CSS/tokens/hw-clay.css). Scoped to body.hw-auth-page / .hw-auth.
  */
 
 body.hw-auth-page {
   overflow-x: clip;
-  background: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
-  background-color: var(--hw-fe-bg, #f7f3ed);
-  background-attachment: fixed;
-  color: var(--hw-fe-text, #211b16);
+  background: var(--room);
+  color: var(--text);
 }
 
-body.hw-auth-page.hw-global-nav-active .hw-site-header,
-body.hw-auth-page.hw-global-nav-active .hw-global-nav {
+body.hw-auth-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-area, .entry-content-wrap, article.page) {
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
   box-shadow: none !important;
+  border: 0 !important;
 }
 
-body.hw-auth-page .site,
-body.hw-auth-page #wrapper,
-body.hw-auth-page .site-content,
-body.hw-auth-page #content,
-body.hw-auth-page .content-bg,
-body.hw-auth-page .entry-content,
-body.hw-auth-page .entry-content-wrap,
-body.hw-auth-page article.page {
-  background: transparent !important;
-  box-shadow: none !important;
+body.hw-auth-page :is(.content-container, .site-container) {
+  max-width: none;
+  padding-inline: 0;
+}
+
+/* The card is vertically centered between the nav and the footer. */
+body.hw-auth-page .entry-content {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: calc(100vh - 64px - 120px);
+  margin: 0;
+  padding: 40px 0 calc(var(--hw-phone-tab-h, 0px) + 24px);
+}
+
+body.hw-auth-page :is(.entry-header, .entry-title, .entry-hero) {
+  display: none;
 }
 
 .hw-auth {
-  --hw-auth-ink: var(--hw-fe-text, #211b16);
-  --hw-auth-soft: var(--hw-fe-text-soft, #5c564e);
-  --hw-auth-muted: var(--hw-fe-muted, #8a8379);
-  --hw-auth-line: var(--hw-fe-border, #e4ded4);
-  --hw-auth-panel: var(--hw-fe-elevated, #fcfaf7);
-  --hw-auth-flame: var(--hw-fe-accent, #b85c3a);
-  --hw-auth-flame-strong: var(--hw-fe-accent-strong, #8f4027);
   box-sizing: border-box;
-  width: min(28rem, calc(100% - 2rem));
-  max-width: 100%;
+  width: min(460px, calc(100% - 32px));
   min-width: 0;
   margin: 0 auto;
-  padding: calc(var(--hw-global-nav-h, 68px) + clamp(2rem, 6vw, 4rem)) 0 calc(var(--hw-phone-tab-h, 0px) + 3rem);
-  color: var(--hw-auth-ink);
-  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
+  padding: 34px 34px 24px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font-family: var(--ui);
 }
 
 .hw-auth__head {
-  margin-bottom: 1.5rem;
-  text-align: center;
+  margin-bottom: 18px;
 }
 
 .hw-auth__title {
-  margin: 0 0 0.4rem;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(1.6rem, 5.5vw, 2.15rem);
-  color: var(--hw-auth-ink);
+  margin: 0 0 8px;
+  color: var(--text);
+  font: 500 clamp(44px, 4.3vw, 62px) / 1.02 var(--disp);
+  letter-spacing: 0;
 }
 
 .hw-auth__lead {
-  margin: 0 auto;
-  max-width: 22rem;
-  color: var(--hw-auth-soft);
-  line-height: 1.5;
-  font-size: 0.95rem;
+  margin: 0;
+  color: var(--muted);
+  font: 400 16px / 1.5 var(--acc);
 }
 
 .hw-auth__notice {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--hw-fe-radius-md, 12px);
-  font-size: 0.9rem;
-  line-height: 1.45;
+  margin: 0 0 16px;
+  padding: 11px 16px;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--well);
+  box-shadow: var(--recess);
+  font: 600 13px / 1.45 var(--ui);
 }
 
 .hw-auth__notice--ok {
-  background: rgba(46, 125, 50, 0.08);
-  border: 1px solid rgba(46, 125, 50, 0.28);
-  color: #2e7d32;
+  color: var(--ok);
 }
 
 .hw-auth__notice--err {
-  background: rgba(184, 60, 40, 0.07);
-  border: 1px solid rgba(184, 60, 40, 0.28);
-  color: var(--hw-auth-flame-strong);
-}
-
-/* Card shell for the form region */
-.hw-auth__form {
-  background: var(--hw-auth-panel);
-  border: 1px solid var(--hw-auth-line);
-  border-radius: var(--hw-fe-radius-xl, 20px);
-  box-shadow: var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08));
-  padding: 1.5rem;
+  color: var(--bad);
 }
 
 .hw-auth__form p {
-  margin: 0 0 1rem;
+  margin: 0 0 14px;
 }
 
-/* Core wp_login_form() structure */
+/* Label row; the lost-password link sits on the same row as the Password label. */
+.hw-auth__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  row-gap: 6px;
+}
+
+.hw-auth__label,
 .hw-auth__form label {
   display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--hw-auth-soft);
-  font-weight: 600;
+  margin: 0;
+  color: var(--muted);
+  font: 700 11px / 1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.hw-auth__form input[type="text"],
-.hw-auth__form input[type="password"],
-.hw-auth__form input[type="email"],
-.hw-auth__input {
+.hw-auth__field > :is(input, .hw-auth__input) {
+  grid-column: 1 / -1;
+}
+
+.hw-auth__input,
+.hw-auth__form input:is([type="text"], [type="password"], [type="email"]) {
   box-sizing: border-box;
   width: 100%;
-  min-height: 3rem;
-  padding: 0.75rem 0.9rem;
-  font-size: 1rem;
-  font-family: inherit;
-  color: var(--hw-auth-ink);
-  background: var(--hw-fe-bg, #f7f3ed);
-  border: 1px solid var(--hw-auth-line);
-  border-radius: var(--hw-fe-radius-md, 12px);
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 15px / 1.2 var(--ui);
 }
 
-.hw-auth__form input:focus,
-.hw-auth__input:focus {
-  outline: none;
-  border-color: var(--hw-auth-flame);
-  box-shadow: 0 0 0 3px rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.16);
+.hw-auth__input::placeholder {
+  color: var(--faint);
+  opacity: 1;
 }
 
-.hw-auth__form input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--hw-auth-flame);
-}
-
-.hw-auth__form .login-remember {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--hw-auth-soft);
-}
-
-.hw-auth__form .login-remember label {
-  margin: 0;
-  font-weight: 400;
-}
-
-.hw-auth__submit,
-.hw-auth__form input[type="submit"] {
-  appearance: none;
-  -webkit-appearance: none;
-  display: block;
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.75rem 1.25rem;
-  font-size: 1rem;
-  font-weight: 700;
-  font-family: inherit;
-  color: #fff8ef;
-  background: var(--hw-auth-flame);
-  border: 1px solid transparent;
-  border-radius: var(--hw-fe-radius-md, 12px);
-  cursor: pointer;
-  transition: background 0.18s ease, box-shadow 0.18s ease;
-}
-
-.hw-auth__submit:hover,
-.hw-auth__form input[type="submit"]:hover {
-  background: var(--hw-auth-flame-strong);
-}
-
-.hw-auth__submit:focus-visible,
-.hw-auth__form input[type="submit"]:focus-visible {
-  outline: 2px solid var(--hw-auth-flame-strong);
+.hw-auth__input:focus-visible {
+  outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
 
-.hw-auth__foot {
-  margin-top: 1.25rem;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--hw-auth-soft);
-}
-
-.hw-auth__link {
-  color: var(--hw-auth-flame-strong);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.hw-auth__link:hover {
-  text-decoration: underline;
-}
-
-.hw-auth__link--strong {
-  font-weight: 700;
-}
-
-.hw-auth__switch {
-  margin: 0.5rem 0 0;
-}
-
-.hw-auth__field {
-  margin: 0 0 1rem;
-}
-
 .hw-auth__remember {
-  margin-bottom: 1rem;
+  display: block;
+  margin-bottom: 16px;
 }
 
-.hw-auth__check {
+.hw-auth__check,
+.hw-auth__form .hw-auth__check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--hw-auth-soft);
+  gap: 8px;
+  color: var(--muted);
+  font: 600 13px / 1.2 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .hw-auth__check input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--hw-auth-flame);
+  width: 16px;
+  height: 16px;
+  accent-color: var(--cbtn);
+}
+
+.hw-auth__submit {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--pri-shine);
+  box-shadow: var(--clay-press);
+  color: var(--pri-ink);
+  font: 700 14px / 1.2 var(--ui);
+  cursor: pointer;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.hw-auth__submit:hover {
+  filter: brightness(1.13);
+}
+
+.hw-auth__submit:active {
+  transform: translateY(1px);
+  box-shadow: var(--recess);
+}
+
+.hw-auth__submit:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.hw-auth__terms {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font: 500 13px / 1.5 var(--ui);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.hw-auth__foot {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cline);
+  color: var(--muted);
+  font: 500 13px / 1.4 var(--ui);
+  text-align: center;
+}
+
+.hw-auth__switch {
+  margin: 0;
+}
+
+.hw-auth__link {
+  color: var(--clink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hw-auth__link:hover {
+  filter: brightness(1.12);
+}
+
+.hw-auth__forgot {
+  font-size: 12px;
 }
 
 /* Post-register flash. Fixed under the nav; not tied to body.hw-auth-page. */
 .hw-auth-welcome {
   position: fixed;
   z-index: 11000;
-  top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px) + 0.75rem);
+  top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 68px) + 12px);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;
-  width: min(36rem, calc(100% - 1.5rem));
+  width: min(36rem, calc(100% - 24px));
   margin: 0;
-  padding: 0.9rem 1rem;
-  border-radius: var(--hw-fe-radius-md, 12px);
-  background: var(--hw-fe-elevated, #fcfaf7);
-  color: var(--hw-fe-text, #211b16);
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  box-shadow: var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08));
-  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
-  font-size: 0.95rem;
-  line-height: 1.45;
+  padding: 14px 18px;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 500 15px / 1.45 var(--ui);
 }
 
 .hw-auth-welcome p {
@@ -262,54 +246,38 @@ body.hw-auth-page article.page {
 }
 
 .hw-auth-welcome__note {
-  margin-top: 0.35rem;
-  color: var(--hw-fe-text-soft, #5c564e);
-  font-size: 0.85rem;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .hw-auth-welcome__dismiss {
-  margin-top: 0.55rem;
+  margin-top: 9px;
 }
 
 .hw-auth-welcome__dismiss a {
-  color: var(--hw-fe-accent-strong, #8f4027);
+  color: var(--clink);
   font-weight: 700;
   text-decoration: none;
 }
 
 .hw-auth-welcome__dismiss a:hover {
-  text-decoration: underline;
+  filter: brightness(1.12);
 }
 
-.hw-auth__label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--hw-auth-soft);
-  font-weight: 600;
-}
-
-/* Phone stage — stacked, ≥44px targets, 16px inputs (anti-iOS-zoom), clear of tab bar */
 @media (max-width: 720px) {
+  body.hw-auth-page .entry-content {
+    min-height: 0;
+    padding-top: 20px;
+  }
+
   .hw-auth {
-    padding-top: calc(var(--hw-phone-top-h, 56px) + 1.5rem);
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 2rem);
+    width: calc(100% - 32px);
+    padding: 26px 20px 20px;
   }
 
-  .hw-auth__form {
-    padding: 1.25rem;
-  }
-
-  .hw-auth__form input[type="text"],
-  .hw-auth__form input[type="password"],
-  .hw-auth__form input[type="email"],
-  .hw-auth__input {
-    min-height: 2.75rem;
-    font-size: 1rem; /* ≥16px: prevents iOS focus zoom */
-  }
-
-  .hw-auth__submit,
-  .hw-auth__form input[type="submit"] {
-    min-height: 2.75rem;
+  .hw-auth__input,
+  .hw-auth__form input:is([type="text"], [type="password"], [type="email"]) {
+    font-size: 16px; /* >=16px prevents iOS focus zoom */
   }
 }

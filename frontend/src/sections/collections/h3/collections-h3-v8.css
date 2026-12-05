@@ -1,0 +1,303 @@
+﻿/* Collections leaders + Genre spotlight picker A (serif tabs).
+   Dead tra/trb/trc trending concepts removed — Trending lives in collections-h3-trending.css.
+   Tokens only (--h3-*). */
+/* ---------- Stat leaders row (shelves with fewer than four real stories) ---------- */
+
+.hw-h3 .leaders .lgrid {
+  --lg: clamp(28px, 3vw, 60px);
+  display: grid;
+  grid-template-columns: repeat(var(--segs), minmax(0, 1fr));
+  column-gap: var(--lg);
+}
+
+.hw-h3 .lseg {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hw-h3 .lseg + .lseg::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--lg) / -2);
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: color-mix(in srgb, var(--h3-text) 10%, transparent);
+}
+
+.hw-h3 .lseg > .sh {
+  margin-bottom: 18px;
+}
+
+.hw-h3 .lstage {
+  margin-top: auto;
+  padding: 0 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+}
+
+.hw-h3 .lseg > .sh {
+  padding-inline: 10px;
+}
+
+.hw-h3 .leaders-track{width:100%;max-width:100%;margin-inline:0;box-sizing:border-box} /* JS → visible Crit plank */
+.hw-h3 .leaders-track > .plank{width:100%;margin-top:0}
+.hw-h3 .lwrap {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 20px;
+  align-items: end;
+}
+
+.hw-h3 .lstage .books {
+  --sg: 12px;
+  --pin: 16px;
+}
+
+.hw-h3 .lstage .bk {
+  --cw: 112px;
+  flex: 0 0 112px;
+}
+
+.hw-h3 .lseg.n2 .lstage .bk {
+  --cw: 96px;
+  flex-basis: 96px;
+}
+
+.hw-h3 .lstage .ovi {
+  gap: 5px;
+  padding: 9px 8px 8px;
+}
+
+.hw-h3 .lstage .ov p,
+.hw-h3 .lstage .ov .stt {
+  display: none;
+}
+
+.hw-h3 .lcopy {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 16px 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hw-h3 .lrow .fol {
+  margin-top: 12px;
+}
+
+.hw-h3 .lrow {
+  min-width: 0;
+}
+
+.hw-h3 .lrow .lv {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.hw-h3 .lrow .lv b {
+  font: 600 36px/0.95 var(--h3-acc);
+  font-variant-numeric: lining-nums;
+  color: var(--h3-acct);
+}
+
+.hw-h3 .lseg.n2 .lrow .lv b {
+  font-size: 24px;
+}
+
+.hw-h3 .lrow .lv span {
+  font: italic 400 14px/1.25 var(--h3-acc);
+  color: var(--h3-muted);
+}
+
+.hw-h3 .lrow .t {
+  font: 600 18px/1.12 var(--h3-disp);
+  color: var(--h3-text);
+  margin-top: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-h3 .lseg.n2 .lrow .t {
+  margin-top: 4px;
+  font-size: 16.5px;
+}
+
+.hw-h3 .lrow .a {
+  font: italic 400 13px/1.3 var(--h3-acc);
+  color: var(--h3-muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Picker A: serif tab row ---------- */
+
+.hw-h3 .spot8a > .sh {
+  margin-bottom: 10px;
+}
+
+.hw-h3 .gserif {
+  display: flex;
+  gap: clamp(24px, 2.3vw, 44px);
+  margin-bottom: 30px;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--h3-text) 12%, transparent);
+}
+
+.hw-h3 .gserif button {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  cursor: pointer;
+  position: relative;
+  padding: 8px 0 14px;
+  font: 600 23px/1.1 var(--h3-disp);
+  color: var(--h3-muted);
+  transition: color 0.2s;
+}
+
+.hw-h3 .gserif button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--h3-acct);
+  transform: scaleX(0);
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hw-h3 .gserif button:hover:not(.on) {
+  color: color-mix(in srgb, var(--h3-text) 86%, transparent);
+}
+
+.hw-h3 .gserif button.on {
+  color: var(--h3-text);
+}
+
+.hw-h3 .gserif button.on::after {
+  transform: scaleX(1);
+}
+
+.hw-h3 .gserif button:focus-visible {
+  outline: 2px solid var(--h3-acct);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* ---------- ≤1180: Leaders 2-up ---------- */
+
+@media (width <= 1180px) {
+  .hw-h3 .lstage .bk {
+    --cw: 96px;
+    flex-basis: 96px;
+  }
+
+  .hw-h3 .lseg.n2 .lstage .bk {
+    --cw: 76px;
+    flex-basis: 76px;
+  }
+
+  .hw-h3 .lrow .lv b {
+    font-size: 30px;
+  }
+
+  .hw-h3 .lseg > .sh .st {
+    font-size: 24px;
+  }
+
+  .hw-h3 .leaders .lgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 36px;
+  }
+
+  .hw-h3 .lseg:nth-child(odd)::before {
+    content: none;
+  }
+}
+
+/* ---------- Phones ≤720: Leaders stay 2-up with 70px covers ---------- */
+
+@media (width <= 720px) {
+  .hw-h3 .leaders .lgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+    column-gap: 14px;
+  }
+
+  .hw-h3 .lseg::before {
+    content: none !important;
+  }
+
+  .hw-h3 .lseg > .sh {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .hw-h3 .lseg > .sh .st {
+    font-size: 19px;
+    white-space: normal;
+  }
+
+  .hw-h3 .lstage .bk {
+    --cw: 70px;
+    flex: 0 0 70px;
+  }
+
+  .hw-h3 .lseg.n2 .lstage .bk {
+    --cw: 70px;
+    flex-basis: 70px;
+  }
+
+  .hw-h3 .lwrap {
+    column-gap: 10px;
+  }
+
+  .hw-h3 .lrow .lv b {
+    font-size: 26px;
+  }
+
+  .hw-h3 .lrow .t {
+    font-size: 14.5px;
+    margin-top: 6px;
+  }
+
+  .hw-h3 .lrow .a {
+    font-size: 11.5px;
+  }
+
+  .hw-h3 .lrow .fol {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  /* Picker A on phones: the row scrolls under a soft edge. */
+  .hw-h3 .gserif {
+    margin: 0 -16px 24px;
+    padding: 0 16px;
+    gap: 24px;
+    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, #000 86%, transparent);
+  }
+
+  .hw-h3 .gserif button {
+    font-size: 20px;
+  }
+}

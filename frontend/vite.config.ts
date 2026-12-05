@@ -17,6 +17,10 @@ export default defineConfig({
   },
   base: "./",
   server: {
+    // RoomDefs imports hw-defs.svg?raw from the theme dist, outside this Vite root (A-04).
+    fs: {
+      allow: [dirname, path.resolve(dirname, "..")],
+    },
     proxy: {
       "/wp-json": {
         target: "http://localhost/WordPressWebsite",
@@ -43,6 +47,7 @@ export default defineConfig({
         notifications: path.resolve(dirname, "src/islands/notifications/main.tsx"),
         library: path.resolve(dirname, "src/islands/library/main.tsx"),
         "story-manager": path.resolve(dirname, "src/islands/story-manager/main.tsx"),
+        "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
         // Stable, cacheable vendor chunks. React/react-dom are shared across all

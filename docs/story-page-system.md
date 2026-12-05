@@ -32,10 +32,31 @@ Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-syste
 - **Optional `id`:** Defaults to **`get_the_ID()`** when omitted; must resolve to `post_type === 'story'`.
 - **Auto-hero:** `hw_auto_render_story_hero` filters `the_content` at priority **20** on singular `story` main query when the post body **does not** already contain the shortcode—so editors can omit the shortcode and still get the full layout.
 
+### Clay S5 (current paint)
+
+The story page is the clay **S5** remount. It replaces both Quiet Stage and the Room story composition; the two sections below are historical and describe markup that no longer renders. Room story assets (`HearthWriteRoomStory.css/.js`, `HearthWriteRoomStoryBand.css/.js`) are deleted, and the `hw_room_story_*` enqueue hooks are permanent no-ops (no soft-disable flag).
+
+- **Render:** `hw_story_hero_shortcode_html()` in `HearthWriteStoryHeroRender.php` emits `.hw-story-page.hw-story-page--clay`. The shortcode, `data-hw-story-root`, `data-story-id`, `hw_story_nonce` and all `data-hw-action` hooks are unchanged. About, Stats and Reviews panels render from `HearthWriteStoryClayTabs.php`; the genre-based Related rail from `HearthWriteStoryRelated.php` (`hw_story_related_ids()`, 15 min transient, no fake stats).
+- **Hero:** one raised `.lib-slab`. Cover sits in a recessed `.md-well` with CapStats (rating, views, chapters) underneath. Right column: title, author, genre/status, badges, blurb, CTAs, links row. Guest: `Start reading` + `+ Want to Read`, text links Share / Add to list / Report. Reader (has progress): `Continue · Ch. N`, Follow (`.cfol`, bookmark), `Chapter X of Y` progress bar.
+- **Tabs (order):** Contents, Reviews, About, Stats, Art, Community. Contents shows at most 20 rows per page (pager in `JS/HearthWriteStoryClay.js`), PART groups, date, reading time and chapter likes (`toggle-chapter-like`). About is the Author's Note plus a Details rail (no synopsis, no schedule block). Community is the clay S5 thread list (`HearthWriteStoryClayCommunity.php`) over live `hw_community_list_topics` data — Active/New/Top sorts client-side; “From the author” is omitted (no live field). Reviews prefer a 5→1 histogram from `hw_review_store_star_counts()` when overall ratings exist; otherwise category bars.
+- **CSS:** `CSS/HearthWriteStoryPageCSS.css` (handle `kchw-hw-story-page`) is only an `@import` list of `HearthWriteStoryClayPage.css`, `...Overlays.css`, `...Contents.css`, `...About.css` (About, Stats, Art, Community paint) and `...Reviews.css`. Clay tokens only; no hex outside `CSS/tokens/`.
+- **JS:** `HearthWriteStoryFrontendJS.js` still owns tabs, sorting, menus, reviews and likes. `HearthWriteStoryClay.js` adds the contents pager, Share, Tip popover, and Community Active/New/Top reorder. `hwApplyCoverDye` is skipped on clay pages.
+
+### Which hero is on screen
+
+Two paints exist. Only one runs for a given request.
+
+| Flag | Hero |
+|------|------|
+| Room **off** (default: `hw_room_ui_enabled()` is false unless `?hw_room=1`, `HW_ROOM_UI`, or user meta `hw_room_beta`) | **Quiet Stage**, described below. The hero is a content-sized dye-void stage. It is not forced to the viewport height. |
+| Room **on** | [`HearthWriteRoomStory.php`](../wp-content/themes/kadence-child/PHP/HearthWriteRoomStory.php) composes the Room story page. **Band A** is on unless `hw_room_story_band` is filtered off (`HearthWriteRoomStoryBand.php`, class `hw-story-page--band`). |
+
+**Band A (Room on).** A full-width band sits directly under the global nav: title, author, chips, Continue, Follow, reader status, Add to list / Share / Report, and progress. The cover hangs from the band into a left column (`--hw-b-left: 300px`, cover width 260px). Below that, three columns: Figures / Author / Top fans; About plus Contents, Reviews, Art, Stats, Community; Rating / Achievements / Support. On a phone, a Details tab holds the side columns. The continue chapter (chapter 1 for a new reader) is inlined under the story as a real reader stream (`data-hw-chapter-layout-v1`, `data-hw-reader-embed="story"`). Scrolling morphs the band into a 58px reader bar (`HearthWriteRoomStoryBand.js`). The Room story shell is `min-height: 100vh`. The band itself is content height, not a separate `100vh` block. Its background is a cover-derived tint (`hw_room_story_band_tint`: hue kept, saturation capped, lightness set so cream text reads), falling back to `--hw-sb-tint`. Day/Dark colours are the S1 / D1 tokens; type on the band is IBM Plex Sans and IBM Plex Serif. Turning the band filter off leaves the earlier Room r5 layout.
+
 ### Layout regions
 
-- **`<section class="hw-story-page hw-story-page--quiet-stage" data-hw-story-root data-story-id="…">`** wraps everything.
-- **Hero (`.hw-hero.hw-hero--dye-void`):** Cover (zoom modal) as a 2:3 object in `.hw-cover-column` (Quiet Stage cover uses fluid `clamp(148px, 8.2vw, 210px)` — full size only on ultrawide). **Dye-void** geometric atmosphere on `.hw-hero-bg`. The cover stays an object; `HearthWriteStoryFrontendJS.js` samples it and sets `--hw-story-void`, `--hw-bg*`, `--hw-flame*`, and `--hw-gold*` on `.hw-story-page` (void only on `body`, so the nav keeps the site accent). Black-and-white covers dye a cool ink void instead of ember. The placeholder image keeps the ember tokens. Title, author, genre/tag pills, synopsis, **Read** CTA plus compact **action dock**. Score column is typographic; **View full breakdown** under the score opens the existing rating modal (no persistent rating rail beside tabs).
+- **`<section class="hw-story-page hw-story-page--quiet-stage" data-hw-story-root data-story-id="…">`** wraps everything when the Room flag is off.
+- **Hero (`.hw-hero.hw-hero--dye-void`):** Cover (zoom modal) as a 2:3 object in `.hw-cover-column` (Quiet Stage cover uses fluid `clamp(148px, 8.2vw, 210px)` — full size only on ultrawide). **Dye-void** geometric atmosphere on `.hw-hero-bg`. The cover stays an object; `HearthWriteStoryFrontendJS.js` samples it and sets `--hw-story-void`, `--hw-bg*`, `--hw-flame*`, `--hw-gold*`, and cream `--hw-text*` on `.hw-story-page`, and syncs void/bg/ink onto `body` so footer/nav chrome match (no ivory flash). CSS first-paint defaults on `body.single-story` are already dark charcoal + cream ink before JS runs. Black-and-white covers dye a cool ink void instead of ember. The placeholder image keeps the ember tokens. Under the Room story surface, a story with no featured image uses `hw_room_cover_url($id, 'hero')` instead of that external placeholder. Flag off still uses the placeholder, and the sampler still skips it. Title, author, genre/tag pills, synopsis, **Read** CTA plus compact **action dock**. Score column is typographic; **View full breakdown** under the score opens the existing rating modal (no persistent rating rail beside tabs).
 - **Stage scale:** Quiet Stage caps the column at `min(1500px, 62.5vw)` and fluid-scales hero chrome so **1920 and below** keep ultrawide-like proportions (more gutter, smaller cover/title) instead of a zoomed full plate.
 - **Progress:** percent + time-left estimate from `hw_story_word_count_cached` ÷ 225 wpm.
 - **Ledger (`.hw-story-ledger`):** Views, followers, reviews (`rating_count`), chapters, words, avg words/chapter, updated date.
@@ -240,6 +261,7 @@ flowchart TB
 - **Modals:** Review + cover modals portaled to `body`, **`hw-modal-open`** on body while open.
 - **Stars:** `data-hw-star-slider` syncs hidden inputs for review submit payload.
 - **Story view:** Initial track call if present in JS (`hw_track_story_view`) for total/unique view meta.
+- **Cover dye:** `hwApplyCoverDye()` samples `img.hw-cover` and sets `--hw-story-void` and the related tokens. It skips that sample only when the hero has `data-hw-palette="meta"`. Nothing stamps that attribute yet (P1B-02), so the sampler still runs. Server-side `hw_cover_palette` is story meta (see [`database-schema.md`](database-schema.md)); it is not read by the page in this slice.
 
 ---
 

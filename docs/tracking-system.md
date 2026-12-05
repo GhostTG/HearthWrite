@@ -103,8 +103,9 @@ All chapter endpoints verify `check_ajax_referer('hw_story_nonce', 'nonce')` and
 | Function | Role |
 |----------|------|
 | `hw_tracking_mark($id, $map_key, $key, $ts)` | **INSERT IGNORE** into `hw_tracking_marks` for idempotent per-reader facts (`mark_type` + composite unique key) |
-| `hw_tracking_unique()` | First-seen reader for chapter + story; increments `hw_chapter_unique_reader_count`, `hw_story_unique_reader_count` |
-| `hw_tracking_recount_story_unique_readers()` | Rebuilds story (and optionally chapter) unique meta from `hw_tracking_marks`; refreshes `hw_recent_unique_reader_count_7d`. Used after identity merge and to correct meta drift. |
+| `hw_tracking_unique()` | First-seen reader for chapter + story; increments `hw_chapter_unique_reader_count`, `hw_story_unique_reader_count`. **Skips the story author** (and filterable co-author keys) — no unique-reader marks for self-reads. |
+| `hw_tracking_recount_story_unique_readers()` | Rebuilds story (and optionally chapter) unique meta from `hw_tracking_marks`, **excluding story-owner reader keys**; refreshes `hw_recent_unique_reader_count_7d`. Used after identity merge and to correct meta drift. |
+| `hw_tracking_cleanup_self_readers()` | Idempotent, batched, version-gated (`hw_tracking_self_reader_cleanup_v`) removal of existing author self-reader unique marks, then recount. **Not** run on page load. WP-CLI: `wp hw tracking cleanup-self-readers [--dry-run] [--batch=100] [--force]`. |
 | `hw_tracking_retention()` | Marks retention buckets for chapter order 1/2/3/5/10; updates `hw_retention_chapter_*_rate` |
 | `hw_tracking_return()` | Marks 24h / 3d / 7d returns from prior `last_read_at` |
 | `hw_tracking_milestone()` | Scroll milestone marks + `hw_scroll_*_count` / `hw_story_scroll_*_count` |
@@ -148,6 +149,7 @@ Idempotent “this reader did X once” facts.
 Per reader × story × **chapter** engagement row (analytics grain).
 
 - Notable columns: `opened_at`, `last_opened_at`, `active_seconds`, `milestone_reached`, `completed`, `bounce_counted`, `last_read_at`, `last_completed_at`, `return_24h`, `return_3d`, `return_7d`, `updated_at`
+- Indexes include **`idx_reader_completed` `(reader_key, completed)`** (schema gen 8 / tracking v1.3.0) for milestone signal queries.
 
 ### `hw_tracking_sessions`
 

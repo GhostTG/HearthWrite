@@ -264,7 +264,8 @@ if (!function_exists('hw_collections_react_shelf_defs')) {
             [
                 'id' => 'strongest_fans',
                 'title' => __('Strongest Fans', 'default'),
-                'kicker' => __('Devoted readers', 'default'),
+                'kicker' => '',
+                'snapshot_key' => 'strongest_fandom_ids',
                 'archive' => 'strongest-fans',
             ],
         ];
@@ -302,6 +303,7 @@ if (!function_exists('hw_collections_react_build_shelves')) {
                     'bingeable_ids' => 'bingeable',
                     'trending_ids' => 'momentum',
                     'consistently_updated_ids' => 'consistency',
+                    'strongest_fandom_ids' => 'fandom',
                 ];
                 $cat = $map[$snap_key] ?? '';
                 if ($cat !== '') {
@@ -361,11 +363,30 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             $ids = isset($genres_raw[$slug]) && is_array($genres_raw[$slug])
                 ? array_values(array_filter(array_map('absint', $genres_raw[$slug])))
                 : [];
-            $stories = function_exists('hw_home_hydrate_snapshot_ids')
-                ? hw_home_hydrate_snapshot_ids($ids, $limit)
-                : [];
+            $stories = [];
+            if ($ids && function_exists('hw_home_get_story_card_data')) {
+                update_postmeta_cache($ids);
+                update_object_term_cache($ids, 'story');
+                foreach ($ids as $id) {
+                    if (count($stories) >= $limit) {
+                        break;
+                    }
+                    $id = absint($id);
+                    if ($id <= 0) {
+                        continue;
+                    }
+                    $card = hw_home_get_story_card_data($id);
+                    if (!$card || (function_exists('hw_home_o3_skip_story') && hw_home_o3_skip_story($card))) {
+                        continue;
+                    }
+                    $stories[] = $card;
+                }
+            }
             if ($preview_fill) {
                 $stories = hw_collections_react_pad_cards($stories, $limit, abs(crc32((string) $slug)) % 9);
+            }
+            if (function_exists('hw_home_r14_filter_cards') && $stories) {
+                $stories = hw_home_r14_filter_cards($stories);
             }
 
             $stats = function_exists('hw_collections_genre_shelf_stats')
@@ -410,6 +431,31 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
                     'chapters_7d' => (int) ($stats['chapters_7d'] ?? 0),
                 ],
             ];
+        }
+
+        // Prefer an active genre with enough stories for a full desktop rail
+        // (featured + ≥5 secondary). Snapshot active wins when it qualifies.
+        $min_stories = 6;
+        $active_count = 0;
+        foreach ($genres as $g_row) {
+            if ($g_row['slug'] === $active) {
+                $active_count = count($g_row['stories']);
+                break;
+            }
+        }
+        if ($active_count < $min_stories) {
+            $best_slug = $active;
+            $best_count = $active_count;
+            foreach ($genres as $g_row) {
+                $n = count($g_row['stories']);
+                if ($n > $best_count) {
+                    $best_count = $n;
+                    $best_slug = $g_row['slug'];
+                }
+            }
+            if ($best_count >= $min_stories) {
+                $active = sanitize_key($best_slug);
+            }
         }
 
         return [
@@ -505,51 +551,66 @@ if (!function_exists('hw_collections_build_public_payload')) {
             $snapshot = [];
         }
 
-        $want = hw_collections_react_want_to_read_cards(24);
-
         $preview_fill = function_exists('hw_home_preview_fill_allowed')
             ? hw_home_preview_fill_allowed($snapshot)
             : false;
-
-        if ($preview_fill) {
-            $want = hw_collections_react_pad_cards($want, 20, 0);
-        }
-
-        $period_boards = [];
-        foreach (['daily', 'weekly', 'all_time'] as $period) {
-            $ids = hw_collections_react_popular_ids(21, $period);
-            $period_boards[$period] = hw_collections_react_board_from_ids($ids, $preview_fill);
-        }
-
-        $weekly = $period_boards['weekly'];
-        $shelves = hw_collections_react_build_shelves($snapshot, 20, $preview_fill);
-        $genre_spotlight = hw_collections_react_build_genre_spotlight($snapshot, 20, $preview_fill);
 
         $generated_at = isset($snapshot['generated_at']) ? (string) $snapshot['generated_at'] : '';
         if ($generated_at === '' && !empty($snapshot['built_at'])) {
             $generated_at = (string) $snapshot['built_at'];
         }
 
+        $h3 = function_exists('hw_collections_build_h3_payload')
+            ? hw_collections_build_h3_payload($snapshot, $preview_fill)
+            : ['layout' => '9c', 'trending' => [], 'sections' => [], 'genre_spotlight' => null];
+
+        // Per-reader Want to Read — never cached in the collections snapshot.
+        $want_to_read = null;
+        if (is_user_logged_in() && function_exists('hw_collections_react_want_to_read_cards')) {
+            $reader_key = function_exists('hw_current_user_or_guest_key')
+                ? sanitize_text_field((string) hw_current_user_or_guest_key())
+                : '';
+            $count = 0;
+            $ids_all = [];
+            if ($reader_key !== '' && function_exists('hw_library_shelf_groups')) {
+                $groups = hw_library_shelf_groups($reader_key);
+                $books_all = isset($groups['want_to_read']) && is_array($groups['want_to_read'])
+                    ? $groups['want_to_read']
+                    : [];
+                $count = count($books_all);
+                foreach ($books_all as $book) {
+                    $sid = is_array($book) ? absint($book['story_id'] ?? 0) : absint($book);
+                    if ($sid > 0) {
+                        $ids_all[] = $sid;
+                    }
+                }
+            }
+            $library_url = function_exists('hw_global_nav_urls')
+                ? (string) ((hw_global_nav_urls()['library'] ?? '') ?: '')
+                : '';
+            if ($library_url === '') {
+                $library_url = function_exists('hw_get_page_url_by_path')
+                    ? (string) hw_get_page_url_by_path('library', '/library/')
+                    : home_url('/library/');
+            }
+            $view_all = add_query_arg('shelf', 'want_to_read', $library_url);
+            $want_to_read = [
+                'count' => $count,
+                'items' => hw_collections_react_want_to_read_cards(24),
+                'ids' => $ids_all,
+                'view_all_url' => $view_all,
+            ];
+        }
+
         return [
-            'want_to_read' => array_values($want),
-            'best_story' => $weekly['best_story'],
-            'popular' => array_values($weekly['popular']),
-            'period_boards' => $period_boards,
-            'shelves' => $shelves,
-            'genre_spotlight' => $genre_spotlight,
-            'promos' => function_exists('hw_discovery_grid_promos')
-                ? array_values(hw_discovery_grid_promos('collections'))
-                : [],
-            'promo_rules' => [
-                'every' => 8,
-                'offset' => 3,
-                'max' => 2,
-                'section' => 'collections',
-            ],
+            'h3' => $h3,
+            'want_to_read' => $want_to_read,
+            'genre_spotlight' => $h3['genre_spotlight'] ?? null,
             'flags' => [
                 'react_enabled' => hw_collections_react_enabled(),
                 'generated_at' => $generated_at,
                 'preview_fill' => (bool) $preview_fill,
+                'layout' => 'h3_9c',
             ],
         ];
     }
@@ -580,12 +641,12 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
         wp_dequeue_script('hw-collections');
 
         if (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) {
-            $shell_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteCollectionsReactShell.css';
+            $shell_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteHomepageReactShell.css';
             if (is_readable($shell_css)) {
                 wp_enqueue_style(
-                    'kchw-hw-collections-react-shell',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteCollectionsReactShell.css',
-                    [],
+                    'hw-homepage-react-shell',
+                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteHomepageReactShell.css',
+                    ['kchw-hw-global-nav'],
                     (string) filemtime($shell_css)
                 );
             }
@@ -595,6 +656,9 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
         wp_enqueue_script('hw-collections-boot');
 
         $nav_urls = function_exists('hw_global_nav_urls') ? hw_global_nav_urls() : [];
+        $collections_url = function_exists('hw_get_page_url_by_path')
+            ? (string) hw_get_page_url_by_path('collections', '/collections/')
+            : home_url('/collections/');
         $boot = [
             'restCollections' => rest_url('hw/v1/collections'),
             'restUrl' => rest_url(),
@@ -610,6 +674,8 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
             ),
             'popularUrl' => home_url('/collections/most-popular/'),
             'homeUrl' => home_url('/'),
+            'loginUrl' => wp_login_url($collections_url),
+            'registerUrl' => wp_registration_url(),
             'loggedIn' => is_user_logged_in() ? 1 : 0,
         ];
         wp_add_inline_script('hw-collections-boot', 'window.HearthwriteCollections=' . wp_json_encode($boot) . ';', 'before');
@@ -642,6 +708,7 @@ add_filter('body_class', static function ($classes) {
     }
     $classes[] = 'hw-collections-react';
     $classes[] = 'hw-collections-react-shell';
+    $classes[] = 'hw-homepage-react-shell';
     $classes[] = 'hw-hide-entry-title';
     $classes[] = 'content-style-unboxed';
     $classes = array_values(array_diff($classes, ['content-style-boxed']));

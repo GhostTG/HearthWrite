@@ -5,10 +5,13 @@ export type CardDTO = {
   url: string;
   cover: string;
   author: string;
+  /** Author user id when known (Latest updates Follow). */
+  author_id?: number;
   genre: string;
   rating: number;
   readers: number;
   views: number;
+  /** Hover blurb — story hook (`hw_story_subtitle`), not full synopsis. */
   excerpt: string;
   /** All genre labels when hydrated for featured surfaces. */
   genres?: string[];
@@ -21,4 +24,15 @@ export type CardDTO = {
   updated_label?: string;
   /** Presentation-only filler; never a ranked catalog row. */
   is_dummy?: boolean;
+  chapters?: number;
+  /** Prompt / arena vote count when CapStats shows a votes slot (not a rating). */
+  votes?: number;
+  words?: number;
+  cloth?: [string, string];
+  stat?: number;
+  stat_kind?: string;
+  follow_count?: number;
+  supporters?: number;
+  /** Hand-drawn pack badge keys earned from real story data (e.g. badge-chapter-10). */
+  badges?: string[];
 };

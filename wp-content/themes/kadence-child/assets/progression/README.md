@@ -15,7 +15,7 @@ Current product: Studio sidebar tier card opens a dialog that is mostly a plain 
 
 | File | Idea | Notes |
 |------|------|--------|
-The Recraft comps for these concepts (`mockup-roadmap-horizontal-c.webp`, `mockup-roadmap-vertical-a.webp`, `mockup-roadmap-hearth-path-b.webp`, `mockup-roadmap-timeline-d.webp`) were design-kit mockups and are no longer in the theme tree. Recover them from git history; see `../design-kit-v2/mockups/README.md`.
+The Recraft comps for these concepts (`mockup-roadmap-horizontal-c.webp`, `mockup-roadmap-vertical-a.webp`, `mockup-roadmap-hearth-path-b.webp`, `mockup-roadmap-timeline-d.webp`) were design-kit mockups and are no longer in the theme tree. Recover them from git history; see `tools/archive/design-kit-mockups/README.md`.
 
 | Concept | Idea | Notes |
 |---------|------|--------|

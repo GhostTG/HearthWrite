@@ -44,6 +44,23 @@ if (!function_exists('hw_home_spine_genre_bucket')) {
     }
 }
 
+if (!function_exists('hw_home_spine_cover_url')) {
+    /** Real uploaded cover only (no generated/no-cover art), for spine artwork. */
+    function hw_home_spine_cover_url($story_id) {
+        $url = get_the_post_thumbnail_url($story_id, 'medium');
+        if (!$url || !is_string($url)) {
+            return '';
+        }
+        if (function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
+            return '';
+        }
+        if (stripos($url, 'generic-book') !== false || stripos($url, 'placeholder') !== false) {
+            return '';
+        }
+        return $url;
+    }
+}
+
 if (!function_exists('hw_home_build_spine_index')) {
     /**
      * Build a compact published-story index for the homepage spine shelf.
@@ -53,7 +70,8 @@ if (!function_exists('hw_home_build_spine_index')) {
     function hw_home_build_spine_index($force = false) {
         if (!$force) {
             $cached = get_option(HW_HOME_SPINE_OPTION, null);
-            if (is_array($cached) && !empty($cached['items']) && is_array($cached['items'])) {
+            // v2 items carry a cover for the O3 spine art; rebuild older caches once.
+            if (is_array($cached) && !empty($cached['items']) && is_array($cached['items']) && array_key_exists('cover', (array) $cached['items'][0])) {
                 return $cached;
             }
         }
@@ -86,6 +104,7 @@ if (!function_exists('hw_home_build_spine_index')) {
                 'published_at' => (string) get_post_time('c', true, $story_id),
                 'published_ts' => (int) get_post_time('U', true, $story_id),
                 'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
+                'cover' => hw_home_spine_cover_url($story_id),
             ];
         }
 
@@ -129,9 +148,106 @@ if (!function_exists('hw_home_spine_story_detail')) {
     }
 }
 
+if (!defined('HW_HOME_CLASSICS_TRANSIENT')) {
+    define('HW_HOME_CLASSICS_TRANSIENT', 'hw_home_classics_v1');
+}
+
+if (!function_exists('hw_home_clear_classics_cache')) {
+    function hw_home_clear_classics_cache() {
+        delete_transient(HW_HOME_CLASSICS_TRANSIENT);
+    }
+}
+
+if (!function_exists('hw_home_get_classics')) {
+    /**
+     * Published classics for the Room bookcase.
+     * A classic is hw_story_is_classic(): Gutenberg import meta or the classics tag.
+     *
+     * @return array{items:list<array<string,mixed>>}
+     */
+    function hw_home_get_classics() {
+        $cached = get_transient(HW_HOME_CLASSICS_TRANSIENT);
+        if (is_array($cached) && isset($cached['items']) && is_array($cached['items'])) {
+            return $cached;
+        }
+
+        $ids = [];
+        $meta_q = new WP_Query([
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'posts_per_page' => 24,
+            'orderby' => 'date',
+            'order' => 'ASC',
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'meta_query' => [[
+                'key' => 'hw_pd_gutenberg_id',
+                'value' => '',
+                'compare' => '!=',
+            ]],
+        ]);
+        foreach ((array) $meta_q->posts as $story_id) {
+            $ids[] = (int) $story_id;
+        }
+
+        if (count($ids) < 24) {
+            $tag_q = new WP_Query([
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => 24,
+                'orderby' => 'date',
+                'order' => 'ASC',
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'post__not_in' => $ids ?: [0],
+                'tax_query' => [[
+                    'taxonomy' => 'story_tag',
+                    'field' => 'slug',
+                    'terms' => ['classics'],
+                ]],
+            ]);
+            foreach ((array) $tag_q->posts as $story_id) {
+                $ids[] = (int) $story_id;
+                if (count($ids) >= 24) {
+                    break;
+                }
+            }
+        }
+
+        $items = [];
+        foreach ($ids as $story_id) {
+            if ($story_id <= 0) {
+                continue;
+            }
+            if (function_exists('hw_story_is_classic') && !hw_story_is_classic($story_id)) {
+                continue;
+            }
+            if (!function_exists('hw_home_get_story_card_data')) {
+                continue;
+            }
+            $card = hw_home_get_story_card_data($story_id);
+            if (!is_array($card)) {
+                continue;
+            }
+            $card['year'] = (int) get_post_time('Y', true, $story_id);
+            $items[] = $card;
+            if (count($items) >= 24) {
+                break;
+            }
+        }
+
+        $payload = ['items' => $items];
+        set_transient(HW_HOME_CLASSICS_TRANSIENT, $payload, DAY_IN_SECONDS);
+        return $payload;
+    }
+}
+
 add_action('hw_home_snapshot_built', static function () {
     if (function_exists('hw_home_build_spine_index')) {
         hw_home_build_spine_index(true);
+    }
+    if (function_exists('hw_home_clear_classics_cache')) {
+        hw_home_clear_classics_cache();
     }
 }, 20);
 
@@ -143,6 +259,25 @@ add_action('rest_api_init', static function () {
                 return new WP_Error('hw_spine_missing', __('Spine index unavailable', 'default'), ['status' => 500]);
             }
             return rest_ensure_response(hw_home_get_spine_index());
+        },
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('hw/v1', '/home/classics', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => static function () {
+            if (!function_exists('hw_home_get_classics')) {
+                return new WP_Error('hw_classics_missing', __('Classics unavailable', 'default'), ['status' => 500]);
+            }
+            $items = hw_home_get_classics();
+            if (function_exists('hw_home_r14_filter_cards') && is_array($items)) {
+                if (isset($items['items']) && is_array($items['items'])) {
+                    $items['items'] = hw_home_r14_filter_cards($items['items']);
+                } elseif (array_is_list($items)) {
+                    $items = hw_home_r14_filter_cards($items);
+                }
+            }
+            return rest_ensure_response($items);
         },
         'permission_callback' => '__return_true',
     ]);

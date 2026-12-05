@@ -26,67 +26,146 @@
       window.addEventListener("resize", onScroll, { passive: true });
     })();
 
-    var cfg = window.HearthwriteGlobalNav || {};
-    var themeMode = root.querySelector("[data-hw-theme-mode]");
-    if (themeMode) {
-      themeMode.addEventListener("click", function () {
-        if (themeMode.disabled) return;
-        var html = document.documentElement;
-        var pack = html.getAttribute("data-hw-theme") || "ember";
-        if (pack === "cinder") pack = "ember";
-        var currentScheme = html.getAttribute("data-hw-scheme") || (pack === "ember" ? "light" : "dark");
-        var nextScheme = currentScheme === "dark" ? "light" : "dark";
-        var previousScheme = currentScheme;
-        function paint(scheme) {
-          html.setAttribute("data-hw-theme", pack);
-          html.setAttribute("data-hw-scheme", scheme);
-          var dark = scheme === "dark";
-          themeMode.setAttribute("aria-checked", dark ? "true" : "false");
-          themeMode.setAttribute(
-            "aria-label",
-            dark ? "Dark mode on. Switch to light." : "Light mode on. Switch to dark."
-          );
-          var sr = themeMode.querySelector(".screen-reader-text");
-          if (sr) sr.textContent = dark ? "Dark" : "Light";
-          if (
-            window.HearthWriteChapterReader &&
-            typeof window.HearthWriteChapterReader.setThemeFromSiteScheme === "function" &&
-            document.querySelector(".hw-chapter-reader[data-hw-chapter-layout-v1]")
-          ) {
-            window.HearthWriteChapterReader.setThemeFromSiteScheme(scheme);
-          }
+    /* WP admin bar: publish its live fixed height as --hw-admin-bar-live on <html>.
+       It is fixed at 32px (46px at <=782px) but core makes it position:absolute
+       below 600px, where it scrolls away; then the value drops to 0 as it leaves.
+       Fixed reader bars use this so they never sit underneath it. */
+    (function syncAdminBar() {
+      var bar = document.getElementById("wpadminbar");
+      if (!bar || !document.body.classList.contains("admin-bar")) return;
+      var docEl = document.documentElement;
+      var raf = 0;
+      var last = "";
+      function paint() {
+        raf = 0;
+        var cs = window.getComputedStyle(bar);
+        var h = 0;
+        if (cs.display !== "none") {
+          var r = bar.getBoundingClientRect();
+          h = cs.position === "fixed" ? r.bottom : Math.max(0, r.bottom);
         }
-        function guestCookie(scheme, clear) {
-          var path = themeMode.getAttribute("data-cookie-path") || "/";
-          var secure = window.location.protocol === "https:" ? "; Secure" : "";
-          if (clear) {
-            document.cookie = "hw_ui_theme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
-            document.cookie = "hw_ui_scheme_guest=; Path=" + path + "; Max-Age=0; SameSite=Lax" + secure;
-            return;
-          }
-          document.cookie = "hw_ui_theme_guest=" + pack + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
-          document.cookie = "hw_ui_scheme_guest=" + scheme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
-        }
-        function dropThemeQuery() {
-          if (!window.history || !window.history.replaceState || !window.URL) return;
-          var url = new URL(window.location.href);
-          if (!url.searchParams.has("hw_theme")) return;
-          url.searchParams.delete("hw_theme");
-          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-        }
-        paint(nextScheme);
-        dropThemeQuery();
-        if (themeMode.getAttribute("data-auth") !== "user") {
-          guestCookie(nextScheme, false);
+        var v = Math.max(0, Math.round(h)) + "px";
+        if (v !== last) { last = v; docEl.style.setProperty("--hw-admin-bar-live", v); }
+      }
+      function onScroll() { if (!raf) raf = window.requestAnimationFrame(paint); }
+      paint();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    })();
+
+    /* Hide the bar while scrolling down; bring it back on any scroll up.
+       Classes drive a transform tuck in glue CSS (respects prefers-reduced-motion). */
+    (function setupNavAutoHide() {
+      var header = root.closest(".hw-site-header") || root;
+      var body = document.body;
+      if (!header || !body) return;
+      var OPEN = /\bhw-nav-(menu|search|account|notif)-open\b/;
+      var STEP = 6;
+      var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      var raf = 0;
+      function busy() {
+        var active = document.activeElement;
+        return OPEN.test(body.className) || (active && active !== body && header.contains(active) && active.matches(":focus-visible"));
+      }
+      /* The phone reader keeps its own fixed chrome (#121); the desktop reader hides this bar with its own. */
+      function phoneReader() {
+        return body.classList.contains("single-chapter") && !!window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+      }
+      function update() {
+        raf = 0;
+        var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+        var delta = y - lastY;
+        var h = header.offsetHeight || 64;
+        header.style.setProperty("--hw-nav-tuck", h + 12 + "px");
+        if (phoneReader()) {
+          header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
+          lastY = y;
+          syncBody();
           return;
         }
-        guestCookie("", true);
-        themeMode.disabled = true;
+        if (y <= h) {
+          header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
+          lastY = y;
+          syncBody();
+          return;
+        }
+        if (!header.classList.contains("is-nav-floating")) {
+          /* Entering float while heading down: start tucked so nothing pops in. */
+          header.classList.add("is-nav-tucked");
+          header.classList.add("is-nav-floating");
+          window.requestAnimationFrame(function () {
+            if (header.classList.contains("is-nav-floating")) header.classList.add("is-nav-armed");
+          });
+        }
+        if (busy() || delta <= -STEP) header.classList.remove("is-nav-tucked");
+        else if (delta >= STEP) header.classList.add("is-nav-tucked");
+        if (Math.abs(delta) >= STEP) lastY = y;
+        syncBody();
+      }
+      /* Lets sticky bars that sit under the nav close the gap while it is tucked. */
+      function syncBody() {
+        body.classList.toggle("hw-nav-tucked", header.classList.contains("is-nav-tucked"));
+      }
+      function onScroll() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(update);
+      }
+      update();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      header.addEventListener("focusin", function () {
+        header.classList.remove("is-nav-tucked");
+        syncBody();
+      });
+    })();
+
+    var cfg = window.HearthwriteGlobalNav || {};
+    
+
+    var paletteSwitch = root.querySelector("[data-hw-wnav-switch]");
+
+    if (paletteSwitch) {
+      paletteSwitch.addEventListener("click", function () {
+        if (paletteSwitch.disabled) return;
+        var html = document.documentElement;
+        var current = html.getAttribute("data-hw-palette") || html.getAttribute("data-hw-scheme") || "dark";
+        var next = current === "dark" ? "light" : "dark";
+        var previous = current;
+
+        function paint(scheme) {
+          var dark = scheme === "dark";
+          html.setAttribute("data-hw-palette", scheme);
+          html.setAttribute("data-hw-scheme", scheme);
+          html.setAttribute("data-theme", scheme);
+          try {
+            window.localStorage.setItem("hw:sitePalette", scheme);
+          } catch (e) {}
+          paletteSwitch.classList.toggle("is-night", dark);
+          paletteSwitch.classList.toggle("is-day", !dark);
+          paletteSwitch.setAttribute("aria-checked", dark ? "true" : "false");
+          paletteSwitch.setAttribute(
+            "aria-label",
+            dark ? "Dark mode" : "Light mode"
+          );
+          paletteSwitch.setAttribute("title", dark ? "Dark mode" : "Light mode");
+          /* Do not rewrite chapter-reader Ember/Sepia from the site switch. */
+        }
+
+        function guestCookie(scheme) {
+          var path = paletteSwitch.getAttribute("data-cookie-path") || "/";
+          var secure = window.location.protocol === "https:" ? "; Secure" : "";
+          document.cookie = "hw_ui_scheme_guest=" + scheme + "; Path=" + path + "; Max-Age=31536000; SameSite=Lax" + secure;
+        }
+
+        paint(next);
+        if (paletteSwitch.getAttribute("data-auth") !== "user") {
+          guestCookie(next);
+          return;
+        }
+        paletteSwitch.disabled = true;
         var fd = new FormData();
         fd.append("action", "hw_ui_theme_save");
         fd.append("nonce", cfg.nonce || "");
-        fd.append("theme", pack);
-        fd.append("scheme", nextScheme);
+        fd.append("scheme", next);
         fetch(cfg.ajaxUrl || "/wp-admin/admin-ajax.php", {
           method: "POST",
           credentials: "same-origin",
@@ -94,31 +173,28 @@
         })
           .then(function (r) { return r.json(); })
           .then(function (json) {
-            themeMode.disabled = false;
-            if (json && json.success && json.data) {
-              if (json.data.theme) {
-                pack = json.data.theme === "cinder" ? "ember" : json.data.theme;
-              }
-              paint(json.data.scheme || nextScheme);
+            paletteSwitch.disabled = false;
+            if (json && json.success && json.data && json.data.scheme) {
+              paint(json.data.scheme);
               return;
             }
-            paint(previousScheme);
+            paint(previous);
           })
           .catch(function () {
-            themeMode.disabled = false;
-            paint(previousScheme);
+            paletteSwitch.disabled = false;
+            paint(previous);
           });
       });
     }
-    var accountWrap = root.querySelector(".hw-global-nav__account");
-    var accountBtn = root.querySelector("[data-hw-nav-account-toggle]");
-    var accountMenu = root.querySelector("[data-hw-nav-account-menu]");
-    var notifWrap = root.querySelector(".hw-global-nav__notif-wrap");
-    var notifBtn = root.querySelector("[data-hw-nav-notif-toggle]");
-    var notifMenu = root.querySelector("[data-hw-nav-notif-menu]");
+    var accountWrap = root.querySelector(".wnav-account");
+    var accountBtn = root.querySelector(".wnav-account [data-hw-nav-account-toggle]");
+    var accountMenu = root.querySelector(".wnav-account [data-hw-nav-account-menu]");
+    var notifWrap = root.querySelector(".wnav-notif");
+    var notifBtn = root.querySelector(".wnav-notif [data-hw-nav-notif-toggle]");
+    var notifMenu = root.querySelector(".wnav-notif [data-hw-nav-notif-menu]");
     var searchWrap = root.querySelector("[data-hw-nav-search-wrap]");
-    var searchRight = root.querySelector(".hw-site-header__right");
-    var searchMobileRow = root.querySelector("[data-hw-nav-search-mobile]");
+    var searchRight = root.querySelector(".wnav-tools");
+    var searchMobileRow = null;
 
     function desktopSearchForm() {
       if (searchWrap && searchWrap.matches("[data-hw-nav-search-inline]")) {
@@ -130,8 +206,8 @@
     function searchToggles() {
       return root.querySelectorAll("[data-hw-nav-search-toggle]");
     }
-    var mobilePanel = root.querySelector("[data-hw-nav-mobile]");
-    var menuToggle = root.querySelector("[data-hw-nav-menu-toggle]");
+    var mobilePanel = root.querySelector(".wnav-sheet");
+    var menuToggle = root.querySelector(".wnav-menu-btn");
     var phoneMore = root.querySelector("[data-hw-phone-more]");
     var phoneMoreToggle = root.querySelector("[data-hw-phone-more-toggle]");
 
@@ -215,7 +291,7 @@
       root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
         if (except && item === except) return;
         var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-        var panel = item.querySelector("[data-hw-nav-menu-panel]");
+        var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
         item.classList.remove("is-open");
         if (panel) panel.hidden = true;
         if (trigger) {
@@ -244,7 +320,7 @@
         navMenuCloseTimer = null;
         if (root.querySelector("[data-hw-nav-menu]:hover")) return;
         root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
-          var panel = item.querySelector("[data-hw-nav-menu-panel]");
+          var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
           var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
           if (!panel || !trigger) return;
           if (panel.contains(document.activeElement)) return;
@@ -261,7 +337,7 @@
       closeSearch(true);
       closeNavMenus(item);
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
       item.classList.add("is-open");
       if (panel) panel.hidden = false;
       if (trigger) trigger.setAttribute("aria-expanded", "true");
@@ -308,8 +384,11 @@
 
     function hidePreview(preview) {
       if (!preview) return;
-      preview.hidden = true;
       preview.innerHTML = "";
+      var flyout = preview.closest(".wnav-flyout");
+      if (flyout) flyout.hidden = true;
+      var qLabel = preview.closest(".wnav-q");
+      if (qLabel) qLabel.classList.remove("is-open");
       var input = activeInput();
       if (input) input.setAttribute("aria-expanded", "false");
       previewIndex = -1;
@@ -340,19 +419,19 @@
         return;
       }
 
-      var html = '<ul class="hw-global-nav__search-results" role="presentation">';
+      var html = '<ul class="wnav-search-list" role="presentation">';
       items.forEach(function (item, idx) {
         html += '<li role="presentation">';
-        html += '<a class="hw-global-nav__search-result" href="' + escapeAttr(item.url) + '" role="option" data-hw-search-result data-index="' + idx + '">';
-        html += '<span class="hw-global-nav__search-result-cover">';
+        html += '<a class="wnav-search-row" href="' + escapeAttr(item.url) + '" role="option" data-hw-search-result data-index="' + idx + '">';
+        html += '<span class="wnav-search-cover">';
         if (item.cover) {
           html += '<img src="' + escapeAttr(item.cover) + '" alt="" loading="lazy" />';
         }
         html += "</span>";
         html += '<span class="hw-global-nav__search-result-body">';
-        html += '<span class="hw-global-nav__search-result-title">' + escapeHtml(item.title) + "</span>";
+        html += '<span class="wnav-search-title">' + escapeHtml(item.title) + "</span>";
         html += '<span class="hw-global-nav__search-result-meta">';
-        if (item.author) html += '<span class="hw-global-nav__search-result-author">' + escapeHtml(item.author) + "</span>";
+        if (item.author) html += '<span class="wnav-search-author">' + escapeHtml(item.author) + "</span>";
         if (item.rating > 0) html += '<span class="hw-global-nav__search-result-rating">★ ' + escapeHtml(String(Number(item.rating).toFixed(1))) + "</span>";
         if (item.chapters > 0) html += '<span class="hw-global-nav__search-result-chapters">' + escapeHtml(String(item.chapters)) + " ch</span>";
         html += "</span>";
@@ -374,11 +453,14 @@
 
       if (viewAllUrl) {
         var viewAllLabel = (cfg.i18n && cfg.i18n.viewAll ? cfg.i18n.viewAll : 'View all results for "%s"').replace("%s", query);
-        html += '<a class="hw-global-nav__search-view-all" href="' + escapeAttr(viewAllUrl) + '">' + escapeHtml(viewAllLabel) + "</a>";
+        html += '<a class="wnav-search-all" href="' + escapeAttr(viewAllUrl) + '">' + escapeHtml(viewAllLabel) + "</a>";
       }
 
       preview.innerHTML = html;
-      preview.hidden = false;
+      var flyout = preview.closest(".wnav-flyout");
+      if (flyout) flyout.hidden = false;
+      var qLabel = preview.closest(".wnav-q");
+      if (qLabel) qLabel.classList.add("is-open");
       var input = activeInput();
       if (input) input.setAttribute("aria-expanded", "true");
     }
@@ -447,8 +529,9 @@
     function navigateFullSearch() {
       var query = queryValue();
       if (!query) return;
-      var base = String(cfg.searchUrl || cfg.exploreUrl || "/").replace(/\/?$/, "/");
-      window.location.href = base + "?q=" + encodeURIComponent(query);
+      var base = String(cfg.exploreUrl || cfg.searchUrl || "/explore/").replace(/\/?$/, "/");
+      var param = String(cfg.searchParam || "search");
+      window.location.href = base + "?" + encodeURIComponent(param) + "=" + encodeURIComponent(query);
     }
 
     function dismissSearch(clearQuery) {
@@ -543,6 +626,7 @@
       if (!mobilePanel || !menuToggle) return;
       mobilePanel.hidden = true;
       menuToggle.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("is-phone-menu");
       setBodyState("hw-nav-menu-open", false);
     }
 
@@ -555,9 +639,15 @@
       closePhoneMore();
       mobilePanel.hidden = false;
       menuToggle.setAttribute("aria-expanded", "true");
+      document.body.classList.add("is-phone-menu");
       setBodyState("hw-nav-menu-open", true);
-      var closeBtn = mobilePanel.querySelector(".hw-global-nav__mobile-close");
-      if (closeBtn) closeBtn.focus();
+      // Focus the dialog panel, not the close control — close:focus was painting a
+      // Kadence outline + box-shadow double ring that reads as a stray chrome bug.
+      var sheetDialog = mobilePanel.querySelector(".wnav-sheet-panel");
+      if (sheetDialog) {
+        if (!sheetDialog.hasAttribute("tabindex")) sheetDialog.setAttribute("tabindex", "-1");
+        sheetDialog.focus({ preventScroll: true });
+      }
     }
 
     function closeAll() {
@@ -573,7 +663,7 @@
       if (!preview) return;
       var links = preview.querySelectorAll("[data-hw-search-result]");
       links.forEach(function (el, i) {
-        el.classList.toggle("is-highlighted", i === index);
+        el.classList.toggle("is-hover", i === index);
       });
     }
 
@@ -650,10 +740,10 @@
             if (wrap) wrap.setAttribute("data-mode", mode);
             root.querySelectorAll("[data-hw-nav-mode]").forEach(function (b) {
               var on = b.getAttribute("data-hw-nav-mode") === mode;
-              b.classList.toggle("is-active", on);
+              b.classList.toggle("is-on", on);
               b.setAttribute("aria-pressed", on ? "true" : "false");
             });
-            var role = root.querySelector(".hw-global-nav__dropdown-role");
+            var role = root.querySelector(".wnav-acc-role");
             if (role) role.textContent = mode === "author" ? "Author" : "Reader";
             if (document.querySelector("[data-hw-profile]")) {
               window.location.reload();
@@ -733,7 +823,7 @@
 
     root.querySelectorAll("[data-hw-nav-menu]").forEach(function (item) {
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
-      var panel = item.querySelector("[data-hw-nav-menu-panel]");
+      var panel = item.querySelector("[data-hw-nav-menu-panel], .wnav-flyout");
       var mode = item.getAttribute("data-hw-nav-menu-mode") || "link";
 
       if (!trigger || !panel) return;
@@ -871,7 +961,7 @@
       });
     });
 
-    root.querySelectorAll("[data-hw-nav-mobile-close]").forEach(function (el) {
+    root.querySelectorAll(".wnav-sheet-close, .wnav-sheet-backdrop").forEach(function (el) {
       el.addEventListener("click", function (e) {
         e.preventDefault();
         closeMobile();

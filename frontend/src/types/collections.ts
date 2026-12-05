@@ -49,13 +49,44 @@ export type CollectionsFlags = {
   react_enabled: boolean;
   generated_at: string;
   preview_fill?: boolean;
+  layout?: string;
+};
+
+export type CollectionsH3Section = {
+  type: "rail" | "leaders" | "leader";
+  id: string;
+  title: string;
+  href?: string;
+  stat_kind?: string;
+  stories?: CardDTO[];
+  segments?: CollectionsH3Section[];
+};
+
+export type CollectionsH3Payload = {
+  layout: string;
+  trending: CardDTO[];
+  trending_href?: string;
+  sections: CollectionsH3Section[];
+  genre_spotlight?: GenreSpotlightDTO | null;
+  genres_url?: string;
+};
+
+/** Per-reader Want to Read shelf (uncached; null when logged out). */
+export type CollectionsWantToRead = {
+  count: number;
+  items: CardDTO[];
+  /** Full membership ids for cover +/check state (may exceed items length). */
+  ids?: number[];
+  view_all_url: string;
 };
 
 export type CollectionsPayload = {
-  want_to_read: CardDTO[];
+  h3?: CollectionsH3Payload;
+  /** H3 path: structured shelf. Legacy carousel used CardDTO[]. */
+  want_to_read?: CollectionsWantToRead | CardDTO[] | null;
   /** Default board (weekly) for backward-compatible consumers. */
-  best_story: CardDTO | null;
-  popular: RankedCardDTO[];
+  best_story?: CardDTO | null;
+  popular?: RankedCardDTO[];
   period_boards?: Partial<Record<CollectionsPeriod, CollectionsPeriodBoard>>;
   shelves?: CollectionsShelfDTO[];
   genre_spotlight?: GenreSpotlightDTO;

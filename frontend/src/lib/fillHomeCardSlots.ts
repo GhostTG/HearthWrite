@@ -1,5 +1,7 @@
+import { roomUiEnabled } from "./roomUi";
 import type { CardDTO } from "../types/card";
 import type { ContinueDTO, HomePayload } from "../types/home";
+import { applyRoomHomeSlots } from "./roomCardSlots";
 
 export const HOME_SLOT_TARGETS = {
   featured: 5,
@@ -400,7 +402,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
       DUMMY_STORIES.map(asCard),
       HOME_SLOT_TARGETS.featured,
     );
-    return {
+    return applyRoomHomeSlots({
       ...payload,
       hero_slides: padHeroSlides(payload.hero_slides),
       featured_stories: featured,
@@ -424,7 +426,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
           ? payload.reading_ritual.week_marks
           : undefined,
       },
-    };
+    });
   }
 
   const cards = DUMMY_STORIES.map(asCard);
@@ -477,13 +479,13 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
         ? Array.from(new Map(gemFallback.map((s) => [s.id, s])).values()).slice(0, 6)
         : [];
 
-  return {
+  return applyRoomHomeSlots({
     ...payload,
     hero_slides,
     featured_stories: featured,
     continue_items,
     continue: payload.continue ?? continue_items[0] ?? null,
-    latest: padById(payload.latest ?? [], latest, HOME_SLOT_TARGETS.latest),
+    latest: padById(payload.latest ?? [], latest, roomUiEnabled() ? 14 : HOME_SLOT_TARGETS.latest),
     followed_updates: padById(payload.followed_updates ?? [], followed, HOME_SLOT_TARGETS.followed),
     trending: padById(payload.trending ?? [], cards, HOME_SLOT_TARGETS.trending),
     popular: padById(payload.popular ?? payload.trending ?? [], cards, HOME_SLOT_TARGETS.popular),
@@ -511,7 +513,7 @@ export function fillHomeCardSlots(payload: HomePayload): HomePayload {
       ...payload.flags,
       preview_fill: true,
     },
-  };
+  });
 }
 
 function attachGenreStories(

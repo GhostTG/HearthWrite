@@ -1,0 +1,43 @@
+name: HearthWrite buildup guardrails
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  buildup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend (ts-prune)
+        working-directory: frontend
+        run: npm ci
+
+      - name: Buildup ratchets
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node infra/scripts/buildup/check-buildup.mjs --strict-diff
+
+  pr-template:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Replaces / deleted section in PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          if ! echo "$PR_BODY" | grep -qiE 'replaces|deleted in this PR'; then
+            echo "::error::PR body must include a 'Replaces / deleted in this PR' section (see pull_request_template.md)."
+            exit 1
+          fi

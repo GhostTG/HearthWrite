@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 $f = dirname(__DIR__) . '/PHP/HearthWriteAuthorDashboardStoriesData.php';
 $c = file_get_contents($f);
 $start = strpos($c, '/* Cover resolution:');

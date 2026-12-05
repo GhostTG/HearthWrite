@@ -38,7 +38,7 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'meta' => 'hw_consistency_score',
                 'meta_all_time' => 'hw_consistency_score',
                 'snapshot_keys' => ['consistently_updated_ids'],
-                'blurb' => __('Reliable update cadence and publishing rhythm.', 'default'),
+                'blurb' => __('How recently the story was updated, plus recent opens and finishes relative to audience size — not publish cadence.', 'default'),
             ],
             [
                 'id' => 'hidden_gem',
@@ -63,6 +63,14 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'meta_all_time' => 'hw_critical_score',
                 'snapshot_keys' => ['critically_acclaimed_ids'],
                 'blurb' => __('Ratings strength and recommendations.', 'default'),
+            ],
+            [
+                'id' => 'fandom',
+                'label' => __('Strongest Fans', 'default'),
+                'meta' => 'hw_fandom_score',
+                'meta_all_time' => 'hw_fandom_score',
+                'snapshot_keys' => ['strongest_fandom_ids'],
+                'blurb' => __('Devoted-readership strength, not raw traffic.', 'default'),
             ],
         ];
     }
@@ -334,6 +342,9 @@ if (!function_exists('hw_rankings_build_rows')) {
             if ($cover === '') {
                 $thumb = get_the_post_thumbnail_url($sid, 'large');
                 $cover = is_string($thumb) ? trim($thumb) : '';
+                if ($cover !== '' && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($sid)) {
+                    $cover = '';
+                }
             }
             $card['cover'] = $cover;
             $card['has_cover'] = ($cover !== '');
@@ -346,9 +357,11 @@ if (!function_exists('hw_rankings_build_rows')) {
                     ? (int) hw_get_int_meta($sid, 'total_views')
                     : max(0, (int) get_post_meta($sid, 'total_views', true)));
             if (!isset($card['excerpt']) || trim((string) $card['excerpt']) === '') {
-                $card['excerpt'] = has_excerpt($sid)
-                    ? (string) get_the_excerpt($sid)
-                    : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $sid)), 28);
+                $card['excerpt'] = function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($sid, 28)
+                    : (has_excerpt($sid)
+                        ? (string) get_the_excerpt($sid)
+                        : '');
             }
             $page_count = function_exists('hw_home_get_story_chapter_count')
                 ? (int) hw_home_get_story_chapter_count($sid)

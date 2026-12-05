@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import "./button.css";
+import "./room-controls.css";
 
 type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Visual size — default quiet (36), sm (32), lg (40). */
