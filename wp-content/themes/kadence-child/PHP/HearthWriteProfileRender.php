@@ -1231,7 +1231,7 @@ if (!function_exists('hw_profile_render_imported_author_notice')) {
      * @param WP_User $user
      * @return string
      */
-    function hw_profile_render_imported_author_notice($user) {
+    function hw_profile_render_imported_author_notice(WP_User $user): string {
         $uid = (int) $user->ID;
         $story_ids = get_posts([
             'post_type' => 'story',

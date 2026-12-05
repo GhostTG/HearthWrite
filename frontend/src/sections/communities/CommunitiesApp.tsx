@@ -11,10 +11,6 @@ import {
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { formatCommunityActivity } from "../../lib/formatCommunityActivity";
 import { postAjax } from "../../lib/socialAjax";
-import {
-  communityColorTheme,
-  communityCoverStyle,
-} from "../../lib/communityColorTheme";
 import { Button } from "../../primitives/Button";
 import { Chip } from "../../primitives/Chip";
 import { Cluster } from "../../primitives/Cluster";
@@ -1025,7 +1021,6 @@ function CommunityRoomView({
   const events = room.events || [];
   const canRespond = loggedIn && c.joined;
   const isTimedOut = !!c.muted_until;
-  const theme = communityColorTheme(c.id, c.slug);
   const activeLabel = formatCommunityActivity(c.last_active_at);
   const staffRole = c.role && c.role !== "member" ? c.role : "";
   const metaBits = [
@@ -1048,21 +1043,14 @@ function CommunityRoomView({
       </button>
 
       <header className="hw-communities-app__dock">
-        <div
-          className={`hw-communities-app__dock-banner${c.cover ? "" : " hw-communities-app__dock-banner--swatch"}`}
-          style={communityCoverStyle(theme, c.cover || undefined)}
-          role="img"
-          aria-label={`${c.name} banner`}
-        />
+        {c.cover?.trim() ? (
+          <img className="hw-communities-app__dock-cover" src={c.cover} alt="" />
+        ) : null}
         <div className="hw-communities-app__dock-row">
           {c.icon ? (
             <img className="hw-communities-app__dock-icon" src={c.icon} alt="" />
           ) : (
-            <span
-              className="hw-communities-app__dock-icon hw-communities-app__dock-icon--fallback"
-              style={{ background: theme.base, color: theme.ink }}
-              aria-hidden="true"
-            >
+            <span className="hw-communities-app__dock-icon hw-communities-app__dock-icon--fallback" aria-hidden="true">
               {c.name.slice(0, 1).toUpperCase()}
             </span>
           )}

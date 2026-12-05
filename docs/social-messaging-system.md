@@ -25,6 +25,8 @@ Feature flag: `hw_social_messaging_enabled` filter / option `hw_social_messaging
 
 **React UI (default / paint owner):** When `hw_messages_react_enabled()` is on (default), `[hearthwrite_messages]` mounts `#hw-messages-root` → `MessagesApp` (see [`social-system.md`](social-system.md)). Kit chrome: solid-accent mine bubbles, day separators + 5‑minute grouping, relative timestamps, circular send `IconButton`, optimistic pending/failed send, `useToast`/`hwToast`. Rebuild `frontend` for the island to ship. PHP helpers and tables stay in `HearthWriteMessages.php`.
 
+**Clay Batch 6 UI:** The React Messages shell now uses the shared theme tokens for its two-column one-to-one inbox, conversation pane, bubbles, and composer. The DM privacy action links to the existing `/settings/#privacy` page; New message routes to the existing profile surface, where the established profile Message action starts an eligible thread. No recipient-search API or new contract was added. Group chats remain deferred, and the PHP fallback remains available.
+
 **PHP inbox (React off):** Same kit patterns in `HearthWriteMessagesRender.php` + `HearthWriteMessages.js` / CSS. AJAX/REST actions, nonces, and `data-hw-*` hooks unchanged.
 
 Related social layer (communities, posts, feed): [`social-system.md`](social-system.md).

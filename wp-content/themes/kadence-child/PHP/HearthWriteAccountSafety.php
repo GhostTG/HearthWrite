@@ -519,8 +519,8 @@ if (!function_exists('hw_account_email_is_imported_author_domain')) {
     /**
      * @param string $email
      */
-    function hw_account_email_is_imported_author_domain($email): bool {
-        $email = strtolower(trim((string) $email));
+    function hw_account_email_is_imported_author_domain(string $email): bool {
+        $email = strtolower(trim(sanitize_email($email)));
         $domain = hw_account_imported_author_email_domain();
         if ($email === '' || $domain === '') {
             return false;
@@ -537,7 +537,7 @@ if (!function_exists('hw_account_register_imported_author_role')) {
      *
      * @return void
      */
-    function hw_account_register_imported_author_role() {
+    function hw_account_register_imported_author_role(): void {
         if (!function_exists('get_role') || get_role(HW_IMPORTED_AUTHOR_ROLE)) {
             return;
         }
@@ -555,7 +555,7 @@ if (!function_exists('hw_account_author_kind')) {
      * @param int $user_id
      * @return string imported|orphan|'' (member)
      */
-    function hw_account_author_kind($user_id): string {
+    function hw_account_author_kind(int|string $user_id): string {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return '';
@@ -571,7 +571,7 @@ if (!function_exists('hw_account_is_imported_author')) {
      *
      * @param int $user_id
      */
-    function hw_account_is_imported_author($user_id): bool {
+    function hw_account_is_imported_author(int|string $user_id): bool {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return false;
@@ -599,7 +599,7 @@ if (!function_exists('hw_account_is_attribution_only')) {
      *
      * @param int $user_id
      */
-    function hw_account_is_attribution_only($user_id): bool {
+    function hw_account_is_attribution_only(int|string $user_id): bool {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return false;
@@ -615,7 +615,7 @@ if (!function_exists('hw_account_attribution_cache_flush')) {
     /**
      * @return void
      */
-    function hw_account_attribution_cache_flush() {
+    function hw_account_attribution_cache_flush(): void {
         wp_cache_delete('attribution_only_ids', 'hw_account');
     }
 }
@@ -626,12 +626,10 @@ if (!function_exists('hw_account_mark_imported_author')) {
      * role). Never touches password, display name, email, or post_author.
      * Refuses privileged users.
      *
-     * @param int    $user_id
-     * @param string $source
-     * @param bool   $set_role
      * @return bool True when the user is (now) marked.
      */
-    function hw_account_mark_imported_author($user_id, $source = '', $set_role = true): bool {
+    function hw_account_mark_imported_author(int|string $user_id, string $source = '',
+        bool $set_role = true): bool {
         $user_id = absint($user_id);
         $user = $user_id > 0 ? get_userdata($user_id) : false;
         if (!$user) {
@@ -914,7 +912,7 @@ if (!function_exists('hw_account_redirect_author_archive')) {
      *
      * @return void
      */
-    function hw_account_redirect_author_archive() {
+    function hw_account_redirect_author_archive(): void {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
             return;
         }
