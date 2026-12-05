@@ -30,7 +30,7 @@ The dashboard should answer:
 
 - Overview
 - Stories
-- Analytics (Overview · Readers · Reading · Chapters · Reception)
+- Analytics (Overview · Audience · Retention · Chapters · Reception)
 - **Almanac** (Author’s Almanac — Studio score literacy over the same Guidebook CPT)
 - Community
 - Art
@@ -136,8 +136,8 @@ Analytics should be:
 | Tab | Purpose |
 |-----|---------|
 | **Overview (Pulse)** | Story Health (with Signals), Momentum, Fan Score, KPIs, unique-readers chart (chapter releases, ad campaigns, and current public rankings marked on the series), Recent Activity beside Fan Score, **Visibility** card (shelf chips + L2 score bars + public rankings link) |
-| **Readers** | Audience composition, followers, new vs returning — no Favorites KPI |
-| **Reading** (`retention` slug) | Retention curve, funnel, drop-off by weak completion, session duration / chapters-per-session, update timing, length bands when sample allows; link to full chapter ledger |
+| **Audience** (`readers` slug) | Audience composition, followers, new vs returning — no Favorites KPI |
+| **Retention** (`retention` slug) | Retention curve, funnel, drop-off by weak completion, session duration / chapters-per-session, update timing, length bands when sample allows; link to full chapter ledger |
 | **Chapters** | Ordered lifetime chapter ledger (opens, completion %, drop-off, continue-to-next, avg read, comments, likes) plus top drop-off strip |
 | **Reception** | Ratings & reviews, engagement counts, Fan Score breakdown (loyalty / strength / **topic activity** / strong-fan share) |
 

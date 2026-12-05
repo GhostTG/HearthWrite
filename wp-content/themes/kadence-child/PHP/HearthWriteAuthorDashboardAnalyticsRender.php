@@ -881,7 +881,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                 <div class="hw-analytics-hero__story">
                     <div class="hw-analytics-hero__cover">
                         <?php if ($has_cover) : ?>
-                            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($story_title); ?>" loading="lazy" width="110" height="165" />
+                            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($story_title); ?>" loading="lazy" width="168" height="252" />
                         <?php else : ?>
                             <span class="hw-analytics-hero__cover-ph" aria-hidden="true"><?php echo hw_author_dashboard_icon('book'); // phpcs:ignore ?></span>
                         <?php endif; ?>
