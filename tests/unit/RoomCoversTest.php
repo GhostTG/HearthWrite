@@ -144,6 +144,8 @@ final class RoomCoversTest extends HearthwriteUnitTestCase {
 
     public function test_cache_file_headers_and_invalidation(): void {
         $this->roomOn();
+        // Another unit test may already have defined wp_unslash, so mock it here.
+        Functions\when('wp_unslash')->returnArg(1);
         $dir = sys_get_temp_dir() . '/hw-room-covers-' . bin2hex(random_bytes(4));
         $base = 'https://example.test/uploads/hw-room-covers';
         hw_room_cover_cache_bind($dir, $base);

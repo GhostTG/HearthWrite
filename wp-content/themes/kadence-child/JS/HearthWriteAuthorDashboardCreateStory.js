@@ -33,7 +33,7 @@
       p = function () {
         (s("title", d("[data-hw-new-story-title]").length, 120),
           s("subtitle", d("[data-hw-new-story-subtitle]").length, 160),
-          s("synopsis", d("[data-hw-new-story-synopsis]").length, 4e3));
+          s("synopsis", d("[data-hw-new-story-synopsis]").length, 2e3));
       },
       g = function (a) {
         Ce && (Ce.textContent = a);
@@ -58,6 +58,9 @@
           content_warnings: M.slice(),
           original_language: d("[data-hw-new-story-original-language]"),
           alternate_title: d("[data-hw-new-story-alternate-title]"),
+          context: W.getAttribute("data-hw-cs-context") || "",
+          onboarding_nonce:
+            W.getAttribute("data-hw-cs-onboarding-nonce") || "",
         };
       },
       y = function (a) {
@@ -109,29 +112,36 @@
       },
       G = function (a, u) {
         var h = new FormData();
-        return (
-          h.append("action", a),
-          h.append("nonce", o.nonce || ""),
-          Object.keys(u || {}).forEach(function (q) {
-            var I = u[q];
-            Array.isArray(I)
-              ? I.forEach(function (de) {
-                  h.append(q + "[]", de);
-                })
-              : h.append(q, I == null ? "" : String(I));
-          }),
-          fetch(o.ajaxUrl, {
-            method: "POST",
-            credentials: "same-origin",
-            body: h,
-          }).then(function (q) {
-            return q.json();
-          })
-        );
+        h.append("action", a);
+        h.append("nonce", o.nonce || "");
+        Object.keys(u || {}).forEach(function (q) {
+          var I = u[q];
+          Array.isArray(I)
+            ? I.forEach(function (de) {
+                h.append(q + "[]", de);
+              })
+            : h.append(q, I == null ? "" : String(I));
+        });
+        if (ee && ee.getAttribute("data-hw-cs-context") === "onboarding") {
+          if (!h.has("context")) h.append("context", "onboarding");
+          if (!h.has("onboarding_nonce")) {
+            h.append(
+              "onboarding_nonce",
+              ee.getAttribute("data-hw-cs-onboarding-nonce") || "",
+            );
+          }
+        }
+        return fetch(o.ajaxUrl, {
+          method: "POST",
+          credentials: "same-origin",
+          body: h,
+        }).then(function (q) {
+          return q.json();
+        });
       },
       O = function () {
         var a = P();
-        return !!(a.title && a.subtitle && a.synopsis && a.content_rating);
+        return !!(a.title && a.synopsis);
       },
       ie = function () {
         var a = P();
@@ -1657,6 +1667,26 @@ Reason: ` +
                       t("[data-hw-import-description]").value.trim()) ||
                       "",
                   ),
+                  b.append(
+                    "primary_genre",
+                    (t("[data-hw-import-primary-genre]") &&
+                      t("[data-hw-import-primary-genre]").value) ||
+                      "",
+                  ),
+                  b.append(
+                    "subtitle",
+                    (t("[data-hw-import-subtitle]") &&
+                      t("[data-hw-import-subtitle]").value.trim()) ||
+                      "",
+                  ),
+                  b.append(
+                    "content_rating",
+                    (t("[data-hw-import-rating]") &&
+                      t("[data-hw-import-rating]").value) ||
+                      "",
+                  ),
+                  b.append("context", (ee && ee.getAttribute("data-hw-cs-context")) || ""),
+                  b.append("onboarding_nonce", (ee && ee.getAttribute("data-hw-cs-onboarding-nonce")) || ""),
                   b.append("ownership_confirmed", "1"),
                   d("[data-hw-import-ch-include]").forEach(function (m) {
                     var C = m.getAttribute("data-hw-import-ch-include");
@@ -1679,6 +1709,18 @@ Reason: ` +
                         return;
                       }
                       l("complete");
+                      var onboardStepper = document.querySelector("[data-hw-onboarding-stepper]");
+                      if (onboardStepper) {
+                        onboardStepper.setAttribute("data-step", "draft-ready");
+                        onboardStepper.querySelectorAll(".hw-cs-onboard-steps__item").forEach(function (item, index) {
+                          item.classList.toggle("is-complete", index < 3);
+                          item.classList.toggle("is-active", index === 3);
+                          if (index === 3) item.setAttribute("aria-current", "step");
+                          else item.removeAttribute("aria-current");
+                        });
+                        var stepCount = onboardStepper.querySelector(".hw-cs-onboard-steps__count");
+                        if (stepCount) stepCount.textContent = "Step 4 of 4";
+                      }
                       var C = t("[data-hw-import-complete-msg]");
                       if (C) {
                         var T = m.data.message || "Story draft created.";
@@ -1693,8 +1735,8 @@ Reason: ` +
                       var z = t("[data-hw-import-complete-link]");
                       z &&
                         ((z.href =
-                          m.data.chapters_url || m.data.redirect || "#"),
-                        (z.textContent = "Open chapters"));
+                          m.data.manage_url || m.data.redirect || "#"),
+                        (z.textContent = "Open Story Manager"));
                       var F = t("[data-hw-import-complete-manage]"),
                         Q = t("[data-hw-import-complete-verify]");
                       (F &&

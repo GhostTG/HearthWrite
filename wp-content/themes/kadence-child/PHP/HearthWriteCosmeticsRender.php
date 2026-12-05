@@ -181,10 +181,8 @@ if (!function_exists('hw_cosmetics_shortcode')) {
              data-embers="<?php echo esc_attr((string) $embers); ?>"
              data-wisps="<?php echo esc_attr((string) $wisps); ?>">
             <header class="hw-cosmetics__header">
-                <p class="hw-cosmetics__eyebrow"><?php esc_html_e('Profile flair', 'default'); ?></p>
                 <h1 class="hw-cosmetics__title"><?php esc_html_e('Cosmetics', 'default'); ?></h1>
-                <p class="hw-cosmetics__lead"><?php esc_html_e('Fixed prices, no loot boxes, no countdown timers. Wisps and Embers buy looks — never credibility.', 'default'); ?></p>
-                <p class="hw-cosmetics__balances">
+                <p class="hw-cosmetics__balances m2-bal">
                     <span data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></span>
                     <?php echo esc_html(function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default')); ?>
                     <span class="hw-cosmetics__bal-sep" aria-hidden="true">·</span>
@@ -198,7 +196,10 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             <div class="hw-cosmetics__layout">
                 <nav class="hw-cosmetics__rail" aria-label="<?php esc_attr_e('Cosmetics sections', 'default'); ?>">
                     <a class="hw-cosmetics__rail-link is-active" href="#shop" data-hw-cosmetics-nav="shop"><?php esc_html_e('Shop', 'default'); ?></a>
-                    <a class="hw-cosmetics__rail-link" href="#inventory" data-hw-cosmetics-nav="inventory"><?php esc_html_e('Inventory', 'default'); ?></a>
+                    <a class="hw-cosmetics__rail-link" href="#inventory" data-hw-cosmetics-nav="inventory">
+                        <?php esc_html_e('Inventory', 'default'); ?>
+                        <span class="hw-cosmetics__rail-count"><?php echo esc_html(number_format_i18n(count($inventory))); ?></span>
+                    </a>
                 </nav>
 
                 <div class="hw-cosmetics__main">
@@ -269,21 +270,17 @@ add_shortcode('hearthwrite_cosmetics', 'hw_cosmetics_shortcode');
 
 if (!function_exists('hw_cosmetics_render_pack_preview')) {
     /**
-     * Live mockup: theme.png scene + the actual frame over the viewer's avatar.
+     * Pack frame preview over the viewer's avatar.
      *
      * @param array<string,mixed> $item
      */
     function hw_cosmetics_render_pack_preview(array $item) {
         $pack_id = sanitize_html_class((string) ($item['pack_id'] ?? $item['asset_key'] ?? ''));
-        $theme = (string) ($item['theme_url'] ?? '');
         $frame = (string) ($item['frame_url'] ?? '');
         $avatar = (string) ($item['avatar_url'] ?? '');
         ob_start();
         ?>
         <div class="hw-cosmetics__pack-preview" aria-hidden="true">
-            <?php if ($theme !== '') : ?>
-                <img class="hw-cosmetics__pack-scene" src="<?php echo esc_url($theme); ?>" alt="" loading="lazy" decoding="async" />
-            <?php endif; ?>
             <?php if ($avatar !== '') : ?>
                 <span class="hw-flair-avatar hw-cosmetics__pack-avatar hw-cosmetic-pack hw-cosmetic-pack--<?php echo esc_attr($pack_id); ?>">
                     <img class="hw-profile__avatar" src="<?php echo esc_url($avatar); ?>" alt="" width="64" height="64" loading="lazy" decoding="async" />

@@ -17,7 +17,7 @@ final class PublishGateTest extends HearthwriteTestCase {
         $this->assertNotEmpty($gate['blockers']);
     }
 
-    public function test_a_story_without_a_synopsis_is_blocked() {
+    public function test_a_story_without_a_synopsis_hook_or_rating_is_blocked(): void {
         $story_id = $this->make_story([
             'post_title' => 'Untitled Gate Story',
             'post_excerpt' => '',
@@ -35,6 +35,8 @@ final class PublishGateTest extends HearthwriteTestCase {
 
         $this->assertFalse($gate['ok'], wp_json_encode($gate));
         $this->assertTrue((bool) preg_match('/synopsis/i', wp_json_encode($gate['blockers'])));
+        $this->assertTrue((bool) preg_match('/hook/i', wp_json_encode($gate['blockers'])));
+        $this->assertTrue((bool) preg_match('/rating/i', wp_json_encode($gate['blockers'])));
     }
 
     public function test_an_unverified_import_is_blocked_from_publish() {

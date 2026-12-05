@@ -23,6 +23,12 @@ Engineering contract for the **first-class social layer**: Communities, posts/fe
 | Follow (member) | Content relationship — distinct from friends / join / DMs |
 | Reputation | **Commons Trust only** (`hw_community_reputation`) — no Social Score |
 
+Reader onboarding saves genre picks through the existing `hw_reader_genre_prefs` / `hw_save_reader_genres` contract, offers member follows through `hw_social_follow_toggle`, and reads shelf counts from the existing Library data. The tag step links to Explore only: no reader-tag preference key or save endpoint exists, so onboarding does not persist preferred tags.
+
+Profile P2d uses the existing profile, social, library, and progression data. The overview keeps the existing public panels in a six-column grid; its achievement rail shows earned-of-visible counts from the existing badge catalog (up to nine tiles). The banner presets are Walnut, Ember, Moss (`--ok`), Herringbone, and upload, plus the restored Canvas only option, focal-point slider, and readability veil. The mockup's author-note voting card is omitted: `hw_profile_footer_quote` is a profile quote, not an author's note, and there is no existing note-vote contract.
+
+Creator onboarding reuses `hw_profile_save` to edit the existing bio, WordPress display name and handle, and genre selections. Genre labels use the existing `hw_profile_identity_tags` field and are resolved against the existing genre taxonomy; no new endpoint or meta key is introduced. Banner customization remains in the Profile editor.
+
 ### Commons Trust formula (decided 2026-12-01, D11: quality only; code still uses the old formula until v3 ships)
 
 Per community room (`story` / `genre` / Suggestions `platform`):
@@ -123,6 +129,10 @@ React Communities is a **hall of hearths**: compact search-first discovery (no m
 | Social activity feed | `[hearthwrite_feed]` · `/social/` (never `/` homepage or `/feed/` RSS) | `HW_FEED_REACT` | `feed` |
 | Messages | `[hearthwrite_messages]` · `/messages/` | `HW_MESSAGES_REACT` | `messages` |
 | Notifications | `[hearthwrite_notifications]` · `/notifications/` | `HW_NOTIFICATIONS_REACT` | `notifications` |
+
+The Feed renders For You / Following / Communities tabs, an inline post composer, and a Prompts rail populated from the existing home prompt and open prompts in the reader's communities. It continues to use the existing social feed, post-create, and community-room routes.
+
+The Notifications island groups its Activity / Reading / Conversations / System inbox by day, supports All / Unread filtering, and shows friend requests and in-app preference controls in the side rail. It reads and saves the existing notification preference keys and uses the existing friend-request and mark-read AJAX actions.
 
 Global nav bell: recent-notifications dropdown (PHP) with **Mark all read** (`hw_notifications_mark_read`) and **View all notifications** → `/notifications/`. Not an island. The React hub also exposes **Mark all read** in the page header.
 

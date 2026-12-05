@@ -1,0 +1,93 @@
+<?php
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!function_exists('hw_profile_enqueue_assets')) {
+    function hw_profile_enqueue_assets(): void {
+        if (is_admin() || !hw_profile_is_page()) {
+            return;
+        }
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $css = trailingslashit($dir) . 'CSS/HearthWriteProfile.css';
+        $js = trailingslashit($dir) . 'JS/HearthWriteProfile.js';
+        $deps = ['kchw-hw-frontend-tokens'];
+        if (!wp_style_is('kchw-hw-frontend-tokens', 'registered') && !wp_style_is('kchw-hw-frontend-tokens', 'enqueued')) {
+            $fe = trailingslashit($dir) . 'CSS/HearthWriteFrontendTokens.css';
+            if (is_readable($fe)) {
+                wp_enqueue_style(
+                    'kchw-hw-frontend-tokens',
+                    trailingslashit($uri) . 'CSS/HearthWriteFrontendTokens.css',
+                    wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')
+                        ? ['kchw-hw-design-tokens']
+                        : [],
+                    (string) filemtime($fe)
+                );
+            } else {
+                $deps = wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')
+                    ? ['kchw-hw-design-tokens']
+                    : [];
+            }
+        }
+        $uid = get_current_user_id();
+        if ($uid <= 0 && isset($_GET['user'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $uid = absint(wp_unslash($_GET['user'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        }
+        if (function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid)) {
+            $prog_css = trailingslashit($dir) . 'CSS/HearthWriteProgression.css';
+            if (is_readable($prog_css)) {
+                wp_enqueue_style(
+                    'hw-progression',
+                    trailingslashit($uri) . 'CSS/HearthWriteProgression.css',
+                    $deps,
+                    (string) filemtime($prog_css)
+                );
+                $deps[] = 'hw-progression';
+            }
+        }
+        if (function_exists('hw_embers_enabled') && hw_embers_enabled()) {
+            $emb_css = trailingslashit($dir) . 'CSS/HearthWriteEmbers.css';
+            if (is_readable($emb_css)) {
+                wp_enqueue_style(
+                    'hw-embers',
+                    trailingslashit($uri) . 'CSS/HearthWriteEmbers.css',
+                    $deps,
+                    (string) filemtime($emb_css)
+                );
+                $deps[] = 'hw-embers';
+            }
+        }
+        if (function_exists('hw_notifications_enqueue_card_styles')) {
+            hw_notifications_enqueue_card_styles();
+            $deps[] = 'hw-notifications';
+        }
+        if (is_readable($css)) {
+            wp_enqueue_style(
+                'hw-profile',
+                trailingslashit($uri) . 'CSS/HearthWriteProfile.css',
+                $deps,
+                (string) filemtime($css)
+            );
+        }
+        $clay_css = trailingslashit($dir) . 'CSS/HearthWriteProfileClay.css';
+        if (is_readable($clay_css)) {
+            wp_enqueue_style(
+                'hw-profile-clay',
+                trailingslashit($uri) . 'CSS/HearthWriteProfileClay.css',
+                ['hw-profile'],
+                (string) filemtime($clay_css)
+            );
+        }
+        if (is_readable($js)) {
+            wp_enqueue_script(
+                'hw-profile',
+                trailingslashit($uri) . 'JS/HearthWriteProfile.js',
+                [],
+                (string) filemtime($js),
+                true
+            );
+        }
+    }
+}
+add_action('wp_enqueue_scripts', 'hw_profile_enqueue_assets', 45);
