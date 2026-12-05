@@ -516,8 +516,8 @@ if (!function_exists('hw_account_imported_author_email_domain')) {
 }
 
 if (!function_exists('hw_account_email_is_imported_author_domain')) {
-    function hw_account_email_is_imported_author_domain($email): bool {
-        $email = strtolower(trim((string) $email));
+    function hw_account_email_is_imported_author_domain(string $email): bool {
+        $email = strtolower(trim(sanitize_email($email)));
         $domain = hw_account_imported_author_email_domain();
         if ($email === '' || $domain === '') {
             return false;
@@ -532,7 +532,7 @@ if (!function_exists('hw_account_register_imported_author_role')) {
      * Register the capability-less attribution role (idempotent; roles persist
      * in the DB so this only writes once).
      */
-    function hw_account_register_imported_author_role() {
+    function hw_account_register_imported_author_role(): void {
         if (!function_exists('get_role') || get_role(HW_IMPORTED_AUTHOR_ROLE)) {
             return;
         }
@@ -549,7 +549,7 @@ if (!function_exists('hw_account_author_kind')) {
     /**
      * @return string imported|orphan|'' (member)
      */
-    function hw_account_author_kind($user_id): string {
+    function hw_account_author_kind(int|string $user_id): string {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return '';
@@ -563,7 +563,7 @@ if (!function_exists('hw_account_is_imported_author')) {
      * True for imported / classic attribution accounts (not real members).
      * Administrators are never treated as imported (lockout safety).
      */
-    function hw_account_is_imported_author($user_id): bool {
+    function hw_account_is_imported_author(int|string $user_id): bool {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return false;
@@ -589,7 +589,7 @@ if (!function_exists('hw_account_is_attribution_only')) {
     /**
      * Imported author OR deleted-account orphan: a byline holder, not a member.
      */
-    function hw_account_is_attribution_only($user_id): bool {
+    function hw_account_is_attribution_only(int|string $user_id): bool {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return false;
@@ -602,7 +602,7 @@ if (!function_exists('hw_account_is_attribution_only')) {
 }
 
 if (!function_exists('hw_account_attribution_cache_flush')) {
-    function hw_account_attribution_cache_flush() {
+    function hw_account_attribution_cache_flush(): void {
         wp_cache_delete('attribution_only_ids', 'hw_account');
     }
 }
@@ -615,7 +615,11 @@ if (!function_exists('hw_account_mark_imported_author')) {
      *
      * @return bool True when the user is (now) marked.
      */
-    function hw_account_mark_imported_author($user_id, $source = '', $set_role = true): bool {
+    function hw_account_mark_imported_author(
+        int|string $user_id,
+        string $source = '',
+        bool $set_role = true
+    ): bool {
         $user_id = absint($user_id);
         $user = $user_id > 0 ? get_userdata($user_id) : false;
         if (!$user) {
@@ -896,7 +900,7 @@ if (!function_exists('hw_account_redirect_author_archive')) {
      * `?author=N` probes are already 301'd home by hw_security_block_author_enum()
      * on template_redirect priority 0, before this runs.
      */
-    function hw_account_redirect_author_archive() {
+    function hw_account_redirect_author_archive(): void {
         if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
             return;
         }
