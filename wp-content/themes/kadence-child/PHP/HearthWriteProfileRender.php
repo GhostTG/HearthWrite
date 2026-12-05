@@ -166,13 +166,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                 : home_url('/creator-onboarding/');
         }
         $joined = mysql2date('F Y', $user->user_registered);
-        /* Bio lives only in About Me — never mirror it (or a tagline) beside the avatar. */
-        /* Compact identity header — no cinema banner on the live profile. */
-        $banner_hero = [
-            'class' => 'hw-profile__hero hw-profile__hero--identity',
-            'style' => '',
-            'data' => ['hw-profile-hero' => '1'],
-        ];
+        $banner_hero = function_exists('hw_profile_banner_hero_attrs')
+            ? hw_profile_banner_hero_attrs($uid, $display_mode)
+            : ['class' => 'hw-profile__hero hw-profile__hero--p2d', 'style' => '', 'data' => ['hw-profile-hero' => '1']];
+        $profile_url = function_exists('hw_profile_url_for_user')
+            ? hw_profile_url_for_user($uid)
+            : get_author_posts_url($uid);
 
         $showcase_slots = hw_profile_showcase_slots_for_mode($featured, $highest, $catalog ?: [], $display_mode);
         $showcase_slots_reader = $dual_mode
@@ -270,169 +269,123 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                         <?php foreach (($banner_hero['data'] ?? []) as $data_key => $data_val) : ?>
                             data-<?php echo esc_attr(str_replace('_', '-', (string) $data_key)); ?>="<?php echo esc_attr((string) $data_val); ?>"
                         <?php endforeach; ?>
+                        aria-label="<?php esc_attr_e('Profile banner', 'default'); ?>"
                     >
                         <div class="hw-profile__hero-veil" aria-hidden="true"></div>
-                        <div class="hw-profile__hero-top">
-                            <div class="hw-profile__identity">
-                                <div class="hw-profile__avatar-wrap hw-profile__avatar-wrap--<?php echo esc_attr($cx['frame']); ?>"<?php echo $is_self ? ' data-hw-profile-avatar-trigger role="button" tabindex="0" aria-label="' . esc_attr__('Edit profile', 'default') . '"' : ''; ?>>
-                                    <?php echo get_avatar($uid, 128, '', $user->display_name, ['class' => 'hw-profile__avatar']); // phpcs:ignore ?>
-                                    <?php
-                                    if (function_exists('hw_cosmetics_render_frame')) {
-                                        echo hw_cosmetics_render_frame($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                    } elseif (function_exists('hw_cosmetic_pack_render_frame')) {
-                                        echo hw_cosmetic_pack_render_frame($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                    }
-                                    ?>
-                                    <?php
-                                    if ($is_self) :
-                                        ?>
-                                        <span class="hw-profile__avatar-edit" aria-hidden="true"><?php echo hw_profile_icon('edit'); // phpcs:ignore ?></span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="hw-profile__id-copy">
-                                    <h1 class="hw-profile__name">
-                                        <?php
-                                        $uname_effect = function_exists('hw_cosmetics_username_effect')
-                                            ? hw_cosmetics_username_effect($uid)
-                                            : (function_exists('hw_cosmetic_pack_username_effect')
-                                                ? hw_cosmetic_pack_username_effect($uid)
-                                                : '');
-                                        $uname_class = 'hw-profile__name-text';
-                                        if ($uname_effect !== '') {
-                                            $uname_class .= ' hw-uname--' . sanitize_html_class($uname_effect);
-                                        }
-                                        ?>
-                                        <span class="<?php echo esc_attr($uname_class); ?>"><?php echo esc_html($user->display_name); ?></span>
-                                        <?php
-                                        if (function_exists('hw_cosmetics_render_badge')) {
-                                            echo hw_cosmetics_render_badge($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                        } elseif (function_exists('hw_cosmetic_pack_render_badge')) {
-                                            echo hw_cosmetic_pack_render_badge($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                        }
-                                        ?>
-                                        <?php echo hw_profile_render_progression_title($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                        <span class="hw-profile__crown" data-hw-mode-pane="author" title="<?php esc_attr_e('Author', 'default'); ?>" aria-hidden="true"<?php echo $is_author_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('crown'); // phpcs:ignore ?></span>
-                                        <span class="hw-profile__reader-mark" data-hw-mode-pane="reader" title="<?php esc_attr_e('Reader', 'default'); ?>" aria-hidden="true"<?php echo $is_reader_view || $dual_mode ? '' : ' hidden'; ?>><?php echo hw_profile_icon('book'); // phpcs:ignore ?></span>
-                                    </h1>
-                                    <p class="hw-profile__handle-row">
-                                        <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
-                                        <span class="hw-profile__role-pill hw-profile__role-pill--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-role-pill>
-                                            <?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?>
-                                        </span>
-                                    </p>
-                                    <p class="hw-profile__meta-row">
-                                        <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
-                                            <?php
-                                            echo esc_html(sprintf(
-                                                /* translators: %s: month year */
-                                                __('Joined %s', 'default'),
-                                                $joined
-                                            ));
-                                            ?>
-                                        </span>
-                                    </p>
-                                    <?php
-                                    if (function_exists('hw_cosmetics_render_showcase_profile')) {
-                                        echo hw_cosmetics_render_showcase_profile($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                    }
-                                    ?>
-                                </div>
-                            </div>
-                            <?php if ($hearth_layout && (($dual_mode || $is_reader_view) || ($can_author && ($dual_mode || $is_author_view)))) : ?>
-                                <div class="hw-profile__hero-stats-slot" aria-hidden="false">
-                            <?php if ($dual_mode || $is_reader_view) : ?>
-                                <?php
-                                hw_profile_render_hero_stats_strip(
-                                    'reader',
-                                    is_array($hero_stats_picks['reader'] ?? null) ? $hero_stats_picks['reader'] : [],
-                                    $hero_stats_ctx
-                                );
-                                ?>
-                            <?php endif; ?>
-                            <?php if (($can_author || $dual_mode) && ($dual_mode || $is_author_view)) : ?>
-                                <?php
-                                hw_profile_render_hero_stats_strip(
-                                    'author',
-                                    is_array($hero_stats_picks['author'] ?? null) ? $hero_stats_picks['author'] : [],
-                                    $hero_stats_ctx
-                                );
-                                ?>
-                            <?php endif; ?>
-                                </div>
-                            <?php endif; ?>
-                            <div class="hw-profile__hero-actions">
-                                <?php if ($dual_mode) : ?>
-                                    <div class="hw-profile__mode-switch" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
-                                        <button type="button" class="hw-profile__mode-btn<?php echo $is_reader_view ? ' is-active' : ''; ?>" data-hw-profile-mode="reader"><?php esc_html_e('Reader', 'default'); ?></button>
-                                        <button type="button" class="hw-profile__mode-btn<?php echo $is_author_view ? ' is-active' : ''; ?>" data-hw-profile-mode="author"><?php esc_html_e('Author', 'default'); ?></button>
-                                    </div>
-                                <?php endif; ?>
-                                <?php if ($is_self) : ?>
-                                    <?php /* Customize + genre prefs left the profile chrome. Pencil opens edit; genres live in Settings. */ ?>
-                                <?php elseif (is_user_logged_in() && function_exists('hw_social_render_profile_actions')) : ?>
-                                    <?php hw_social_render_profile_actions($uid, $viewer_id); ?>
-                                <?php endif; ?>
-                            </div>
-                        </div>
+                        <svg class="hw-profile__hero-pattern" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                            <defs><pattern id="hw-profile-banner-pattern-<?php echo esc_attr((string) $uid); ?>" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 24h24V0h24M24 48V24h24" fill="none" stroke="currentColor" stroke-width="2" /></pattern></defs>
+                            <rect width="100%" height="100%" fill="url(#hw-profile-banner-pattern-<?php echo esc_attr((string) $uid); ?>)" />
+                        </svg>
                     </header>
 
-                    <div class="hw-profile__stage">
-                        <?php if ($dual_mode || $is_author_view) : ?>
-                            <?php if (!$hearth_layout) : ?>
-                            <div class="hw-profile__stats hw-profile__stats--author" role="list" data-hw-mode-pane="author">
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['stories'])); ?></strong>
-                                    <span><?php esc_html_e('Stories', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['reads'])); ?></strong>
-                                    <span><?php esc_html_e('Total reads', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($stats['followers'])); ?></strong>
-                                    <span><?php esc_html_e('Followers', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html($stats['rating'] > 0 ? number_format_i18n($stats['rating'], 1) . ' ★' : '—'); ?></strong>
-                                    <span><?php esc_html_e('Avg rating', 'default'); ?></span>
-                                </div>
+                    <div class="hw-profile__profile-grid">
+                        <aside class="hw-profile__identity-rail">
+                            <div class="hw-profile__avatar-wrap hw-profile__avatar-wrap--<?php echo esc_attr($cx['frame']); ?>"<?php echo $is_self ? ' data-hw-profile-avatar-trigger role="button" tabindex="0" aria-label="' . esc_attr__('Edit profile', 'default') . '"' : ''; ?>>
+                                <?php echo get_avatar($uid, 132, '', $user->display_name, ['class' => 'hw-profile__avatar']); // phpcs:ignore ?>
+                                <?php
+                                if (function_exists('hw_cosmetics_render_frame')) {
+                                    echo hw_cosmetics_render_frame($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                } elseif (function_exists('hw_cosmetic_pack_render_frame')) {
+                                    echo hw_cosmetic_pack_render_frame($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                }
+                                if ($is_self) :
+                                    ?>
+                                    <span class="hw-profile__avatar-edit" aria-hidden="true"><?php echo hw_profile_icon('edit'); // phpcs:ignore ?></span>
+                                <?php endif; ?>
                             </div>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                        <?php if ($dual_mode || $is_reader_view) : ?>
-                            <?php if (!$hearth_layout) : ?>
-                            <div class="hw-profile__stats hw-profile__stats--reader" role="list" data-hw-mode-pane="reader">
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($reader_stats['chapters'])); ?></strong>
-                                    <span><?php esc_html_e('Chapters read', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat" role="listitem">
-                                    <strong><?php echo esc_html(hw_profile_format_count($reader_stats['finished'])); ?></strong>
-                                    <span><?php esc_html_e('Stories finished', 'default'); ?></span>
-                                </div>
-                                <div class="hw-profile__stat hw-profile__stat--streak" role="listitem">
-                                    <strong><?php
-                                    if ($reader_stats['streak'] > 0) {
-                                        echo '<span class="hw-profile__streak-flame" aria-hidden="true">🔥</span> ';
-                                        echo esc_html(sprintf(
-                                            /* translators: %d: days */
-                                            _n('%d-day', '%d-day', $reader_stats['streak'], 'default'),
-                                            $reader_stats['streak']
-                                        ));
-                                    } else {
-                                        echo '—';
+                            <div class="hw-profile__id-copy">
+                                <h1 class="hw-profile__name">
+                                    <?php
+                                    $uname_effect = function_exists('hw_cosmetics_username_effect')
+                                        ? hw_cosmetics_username_effect($uid)
+                                        : (function_exists('hw_cosmetic_pack_username_effect')
+                                            ? hw_cosmetic_pack_username_effect($uid)
+                                            : '');
+                                    $uname_class = 'hw-profile__name-text';
+                                    if ($uname_effect !== '') {
+                                        $uname_class .= ' hw-uname--' . sanitize_html_class($uname_effect);
                                     }
-                                    ?></strong>
-                                    <span><?php esc_html_e('Streak', 'default'); ?></span>
+                                    ?>
+                                    <span class="<?php echo esc_attr($uname_class); ?>"><?php echo esc_html($user->display_name); ?></span>
+                                    <?php
+                                    if (function_exists('hw_cosmetics_render_badge')) {
+                                        echo hw_cosmetics_render_badge($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    } elseif (function_exists('hw_cosmetic_pack_render_badge')) {
+                                        echo hw_cosmetic_pack_render_badge($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    }
+                                    ?>
+                                    <?php echo hw_profile_render_progression_title($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </h1>
+                                <p class="hw-profile__handle-row">
+                                    <span class="hw-profile__handle">@<?php echo esc_html($user->user_nicename); ?></span>
+                                    <span class="hw-profile__role-pill hw-profile__role-pill--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-role-pill><?php echo esc_html($is_author_view ? __('AUTHOR', 'default') : __('READER', 'default')); ?></span>
+                                </p>
+                                <p class="hw-profile__meta-row">
+                                    <span class="hw-profile__meta"><?php echo hw_profile_icon('calendar'); // phpcs:ignore ?>
+                                        <?php echo esc_html(sprintf(__('Joined %s', 'default'), $joined)); ?>
+                                    </span>
+                                </p>
+                                <?php if ($bio !== '') : ?>
+                                    <div class="hw-profile__identity-bio"><?php echo wp_kses_post(wpautop(esc_html($bio))); ?></div>
+                                <?php endif; ?>
+                                <?php if (function_exists('hw_cosmetics_render_showcase_profile')) : ?>
+                                    <?php echo hw_cosmetics_render_showcase_profile($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($dual_mode) : ?>
+                                <div class="hw-profile__mode-switch" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
+                                    <button type="button" class="hw-profile__mode-btn<?php echo $is_reader_view ? ' is-active' : ''; ?>" data-hw-profile-mode="reader"><?php esc_html_e('Reader', 'default'); ?></button>
+                                    <button type="button" class="hw-profile__mode-btn<?php echo $is_author_view ? ' is-active' : ''; ?>" data-hw-profile-mode="author"><?php esc_html_e('Author', 'default'); ?></button>
                                 </div>
-                                <div class="hw-profile__stat hw-profile__stat--trust" role="listitem">
-                                    <strong><?php echo esc_html(number_format_i18n($reader_stats['trust'])); ?></strong>
-                                    <span><?php esc_html_e('Community Trust', 'default'); ?></span>
+                            <?php endif; ?>
+                            <div class="hw-profile__identity-actions">
+                                <?php if (!$is_self && is_user_logged_in() && function_exists('hw_social_profile_state')) :
+                                    $social_state = hw_social_profile_state($uid, $viewer_id);
+                                    if (!empty($social_state['visible'])) :
+                                        $messages_url = function_exists('hw_messages_url') ? hw_messages_url() : home_url('/messages/');
+                                        ?>
+                                        <div class="hw-social-actions" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $uid); ?>">
+                                            <?php if (empty($social_state['blocked_by_viewer']) && empty($social_state['blocked_by_profile'])) : ?>
+                                                <button type="button" class="hw-profile__btn hw-profile__btn--primary hw-social-actions__follow<?php echo !empty($social_state['following']) ? ' is-active' : ''; ?>" data-hw-social-follow><?php echo !empty($social_state['following']) ? esc_html__('Following', 'default') : esc_html__('Follow', 'default'); ?></button>
+                                                <?php if (!empty($social_state['can_message'])) : ?>
+                                                    <a class="hw-profile__btn hw-profile__btn--ghost" href="<?php echo esc_url(add_query_arg('u', $uid, $messages_url)); ?>" data-hw-social-message><?php esc_html_e('Message', 'default'); ?></a>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                                <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-profile-share data-profile-url="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Share', 'default'); ?></button>
+                            </div>
+                            <div class="hw-profile__rail-stats">
+                                <div class="hw-profile__stats hw-profile__stats--reader" role="list" data-hw-mode-pane="reader">
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(hw_profile_format_count($reader_stats['chapters'])); ?></strong><span><?php esc_html_e('Chapters read', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(hw_profile_format_count($reader_stats['finished'])); ?></strong><span><?php esc_html_e('Stories finished', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html($reader_stats['streak'] > 0 ? sprintf(_n('%d day', '%d days', $reader_stats['streak'], 'default'), $reader_stats['streak']) : '—'); ?></strong><span><?php esc_html_e('Streak', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(number_format_i18n($reader_stats['trust'])); ?></strong><span><?php esc_html_e('Community Trust', 'default'); ?></span></div>
+                                </div>
+                                <div class="hw-profile__stats hw-profile__stats--author" role="list" data-hw-mode-pane="author">
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(hw_profile_format_count($stats['stories'])); ?></strong><span><?php esc_html_e('Stories', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(hw_profile_format_count($stats['reads'])); ?></strong><span><?php esc_html_e('Total reads', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html(hw_profile_format_count($stats['followers'])); ?></strong><span><?php esc_html_e('Followers', 'default'); ?></span></div>
+                                    <div class="hw-profile__stat" role="listitem"><strong><?php echo esc_html($stats['rating'] > 0 ? number_format_i18n($stats['rating'], 1) . ' ★' : '—'); ?></strong><span><?php esc_html_e('Avg rating', 'default'); ?></span></div>
                                 </div>
                             </div>
-                            <?php endif; ?>
-                        <?php endif; ?>
-
+                            <div class="hw-profile__rail-achievements">
+                                <?php foreach (['reader' => $reader_badges, 'author' => $author_badges] as $badge_mode => $badge_rows) : ?>
+                                    <section data-hw-mode-pane="<?php echo esc_attr($badge_mode); ?>">
+                                        <div class="hw-profile__card-head"><h2><?php esc_html_e('Achievements', 'default'); ?></h2></div>
+                                        <div class="hw-profile__achievement-grid">
+                                            <?php foreach (array_slice($badge_rows, 0, 9) as $badge_row) : ?>
+                                                <?php echo hw_profile_render_badge_card($badge_row, false, in_array((string) ($badge_row['family'] ?? ''), $featured, true)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                            <?php endforeach; ?>
+                                        </div>
+                                        <button type="button" class="hw-profile__linkish" data-tab-jump="progress"><?php esc_html_e('View all', 'default'); ?></button>
+                                    </section>
+                                <?php endforeach; ?>
+                            </div>
+                        </aside>
+                        <div class="hw-profile__content">
+                    <div class="hw-profile__stage">
                         <div class="hw-profile__tabs" data-hw-profile-tabs>
                         <div class="hw-profile__tablist-row">
                         <div class="hw-profile__tablist" role="tablist">
@@ -965,6 +918,8 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
                         </div><!-- .hw-profile__tabs -->
                     </div><!-- .hw-profile__stage -->
+                        </div><!-- .hw-profile__content -->
+                    </div><!-- .hw-profile__profile-grid -->
                 </div>
 
                                 <?php if ($is_self) : ?>

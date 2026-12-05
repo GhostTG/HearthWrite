@@ -33,7 +33,7 @@
       p = function () {
         (s("title", d("[data-hw-new-story-title]").length, 120),
           s("subtitle", d("[data-hw-new-story-subtitle]").length, 160),
-          s("synopsis", d("[data-hw-new-story-synopsis]").length, 4e3));
+          s("synopsis", d("[data-hw-new-story-synopsis]").length, 2e3));
       },
       g = function (a) {
         Ce && (Ce.textContent = a);
@@ -131,7 +131,7 @@
       },
       O = function () {
         var a = P();
-        return !!(a.title && a.subtitle && a.synopsis && a.content_rating);
+        return !!(a.title && a.synopsis);
       },
       ie = function () {
         var a = P();
@@ -1657,6 +1657,12 @@ Reason: ` +
                       t("[data-hw-import-description]").value.trim()) ||
                       "",
                   ),
+                  b.append(
+                    "primary_genre",
+                    (t("[data-hw-import-primary-genre]") &&
+                      t("[data-hw-import-primary-genre]").value) ||
+                      "",
+                  ),
                   b.append("ownership_confirmed", "1"),
                   d("[data-hw-import-ch-include]").forEach(function (m) {
                     var C = m.getAttribute("data-hw-import-ch-include");
@@ -1679,6 +1685,18 @@ Reason: ` +
                         return;
                       }
                       l("complete");
+                      var onboardStepper = document.querySelector("[data-hw-onboarding-stepper]");
+                      if (onboardStepper) {
+                        onboardStepper.setAttribute("data-step", "draft-ready");
+                        onboardStepper.querySelectorAll(".hw-cs-onboard-steps__item").forEach(function (item, index) {
+                          item.classList.toggle("is-complete", index < 3);
+                          item.classList.toggle("is-active", index === 3);
+                          if (index === 3) item.setAttribute("aria-current", "step");
+                          else item.removeAttribute("aria-current");
+                        });
+                        var stepCount = onboardStepper.querySelector(".hw-cs-onboard-steps__count");
+                        if (stepCount) stepCount.textContent = "Step 4 of 4";
+                      }
                       var C = t("[data-hw-import-complete-msg]");
                       if (C) {
                         var T = m.data.message || "Story draft created.";
@@ -1693,8 +1711,8 @@ Reason: ` +
                       var z = t("[data-hw-import-complete-link]");
                       z &&
                         ((z.href =
-                          m.data.chapters_url || m.data.redirect || "#"),
-                        (z.textContent = "Open chapters"));
+                          m.data.manage_url || m.data.redirect || "#"),
+                        (z.textContent = "Open Story Manager"));
                       var F = t("[data-hw-import-complete-manage]"),
                         Q = t("[data-hw-import-complete-verify]");
                       (F &&

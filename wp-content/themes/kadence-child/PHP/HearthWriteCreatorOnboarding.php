@@ -37,6 +37,34 @@ if (!function_exists('hw_creator_onboarding_body_class')) {
 }
 add_filter('body_class', 'hw_creator_onboarding_body_class');
 
+add_action('wp_enqueue_scripts', static function () {
+    if (!hw_creator_onboarding_is_page()) {
+        return;
+    }
+    $dir = get_stylesheet_directory();
+    $file = trailingslashit($dir) . 'CSS/HearthWriteCreatorOnboarding.css';
+    if (is_readable($file)) {
+        wp_enqueue_style(
+            'hw-creator-onboarding',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteCreatorOnboarding.css',
+            wp_style_is('kchw-hw-frontend-tokens', 'registered') || wp_style_is('kchw-hw-frontend-tokens', 'enqueued')
+                ? ['kchw-hw-frontend-tokens']
+                : [],
+            (string) filemtime($file)
+        );
+    }
+    $script = trailingslashit($dir) . 'JS/HearthWriteCreatorOnboarding.js';
+    if (is_readable($script)) {
+        wp_enqueue_script(
+            'hw-creator-onboarding',
+            trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteCreatorOnboarding.js',
+            [],
+            (string) filemtime($script),
+            true
+        );
+    }
+}, 46);
+
 /**
  * Ensure /creator-onboarding/ exists (published page with onboarding shortcode).
  * Runs on front-end init so live + local both seed after deploy.
@@ -151,7 +179,10 @@ add_action('admin_post_hw_creator_onboarding_become', static function () {
         wp_safe_redirect(add_query_arg('hw_onboard_error', rawurlencode($result->get_error_message()), $onboarding));
         exit;
     }
-    wp_safe_redirect(add_query_arg('hw_dashboard', 'create-story', $studio));
+    $onboarding = function_exists('hw_get_page_url_by_path')
+        ? hw_get_page_url_by_path('creator-onboarding', '/creator-onboarding/')
+        : home_url('/creator-onboarding/');
+    wp_safe_redirect(add_query_arg('hw_onboard_step', '2', $onboarding));
     exit;
 });
 
@@ -159,7 +190,8 @@ add_action('template_redirect', static function () {
     if (!hw_creator_onboarding_is_page()) {
         return;
     }
-    if (is_user_logged_in() && function_exists('hw_user_is_creator') && hw_user_is_creator()) {
+    $step = isset($_GET['hw_onboard_step']) ? absint($_GET['hw_onboard_step']) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    if (is_user_logged_in() && function_exists('hw_user_is_creator') && hw_user_is_creator() && $step !== 2) {
         wp_safe_redirect(hw_creator_onboarding_studio_url());
         exit;
     }
@@ -171,6 +203,26 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
         $login = hw_creator_onboarding_login_url();
         $logged_in = is_user_logged_in();
         $is_creator = $logged_in && function_exists('hw_user_is_creator') && hw_user_is_creator();
+        $step = isset($_GET['hw_onboard_step']) ? absint($_GET['hw_onboard_step']) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $step = ($step === 2 && $is_creator) ? 2 : 1;
+        $user_id = get_current_user_id();
+        $user = $logged_in ? get_userdata($user_id) : null;
+        $profile_bio = $logged_in && function_exists('hw_profile_get_bio')
+            ? hw_profile_get_bio($user_id)
+            : ($logged_in ? (string) get_user_meta($user_id, 'hw_profile_bio', true) : '');
+        $author_genres = $logged_in && function_exists('hw_profile_author_genres')
+            ? hw_profile_author_genres($user_id, 6)
+            : [];
+        $profile_url = $logged_in && function_exists('hw_profile_url_for_user')
+            ? hw_profile_url_for_user($user_id)
+            : ($logged_in ? get_author_posts_url($user_id) : '');
+        $create_story_url = function_exists('hw_author_dashboard_create_story_url')
+            ? hw_author_dashboard_create_story_url()
+            : add_query_arg('hw_dashboard', 'create-story', $studio);
+        $reader_stats = $logged_in && function_exists('hw_profile_reader_stats')
+            ? hw_profile_reader_stats($user_id)
+            : ['chapters' => 0, 'finished' => 0, 'streak' => 0];
+        $follower_count = $logged_in ? max(0, (int) get_user_meta($user_id, 'hw_social_follower_count', true)) : 0;
         $error = isset($_GET['hw_onboard_error']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_onboard_error'])) : '';
         $become_url = wp_nonce_url(
             admin_url('admin-post.php?action=hw_creator_onboarding_become'),
@@ -179,43 +231,99 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
 
         ob_start();
         ?>
-        <section class="hw-creator-onboarding" data-hw-creator-onboarding>
+        <section class="hw-creator-onboarding" data-hw-creator-onboarding data-step="<?php echo esc_attr((string) $step); ?>">
             <header class="hw-creator-onboarding__hero">
-                <p class="hw-creator-onboarding__eyebrow"><?php esc_html_e('Writing Studio', 'default'); ?></p>
                 <h1 class="hw-creator-onboarding__title"><?php esc_html_e('Become a creator', 'default'); ?></h1>
-                <p class="hw-creator-onboarding__lede">
-                    <?php esc_html_e('Unlock Writing Studio to draft chapters, publish stories, and grow with your readers on Hearthwrite.', 'default'); ?>
-                </p>
             </header>
+
+            <nav class="hw-creator-onboarding__steps" aria-label="<?php esc_attr_e('Creator onboarding progress', 'default'); ?>">
+                <ol>
+                    <?php foreach ([
+                        __('Creator', 'default'),
+                        __('Profile', 'default'),
+                        __('Story draft', 'default'),
+                        __('Draft ready', 'default'),
+                    ] as $index => $label) : ?>
+                        <li class="<?php echo $index + 1 === $step ? 'is-active' : ($index + 1 < $step ? 'is-complete' : ''); ?>"<?php echo $index + 1 === $step ? ' aria-current="step"' : ''; ?>>
+                            <span><?php echo esc_html((string) ($index + 1)); ?></span><?php echo esc_html($label); ?>
+                        </li>
+                    <?php endforeach; ?>
+                    <li class="hw-creator-onboarding__step-count"><?php echo esc_html(sprintf(__('Step %1$d of 4', 'default'), $step)); ?></li>
+                </ol>
+            </nav>
 
             <?php if ($error !== '') : ?>
                 <p class="hw-creator-onboarding__error" role="alert"><?php echo esc_html($error); ?></p>
             <?php endif; ?>
 
-            <ul class="hw-creator-onboarding__perks">
-                <li><?php esc_html_e('Create and manage stories in Writing Studio', 'default'); ?></li>
-                <li><?php esc_html_e('Import from certified platforms when you are ready', 'default'); ?></li>
-                <li><?php esc_html_e('Track reads, comments, and momentum as you publish', 'default'); ?></li>
-            </ul>
-
-            <div class="hw-creator-onboarding__actions">
-                <?php if (!$logged_in) : ?>
-                    <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($login); ?>">
-                        <?php esc_html_e('Log in to continue', 'default'); ?>
-                    </a>
-                <?php elseif ($is_creator) : ?>
-                    <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($studio); ?>">
-                        <?php esc_html_e('Open Writing Studio', 'default'); ?>
-                    </a>
-                <?php else : ?>
-                    <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($become_url); ?>">
-                        <?php esc_html_e('Start writing', 'default'); ?>
-                    </a>
-                    <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url(home_url('/')); ?>">
-                        <?php esc_html_e('Keep reading for now', 'default'); ?>
-                    </a>
-                <?php endif; ?>
-            </div>
+            <?php if ($step === 1) : ?>
+                <div class="hw-creator-onboarding__grid">
+                    <div class="hw-creator-onboarding__card">
+                        <h2><?php esc_html_e('Become a creator', 'default'); ?></h2>
+                        <ul class="hw-creator-onboarding__perks">
+                            <li><?php esc_html_e('Create and manage stories in Writing Studio', 'default'); ?></li>
+                            <li><?php esc_html_e('Import from certified platforms when you are ready', 'default'); ?></li>
+                            <li><?php esc_html_e('Track reads, comments, and momentum as you publish', 'default'); ?></li>
+                        </ul>
+                        <?php if (!$logged_in) : ?>
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Log in to continue', 'default'); ?></a>
+                        <?php elseif ($is_creator) : ?>
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '2', home_url('/creator-onboarding/'))); ?>"><?php esc_html_e('Continue', 'default'); ?></a>
+                        <?php else : ?>
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($become_url); ?>"><?php esc_html_e('Start writing', 'default'); ?></a>
+                        <?php endif; ?>
+                    </div>
+                    <aside class="hw-creator-onboarding__record">
+                        <h2><?php esc_html_e('Your reader record', 'default'); ?></h2>
+                        <dl>
+                            <div><dt><?php esc_html_e('Chapters read', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['chapters'] ?? 0))); ?></dd></div>
+                            <div><dt><?php esc_html_e('Stories finished', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['finished'] ?? 0))); ?></dd></div>
+                            <div><dt><?php esc_html_e('Followers', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n($follower_count)); ?></dd></div>
+                            <div><dt><?php esc_html_e('Reading streak', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['streak'] ?? 0))); ?></dd></div>
+                        </dl>
+                    </aside>
+                </div>
+            <?php else : ?>
+                <div class="hw-creator-onboarding__grid">
+                    <div class="hw-creator-onboarding__card">
+                        <h2><?php esc_html_e('Author profile', 'default'); ?></h2>
+                        <?php if ($user) : ?>
+                            <form class="hw-creator-onboarding__profile-form" data-hw-creator-profile-form data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" data-digest="<?php echo esc_attr((string) get_user_meta($user_id, 'hw_email_community_digest', true)); ?>">
+                                <label for="hw-creator-profile-bio"><?php esc_html_e('Short bio', 'default'); ?></label>
+                                <textarea id="hw-creator-profile-bio" name="bio" maxlength="600" rows="4"><?php echo esc_textarea((string) $profile_bio); ?></textarea>
+                                <p class="hw-creator-onboarding__profile-status" data-hw-creator-profile-status aria-live="polite"></p>
+                                <button type="submit" class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost"><?php esc_html_e('Save profile', 'default'); ?></button>
+                            </form>
+                        <?php endif; ?>
+                        <div class="hw-creator-onboarding__actions">
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '1', home_url('/creator-onboarding/'))); ?>"><?php esc_html_e('Back', 'default'); ?></a>
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($create_story_url); ?>"><?php esc_html_e('Continue to story draft', 'default'); ?></a>
+                        </div>
+                    </div>
+                    <aside class="hw-creator-onboarding__record">
+                        <h2><?php esc_html_e('Live preview', 'default'); ?></h2>
+                        <?php if ($user) : ?>
+                            <div class="hw-creator-onboarding__profile-preview">
+                                <?php echo get_avatar($user_id, 48, '', $user->display_name); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <div>
+                                    <strong><?php echo esc_html($user->display_name); ?></strong>
+                                    <span>@<?php echo esc_html($user->user_nicename); ?> · <?php echo esc_html(sprintf(__('Joined %s', 'default'), mysql2date('M Y', $user->user_registered))); ?></span>
+                                    <p data-hw-creator-profile-preview-bio><?php echo esc_html((string) $profile_bio); ?></p>
+                                    <?php if ($author_genres) : ?>
+                                        <ul class="hw-creator-onboarding__genres" aria-label="<?php esc_attr_e('Genres you write', 'default'); ?>">
+                                            <?php foreach ($author_genres as $genre) : ?>
+                                                <li><?php echo esc_html((string) $genre); ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Preview profile', 'default'); ?></a>
+                        <?php endif; ?>
+                    </aside>
+                </div>
+            <?php endif; ?>
+            <a class="hw-creator-onboarding__skip" href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Skip for now', 'default'); ?></a>
         </section>
         <?php
         return (string) ob_get_clean();

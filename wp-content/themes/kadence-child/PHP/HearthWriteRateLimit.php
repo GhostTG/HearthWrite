@@ -91,6 +91,13 @@ if (!function_exists('hw_publish_gate_story')) {
         if ($synopsis === '') {
             $blockers[] = 'Add a synopsis before promoting the story.';
         }
+        $subtitle = trim((string) get_post_meta($story_id, 'hw_story_subtitle', true));
+        if ($subtitle === '') {
+            $subtitle = trim((string) get_post_field('post_excerpt', $story_id));
+        }
+        if ($subtitle === '') {
+            $blockers[] = 'Add a subtitle or hook before publishing the story.';
+        }
         $has_cover = function_exists('hw_story_has_cover')
             ? hw_story_has_cover($story_id)
             : (has_post_thumbnail($story_id) || (int) get_post_meta($story_id, 'cover_image_id', true) > 0);
@@ -117,7 +124,7 @@ if (!function_exists('hw_publish_gate_story')) {
         }
         $rating = sanitize_key((string) get_post_meta($story_id, 'hw_story_content_rating', true));
         if ($rating === '') {
-            $warnings[] = 'Set a content rating before discovery.';
+            $blockers[] = 'Set a content rating before publishing the story.';
         }
         if (function_exists('hw_publish_gate_import_ownership') && function_exists('hw_story_is_import') && hw_story_is_import($story_id)) {
             $own = hw_publish_gate_import_ownership($story_id);

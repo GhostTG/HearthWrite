@@ -84,7 +84,9 @@ Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + adapt
 
 Canonical readiness / originality contract. Code: `HearthWriteRateLimit.php` (`hw_publish_gate_story` / `hw_publish_gate_chapter`), `HearthWriteStoryTrust.php` (discovery, import ownership enforce, fingerprints, reports).
 
-Create Story's draft-ready path requires a title, description (up to 2,000 characters), and primary genre. Tags remain recommended rather than blocking draft creation. Draft saving does not require the hook or content rating; those remain part of the publish-readiness checklist and are enforced by the existing Review & Launch gate.
+Create Story's draft-ready path requires a title, description (up to 2,000 characters), and primary genre. Tags remain recommended rather than blocking draft creation. Draft saving does not require the hook or content rating; those remain part of the publish-readiness checklist and are enforced by the existing Review & Launch gate. Imported drafts use the same title/description limits and must select an existing primary genre before the import commit; completion opens Story Manager, not the chapter editor.
+
+Creator onboarding reuses the existing profile bio save endpoint and displays the account's current name/handle and published-story genres. Name/handle editing, genre preference editing, and banner controls remain outside onboarding: there is no narrow save contract for these fields, and the broader profile save endpoint resets omitted settings. The existing Profile editor remains the route for those changes.
 
 ## Every story (fresh + import)
 
