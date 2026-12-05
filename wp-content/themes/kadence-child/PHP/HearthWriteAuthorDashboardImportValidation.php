@@ -10,7 +10,7 @@ if (!function_exists('hw_import_validate_draft_details')) {
      * (nonce and capability), so these $_POST reads are covered.
      *
      * @param array<string, mixed> $parsed Parsed import payload.
-     * @return array{title:string,description:string,primary_genre:int}
+     * @return array{title:string,description:string,primary_genre:int,subtitle:string,content_rating:string}
      */
     // phpcs:disable WordPress.Security.NonceVerification.Missing
     function hw_import_validate_draft_details(array $parsed): array {
@@ -44,13 +44,51 @@ if (!function_exists('hw_import_validate_draft_details')) {
             ], 400);
         }
 
+        $context = isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '';
+        $subtitle = isset($_POST['subtitle']) ? sanitize_text_field(wp_unslash($_POST['subtitle'])) : '';
+        $content_rating = isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '';
+        $valid_ratings = ['everyone', 'teen', 'mature', 'explicit'];
+        if ($context !== 'onboarding') {
+            if ($subtitle === '' || strlen($subtitle) > 160) {
+                wp_send_json_error([
+                    'code' => 'invalid_subtitle',
+                    'message' => __('A subtitle / hook of 160 characters or fewer is required.', 'default'),
+                ], 400);
+            }
+            if (!in_array($content_rating, $valid_ratings, true)) {
+                wp_send_json_error([
+                    'code' => 'invalid_content_rating',
+                    'message' => __('Choose a content rating before creating the draft.', 'default'),
+                ], 400);
+            }
+        } else {
+            $subtitle = '';
+            $content_rating = '';
+        }
+
         return [
             'title' => $title,
             'description' => $description,
             'primary_genre' => $primary_genre,
+            'subtitle' => $subtitle,
+            'content_rating' => $content_rating,
         ];
     }
     // phpcs:enable WordPress.Security.NonceVerification.Missing
+}
+
+if (!function_exists('hw_import_save_story_details')) {
+    function hw_import_save_story_details(int $story_id, string $description, string $subtitle, string $content_rating): void {
+        if ($description !== '') {
+            update_post_meta($story_id, 'hw_story_synopsis', $description);
+        }
+        if ($subtitle !== '') {
+            update_post_meta($story_id, 'hw_story_subtitle', $subtitle);
+        }
+        if ($content_rating !== '') {
+            update_post_meta($story_id, 'hw_story_content_rating', $content_rating);
+        }
+    }
 }
 
 if (!function_exists('hw_import_publish_gate_mode')) {

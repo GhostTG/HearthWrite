@@ -167,21 +167,68 @@
   text-transform: uppercase;
 }
 
+.hw-creator-onboarding__profile-form input:not([type="checkbox"]),
 .hw-creator-onboarding__profile-form textarea {
   width: 100%;
-  min-height: 112px;
   padding: 12px 14px;
   border: 1px solid var(--cline);
   border-radius: 14px;
   background: var(--well);
   color: var(--text);
   font: inherit;
+}
+
+.hw-creator-onboarding__profile-form input:not([type="checkbox"]) {
+  min-height: 42px;
+}
+
+.hw-creator-onboarding__profile-form textarea {
+  min-height: 112px;
   resize: vertical;
 }
 
+.hw-creator-onboarding__profile-form input:focus-visible,
 .hw-creator-onboarding__profile-form textarea:focus-visible {
   outline: 2px solid var(--clink);
   outline-offset: 2px;
+}
+
+.hw-creator-onboarding__genres-field {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 12px;
+  border: 1px solid var(--cline);
+  border-radius: 14px;
+  background: var(--well);
+}
+
+.hw-creator-onboarding__genres-field legend {
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.hw-creator-onboarding__genres-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.hw-creator-onboarding__genres-field input {
+  accent-color: var(--cbtn);
+}
+
+.hw-creator-onboarding__genres-field small {
+  color: var(--muted);
 }
 
 .hw-creator-onboarding__profile-status {

@@ -413,6 +413,8 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         $title = $draft_details['title'];
         $description = $draft_details['description'];
         $primary_genre = $draft_details['primary_genre'];
+        $subtitle = $draft_details['subtitle'];
+        $content_rating = $draft_details['content_rating'];
 
         $ownership = !empty($_POST['ownership_confirmed']);
         if (!$ownership) {
@@ -502,9 +504,7 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
         } elseif ($primary_genre > 0 && taxonomy_exists('genre')) {
             wp_set_object_terms($story_id, [$primary_genre], 'genre', false);
         }
-        if (!empty($description)) {
-            update_post_meta($story_id, 'hw_story_synopsis', $description);
-        }
+        hw_import_save_story_details($story_id, $description, $subtitle, $content_rating);
         if (!empty($import_data['verification']) && is_array($import_data['verification']) && function_exists('hw_story_persist_verification_meta')) {
             hw_story_persist_verification_meta($story_id, (array) $import_data['verification'], $ownership_status);
         } elseif (function_exists('hw_publish_gate_import_ownership')) {

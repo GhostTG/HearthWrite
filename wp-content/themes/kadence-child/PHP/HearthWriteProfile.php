@@ -140,15 +140,33 @@ if (!function_exists('hw_profile_public_stats')) {
 if (!function_exists('hw_profile_author_genres')) {
     /** @return list<string> */
     function hw_profile_author_genres($user_id, $limit = 8) {
+        $user_id = absint($user_id);
+        $names = [];
+        $genre_taxonomy = taxonomy_exists('genre')
+            ? 'genre'
+            : (taxonomy_exists('story_genre') ? 'story_genre' : '');
+        if ($genre_taxonomy !== '') {
+            $identity_tags = get_user_meta($user_id, 'hw_profile_identity_tags', true);
+            foreach (is_array($identity_tags) ? $identity_tags : [] as $identity_tag) {
+                $identity_tag = sanitize_text_field((string) $identity_tag);
+                $term = $identity_tag !== '' ? get_term_by('name', $identity_tag, $genre_taxonomy) : false;
+                if (!$term && $identity_tag !== '') {
+                    $term = get_term_by('slug', sanitize_title($identity_tag), $genre_taxonomy);
+                }
+                if ($term && !is_wp_error($term)) {
+                    $names[$term->name] = true;
+                }
+            }
+        }
+
         $ids = get_posts([
             'post_type' => 'story',
-            'author' => absint($user_id),
+            'author' => $user_id,
             'post_status' => 'publish',
             'posts_per_page' => 40,
             'fields' => 'ids',
             'no_found_rows' => true,
         ]);
-        $names = [];
         foreach ($ids ?: [] as $sid) {
             $terms = get_the_terms((int) $sid, 'genre');
             if (is_wp_error($terms) || !$terms) {

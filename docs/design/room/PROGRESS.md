@@ -153,6 +153,7 @@ A later Room slice must mark the UI it paints. Unmarked UI is not gated.
 | 2026-10-12 | **D2.** Lamp transport is an optional `room_time` field (`auto`, `day`, `dusk`, `night`) on the existing `hw_ui_theme_save` action, plus a `room_time` key on its response. Store it in `hw_room_time` user meta; guests use a cookie. The nonce is unchanged. |
 | 2026-10-12 | **D5.** Cap the chroma of hues 280–330° (OKLCH C ≤ 0.04), including cover tints, so they read as grey-mauve. Swap the moon glow (`#cdb8ff`) for a cool-neutral token. |
 | 2026-10-12 | **D6.** `budgets.json` is authoritative for scenes. Three Cormorant Garamond faces (500, 600, Italic 400) load only when the Room flag is on: Latin preloaded, Latin-Ext via `unicode-range`. |
+| 2026-12-04 | **D10.** Batch 5 reads existing meta keys; contracts guard waived. Tre 2026-12-04. |
 
 ### Awaiting Tre
 

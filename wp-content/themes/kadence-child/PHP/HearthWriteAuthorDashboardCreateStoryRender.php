@@ -4,6 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/HearthWriteAuthorDashboardCreateStoryStepper.php';
+require_once __DIR__ . '/HearthWriteAuthorDashboardCreateStoryOnboardingRender.php';
 
 if (!function_exists('hw_cs_hydrate_identity_from_story')) {
     /**
@@ -122,7 +123,7 @@ if (!function_exists('hw_cs_render_wizard_stepper')) {
      * @param int    $story_id
      * @param array<int, array{key?:string,step?:string}> $gaps
      */
-    function hw_cs_render_wizard_stepper($active_slug = 'identity', $story_id = 0, array $gaps = []) {
+    function hw_cs_render_wizard_stepper($active_slug = 'identity', $story_id = 0, array $gaps = [], $context = '') {
         $steps = hw_cs_wizard_steps();
         $active_slug = hw_cs_normalize_wizard_step($active_slug);
         $active_index = hw_cs_wizard_step_index($active_slug);
@@ -139,11 +140,15 @@ if (!function_exists('hw_cs_render_wizard_stepper')) {
                     $is_active = $idx === $active_index;
                     $is_complete = $idx < $active_index;
                     $state = $is_active ? 'active' : ($is_complete ? 'complete' : 'upcoming');
-                    $step_url = hw_author_dashboard_create_story_url([
+                    $step_args = [
                         'hw_cs_flow' => 'fresh',
                         'hw_cs_step' => $slug,
                         'story_id' => $story_id,
-                    ]);
+                    ];
+                    if ($context === 'onboarding') {
+                        $step_args['context'] = 'onboarding';
+                    }
+                    $step_url = hw_author_dashboard_create_story_url($step_args);
                     ?>
                     <li class="hw-new-story-stepper__item is-<?php echo esc_attr($state); ?><?php echo $is_active ? ' is-active' : ''; ?><?php echo $is_complete ? ' is-complete' : ''; ?>" data-hw-cs-step-item="<?php echo esc_attr($slug); ?>">
                         <a
@@ -174,128 +179,6 @@ if (!function_exists('hw_cs_render_wizard_stepper')) {
     }
 }
 
-if (!function_exists('hw_cs_render_create_story_onboarding')) {
-    function hw_cs_render_create_story_onboarding($user_id) {
-        $user_id = absint($user_id);
-        $entry_url = hw_author_dashboard_create_story_url();
-        $fresh_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => 'setup', 'hw_cs_new' => '1']);
-        $import_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'import', 'hw_cs_step' => 'setup']);
-        $drafts_url = function_exists('hw_author_dashboard_stories_drafts_url')
-            ? hw_author_dashboard_stories_drafts_url()
-            : hw_author_dashboard_panel_url('stories', ['hw_stories_status' => 'draft']);
-        $close_url = hw_author_dashboard_panel_url('overview');
-
-        $import_platforms = array_merge(
-            function_exists('hw_import_certified_platform_labels') ? hw_import_certified_platform_labels() : [
-                __('Royal Road', 'default'),
-                __('Scribble Hub', 'default'),
-            ],
-            [
-                __('Patreon (export/paste)', 'default'),
-                __('WordPress', 'default'),
-                __('.docx', 'default'),
-                __('.txt', 'default'),
-                __('.md', 'default'),
-            ]
-        );
-
-        ob_start();
-        ?>
-        <div class="hw-create-story hw-create-story--onboarding" data-hw-cs-onboarding>
-            <header class="hw-cs-onboard-header">
-                <div class="hw-cs-onboard-header__copy">
-                    <h1><?php esc_html_e('Create a Story', 'default'); ?></h1>
-                    <p>
-                        <?php esc_html_e('Begin your journey. Share your world with readers.', 'default'); ?>
-                        <?php if (function_exists('hw_guidebook_learn_more_link')) : ?>
-                            <?php echo hw_guidebook_learn_more_link('creating-a-story', __('Guidebook: creating a story', 'default')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        <?php endif; ?>
-                    </p>
-                </div>
-                <div class="hw-cs-onboard-header__actions">
-                    <a class="hw-cs-btn hw-cs-btn--ghost" href="<?php echo esc_url($drafts_url); ?>">
-                        <?php esc_html_e('Save Drafts', 'default'); ?>
-                    </a>
-                    <a class="hw-cs-btn hw-cs-btn--ghost" href="<?php echo esc_url($close_url); ?>">
-                        <?php esc_html_e('Skip for now', 'default'); ?>
-                    </a>
-                </div>
-            </header>
-
-            <?php echo hw_cs_render_onboarding_stepper('story-draft'); // phpcs:ignore ?>
-
-            <section class="hw-cs-onboard-stage" aria-labelledby="hw-cs-onboard-heading">
-                <header class="hw-cs-onboard-stage__intro">
-                    <h2 id="hw-cs-onboard-heading"><?php esc_html_e('How would you like to begin?', 'default'); ?></h2>
-                    <p><?php esc_html_e('Choose the option that best fits your story. You can always adjust later.', 'default'); ?></p>
-                </header>
-
-                <div class="hw-cs-onboard-cards">
-                    <article class="hw-cs-onboard-card hw-cs-onboard-card--fresh" data-hw-cs-onboard-card="fresh">
-                        <div class="hw-cs-onboard-card__art hw-cs-onboard-card__art--fresh" aria-hidden="true"></div>
-                        <div class="hw-cs-onboard-card__body">
-                            <h3><?php esc_html_e('Start Fresh', 'default'); ?></h3>
-                            <p><?php esc_html_e('Create a brand new story from scratch and build your world chapter by chapter.', 'default'); ?></p>
-                            <ul>
-                                <li><?php esc_html_e('Write directly in the Hearthwrite editor', 'default'); ?></li>
-                                <li><?php esc_html_e('Complete creative freedom', 'default'); ?></li>
-                                <li><?php esc_html_e('Full control over structure and format', 'default'); ?></li>
-                                <li><?php esc_html_e('Perfect for original works', 'default'); ?></li>
-                            </ul>
-                            <a class="hw-cs-btn hw-cs-btn--primary" href="<?php echo esc_url($fresh_url); ?>">
-                                <?php esc_html_e('Start Writing', 'default'); ?>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="hw-cs-onboard-card hw-cs-onboard-card--import is-featured" data-hw-cs-onboard-card="import">
-                        <div class="hw-cs-onboard-card__badge"><?php esc_html_e('Recommended', 'default'); ?></div>
-                        <div class="hw-cs-onboard-card__art hw-cs-onboard-card__art--import" aria-hidden="true"></div>
-                        <div class="hw-cs-onboard-card__body">
-                            <h3><?php esc_html_e('Import Existing Story', 'default'); ?></h3>
-                            <p><?php esc_html_e('Certified URL import from major serial platforms — ownership verification protects fair discovery for everyone (usually a few minutes, not a rejection).', 'default'); ?></p>
-                            <ul>
-                                <li><?php esc_html_e('Import from supported platforms', 'default'); ?></li>
-                                <li><?php esc_html_e('Verify ownership before public discovery unlocks', 'default'); ?></li>
-                                <li><?php esc_html_e('Detect chapters and metadata automatically', 'default'); ?></li>
-                                <li><?php esc_html_e('Preview and edit before publishing', 'default'); ?></li>
-                                <li><?php esc_html_e('Preserve formatting and structure', 'default'); ?></li>
-                            </ul>
-                            <div class="hw-cs-onboard-platforms" aria-label="<?php esc_attr_e('Supported import sources', 'default'); ?>">
-                                <?php foreach ($import_platforms as $platform) : ?>
-                                    <span><?php echo esc_html($platform); ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                            <a class="hw-cs-btn hw-cs-btn--primary" href="<?php echo esc_url($import_url); ?>">
-                                <?php esc_html_e('Import Story', 'default'); ?>
-                            </a>
-                        </div>
-                    </article>
-
-                    <article class="hw-cs-onboard-card hw-cs-onboard-card--drafts" data-hw-cs-onboard-card="drafts">
-                        <div class="hw-cs-onboard-card__art hw-cs-onboard-card__art--drafts" aria-hidden="true"></div>
-                        <div class="hw-cs-onboard-card__body">
-                            <h3><?php esc_html_e('Continue Draft', 'default'); ?></h3>
-                            <p><?php esc_html_e('Return to a previously saved draft and continue where you left off.', 'default'); ?></p>
-                            <ul>
-                                <li><?php esc_html_e('Pick up where you left off', 'default'); ?></li>
-                                <li><?php esc_html_e('Autosaved progress', 'default'); ?></li>
-                                <li><?php esc_html_e('Edit before publishing', 'default'); ?></li>
-                                <li><?php esc_html_e('Continue unpublished imports', 'default'); ?></li>
-                            </ul>
-                            <a class="hw-cs-btn hw-cs-btn--secondary" href="<?php echo esc_url($drafts_url); ?>">
-                                <?php esc_html_e('View Drafts', 'default'); ?>
-                            </a>
-                        </div>
-                    </article>
-                </div>
-            </section>
-        </div>
-        <?php
-        return ob_get_clean();
-    }
-}
-
 if (!function_exists('hw_cs_render_create_story_workflow')) {
     /**
      * Post-entry workflow shell (fresh/import). Metadata phases load here, not on entry.
@@ -306,15 +189,16 @@ if (!function_exists('hw_cs_render_create_story_workflow')) {
         $tags_grouped = hw_cs_get_story_tags_grouped();
         $genres = hw_cs_get_genre_terms();
         $statuses = hw_cs_story_status_options();
-        $entry_url = hw_author_dashboard_create_story_url();
+        $draft_context = isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '';
+        $onboarding_context = $draft_context === 'onboarding' ? ['context' => 'onboarding'] : [];
+        $entry_url = hw_author_dashboard_create_story_url($onboarding_context);
         $close_url = hw_author_dashboard_panel_url('overview');
         $drafts_url = function_exists('hw_author_dashboard_stories_drafts_url')
             ? hw_author_dashboard_stories_drafts_url()
             : hw_author_dashboard_panel_url('stories', ['hw_stories_status' => 'draft']);
-
         ob_start();
         ?>
-        <div class="hw-create-story hw-create-story--workflow" data-hw-create-story data-hw-cs-flow="<?php echo esc_attr($flow); ?>" data-hw-cs-tags-grouped="<?php echo esc_attr((string) wp_json_encode($tags_grouped)); ?>">
+        <div class="hw-create-story hw-create-story--workflow" data-hw-create-story data-hw-cs-flow="<?php echo esc_attr($flow); ?>" data-hw-cs-context="<?php echo esc_attr($draft_context === 'onboarding' ? 'onboarding' : ''); ?>" data-hw-cs-tags-grouped="<?php echo esc_attr((string) wp_json_encode($tags_grouped)); ?>">
             <?php if ($flow === 'fresh') : ?>
                 <?php echo hw_cs_render_fresh_workflow($user_id, $genres, $statuses, $tags_grouped); // phpcs:ignore ?>
             <?php else : ?>
@@ -366,6 +250,8 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
             : ['story_id' => 0, 'draft' => []];
         $draft = (array) ($context['draft'] ?? []);
         $story_id = absint($context['story_id'] ?? 0);
+        $draft_context = isset($_GET['context']) ? sanitize_key(wp_unslash((string) $_GET['context'])) : '';
+        $draft_context = $draft_context === 'onboarding' ? 'onboarding' : '';
 
         // Previewing later steps soft-creates a private draft so navigation stays free.
         if ($step !== 'identity' && $story_id <= 0 && function_exists('hw_cs_identity_post_from_state')) {
@@ -390,8 +276,9 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
         $stories_url = hw_author_dashboard_panel_url('stories');
         $prev_slug = hw_cs_wizard_neighbor_slug($step, -1);
         $next_slug = hw_cs_wizard_neighbor_slug($step, 1);
-        $prev_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => $prev_slug, 'story_id' => $story_id]);
-        $next_url = hw_author_dashboard_create_story_url(['hw_cs_flow' => 'fresh', 'hw_cs_step' => $next_slug, 'story_id' => $story_id]);
+        $flow_args = $draft_context === 'onboarding' ? ['context' => 'onboarding'] : [];
+        $prev_url = hw_author_dashboard_create_story_url(array_merge(['hw_cs_flow' => 'fresh', 'hw_cs_step' => $prev_slug, 'story_id' => $story_id], $flow_args));
+        $next_url = hw_author_dashboard_create_story_url(array_merge(['hw_cs_flow' => 'fresh', 'hw_cs_step' => $next_slug, 'story_id' => $story_id], $flow_args));
         $manage_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('manage', ['story_id' => $story_id])
             : $stories_url;
@@ -408,6 +295,7 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
             data-hw-new-story-id="<?php echo esc_attr((string) $story_id); ?>"
             data-hw-cs-wizard-complete="<?php echo $wizard_complete ? '1' : '0'; ?>"
             data-hw-cs-wizard-gaps="<?php echo esc_attr((string) wp_json_encode($gaps)); ?>"
+            data-hw-cs-context="<?php echo esc_attr($draft_context); ?>"
             data-hw-new-story-warnings="<?php echo esc_attr((string) wp_json_encode((array) ($draft['content_warnings'] ?? []))); ?>"
         >
             <header class="hw-new-story-wizard__header">
@@ -441,7 +329,7 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
             </header>
 
             <?php echo hw_cs_render_onboarding_stepper($step === 'review-launch' ? 'draft-ready' : 'story-draft'); // phpcs:ignore ?>
-            <?php echo hw_cs_render_wizard_stepper($step, $story_id, $gaps); // phpcs:ignore ?>
+            <?php echo hw_cs_render_wizard_stepper($step, $story_id, $gaps, $draft_context); // phpcs:ignore ?>
 
             <?php
             if ($step === 'identity') {
@@ -465,6 +353,9 @@ if (!function_exists('hw_cs_render_identity_step_body')) {
      */
     function hw_cs_render_identity_step_body(array $draft, array $gaps = []) {
         unset($gaps);
+        $onboarding_context = isset($_GET['context']) && sanitize_key(wp_unslash((string) $_GET['context'])) === 'onboarding';
+        $hook_label = $onboarding_context ? __('Needed before publishing', 'default') : '*';
+        $rating_label = $onboarding_context ? __('Needed before publishing', 'default') : '*';
         ob_start();
         ?>
             <div class="hw-new-story-wizard__layout">
@@ -482,7 +373,7 @@ if (!function_exists('hw_cs_render_identity_step_body')) {
                         </div>
 
                         <div class="hw-new-story-field hw-new-story-field--subtitle">
-                            <label for="hw-new-story-subtitle"><?php esc_html_e('Subtitle / Hook', 'default'); ?> <span class="hw-new-story-required"><?php esc_html_e('Needed before publishing', 'default'); ?></span></label>
+                            <label for="hw-new-story-subtitle"><?php esc_html_e('Subtitle / Hook', 'default'); ?> <span class="hw-new-story-required"><?php echo esc_html($hook_label); ?></span></label>
                             <input id="hw-new-story-subtitle" class="hw-new-story-input" type="text" maxlength="160" placeholder="<?php esc_attr_e('A short line that captures the promise of your story', 'default'); ?>" value="<?php echo esc_attr((string) ($draft['subtitle'] ?? '')); ?>" data-hw-new-story-subtitle />
                             <div class="hw-new-story-field__meta"><span data-hw-new-story-error="subtitle" hidden></span><small data-hw-new-story-counter="subtitle">0 / 160</small></div>
                         </div>
@@ -525,7 +416,7 @@ if (!function_exists('hw_cs_render_identity_step_body')) {
                         </section>
 
                         <div class="hw-new-story-field hw-new-story-field--rating">
-                            <label for="hw-new-story-rating"><?php esc_html_e('Content Rating', 'default'); ?> <span class="hw-new-story-required"><?php esc_html_e('Needed before publishing', 'default'); ?></span></label>
+                            <label for="hw-new-story-rating"><?php esc_html_e('Content Rating', 'default'); ?> <span class="hw-new-story-required"><?php echo esc_html($rating_label); ?></span></label>
                             <div class="hw-new-story-select-wrap">
                                 <select id="hw-new-story-rating" class="hw-new-story-select" data-hw-new-story-rating>
                                     <option value=""><?php esc_html_e('Select rating', 'default'); ?></option>
@@ -595,7 +486,6 @@ if (!function_exists('hw_cs_render_identity_step_body')) {
                         <li><?php esc_html_e('A description up to 2,000 characters', 'default'); ?></li>
                         <li><?php esc_html_e('A primary genre', 'default'); ?></li>
                         <li><?php esc_html_e('Subtitle / hook and content rating before publishing', 'default'); ?></li>
-                        <li><?php esc_html_e('Appropriate content rating', 'default'); ?></li>
                         <li><?php esc_html_e('Important content warnings', 'default'); ?></li>
                     </ul>
                     <div class="hw-new-story-help-panel__tips">
@@ -901,7 +791,7 @@ if (!function_exists('hw_cs_render_wizard_later_step')) {
                     <ul class="hw-new-story-ready-list">
                         <li class="is-ready"><?php esc_html_e('Title and description', 'default'); ?></li>
                         <li class="is-ready"><?php esc_html_e('Primary genre and tags', 'default'); ?></li>
-                        <li class="is-optional"><?php esc_html_e('Subtitle / hook and content rating — needed before publishing', 'default'); ?></li>
+                        <li class="is-required"><?php esc_html_e('Subtitle / hook and content rating — needed before publishing', 'default'); ?></li>
                         <li class="<?php echo $has_cover ? 'is-ready' : 'is-optional'; ?>">
                             <?php echo $has_cover ? esc_html__('Cover — ready', 'default') : esc_html__('Cover — recommended', 'default'); ?>
                         </li>
@@ -1121,6 +1011,22 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                         <label for="hwImportDescription"><?php esc_html_e('Description / Synopsis', 'default'); ?></label>
                         <textarea id="hwImportDescription" class="hw-import__textarea" data-hw-import-description rows="4" maxlength="2000"></textarea>
                     </div>
+                    <?php if (!isset($_GET['context']) || sanitize_key(wp_unslash((string) $_GET['context'])) !== 'onboarding') : ?>
+                        <div class="hw-import__field">
+                            <label for="hwImportSubtitle"><?php esc_html_e('Subtitle / Hook', 'default'); ?></label>
+                            <input id="hwImportSubtitle" class="hw-import__input" type="text" maxlength="160" required data-hw-import-subtitle />
+                        </div>
+                        <div class="hw-import__field">
+                            <label for="hwImportRating"><?php esc_html_e('Content Rating', 'default'); ?></label>
+                            <select id="hwImportRating" class="hw-import__input" required data-hw-import-rating>
+                                <option value=""><?php esc_html_e('Choose a rating', 'default'); ?></option>
+                                <option value="everyone"><?php esc_html_e('Everyone', 'default'); ?></option>
+                                <option value="teen"><?php esc_html_e('Teen (13+)', 'default'); ?></option>
+                                <option value="mature"><?php esc_html_e('Mature (17+)', 'default'); ?></option>
+                                <option value="explicit"><?php esc_html_e('Explicit / Adult', 'default'); ?></option>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="hw-import__field">
                         <label for="hwImportGenre"><?php esc_html_e('Primary genre', 'default'); ?></label>
                         <select id="hwImportGenre" class="hw-import__input" data-hw-import-primary-genre>

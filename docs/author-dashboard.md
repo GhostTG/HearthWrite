@@ -84,9 +84,9 @@ Create Story and Chapters share one URL core (`HearthWriteImportUrl.php` + adapt
 
 Canonical readiness / originality contract. Code: `HearthWriteRateLimit.php` (`hw_publish_gate_story` / `hw_publish_gate_chapter`), `HearthWriteStoryTrust.php` (discovery, import ownership enforce, fingerprints, reports).
 
-Create Story's draft-ready path requires a title, description (up to 2,000 characters), and primary genre. Tags remain recommended rather than blocking draft creation. Draft saving does not require the hook or content rating; those remain part of the publish-readiness checklist and are enforced by the existing Review & Launch gate. Imported drafts use the same title/description limits and must select an existing primary genre before the import commit; completion opens Story Manager, not the chapter editor.
+Normal Create Story draft saves and Review & Launch require the title, description (up to 2,000 characters), primary genre, subtitle/hook, and content rating. The onboarding-only `context=onboarding` draft mode relaxes only the hook and rating checks while saving an initial draft; Review & Launch still lists them as required. Tags remain recommended rather than blocking draft creation. Imports follow the same normal/onboarding validation split and save hook and rating to the existing story meta keys when supplied; onboarding imports keep them for the Review & Launch checklist. Completion opens Story Manager, not the chapter editor.
 
-Creator onboarding reuses the existing profile bio save endpoint and displays the account's current name/handle and published-story genres. Name/handle editing, genre preference editing, and banner controls remain outside onboarding: there is no narrow save contract for these fields, and the broader profile save endpoint resets omitted settings. The existing Profile editor remains the route for those changes.
+Creator onboarding reuses `hw_profile_save` for bio, display name, handle, and genre selections. Name and handle update existing WordPress user fields; selected genres use the existing `hw_profile_identity_tags` profile field and are matched against the existing genre taxonomy. Banner controls remain in the Profile editor.
 
 ## Every story (fresh + import)
 

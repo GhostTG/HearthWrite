@@ -27,7 +27,7 @@ Reader onboarding saves genre picks through the existing `hw_reader_genre_prefs`
 
 Profile P2d uses the existing profile, social, library, and progression data. The overview keeps the existing public panels in a six-column grid; its achievement rail shows actual earned/available entries but omits the mockup's “n of 9” denominator because the profile has no complete nine-achievement catalog. The banner presets are Walnut, Ember, Herringbone, and upload; Moss is omitted because there is no corresponding approved shared clay token. The mockup's author-note voting card is omitted: `hw_profile_footer_quote` is a profile quote, not an author's note, and there is no existing note-vote contract.
 
-Creator onboarding edits the existing `hw_profile_bio` through `hw_profile_save`. Pen name and handle remain read-only, author genres are shown only when existing published-story genres are available, and banner customization remains in the Profile editor; onboarding has no safe field-specific contracts for editing those values without adding contracts or risking unrelated profile settings.
+Creator onboarding reuses `hw_profile_save` to edit the existing bio, WordPress display name and handle, and genre selections. Genre labels use the existing `hw_profile_identity_tags` field and are resolved against the existing genre taxonomy; no new endpoint or meta key is introduced. Banner customization remains in the Profile editor.
 
 ### Commons Trust formula (decided 2026-12-01, D11: quality only; code still uses the old formula until v3 ships)
 

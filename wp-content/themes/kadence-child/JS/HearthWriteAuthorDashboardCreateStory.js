@@ -58,6 +58,7 @@
           content_warnings: M.slice(),
           original_language: d("[data-hw-new-story-original-language]"),
           alternate_title: d("[data-hw-new-story-alternate-title]"),
+          context: W.getAttribute("data-hw-cs-context") || "",
         };
       },
       y = function (a) {
@@ -1663,6 +1664,19 @@ Reason: ` +
                       t("[data-hw-import-primary-genre]").value) ||
                       "",
                   ),
+                  b.append(
+                    "subtitle",
+                    (t("[data-hw-import-subtitle]") &&
+                      t("[data-hw-import-subtitle]").value.trim()) ||
+                      "",
+                  ),
+                  b.append(
+                    "content_rating",
+                    (t("[data-hw-import-rating]") &&
+                      t("[data-hw-import-rating]").value) ||
+                      "",
+                  ),
+                  b.append("context", (ee && ee.getAttribute("data-hw-cs-context")) || ""),
                   b.append("ownership_confirmed", "1"),
                   d("[data-hw-import-ch-include]").forEach(function (m) {
                     var C = m.getAttribute("data-hw-import-ch-include");

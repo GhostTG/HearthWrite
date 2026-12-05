@@ -1203,16 +1203,10 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
 
 .hw-qb__tonight-head {
   display: flex;
-  gap: 0.7rem;
-  align-items: flex-start;
-  margin-bottom: 1rem;
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid rgba(232, 196, 138, 0.12);
 }
 
 .hw-qb__tonight-title {
   margin: 0;
-  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1230,7 +1224,6 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.7rem;
 }
 
 .hw-qb__tonight-item {
@@ -2298,7 +2291,6 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
 
 .hw-qb__tonight-title {
   font-family: var(--hw-qb-display);
-  font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -2312,10 +2304,7 @@ body.hw-job-board-page .entry-content .hw-qb__search-input:focus {
 
 .hw-qb__tonight-item {
   display: block;
-  padding: 0.75rem 0.8rem;
-  border-radius: 12px;
   border: 1px solid var(--hw-qb-line);
-  background: color-mix(in srgb, var(--hw-qb-panel-2) 65%, var(--hw-qb-panel));
   grid-template-columns: unset;
 }
 

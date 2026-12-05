@@ -17,6 +17,8 @@ if (is_readable($hw_cs_import_data)) {
     require_once $hw_cs_import_data;
 }
 
+require_once __DIR__ . '/HearthWriteAuthorDashboardCreateStoryValidation.php';
+
 if (!function_exists('hw_author_dashboard_create_story_url')) {
     function hw_author_dashboard_create_story_url(array $query = []) {
         // hw_author_dashboard_panel_url() lives in the lazy-loaded
@@ -156,124 +158,6 @@ if (!function_exists('hw_cs_get_story_tags_grouped')) {
     }
 }
 
-if (!function_exists('hw_cs_validate_story_payload')) {
-    /**
-     * @param array<string, mixed> $payload
-     * @return array{ok:bool,errors:array<string,string>,data:array<string,mixed>}
-     */
-    function hw_cs_validate_story_payload(array $payload) {
-        $errors = [];
-        $mode = sanitize_key((string) ($payload['mode'] ?? 'fresh'));
-        if (!in_array($mode, ['fresh', 'import'], true)) {
-            $errors['mode'] = __('Choose how to start your story.', 'default');
-        }
-
-        $title = sanitize_text_field((string) ($payload['title'] ?? ''));
-        if ($title === '') {
-            $errors['title'] = __('Story title is required.', 'default');
-        } elseif (mb_strlen($title) > 120) {
-            $errors['title'] = __('Story title must be 120 characters or fewer.', 'default');
-        }
-
-        $description = sanitize_textarea_field((string) ($payload['description'] ?? ''));
-        if ($description === '') {
-            $errors['description'] = __('Short description is required.', 'default');
-        } elseif (mb_strlen($description) > 2000) {
-            $errors['description'] = __('Description must be 2,000 characters or fewer.', 'default');
-        }
-
-        $primary_genre = absint($payload['primary_genre'] ?? 0);
-        if ($primary_genre <= 0) {
-            $errors['primary_genre'] = __('Primary genre is required.', 'default');
-        }
-
-        $secondary = array_map('absint', (array) ($payload['secondary_genres'] ?? []));
-        $secondary = array_values(array_filter($secondary, static function ($id) {
-            return $id > 0;
-        }));
-        $secondary = array_values(array_unique($secondary));
-        $secondary = array_values(array_filter($secondary, static function ($id) use ($primary_genre) {
-            return $id !== $primary_genre;
-        }));
-        if (count($secondary) > 3) {
-            $errors['secondary_genres'] = __('You can select up to 3 secondary genres.', 'default');
-        }
-
-        $tag_ids = array_values(array_unique(array_filter(array_map('absint', (array) ($payload['tag_ids'] ?? [])))));
-        $warning_ids = array_values(array_unique(array_filter(array_map('absint', (array) ($payload['warning_ids'] ?? [])))));
-
-        $category_terms = [];
-        $all_ids = array_values(array_unique(array_merge($tag_ids, $warning_ids)));
-        if (!empty($all_ids)) {
-            foreach ($all_ids as $id) {
-                $term = get_term($id, 'story_tag');
-                if (!$term || is_wp_error($term)) {
-                    continue;
-                }
-                $cat = sanitize_key((string) get_term_meta((int) $term->term_id, 'hw_story_tag_category', true));
-                if ($cat === '') {
-                    continue;
-                }
-                if (!isset($category_terms[$cat])) {
-                    $category_terms[$cat] = [];
-                }
-                $category_terms[$cat][] = (int) $term->term_id;
-            }
-        }
-
-        // Discovery tag guidance is handled gently in the UI (non-blocking for draft creation).
-
-        $planned = sanitize_key((string) ($payload['planned_status'] ?? 'ongoing'));
-        $valid_planned = array_keys(hw_cs_story_status_options());
-        if (!in_array($planned, $valid_planned, true)) {
-            $planned = 'ongoing';
-        }
-
-        if ($mode === 'import' && empty($payload['ownership_confirmed'])) {
-            $errors['ownership'] = __('You must confirm ownership rights before importing.', 'default');
-        }
-
-        $import_method = sanitize_key((string) ($payload['import_method'] ?? ''));
-        $import_source_url = esc_url_raw((string) ($payload['import_source_url'] ?? ''));
-        $import_platform = sanitize_text_field((string) ($payload['import_platform'] ?? ''));
-        $import_text = sanitize_textarea_field((string) ($payload['import_text'] ?? ''));
-        $import_file_name = sanitize_file_name((string) ($payload['import_file_name'] ?? ''));
-
-        if ($mode === 'import') {
-            if (!in_array($import_method, ['url', 'file', 'paste'], true)) {
-                $errors['import_method'] = __('Choose an import method.', 'default');
-            } elseif ($import_method === 'url' && $import_source_url === '') {
-                $errors['import_url'] = __('Enter a source URL for import.', 'default');
-            } elseif ($import_method === 'paste' && mb_strlen($import_text) < 30) {
-                $errors['import_text'] = __('Paste more content so Hearthwrite can detect chapters.', 'default');
-            } elseif ($import_method === 'file' && $import_file_name === '') {
-                $errors['import_file'] = __('Upload a file for import.', 'default');
-            }
-        }
-
-        return [
-            'ok' => empty($errors),
-            'errors' => $errors,
-            'data' => [
-                'mode' => $mode,
-                'title' => $title,
-                'description' => $description,
-                'primary_genre' => $primary_genre,
-                'secondary_genres' => $secondary,
-                'tag_ids' => $tag_ids,
-                'warning_ids' => $warning_ids,
-                'mature_content' => !empty($payload['mature_content']),
-                'planned_status' => $planned,
-                'import_method' => $import_method,
-                'import_source_url' => $import_source_url,
-                'import_platform' => $import_platform,
-                'import_text' => $import_text,
-                'import_file_name' => $import_file_name,
-            ],
-        ];
-    }
-}
-
 if (!function_exists('hw_cs_handle_cover_upload')) {
     /**
      * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
@@ -377,6 +261,12 @@ if (!function_exists('hw_cs_create_story_from_payload')) {
         }
 
         $story_id = (int) $story_id;
+        if ($data['subtitle'] !== '') {
+            update_post_meta($story_id, 'hw_story_subtitle', $data['subtitle']);
+        }
+        if ($data['content_rating'] !== '') {
+            update_post_meta($story_id, 'hw_story_content_rating', $data['content_rating']);
+        }
 
         update_post_meta($story_id, 'story_status', $data['planned_status']);
         if (!empty($data['mature_content'])) {
@@ -456,7 +346,10 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
         $payload = [
             'mode' => isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : 'fresh',
             'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
+            'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
+            'content_rating' => isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '',
             'description' => isset($_POST['description']) ? wp_unslash($_POST['description']) : '',
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
             'primary_genre' => isset($_POST['primary_genre']) ? wp_unslash($_POST['primary_genre']) : 0,
             'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
             'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
@@ -639,6 +532,14 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
             } elseif (mb_strlen($data['synopsis']) > 2000) {
                 $errors['synopsis'] = __('Description must be 2,000 characters or fewer.', 'default');
             }
+            if (sanitize_key((string) ($source['context'] ?? '')) !== 'onboarding') {
+                if ($data['subtitle'] === '') {
+                    $errors['subtitle'] = __('Subtitle / hook is required.', 'default');
+                }
+                if ($data['content_rating'] === '') {
+                    $errors['content_rating'] = __('Content rating is required.', 'default');
+                }
+            }
         }
 
         return [
@@ -754,6 +655,7 @@ if (!function_exists('hw_cs_ajax_identity_autosave')) {
             'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
             'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
         ];
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
         $existing = hw_cs_get_identity_wizard_state(get_current_user_id());
@@ -784,6 +686,7 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
             'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
             'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
+            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
         ];
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
         $required = hw_cs_sanitize_identity_payload($payload, true);
@@ -806,7 +709,7 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
 
 if (!function_exists('hw_cs_wizard_completion_gaps')) {
     /**
-     * Required items still missing before the private draft is ready.
+     * Required items still missing before Review & Launch can finish.
      *
      * @param int $story_id
      * @param int $user_id
@@ -820,7 +723,9 @@ if (!function_exists('hw_cs_wizard_completion_gaps')) {
         }
 
         $title = '';
+        $subtitle = '';
         $synopsis = '';
+        $rating = '';
         $primary_genre = 0;
 
         if ($story_id > 0 && get_post_type($story_id) === 'story') {
@@ -828,7 +733,9 @@ if (!function_exists('hw_cs_wizard_completion_gaps')) {
             if ($title === __('Untitled Story Draft', 'default')) {
                 $title = '';
             }
+            $subtitle = trim((string) get_post_meta($story_id, 'hw_story_subtitle', true));
             $synopsis = trim((string) get_post_meta($story_id, 'hw_story_synopsis', true));
+            $rating = sanitize_key((string) get_post_meta($story_id, 'hw_story_content_rating', true));
             if (taxonomy_exists('genre')) {
                 $terms = wp_get_object_terms($story_id, 'genre', ['fields' => 'ids']);
                 if (!is_wp_error($terms) && !empty($terms)) {
@@ -838,7 +745,9 @@ if (!function_exists('hw_cs_wizard_completion_gaps')) {
         } elseif (function_exists('hw_cs_get_identity_wizard_state')) {
             $state = hw_cs_get_identity_wizard_state($user_id);
             $title = trim((string) ($state['title'] ?? ''));
+            $subtitle = trim((string) ($state['subtitle'] ?? ''));
             $synopsis = trim((string) ($state['synopsis'] ?? ''));
+            $rating = sanitize_key((string) ($state['content_rating'] ?? ''));
         }
 
         $gaps = [];
@@ -850,19 +759,28 @@ if (!function_exists('hw_cs_wizard_completion_gaps')) {
                 'message' => __('Story title is required.', 'default'),
             ];
         }
+        if ($subtitle === '') {
+            $gaps[] = [
+                'key' => 'subtitle',
+                'label' => __('Subtitle / hook', 'default'),
+                'step' => 'identity',
+                'message' => __('Subtitle / hook is required.', 'default'),
+            ];
+        }
         if ($synopsis === '') {
             $gaps[] = [
                 'key' => 'synopsis',
-                'label' => __('Description', 'default'),
+                'label' => __('Full synopsis', 'default'),
                 'step' => 'identity',
-                'message' => __('Description is required.', 'default'),
+                'message' => __('Full synopsis is required.', 'default'),
             ];
-        } elseif (mb_strlen($synopsis) > 2000) {
+        }
+        if ($rating === '') {
             $gaps[] = [
-                'key' => 'synopsis',
-                'label' => __('Description', 'default'),
+                'key' => 'content_rating',
+                'label' => __('Content rating', 'default'),
                 'step' => 'identity',
-                'message' => __('Description must be 2,000 characters or fewer.', 'default'),
+                'message' => __('Content rating is required.', 'default'),
             ];
         }
 

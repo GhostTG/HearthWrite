@@ -30,6 +30,7 @@ if (!function_exists('hw_profile_banner_presets')) {
         return [
             'walnut' => ['label' => __('Walnut', 'default'), 'url' => ''],
             'ember' => ['label' => __('Ember', 'default'), 'url' => ''],
+            'moss' => ['label' => __('Moss', 'default'), 'url' => ''],
             'herringbone' => ['label' => __('Herringbone', 'default'), 'url' => ''],
         ];
     }
@@ -256,6 +257,7 @@ if (!function_exists('hw_profile_banner_hero_attrs')) {
             $class .= ' has-media';
         }
         $class .= ' hw-profile__hero--preset-' . sanitize_html_class($banner['preset']);
+        $class .= ' hw-profile__hero--veil-' . sanitize_html_class((string) $banner['veil']);
 
         $style_parts = [];
         if ($banner['url'] !== '') {
@@ -270,6 +272,7 @@ if (!function_exists('hw_profile_banner_hero_attrs')) {
                 'hw-profile-hero' => '1',
                 'banner-preset' => $banner['preset'],
                 'banner-focal' => (string) (int) $banner['focal_y'],
+                'banner-veil' => (string) $banner['veil'],
             ],
         ];
     }
@@ -406,9 +409,13 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
                 </div>
             </div>
 
-            <div class="hw-profile__banner-presets" role="listbox" aria-label="<?php esc_attr_e('Banner presets', 'default'); ?>">
+            <div class="hw-profile__banner-presets" role="group" aria-label="<?php esc_attr_e('Banner options', 'default'); ?>">
+                <button type="button" class="hw-profile__banner-preset<?php echo $source === 'none' ? ' is-active' : ''; ?>" data-hw-banner-pick="none" aria-pressed="<?php echo $source === 'none' ? 'true' : 'false'; ?>">
+                    <span class="hw-profile__banner-preset-swatch hw-profile__banner-preset-swatch--none"></span>
+                    <span class="hw-profile__banner-preset-label"><?php esc_html_e('Canvas only', 'default'); ?></span>
+                </button>
                 <?php foreach ($presets as $key => $preset) : ?>
-                    <?php $preset_active = ($source === 'preset' && $active_preset === $key) || ($source === 'none' && $key === 'walnut'); ?>
+                    <?php $preset_active = $source === 'preset' && $active_preset === $key; ?>
                     <button type="button" class="hw-profile__banner-preset<?php echo $preset_active ? ' is-active' : ''; ?>" data-hw-banner-pick="preset" data-hw-banner-preset-key="<?php echo esc_attr($key); ?>" data-hw-banner-preset-url="<?php echo esc_url($preset['url']); ?>" aria-pressed="<?php echo $preset_active ? 'true' : 'false'; ?>">
                         <span class="hw-profile__banner-preset-swatch hw-profile__banner-preset-swatch--<?php echo esc_attr($key); ?>">
                             <?php if ($key === 'herringbone') : ?>
@@ -422,6 +429,22 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
                     </button>
                 <?php endforeach; ?>
             </div>
+
+            <label class="hw-profile__banner-focal">
+                <span><?php esc_html_e('Image focal point', 'default'); ?></span>
+                <input type="range" min="0" max="100" step="1" value="<?php echo esc_attr((string) (int) ($config['focal_y'] ?? 40)); ?>" data-hw-banner-focal />
+                <span data-hw-banner-focal-label><?php echo esc_html(sprintf(__('%d%% from top', 'default'), (int) ($config['focal_y'] ?? 40))); ?></span>
+            </label>
+
+            <fieldset class="hw-profile__banner-veil">
+                <legend><?php esc_html_e('Readability veil', 'default'); ?></legend>
+                <?php foreach (hw_profile_banner_veil_options() as $veil_key => $veil_label) : ?>
+                    <label class="hw-profile__banner-veil-opt">
+                        <input type="radio" name="banner_veil" value="<?php echo esc_attr($veil_key); ?>" data-hw-banner-veil <?php checked((string) ($config['veil'] ?? 'medium'), $veil_key); ?> />
+                        <span><?php echo esc_html($veil_label); ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </fieldset>
 
             <div class="hw-profile__banner-upload" data-hw-profile-banner-upload>
                 <input type="file" class="hw-profile__banner-file" data-hw-banner-file accept="image/jpeg,image/png,image/webp" hidden />

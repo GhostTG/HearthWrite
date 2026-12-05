@@ -213,12 +213,22 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
         $author_genres = $logged_in && function_exists('hw_profile_author_genres')
             ? hw_profile_author_genres($user_id, 6)
             : [];
+        $selected_author_genres = array_slice($author_genres, 0, 3);
+        $genre_taxonomy = taxonomy_exists('genre')
+            ? 'genre'
+            : (taxonomy_exists('story_genre') ? 'story_genre' : '');
+        $genre_options = $genre_taxonomy !== ''
+            ? get_terms(['taxonomy' => $genre_taxonomy, 'hide_empty' => false])
+            : [];
+        if (is_wp_error($genre_options)) {
+            $genre_options = [];
+        }
         $profile_url = $logged_in && function_exists('hw_profile_url_for_user')
             ? hw_profile_url_for_user($user_id)
             : ($logged_in ? get_author_posts_url($user_id) : '');
         $create_story_url = function_exists('hw_author_dashboard_create_story_url')
-            ? hw_author_dashboard_create_story_url()
-            : add_query_arg('hw_dashboard', 'create-story', $studio);
+            ? hw_author_dashboard_create_story_url(['context' => 'onboarding'])
+            : add_query_arg(['hw_dashboard' => 'create-story', 'context' => 'onboarding'], $studio);
         $reader_stats = $logged_in && function_exists('hw_profile_reader_stats')
             ? hw_profile_reader_stats($user_id)
             : ['chapters' => 0, 'finished' => 0, 'streak' => 0];
@@ -289,8 +299,25 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
                         <h2><?php esc_html_e('Author profile', 'default'); ?></h2>
                         <?php if ($user) : ?>
                             <form class="hw-creator-onboarding__profile-form" data-hw-creator-profile-form data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" data-digest="<?php echo esc_attr((string) get_user_meta($user_id, 'hw_email_community_digest', true)); ?>">
+                                <label for="hw-creator-profile-name"><?php esc_html_e('Display name', 'default'); ?></label>
+                                <input id="hw-creator-profile-name" name="display_name" type="text" maxlength="80" required value="<?php echo esc_attr((string) $user->display_name); ?>" data-hw-creator-profile-name />
+                                <label for="hw-creator-profile-handle"><?php esc_html_e('Handle', 'default'); ?></label>
+                                <input id="hw-creator-profile-handle" name="handle" type="text" maxlength="50" required value="<?php echo esc_attr((string) $user->user_nicename); ?>" data-hw-creator-profile-handle />
                                 <label for="hw-creator-profile-bio"><?php esc_html_e('Short bio', 'default'); ?></label>
                                 <textarea id="hw-creator-profile-bio" name="bio" maxlength="600" rows="4"><?php echo esc_textarea((string) $profile_bio); ?></textarea>
+                                <?php if ($genre_options) : ?>
+                                    <fieldset class="hw-creator-onboarding__genres-field">
+                                        <legend><?php esc_html_e('Genres you write', 'default'); ?></legend>
+                                        <?php foreach ($genre_options as $genre) : ?>
+                                            <?php $genre_selected = in_array((string) $genre->name, $selected_author_genres, true); ?>
+                                            <label>
+                                                <input type="checkbox" name="author_genres[]" value="<?php echo esc_attr((string) (int) $genre->term_id); ?>" <?php checked($genre_selected); ?> />
+                                                <span><?php echo esc_html((string) $genre->name); ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                        <small><?php esc_html_e('Choose up to three.', 'default'); ?></small>
+                                    </fieldset>
+                                <?php endif; ?>
                                 <p class="hw-creator-onboarding__profile-status" data-hw-creator-profile-status aria-live="polite"></p>
                                 <button type="submit" class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost"><?php esc_html_e('Save profile', 'default'); ?></button>
                             </form>
@@ -306,16 +333,14 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
                             <div class="hw-creator-onboarding__profile-preview">
                                 <?php echo get_avatar($user_id, 48, '', $user->display_name); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                 <div>
-                                    <strong><?php echo esc_html($user->display_name); ?></strong>
-                                    <span>@<?php echo esc_html($user->user_nicename); ?> · <?php echo esc_html(sprintf(__('Joined %s', 'default'), mysql2date('M Y', $user->user_registered))); ?></span>
+                                    <strong data-hw-creator-profile-preview-name><?php echo esc_html($user->display_name); ?></strong>
+                                    <span>@<span data-hw-creator-profile-preview-handle><?php echo esc_html($user->user_nicename); ?></span> · <?php echo esc_html(sprintf(__('Joined %s', 'default'), mysql2date('M Y', $user->user_registered))); ?></span>
                                     <p data-hw-creator-profile-preview-bio><?php echo esc_html((string) $profile_bio); ?></p>
-                                    <?php if ($author_genres) : ?>
-                                        <ul class="hw-creator-onboarding__genres" aria-label="<?php esc_attr_e('Genres you write', 'default'); ?>">
-                                            <?php foreach ($author_genres as $genre) : ?>
-                                                <li><?php echo esc_html((string) $genre); ?></li>
-                                            <?php endforeach; ?>
-                                        </ul>
-                                    <?php endif; ?>
+                                    <ul class="hw-creator-onboarding__genres" aria-label="<?php esc_attr_e('Genres you write', 'default'); ?>" data-hw-creator-profile-preview-genres>
+                                        <?php foreach ($selected_author_genres as $genre) : ?>
+                                            <li><?php echo esc_html((string) $genre); ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
                                 </div>
                             </div>
                             <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Preview profile', 'default'); ?></a>
