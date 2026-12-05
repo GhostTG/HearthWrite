@@ -14,11 +14,12 @@
 .hw-h3 .wrap{padding:0 72px;margin:0 auto}
 .hw-h3 .grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .grain{opacity:.10;mix-blend-mode:multiply}
-.hw-h3 .cov{position:relative;aspect-ratio:2/3;border-radius:var(--hw-r-cover);overflow:hidden;background:var(--hw-rp-cover-blank);box-shadow:0 14px 18px -12px rgba(var(--h3-shade-rgb),.85),0 0 0 1px rgba(0,0,0,.15)}
-/* Cover art only — pack icons in hover marks must keep their own px size */
-.hw-h3 .cov img:not(.hw-pack-icon){width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:var(--well,transparent)}
+/* Real covers: frame matches the image (no crop, no letterbox bars). Cloth fallback keeps 2/3. */
+.hw-h3 .cov{position:relative;width:100%;height:auto;aspect-ratio:auto;border-radius:var(--jacket,var(--hw-clay-jacket));overflow:hidden;background:transparent;box-shadow:var(--clay-cover)}
+.hw-h3 .cov:has(.ccov){aspect-ratio:2/3;background:var(--hw-rp-cover-blank)}
+.hw-h3 .cov img:not(.hw-pack-icon){width:100%;height:auto;max-height:none;object-fit:fill;object-position:center;display:block;background:transparent}
 .hw-h3 .cov .hw-pack-icon{object-fit:contain;max-width:none;max-height:none}
-.hw-h3 .cov::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.32) 0,rgba(255,255,255,.10) 3%,rgba(0,0,0,.08) 6%,transparent 12%);pointer-events:none}
+.hw-h3 .cov::after{content:none}
 .hw-h3 .ccov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12% 10%;gap:6%}
 .hw-h3 .ccov::before{content:"";position:absolute;inset:6%;border:1px solid currentColor;opacity:.5}
 .hw-h3 .ccov b{font:600 1.15em/1.05 var(--h3-disp);position:relative}
@@ -58,7 +59,7 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .shelf{position:relative;--cw:128px;--sg:28px}
 .hw-h3 .books{display:flex;gap:var(--sg);align-items:flex-end;position:relative;z-index:3;padding:0 var(--pin,48px)}
 .hw-h3 .bk{flex:0 0 var(--cw);position:relative;container:hwbk / inline-size}
-.hw-h3 .bk .cov{width:100%;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.18),6px -2px 14px -8px rgba(var(--h3-wsh),.5)}
+.hw-h3 .bk .cov{width:100%;z-index:2;box-shadow:var(--clay-cover)}
 .hw-h3 .bk::after{content:"";position:absolute;left:-4%;right:-10%;bottom:-5px;height:12px;z-index:1;border-radius:50%;
  background:radial-gradient(closest-side,rgba(var(--h3-wsh),calc(var(--h3-wshA)*1.5)),transparent)}
 .hw-h3 .plank{position:relative;z-index:2;height:var(--ph,22px);margin:0 calc(-1*var(--po,0px))}
@@ -601,3 +602,76 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .gs .gcap { position: absolute; top: calc(100% + 36px); left: -8px; right: -8px; text-align: center; }
 
 /* Legacy .hero.hx paint removed — cinematic S hero lives in home-cinematic.css (.hero.cin). */
+
+/* Clay plank — solid ledge, no wood grain. Home hero + shelf wells. */
+.hw-h3 .cplank {
+  --pt: var(--ledge-top, 3px);
+  --ph: var(--ledge-height, 16px);
+  height: var(--ph) !important;
+  margin-top: 0 !important;
+  background: transparent;
+}
+.hw-h3 .cplank .top {
+  height: var(--pt);
+  background: var(--ledge-edge);
+  clip-path: none;
+}
+.hw-h3 .cplank .lip {
+  top: var(--pt);
+  height: auto;
+  bottom: 0;
+  background: var(--ledge);
+  border-radius: 0;
+  box-shadow: var(--ledge-depth);
+}
+.hw-h3 .cplank::after,
+.hw-h3 .cplank .top::before,
+.hw-h3 .cplank .top::after,
+.hw-h3 .cplank .lip::before,
+.hw-h3 .cplank .lip::after {
+  content: none;
+}
+/* Height-locked shelf: one cover height, width follows the image. No crop, no bars.
+   Cloth fallback stays 2/3. Opt in with .books--fit-h (Home New this week). */
+.hw-h3 .books--fit-h {
+  --cover-h: calc(var(--cw, 156px) * 3 / 2);
+  align-items: flex-start;
+}
+.hw-h3 .books--fit-h .bk {
+  flex: 0 0 auto;
+  width: max-content;
+}
+/* max-content so the frame shrink-wraps the image (a stretching block collapses to 0). */
+.hw-h3 .books--fit-h .bk .cov,
+.hw-h3 .books--fit-h .bk .cov > .cvl {
+  display: block;
+  width: max-content;
+  height: auto;
+  max-width: none;
+  line-height: 0;
+}
+.hw-h3 .books--fit-h .bk .cov img:not(.hw-pack-icon) {
+  display: block;
+  width: auto;
+  height: var(--cover-h);
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  vertical-align: top;
+  background: transparent;
+}
+.hw-h3 .books--fit-h .bk .cov:has(.ccov) {
+  width: calc(var(--cover-h) * 2 / 3);
+  height: var(--cover-h);
+  aspect-ratio: 2 / 3;
+}
+/* Cover link stays in flow so the frame grows with the image. Cloth fallback stays stretched. */
+.hw-h3 .cov > .cvl {
+  position: static;
+  inset: auto;
+  display: block;
+}
+.hw-h3 .cov:has(.ccov) > .cvl {
+  position: absolute;
+  inset: 0;
+}

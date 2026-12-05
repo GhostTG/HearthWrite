@@ -34,6 +34,7 @@ Repo: GhostTG/HearthWrite. Work branch base: `develop`. WordPress theme: `wp-con
 - Charts are modern, with labelled axes and a clean fit in a rounded container. Each status (Surging, Strong, Rising, Quiet) gets its own pill colour. No decorative extras.
 - Story Manager uses the slimmed Studio look: about 30px controls, 28–30px tree rows, and at most one filled button per section.
 - Match the locked mockup exactly. **Change nothing that isn't in the shot.** Repackage every live stat, chart and control 1:1, and don't drop features.
+- **Home page background (Tre, clay-fix):** keep the existing dark page color. Do not retint the canvas to the mockup walnut room. Clay trays, wells, and planks use the clay tokens (`--surface`, `--well`, `--ledge`, `--raised`, `--recess`) on that darker ground.
 - Verify at desktop 1440, in dark and light, side by side with the shot. No horizontal overflow and no clipping.
 
 ## 3. Carried product decisions

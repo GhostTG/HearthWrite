@@ -28,84 +28,109 @@
 
 /* ---------- Hero frame (W1c clay tray) ---------- */
 .hw-h3 .hero.cin {
-  --hero-inset: max(12px, calc(var(--gx, var(--h3-edge)) - 19px));
+  isolation: isolate;
   position: relative;
-  height: 500px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--frame, minmax(0, 1fr) 438px);
+  column-gap: var(--hero-gap, 30px);
+  align-items: end;
+  height: auto;
   width: 100%;
-  max-width: var(--h3-hero-cap);
-  margin: 0 auto;
-  overflow: hidden;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
   outline: none;
+  padding: var(--hero-top, 23px) var(--gx, var(--h3-edge)) 0;
 }
-/* Raised clay tray — shared inset with hero plank so they cannot drift */
 .hw-h3 .hero.cin .xscene {
   position: absolute;
   inset: 12px var(--hero-inset) 0;
-  z-index: 1;
+  z-index: 0;
   pointer-events: none;
   background: var(--surface);
-  border-radius: 30px;
+  border-radius: var(--r-tray);
   box-shadow: var(--raised);
 }
-.hw-h3 .hero.cin .cin-stage {
-  position: absolute;
-  inset: 0;
+.hw-h3 .hero.cin .reading {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
   z-index: 2;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--hero-gap, 30px);
+  min-width: 0;
+  padding-left: 15px;
+  height: auto;
 }
-
-/* Hero plank edge-to-edge with .xscene (W1c lock) */
 .hw-h3 .hero.cin .xfront {
-  position: absolute;
-  left: var(--hero-inset);
-  right: var(--hero-inset);
-  top: 470px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: relative;
   z-index: 4;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin-inline: calc(var(--hero-inset) - var(--gx, var(--h3-edge)));
   pointer-events: none;
 }
 .hw-h3 .hero.cin .xfront .plank,
 .hw-h3 .hero.cin .xfront .cplank {
-  height: 27px !important;
+  --pt: var(--hero-ledge-top, 4px);
+  --ph: var(--hero-ledge-height, 27px);
+  height: var(--ph) !important;
   margin-top: 0 !important;
 }
 .hw-h3 .hero.cin .xfront .plank .top,
 .hw-h3 .hero.cin .xfront .cplank .top {
-  height: 4px;
+  height: var(--pt);
   background: var(--ledge-edge);
+  clip-path: none;
 }
 .hw-h3 .hero.cin .xfront .plank .lip,
 .hw-h3 .hero.cin .xfront .cplank .lip {
-  top: 4px;
-  height: 23px;
+  top: var(--pt);
+  height: auto;
+  bottom: 0;
   background: var(--ledge);
-  border-radius: 0 0 24px 24px;
-  box-shadow: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+  border-radius: 0 0 var(--r-lip) var(--r-lip);
+  box-shadow: var(--ledge-depth);
 }
 
-/* Featured cover */
+/* Featured cover — width locked, height follows the image */
 .hw-h3 .hero.cin .fcv {
-  position: absolute;
-  left: var(--h3-edge);
-  bottom: 30px;
+  position: relative;
+  left: auto;
+  bottom: auto;
   width: 280px;
-  aspect-ratio: 2 / 3;
-  z-index: 5;
+  aspect-ratio: auto;
+  align-self: end;
+  z-index: 2;
 }
 .hw-h3 .hero.cin .fcv .cov {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: auto;
   border-radius: var(--jacket);
   overflow: hidden;
-  box-shadow: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  box-shadow: var(--clay-cover);
 }
-.hw-h3 .hero.cin .fcv .cov img,
+.hw-h3 .hero.cin .fcv .cov img {
+  width: 100%;
+  height: auto;
+  object-fit: fill;
+  display: block;
+  background: transparent;
+}
 .hw-h3 .hero.cin .fcv .cov .ccov {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  background: var(--well);
+}
+.hw-h3 .hero.cin .fcv .cov:has(.ccov) {
+  aspect-ratio: 2 / 3;
 }
 .hw-h3 .hero.cin .fcv .drib {
   position: absolute;
@@ -120,15 +145,17 @@
 
 /* Text column */
 .hw-h3 .hero.cin .fcol {
-  position: absolute;
-  left: calc(var(--h3-edge) + 280px + 24px);
-  width: 584px;
-  top: 50px;
-  height: 420px;
-  z-index: 5;
+  position: relative;
+  left: auto;
+  top: auto;
+  right: auto;
+  width: auto;
+  height: auto;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  padding-bottom: 4px;
+  align-self: center;
+  padding-bottom: 32px;
   min-width: 0;
 }
 .hw-h3 .hero.cin .ftop {
@@ -139,11 +166,12 @@
   flex-direction: column;
 }
 .hw-h3 .hero.cin .chtl {
-  font: 600 64px/1 var(--h3-disp);
+  font: 700 var(--hero-title, 61px) / 1.2 var(--disp, var(--h3-disp));
   color: var(--h3-text);
   margin: 0;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
+  letter-spacing: -0.035em;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .hw-h3 .hero.cin .chau {
   font: italic 19px/1.3 var(--h3-acc);
@@ -151,18 +179,16 @@
   margin-top: 10px;
 }
 .hw-h3 .hero.cin .hdesc {
-  font: 400 18px/1.6 var(--h3-acc);
+  /* W1c r6 @ 1440: 14px / 1.43, 56ch, three lines (measured 392×60). */
+  font: 400 14px/1.43 var(--h3-acc);
   color: var(--h3-muted);
-  margin: 18px 0 0;
-  text-wrap: pretty;
-  flex: 1 1 0;
-  min-height: 0;
+  margin: 10px 0 0;
+  max-width: 56ch;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  /* Line count set from measured height in HeroCinematic (whole lines only). */
-  -webkit-line-clamp: var(--h3-hdesc-lines, 3);
-  line-clamp: var(--h3-hdesc-lines, 3);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 .hw-h3 .hero.cin .chap {
   font: 500 17px/1.3 var(--h3-acc);
@@ -283,13 +309,13 @@
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
+  padding: 0 13px;
+  border-radius: var(--radius);
   border: 0;
-  background: transparent;
-  font: 700 13.5px/1 var(--h3-ui);
-  color: var(--h3-text);
-  box-shadow: inset 0 0 0 1px rgba(var(--h3-text-rgb), 0.22);
+  background: var(--control);
+  font: 700 13.5px/1 var(--ui, var(--h3-ui));
+  color: var(--text, var(--h3-text));
+  box-shadow: var(--clay-press);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
@@ -300,10 +326,9 @@
   flex: none;
 }
 .hw-h3 .hero.cin .cbtn.pri {
-  /* Nav Write button recipe (Tre exception to solid-accent rule). */
-  background: var(--hw-btn-pri-fill);
-  color: var(--hw-btn-pri-ink);
-  box-shadow: var(--hw-btn-pri-shadow);
+  background: var(--cbtn);
+  color: var(--pri-ink, var(--paper));
+  box-shadow: var(--clay-press);
 }
 .hw-h3 .hero.cin .cbtn:focus-visible {
   outline: 2px solid var(--h3-acct);
@@ -312,32 +337,40 @@
 
 /* Spine rail (no Up next label) — pager sits bottom-right of the spine row, above the plank. */
 .hw-h3 .hero.cin .s5 {
-  position: absolute;
-  left: calc(var(--h3-edge) + 912px);
-  width: 432px;
-  top: 50px;
-  height: 420px;
-  z-index: 5;
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  left: auto;
+  top: auto;
+  right: auto;
+  width: 438px;
+  height: auto;
+  align-self: end;
+  padding-bottom: 12px;
+  z-index: 2;
 }
 .hw-h3 .hero.cin .u7 {
   --hw-hero-pager-w: 110px;
-  height: 100%;
-  display: block;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   position: relative;
   min-width: 0;
 }
-/* Pager 1/9 bottom-right of the spine column (W1c) */
+/* Pager sits in flow, 6px under the spine well (W1c) */
 .hw-h3 .hero.cin .hero-pager,
 .hw-h3 .hero.cin .home-pager {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
+  position: relative;
+  right: auto;
+  top: auto;
   bottom: auto;
+  margin-top: 6px;
   z-index: 6;
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 2px 3px 2px 10px;
   transform: none;
   width: auto;
@@ -346,6 +379,7 @@
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--raised);
+  min-height: 36px;
   color: var(--text);
 }
 .hw-h3 .hero.cin .hero-pager .pn,
@@ -400,10 +434,15 @@
   width: 100%;
   max-width: 100%;
   padding: 18px 5px 15px;
-  border-radius: 20px;
+  border-radius: var(--r-well);
   background: var(--well);
   box-shadow: var(--recess);
-  overflow: hidden;
+  overflow: visible;
+  height: 312px;
+}
+.hw-h3 .hero.cin .row7 .cs {
+  width: calc(var(--hero-spine, 0.82) * 47px) !important;
+  height: 271px !important;
 }
 .hw-h3 .hero.cin .s7 {
   display: block;
