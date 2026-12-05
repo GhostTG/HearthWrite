@@ -26,13 +26,19 @@
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 42%, transparent);
 }
 
+/* One desktop frame: tray left/right = shelf well (.W edge 48 + shelf margin 10).
+   --gx stays the nav gutter. Do not scale the cover with the viewport. */
+html.hw-h3-home {
+  --home-well-inset: max(58px, calc((100vw - 2444px) / 2));
+}
+
 /* ---------- Hero frame (W1c clay tray) ---------- */
 .hw-h3 .hero.cin {
   isolation: isolate;
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: var(--frame, minmax(0, 1fr) 438px);
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 30.4vw, 640px);
   column-gap: var(--hero-gap, 30px);
   align-items: end;
   height: auto;
@@ -41,11 +47,11 @@
   margin: 0;
   overflow: visible;
   outline: none;
-  padding: var(--hero-top, 23px) var(--gx, var(--h3-edge)) 0;
+  padding: var(--hero-top, 23px) var(--home-well-inset, 58px) 0;
 }
 .hw-h3 .hero.cin .xscene {
   position: absolute;
-  inset: 12px var(--hero-inset) 0;
+  inset: 12px var(--home-well-inset, 58px) 0;
   z-index: 0;
   pointer-events: none;
   background: var(--surface);
@@ -73,7 +79,7 @@
   top: auto;
   left: auto;
   right: auto;
-  margin-inline: calc(var(--hero-inset) - var(--gx, var(--h3-edge)));
+  margin-inline: 0;
   pointer-events: none;
 }
 .hw-h3 .hero.cin .xfront .plank,
@@ -105,8 +111,12 @@
   left: auto;
   bottom: auto;
   width: 280px;
+  min-width: 280px;
+  max-width: 280px;
   aspect-ratio: auto;
   align-self: end;
+  /* Sit the image on the lip, past the thin ledge edge. */
+  margin-bottom: calc(-1 * var(--hero-ledge-top, 4px));
   z-index: 2;
 }
 .hw-h3 .hero.cin .fcv .cov {
@@ -343,7 +353,9 @@
   left: auto;
   top: auto;
   right: auto;
-  width: 438px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
   height: auto;
   align-self: end;
   padding-bottom: 12px;
@@ -488,64 +500,7 @@
   transition: none;
 }
 
-/* Fluid desktop (>1440): scale cover + spines, widen text; pack spines (no gap stretch).
- * Hero height grows with the scaled cover so the top 50px breathing room matches 1440
- * (never crop the cover). Plank matches shelf content edges. */
-@media (min-width: 1441px) {
-  .hw-h3 .hero.cin {
-    height: var(--hw-hero-h, 500px);
-  }
-  .hw-h3 .hero.cin .xfront {
-    left: var(--h3-edge);
-    right: auto;
-    width: var(--h3-plank-w);
-    top: var(--hw-hero-plank-top, 470px);
-  }
-  .hw-h3 .hero.cin .fcv {
-    width: var(--hw-hero-cover-w, clamp(280px, calc(280px * (100vw - 96px) / 1344px), 400px));
-  }
-  .hw-h3 .hero.cin .fcol {
-    left: calc(var(--h3-edge) + var(--hw-hero-cover-w, 280px) + 24px);
-    width: auto;
-    right: calc(var(--h3-edge) + var(--hw-hero-s5-w, 480px) + 28px);
-    top: 50px;
-    height: var(--hw-hero-col-h, 420px);
-  }
-  .hw-h3 .hero.cin .s5 {
-    left: auto;
-    right: var(--h3-edge);
-    width: var(--hw-hero-s5-w, max-content);
-    top: 50px;
-    height: var(--hw-hero-col-h, 420px);
-  }
-  .hw-h3 .hero.cin .row7 {
-    justify-content: flex-start;
-    gap: 0;
-    width: max-content;
-    max-width: none;
-  }
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1439px) and (min-width: 1181px) {
-  .hw-h3 .hero.cin .fcv {
-    width: 240px;
-  }
-  .hw-h3 .hero.cin .fcol {
-    left: calc(var(--h3-edge) + 240px + 24px);
-    width: auto;
-    right: calc(var(--h3-edge) + 360px + 24px);
-  }
-  .hw-h3 .hero.cin .chtl {
-    font-size: 56px;
-  }
-  .hw-h3 .hero.cin .s5 {
-    left: auto;
-    right: var(--h3-edge);
-    width: 360px;
-  }
-}
-
+/* ---------- Responsive (below the desktop matrix) ---------- */
 @media (max-width: 1180px) and (min-width: 721px) {
   .hw-h3 .hero.cin {
     height: auto;

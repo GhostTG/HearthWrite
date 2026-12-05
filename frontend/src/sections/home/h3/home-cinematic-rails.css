@@ -599,9 +599,16 @@ html.hw-h3-home .hw-h3 .bk .rk {
   color: var(--text);
   font: 600 24px / 1 var(--disp, var(--h3-disp));
 }
-html.hw-h3-home .hw-h3 .books .bk.trk:nth-child(-n + 4) .rk {
+html.hw-h3-home .hw-h3 .books .bk.trk:nth-child(-n + 4) .rk,
+html.hw-h3-home .hw-h3 .books--fit-h .fit-col:nth-child(-n + 4) .bk.trk .rk {
   background: var(--cbtn);
   color: var(--rank-ink);
+}
+html.hw-h3-home .hw-h3 .books--fit-h .bk .wtr-pin {
+  width: 22px;
+  height: 22px;
+  top: 6px;
+  right: 6px;
 }
 /* New this week: captions under each height-locked cover; plank sits on the bottoms. */
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--fit-h { transform: none; align-items: flex-start; }
@@ -666,25 +673,31 @@ html.hw-h3-home .hw-h3 .seg button.on {
   box-shadow: var(--clay-press);
 }
 html.hw-h3-home .hw-h3 .cin-split {
-  height: 275px;
+  height: auto;
   min-height: 275px;
-  max-height: 275px;
+  max-height: none;
   align-items: stretch;
 }
 html.hw-h3-home .hw-h3 .cin-split__updates,
-html.hw-h3-home .hw-h3 .cin-split__prompt,
-html.hw-h3-home .hw-h3 .cin-split .pcol {
-  height: 275px;
+html.hw-h3-home .hw-h3 .cin-split__prompt {
+  height: auto;
   min-height: 275px;
-  max-height: 275px;
+  max-height: none;
+}
+html.hw-h3-home .hw-h3 .cin-split .pcol {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 275px;
+  max-height: none;
 }
 html.hw-h3-home .hw-h3 .pcol .cst { font-size: 24px; }
 html.hw-h3-home .hw-h3 .ugrid2 {
   display: flex;
   flex-direction: column;
-  height: 227px;
+  flex: 1 1 auto;
+  height: auto;
   min-height: 227px;
-  max-height: 227px;
+  max-height: none;
   padding: 0;
   gap: 0;
   column-gap: 0;
@@ -703,7 +716,7 @@ html.hw-h3-home .hw-h3 .u8row {
 html.hw-h3-home .hw-h3 .u8row:first-child { border-top: 0; }
 html.hw-h3-home .hw-h3 .u8row:hover,
 html.hw-h3-home .hw-h3 .u8row:focus-within {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: transparent;
 }
 html.hw-h3-home .hw-h3 .ugrid2 .u8 {
   margin: 0;
@@ -718,8 +731,12 @@ html.hw-h3-home .hw-h3 .ugrid2 .u8 + .u8 {
   box-shadow: inset 1px 0 0 var(--cline);
 }
 html.hw-h3-home .hw-h3 .ugrid2 .u8:hover,
-html.hw-h3-home .hw-h3 .ugrid2 .u8:focus-within,
-html.hw-h3-home .hw-h3 .u8:hover .uth {
+html.hw-h3-home .hw-h3 .ugrid2 .u8:focus-within {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transform: none;
+}
+html.hw-h3-home .hw-h3 .ugrid2 .u8:hover .uth,
+html.hw-h3-home .hw-h3 .ugrid2 .u8:focus-within .uth {
   background: transparent;
   transform: none;
 }
