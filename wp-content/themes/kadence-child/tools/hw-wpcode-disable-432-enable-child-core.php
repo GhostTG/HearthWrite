@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Draft WPCode #432 (367KB combined eval fails) and rely on child PHP/HearthWriteCoreSystems.php.
  * CLI: php hw-wpcode-disable-432-enable-child-core.php

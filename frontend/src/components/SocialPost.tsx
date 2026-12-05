@@ -5,6 +5,7 @@ import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
 import type { PostCommentDTO, PostDTO, SocialUserCard } from "../types/social";
 import "./social-post.css";
+import "./room-cards.css";
 
 type VoteValue = 1 | -1;
 

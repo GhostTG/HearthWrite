@@ -1,6 +1,10 @@
 import type { ContinueDTO } from "../types/home";
 import type { CardDTO } from "../types/card";
+import { roomUiEnabled } from "../lib/roomUi";
+import { chapterDisplayName } from "../sections/home/roomFormat";
+import { Vessel } from "../visual";
 import "./story-book.css";
+import "./room-cards.css";
 
 type StoryBookProps = {
   title: string;
@@ -32,6 +36,13 @@ export function StoryBook({
   isDummy = false,
 }: StoryBookProps) {
   const hasCover = Boolean(cover);
+  if (isDummy && roomUiEnabled()) {
+    return (
+      <div className={`hw-card-vessel-slot ${className}`.trim()} role="img" aria-label="Open slot">
+        <Vessel variant="portrait" motif="diamond" decorative />
+      </div>
+    );
+  }
   const rootClass = [
     "hw-story-book",
     isDummy ? "hw-story-book--dummy" : "",
@@ -111,7 +122,7 @@ export function StoryBookFromContinue({
   lastReadLabel?: string;
 }) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter) || item.last_chapter || "Continue";
   const subtitle = [chapter, `${pct}%`, lastReadLabel].filter(Boolean).join(" · ");
   return (
     <StoryBook

@@ -95,7 +95,7 @@ body.hw-explore-page .hw-explore-outer{
 }
 
 body.hw-explore-page .hw-explore-shell{
-  max-width: min(var(--hw-stage-wide, 1680px), 100%);
+  max-width: min(var(--hw-layout-content), 100%);
   margin: 0 auto;
   padding: clamp(72px, 7vw, 100px) var(--hw-stage-pad, clamp(16px, 3.6vw, 40px)) 40px;
   color: var(--hw-text, #fff4e8);
@@ -2383,14 +2383,21 @@ body.hw-explore-page .hw-explore-filters-modal .hw-explore-pill.is-active .hw-ex
   top: 0.5rem;
   left: 0.5rem;
   z-index: 2;
-  padding: 0.15rem 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0.28rem 0.72rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--hw-flame, #f97316) 40%, rgba(var(--hw-gold-rgb), 0.28));
   background: rgba(18, 12, 8, 0.88);
   font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--hw-muted, #b89c84);
 }
 .hw-explore-results .hw-promo-card__cover {
@@ -2403,7 +2410,61 @@ body.hw-explore-page .hw-explore-filters-modal .hw-explore-pill.is-active .hw-ex
   background-size: cover;
   background-position: center;
 }
-.hw-explore-results .hw-promo-card__body {
+
+/* Text plugs — badge + copy as one centered cluster in the cover slot. */
+.hw-explore-results .hw-promo-card--text .hw-promo-card__badge {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.34rem 0.85rem;
+  font-size: clamp(0.58rem, 0.52rem + 0.3vw, 0.68rem);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.hw-explore-results .hw-promo-card--text .hw-promo-card__cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 1.15rem 0.8rem;
+  box-sizing: border-box;
+}
+
+.hw-explore-results .hw-promo-card--text .hw-promo-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.hw-explore-results .hw-promo-card--text .hw-promo-card__title {
+  font-size: clamp(0.92rem, 0.85rem + 0.2vw, 1.05rem);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.hw-explore-results .hw-promo-card--text .hw-promo-card__excerpt,
+.hw-explore-results .hw-promo-card--text .hw-promo-card__cta {
+  text-align: center;
+}
+
+.hw-explore-results .hw-promo-card--text .hw-promo-card__excerpt {
+  font-size: 0.72rem;
+  -webkit-line-clamp: 3;
+}
+
+.hw-explore-results .hw-promo-card:not(.hw-promo-card--text) .hw-promo-card__body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;

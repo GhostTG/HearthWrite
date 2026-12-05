@@ -23,16 +23,24 @@ Engineering contract for the **first-class social layer**: Communities, posts/fe
 | Follow (member) | Content relationship — distinct from friends / join / DMs |
 | Reputation | **Commons Trust only** (`hw_community_reputation`) — no Social Score |
 
-### Commons Trust formula (current)
+Reader onboarding saves genre picks through the existing `hw_reader_genre_prefs` / `hw_save_reader_genres` contract, offers member follows through `hw_social_follow_toggle`, and reads shelf counts from the existing Library data. The tag step links to Explore only: no reader-tag preference key or save endpoint exists, so onboarding does not persist preferred tags.
+
+Profile P2d uses the existing profile, social, library, and progression data. The overview keeps the existing public panels in a six-column grid; its achievement rail shows earned-of-visible counts from the existing badge catalog (up to nine tiles). The banner presets are Walnut, Ember, Moss (`--ok`), Herringbone, and upload, plus the restored Canvas only option, focal-point slider, and readability veil. The mockup's author-note voting card is omitted: `hw_profile_footer_quote` is a profile quote, not an author's note, and there is no existing note-vote contract.
+
+Creator onboarding reuses `hw_profile_save` to edit the existing bio, WordPress display name and handle, and genre selections. Genre labels use the existing `hw_profile_identity_tags` field and are resolved against the existing genre taxonomy; no new endpoint or meta key is introduced. Banner customization remains in the Profile editor.
+
+### Commons Trust formula (decided 2026-12-01, D11: quality only; code still uses the old formula until v3 ships)
 
 Per community room (`story` / `genre` / Suggestions `platform`):
 
-| Signal | Weight |
-|--------|--------|
-| Topic posted | ×8 |
-| Reply posted | ×3 |
-| **Net votes** on your content (ups − downs; self-votes excluded; reciprocal upvote rings dampened) | ×2 |
-| Reactions received | ×1 |
+| Signal | Weight (decided) | Weight (current code) |
+|--------|--------|--------|
+| Topic posted | **0** | ×8 |
+| Reply posted | **0** | ×3 |
+| **Net votes** on your content from **eligible voters** (account ≥ 7 days, verified email; self-votes excluded; reciprocal upvote rings dampened) | ×2 | ×2 (any voter) |
+| Reactions received | **0** | ×1 |
+
+Volume is rewarded by XP only. Rules are in [`gamification.md`](gamification.md) §5.1.
 
 Score per scope clamped 0–5000. Profile total also includes a **sitewide** (`global`) row:
 
@@ -40,10 +48,12 @@ Score per scope clamped 0–5000. Profile total also includes a **sitewide** (`g
 |-------|--------|
 | Account age | Slight bonus (~+3 / 45 days, max 36) |
 | Weekly Prompt participation | Distinct recent prompts ×8 (max 48) + votes received on entries (max 40) |
-| Review helpful net votes | ×2 |
-| Chapter comment net votes | ×2 |
+| Review helpful net votes (eligible voters) | ×2 |
+| Chapter comment net votes (eligible voters) | ×2 |
 
 Affects: review weighting, Jobs Board capacity/sort chips. Not RPG XP. Not moderation report weight (Phase 2).
+
+**Firewall:** Trust never reads XP, tiers, badges, streaks or streak-freeze purchases, and XP never reads Trust. Chapter comment net votes **are** a Trust input (×2); `progression-system.md` previously said otherwise. Switching to quality-only needs a one-time `tools/hw-audit-trust-scores.php --recalc`, with a dry-run before/after report first, because review weights move with Trust.
 
 | Stack | WordPress auth + `hw_story_nonce` AJAX writes + Vite React islands |
 
@@ -116,9 +126,15 @@ Install / version: `hw_social_v2_db_v` via [`HearthWriteSocialCore.php`](../wp-c
 React Communities is a **hall of hearths**: compact search-first discovery (no marketing photo banner), featured occupancy rail, compact club rows, and rooms that keep the same `SocialSideNav` as `/social/` (Activity / Communities / Messages / Profile). Room tabs are Discussion, Prompts, and Events (Stories stays unshipped). `CommunityDTO.last_active_at` powers Most Active sort. Clicking a post opens a focus view at `/communities/?hw_community={slug}&hw_post={id}` (or `/social/?hw_post={id}` for feed-only posts).
 
 **Room art:** the retired watercolor room plates and their PHP pickers (`hw_community_asset_url()`, `hw_profile_banner_presets()` presets) were removed. Community surfaces now render without hero room art; profile banners use custom uploads.
+
+**Clay Batch 6 UI:** Communities discovery and room reuse the existing React island, `SocialSideNav`, `CommunityCard`, and shared `--hw-*` theme tokens. Discovery keeps the existing search, category, sort, join, invite, topic, and recommendation data; the room keeps its discussion, prompts, events, rules, member, and management controls. Existing community cover uploads are shown in the room without cropping. The obsolete featured-cover/gradient card treatment was removed rather than layered under a second stylesheet. No REST/AJAX action, table, or user-meta contract changed. Rebuild the island with `cd frontend && npm run build`.
 | Social activity feed | `[hearthwrite_feed]` · `/social/` (never `/` homepage or `/feed/` RSS) | `HW_FEED_REACT` | `feed` |
 | Messages | `[hearthwrite_messages]` · `/messages/` | `HW_MESSAGES_REACT` | `messages` |
 | Notifications | `[hearthwrite_notifications]` · `/notifications/` | `HW_NOTIFICATIONS_REACT` | `notifications` |
+
+The Feed renders For You / Following / Communities tabs, an inline post composer, and a Prompts rail populated from the existing home prompt and open prompts in the reader's communities. It continues to use the existing social feed, post-create, and community-room routes.
+
+The Notifications island groups its Activity / Reading / Conversations / System inbox by day, supports All / Unread filtering, and shows friend requests and in-app preference controls in the side rail. It reads and saves the existing notification preference keys and uses the existing friend-request and mark-read AJAX actions.
 
 Global nav bell: recent-notifications dropdown (PHP) with **Mark all read** (`hw_notifications_mark_read`) and **View all notifications** → `/notifications/`. Not an island. The React hub also exposes **Mark all read** in the page header.
 

@@ -49,6 +49,48 @@
       activateTab(jump.getAttribute('data-tab-jump'));
       return;
     }
+    var share = e.target.closest('[data-hw-profile-share]');
+    if (!share || !root.contains(share)) return;
+    e.preventDefault();
+    var url = share.getAttribute('data-profile-url') || window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: document.title, url: url }).catch(function () {});
+      return;
+    }
+    function copied() {
+      showToast('Profile link copied');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied).catch(function () {
+        var field = document.createElement('textarea');
+        field.value = url;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        try {
+          if (document.execCommand('copy')) copied();
+          else showToast('Could not copy profile link');
+        } finally {
+          field.remove();
+        }
+      });
+      return;
+    }
+    var field = document.createElement('textarea');
+    field.value = url;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    try {
+      if (document.execCommand('copy')) copied();
+      else showToast('Could not copy profile link');
+    } finally {
+      field.remove();
+    }
   });
 
   var activityPanel = root.querySelector('[data-panel="activity"]');
@@ -927,20 +969,28 @@
       fieldset.setAttribute('data-banner-veil-preview', veil);
     }
 
-    function applyPreview(url) {
+    function applyPreview(url, preset) {
       var focal = currentFocal();
       var veil = currentVeil();
+      preset = preset || 'walnut';
       if (previewWrap && previewImg) {
+        previewWrap.hidden = !url && !preset;
+        previewWrap.setAttribute('data-banner-preset', preset);
         if (url) {
-          previewWrap.hidden = false;
           previewImg.src = url;
+          previewImg.hidden = false;
           previewImg.style.objectPosition = 'center ' + focal + '%';
         } else {
-          previewWrap.hidden = true;
           previewImg.removeAttribute('src');
+          previewImg.hidden = true;
         }
       }
       if (hero) {
+        Array.prototype.slice.call(hero.classList).forEach(function (name) {
+          if (name.indexOf('hw-profile__hero--preset-') === 0) hero.classList.remove(name);
+        });
+        hero.classList.add('hw-profile__hero--preset-' + preset.replace(/[^a-z0-9_-]/g, ''));
+        hero.setAttribute('data-banner-preset', preset);
         if (url) {
           hero.classList.add('has-media');
           hero.style.setProperty('--hw-banner-image', 'url("' + url.replace(/"/g, '\\"') + '")');
@@ -965,7 +1015,7 @@
         if (sourceInput) sourceInput.value = 'none';
         if (presetInput) presetInput.value = '';
         if (uploadRemove) uploadRemove.hidden = true;
-        applyPreview('');
+        applyPreview('', 'walnut');
         return;
       }
       var key = pick.getAttribute('data-hw-banner-preset-key') || '';
@@ -973,7 +1023,7 @@
       if (sourceInput) sourceInput.value = 'preset';
       if (presetInput) presetInput.value = key;
       if (uploadRemove) uploadRemove.hidden = true;
-      applyPreview(url);
+      applyPreview(url, key);
     });
 
     if (focalInput) {
@@ -1036,7 +1086,7 @@
               b.classList.remove('is-active');
               b.setAttribute('aria-pressed', 'false');
             });
-            applyPreview((json.data && json.data.url) || '');
+            applyPreview((json.data && json.data.url) || '', 'upload');
             if (typeof showToast === 'function') {
               showToast('Banner uploaded');
             }
@@ -1071,8 +1121,8 @@
             if (presetInput) presetInput.value = '';
             if (attachmentInput) attachmentInput.value = '0';
             uploadRemove.hidden = true;
-            setPresetActive(fieldset.querySelector('[data-hw-banner-pick="none"]'));
-            applyPreview('');
+            setPresetActive(fieldset.querySelector('[data-hw-banner-preset-key="walnut"]'));
+            applyPreview('', 'walnut');
           })
           .catch(function () {
             uploadRemove.disabled = false;

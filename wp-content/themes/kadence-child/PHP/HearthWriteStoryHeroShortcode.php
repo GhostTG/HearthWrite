@@ -1098,7 +1098,7 @@ if (!function_exists('hw_chapter_reader_enqueue_frontend_script')) {
             return;
         }
         $js_url = $resolved['url'];
-        wp_register_script('hw-chapter-reader', esc_url_raw($js_url), [], $js_ver, true);
+        wp_register_script('hw-chapter-reader', esc_url_raw($js_url), function_exists('hw_progress_register_script') ? [hw_progress_register_script()] : [], $js_ver, true);
         wp_enqueue_script('hw-chapter-reader');
         wp_localize_script('hw-chapter-reader', 'HearthWriteChapterReader', [
             'assetVersion' => $js_ver,
@@ -1108,7 +1108,6 @@ if (!function_exists('hw_chapter_reader_enqueue_frontend_script')) {
             'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
             'nextLabel' => __('Continue to Next Chapter', 'default'),
             'discussionLabel' => __('Discussion', 'default'),
-            'discussionCta' => __('Talk about this chapter', 'default'),
             'icons' => [
                 'clock' => function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷',
                 'calendar' => function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉',

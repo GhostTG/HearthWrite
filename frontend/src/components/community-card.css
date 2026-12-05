@@ -1,215 +1,70 @@
 .hw-community-card {
-  color: var(--hw-text);
-  box-sizing: border-box;
-}
-
-/* —— Featured (cover) —— */
-.hw-community-card--featured {
-  container-type: inline-size;
-  container-name: hw-community-card;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-sm);
-  padding: 0;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-lg);
-  background: var(--hw-card-face, var(--hw-elevated));
-  box-shadow: var(--hw-shadow-md);
-  /* Clip media radius via child; keep card height auto so Join is never sliced. */
-  overflow: visible;
-  height: auto;
-  max-height: none;
-  min-height: min-content;
-  min-width: 0;
-}
-
-.hw-community-card--featured .hw-community-card__media {
-  position: relative;
-  display: block;
-  text-decoration: none;
-  overflow: hidden;
-  border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
-  /* Fixed rem cover - no aspect-ratio and no cqw height. Both can undersize the
-     card body inside the featured x-scrollport (Overflow L3) so Join looks cut.
-     STANDARD/mid (<=1920) use a shorter cover so Join + radius fit; LARGE restores. */
-  flex-shrink: 0;
-  width: 100%;
-  height: 7.75rem;
-  min-height: 7.75rem;
-  max-height: 7.75rem;
-  aspect-ratio: auto;
-}
-
-/* LARGE (>=1921): full Featured cover height (match pre-shrink). */
-@media (min-width: 1921px) {
-  .hw-community-card--featured .hw-community-card__media {
-    height: 9.5rem;
-    min-height: 9.5rem;
-    max-height: 9.5rem;
-  }
-}
-
-.hw-community-card--featured .hw-community-card__cover {
-  aspect-ratio: auto;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  background-size: cover;
-  background-position: center;
-}
-
-.hw-community-card--featured .hw-community-card__cover--swatch {
-  position: relative;
-  background-size: 100% 100%;
-}
-
-.hw-community-card--featured .hw-community-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-xs);
-  padding: clamp(0.75rem, 4.5cqi, var(--hw-space-md));
-  /* Room under Join for pill radius + fire shadow inside the card box. */
-  padding-bottom: clamp(1rem, 5.5cqi, 1.35rem);
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: min-content;
-}
-
-.hw-community-card--featured .hw-community-card__desc {
-  -webkit-line-clamp: 2;
-}
-
-.hw-community-card--featured .hw-community-card__actions {
-  margin-top: var(--hw-space-sm);
-  padding-bottom: 0.15rem;
-  flex-shrink: 0;
-}
-
-.hw-community-card__join--featured.hw-btn {
-  width: 100%;
-  margin-bottom: 0;
-  /* Tighter glow so track overflow clip does not square-off the pill. */
-  box-shadow: 0 4px 10px rgba(var(--hw-accent-rgb, 184, 92, 58), 0.18);
-}
-
-/* —— Compact (list / grid cell) —— */
-.hw-community-card--compact {
-  container-type: inline-size;
-  container-name: hw-community-card;
-  padding: var(--hw-space-md);
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-lg);
-  background: var(--hw-elevated);
-  height: 100%;
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-.hw-community-card__layout {
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
-  grid-template-areas: "icon body actions";
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--hw-space-sm) var(--hw-space-md);
   min-width: 0;
+  padding: var(--hw-space-sm) var(--hw-space-md);
+  color: var(--hw-text);
+  background: var(--hw-panel-soft);
+  box-sizing: border-box;
+}
+
+.hw-community-card--compact:hover {
+  background: var(--hw-surface-2, var(--hw-elevated));
 }
 
 .hw-community-card__icon-link {
-  grid-area: icon;
   display: grid;
   place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--hw-border);
   border-radius: var(--hw-radius-md);
   overflow: hidden;
-  flex-shrink: 0;
   text-decoration: none;
   color: inherit;
 }
 
-.hw-community-card__icon-link:hover,
-.hw-community-card__icon-link:focus,
-.hw-community-card__icon-link:focus-visible {
-  text-decoration: none;
-}
-
-.hw-community-card--compact .hw-community-card__icon:not(.hw-community-card__icon--fallback) {
+.hw-community-card__icon {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: var(--hw-radius-md);
-  background: var(--hw-surface, var(--hw-card));
+  background: var(--hw-surface-2, var(--hw-elevated));
 }
 
-.hw-community-card--compact .hw-community-card__icon--fallback,
-.hw-community-card__icon.hw-community-card__icon--fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--hw-radius-md);
+.hw-community-card__icon--fallback {
+  display: grid;
+  place-items: center;
+  color: var(--hw-accent-ink, var(--hw-text));
+  background: var(--hw-accent);
   font-family: var(--hw-font-display);
-  font-size: clamp(1.05rem, 18cqi, 1.45rem);
+  font-size: var(--hw-type-lg);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0;
-  text-align: center;
-  text-decoration: none;
-  text-transform: none;
-  /* Optical nudge — display faces sit high in the em box */
-  padding-top: 0.06em;
 }
 
-.hw-community-card--compact .hw-community-card__body {
-  grid-area: body;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+.hw-community-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1rem;
   min-width: 0;
-  overflow: hidden;
 }
 
-.hw-community-card--compact .hw-community-card__actions {
-  grid-area: actions;
-  justify-self: end;
-  align-self: center;
-  flex-shrink: 0;
+.hw-community-card__category {
+  margin: 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-type-xs);
 }
 
-.hw-community-card--compact .hw-community-card__actions .hw-btn {
-  width: auto;
-  min-width: 4.25rem;
-  white-space: nowrap;
-}
-
-/* Beat .hw-text--title (--hw-type-xl) so card titles track card width, not viewport. */
-.hw-community-card .hw-community-card__title,
-.hw-community-card .hw-community-card__title.hw-text--title {
+.hw-community-card__title,
+.hw-community-card__title.hw-text--title {
   margin: 0;
   font-family: var(--hw-font-display);
-  font-size: clamp(0.98rem, 0.72rem + 4.2cqi, 1.2rem);
+  font-size: var(--hw-type-lg);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--hw-leading-tight);
   overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.hw-community-card--featured .hw-community-card__title,
-.hw-community-card--featured .hw-community-card__title.hw-text--title {
-  font-size: clamp(1.05rem, 0.8rem + 5.5cqi, 1.35rem);
-}
-
-.hw-community-card--compact .hw-community-card__title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
 .hw-community-card__title a {
@@ -218,121 +73,35 @@
 }
 
 .hw-community-card__title a:hover {
-  color: var(--hw-accent);
+  color: var(--hw-accent-strong);
 }
 
 .hw-community-card__desc {
   margin: 0;
   color: var(--hw-text-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: clamp(0.75rem, 0.7rem + 1.2cqi, var(--hw-type-sm));
+  font-size: var(--hw-type-sm);
+  line-height: var(--hw-leading-body);
 }
 
 .hw-community-card__meta {
   margin: 0;
   color: var(--hw-muted);
-  font-size: clamp(0.7rem, 0.65rem + 1.1cqi, var(--hw-type-sm));
+  font-size: var(--hw-type-xs);
 }
 
-.hw-community-card__join.hw-btn--ghost {
-  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
-  color: var(--hw-accent-strong, var(--hw-accent));
-  background: transparent;
+.hw-community-card__actions {
+  justify-self: end;
 }
 
-.hw-community-card__join.hw-btn--ghost:hover {
-  background: color-mix(in srgb, var(--hw-accent) 10%, var(--hw-elevated));
-}
-
-/* Narrow card: stack Join under copy so title never collides with the button. */
-@container hw-community-card (max-width: 22rem) {
-  .hw-community-card__layout {
-    grid-template-columns: 2.85rem minmax(0, 1fr);
-    grid-template-areas:
-      "icon body"
-      ". actions";
-    align-items: start;
-    gap: var(--hw-space-sm);
-  }
-
-  .hw-community-card__icon-link {
-    width: 2.85rem;
-    height: 2.85rem;
-  }
-
-  .hw-community-card--compact .hw-community-card__actions {
-    justify-self: start;
-    align-self: start;
-  }
-
-  .hw-community-card--compact .hw-community-card__actions .hw-btn {
-    min-width: 0;
-    padding-inline: 0.85rem;
-  }
-
-  .hw-community-card .hw-community-card__title,
-  .hw-community-card .hw-community-card__title.hw-text--title {
-    font-size: clamp(0.92rem, 5.8cqi, 1.08rem);
-  }
-}
-
-@container hw-community-card (max-width: 16rem) {
-  .hw-community-card--featured .hw-community-card__body {
-    padding: var(--hw-space-sm);
-    padding-bottom: max(var(--hw-space-sm), 1rem);
-  }
-
-  .hw-community-card--featured .hw-community-card__title,
-  .hw-community-card--featured .hw-community-card__title.hw-text--title {
-    font-size: clamp(0.95rem, 7cqi, 1.15rem);
-  }
+.hw-community-card__join {
+  min-width: 5rem;
 }
 
 @media (max-width: 720px) {
-  .hw-community-card--compact {
-    padding: var(--hw-space-sm) var(--hw-space-md);
-  }
-
-  .hw-community-card__layout {
-    grid-template-columns: 2.85rem minmax(0, 1fr);
-    grid-template-areas:
-      "icon body"
-      ". actions";
-    align-items: start;
-  }
-
-  .hw-community-card__icon-link {
-    width: 2.85rem;
-    height: 2.85rem;
-  }
-
-  .hw-community-card--compact .hw-community-card__actions {
-    justify-self: start;
-  }
-}
-
-/* P-SOCIALS-MOBILE: community card phone list — full-width rows, title+meta visible */
-@media (max-width: 720px) {
-  .hw-community-card--compact {
-    padding: 0.65rem 0.75rem;
-    background: color-mix(in srgb, var(--hw-elevated) 92%, transparent);
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    box-sizing: border-box;
-  }
-
-  .hw-community-card__layout {
+  .hw-community-card {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-    grid-template-areas: "icon body actions";
-    align-items: center;
-    gap: 0.55rem;
-    width: 100%;
-    min-width: 0;
+    gap: var(--hw-space-xs);
+    padding: var(--hw-space-sm);
   }
 
   .hw-community-card__icon-link {
@@ -340,295 +109,12 @@
     height: 2.5rem;
   }
 
-  .hw-community-card--compact .hw-community-card__body {
-    min-width: 0;
-    overflow: visible;
-  }
-
-  .hw-community-card--compact .hw-community-card__actions {
-    justify-self: end;
-    align-self: center;
-  }
-
-  .hw-community-card--compact .hw-community-card__actions .hw-btn {
-    min-height: 2.15rem;
-    min-width: 3.4rem;
-    padding-inline: 0.65rem;
-    font-size: 0.78rem;
-  }
-
-  .hw-community-card--compact .hw-community-card__desc {
+  .hw-community-card__desc {
     display: none;
   }
 
-  .hw-community-card--compact .hw-community-card__meta {
-    display: block;
-    font-size: 0.72rem;
-    line-height: 1.3;
-    overflow: visible;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .hw-community-card .hw-community-card__title,
-  .hw-community-card .hw-community-card__title.hw-text--title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    font-size: 0.95rem;
-    line-height: 1.25;
-  }
-
-  /* Featured: full content column — parent is featured-stack / block track */
-  .hw-community-card--featured {
-    display: block;
-    overflow: visible;
-    height: auto;
-    max-height: none;
-    min-height: min-content;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    flex: unset !important;
-    flex-basis: auto !important;
-    align-self: stretch;
-    box-sizing: border-box;
-    box-shadow: var(--hw-shadow-sm);
-    gap: 0;
-    margin: 0;
-  }
-
-  .hw-community-card--featured .hw-community-card__media {
-    height: 5.75rem;
-    min-height: 5.75rem;
-    max-height: 5.75rem;
-  }
-
-  .hw-community-card--featured .hw-community-card__body {
-    gap: 0.25rem;
-    padding: 0.55rem 0.65rem 0.85rem;
-    min-height: min-content;
-    overflow: visible;
-  }
-
-  .hw-community-card--featured .hw-community-card__desc {
-    -webkit-line-clamp: 1;
-    font-size: 0.72rem;
-  }
-
-  .hw-community-card--featured .hw-community-card__meta {
-    flex-shrink: 0;
-    font-size: 0.68rem;
-    line-height: 1.25;
-    overflow: visible;
-  }
-
-  .hw-community-card--featured .hw-community-card__actions {
-    margin-top: 0.35rem;
-    padding-bottom: 0.1rem;
-    flex-shrink: 0;
-  }
-
-  .hw-community-card--featured .hw-community-card__title,
-  .hw-community-card--featured .hw-community-card__title.hw-text--title {
-    font-size: 0.95rem;
-  }
-}
-
-/* —— Hero (full-width cinematic tile) —— */
-.hw-community-card--hero {
-  position: relative;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-2xl);
-  background: var(--hw-elevated);
-  box-shadow: var(--hw-shadow-md);
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    transform var(--hw-duration-fast) var(--hw-ease-out),
-    box-shadow var(--hw-duration-fast) var(--hw-ease-out);
-}
-
-.hw-community-card--hero:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--hw-shadow-lg);
-}
-
-.hw-community-card__hero-link {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-}
-
-/*
- * Batch J: badge + copy are IN FLOW (flex column) so a long title/description
- * grows the cover instead of sliding up under the Featured badge.
- * Bottom padding reserves the absolutely-positioned foot (members + Join).
- */
-.hw-community-card__hero-cover {
-  --hw-hero-foot-reserve: 4.7rem;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  min-height: 15rem;
-  padding: 1rem 1.25rem var(--hw-hero-foot-reserve);
-  background-size: cover;
-  background-position: center;
-}
-
-.hw-community-card__hero-cover--swatch {
-  background-size: 100% 100%;
-}
-
-.hw-community-card__hero-scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(18, 12, 8, 0.12) 0%,
-    rgba(18, 12, 8, 0.28) 40%,
-    rgba(18, 12, 8, 0.88) 100%
-  );
-}
-
-.hw-community-card__hero-badge {
-  position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
-  max-width: 100%;
-  margin-left: -0.25rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: var(--hw-radius-pill);
-  border: 1px solid var(--hw-border);
-  background: color-mix(in srgb, var(--hw-elevated) 88%, transparent);
-  color: var(--hw-text);
-  font-family: var(--hw-font-ui);
-  font-size: var(--hw-type-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--hw-tracking-kicker);
-}
-
-.hw-community-card__hero-copy {
-  position: relative;
-  z-index: 1;
-  align-self: stretch;
-  margin-top: auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.hw-community-card__hero-title,
-.hw-community-card__hero-title.hw-text--title {
-  color: #fff;
-  font-size: clamp(1.4rem, 1rem + 1.8vw, 2rem);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-
-.hw-community-card__hero-desc {
-  color: rgba(255, 246, 234, 0.92);
-  text-shadow: 0 1px 2px rgba(12, 8, 6, 0.45);
-  font-size: clamp(0.82rem, 0.75rem + 0.4vw, 0.98rem);
-  line-height: 1.5;
-  max-width: 60ch;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.hw-community-card__hero-foot {
-  position: absolute;
-  left: 1.25rem;
-  right: 1.25rem;
-  bottom: 1.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.hw-community-card__hero-meta {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  font-family: var(--hw-font-ui);
-  font-size: var(--hw-type-sm);
-  color: rgba(255, 255, 255, 0.94);
-}
-
-.hw-community-card__hero-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #d7f2d3;
-  font-weight: 650;
-}
-
-.hw-community-card__hero-live i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #7fd08a;
-  animation: hw-community-hero-pulse 2s infinite;
-}
-
-@keyframes hw-community-hero-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(127, 208, 138, 0.5); }
-  70% { box-shadow: 0 0 0 7px rgba(127, 208, 138, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(127, 208, 138, 0); }
-}
-
-.hw-community-card__hero-join {
-  flex-shrink: 0;
-}
-
-@media (max-width: 720px) {
-  .hw-community-card--hero {
-    border-radius: var(--hw-radius-lg);
-  }
-
-  .hw-community-card__hero-cover {
-    --hw-hero-foot-reserve: 5rem;
-    min-height: 12rem;
-    gap: 0.6rem;
-    padding-top: 0.85rem;
-    padding-inline: 1rem;
-  }
-
-  .hw-community-card__hero-badge {
-    margin-left: 0;
-    padding: 0.25rem 0.65rem;
-    font-size: 0.66rem;
-    white-space: normal;
-    line-height: 1.3;
-  }
-
-  .hw-community-card__hero-foot {
-    left: 1rem;
-    right: 1rem;
-  }
-
-  .hw-community-card__hero-title,
-  .hw-community-card__hero-title.hw-text--title {
-    font-size: clamp(1.15rem, 1rem + 2.5vw, 1.4rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hw-community-card__hero-live i {
-    animation: none;
+  .hw-community-card__actions .hw-btn {
+    min-width: 0;
+    padding-inline: var(--hw-space-sm);
   }
 }

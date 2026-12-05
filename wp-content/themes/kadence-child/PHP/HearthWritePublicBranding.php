@@ -9,6 +9,10 @@
  * `get_theme_mod('footer_html_content')` and, when that mod is missing or
  * empty, falls back to `kadence_theme_options_defaults`.
  *
+ * Public product footer for renovated hubs is the clay `.foot.cfoot` strip
+ * (React `SiteFooterH3` / W1c lock) — not the Kadence colophon. This module
+ * still strips Kadence/WordPress credits wherever Kadence prints a footer.
+ *
  * This module:
  * - empties the generator tag (HTML head and feeds)
  * - removes oEmbed discovery links so link unfurls use Hearthwrite Open Graph

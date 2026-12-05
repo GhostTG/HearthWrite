@@ -1,7 +1,5 @@
 .hw-explore-app {
-  --hw-explore-stage: 2360px;
-  --hw-stage-wide: var(--hw-explore-stage);
-  --hw-stage-usable: min(var(--hw-explore-stage), 100%);
+  --hw-stage-usable: var(--hw-layout-content);
   --hw-explore-section-gap: clamp(1.35rem, 2vw, 2.25rem);
   --hw-section-gap: var(--hw-explore-section-gap);
   position: relative;
@@ -14,10 +12,10 @@
   margin-inline: auto;
   padding:
     calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
-    var(--hw-stage-pad-sm)
+    0
     var(--hw-space-3xl);
   background: transparent;
-  color: var(--hw-text);
+  color: var(--text, var(--hw-text));
   min-height: 100vh;
 }
 
@@ -88,8 +86,8 @@
   padding: 0.75rem 1.1rem;
   border: 1px solid color-mix(in srgb, var(--hw-accent) 35%, var(--hw-border));
   border-radius: var(--hw-radius-pill);
-  background: color-mix(in srgb, var(--hw-elevated) 92%, #1a120c);
-  color: var(--hw-text);
+  background: var(--control, color-mix(in srgb, var(--hw-elevated) 92%, transparent));
+  color: var(--text, var(--hw-text));
   font-family: var(--hw-font-ui);
   font-size: var(--hw-type-sm);
   font-weight: 650;
@@ -103,7 +101,7 @@
 }
 
 .hw-explore-app__toast--err {
-  border-color: color-mix(in srgb, #b42318 45%, var(--hw-border));
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--hw-border));
 }
 
 .hw-explore-app__toast-mark {
@@ -113,14 +111,14 @@
   height: 1.35rem;
   border-radius: 999px;
   background: var(--hw-accent);
-  color: #fff;
+  color: var(--pri-ink);
   font-size: 0.75rem;
   font-weight: 800;
   flex-shrink: 0;
 }
 
 .hw-explore-app__toast--err .hw-explore-app__toast-mark {
-  background: #b42318;
+  background: var(--bad);
 }
 
 @keyframes hw-explore-toast-in {

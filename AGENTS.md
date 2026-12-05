@@ -27,6 +27,7 @@ Read relevant files before implementing or debugging.
 | [docs/tracking-system.md](docs/tracking-system.md) | Tracking |
 | [docs/discovery-ranking.md](docs/discovery-ranking.md) | Discovery |
 | [docs/homepage-architecture.md](docs/homepage-architecture.md) | Homepage |
+| [docs/collections-architecture.md](docs/collections-architecture.md) | Collections H3 hub (9c), payload, ShelfRail |
 | [docs/story-page-system.md](docs/story-page-system.md) | Story page |
 | [docs/chapter-reader.md](docs/chapter-reader.md) | Chapter reader |
 | [docs/css-system.md](docs/css-system.md) | CSS |
@@ -39,6 +40,8 @@ Read relevant files before implementing or debugging.
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
 | [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
 | [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
+| [docs/architecture/CODE-ORGANIZATION-AUDIT.md](docs/architecture/CODE-ORGANIZATION-AUDIT.md) | Repo layout, dead code evidence, duplication, giants (read-only audit) |
+| [docs/architecture/CLEANUP-PLAN.md](docs/architecture/CLEANUP-PLAN.md) | Phased cleanup PRs, pixel verification, uniformity P1–P4 deps |
 | [docs/discovery-event-catalog.md](docs/discovery-event-catalog.md) | Existing analytics/discovery signal map |
 | [docs/stats-taxonomy.md](docs/stats-taxonomy.md) | L0/L1/L2 stats; public score family |
 | [docs/ops-runbook.md](docs/ops-runbook.md) | How to run health, drift, backups, smoke |
@@ -46,29 +49,43 @@ Read relevant files before implementing or debugging.
 | [docs/release-quality-checklist.md](docs/release-quality-checklist.md) | Launch QA: reader polish, author journey, release gate |
 | [docs/guidebook-system.md](docs/guidebook-system.md) | User Guidebook CPT, hub, seed |
 | [docs/weekly-prompt.md](docs/weekly-prompt.md) | Weekly Prompt |
-| [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile (Wanderer / Emberwright) |
+| [docs/gamification.md](docs/gamification.md) | Gamification v3 rules (awards, streaks, badges, abuse, migration) |
+| [docs/progression-system.md](docs/progression-system.md) | Dual-track RPG profile wiring (points to gamification.md for rules) |
 | [docs/quest-board-system.md](docs/quest-board-system.md) | Quest Board / Callings |
 | [docs/social-messaging-system.md](docs/social-messaging-system.md) | Friends, blocks, DMs |
 | [docs/social-system.md](docs/social-system.md) | First-class communities, posts, feeds, social React islands |
 | [docs/account-settings.md](docs/account-settings.md) | Settings hub: account, privacy, pause/delete |
 | [docs/moderation-system.md](docs/moderation-system.md) | Phase 1 moderation: screening, queue, reports |
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
+| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign, flag off by default |
 
 Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
+Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): [docs/design/room/README.md](docs/design/room/README.md), [IMPLEMENTATION-PLAN.md](docs/design/room/IMPLEMENTATION-PLAN.md), [STORY-PAGE-SPEC.md](docs/design/room/STORY-PAGE-SPEC.md). The story page on that flag is Band A; see [docs/story-page-system.md](docs/story-page-system.md).
+
 ## Rules (`.cursor/rules/`)
 
-Always follow:
+All 16 rule files. **Always on:**
 
-- [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc)
-- [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc)
-- [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc)
+- [Hearthwrite-Core-Engineering-Standards.mdc](.cursor/rules/Hearthwrite-Core-Engineering-Standards.mdc) — scale, stability, incremental edits
+- [WordPress-Architecture-Standards.mdc](.cursor/rules/WordPress-Architecture-Standards.mdc) — shortcodes, AJAX, tables, Pods, helpers
+- [Hearthwrite-CSS-Standards.mdc](.cursor/rules/Hearthwrite-CSS-Standards.mdc) — scoped CSS, theme, responsiveness
 - [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand locks beat generic frontend/UI skills
 - [Hearthwrite-Recraft-Visuals.mdc](.cursor/rules/Hearthwrite-Recraft-Visuals.mdc) — CSS/geometric mockups by default; Recraft only when explicitly requested
 - [Hearthwrite-Visual-Verification.mdc](.cursor/rules/Hearthwrite-Visual-Verification.mdc) — verify UI without pixel-sampling workarounds
 - [Hearthwrite-Context-Economy.mdc](.cursor/rules/Hearthwrite-Context-Economy.mdc) — ranged reads, no self-destructive revert loops
-- [graphify.mdc](.cursor/rules/graphify.mdc) — graph-first exploration when graph exists
 - [Hearthwrite-Engineering-Docs.mdc](.cursor/rules/Hearthwrite-Engineering-Docs.mdc) — master index (docs + skills + subagents)
+- [Hearthwrite-Docs-Freshness.mdc](.cursor/rules/Hearthwrite-Docs-Freshness.mdc) — update `docs/`, the local graph, and vault decisions in the same change
+- [graphify.mdc](.cursor/rules/graphify.mdc) — use the graph; if it is missing or older than 7 days and the CLI is installed, run `graphify update .` first
+- [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (refresh with `graphify update .` when the CLI exists and the graph is stale) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
+- [no-buildup.mdc](.cursor/rules/no-buildup.mdc) — replace don’t layer; CI ratchets; PR **Replaces / deleted** section
+
+**Room (attach by file glob or @-mention):**
+
+- [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence)
+- [Hearthwrite-Room-Rollout.mdc](.cursor/rules/Hearthwrite-Room-Rollout.mdc) — one Room slice: scope, flag-off zero diff, guards, PR evidence
+- [Hearthwrite-Room-Assets.mdc](.cursor/rules/Hearthwrite-Room-Assets.mdc) — Room art tiers, budgets, token colour, pipeline assets
+- [Hearthwrite-Room-Verification.mdc](.cursor/rules/Hearthwrite-Room-Verification.mdc) — Room matrix, probes, flag-off baselines, evidence
 
 ## Skills (`.cursor/skills/`)
 

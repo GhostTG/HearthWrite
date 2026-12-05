@@ -1,6 +1,6 @@
 <?php
 /**
- * Profile cinema banner — presets, upload, focal point, veil strength.
+ * Profile banner presets and existing custom upload contract.
  *
  * @package Kadence_Child
  */
@@ -22,16 +22,17 @@ if (!function_exists('hw_profile_banner_asset_url')) {
 
 if (!function_exists('hw_profile_banner_presets')) {
     /**
-     * Curated banner presets (theme assets).
-     *
-     * The retired Hearth Wash watercolor plates were removed, so the preset
-     * gallery is intentionally empty until a replacement plate set is locked.
-     * Custom uploads remain available.
+     * Presets use the shared clay palette; none require a new color value.
      *
      * @return array<string,array{label:string,url:string}>
      */
     function hw_profile_banner_presets() {
-        return [];
+        return [
+            'walnut' => ['label' => __('Walnut', 'default'), 'url' => ''],
+            'ember' => ['label' => __('Ember', 'default'), 'url' => ''],
+            'moss' => ['label' => __('Moss', 'default'), 'url' => ''],
+            'herringbone' => ['label' => __('Herringbone', 'default'), 'url' => ''],
+        ];
     }
 }
 
@@ -214,7 +215,7 @@ if (!function_exists('hw_profile_banner_config_save')) {
 
 if (!function_exists('hw_profile_banner_resolve')) {
     /**
-     * @return array{url:string,focal_y:int,veil:string,has_media:bool,source:string}
+     * @return array{url:string,focal_y:int,veil:string,has_media:bool,source:string,preset:string}
      */
     function hw_profile_banner_resolve($user_id, $mode = 'reader') {
         unset($mode);
@@ -234,16 +235,13 @@ if (!function_exists('hw_profile_banner_resolve')) {
             $url = (string) $config['legacy_url'];
         }
 
-        if ($url === '' && function_exists('hw_profile_default_banner_url')) {
-            $url = (string) hw_profile_default_banner_url('reader');
-        }
-
         return [
             'url' => $url,
             'focal_y' => (int) $config['focal_y'],
             'veil' => (string) $config['veil'],
-            'has_media' => $url !== '',
+            'has_media' => $url !== '' && in_array($config['source'], ['upload', 'legacy'], true),
             'source' => (string) $config['source'],
+            'preset' => $config['source'] === 'preset' ? (string) $config['preset'] : 'walnut',
         ];
     }
 }
@@ -254,15 +252,14 @@ if (!function_exists('hw_profile_banner_hero_attrs')) {
      */
     function hw_profile_banner_hero_attrs($user_id, $mode = 'reader') {
         $banner = hw_profile_banner_resolve($user_id, $mode);
-        $class = 'hw-profile__hero hw-profile__hero--cinema';
+        $class = 'hw-profile__hero';
         if ($banner['has_media']) {
             $class .= ' has-media';
         }
-        $class .= ' hw-profile__hero--veil-' . sanitize_html_class($banner['veil']);
+        $class .= ' hw-profile__hero--preset-' . sanitize_html_class($banner['preset']);
+        $class .= ' hw-profile__hero--veil-' . sanitize_html_class((string) $banner['veil']);
 
-        $style_parts = [
-            '--hw-banner-focal:' . (int) $banner['focal_y'] . '%',
-        ];
+        $style_parts = [];
         if ($banner['url'] !== '') {
             /* Image lives on ::before (masked) — not on the hero itself, so the fade can dissolve. */
             $style_parts[] = '--hw-banner-image:url(' . esc_url($banner['url']) . ')';
@@ -273,8 +270,9 @@ if (!function_exists('hw_profile_banner_hero_attrs')) {
             'style' => implode(';', $style_parts),
             'data' => [
                 'hw-profile-hero' => '1',
-                'banner-veil' => $banner['veil'],
+                'banner-preset' => $banner['preset'],
                 'banner-focal' => (string) (int) $banner['focal_y'],
+                'banner-veil' => (string) $banner['veil'],
             ],
         ];
     }
@@ -373,14 +371,12 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
      */
     function hw_profile_render_banner_customize_fieldset(array $config) {
         $presets = hw_profile_banner_presets();
-        $veils = hw_profile_banner_veil_options();
         $source = (string) ($config['source'] ?? 'none');
         if ($source === 'legacy') {
             $source = 'upload';
         }
         $active_preset = (string) ($config['preset'] ?? '');
-        $focal_y = (int) ($config['focal_y'] ?? 40);
-        $veil = (string) ($config['veil'] ?? 'medium');
+        $preview_preset = $source === 'preset' ? $active_preset : 'walnut';
         $upload_url = '';
         if ($source === 'upload') {
             $upload_url = hw_profile_banner_attachment_url(get_current_user_id());
@@ -403,25 +399,52 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
             <input type="hidden" name="banner_preset" value="<?php echo esc_attr($active_preset); ?>" data-hw-banner-preset />
             <input type="hidden" name="banner_attachment_id" value="<?php echo esc_attr((string) (int) ($config['attachment_id'] ?? 0)); ?>" data-hw-banner-attachment-id />
 
-            <div class="hw-profile__banner-preview" data-hw-banner-preview<?php echo $preview_url === '' ? ' hidden' : ''; ?>>
+            <div class="hw-profile__banner-preview" data-hw-banner-preview data-banner-preset="<?php echo esc_attr($preview_preset); ?>"<?php echo $preview_url === '' ? ' hidden' : ''; ?>>
                 <div class="hw-profile__banner-preview-frame">
                     <img src="<?php echo $preview_url !== '' ? esc_url($preview_url) : ''; ?>" alt="" data-hw-banner-preview-img />
-                    <span class="hw-profile__banner-preview-veil" data-hw-banner-preview-veil aria-hidden="true"></span>
+                    <svg class="hw-profile__banner-herringbone" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <defs><pattern id="hw-profile-banner-preview-pattern" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 24h24V0h24M24 48V24h24" fill="none" stroke="currentColor" stroke-width="2" /></pattern></defs>
+                        <rect width="100%" height="100%" fill="url(#hw-profile-banner-preview-pattern)" />
+                    </svg>
                 </div>
             </div>
 
-            <div class="hw-profile__banner-presets" role="listbox" aria-label="<?php esc_attr_e('Banner presets', 'default'); ?>">
+            <div class="hw-profile__banner-presets" role="group" aria-label="<?php esc_attr_e('Banner options', 'default'); ?>">
                 <button type="button" class="hw-profile__banner-preset<?php echo $source === 'none' ? ' is-active' : ''; ?>" data-hw-banner-pick="none" aria-pressed="<?php echo $source === 'none' ? 'true' : 'false'; ?>">
-                    <span class="hw-profile__banner-preset-swatch hw-profile__banner-preset-swatch--none"><?php esc_html_e('None', 'default'); ?></span>
+                    <span class="hw-profile__banner-preset-swatch hw-profile__banner-preset-swatch--none"></span>
                     <span class="hw-profile__banner-preset-label"><?php esc_html_e('Canvas only', 'default'); ?></span>
                 </button>
                 <?php foreach ($presets as $key => $preset) : ?>
-                    <button type="button" class="hw-profile__banner-preset<?php echo ($source === 'preset' && $active_preset === $key) ? ' is-active' : ''; ?>" data-hw-banner-pick="preset" data-hw-banner-preset-key="<?php echo esc_attr($key); ?>" data-hw-banner-preset-url="<?php echo esc_url($preset['url']); ?>" aria-pressed="<?php echo ($source === 'preset' && $active_preset === $key) ? 'true' : 'false'; ?>">
-                        <span class="hw-profile__banner-preset-swatch" style="background-image:url(<?php echo esc_url($preset['url']); ?>)"></span>
+                    <?php $preset_active = $source === 'preset' && $active_preset === $key; ?>
+                    <button type="button" class="hw-profile__banner-preset<?php echo $preset_active ? ' is-active' : ''; ?>" data-hw-banner-pick="preset" data-hw-banner-preset-key="<?php echo esc_attr($key); ?>" data-hw-banner-preset-url="<?php echo esc_url($preset['url']); ?>" aria-pressed="<?php echo $preset_active ? 'true' : 'false'; ?>">
+                        <span class="hw-profile__banner-preset-swatch hw-profile__banner-preset-swatch--<?php echo esc_attr($key); ?>">
+                            <?php if ($key === 'herringbone') : ?>
+                                <svg class="hw-profile__banner-herringbone" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                                    <defs><pattern id="hw-profile-banner-swatch-pattern" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 24h24V0h24M24 48V24h24" fill="none" stroke="currentColor" stroke-width="2" /></pattern></defs>
+                                    <rect width="100%" height="100%" fill="url(#hw-profile-banner-swatch-pattern)" />
+                                </svg>
+                            <?php endif; ?>
+                        </span>
                         <span class="hw-profile__banner-preset-label"><?php echo esc_html($preset['label']); ?></span>
                     </button>
                 <?php endforeach; ?>
             </div>
+
+            <label class="hw-profile__banner-focal">
+                <span><?php esc_html_e('Image focal point', 'default'); ?></span>
+                <input type="range" min="0" max="100" step="1" value="<?php echo esc_attr((string) (int) ($config['focal_y'] ?? 40)); ?>" data-hw-banner-focal />
+                <span data-hw-banner-focal-label><?php echo esc_html(sprintf(__('%d%% from top', 'default'), (int) ($config['focal_y'] ?? 40))); ?></span>
+            </label>
+
+            <fieldset class="hw-profile__banner-veil">
+                <legend><?php esc_html_e('Readability veil', 'default'); ?></legend>
+                <?php foreach (hw_profile_banner_veil_options() as $veil_key => $veil_label) : ?>
+                    <label class="hw-profile__banner-veil-opt">
+                        <input type="radio" name="banner_veil" value="<?php echo esc_attr($veil_key); ?>" data-hw-banner-veil <?php checked((string) ($config['veil'] ?? 'medium'), $veil_key); ?> />
+                        <span><?php echo esc_html($veil_label); ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </fieldset>
 
             <div class="hw-profile__banner-upload" data-hw-profile-banner-upload>
                 <input type="file" class="hw-profile__banner-file" data-hw-banner-file accept="image/jpeg,image/png,image/webp" hidden />
@@ -431,21 +454,6 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
                 <p class="hw-profile__hint hw-profile__banner-msg" data-hw-banner-msg hidden></p>
             </div>
 
-            <label class="hw-profile__field hw-profile__field--range">
-                <?php esc_html_e('Focal point (vertical)', 'default'); ?>
-                <input type="range" name="banner_focal_y" min="0" max="100" step="1" value="<?php echo esc_attr((string) $focal_y); ?>" data-hw-banner-focal />
-                <span class="hw-profile__hint" data-hw-banner-focal-label><?php echo esc_html(sprintf(/* translators: %d: vertical percent */ __('%d%% from top', 'default'), $focal_y)); ?></span>
-            </label>
-
-            <fieldset class="hw-profile__banner-veil">
-                <legend><?php esc_html_e('Readability veil', 'default'); ?></legend>
-                <?php foreach ($veils as $key => $label) : ?>
-                    <label class="hw-profile__banner-veil-opt">
-                        <input type="radio" name="banner_veil" value="<?php echo esc_attr($key); ?>" <?php checked($veil, $key); ?> data-hw-banner-veil />
-                        <?php echo esc_html($label); ?>
-                    </label>
-                <?php endforeach; ?>
-            </fieldset>
         </fieldset>
         <?php
     }

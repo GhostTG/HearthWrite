@@ -2,8 +2,9 @@
 /**
  * Author Dashboard — story cover resolution (single source of truth).
  *
- * Only rejects covers when _hw_placeholder_cover meta is set or URL is empty.
- * Does not reject by filename, dimensions, reuse, or generic-looking filenames.
+ * Rejects covers when _hw_placeholder_cover is set, the attachment is a Project
+ * Gutenberg auto geometric cover (hw_attachment_is_pg_auto_cover), or the URL is empty
+ * / via.placeholder.com. Does not reject by generic-looking filenames alone.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -22,6 +23,9 @@ if (!function_exists('hw_ad_story_cover_is_explicit_placeholder')) {
         if ($thumb_id > 0 && get_post_meta($thumb_id, '_hw_placeholder_cover', true)) {
             return true;
         }
+        if ($thumb_id > 0 && function_exists('hw_attachment_is_pg_auto_cover') && hw_attachment_is_pg_auto_cover($thumb_id)) {
+            return true;
+        }
         return (bool) apply_filters('hw_ad_story_cover_is_explicit_placeholder', false, $story_id);
     }
 }
@@ -33,6 +37,9 @@ if (!function_exists('hw_ad_attachment_is_explicit_placeholder')) {
             return false;
         }
         if (get_post_meta($attachment_id, '_hw_placeholder_cover', true)) {
+            return true;
+        }
+        if (function_exists('hw_attachment_is_pg_auto_cover') && hw_attachment_is_pg_auto_cover($attachment_id)) {
             return true;
         }
         $url = strtolower((string) wp_get_attachment_url($attachment_id));

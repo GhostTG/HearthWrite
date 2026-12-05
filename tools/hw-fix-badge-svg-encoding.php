@@ -1,5 +1,5 @@
 <?php
-$dir = __DIR__ . '/../wp-content/themes/kadence-child/assets/progression/mockups/';
+$dir = __DIR__ . '/archive/progression-mockups/';
 // Design-kit mockup bulk is not part of the theme tree. Do not mirror these drafts back into assets/design-kit-v2/mockups/.
 $files = [
     'sheet-metals.svg',

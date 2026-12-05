@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="c74"><path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z"/></clipPath>
+    <radialGradient id="sh75" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c76"><path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z"/></clipPath>
+    <radialGradient id="sh77" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c78"><path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z"/></clipPath>
+    <radialGradient id="sh79" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c80"><path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z"/></clipPath>
+    <radialGradient id="sh81" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c82"><path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z"/></clipPath>
+    <radialGradient id="sh83" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c84"><path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z"/></clipPath>
+    <radialGradient id="sh85" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c86"><path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z"/></clipPath>
+    <radialGradient id="sh87" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c88"><path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z"/></clipPath>
+    <radialGradient id="sh89" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c90"><path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z"/></clipPath>
+    <radialGradient id="sh91" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c92"><path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z"/></clipPath>
+    <radialGradient id="sh93" cx="0.72" cy="0.78" r="0.7" fx="0.72" fy="0.78" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+<g transform="translate(4.77 3.40) scale(0.851)">
+  <g transform="translate(30 34) rotate(28)">
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="#eef2f8"/>
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="url(#sh75)"/>
+    <g clip-path="url(#c74)"><path d="M-1 -20 A2.5 10 0 1 1 -1 0 A2.5 10 0 1 1 -1 -20 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z" fill="#fff8f0"/>
+    <g clip-path="url(#c76)"><path d="M0 -32 A2 2 0 1 1 0 -28 A2 2 0 1 1 0 -32 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="#e8b030"/>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="url(#sh79)"/>
+    <g clip-path="url(#c78)"><path d="M-4 8 A6 2 0 1 1 -4 12 A6 2 0 1 1 -4 8 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="#7a4a20"/>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="url(#sh81)"/>
+    <g clip-path="url(#c80)"><path d="M-2 16 A2 4 0 1 1 -2 24 A2 4 0 1 1 -2 16 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="#e8b030"/>
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="url(#sh83)"/>
+    <g clip-path="url(#c82)"><path d="M-1 26.5 A2 1.5 0 1 1 -1 29.5 A2 1.5 0 1 1 -1 26.5 Z" fill="#fff" opacity="0.78"/></g>
+  </g>
+  <g transform="translate(34 34) rotate(-28)">
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(34 34) rotate(-28)">
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="#eef2f8"/>
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="url(#sh85)"/>
+    <g clip-path="url(#c84)"><path d="M-1 -20 A2.5 10 0 1 1 -1 0 A2.5 10 0 1 1 -1 -20 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-4.5 -28 L4.5 -28 L6.5 8 L-6.5 8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z" fill="#fff8f0"/>
+    <g clip-path="url(#c86)"><path d="M0 -32 A2 2 0 1 1 0 -28 A2 2 0 1 1 0 -32 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M0 -36 L7 -26 L0 -20 L-7 -26 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="#e8b030"/>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="url(#sh89)"/>
+    <g clip-path="url(#c88)"><path d="M-4 8 A6 2 0 1 1 -4 12 A6 2 0 1 1 -4 8 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-12 8 H12 Q14 8 14 10 V14 Q14 16 12 16 H-12 Q-14 16 -14 14 V10 Q-14 8 -12 8 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="#7a4a20"/>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="url(#sh91)"/>
+    <g clip-path="url(#c90)"><path d="M-2 16 A2 4 0 1 1 -2 24 A2 4 0 1 1 -2 16 Z" fill="#fff" opacity="0.78"/></g>
+    <path d="M-2.5 16 H2.5 Q4.5 16 4.5 18 V26 Q4.5 28 2.5 28 H-2.5 Q-4.5 28 -4.5 26 V18 Q-4.5 16 -2.5 16 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="#e8b030"/>
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="url(#sh93)"/>
+    <g clip-path="url(#c92)"><path d="M-1 26.5 A2 1.5 0 1 1 -1 29.5 A2 1.5 0 1 1 -1 26.5 Z" fill="#fff" opacity="0.78"/></g>
+  </g>
+  <g transform="translate(30 34) rotate(28)">
+    <path d="M0 25.5 A4.5 4.5 0 1 1 0 34.5 A4.5 4.5 0 1 1 0 25.5 Z" fill="none" stroke="#1a120c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</g>
+</svg>

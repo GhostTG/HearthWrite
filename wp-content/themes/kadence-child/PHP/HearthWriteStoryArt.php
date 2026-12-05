@@ -728,19 +728,14 @@ if (!function_exists('hw_story_art_render_tab')) {
                 </div>
             <?php endif; ?>
 
-            <div class="hw-story-art__cta">
-                <div class="hw-story-art__cta-copy">
-                    <strong><?php esc_html_e('Submit artwork', 'default'); ?></strong>
-                    <p><?php esc_html_e('Share a piece for this story. Authors review submissions before they appear here.', 'default'); ?></p>
-                </div>
-                <button type="button" class="hw-primary-btn" data-hw-action="open-art-submit-modal">
-                    <?php esc_html_e('Submit artwork', 'default'); ?>
+            <div class="hw-story-art__head">
+                <h2 class="hw-story-panel__title"><?php esc_html_e('Fan art', 'default'); ?></h2>
+                <button type="button" class="cbtn hw-story-art__submit-btn" data-hw-action="open-art-submit-modal">
+                    <?php esc_html_e('Submit art', 'default'); ?>
                 </button>
             </div>
 
-            <div class="hw-card hw-story-art__gallery">
-                <h2><?php esc_html_e('Art', 'default'); ?></h2>
-                <p class="hw-story-art__lede"><?php esc_html_e('Community artwork for this story. Pieces appear here only after the author approves them. Click an image to view it larger.', 'default'); ?></p>
+            <div class="hw-story-art__gallery">
                 <?php if (!$public) : ?>
                     <p class="hw-empty"><?php esc_html_e('Nothing approved yet.', 'default'); ?></p>
                 <?php else : ?>

@@ -57,7 +57,8 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 |------|------|
 | `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
 | `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v13`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v15`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeedDiscovery.php` | Discovery Lexicon/Almanac article bodies merged into the seed defs |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |
@@ -74,7 +75,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v13`) or run `php infra/bin/hw-guidebook-seed.php`.
+- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v15`, rewrites seeded article bodies with `$force_update=true`) or run `php infra/bin/hw-guidebook-seed.php`. Seeded Guidebook posts are product copy — the force path overwrites those slugs; it does not invent a separate user-edit lock.
 
 ## Voice anti-patterns (do not ship)
 
@@ -88,4 +89,4 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 
 Body class `hw-hide-entry-title` (via `functions.php` + GlobalNav CSS) removes Kadence’s white page-title banner on Guidebook and other HW nav shells.
 
-**Visual:** Guidebook uses warm ivory editorial via `--hw-fe-*` ([`HearthWriteFrontendTokens.css`](../wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css)), cinematic stage width (`--hw-stage-content` / `--hw-stage-pad`). No dark atmosphere hero plate on the hub.
+**Visual (clay, Batch 4):** hub title is "The Guidebook" with no caption; section cards are `md-slab` with ordinal, live count, and article list. A View all CTA appears only on The Almanac and The Lexicon (locked shot). Article layout is crumbs + title/search row, then Sections & topics slab (open on desktop, collapsed by JS under 860px), article slab, and an "On this page" slab built from the article's `h2`s (`hw_guidebook_toc_from_html`). Tokens only from `CSS/tokens/hw-clay.css`.

@@ -53,3 +53,6 @@ export type VisualObjectKind =
   | "bookmark";
 
 export type VesselMotif = "diamond" | "orbit" | "ember" | "grid";
+
+/** Set 4b tint-only marks. Each partial is 64 px and aria-hidden. */
+export type RoomMarkName = "vessel" | "lamp" | "shelf" | "door" | "hearth" | "desk";

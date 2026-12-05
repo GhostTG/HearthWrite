@@ -1,19 +1,19 @@
-/* Phone Library â€” progress cards, shelf marks, footer CTA (P-LIBRARY). Desktop shelves untouched. */
+/* Phone Library: progress cards, shelf marks, footer CTA, sort sheet. Clay tokens only. */
 
 .hw-library-mark {
   display: block;
   flex: 0 0 auto;
   width: 3.65rem;
   height: 3.65rem;
-  color: var(--hw-cta-ink, #fff8f2);
+  color: var(--pri-ink);
 }
 
 .hw-library-mark__disc {
-  fill: var(--hw-accent, #b85c3a);
+  fill: var(--cbtn);
 }
 
 .hw-library-mark__glyph {
-  color: var(--hw-cta-ink, #fff8f2);
+  color: var(--pri-ink);
 }
 
 .hw-library-app--phone .hw-library-app__hero {
@@ -57,27 +57,27 @@
   margin: 0;
   padding: 0.55rem 1.05rem;
   border: 0;
-  border-radius: var(--hw-radius-pill, 999px);
-  background: color-mix(in srgb, var(--hw-surface, #efe8df) 92%, #fff);
-  color: var(--hw-text, #2a211c);
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--text);
   font: inherit;
-  font-family: var(--hw-font-ui);
+  font-family: var(--ui);
   font-size: 0.92rem;
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
   scroll-snap-align: start;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-border) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cline) 70%, transparent);
 }
 
 .hw-library-app__phone-tab.is-active {
-  background: color-mix(in srgb, var(--hw-accent, #b85c3a) 78%, #8f3f28);
-  color: var(--hw-cta-ink, #fff8f2);
+  background: var(--cbtn);
+  color: var(--pri-ink);
   box-shadow: none;
 }
 
 .hw-library-app__phone-tab:focus-visible {
-  outline: 2px solid var(--hw-accent, #b85c3a);
+  outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
 
@@ -105,18 +105,18 @@
 
 .hw-library-app__section-title {
   margin: 0;
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--disp);
   font-size: 1.45rem;
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.015em;
-  color: var(--hw-text);
+  color: var(--text);
 }
 
 .hw-library-app__section-count {
   margin: 0;
-  color: var(--hw-muted, #8a7a6e);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.88rem;
 }
 
@@ -127,10 +127,10 @@
   height: 2.75rem;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--hw-surface) 90%, #fff);
-  color: var(--hw-text-soft, #5a4a40);
+  background: var(--control);
+  color: var(--muted);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -138,14 +138,14 @@
 }
 
 .hw-library-app__section-filter:focus-visible {
-  outline: 2px solid var(--hw-accent);
+  outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
 
 .hw-library-app__section-blurb {
   margin: 0;
-  color: var(--hw-text-soft, #5a4a40);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.92rem;
   line-height: 1.45;
 }
@@ -170,10 +170,10 @@
   align-items: stretch;
   gap: 0.1rem;
   padding: 0.75rem 0.35rem 0.75rem 0.75rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 1.05rem;
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 94%, transparent);
-  box-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+  background: color-mix(in srgb, var(--control) 94%, transparent);
+  box-shadow: var(--raised);
 }
 
 .hw-library-progress-card.is-menu-open {
@@ -192,7 +192,7 @@
 }
 
 .hw-library-progress-card__link:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--hw-accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--cbtn) 55%, transparent);
   outline-offset: 2px;
   border-radius: 0.7rem;
 }
@@ -202,13 +202,11 @@
   width: 4.5rem;
   aspect-ratio: 2 / 3;
   border-radius: 0.45rem;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--hw-accent) 28%, #6e2a2a), #4a1e22 70%),
-    var(--hw-surface);
+  background: var(--well);
   background-size: cover;
   background-position: center;
-  border: 1px solid color-mix(in srgb, var(--hw-border) 75%, transparent);
-  box-shadow: var(--hw-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06));
+  border: 1px solid color-mix(in srgb, var(--cline) 75%, transparent);
+  box-shadow: 0 1px 2px var(--shade-clay);
 }
 
 .hw-library-progress-card__body {
@@ -233,21 +231,21 @@
 }
 
 .hw-library-progress-card__title {
-  font-family: var(--hw-font-display, Georgia, serif);
-  font-size: 1.05rem;
+  font-family: var(--disp);
+  font-size: 0.9375rem;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.01em;
-  color: var(--hw-text);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  color: var(--text);
+  display: block;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hw-library-progress-card__author {
-  color: var(--hw-muted, #8a7a6e);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.8rem;
   line-height: 1.3;
   white-space: nowrap;
@@ -267,11 +265,11 @@
   max-width: 8.5rem;
   height: 1.2rem;
   padding: 0 0.45rem;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-pill, 999px);
-  background: color-mix(in srgb, var(--hw-surface) 80%, transparent);
-  color: var(--hw-text-soft);
-  font-family: var(--hw-font-ui);
+  border: 1px solid var(--cline);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.68rem;
   font-weight: 550;
   white-space: nowrap;
@@ -291,22 +289,22 @@
   height: 0.28rem;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--hw-accent, #b85c3a) 14%, #efe4d8);
+  background: var(--well);
 }
 
 .hw-library-progress-card__bar > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--hw-accent, #b85c3a);
+  background: var(--cbtn);
 }
 
 .hw-library-progress-card__meta {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  color: var(--hw-muted, #8a7a6e);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.78rem;
   line-height: 1.2;
 }
@@ -328,7 +326,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--hw-text-soft);
+  color: var(--muted);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -336,7 +334,7 @@
 }
 
 .hw-library-progress-card__kebab:focus-visible {
-  outline: 2px solid var(--hw-accent);
+  outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
 
@@ -347,10 +345,10 @@
   z-index: 8;
   min-width: 10rem;
   padding: 0.35rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 0.75rem;
-  background: var(--hw-elevated, #fffaf4);
-  box-shadow: 0 8px 24px rgba(42, 33, 28, 0.12);
+  background: var(--control);
+  box-shadow: var(--raised);
 }
 
 .hw-library-progress-card__menu.is-up {
@@ -363,8 +361,8 @@
   width: 100%;
   padding: 0.65rem 0.75rem;
   border-radius: 0.5rem;
-  color: var(--hw-text);
-  font-family: var(--hw-font-ui);
+  color: var(--text);
+  font-family: var(--ui);
   font-size: 0.9rem;
   text-decoration: none;
   min-height: 44px;
@@ -373,13 +371,13 @@
 
 .hw-library-progress-card__menu-item:hover,
 .hw-library-progress-card__menu-item:focus-visible {
-  background: color-mix(in srgb, var(--hw-accent) 12%, transparent);
+  background: color-mix(in srgb, var(--cbtn) 12%, transparent);
 }
 
 .hw-library-progress-card__menu-note {
   margin: 0;
   padding: 0.55rem 0.65rem;
-  color: var(--hw-muted);
+  color: var(--muted);
   font-size: 0.82rem;
 }
 
@@ -397,9 +395,9 @@
   overflow: hidden;
   min-height: 9.5rem;
   padding: 1.15rem 1rem 1.15rem 1.15rem;
-  border: 1px solid color-mix(in srgb, var(--hw-accent) 18%, var(--hw-border));
+  border: 1px solid color-mix(in srgb, var(--cbtn) 18%, var(--cline));
   border-radius: 1.15rem;
-  background: color-mix(in srgb, var(--hw-elevated, #fcfaf7) 92%, var(--hw-bg, #f7f3ed));
+  background: color-mix(in srgb, var(--control) 92%, var(--room));
 }
 
 .hw-library-list-cta__copy {
@@ -415,18 +413,18 @@
 
 .hw-library-list-cta__title {
   margin: 0;
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--disp);
   font-size: 1.28rem;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.015em;
-  color: var(--hw-text, #2a211c);
+  color: var(--text);
 }
 
 .hw-library-list-cta__sub {
   margin: 0;
-  color: var(--hw-text-soft, #5a4a40);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.84rem;
   line-height: 1.4;
 }
@@ -443,10 +441,10 @@
   padding: 0.55rem 1.1rem;
   border: 0;
   border-radius: 999px;
-  background: var(--hw-accent, #b85c3a);
-  color: var(--hw-cta-ink, #fff8f2);
+  background: var(--cbtn);
+  color: var(--pri-ink);
   font: inherit;
-  font-family: var(--hw-font-ui);
+  font-family: var(--ui);
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -455,7 +453,7 @@
 .hw-library-list-cta__btn:focus-visible,
 .hw-library-list-cta__submit:focus-visible,
 .hw-library-list-cta__cancel:focus-visible {
-  outline: 2px solid var(--hw-accent);
+  outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
 
@@ -484,19 +482,19 @@
 }
 
 .hw-library-list-cta__label {
-  font-family: var(--hw-font-ui);
+  font-family: var(--ui);
   font-size: 0.78rem;
-  color: var(--hw-muted);
+  color: var(--muted);
 }
 
 .hw-library-list-cta__input {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 0.65rem;
-  background: var(--hw-elevated, #fcfaf7);
-  color: var(--hw-text);
+  background: var(--control);
+  color: var(--text);
   font: inherit;
   font-size: 1rem;
   box-sizing: border-box;
@@ -513,19 +511,19 @@
   appearance: none;
   min-height: 2.75rem;
   padding: 0.55rem 0.95rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 999px;
   background: transparent;
-  color: var(--hw-text-soft);
+  color: var(--muted);
   font: inherit;
-  font-family: var(--hw-font-ui);
+  font-family: var(--ui);
   font-size: 0.88rem;
   cursor: pointer;
 }
 
 .hw-library-list-cta__hint {
   margin: 0.15rem 0 0;
-  color: var(--hw-muted);
+  color: var(--muted);
   font-size: 0.78rem;
 }
 
@@ -543,20 +541,20 @@
   gap: 0.75rem;
   min-height: 2.75rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--hw-surface) 88%, #fff);
+  background: var(--control);
 }
 
 .hw-library-app__custom-list-row strong {
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--disp);
   font-weight: 600;
   font-size: 0.98rem;
 }
 
 .hw-library-app__custom-list-row span {
-  color: var(--hw-muted);
-  font-family: var(--hw-font-ui);
+  color: var(--muted);
+  font-family: var(--ui);
   font-size: 0.82rem;
   white-space: nowrap;
 }
@@ -570,16 +568,16 @@
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.7rem 1rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--hw-text) 88%, #000);
-  color: var(--hw-cta-ink, #fff8f2);
-  font-family: var(--hw-font-ui);
+  background: var(--control);
+  color: var(--text);
+  font-family: var(--ui);
   font-size: 0.88rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--raised);
   pointer-events: none;
 }
 
 .hw-library-app__toast.is-err {
-  background: color-mix(in srgb, #8b2e2e 85%, #000);
+  background: color-mix(in srgb, var(--bad) 40%, var(--control));
 }
 
 .hw-library-app__sort-options {
@@ -592,20 +590,20 @@
   appearance: none;
   min-height: 2.75rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--hw-border);
+  border: 1px solid var(--cline);
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--hw-surface) 90%, #fff);
-  color: var(--hw-text);
+  background: var(--control);
+  color: var(--text);
   font: inherit;
-  font-family: var(--hw-font-ui);
+  font-family: var(--ui);
   font-size: 0.95rem;
   text-align: left;
   cursor: pointer;
 }
 
 .hw-library-app__sort-option.is-active {
-  border-color: color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
-  background: color-mix(in srgb, var(--hw-accent) 14%, var(--hw-surface));
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--surface));
 }
 
 /* Width-based swap; --phone class forces phone composition (Storybook). */

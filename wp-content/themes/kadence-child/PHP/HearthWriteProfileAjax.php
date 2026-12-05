@@ -25,7 +25,7 @@ add_action('wp_ajax_hw_save_reader_genres', static function () {
     wp_send_json_success(['genres' => $genres]);
 });
 
-// Canonical profile save (bio + digest). Featured fields use hw_profile_save_featured.
+// Canonical profile save (identity + bio + digest). Featured fields use hw_profile_save_featured.
 add_action('wp_ajax_hw_profile_save', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {
@@ -39,10 +39,75 @@ add_action('wp_ajax_hw_profile_save', static function () {
     if (strlen($bio) > 600) {
         $bio = substr($bio, 0, 600);
     }
+    $user_update = ['ID' => $uid];
+    if (isset($_POST['display_name'])) {
+        $display_name = mb_substr(sanitize_text_field(wp_unslash((string) $_POST['display_name'])), 0, 80);
+        if ($display_name === '') {
+            wp_send_json_error(['message' => __('Display name is required.', 'default')], 400);
+        }
+        $user_update['display_name'] = $display_name;
+    }
+    if (isset($_POST['handle'])) {
+        $handle = mb_substr(sanitize_title(sanitize_text_field(wp_unslash((string) $_POST['handle']))), 0, 50);
+        if ($handle === '') {
+            wp_send_json_error(['message' => __('Handle is required.', 'default')], 400);
+        }
+        $existing_handle = get_user_by('slug', $handle);
+        if ($existing_handle && (int) $existing_handle->ID !== $uid) {
+            wp_send_json_error(['message' => __('That handle is already in use.', 'default')], 400);
+        }
+        $user_update['user_nicename'] = $handle;
+    }
+    if (count($user_update) > 1) {
+        $updated_user = wp_update_user($user_update);
+        if (is_wp_error($updated_user)) {
+            wp_send_json_error(['message' => $updated_user->get_error_message()], 400);
+        }
+    }
     update_user_meta($uid, 'hw_profile_bio', $bio);
+
+    if (isset($_POST['author_genres'])) {
+        $taxonomy = taxonomy_exists('genre')
+            ? 'genre'
+            : (taxonomy_exists('story_genre') ? 'story_genre' : '');
+        if ($taxonomy !== '') {
+            $selected_terms = [];
+            foreach (array_slice(array_map('absint', (array) wp_unslash($_POST['author_genres'])), 0, 3) as $term_id) {
+                $term = $term_id > 0 ? get_term($term_id, $taxonomy) : null;
+                if ($term && !is_wp_error($term)) {
+                    $selected_terms[$term->term_id] = $term;
+                }
+            }
+            $all_terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]);
+            $genre_names = [];
+            foreach (is_array($all_terms) ? $all_terms : [] as $term) {
+                $genre_names[strtolower((string) $term->name)] = true;
+                $genre_names[strtolower((string) $term->slug)] = true;
+            }
+            $existing_tags = get_user_meta($uid, 'hw_profile_identity_tags', true);
+            $other_tags = array_values(array_filter(array_map('sanitize_text_field', is_array($existing_tags) ? $existing_tags : []), static function ($tag) use ($genre_names) {
+                return !isset($genre_names[strtolower($tag)]) && !isset($genre_names[strtolower(sanitize_title($tag))]);
+            }));
+            $profile_tags = array_slice(array_merge(
+                array_map(static function ($term) {
+                    return (string) $term->name;
+                }, array_values($selected_terms)),
+                $other_tags
+            ), 0, 5);
+            update_user_meta($uid, 'hw_profile_identity_tags', $profile_tags);
+        }
+    }
+
     $digest = isset($_POST['digest']) && (string) $_POST['digest'] === '1' ? '1' : '0';
     update_user_meta($uid, 'hw_email_community_digest', $digest);
-    wp_send_json_success(['ok' => true, 'bio' => $bio, 'digest' => $digest]);
+    $user = get_userdata($uid);
+    wp_send_json_success([
+        'ok' => true,
+        'bio' => $bio,
+        'digest' => $digest,
+        'display_name' => $user ? (string) $user->display_name : '',
+        'handle' => $user ? (string) $user->user_nicename : '',
+    ]);
 });
 
 add_action('wp_ajax_hw_profile_save_featured', static function () {

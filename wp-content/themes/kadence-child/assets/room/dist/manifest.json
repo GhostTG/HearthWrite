@@ -1,0 +1,458 @@
+{
+ "version": "5a8ec52a0e",
+ "files": {
+  "hw-defs.svg": {
+   "raw": 9597,
+   "svgo": null,
+   "gzip": 1730
+  },
+  "partials/paper-note.svg": {
+   "raw": 667,
+   "svgo": null,
+   "gzip": 351
+  },
+  "partials/paper-ticket.svg": {
+   "raw": 738,
+   "svgo": null,
+   "gzip": 355
+  },
+  "partials/paper-tag.svg": {
+   "raw": 445,
+   "svgo": null,
+   "gzip": 286
+  },
+  "partials/mark-vessel.svg": {
+   "raw": 379,
+   "svgo": null,
+   "gzip": 260
+  },
+  "partials/mark-lamp.svg": {
+   "raw": 587,
+   "svgo": null,
+   "gzip": 304
+  },
+  "partials/mark-shelf.svg": {
+   "raw": 413,
+   "svgo": null,
+   "gzip": 261
+  },
+  "partials/mark-door.svg": {
+   "raw": 360,
+   "svgo": null,
+   "gzip": 265
+  },
+  "partials/mark-hearth.svg": {
+   "raw": 599,
+   "svgo": null,
+   "gzip": 295
+  },
+  "partials/mark-desk.svg": {
+   "raw": 426,
+   "svgo": null,
+   "gzip": 263
+  },
+  "partials/scene-home.svg": {
+   "raw": 356415,
+   "svgo": null,
+   "gzip": 33123
+  },
+  "partials/scene-home-phone.svg": {
+   "raw": 90134,
+   "svgo": null,
+   "gzip": 9996
+  },
+  "partials/layer-wall.svg": {
+   "raw": 1278,
+   "svgo": null,
+   "gzip": 568
+  },
+  "partials/layer-floor.svg": {
+   "raw": 4838,
+   "svgo": null,
+   "gzip": 1039
+  },
+  "partials/layer-window.svg": {
+   "raw": 11228,
+   "svgo": null,
+   "gzip": 2206
+  },
+  "partials/layer-shelf.svg": {
+   "raw": 263296,
+   "svgo": null,
+   "gzip": 20724
+  },
+  "partials/layer-fire.svg": {
+   "raw": 39691,
+   "svgo": null,
+   "gzip": 5245
+  },
+  "partials/layer-hourglass.svg": {
+   "raw": 9233,
+   "svgo": null,
+   "gzip": 1530
+  },
+  "partials/layer-desk.svg": {
+   "raw": 7159,
+   "svgo": null,
+   "gzip": 1239
+  },
+  "partials/layer-lamp.svg": {
+   "raw": 5993,
+   "svgo": null,
+   "gzip": 1313
+  },
+  "partials/layer-foreground.svg": {
+   "raw": 7058,
+   "svgo": null,
+   "gzip": 1320
+  },
+  "partials/layer-dust.svg": {
+   "raw": 7691,
+   "svgo": null,
+   "gzip": 1114
+  },
+  "partials/prop-bookstack.svg": {
+   "raw": 2435,
+   "svgo": null,
+   "gzip": 477
+  },
+  "partials/explore-room-xl.svg": {
+   "raw": 124094,
+   "svgo": null,
+   "gzip": 12476
+  },
+  "partials/explore-room-lg.svg": {
+   "raw": 102191,
+   "svgo": null,
+   "gzip": 10305
+  },
+  "partials/explore-room-md.svg": {
+   "raw": 86433,
+   "svgo": null,
+   "gzip": 8888
+  },
+  "partials/explore-room-sm.svg": {
+   "raw": 72056,
+   "svgo": null,
+   "gzip": 7702
+  },
+  "partials/collections-room-hero.svg": {
+   "raw": 151702,
+   "svgo": null,
+   "gzip": 18269
+  },
+  "partials/collections-room-hero-lt.svg": {
+   "raw": 8731,
+   "svgo": null,
+   "gzip": 1261
+  },
+  "partials/collections-room-side-l.svg": {
+   "raw": 138646,
+   "svgo": null,
+   "gzip": 14660
+  },
+  "partials/collections-room-side-l-lt.svg": {
+   "raw": 3984,
+   "svgo": null,
+   "gzip": 615
+  },
+  "partials/collections-room-side-r.svg": {
+   "raw": 118623,
+   "svgo": null,
+   "gzip": 13589
+  },
+  "partials/collections-room-side-r-lt.svg": {
+   "raw": 8639,
+   "svgo": null,
+   "gzip": 1094
+  },
+  "partials/collections-room-floor.svg": {
+   "raw": 9651,
+   "svgo": null,
+   "gzip": 1799
+  },
+  "partials/collections-room-wall.svg": {
+   "raw": 231,
+   "svgo": null,
+   "gzip": 173
+  },
+  "partials/collections-room-phone.svg": {
+   "raw": 81179,
+   "svgo": null,
+   "gzip": 10599
+  },
+  "covers/00-lantern-the-lantern-road.svg": {
+   "raw": 4092,
+   "svgo": null,
+   "gzip": 1213
+  },
+  "covers/01-sunburst-ash-amp-ember.svg": {
+   "raw": 3977,
+   "svgo": null,
+   "gzip": 1052
+  },
+  "covers/02-deco-the-gilded-hour.svg": {
+   "raw": 4480,
+   "svgo": null,
+   "gzip": 1020
+  },
+  "covers/03-monogram-a-quiet-kingdom.svg": {
+   "raw": 2609,
+   "svgo": null,
+   "gzip": 833
+  },
+  "covers/04-constellation-stars-over-ninefold.svg": {
+   "raw": 6976,
+   "svgo": null,
+   "gzip": 1303
+  },
+  "covers/05-split-half-light.svg": {
+   "raw": 1916,
+   "svgo": null,
+   "gzip": 680
+  },
+  "covers/06-bauhaus-paper-cities.svg": {
+   "raw": 2129,
+   "svgo": null,
+   "gzip": 731
+  },
+  "covers/07-moonwave-the-tide-keeper.svg": {
+   "raw": 2849,
+   "svgo": null,
+   "gzip": 898
+  },
+  "covers/08-skyline-neon-parish.svg": {
+   "raw": 5612,
+   "svgo": null,
+   "gzip": 1046
+  },
+  "covers/09-leaf-the-herbalist-s-daughter.svg": {
+   "raw": 3196,
+   "svgo": null,
+   "gzip": 803
+  },
+  "covers/10-arch-the-open-door.svg": {
+   "raw": 2168,
+   "svgo": null,
+   "gzip": 745
+  },
+  "covers/11-tri-fault-lines.svg": {
+   "raw": 4158,
+   "svgo": null,
+   "gzip": 953
+  },
+  "covers/12-sunburst-salt-amp-saffron.svg": {
+   "raw": 3979,
+   "svgo": null,
+   "gzip": 1049
+  },
+  "covers/13-deco-nine-lanterns.svg": {
+   "raw": 4277,
+   "svgo": null,
+   "gzip": 1008
+  },
+  "covers/14-monogram-the-last-cartographer.svg": {
+   "raw": 2613,
+   "svgo": null,
+   "gzip": 839
+  },
+  "covers/15-constellation-midwinter-almanac.svg": {
+   "raw": 6984,
+   "svgo": null,
+   "gzip": 1293
+  },
+  "covers/16-split-glass-orchard.svg": {
+   "raw": 1921,
+   "svgo": null,
+   "gzip": 688
+  },
+  "covers/17-bauhaus-small-hours.svg": {
+   "raw": 2139,
+   "svgo": null,
+   "gzip": 731
+  },
+  "covers/18-moonwave-harbor-of-second-chances.svg": {
+   "raw": 2867,
+   "svgo": null,
+   "gzip": 907
+  },
+  "covers/19-skyline-cinder-avenue.svg": {
+   "raw": 7112,
+   "svgo": null,
+   "gzip": 1109
+  },
+  "covers/20-leaf-the-fox-in-winter-wheat.svg": {
+   "raw": 3197,
+   "svgo": null,
+   "gzip": 804
+  },
+  "covers/21-arch-where-the-doors-go.svg": {
+   "raw": 2168,
+   "svgo": null,
+   "gzip": 742
+  },
+  "covers/22-tri-paper-wolves.svg": {
+   "raw": 4171,
+   "svgo": null,
+   "gzip": 960
+  },
+  "covers/23-lantern-embers-in-the-orchard.svg": {
+   "raw": 4097,
+   "svgo": null,
+   "gzip": 1216
+  },
+  "covers/24-sunburst-the-cartwright-s-oath.svg": {
+   "raw": 3979,
+   "svgo": null,
+   "gzip": 1054
+  },
+  "covers/25-deco-hollow-crown.svg": {
+   "raw": 4278,
+   "svgo": null,
+   "gzip": 1008
+  },
+  "covers/26-monogram-thirteen-stairs.svg": {
+   "raw": 2606,
+   "svgo": null,
+   "gzip": 833
+  }
+ },
+ "reserved": {
+  "scene-home": [
+   {
+    "id": "nav",
+    "x": 40,
+    "y": 20,
+    "w": 1360,
+    "h": 62
+   },
+   {
+    "id": "greet",
+    "x": 62,
+    "y": 116,
+    "w": 470,
+    "h": 150
+   },
+   {
+    "id": "prompt",
+    "x": 898,
+    "y": 118,
+    "w": 232,
+    "h": 220
+   },
+   {
+    "id": "plaque",
+    "x": 508,
+    "y": 700,
+    "w": 580,
+    "h": 134
+   },
+   {
+    "id": "streak",
+    "x": 62,
+    "y": 778,
+    "w": 330,
+    "h": 100
+   }
+  ],
+  "scene-home-phone": [
+   {
+    "id": "nav",
+    "x": 14,
+    "y": 12,
+    "w": 362,
+    "h": 50
+   },
+   {
+    "id": "greet",
+    "x": 22,
+    "y": 92,
+    "w": 300,
+    "h": 120
+   },
+   {
+    "id": "streak",
+    "x": 22,
+    "y": 222,
+    "w": 250,
+    "h": 90
+   },
+   {
+    "id": "plaque",
+    "x": 14,
+    "y": 690,
+    "w": 362,
+    "h": 118
+   }
+  ]
+ },
+ "busy": {
+  "scene-home": [
+   {
+    "id": "window",
+    "x": 1146,
+    "y": 150,
+    "w": 236,
+    "h": 425
+   },
+   {
+    "id": "hourglass",
+    "x": 1150,
+    "y": 472,
+    "w": 92,
+    "h": 124
+   },
+   {
+    "id": "lamp",
+    "x": 864,
+    "y": 434,
+    "w": 120,
+    "h": 100
+   },
+   {
+    "id": "fire",
+    "x": 129,
+    "y": 419,
+    "w": 202,
+    "h": 341
+   }
+  ],
+  "scene-home-phone": [
+   {
+    "id": "window",
+    "x": 208,
+    "y": 330,
+    "w": 164,
+    "h": 210
+   },
+   {
+    "id": "hourglass",
+    "x": 215,
+    "y": 467,
+    "w": 66,
+    "h": 88
+   },
+   {
+    "id": "lamp",
+    "x": 228,
+    "y": 472,
+    "w": 70,
+    "h": 70
+   }
+  ]
+ },
+ "props": {
+  "bookstack": {
+   "scene": "home",
+   "layer": "desk",
+   "fallback": "partials/prop-bookstack.svg",
+   "svg": {
+    "x": 1013,
+    "y": 606,
+    "w": 71,
+    "h": 28
+   },
+   "raster": null
+  }
+ }
+}

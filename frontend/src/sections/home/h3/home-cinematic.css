@@ -1,0 +1,658 @@
+/* Cinematic S hero layout. D1/S1 Home tokens live in shared/h3/h3-tokens.css. */
+
+/* Flat streak dots — Home hero only. Beat kit `.hw-h3 .em.on i` gradient/glow. */
+.hw-h3 .hero.cin .cstreak .em i {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
+}
+.hw-h3 .hero.cin .cstreak .em.on i {
+  background: var(--h3-streak); /* flat ember token — no gradient */
+  box-shadow: none;
+}
+.hw-h3 .hero.cin .cstreak .em.on {
+  color: var(--h3-text);
+}
+/* Today marker: flat ember ring (not kit outer glow) */
+.hw-h3 .hero.cin .cstreak .em.today i {
+  box-shadow: inset 0 0 0 2px var(--h3-streak);
+}
+.hw-h3 .hero.cin .cstreak .em.on.today i {
+  background: var(--h3-streak);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 42%, transparent);
+}
+
+/* ---------- Hero frame (W1c clay tray) ---------- */
+.hw-h3 .hero.cin {
+  --hero-inset: max(12px, calc(var(--gx, var(--h3-edge)) - 19px));
+  position: relative;
+  height: 500px;
+  width: 100%;
+  max-width: var(--h3-hero-cap);
+  margin: 0 auto;
+  overflow: hidden;
+  outline: none;
+}
+/* Raised clay tray — shared inset with hero plank so they cannot drift */
+.hw-h3 .hero.cin .xscene {
+  position: absolute;
+  inset: 12px var(--hero-inset) 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--surface);
+  border-radius: 30px;
+  box-shadow: var(--raised);
+}
+.hw-h3 .hero.cin .cin-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* Hero plank edge-to-edge with .xscene (W1c lock) */
+.hw-h3 .hero.cin .xfront {
+  position: absolute;
+  left: var(--hero-inset);
+  right: var(--hero-inset);
+  top: 470px;
+  z-index: 4;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .xfront .plank,
+.hw-h3 .hero.cin .xfront .cplank {
+  height: 27px !important;
+  margin-top: 0 !important;
+}
+.hw-h3 .hero.cin .xfront .plank .top,
+.hw-h3 .hero.cin .xfront .cplank .top {
+  height: 4px;
+  background: var(--ledge-edge);
+}
+.hw-h3 .hero.cin .xfront .plank .lip,
+.hw-h3 .hero.cin .xfront .cplank .lip {
+  top: 4px;
+  height: 23px;
+  background: var(--ledge);
+  border-radius: 0 0 24px 24px;
+  box-shadow: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+}
+
+/* Featured cover */
+.hw-h3 .hero.cin .fcv {
+  position: absolute;
+  left: var(--h3-edge);
+  bottom: 30px;
+  width: 280px;
+  aspect-ratio: 2 / 3;
+  z-index: 5;
+}
+.hw-h3 .hero.cin .fcv .cov {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--jacket);
+  overflow: hidden;
+  box-shadow: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+}
+.hw-h3 .hero.cin .fcv .cov img,
+.hw-h3 .hero.cin .fcv .cov .ccov {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  background: var(--well);
+}
+.hw-h3 .hero.cin .fcv .drib {
+  position: absolute;
+  top: -2px;
+  right: 14px;
+  width: 10px;
+  height: 42px;
+  background: var(--h3-accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  z-index: 3;
+}
+
+/* Text column */
+.hw-h3 .hero.cin .fcol {
+  position: absolute;
+  left: calc(var(--h3-edge) + 280px + 24px);
+  width: 584px;
+  top: 50px;
+  height: 420px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+  min-width: 0;
+}
+.hw-h3 .hero.cin .ftop {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hw-h3 .hero.cin .chtl {
+  font: 600 64px/1 var(--h3-disp);
+  color: var(--h3-text);
+  margin: 0;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.hw-h3 .hero.cin .chau {
+  font: italic 19px/1.3 var(--h3-acc);
+  color: var(--h3-faint);
+  margin-top: 10px;
+}
+.hw-h3 .hero.cin .hdesc {
+  font: 400 18px/1.6 var(--h3-acc);
+  color: var(--h3-muted);
+  margin: 18px 0 0;
+  text-wrap: pretty;
+  flex: 1 1 0;
+  min-height: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* Line count set from measured height in HeroCinematic (whole lines only). */
+  -webkit-line-clamp: var(--h3-hdesc-lines, 3);
+  line-clamp: var(--h3-hdesc-lines, 3);
+}
+.hw-h3 .hero.cin .chap {
+  font: 500 17px/1.3 var(--h3-acc);
+  color: var(--h3-text);
+  margin-top: 16px;
+}
+.hw-h3 .hero.cin .cprog {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font: 700 12px/1 var(--h3-ui);
+  color: var(--h3-text);
+}
+.hw-h3 .hero.cin .cprog .bar {
+  width: min(300px, 100%);
+  height: 4px;
+  border-radius: 4px;
+  background: var(--h3-bar-track);
+  overflow: hidden;
+}
+.hw-h3 .hero.cin .cprog .bar i {
+  display: block;
+  height: 100%;
+  background: var(--h3-bar);
+  border-radius: 4px;
+  box-shadow: none;
+  position: static;
+}
+.hw-h3 .hero.cin .cprog span {
+  font-weight: 500;
+  color: var(--h3-faint);
+}
+
+.hw-h3 .hero.cin .fbot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.hw-h3 .hero.cin .facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  column-gap: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--h3-line);
+}
+.hw-h3 .hero.cin .facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.hw-h3 .hero.cin .facts .k {
+  font: 700 11px/1 var(--h3-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--h3-faint);
+}
+.hw-h3 .hero.cin .facts .v {
+  font: 500 15px/1.2 var(--h3-acc);
+  color: var(--h3-text);
+}
+
+.hw-h3 .hero.cin .cstreak {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--h3-line);
+  width: 100%;
+}
+/* Unread: facts already drew the hairline — streak sits under facts without a second rule */
+.hw-h3 .hero.cin .facts + .cstreak {
+  border-top: 0;
+  padding-top: 0;
+}
+.hw-h3 .hero.cin .cstreak .lab {
+  font: 600 19px/1 var(--h3-disp);
+  color: var(--h3-text);
+}
+.hw-h3 .hero.cin .cstreak .erow {
+  display: flex;
+  gap: 6px;
+}
+.hw-h3 .hero.cin .cstreak .em {
+  width: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font: 700 9px/1 var(--h3-ui);
+  letter-spacing: 0.04em;
+  color: var(--h3-faint);
+}
+.hw-h3 .hero.cin .cstreak .n {
+  font: italic 15px/1 var(--h3-acc);
+  color: var(--h3-faint);
+}
+.hw-h3 .hero.cin .cstreak .n b {
+  font: 700 16px/1 var(--h3-ui);
+  color: var(--h3-text);
+  font-style: normal;
+  margin-right: 2px;
+}
+
+/* Buttons — solid fill on Home (sitewide gradient clean-up later) */
+.hw-h3 .hero.cin .cacts {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hw-h3 .hero.cin .cbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font: 700 13.5px/1 var(--h3-ui);
+  color: var(--h3-text);
+  box-shadow: inset 0 0 0 1px rgba(var(--h3-text-rgb), 0.22);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+.hw-h3 .hero.cin .cbtn svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.hw-h3 .hero.cin .cbtn.pri {
+  /* Nav Write button recipe (Tre exception to solid-accent rule). */
+  background: var(--hw-btn-pri-fill);
+  color: var(--hw-btn-pri-ink);
+  box-shadow: var(--hw-btn-pri-shadow);
+}
+.hw-h3 .hero.cin .cbtn:focus-visible {
+  outline: 2px solid var(--h3-acct);
+  outline-offset: 2px;
+}
+
+/* Spine rail (no Up next label) — pager sits bottom-right of the spine row, above the plank. */
+.hw-h3 .hero.cin .s5 {
+  position: absolute;
+  left: calc(var(--h3-edge) + 912px);
+  width: 432px;
+  top: 50px;
+  height: 420px;
+  z-index: 5;
+}
+.hw-h3 .hero.cin .u7 {
+  --hw-hero-pager-w: 110px;
+  height: 100%;
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+/* Pager 1/9 bottom-right of the spine column (W1c) */
+.hw-h3 .hero.cin .hero-pager,
+.hw-h3 .hero.cin .home-pager {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  bottom: auto;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 3px 2px 10px;
+  transform: none;
+  width: auto;
+  min-width: var(--hw-hero-pager-w);
+  justify-content: flex-end;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+.hw-h3 .hero.cin .hero-pager .pn,
+.hw-h3 .hero.cin .home-pager .pn,
+.hw-h3 .hero.cin .pn {
+  font: 700 11px/1 var(--ui);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+.hw-h3 .hero.cin .ib {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: var(--control);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: var(--clay-press);
+}
+.hw-h3 .hero.cin .ib:focus-visible {
+  outline: 2px solid var(--h3-acct);
+  outline-offset: 2px;
+}
+.hw-h3 .hero.cin .chev {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--h3-faint);
+}
+.hw-h3 .hero.cin .chev svg {
+  width: 14px;
+  height: 14px;
+}
+.hw-h3 .hero.cin .chev.flip {
+  transform: scaleX(-1);
+}
+.hw-h3 .hero.cin .row7 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 18px 5px 15px;
+  border-radius: 20px;
+  background: var(--well);
+  box-shadow: var(--recess);
+  overflow: hidden;
+}
+.hw-h3 .hero.cin .s7 {
+  display: block;
+  flex: none;
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.hw-h3 .hero.cin .s7 .cs {
+  box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.55);
+}
+.hw-h3 .hero.cin .s7:hover:not(.on) {
+  transform: translateY(-2px);
+}
+.hw-h3 .hero.cin .s7.on {
+  transform: translateY(-6px);
+}
+.hw-h3 .hero.cin .s7.on .cs {
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    5px 8px 10px -4px rgba(0, 0, 0, 0.7);
+}
+.hw-h3 .hero.cin .s7.on::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -10px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--h3-accent);
+}
+.hw-h3 .hero.cin .s7:focus-visible {
+  outline: 2px solid var(--h3-acct);
+  outline-offset: 3px;
+}
+.hw-h3 .hero.cin.reduce .s7,
+.hw-h3 .hero.cin.reduce .s7.on,
+.hw-h3 .hero.cin.reduce .s7:hover {
+  transition: none;
+}
+
+/* Fluid desktop (>1440): scale cover + spines, widen text; pack spines (no gap stretch).
+ * Hero height grows with the scaled cover so the top 50px breathing room matches 1440
+ * (never crop the cover). Plank matches shelf content edges. */
+@media (min-width: 1441px) {
+  .hw-h3 .hero.cin {
+    height: var(--hw-hero-h, 500px);
+  }
+  .hw-h3 .hero.cin .xfront {
+    left: var(--h3-edge);
+    right: auto;
+    width: var(--h3-plank-w);
+    top: var(--hw-hero-plank-top, 470px);
+  }
+  .hw-h3 .hero.cin .fcv {
+    width: var(--hw-hero-cover-w, clamp(280px, calc(280px * (100vw - 96px) / 1344px), 400px));
+  }
+  .hw-h3 .hero.cin .fcol {
+    left: calc(var(--h3-edge) + var(--hw-hero-cover-w, 280px) + 24px);
+    width: auto;
+    right: calc(var(--h3-edge) + var(--hw-hero-s5-w, 480px) + 28px);
+    top: 50px;
+    height: var(--hw-hero-col-h, 420px);
+  }
+  .hw-h3 .hero.cin .s5 {
+    left: auto;
+    right: var(--h3-edge);
+    width: var(--hw-hero-s5-w, max-content);
+    top: 50px;
+    height: var(--hw-hero-col-h, 420px);
+  }
+  .hw-h3 .hero.cin .row7 {
+    justify-content: flex-start;
+    gap: 0;
+    width: max-content;
+    max-width: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1439px) and (min-width: 1181px) {
+  .hw-h3 .hero.cin .fcv {
+    width: 240px;
+  }
+  .hw-h3 .hero.cin .fcol {
+    left: calc(var(--h3-edge) + 240px + 24px);
+    width: auto;
+    right: calc(var(--h3-edge) + 360px + 24px);
+  }
+  .hw-h3 .hero.cin .chtl {
+    font-size: 56px;
+  }
+  .hw-h3 .hero.cin .s5 {
+    left: auto;
+    right: var(--h3-edge);
+    width: 360px;
+  }
+}
+
+@media (max-width: 1180px) and (min-width: 721px) {
+  .hw-h3 .hero.cin {
+    height: auto;
+    overflow: visible;
+  }
+  .hw-h3 .hero.cin .cin-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto auto;
+    gap: 20px 24px;
+    padding: 24px var(--h3-edge) 0;
+  }
+  .hw-h3 .hero.cin .fcv {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 220px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hw-h3 .hero.cin .fcol {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hw-h3 .hero.cin .s5 {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 320px;
+  }
+  .hw-h3 .hero.cin .u7 {
+    width: 100%;
+    min-height: 320px;
+  }
+  .hw-h3 .hero.cin .xfront {
+    position: relative;
+    top: auto;
+    grid-column: 1 / -1;
+    margin-top: -30px;
+  }
+  .hw-h3 .hero.cin .row7 {
+    justify-content: flex-start;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 12px;
+    height: auto;
+    min-height: 280px;
+  }
+  .hw-h3 .hero.cin .hero-pager {
+    bottom: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hw-h3 .hero.cin {
+    height: auto;
+    overflow: visible;
+  }
+  .hw-h3 .hero.cin .cin-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px var(--h3-edge) 0;
+  }
+  .hw-h3 .hero.cin .fcv {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 132px;
+    float: left;
+    margin: 0 16px 8px 0;
+  }
+  .hw-h3 .hero.cin .fcol {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    display: block;
+  }
+  .hw-h3 .hero.cin .chtl {
+    font-size: 36px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hw-h3 .hero.cin .hdesc {
+    font-size: 16px;
+    -webkit-line-clamp: 4;
+    clear: both;
+  }
+  .hw-h3 .hero.cin .facts {
+    column-gap: 16px;
+    clear: both;
+  }
+  .hw-h3 .hero.cin .cacts {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hw-h3 .hero.cin .cbtn {
+    justify-content: center;
+    min-height: 44px;
+  }
+  .hw-h3 .hero.cin .s5 {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .hw-h3 .hero.cin .u7 {
+    width: 100%;
+    min-height: 200px;
+  }
+  .hw-h3 .hero.cin .row7 {
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 14px;
+    height: auto;
+    min-height: 160px;
+  }
+  .hw-h3 .hero.cin .hero-pager {
+    bottom: 14px;
+  }
+  .hw-h3 .hero.cin .s7 .cs {
+    width: 44px !important;
+  }
+  .hw-h3 .hero.cin .xfront {
+    position: relative;
+    top: auto;
+    margin-top: -30px;
+  }
+}

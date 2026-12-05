@@ -12,7 +12,7 @@ if (!defined('HW_CORE_VERSION')) {
 }
 
 if (!defined('HW_SCALABLE_STORAGE_VERSION')) {
-    define('HW_SCALABLE_STORAGE_VERSION', '1.0.0');
+    define('HW_SCALABLE_STORAGE_VERSION', '1.1.0');
 }
 
 foreach ([
@@ -42,18 +42,28 @@ foreach ([
     'HearthWriteReviewStore.php',
     'HearthWriteInteractionModel.php',
     'HearthWriteCoreFoundation.php',
+    // Reader-status AJAX extracted from CoreFoundation (Want to Read count patch).
+    'HearthWriteReaderStatusAjax.php',
     'HearthWriteDiscoveryConstants.php',
     'HearthWriteDiscoveryHelpers.php',
     'HearthWriteDiscoveryTaxonomy.php',
     'HearthWriteExplore.php',
+    'HearthWriteExploreCount.php',
     'HearthWriteExploreReact.php',
     'HearthWriteHomeSnapshot.php',
     'HearthWriteCollectionsSnapshot.php',
     'HearthWriteCollections.php',
     'HearthWriteCollectionsReact.php',
+    'HearthWriteCollectionsH3.php',
     'HearthWriteHomepage.php',
+    'HearthWriteHomePackBadges.php',
+    'HearthWriteHomeCardExtras.php',
     'HearthWriteHomepagePlaceholders.php',
     'HearthWriteHomepageReact.php',
+    'HearthWriteHomeContentR14.php',
+    'HearthWriteSpines.php',
+    'HearthWriteDesignTokens.php',
+    'HearthWriteHomeH3.php',
     'HearthWriteHomeSpine.php',
     'HearthWriteStoryArt.php',
 ] as $basename) {

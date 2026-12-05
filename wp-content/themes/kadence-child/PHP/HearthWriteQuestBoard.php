@@ -597,7 +597,7 @@ if (!function_exists('hw_calling_user_has_hook_evidence_today')) {
         }
 
         // Community / comment / arena / follow: check same-day personal quest completion when mapped.
-        if (function_exists('hw_progression_calling_verb_map') && function_exists('hw_progression_quest_done_today_or_week')) {
+        if (function_exists('hw_progression_quest_done_today_or_week')) {
             $map = [
                 'hw_community_after_react' => 'community_react',
                 'hw_community_after_reply' => 'community_post',

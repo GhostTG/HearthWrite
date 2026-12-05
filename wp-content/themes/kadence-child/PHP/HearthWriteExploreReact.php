@@ -82,21 +82,50 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
         $recommend = $sid > 0
             ? max(0, min(100, (float) get_post_meta($sid, 'recommend_percent', true)))
             : 0.0;
-        return [
+        // Match Home H3: no real upload → empty cover so client paints typeset cloth (not grey placeholder).
+        $has_cover = $sid > 0 && (
+            function_exists('hw_spine_cover_attachment')
+                ? hw_spine_cover_attachment($sid) > 0
+                : has_post_thumbnail($sid)
+        );
+        $cover = $has_cover ? (string) ($card_data['cover'] ?? '') : '';
+        $cloth = null;
+        if (!$has_cover && $sid > 0 && function_exists('hw_home_h3_cloth')) {
+            $slug = (string) get_post_field('post_name', $sid);
+            if ($slug !== '') {
+                $pair = hw_home_h3_cloth($slug);
+                if (is_array($pair) && count($pair) >= 2) {
+                    $cloth = [(string) $pair[0], (string) $pair[1]];
+                }
+            }
+        }
+        $chapters = isset($card_data['chapters'])
+            ? max(0, (int) $card_data['chapters'])
+            : (isset($card_data['chapter_count'])
+                ? max(0, (int) $card_data['chapter_count'])
+                : ($sid > 0 && function_exists('hw_explore_count_published_chapters')
+                    ? max(0, (int) hw_explore_count_published_chapters($sid))
+                    : 0));
+        $dto = [
             'id' => $sid,
             'title' => (string) ($card_data['title'] ?? ''),
             'url' => (string) ($card_data['url'] ?? ''),
-            'cover' => (string) ($card_data['cover'] ?? ''),
+            'cover' => $cover,
             'author' => (string) ($card_data['author'] ?? ''),
             'genre' => (string) ($card_data['genre'] ?? ''),
             'rating' => (float) ($card_data['rating'] ?? 0),
             'readers' => (int) ($card_data['readers'] ?? 0),
             'views' => (int) ($card_data['views'] ?? 0),
+            'chapters' => $chapters,
             'excerpt' => (string) ($card_data['excerpt'] ?? ''),
             'genres' => $genres,
             'tags' => $tags,
             'recommend_percent' => $recommend,
         ];
+        if (is_array($cloth)) {
+            $dto['cloth'] = $cloth;
+        }
+        return $dto;
     }
 }
 
@@ -138,6 +167,18 @@ if (!function_exists('hw_explore_prepare_react_island_assets')) {
             'defaultSort' => $polish ? 'momentum' : 'most_readers',
             'homeUrl' => home_url('/'),
         ];
+        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
+            /* Room Explore: the reader's content settings, so the Maturity filter can
+               show what is hidden. The query enforces them either way. */
+            $blocked = function_exists('hw_account_content_blocked_ratings')
+                ? array_values(array_map('strval', (array) hw_account_content_blocked_ratings(get_current_user_id())))
+                : ['explicit'];
+            $settings_url = home_url('/settings/#privacy');
+            $boot['content'] = [
+                'blocked' => $blocked,
+                'settingsUrl' => is_user_logged_in() ? $settings_url : wp_login_url($settings_url),
+            ];
+        }
         wp_add_inline_script('hw-explore-boot', 'window.HearthwriteExplore=' . wp_json_encode($boot) . ';', 'before');
 
         return function_exists('hw_frontend_enqueue_island') && hw_frontend_enqueue_island('explore');
@@ -188,3 +229,19 @@ add_action('wp_enqueue_scripts', static function () {
     }
     hw_explore_prepare_react_island_assets();
 }, 40);
+
+/* Reader palette on Explore (same tokens Home uses: HearthWriteReaderPalettes.css,
+   built from HearthWriteRoomTokens.css and the reader color-mix). */
+add_action('wp_enqueue_scripts', static function () {
+    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active() || !function_exists('hw_enqueue_design_tokens')) {
+        return;
+    }
+    hw_enqueue_design_tokens();
+}, 60);
+
+add_action('wp_head', static function () {
+    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active() || !function_exists('hw_reader_palette_boot')) {
+        return;
+    }
+    hw_reader_palette_boot('hw-e7-explore', 'hw-explore-palette', true);
+}, 1);

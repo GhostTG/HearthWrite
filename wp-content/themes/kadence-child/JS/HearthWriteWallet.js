@@ -60,9 +60,11 @@
     root.querySelectorAll("[data-hw-wallet-nav]").forEach(function (n) {
       n.classList.toggle("is-active", n.getAttribute("data-hw-wallet-nav") === id);
     });
-    root.querySelectorAll("[data-hw-wallet-panel]").forEach(function (panel) {
-      panel.hidden = panel.getAttribute("data-hw-wallet-panel") !== id;
-    });
+    var panel = root.querySelector('[data-hw-wallet-panel="' + id + '"]');
+    if (panel) {
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }
     if (history.replaceState) {
       history.replaceState(null, "", "#" + id);
     }

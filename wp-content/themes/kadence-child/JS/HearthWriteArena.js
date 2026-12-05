@@ -197,7 +197,15 @@
     if (typeof used === 'undefined' || typeof budget === 'undefined' || budget <= 0) return;
     var el = root.querySelector('[data-hw-arena-vote-budget]');
     if (el) {
-      el.textContent = 'Votes used: ' + used + ' / ' + budget;
+      el.textContent = used + ' / ' + budget;
+    }
+    var pips = root.querySelector('[data-hw-arena-vote-pips]');
+    if (pips) {
+      var nodes = pips.querySelectorAll('i');
+      for (var i = 0; i < nodes.length; i++) {
+        if (i < used) nodes[i].classList.add('on');
+        else nodes[i].classList.remove('on');
+      }
     }
     var layout = root.querySelector('[data-hw-arena-votes-budget]');
     if (layout) {
@@ -206,7 +214,7 @@
   }
 
   function lbLimit(card) {
-    return card && card.classList.contains('hw-arena-lb-page') ? 25 : 5;
+    return card && card.classList.contains('hw-arena-lb-page') ? 25 : 8;
   }
 
   function renderWeekLeaderboard(rows) {
@@ -214,39 +222,47 @@
     if (!card) return;
     var pane = card.querySelector('[data-hw-arena-lb-pane="week"]');
     var body = pane && pane.querySelector('[data-hw-arena-lb-body]');
-    if (!body) return;
+    if (!body) {
+      if (!pane) return;
+      body = document.createElement('div');
+      body.className = 'wp2-list';
+      body.setAttribute('data-hw-arena-lb-body', '');
+      pane.innerHTML = '';
+      pane.appendChild(body);
+    }
     if (!rows || !rows.length) {
-      body.innerHTML =
-        '<div class="hw-arena-empty-state hw-arena-empty-state--compact"><p>The leaderboard fills in as votes arrive this week.</p></div>';
+      body.innerHTML = '<p class="meta">Votes will fill this board.</p>';
       return;
     }
-    var html = '<ol class="hw-arena-lb">';
+    var html = '';
     rows.slice(0, lbLimit(card)).forEach(function (row) {
       var sid = row.submission_id || 0;
       var title = row.title || 'Untitled';
       var name = row.display_name || '';
       var votes = row.vote_count || 0;
-      var rank = row.rank || '';
+      var rank = parseInt(row.rank || 0, 10) || 0;
+      var rk = 'wp2-rk sm' + (rank > 0 && rank <= 3 ? ' top' : '');
       html +=
-        '<li>' +
-        '<span class="hw-arena-lb__rank">#' +
+        '<div class="rw">' +
+        '<span class="' +
+        rk +
+        '">' +
         String(rank) +
         '</span>' +
-        '<a class="hw-arena-lb__title" href="' +
+        '<div><a class="nm" href="' +
         entryUrl(sid) +
         '">' +
         escapeHtml(title) +
-        '</a>' +
-        '<span class="hw-arena-lb__by">' +
+        '</a><div class="rd">' +
         escapeHtml(name) +
-        '</span>' +
-        '<span class="hw-arena-lb__votes">' +
+        '</div></div>' +
+        '<span class="wp2-lv">' +
         String(votes) +
-        '</span>' +
-        '</li>';
+        '<small>votes</small></span>' +
+        '</div>';
     });
-    html += '</ol>';
     body.innerHTML = html;
+    body.classList.add('wp2-list');
   }
 
   function renderAlltimeLeaderboard(rows) {
@@ -349,6 +365,24 @@
     });
   }
 
+  function syncRail(rail, active, count) {
+    if (!rail) return;
+    rail.classList.toggle('is-voted', active);
+    var up = rail.querySelector('[data-hw-arena-dir="up"]');
+    var down = rail.querySelector('[data-hw-arena-dir="down"]');
+    if (up) {
+      up.classList.toggle('is-active', active);
+      up.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (down) {
+      down.disabled = !active;
+    }
+    var n = rail.querySelector('[data-hw-arena-vote-count]');
+    if (n && typeof count !== 'undefined') {
+      n.textContent = String(count);
+    }
+  }
+
   function bindVotes() {
     root.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-hw-arena-vote]');
@@ -358,8 +392,16 @@
         window.location.href = cfg.loginUrl || '/wp-login.php';
         return;
       }
+      var rail = btn.closest('[data-hw-arena-rail]');
+      var dir = btn.getAttribute('data-hw-arena-dir') || '';
+      var wasActive = !!(rail && rail.classList.contains('is-voted'));
+      /* One toggle endpoint: up only casts, down only withdraws. */
+      if (rail && ((dir === 'up' && wasActive) || (dir === 'down' && !wasActive))) return;
       var sid = btn.getAttribute('data-hw-arena-vote');
-      btn.disabled = true;
+      var buttons = rail ? rail.querySelectorAll('button') : [btn];
+      buttons.forEach(function (b) {
+        b.disabled = true;
+      });
       post('hw_arena_vote', { submission_id: sid })
         .then(function (json) {
           if (!(json && json.success)) {
@@ -370,24 +412,12 @@
             return;
           }
           var active = !!(json.data && json.data.active);
-          btn.classList.toggle('is-active', active);
-          btn.textContent = active ? 'Voted' : 'Vote';
-          var card = btn.closest('.hw-arena-card, .hw-arena-entry');
-          var meta =
-            (card && card.querySelector('[data-hw-arena-vote-count]')) ||
-            (card && card.querySelector('.hw-arena-card__meta, .hw-arena-entry__meta'));
-          if (meta && json.data && typeof json.data.vote_count !== 'undefined') {
-            var c = json.data.vote_count;
-            if (meta.classList.contains('hw-arena-entry__meta')) {
-              var wordsMatch = meta.textContent.match(/·\s*.+$/);
-              meta.textContent =
-                c +
-                (c === 1 ? ' vote' : ' votes') +
-                (wordsMatch ? ' ' + wordsMatch[0].replace(/^\s*/, '') : '');
-            } else {
-              meta.textContent = c + (c === 1 ? ' vote' : ' votes');
-            }
-          }
+          var count = json.data && typeof json.data.vote_count !== 'undefined' ? json.data.vote_count : undefined;
+          syncRail(rail, active, count);
+          root.querySelectorAll('[data-hw-arena-rail]').forEach(function (other) {
+            var ob = other.querySelector('[data-hw-arena-vote="' + sid + '"]');
+            if (ob && other !== rail) syncRail(other, active, count);
+          });
           if (json.data) {
             updateVoteBudget(json.data.votes_used, json.data.votes_budget);
           }
@@ -402,7 +432,13 @@
           btn.title = (cfg.i18n && cfg.i18n.voteError) || 'Vote failed';
         })
         .finally(function () {
-          btn.disabled = false;
+          buttons.forEach(function (b) {
+            b.disabled = false;
+          });
+          if (rail) {
+            var d = rail.querySelector('[data-hw-arena-dir="down"]');
+            if (d) d.disabled = !rail.classList.contains('is-voted');
+          }
         });
     });
   }
@@ -438,6 +474,46 @@
         .catch(function () {
           btn.disabled = false;
         });
+    });
+  }
+
+  function applyArchiveFilter(host) {
+    var search = host.querySelector('[data-hw-arena-archive-search]');
+    var q = ((search && search.value) || '').trim().toLowerCase();
+    var yearBtn = host.querySelector('[data-hw-arena-archive-year].on');
+    var year = yearBtn ? yearBtn.getAttribute('data-hw-arena-archive-year') || '' : '';
+    var shown = 0;
+    host.querySelectorAll('[data-hw-arena-archive-month]').forEach(function (month) {
+      var monthShown = 0;
+      month.querySelectorAll('[data-hw-arena-archive-row]').forEach(function (row) {
+        var okYear = !year || row.getAttribute('data-year') === year;
+        var okText = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+        row.hidden = !(okYear && okText);
+        if (!row.hidden) monthShown += 1;
+      });
+      month.hidden = monthShown === 0;
+      shown += monthShown;
+    });
+    var empty = host.querySelector('[data-hw-arena-archive-empty]');
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  function bindArchive() {
+    root.addEventListener('input', function (e) {
+      var input = e.target.closest('[data-hw-arena-archive-search]');
+      if (!input) return;
+      var host = input.closest('[data-hw-arena-archive]');
+      if (host) applyArchiveFilter(host);
+    });
+    root.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-hw-arena-archive-year]');
+      if (!btn) return;
+      var host = btn.closest('[data-hw-arena-archive]');
+      if (!host) return;
+      host.querySelectorAll('[data-hw-arena-archive-year]').forEach(function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      applyArchiveFilter(host);
     });
   }
 
@@ -503,6 +579,7 @@
     root.querySelectorAll('.hw-arena__tab').forEach(function (tab) {
       var on = (tab.getAttribute('data-hw-arena-view') || '') === tabView;
       tab.classList.toggle('is-active', on);
+      tab.classList.toggle('on', on);
       if (on) {
         tab.setAttribute('aria-current', 'page');
       } else {
@@ -602,7 +679,7 @@
             setTimeout(restore, 0);
           }
         } else if (opts.scrollTop !== false) {
-          var hero = root.querySelector('.hw-arena__hero');
+          var hero = root.querySelector('.wp2-head, .hw-arena__hero');
           if (hero && typeof hero.scrollIntoView === 'function') {
             hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
@@ -661,6 +738,7 @@
   bindSoftNav();
   bindVotes();
   bindReports();
+  bindArchive();
   mountPanel();
 
   if (!window.history.state || !window.history.state.hwArena) {

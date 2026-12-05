@@ -40,7 +40,8 @@ if (!function_exists('hw_reader_prefs_save')) {
             $allowed['widthPreset'] = sanitize_key((string) $prefs['widthPreset']);
         }
         if (isset($prefs['theme'])) {
-            $allowed['theme'] = sanitize_key((string) $prefs['theme']);
+            $theme = sanitize_key((string) $prefs['theme']);
+            $allowed['theme'] = in_array($theme, ['ember', 'dark', 'light', 'sepia'], true) ? $theme : 'ember';
         }
         if (isset($prefs['distractionFree'])) {
             $allowed['distractionFree'] = !empty($prefs['distractionFree']);

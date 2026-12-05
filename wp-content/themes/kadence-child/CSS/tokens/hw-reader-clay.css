@@ -1,0 +1,97 @@
+/**
+ * Chapter reader themes (clay). Surface CSS (HearthWriteReaderClay.css) consumes
+ * these names only; every reader hex lives here.
+ *
+ * Themes, selected by html[data-hw-reader-scheme]:
+ *   ember  default clay reading look (the sitewide dark clay set, no overrides)
+ *   dark   true black page, neutral light-grey text
+ *   light  sitewide light clay set (html[data-hw-scheme="light"])
+ *   sepia  warm paper set, light chrome
+ */
+
+html {
+  --rd-scrim: #190d0966;
+  --rd-sm: 0 2px 6px var(--shade-clay);
+  --rd-prose: var(--text);
+  --rd-fill: var(--cbtn);
+  --rd-tile-ember-bg: #6a3322;
+  --rd-tile-ember-ink: #ffe9d6;
+  --rd-tile-dark-bg: #0b0b0b;
+  --rd-tile-dark-ink: #e6e6e6;
+  --rd-tile-light-bg: #f8f2e8;
+  --rd-tile-light-ink: #2b211b;
+  --rd-tile-sepia-bg: #e0c79a;
+  --rd-tile-sepia-ink: #4a3820;
+}
+
+html[data-hw-scheme="light"] {
+  --rd-scrim: #35201866;
+}
+
+html[data-hw-reader-scheme="dark"] {
+  --room: #0b0b0b;
+  --surface: #141414;
+  --well: #111111;
+  --control: #1a1a1a;
+  --raised: 0 0 0 1px #2a2a2a;
+  --recess: inset 0 0 0 1px #2a2a2a;
+  --clay-press: var(--raised);
+  --text: #e6e6e6;
+  --muted: #a3a3a3;
+  --faint: #8a8a8a;
+  --cline: #2a2a2a;
+  --lit-clay: #1a1a1a;
+  --shade-clay: #000000;
+  --rd-scrim: #00000099;
+  --rd-sm: none;
+  --rd-prose: #d6d6d6;
+  color-scheme: dark;
+}
+
+html[data-hw-reader-scheme="sepia"] {
+  --room: #e6d2a8;
+  --surface: #e0c99d;
+  --well: #d6bc8c;
+  --control: #ebdab6;
+  --text: #4a3820;
+  --muted: #5f4828;
+  --faint: #6f5634;
+  --clink: #8a4a22;
+  --cline: #4a382040;
+  --lit-clay: #fff4d6b3;
+  --shade-clay: #7a5a2c3d;
+  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+  --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
+  --clay-press: var(--raised);
+  --rd-scrim: #4a382059;
+  --rd-prose: #3d2d19;
+  color-scheme: light;
+}
+
+/* Chapter discussion + legacy reader controls consume the clay set, so every theme above reskins them. */
+.hw-chapter-reader {
+  --hw-reader-ui-ring: color-mix(in srgb, var(--clink) 42%, transparent);
+  --hw-reader-ui-border: var(--cline);
+  --hw-reader-ui-border-strong: color-mix(in srgb, var(--clink) 48%, transparent);
+  --hw-reader-ui-surface: color-mix(in srgb, var(--text) 5%, transparent);
+  --hw-reader-ui-surface-strong: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.hw-reader-discussion {
+  --hw-disc-ink: var(--text);
+  --hw-disc-ink-soft: color-mix(in srgb, var(--text) 82%, transparent);
+  --hw-disc-ink-muted: var(--muted);
+  --hw-disc-body: var(--rd-prose);
+  --hw-disc-surface: var(--surface);
+  --hw-disc-surface-raised: var(--control);
+  --hw-disc-surface-inset: color-mix(in srgb, var(--text) 5%, transparent);
+  --hw-disc-border: var(--cline);
+  --hw-disc-border-soft: color-mix(in srgb, var(--cline) 60%, transparent);
+  --hw-disc-accent: var(--cbtn);
+  --hw-disc-accent-soft: color-mix(in srgb, var(--cbtn) 18%, transparent);
+  --hw-disc-accent-ink: var(--pri-ink);
+  --hw-disc-gold: var(--gold);
+  --hw-disc-ring: color-mix(in srgb, var(--cbtn) 24%, transparent);
+  --hw-disc-shadow: var(--rd-sm);
+  --hw-disc-rail: linear-gradient(180deg, var(--pri-top), var(--cbtn));
+}

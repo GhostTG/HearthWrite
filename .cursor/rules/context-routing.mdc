@@ -9,19 +9,28 @@ This codebase is large. Prefer the two context tools over dumping files into the
 Vault path: `D:\HearthWrite Intelligence` (Obsidian Intelligence MCP).
 Code graph: `graphify-out/` (CLI: `graphify query` / `path` / `explain`).
 
+Both are optional and machine-local. The graph is gitignored. Use it when
+`graphify-out/graph.json` exists, is under 7 days old, and the CLI is installed.
+If the CLI is installed and the graph is missing or older than that, run
+`graphify update .` first (see [graphify.mdc](graphify.mdc)). The vault and its
+MCP are only on the machine that has `D:\HearthWrite Intelligence`. When either
+is unavailable, say so in one line and fall back: `rg` + `docs/` for WHERE,
+`docs/` + PR history for WHY.
+
 ## 1. WHERE (code structure)
 
 For questions about **where code lives**, how files/functions/modules **relate**, or **code structure**:
 
-- Check the **Graphify graph first** (`graphify query`, `graphify path`, `graphify explain`).
-- Do not start with Read/Grep/Glob across the tree.
-- Open source files only after the graph has scoped the symbols/paths you need to change or cite.
+- If the graph is fresh (see graphify.mdc), check it first (`graphify query`, `graphify path`, `graphify explain`).
+- If it is missing or older than 7 days and the CLI is installed, run `graphify update .`, then use it.
+- If the CLI is missing or the update fails, say so and use `rg` / `rg --files`, starting from the `AGENTS.md` docs index.
+- Open source files only after the graph or search has scoped the symbols/paths you need to change or cite.
 
 ## 2. WHY (decisions, conventions, rules)
 
 For questions about **why** something was built a certain way, **past decisions**, **conventions**, or **project rules**:
 
-- Check the **Obsidian vault first** via Intelligence MCP: `search_content`, `find_related`, `hybrid_search`.
+- If the Intelligence MCP is connected, check the **Obsidian vault first**: `search_content`, `find_related`, `hybrid_search`. If it isn't, say so and use `docs/`.
 - Do not assume or re-derive the answer from first principles if a note already exists.
 - Vault notes are the chosen direction; repo `docs/` remain the engineering manuals.
 

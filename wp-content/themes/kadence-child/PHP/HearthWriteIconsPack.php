@@ -48,7 +48,14 @@ if (!function_exists('hw_icon_asset_url')) {
         if (!isset($assets[$name])) {
             return '';
         }
-        $rel = $assets[$name];
+        $rel = (string) $assets[$name];
+        // Rank medals were removed from assets/; never emit a 404 <img> (naturalWidth 0).
+        if (function_exists('get_stylesheet_directory')) {
+            $path = trailingslashit((string) get_stylesheet_directory()) . ltrim(str_replace('\\', '/', $rel), '/');
+            if ($path === '' || !is_readable($path)) {
+                return '';
+            }
+        }
         if (function_exists('kchw_hw_child_asset_uri') && function_exists('kchw_hw_child_asset_ver')) {
             return kchw_hw_child_asset_uri($rel) . '?ver=' . rawurlencode(kchw_hw_child_asset_ver($rel));
         }
@@ -95,8 +102,9 @@ if (!function_exists('hw_icon')) {
         'sign-out' => '<path d="M10 4H5v16h5"/><path d="M9 12h12"/><path d="m17 8 4 4-4 4"/>',
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
         'shield' => '<path d="M12 2.8 20 6v5.5c0 5-3.4 8.3-8 9.7-4.6-1.4-8-4.7-8-9.7V6z"/><path d="m8.5 12 2.3 2.3 5-5"/>',
-        'follow' => '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3 11 15l5-6"/><path d="M12 3.5c5.2 0 8.5 3.6 8.5 8.5 0 5.8-5.3 8.7-8.5 8.7S3.5 17.8 3.5 12C3.5 7.1 6.8 3.5 12 3.5z"/>',
-        'follow-add' => '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 21a6.5 6.5 0 0 1 13 0"/><circle cx="18" cy="10" r="3.5"/><path d="M18 8v4M16 10h4"/>',
+        /* Follow = bookmark (never heart / Like). */
+        'follow' => '<path d="M6.2 3.5h11.6v17L12 16.7l-5.8 3.8z"/>',
+        'follow-add' => '<path d="M6.2 3.5h11.6v17L12 16.7l-5.8 3.8z"/><path d="M12 7.5v5M9.5 10h5"/>',
         'checklist' => '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="m7.2 10.2 1.4 1.4 2.7-3"/><path d="m7.2 15.2 1.4 1.4 2.7-3"/><path d="M14 10h3M14 15h3"/>',
         'money-bag' => '<path d="M9 4h6l-2 3h-2z"/><path d="M7 9c-2 2-3 4.5-3 7 0 4 3.3 6 8 6s8-2 8-6c0-2.5-1-5-3-7z"/><path d="M9 9h6"/><path d="M12 12v6M9.8 14c0-1.2 1-2 2.2-2s2.2.8 2.2 2c0 2-4.4 1.2-4.4 3 0 1.2 1 2 2.2 2s2.2-.8 2.2-2"/>',
         'lock' => '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 15v3"/><circle cx="12" cy="14.5" r=".8"/>',

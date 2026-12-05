@@ -12,9 +12,9 @@
  * Re-run after editing any file under wp-content/themes/kadence-child/CSS/ or
  * JS/. The `.min.*` files are generated artifacts; do not hand-edit them.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { transform } from "esbuild";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -25,31 +25,53 @@ const jobs = [
   { dir: join(themeRoot, "JS"), loader: "js" },
 ];
 
-let written = 0;
+/** Shared with check-room-guards.mjs. Keep in sync with the CLI loop below. */
+export const themeMinifyOptions = {
+  minify: true,
+  legalComments: "none",
+  charset: "utf8",
+  logLevel: "silent",
+};
 
-for (const { dir, loader } of jobs) {
-  for (const name of readdirSync(dir).sort()) {
-    const ext = extname(name).toLowerCase();
-    if ((loader === "css" && ext !== ".css") || (loader === "js" && ext !== ".js")) continue;
-    if (name.endsWith(".min.css") || name.endsWith(".min.js")) continue;
+export async function minifyThemeSource(code, loader) {
+  const result = await transform(code, { ...themeMinifyOptions, loader });
+  return result.code;
+}
 
-    const srcPath = join(dir, name);
-    const outName = name.slice(0, -ext.length) + ".min" + ext;
-    const outPath = join(dir, outName);
-    const code = readFileSync(srcPath, "utf8");
+async function runCli() {
+  let written = 0;
 
-    const result = await transform(code, {
-      loader,
-      minify: true,
-      legalComments: "none",
-      charset: "utf8",
-      logLevel: "silent",
-    });
+  for (const { dir, loader } of jobs) {
+    for (const name of readdirSync(dir).sort()) {
+      const ext = extname(name).toLowerCase();
+      if ((loader === "css" && ext !== ".css") || (loader === "js" && ext !== ".js")) continue;
+      if (name.endsWith(".min.css") || name.endsWith(".min.js")) continue;
 
-    writeFileSync(outPath, result.code, "utf8");
-    written += 1;
-    console.log(`${name} -> ${outName} (${(code.length / 1024).toFixed(1)}KB -> ${(result.code.length / 1024).toFixed(1)}KB)`);
+      const srcPath = join(dir, name);
+      const outName = name.slice(0, -ext.length) + ".min" + ext;
+      const outPath = join(dir, outName);
+      const code = readFileSync(srcPath, "utf8");
+      const minified = await minifyThemeSource(code, loader);
+
+      writeFileSync(outPath, minified, "utf8");
+      written += 1;
+      console.log(`${name} -> ${outName} (${(code.length / 1024).toFixed(1)}KB -> ${(minified.length / 1024).toFixed(1)}KB)`);
+    }
+  }
+
+  console.log(`\nMinified ${written} asset${written === 1 ? "" : "s"} under wp-content/themes/kadence-child/.`);
+}
+
+function isDirectRun() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    return false;
   }
 }
 
-console.log(`\nMinified ${written} asset${written === 1 ? "" : "s"} under wp-content/themes/kadence-child/.`);
+if (isDirectRun()) {
+  await runCli();
+}

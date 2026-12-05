@@ -1,0 +1,50 @@
+/* Room pill buttons (.hw-room-read / .hw-room-follow) and the .hw-room-sr label. Shared by room-lower.css (Explore,
+   Collections) and Home O3, which hosts the shared Explore story card. Moved verbatim. */
+html[data-hw-room="1"] .hw-room-follow,
+html[data-hw-room="1"] .hw-room-read {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: var(--hw-pg-font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hw-pg-on-accent);
+  background: var(--hw-pg-accent);
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-room-paper) 18%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-read--xs {
+  font-size: 0.54rem;
+  padding: 0.22rem 0.65rem;
+}
+
+html[data-hw-room="1"] .hw-room-read--ol,
+html[data-hw-room="1"] .hw-room-follow.is-on {
+  background: transparent;
+  color: var(--hw-room-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-room-glow) 55%, transparent);
+}
+
+html[data-hw-room="1"] .hw-room-follow:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+html[data-hw-room="1"] .hw-room-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

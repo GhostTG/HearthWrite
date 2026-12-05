@@ -1,6 +1,9 @@
 import { Text } from "../primitives/Text";
 import type { CardDTO } from "../types/card";
+import { roomUiEnabled } from "../lib/roomUi";
+import { Vessel } from "../visual";
 import "./featured-story-stack-card.css";
+import "./room-cards.css";
 
 type FeaturedStoryStackCardProps = {
   story: CardDTO;
@@ -9,6 +12,13 @@ type FeaturedStoryStackCardProps = {
 };
 
 export function FeaturedStoryStackCard({ story, active, onSelect }: FeaturedStoryStackCardProps) {
+  if (story.is_dummy && roomUiEnabled()) {
+    return (
+      <div className="hw-card-vessel-slot" role="img" aria-label="Open slot">
+        <Vessel variant="portrait" motif="diamond" decorative />
+      </div>
+    );
+  }
   return (
     <button
       type="button"

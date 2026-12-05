@@ -185,6 +185,10 @@ Treat any **undocumented meta** found only in old exports as **unknown** until t
 
 ---
 
+## Cover palette meta (not a Pods field)
+
+`hw_cover_palette` is story post meta written by `HearthWriteCoverPalette.php` (JSON, version 2). It is not a Pods field and must not be renamed in the Pods UI. Shape, hooks, and the dry-run WP-CLI backfill are in [`database-schema.md`](database-schema.md) and [`story-page-system.md`](story-page-system.md).
+
 ## Quick reference: tracking / analytics meta (story)
 
 See [`tracking-system.md`](tracking-system.md) and [`discovery-ranking.md`](discovery-ranking.md) for full lists. Minimum set to recognize in DB dumps:

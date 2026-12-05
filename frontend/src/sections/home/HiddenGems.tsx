@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { roomUiEnabled } from "../../lib/roomUi";
 import { Button } from "../../primitives/Button";
+import { RoomHiddenGems } from "./RoomHiddenGems";
 import { Text } from "../../primitives/Text";
 import { Vessel } from "../../visual";
 import { hwBootUrl } from "../../lib/siteHref";
@@ -17,6 +19,11 @@ function formatReaders(n: number): string {
 }
 
 export function HiddenGems({ stories }: HiddenGemsProps) {
+  if (roomUiEnabled()) return <RoomHiddenGems stories={stories} />;
+  return <HiddenGemsDesk stories={stories} />;
+}
+
+function HiddenGemsDesk({ stories }: HiddenGemsProps) {
   const labelId = useId();
   const realStories = useMemo(
     () => stories.filter((s) => s && !s.is_dummy).slice(0, 8),

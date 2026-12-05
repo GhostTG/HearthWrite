@@ -273,14 +273,12 @@
 
 .hw-story-card__title {
   margin: 0;
-  font-size: clamp(0.92rem, 0.85rem + 0.2vw, 1.05rem);
+  font-size: var(--hw-story-card-title);
   line-height: 1.25;
   letter-spacing: -0.01em;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hw-story-card__meta {
@@ -302,6 +300,17 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   margin-top: 0.35rem;
+}
+
+.hw-story-card__blurb .hw-story-card__stats {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0 0.7rem;
+}
+
+.hw-story-card__blurb .hw-story-card__stat {
+  color: #fff4e8;
 }
 
 .hw-story-card__stat {

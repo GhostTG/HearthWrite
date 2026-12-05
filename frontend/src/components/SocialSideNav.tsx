@@ -1,5 +1,4 @@
 import type { WpSocialBootCommon } from "../islands/communities/bootstrap";
-import { communityColorTheme } from "../lib/communityColorTheme";
 import { Icon } from "../primitives/Icon";
 import type { CommunityDTO } from "../types/social";
 import "./social-side-nav.css";
@@ -84,7 +83,6 @@ export function SocialSideNav({
           <ul className="hw-social-side-nav__mine-list">
             {myCommunities.slice(0, 12).map((c) => {
               const isRoom = activeCommunitySlug === c.slug;
-              const theme = communityColorTheme(c.id, c.slug);
               return (
                 <li key={c.id}>
                   <a
@@ -101,11 +99,7 @@ export function SocialSideNav({
                     {c.icon ? (
                       <img className="hw-social-side-nav__mine-icon" src={c.icon} alt="" />
                     ) : (
-                      <span
-                        className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback hw-community-vessel"
-                        style={{ background: theme.base, color: theme.ink }}
-                        aria-hidden="true"
-                      >
+                      <span className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback" aria-hidden="true">
                         {c.name.slice(0, 1).toUpperCase()}
                       </span>
                     )}

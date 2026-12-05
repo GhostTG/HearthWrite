@@ -1,0 +1,90 @@
+/**
+ * Discovery page surfaces (Home / Explore / Collections) — Batch 2 clay remount.
+ * Maps legacy --h3-* roles onto Batch 1 clay tokens. Do not re-declare clay hex here.
+ */
+html.hw-h3-home,
+html.hw-h3-home .hw-h3,
+html.hw-e7-explore,
+html.hw-e7-explore .hw-h3,
+.hw-h3 {
+  /* Layout */
+  --h3-edge: 48px;
+  --hw-layout-edge: 48px;
+  --hw-layout-cap: 2560px;
+  --hw-layout-content-max: 2464px;
+  --hw-layout-content: min(
+    calc(100vw - 2 * var(--hw-layout-edge)),
+    var(--hw-layout-content-max)
+  );
+  --h3-hero-cap: min(100vw, var(--hw-layout-cap));
+  --h3-plank-w: var(--hw-layout-content);
+
+  /* Type aliases → Batch 1 clay faces */
+  --h3-ui: var(--ui);
+  --h3-disp: var(--disp);
+  --h3-acc: var(--acc);
+
+  /* Surfaces → clay room */
+  --h3-bg: var(--room);
+  --h3-wall: var(--room);
+  --h3-text: var(--text);
+  --h3-muted: var(--muted);
+  --h3-faint: var(--faint);
+  --h3-acct: var(--clink);
+  --h3-accent: var(--cbtn);
+  --h3-link: var(--clink);
+  --h3-line: var(--cline);
+  --h3-bar: var(--cbtn);
+  --h3-bar-track: var(--well);
+  --h3-streak: var(--flame);
+  --h3-shade-rgb: 42, 23, 16;
+  --h3-text-rgb: 246, 237, 228;
+  --hw-chrome-canvas: var(--room);
+  --h3-rank-top: var(--cbtn);
+  --h3-rank-bg: var(--well);
+  --h3-rank-fg: var(--text);
+  /* Solid Weekly Prompt slab = clay accent; cream CTA with dark ink */
+  --h3-prompt-band: var(--cbtn);
+  --h3-prompt-btn: var(--paper);
+  --h3-prompt-btn-ink: color-mix(in srgb, var(--room) 58%, black);
+  --h3-ad-bg: var(--adbg);
+  --h3-ad-fg: var(--adfg);
+  --h3-prompt-fill: var(--well);
+  --h3-prompt-paper: var(--paper);
+  /* Kill legacy room/scene washes */
+  --h3-glow: transparent;
+  --h3-glow-a: transparent;
+  --h3-b1: var(--cbtn);
+  --h3-b2: var(--cbtn);
+  --h3-card1: var(--surface);
+  --h3-card2: var(--control);
+  --h3-wsh: 25, 14, 10;
+}
+
+html.hw-h3-home[data-hw-palette="light"],
+html.hw-h3-home[data-hw-palette="sepia"],
+html.hw-e7-explore[data-hw-palette="light"],
+html.hw-e7-explore[data-hw-palette="sepia"],
+html.hw-h3-home[data-theme="light"],
+html.hw-e7-explore[data-theme="light"] {
+  --h3-shade-rgb: 53, 32, 24;
+  --h3-text-rgb: 53, 32, 24;
+  --h3-prompt-btn-ink: var(--text);
+  --h3-wsh: 131, 88, 60;
+}
+
+html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell),
+html.hw-e7-explore[data-hw-palette] :is(body.hw-explore-react-shell),
+html.hw-h3-home body.hw-collections-react-shell {
+  background: var(--room) !important;
+  background-image: none !important;
+  color: var(--text);
+}
+
+/* No scene hero washes on discovery pages */
+html.hw-h3-home .wallglow,
+html.hw-e7-explore .wallglow,
+html.hw-h3-home .grain,
+html.hw-e7-explore .grain {
+  display: none !important;
+}

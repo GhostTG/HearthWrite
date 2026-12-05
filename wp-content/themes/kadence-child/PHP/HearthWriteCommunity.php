@@ -733,7 +733,6 @@ if (!function_exists('hw_community_list_members')) {
         return $out;
     }
 }
-
 if (!function_exists('hw_community_rules')) {
     /**
      * Commons guidelines for a room (filterable for custom rules later).
@@ -866,6 +865,7 @@ if (!function_exists('hw_community_list_topics')) {
                 'down_count' => (int) ($row['down_count'] ?? 0),
                 'score' => (int) ($row['score'] ?? 0),
                 'status' => (string) ($row['status'] ?? 'visible'),
+                'topic_kind' => sanitize_key((string) ($row['topic_kind'] ?? 'discussion')),
                 'tag' => $row_tag,
                 'tag_label' => $row_tag !== '' ? (string) ($catalog[$row_tag] ?? $row_tag) : '',
                 'author_user_id' => $uid,

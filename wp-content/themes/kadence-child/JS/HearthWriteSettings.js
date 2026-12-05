@@ -18,14 +18,14 @@
     msg.classList.toggle('is-ok', !!ok);
   }
 
-  function post(action, fields) {
+  function post(action, fields, url) {
     var fd = new FormData();
     fd.append('action', action);
     fd.append('nonce', nonce);
     Object.keys(fields || {}).forEach(function (k) {
       fd.append(k, fields[k]);
     });
-    return fetch(ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) {
+    return fetch(url || ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) {
       return r.json();
     });
   }
@@ -77,43 +77,173 @@
   /* ---- Appearance ---- */
   var appearanceForm = root.querySelector('[data-hw-settings-appearance]');
   if (appearanceForm) {
-    appearanceForm.addEventListener('change', function (e) {
-      var t = e.target;
-      if (!t || t.name !== 'theme' || !t.checked) return;
-      var pack = t.value || 'ember';
-      if (pack === 'cinder') pack = 'ember';
-      document.documentElement.setAttribute('data-hw-theme', pack);
-      if (!document.documentElement.getAttribute('data-hw-scheme')) {
-        document.documentElement.setAttribute('data-hw-scheme', pack === 'ember' ? 'light' : 'dark');
-      }
-    });
+    function roomOn() {
+      return document.documentElement.getAttribute('data-hw-room') === '1';
+    }
 
-    appearanceForm.addEventListener('submit', function (e) {
-      e.preventDefault();
+    function lampBounds() {
+      var node = appearanceForm.querySelector('[data-hw-settings-lamp]');
+      function hour(name, fallback) {
+        var n = node ? parseInt(node.getAttribute(name), 10) : NaN;
+        return n === n ? n : fallback;
+      }
+      return {
+        day: hour('data-hw-day', 6),
+        dusk: hour('data-hw-dusk', 17),
+        night: hour('data-hw-night', 21),
+        scene: !!(node && node.getAttribute('data-hw-scene') === '1'),
+      };
+    }
+
+    function resolveLampTime(pref, bounds) {
+      if (pref === 'day' || pref === 'dusk' || pref === 'night') return pref;
+      var hr = (new Date()).getHours();
+      if (hr >= bounds.day && hr < bounds.dusk) return 'day';
+      if ((hr >= bounds.dusk && hr < bounds.night) || (bounds.day > 0 && hr === bounds.day - 1)) return 'dusk';
+      return 'night';
+    }
+
+    function paintNavLamp(pref, scheme) {
+      var btn = document.querySelector('[data-hw-theme-mode]');
+      if (!btn || !btn.hasAttribute('data-hw-room-time')) return;
+      var names = { auto: 'Auto', day: 'Day', dusk: 'Dusk', night: 'Night' };
+      var nextName = { auto: 'Day', day: 'Dusk', dusk: 'Night', night: 'Auto' };
+      var name = names[pref] || 'Auto';
+      var label = 'Lamp: ' + name + '. Next is ' + (nextName[pref] || 'Day') + '.';
+      btn.setAttribute('data-hw-room-time', pref);
+      btn.setAttribute('data-hw-lamp-dark', scheme === 'dark' ? '1' : '0');
+      btn.setAttribute('aria-label', label);
+      var sr = btn.querySelector('[data-hw-lamp-name]');
+      if (sr) sr.textContent = name;
+      var badge = btn.querySelector('[data-hw-lamp-badge]');
+      if (badge) badge.hidden = pref !== 'auto';
+    }
+
+    function paintRoom(pack, pref) {
+      var html = document.documentElement;
+      var bounds = lampBounds();
+      var time = resolveLampTime(pref, bounds);
+      var scheme = pack === 'ember' && time === 'day' ? 'light' : 'dark';
+      html.setAttribute('data-hw-theme', pack);
+      html.setAttribute('data-hw-scheme', scheme);
+      if (bounds.scene) html.setAttribute('data-hw-time', time);
+      else html.removeAttribute('data-hw-time');
+      if (scheme === 'dark') {
+        var ivory = document.getElementById('hw-ivory-hub-canvas');
+        if (ivory && ivory.parentNode) ivory.parentNode.removeChild(ivory);
+      }
+      paintNavLamp(pref, scheme);
+      return scheme;
+    }
+
+    function selectedLamp() {
+      var el = appearanceForm.querySelector('[name="room_time"]:checked');
+      return el && el.value ? el.value : 'auto';
+    }
+
+    function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
-      var theme = el ? el.value : 'ember';
-      var btn = appearanceForm.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      return {
+        pack: (el && (el.getAttribute('data-pack') || el.value)) || 'ember',
+        scheme: (el && el.getAttribute('data-scheme')) || '',
+      };
+    }
+
+    function paintSite(pack, scheme) {
+      var html = document.documentElement;
+      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      if (scheme !== 'dark' && scheme !== 'light') return;
+      html.setAttribute('data-hw-scheme', scheme);
+      html.setAttribute('data-hw-palette', scheme);
+      html.setAttribute('data-theme', scheme);
+      try {
+        window.localStorage.setItem('hw:sitePalette', scheme);
+      } catch (err) {}
+      var sw = document.querySelector('[data-hw-wnav-switch]');
+      if (sw) {
+        sw.classList.toggle('is-night', scheme === 'dark');
+        sw.classList.toggle('is-day', scheme !== 'dark');
+        sw.setAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false');
+      }
+    }
+
+    // One in-flight save; coalesce further changes and send only the latest
+    // after it finishes so user meta cannot land out of order.
+    var saveInFlight = false;
+    var saveQueued = false;
+
+    function saveAppearance() {
+      if (saveInFlight) {
+        saveQueued = true;
+        return;
+      }
+      saveInFlight = true;
+      saveQueued = false;
+      var choice = picked();
+      var fields = { theme: choice.pack };
+      var saveUrl = ajax;
+      if (roomOn()) {
+        fields.room_time = selectedLamp();
+        saveUrl += (saveUrl.indexOf('?') === -1 ? '?' : '&') + 'hw_room=1';
+      } else if (choice.scheme) {
+        fields.scheme = choice.scheme;
+      }
+      var navBtn = document.querySelector('[data-hw-theme-mode]');
+      if (roomOn() && navBtn) navBtn.disabled = true;
       setMsg('appearance', 'Saving…', true);
-      post('hw_ui_theme_save', { theme: theme })
+      post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
-          if (btn) btn.disabled = false;
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
+          if (navBtn) navBtn.disabled = false;
           if (json && json.success) {
-            var saved = (json.data && json.data.theme) || theme;
-            var pack = saved === 'cinder' ? 'ember' : saved;
-            document.documentElement.setAttribute('data-hw-theme', pack);
-            if (json.data && json.data.scheme) {
-              document.documentElement.setAttribute('data-hw-scheme', json.data.scheme);
+            var saved = (json.data && json.data.theme) || choice.pack;
+            if (roomOn()) {
+              var pref = (json.data && json.data.room_time) || fields.room_time || 'auto';
+              paintRoom(saved, pref);
+              if (window.history && window.history.replaceState && window.URL) {
+                var url = new URL(window.location.href);
+                if (url.searchParams.has('hw_room_time')) {
+                  url.searchParams.delete('hw_room_time');
+                  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                }
+              }
+            } else {
+              paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
             }
-            setMsg('appearance', 'Appearance saved.', true);
+            setMsg('appearance', 'Saved', true);
             return;
           }
           setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
         })
         .catch(function () {
-          if (btn) btn.disabled = false;
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
+          if (navBtn) navBtn.disabled = false;
           setMsg('appearance', i18n.error || 'Could not save.', false);
         });
+    }
+
+    appearanceForm.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || (t.name !== 'theme' && t.name !== 'room_time')) return;
+      var choice = picked();
+      if (roomOn()) paintRoom(choice.pack, selectedLamp());
+      else if (t.name === 'theme' && t.checked) paintSite(choice.pack, choice.scheme);
+      saveAppearance();
+    });
+
+    appearanceForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveAppearance();
     });
   }
 

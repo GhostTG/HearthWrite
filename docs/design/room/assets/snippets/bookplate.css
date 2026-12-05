@@ -1,0 +1,17 @@
+/* A: bookplate */
+.plate{position:absolute;z-index:45;width:318px;transform:rotate(-.5deg);transform-origin:50% 0;filter:drop-shadow(0 18px 20px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(242,180,90,.16))}
+.plate .holder{height:15px;border-radius:2px 2px 0 0;position:relative;background:linear-gradient(180deg,#f3d391,#c79448 40%,#8a5a22 100%);box-shadow:inset 0 1px 0 rgba(255,246,210,.8),0 2px 3px rgba(0,0,0,.5)}
+.plate .holder i{position:absolute;top:4px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2c8,#a8742c 70%);box-shadow:0 1px 1px rgba(0,0,0,.5)}
+.plate .holder i::after{content:"";position:absolute;left:1px;right:1px;top:3px;height:1px;background:#4a2a0c;transform:rotate(-30deg)}
+.plate .paper{position:relative;padding:14px 20px 15px;color:#2a1a10;background:linear-gradient(170deg,#fbf1da,#efdbb0);border-radius:0 0 3px 3px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.plate .paper::before{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .28  0 0 0 0 .14  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>")}
+.plate .paper::after{content:"";position:absolute;right:0;bottom:0;width:14px;height:14px;background:linear-gradient(135deg,#c9ad7c 50%,transparent 50%)}
+.plate .k{font:600 9.5px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:#a24a2a;display:flex;justify-content:space-between}
+.plate h3{font:700 25px/1.05 var(--display);margin:7px 0 2px;color:#2a1608}
+.plate .au{font:italic 500 17px var(--accent);color:#6a4a2e}
+.plate .rule{display:flex;align-items:center;gap:8px;margin:8px 0 7px;color:#a24a2a}
+.plate .rule::before,.plate .rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(120,70,30,.5),rgba(120,70,30,.1))}
+.plate .syn{font:400 14.5px/1.38 var(--body);color:#3a2616;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.plate .ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font:600 10px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#7a5a3a}
+.plate .go{font:700 10px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#fff3e0;padding:8px 13px;border-radius:99px;background:linear-gradient(180deg,#d9764a,#b0502a);box-shadow:0 4px 10px rgba(120,40,10,.4),inset 0 1px 0 rgba(255,220,180,.5)}
+.plate .go.sm{padding:6px 11px}

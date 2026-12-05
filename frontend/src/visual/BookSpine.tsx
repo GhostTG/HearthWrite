@@ -4,6 +4,18 @@ import "./tokens/object.css";
 import "./lighting.css";
 import "./materials.css";
 import "./book-spine.css";
+import "../components/room-cards.css";
+
+/** Read-only slot into --hw-spine-0..11. The title is already a prop; no new field is stored. */
+function roomSpineSlot(title: string): number {
+  let hash = 2166136261;
+  const text = title.trim();
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 12;
+}
 
 export type BookSpineProps = {
   title: string;
@@ -32,6 +44,7 @@ export function BookSpine({
   ...rest
 }: BookSpineProps) {
   const p = presentation;
+  const spineSlot = roomSpineSlot(title);
   const rootClass = [
     "hw-book-spine",
     `hw-book-spine--${p.material}`,
@@ -59,6 +72,7 @@ export function BookSpine({
       aria-label={ariaLabel ?? title}
       title={title}
       {...rest}
+      data-hw-spine={spineSlot}
     >
       <span className="hw-book-spine__lift">
         <span className="hw-book-spine__shadow hw-object-contact-shadow" aria-hidden="true" />
