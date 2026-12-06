@@ -1,0 +1,59 @@
+/* P2c revisions on top of P2b. Tokens only. No scene art. */
+.md-p2c .pf3-rail { position: relative; }
+
+/* compact Reader / Author pill, theme-switch scale, top-right of the identity box */
+.p2c-seg { position: absolute; top: 10px; right: 14px; z-index: 4;
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: var(--well); box-shadow: var(--recess); }
+.p2c-sg { display: grid; place-items: center; min-height: 26px; padding: 0 11px; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); font: 700 11px/1 var(--ui); letter-spacing: .06em;
+  text-decoration: none; white-space: nowrap; }
+.p2c-sg.on { background: var(--control); color: var(--text); box-shadow: var(--clay-press); }
+
+/* Achievements in the rail */
+.p2c-achs-sec { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--cline); }
+.md-p2c .p2c-achs-sec .cst { font-size: 24px; }
+.p2c-achs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 14px 10px; }
+.p2c-ach { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.p2c-ach img { width: 44px; height: 44px; padding: 7px; border-radius: 50%; background: var(--control); box-shadow: var(--clay-press); }
+.p2c-ach span { font: 700 11px/1.2 var(--ui); color: var(--text); }
+.p2c-ach.locked { opacity: .42; }
+.p2c-ach.locked img { background: var(--well); box-shadow: var(--recess); }
+.p2c-ach.locked span { color: var(--muted); }
+
+/* Author's note as a plain well, no paper or tack */
+.p2c-note { display: grid; gap: 12px; padding: 20px 22px; align-content: start; }
+.p2c-note h3 { margin: 0; font: 700 30px/1.05 var(--disp); color: var(--text); }
+.p2c-note p { margin: 0; font: 400 15.5px/1.65 var(--acc); color: var(--text); }
+.p2c-nfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--cline); color: var(--muted); font: 700 12px/1 var(--ui); }
+.p2c-nfoot .s5-votes output { color: var(--text); }
+
+/* Edit-mode presets: 3 colours, a pattern, and Upload */
+.p2c-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.p2c-up { min-height: 0; }
+.p2c-upwell { display: grid; place-items: center; gap: 8px; height: 104px; border-radius: 15px; background: var(--well); box-shadow: var(--recess); color: var(--muted); font: 700 12px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+.p2c-upwell svg { width: 22px; height: 22px; color: var(--clink); }
+
+@media (max-width: 767px) {
+  .p2c-seg { top: 8px; right: 8px; }
+  .p2c-sg { min-height: 44px; padding: 0 14px; }
+  .p2c-achs { gap: 12px 6px; padding: 12px 8px; }
+  .p2c-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* P2d: restore P2b placement. sticky rail, avatar overlaps banner by ~1/3.
+   Do not use position:relative here — that inherited top:76px and dropped the box. */
+.md-p2d .pf3-rail { position: sticky; top: 76px; }
+.md-p2d .p2c-seg { top: 14px; right: 16px; }
+
+/* P2e: box sits tight under the banner like P2d, but the avatar stays fully inside, compact. */
+.md-p2e .pf3-rail { position: sticky; top: 76px; padding-top: 16px !important; }
+.md-p2e .pf3-rail > .pf-av { margin-top: 0; --av: 112px !important; }
+.md-p2e .p2c-seg { top: 18px; right: 16px; }
+
+@media (max-width: 767px) {
+  .md-p2d .pf3-rail, .md-p2e .pf3-rail { position: relative; top: auto; }
+  .md-p2e .pf3-rail { padding-top: 12px !important; }
+  .md-p2e .pf3-rail > .pf-av { --av: 96px !important; }
+  .md-p2d .p2c-seg, .md-p2e .p2c-seg { top: 10px; right: 8px; }
+}

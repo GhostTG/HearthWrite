@@ -1,0 +1,6 @@
+.m2-sg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.m2c-own { margin-top: 12px; }
+.m2o-alt { display: flex; justify-content: flex-start; margin-top: 14px; }
+.m2o-ck b { margin-left: auto; font-family: "DM Sans", sans-serif; }
+.md-onb aside.lib-slab .csh + .md-well + .csh { margin-top: 14px; }
+@media (max-width: 767px) { .m2-sg2 { grid-template-columns: 1fr 1fr; } }

@@ -1,0 +1,18 @@
+/* Studio v3 (t788u): v1 layout; only the chart rendering and tier pill colours change. */
+.h-mom { overflow: hidden; }
+.h3-ch { display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: 108px 14px; column-gap: 8px; row-gap: 6px; padding: 0 4px 0 0; }
+.h3-y { position: relative; }
+.h3-y span { position: absolute; right: 0; transform: translateY(-50%); font: 600 10px/1 var(--ui); color: var(--faint); font-variant-numeric: tabular-nums; }
+.h3-plot { position: relative; }
+.h3-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.h3-svg * { vector-effect: non-scaling-stroke; }
+.h3-gl { stroke: rgba(246, 237, 228, .06); stroke-width: 1; }
+.h3-band { fill: rgba(184, 92, 58, .10); }
+.h3-ar { fill: rgba(184, 92, 58, .10); }
+.h3-ln { fill: none; stroke: var(--clink); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.h3-hot { fill: none; stroke: #e39672; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.h3-x { grid-column: 2; display: flex; justify-content: space-between; font: 600 10px/1 var(--ui); color: var(--faint); white-space: nowrap; }
+/* status tier pills */
+.md-chip.t-strong { background: #8a432a; box-shadow: none; color: #f6ede4; }
+.md-chip.t-rising { background: transparent; box-shadow: inset 0 0 0 1px rgba(214, 160, 110, .6); color: #dcaa7e; }
+.md-chip.t-quiet { color: var(--faint); }
