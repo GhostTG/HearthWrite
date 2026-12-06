@@ -56,4 +56,14 @@ final class HomeUpdateStampTest extends HearthwriteUnitTestCase {
         $this->assertNotSame('', $stamp['label']);
         $this->assertSame(gmdate('F j, Y', -1000), $stamp['title']);
     }
+
+    public function test_latest_chapter_row_reads_post_date_gmt(): void {
+        $src = (string) file_get_contents(dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryHelpers.php');
+        $fn = strstr($src, 'function hw_home_get_latest_published_chapter_row');
+        $this->assertIsString($fn);
+        $body = strstr((string) $fn, 'function hw_home_get_first_published_chapter_row', true);
+        $this->assertIsString($body);
+        $this->assertStringContainsString("get_post_time('U', true", (string) $body);
+        $this->assertStringNotContainsString('post_modified', (string) $body);
+    }
 }
