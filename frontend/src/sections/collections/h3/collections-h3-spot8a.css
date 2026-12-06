@@ -145,17 +145,12 @@
     --pin: 0px;
   }
 
-  .hw-h3 .spot8a .gshelf .rail-track > .plank {
-    /* Plank spans the track; visible slice matches the N-cover rail viewport */
-    min-width: 100%;
+  /* Home's 7-up clay gap formula must not floor this 4-up rail at 12px and clip the next cover. */
+  html.hw-h3-home .hw-h3 .spot8a .gshelf .shelf.clay-rail .books.books--cin,
+  html.hw-h3-home .hw-h3 .spot8a .gshelf .shelf.clay-rail .caps {
+    gap: var(--sg, 12px);
   }
 
-  /* Titles stay one-line ellipsis (shared kit); no under-cover byline */
-  .hw-h3 .spot8a .cap .t {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 
 

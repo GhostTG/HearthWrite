@@ -49,13 +49,13 @@ Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. The stat l
 | Trending ranks | Shared corner tab `.bk .rk` / `.rk.top` (kit from Explore #203). Big numerals `.hw-coll-trending__rn` removed. Frontend list is ranks **2–5**. Above **1920**: thumbs / title / CapStats / Follow scale with fluid content width and the four rows fill the lead cover height; **≤1920** stays dense/pixel-identical. |
 | Shared kit | Rank tab, CapStats, plank, rails, button shine — reuse `shared/h3/` exactly; no page copies. |
 | Leaders columns | Desktop: four side by side. **≤1180 and ≤720: 2-up**. Phone covers **70px**; title + See all stack. |
-| Leaders plank | `.leaders-track` width/left margin sync to Critically Acclaimed’s **visible** plank (`.rail-track > .plank` ∩ `.rail` / `.ssclip` / `.aclip`). |
+| Leaders plank | Each leader card carries the shared `.cplank` at the card width. No width sync to another shelf. |
 | Genre spotlight feature | Featured cover uses `Book overlay={false}`. Side-rail cards keep overlays. Internals otherwise unchanged. |
 | Want to Read | `WantToReadShelf` after Trending. Payload `want_to_read: { count, items, ids, view_all_url }` is **per-reader and uncached** (null when logged out). Logged-out → login prompt; logged-in empty → section hidden. **26px × remove** top-left **visible at rest**; shared-kit check pin top-right (already saved — not a filled orange bookmark toggle). No rank tabs. View all → Library `?shelf=want_to_read`. Cover +/check also on rails + Trending **lead only**. Follow = bookmark pill. |
 
-**Genre spotlight (9c, `spot8a`):** Desktop (**≥1181px**) uses a **~40% feature / ~60% rail** row. Feature is a **cover | text CSS grid** (no overlap). Rail covers stay **kit-sized** (`--kit: 110px`) and the rail viewport width is locked to `N` whole covers where `N = floor(avail / (kit + gap))` (ResizeObserver sets `--spot-vis`; never crop a cover). Arrow paging snaps by whole covers. Plank width is sitewide `--hw-layout-content` (Home optic). Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. ≤1180: compact cover+copy row; sticky header uses `scroll-margin-top`.
+**Genre spotlight (9c, `spot8a`):** Desktop (**≥1181px**) uses a **5fr / 7fr** feature / rail row, gap 38px. Feature is a **cover | text CSS grid** (no overlap). Rail covers are **156px**. ResizeObserver sets `--spot-vis` so paging lands on a cover edge. Active genre prefers snapshot choice when it has ≥6 stories after probe/`[LOCAL TEST]` filters; otherwise the richest genre. ≤1180: compact cover+copy row; sticky header uses `scroll-margin-top`.
 
-**Trending:** Semantic `.hw-coll-trending`. Desktop **7fr / 5fr** with 48px gap; ResizeObserver matches list height to the #1 cover (disabled ≤720 and for the dense 1441–1920 band; re-enabled above 1920 so scaled rows fill the lead). PHP still returns up to **8**; the island shows **5**. Styles in `collections-h3-trending.css`. Dead tra/trb/trc / unused picker B–C CSS removed from `collections-h3-v8.css`.
+**Trending:** Semantic `.hw-coll-trending`. Desktop **7fr / 5fr** with 48px gap. Lead and rank list keep their own heights (no equal-halves lock). PHP still returns up to **8**; the island shows **5**. Styles in `collections-h3-trending.css`.
 
 ## Shared shelf primitives
 
@@ -66,7 +66,7 @@ Home, Collections, and Explore share shelf chrome and interaction from `frontend
 - **`WantToReadPin` / `WantToReadKitProvider`** — Collections membership toggle (`hw_set_reader_status`); not used as a second Follow.
 - **`Plank`**, ThemeDots, FollowPill, spine, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
 
-Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Collections ports the locked clay source in `docs/design/clay-handoff/source/pages/w1-pages_collections/`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
+Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Cover shelves use the shared `.shelf.clay-rail` well (same component as Home). Section actions are the shared clay pill (`.sh .lnk`, `--clay-press`). Collections ports the locked clay source in `docs/design/clay-handoff/source/pages/w1-pages_collections/`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
 
 ## Collection archive pages (`/collections/{slug}/`)
 

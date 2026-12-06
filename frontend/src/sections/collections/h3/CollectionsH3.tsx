@@ -18,7 +18,7 @@ import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { countLine, decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
-  Caps,
+  Cap,
   H3ShelfProvider,
   Lnk,
   Sh,
@@ -132,22 +132,23 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
             <div className="books books--cin">
               {stories.map((s, i) => (
-                <Book
-                  key={s.id}
-                  card={{ ...s, cloth: undefined }}
-                  w={COVER_W}
-                  rank={ranked ? i + 1 : undefined}
-                  wtrPin
-                />
+                <div className="bk-col" key={s.id}>
+                  <Book
+                    card={{ ...s, cloth: undefined }}
+                    w={COVER_W}
+                    rank={ranked ? i + 1 : undefined}
+                    wtrPin
+                  />
+                  <Cap card={s} stats />
+                </div>
               ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
-            <Caps items={stories} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>
@@ -267,7 +268,8 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     const fit = () => {
       const cs = getComputedStyle(shelf);
       const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
-      const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
+      const pinRaw = parseFloat(cs.getPropertyValue("--pin"));
+      const pin = Number.isFinite(pinRaw) ? pinRaw : 28;
       const minGap = Math.max(parseFloat(cs.getPropertyValue("--sg-min")) || 18, pin);
       const rail = band.querySelector<HTMLElement>(":scope > .rail");
       const trackW = rail?.clientWidth || band.clientWidth;
@@ -281,7 +283,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
       shelf.style.setProperty("--spot-vis", String(cols));
       shelf.style.setProperty("--sg", `${Math.round(gap * 100) / 100}px`);
       if (rail && rail.scrollLeft > 0) {
-        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk")];
+        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk-col, .rail-track .books > .bk")];
         if (books.length) {
           const pad = parseFloat(getComputedStyle(rail).scrollPaddingLeft) || pin;
           let best = books[0];
@@ -404,7 +406,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
               style={{ ["--n" as string]: Math.max(1, railStories.length) }}
             >
               <div
-                className="shelf"
+                className="shelf clay-rail"
                 style={
                   {
                     ...SHELF_VARS,
@@ -416,13 +418,15 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
               >
                 <ShelfRail label={`${panel.label} stories`} className="rail">
                   <div className="rail-track">
-                    <div className="books">
+                    <div className="books books--cin">
                       {railStories.map((s) => (
-                        <Book key={s.id} card={{ ...s, cloth: undefined }} w={156} />
+                        <div className="bk-col" key={s.id}>
+                          <Book card={{ ...s, cloth: undefined }} w={156} />
+                          <Cap card={s} stats />
+                        </div>
                       ))}
                     </div>
                     <Plank l={1} lx="30%" className="cplank" />
-                    <Caps items={railStories} />
                   </div>
                 </ShelfRail>
               </div>

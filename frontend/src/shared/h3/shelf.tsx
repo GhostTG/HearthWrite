@@ -313,7 +313,8 @@ export function ShelfRail({
       if (host && list.length) {
         const hs = getComputedStyle(host);
         const rs = getComputedStyle(rail);
-        const pinVar = parseFloat(rs.getPropertyValue("--pin")) || 48;
+        const pinRaw = parseFloat(rs.getPropertyValue("--pin"));
+        const pinVar = Number.isFinite(pinRaw) ? pinRaw : 48;
         const padL = parseFloat(hs.paddingLeft) || parseFloat(rs.paddingLeft) || pinVar;
         const padR = parseFloat(hs.paddingRight) || parseFloat(rs.paddingRight) || pinVar;
         const coverW =

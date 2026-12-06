@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import type { CardDTO } from "../../../types/card";
-import { Book, Caps, Lnk, Sh, SHELF_VARS, ShelfRail } from "../../../shared/h3/shelf";
+import { Book, Cap, Lnk, Sh, SHELF_VARS, ShelfRail } from "../../../shared/h3/shelf";
 import { Plank } from "../../../shared/h3/icons";
 import { decode } from "../../home/h3/h3data";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
@@ -122,24 +122,25 @@ export function WantToReadShelf() {
           <Lnk href={shelf.viewAllUrl} label="View all" />
         </span>
       </Sh>
-      <div className="shelf" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label="Want to Read">
           <div className="rail-track">
             <div className="books books--cin">
               {items.map((s) => (
-                <WantToReadCover
-                  key={s.id}
-                  card={s}
-                  onRemove={onRemove}
-                  coverRef={(el) => {
-                    if (el) cellRefs.current.set(s.id, el);
-                    else cellRefs.current.delete(s.id);
-                  }}
-                />
+                <div className="bk-col" key={s.id}>
+                  <WantToReadCover
+                    card={s}
+                    onRemove={onRemove}
+                    coverRef={(el) => {
+                      if (el) cellRefs.current.set(s.id, el);
+                      else cellRefs.current.delete(s.id);
+                    }}
+                  />
+                  <Cap card={s} stats />
+                </div>
               ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
-            <Caps items={items} cw={COVER_W} stats />
           </div>
         </ShelfRail>
       </div>
