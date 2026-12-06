@@ -13,7 +13,7 @@ final class ImportedAuthorFollowTest extends HearthwriteTestCase {
         hw_social_graph_install();
     }
 
-    public function test_following_an_imported_author_persists_and_toggles_off() {
+    public function test_following_an_imported_author_persists_and_toggles_off(): void {
         $reader = (int) self::factory()->user->create();
         $author = (int) self::factory()->user->create();
         $this->assertTrue(hw_account_mark_imported_author($author, 'classic'));
@@ -31,17 +31,18 @@ final class ImportedAuthorFollowTest extends HearthwriteTestCase {
         $this->assertFalse(hw_user_is_following($reader, $author));
     }
 
-    public function test_orphan_author_follow_is_rejected() {
+    public function test_orphan_author_follow_is_rejected(): void {
         $reader = (int) self::factory()->user->create();
         $orphan = (int) self::factory()->user->create();
-        update_user_meta($orphan, 'hw_is_orphan_author', '1');
+        $orphan_key = 'hw_is_orphan_author';
+        update_user_meta($orphan, $orphan_key, '1');
 
         $result = hw_user_follow_toggle($reader, $orphan);
         $this->assertFalse($result['ok']);
         $this->assertFalse(hw_user_is_following($reader, $orphan));
     }
 
-    public function test_home_payload_marks_imported_authors_followable() {
+    public function test_home_payload_marks_imported_authors_followable(): void {
         $author = (int) self::factory()->user->create();
         hw_account_mark_imported_author($author, 'classic');
 

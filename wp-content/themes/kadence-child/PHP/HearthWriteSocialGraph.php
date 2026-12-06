@@ -98,8 +98,6 @@ if (!function_exists('hw_social_user_exists')) {
         if ($user_id <= 0) {
             return false;
         }
-        // Imported authors can be followed (hw_user_follow_toggle). They are
-        // still not members for friends or DMs. Orphans are neither.
         if (function_exists('hw_account_is_attribution_only')) {
             if (hw_account_is_attribution_only($user_id)) {
                 return false;
@@ -178,8 +176,7 @@ if (!function_exists('hw_user_follow_toggle')) {
         if ($follower_id <= 0 || $followee_id <= 0 || $follower_id === $followee_id) {
             return ['ok' => false, 'following' => false, 'error' => __('Invalid member.', 'default')];
         }
-        // Imported / classic authors are real user rows and can be followed.
-        // Deleted-account orphans stay unfollowable, except to clear a stale row.
+        // Imported authors are followable. Orphans stay unfollowable except to clear a stale row.
         $imported = function_exists('hw_account_is_imported_author') && hw_account_is_imported_author($followee_id);
         if (!$imported && function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($followee_id)) {
             $old_tbl = hw_social_table('hw_user_follows');
