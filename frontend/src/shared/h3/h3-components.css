@@ -621,8 +621,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   height: auto;
   bottom: 0;
   background: var(--ledge);
-  border-radius: 0;
-  box-shadow: var(--ledge-depth);
+  border-radius: 0 0 var(--r-lip) var(--r-lip);
+  box-shadow: var(--clay-highlight), var(--raised);
 }
 .hw-h3 .cplank::after,
 .hw-h3 .cplank .top::before,
@@ -631,51 +631,7 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .cplank .lip::after {
   content: none;
 }
-/* Height-locked shelf: one cover height, width follows the image. No crop, no bars.
-   Cloth fallback stays 2/3. Opt in with .books--fit-h (Home New this week). */
-.hw-h3 .books--fit-h {
-  --cover-h: calc(var(--cw, 156px) * 3 / 2);
-  align-items: flex-start;
-}
-.hw-h3 .books--fit-h .bk {
-  flex: 0 0 auto;
-  width: max-content;
-}
-/* max-content so the frame shrink-wraps the image (a stretching block collapses to 0). */
-.hw-h3 .books--fit-h .bk .cov,
-.hw-h3 .books--fit-h .bk .cov > .cvl {
-  display: block;
-  width: max-content;
-  height: auto;
-  max-width: none;
-  line-height: 0;
-}
-.hw-h3 .books--fit-h .bk .cov img:not(.hw-pack-icon) {
-  display: block;
-  width: auto;
-  height: var(--cover-h);
-  max-width: none;
-  max-height: none;
-  object-fit: fill;
-  vertical-align: top;
-  background: transparent;
-}
-.hw-h3 .books--fit-h .bk .cov:has(.ccov),
-.hw-h3 .books--fit-h .bk .cov:has(.ccov) > .cvl {
-  width: calc(var(--cover-h) * 2 / 3);
-  max-width: calc(var(--cover-h) * 2 / 3);
-  height: var(--cover-h);
-  aspect-ratio: 2 / 3;
-  position: relative;
-  inset: auto;
-}
-.hw-h3 .books--fit-h .bk .cov:has(.ccov) .ccov {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-/* Cover link stays in flow so the frame grows with the image. Cloth fallback stays stretched. */
+/* Cover link stays in flow so non-home frames can grow with the image. */
 .hw-h3 .cov > .cvl {
   position: static;
   inset: auto;

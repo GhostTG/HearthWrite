@@ -37,7 +37,7 @@ Related social layer (communities, posts, feed): [`social-system.md`](social-sys
 
 | Suffix | Role |
 |--------|------|
-| `hw_user_follows` | One-way member follow |
+| `hw_user_follows` | One-way follow. Imported attribution accounts can be followed. Orphan authors cannot. |
 | `hw_user_friend_requests` | Pending/declined/cancelled/accepted requests |
 | `hw_user_friendships` | Two rows per mutual friendship |
 | `hw_user_blocks` | Blocker → blocked |

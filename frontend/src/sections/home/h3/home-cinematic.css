@@ -64,7 +64,7 @@ html.hw-h3-home[data-theme] .hw-h3 {
   background-image: none;
   backdrop-filter: none;
   border-radius: var(--r-tray);
-  box-shadow: var(--raised);
+  box-shadow: var(--clay-highlight), var(--raised);
 }
 .hw-h3 .hero.cin .reading {
   grid-column: 1;
@@ -110,10 +110,10 @@ html.hw-h3-home[data-theme] .hw-h3 {
   bottom: 0;
   background: var(--ledge);
   border-radius: 0 0 var(--r-lip) var(--r-lip);
-  box-shadow: var(--ledge-depth);
+  box-shadow: var(--clay-highlight), var(--raised);
 }
 
-/* Featured cover — width locked, height follows the image */
+/* Featured cover — fixed 2/3 frame. Art covers the frame; cloth uses the same box. */
 .hw-h3 .hero.cin .fcv {
   position: relative;
   left: auto;
@@ -121,7 +121,7 @@ html.hw-h3-home[data-theme] .hw-h3 {
   width: 280px;
   min-width: 280px;
   max-width: 280px;
-  aspect-ratio: auto;
+  aspect-ratio: 2 / 3;
   align-self: end;
   /* Sit the image on the lip, past the thin ledge edge. */
   margin-bottom: calc(-1 * var(--hero-ledge-top, 4px));
@@ -130,25 +130,29 @@ html.hw-h3-home[data-theme] .hw-h3 {
 .hw-h3 .hero.cin .fcv .cov {
   position: relative;
   width: 100%;
-  height: auto;
-  aspect-ratio: auto;
+  height: 100%;
+  aspect-ratio: 2 / 3;
   border-radius: var(--jacket);
   overflow: hidden;
   box-shadow: var(--clay-cover);
 }
+.hw-h3 .hero.cin .fcv .cov > .cvl {
+  position: absolute;
+  inset: 0;
+}
 .hw-h3 .hero.cin .fcv .cov img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  object-fit: fill;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
   display: block;
   background: transparent;
 }
 .hw-h3 .hero.cin .fcv .cov .ccov {
   width: 100%;
   height: 100%;
-}
-.hw-h3 .hero.cin .fcv .cov:has(.ccov) {
-  aspect-ratio: 2 / 3;
 }
 .hw-h3 .hero.cin .fcv .drib {
   position: absolute;
@@ -382,6 +386,8 @@ html.hw-h3-home[data-theme] .hw-h3 {
   align-items: flex-end;
   position: relative;
   min-width: 0;
+  /* Mockup row7 top is 65px under the tray; the centered well sat at 41px. */
+  transform: translateY(23px);
 }
 /* Pager sits in flow, 6px under the spine well (W1c) */
 .hw-h3 .hero.cin .hero-pager,

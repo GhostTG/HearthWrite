@@ -28,6 +28,9 @@ html[data-hw-scheme="light"] {
   --rd-scrim: #35201866;
 }
 
+/* Beat the later GlobalNav import of hw-clay.css (same keys, lower specificity). */
+html[data-hw-palette][data-hw-reader-scheme="dark"],
+html[data-theme][data-hw-reader-scheme="dark"],
 html[data-hw-reader-scheme="dark"] {
   --room: #0b0b0b;
   --surface: #141414;
@@ -48,6 +51,8 @@ html[data-hw-reader-scheme="dark"] {
   color-scheme: dark;
 }
 
+html[data-hw-palette][data-hw-reader-scheme="sepia"],
+html[data-theme][data-hw-reader-scheme="sepia"],
 html[data-hw-reader-scheme="sepia"] {
   --room: #e6d2a8;
   --surface: #e0c99d;

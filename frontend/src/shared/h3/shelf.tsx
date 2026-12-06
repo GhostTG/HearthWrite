@@ -289,7 +289,7 @@ export function ShelfRail({
       if (!host) return [] as HTMLElement[];
       return [...host.children].filter((node): node is HTMLElement => {
         if (!(node instanceof HTMLElement)) return false;
-        return node.classList.contains("bk") || node.classList.contains("fit-col") || node.classList.contains("gg") || node.classList.contains("aset") || node.classList.contains("ssi");
+        return node.classList.contains("bk") || node.classList.contains("bk-col") || node.classList.contains("gg") || node.classList.contains("aset") || node.classList.contains("ssi");
       });
     };
 
