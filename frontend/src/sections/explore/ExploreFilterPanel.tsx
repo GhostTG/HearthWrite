@@ -17,7 +17,6 @@ import {
   LENGTH_OPTIONS,
   MATURITY_OPTIONS,
   PACE_OPTIONS,
-  RATING_OPTIONS,
   UPDATED_OPTIONS,
   compactWords,
   termName,
@@ -25,6 +24,7 @@ import {
 import {
   Check,
   Chip,
+  ClaySlider,
   Group,
   Seg,
 } from "./exploreFilterPanelBits";
@@ -641,28 +641,30 @@ export function ExploreFilterPanel({
             title="Minimum rating"
             summary={draft.ratingMin > 0 ? `${draft.ratingMin}+` : "Any"}
           >
-            <Seg
+            <ClaySlider
               label="Minimum rating"
-              value={draft.ratingMin > 0 ? String(draft.ratingMin) : "0"}
-              options={[
-                { key: "0", label: "Any" },
-                ...RATING_OPTIONS.map((n) => ({ key: String(n), label: `${n}+` })),
-              ]}
-              onChange={(key) => onChange({ ...draft, ratingMin: Number(key) || 0 })}
+              min={0}
+              max={5}
+              step={0.5}
+              value={Math.min(5, Math.max(0, Math.round((draft.ratingMin || 0) * 2) / 2))}
+              valueText={draft.ratingMin > 0 ? `${draft.ratingMin} and up` : "Any rating"}
+              ticks={["Any", "1", "2", "3", "4", "5"]}
+              onChange={(ratingMin) => onChange({ ...draft, ratingMin })}
             />
           </Group>
           <Group
             title="Update frequency"
             summary={draft.updatesMin > 0 ? `${draft.updatesMin}+` : "Any"}
           >
-            <Seg
+            <ClaySlider
               label="Update frequency"
-              value={draft.updatesMin > 0 ? String(draft.updatesMin) : "0"}
-              options={[
-                { key: "0", label: "Any" },
-                ...PACE_OPTIONS.map((n) => ({ key: String(n), label: `${n}+` })),
-              ]}
-              onChange={(key) => onChange({ ...draft, updatesMin: Number(key) || 0 })}
+              min={0}
+              max={PACE_OPTIONS.length}
+              step={1}
+              value={[0, ...PACE_OPTIONS].reduce((best, stop, index) => (draft.updatesMin >= stop ? index : best), 0)}
+              valueText={draft.updatesMin > 0 ? `${draft.updatesMin} or more chapters a week` : "Any update frequency"}
+              ticks={["Any", ...PACE_OPTIONS.map((n) => `${n}+`)]}
+              onChange={(index) => onChange({ ...draft, updatesMin: [0, ...PACE_OPTIONS][index] ?? 0 })}
             />
             <p className="hw-e7-panel__hint">Chapters a week</p>
           </Group>

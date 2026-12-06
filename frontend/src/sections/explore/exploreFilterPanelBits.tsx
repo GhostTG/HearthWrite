@@ -31,6 +31,55 @@ export function Group({
   );
 }
 
+/** One-thumb slider. Values stay on the existing query fields (rating_min, updates_per_week_min). */
+export function ClaySlider({
+  label,
+  min,
+  max,
+  step,
+  value,
+  valueText,
+  ticks,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  valueText: string;
+  ticks: string[];
+  onChange: (value: number) => void;
+}) {
+  const span = max > min ? max - min : 1;
+  const at = (n: number) => `${((n - min) / span) * 100}%`;
+  return (
+    <div className="hw-e7-slider">
+      <div className="hw-e7-slider__range">
+        <span className="hw-e7-slider__track" />
+        <span className="hw-e7-slider__fill" style={{ width: at(value) }} />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-label={label}
+          aria-valuetext={valueText}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+      </div>
+      <div className="hw-e7-slider__ticks" aria-hidden="true">
+        {ticks.map((tick, i) => (
+          <span key={tick} style={{ left: at(min + (span * i) / Math.max(1, ticks.length - 1)) }}>
+            {tick}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Seg({
   label,
   value,

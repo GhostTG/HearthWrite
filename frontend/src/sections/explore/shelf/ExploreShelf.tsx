@@ -570,34 +570,26 @@ export function ExploreShelf(props: ExploreShelfProps) {
                   {
                     ["--cols" as string]: cols,
                     ["--grid-gap" as string]: `${Math.round(gridGap * 100) / 100}px`,
-                    ["--grid-cov" as string]: `${Math.round(coverW * 100) / 100}px`,
                   } as CSSProperties
                 }
               >
-                <div className="hw-e7-shelf-rail">
-                <div className="hw-e7-books" role="list">
+                <div className="hw-e7-shelf-rail" role="list">
                   {row.books.map((item) => {
                     /* Rank tabs only in ranking/lane order — catalog sorts hide them. */
                     const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
                     return (
-                      <div key={item.id} role="listitem">
+                      <article key={item.id} className="hw-e7-card" role="listitem">
                         <Book card={bookCardFromItem(item)} w={coverW} rank={rank} />
-                      </div>
+                        <Cap
+                          className="hw-e7-cap"
+                          card={capCardFromItem(item)}
+                          link={false}
+                          titlePlain={plain(item.card?.title || item.title)}
+                        />
+                      </article>
                     );
                   })}
-                </div>
-                <Plank l={1} lx={row.light} />
-                <div className="hw-e7-caps">
-                  {row.books.map((item) => (
-                    <Cap
-                      key={item.id}
-                      className="hw-e7-cap"
-                      card={capCardFromItem(item)}
-                      link={false}
-                      titlePlain={plain(item.card?.title || item.title)}
-                    />
-                  ))}
-                </div>
+                  <Plank l={1} lx={row.light} className="cplank full hw-e7-plank" />
                 </div>
               </div>
           ))}
