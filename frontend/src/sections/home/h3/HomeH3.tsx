@@ -4,7 +4,7 @@
  * Story shelf · footer. Top genres / Quick reads / Author Collections removed from Home.
  * Follow never Like; overlays stay inside the cover.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { insertPromoSlots } from "../../../lib/insertPromoSlots";
@@ -71,7 +71,7 @@ function FollowPill({ uid, name }: { uid: number; name: string }) {
     <FollowPillKit
       uid={uid}
       name={name}
-      followable
+      followable={st ? st.followable !== false : true}
       following={Boolean(st?.following)}
       loggedIn={h3.logged_in}
       loginUrl={h3.login_url}
@@ -112,6 +112,7 @@ function FaceRail({
   items,
   ranks = false,
   first = false,
+  trend = false,
 }: {
   label: string;
   title: string;
@@ -119,6 +120,7 @@ function FaceRail({
   items: CardDTO[];
   ranks?: boolean;
   first?: boolean;
+  trend?: boolean;
 }) {
   if (items.length < 4) return null;
   return (
@@ -127,15 +129,15 @@ function FaceRail({
         <h2 className="st">{title}</h2>
         <Lnk href={href} />
       </div>
-      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
+      <div className={`shelf clay-rail${trend ? " shelf--trend" : ""}`} style={CIN_SHELF_VARS}>
         <ShelfRail label={label}>
           <div className="rail-track">
-            <div className="books books--cin books--fit-h">
+            <div className="books books--cin">
               {items.map((s, i) => (
-                <FitCol key={s.id}>
+                <div className="bk-col" key={s.id}>
                   <Book card={s} w={COVER_W} rank={ranks ? i + 1 : undefined} />
                   <Cap card={s} stats />
-                </FitCol>
+                </div>
               ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
@@ -166,39 +168,9 @@ function AdMark() {
   );
 }
 
-/** Column width follows the cover. Flex max-content collapses here, so the frame's used width is copied onto the column. */
-function FitCol({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const col = ref.current;
-    if (!col) return;
-    const size = () => {
-      const img = col.querySelector<HTMLImageElement>(".cov img");
-      const box = col.querySelector<HTMLElement>(".cov, .adcv");
-      const imgW = img && img.naturalWidth > 0 ? img.getBoundingClientRect().width : 0;
-      const w = imgW > 1 ? imgW : box?.getBoundingClientRect().width || 0;
-      if (w > 40) {
-        const px = `${Math.round(w)}px`;
-        col.style.width = px;
-        col.style.flexBasis = px;
-      }
-    };
-    size();
-    const img = col.querySelector("img");
-    img?.addEventListener("load", size);
-    return () => img?.removeEventListener("load", size);
-  }, []);
-  return (
-    <div className="fit-col" ref={ref}>
-      {children}
-    </div>
-  );
-}
-
 function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO[] }) {
   if (items.length < 4) return null;
   // Slot 6 (after 5 organics): Sponsored card when ads placement returns a home unit.
-  // Height-locked covers (shared .books--fit-h); caption sits in the same column as its cover.
   const mixed = insertPromoSlots(items, promos, { offset: 5, every: 1, max: 1 });
   return (
     <section className="sec first" aria-label="New this week">
@@ -209,12 +181,12 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
       <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label="New this week">
           <div className="rail-track">
-            <div className="books books--cin books--fit-h">
+            <div className="books books--cin">
               {mixed.map((slot, i) => {
                 if (slot.kind === "promo") {
                   const ad = promoCopy(slot.item);
                   return (
-                    <FitCol key={`promo-${slot.item.id}-${i}`}>
+                    <div className="bk-col" key={`promo-${slot.item.id}-${i}`}>
                       <div className="bk cin-ad">
                         <a className="adcv" href={ad.url} aria-label={ad.title}>
                           <span className="adtag">Ad</span>
@@ -238,15 +210,15 @@ function NewThisWeek({ items, promos }: { items: CardDTO[]; promos: PromoCardDTO
                         </div>
                         <div className="r sp">{ad.sponsor}</div>
                       </div>
-                    </FitCol>
+                    </div>
                   );
                 }
                 const s = slot.item;
                 return (
-                  <FitCol key={s.id}>
+                  <div className="bk-col" key={s.id}>
                     <Book card={s} w={COVER_W} />
                     <Cap card={s} />
-                  </FitCol>
+                  </div>
                 );
               })}
             </div>
@@ -310,7 +282,7 @@ function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; empty
       </div>
     );
   }
-  const rows = items.slice(0, 4);
+  const rows = items.slice(0, 6);
   return (
     <div className="ublk">
       <div className="ulist ugrid2">
@@ -632,6 +604,7 @@ export function HomeH3({ payload }: Props) {
                 href={exploreUrl()}
                 items={trendingItems}
                 ranks={trendingRanked}
+                trend
               />
               <PromptUpdatesSplit prompt={payload.prompt} all={latestAll} followed={latestFollowed} />
               <StoryShelf />

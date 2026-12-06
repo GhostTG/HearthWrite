@@ -311,8 +311,8 @@ if (!function_exists('hw_home_h3_minutes_left')) {
 
 if (!function_exists('hw_home_h3_follow_state')) {
     /**
-     * Member-follow state for a set of user ids (Rising writers + Author Collections).
-     * Imported / attribution-only authors are not followable (no pill is shown).
+     * Member-follow state for a set of user ids (Rising writers + update rows).
+     * Imported authors are followable. Deleted-account orphans are not.
      *
      * @param list<int> $uids
      * @return array<int,array{followable:bool,following:bool}>
@@ -324,8 +324,8 @@ if (!function_exists('hw_home_h3_follow_state')) {
             if ($uid <= 0) {
                 continue;
             }
-            $attr = function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($uid);
-            $followable = !$attr && $uid !== $me;
+            $orphan = function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($uid);
+            $followable = !$orphan && $uid !== $me;
             $following = $followable && $me > 0 && function_exists('hw_user_is_following') && hw_user_is_following($me, $uid);
             $out[$uid] = ['followable' => $followable, 'following' => (bool) $following];
         }

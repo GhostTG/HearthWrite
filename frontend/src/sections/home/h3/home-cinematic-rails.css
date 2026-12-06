@@ -1,7 +1,7 @@
 /* ---- Cinematic below-fold (PR2): rails, CapStats, ranks, promo, updates ---- */
 
-.hw-h3 .sec.first { margin-top: 48px; }
-.hw-h3 .sec { margin-top: 64px; }
+html.hw-h3-home .hw-h3 .sec.first { margin-top: 36px; }
+html.hw-h3-home .hw-h3 .sec { margin-top: 48px; }
 .hw-h3 .st { font-size: var(--section-title, 34px); }
 
 /* Face-out cinematic rails: 156 covers on plank, captions BELOW plank */
@@ -11,10 +11,13 @@
   align-items: flex-end;
   transform: translateY(5px);
 }
-.hw-h3 .books--cin:not(.books--fit-h) .bk {
-  flex: 0 0 var(--cw, 156px);
-  width: var(--cw, 156px);
-}
+.hw-h3 .books--cin .bk-col { flex: 0 0 var(--cw, 156px); width: var(--cw, 156px); display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: start; }
+.hw-h3 .books--cin .bk-col > .bk { flex: none; width: 100%; }
+html.hw-h3-home .hw-h3 .books--cin .bk .cov { width: 100%; aspect-ratio: 2 / 3; height: auto; }
+html.hw-h3-home .hw-h3 .books--cin .bk .cov > .cvl,
+html.hw-h3-home .hw-h3 .books--cin .bk .cov img:not(.hw-pack-icon),
+html.hw-h3-home .hw-h3 .books--cin .bk .cov .ccov { position: absolute; inset: 0; width: 100%; height: 100%; }
+html.hw-h3-home .hw-h3 .books--cin .bk .cov img:not(.hw-pack-icon) { object-fit: cover; object-position: center top; }
 .hw-h3 .caps.caps--cin,
 .hw-h3 .rail .caps.caps--cin {
   gap: var(--sg, 24px);
@@ -162,7 +165,7 @@
 
 /* Weekly prompt + Latest updates — W1c: updates 2/3 LEFT, prompt 1/3 RIGHT */
 .hw-h3 .cin-split {
-  margin-top: 64px;
+  margin-top: 48px;
   display: grid;
   grid-template-columns: minmax(0, 37fr) minmax(0, 18fr);
   gap: 24px;
@@ -222,8 +225,8 @@
   padding: 22px;
   overflow: hidden;
   background: var(--cbtn);
-  border-radius: var(--radius);
-  box-shadow: var(--raised);
+  border-radius: var(--r-well);
+  box-shadow: var(--clay-highlight), var(--raised);
   color: var(--paper);
 }
 .hw-h3 .pcol :is(.cst, .ptitle, .pexcerpt, .plk) {
@@ -320,9 +323,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 20px;
   flex: 1 1 auto;
-  border-radius: 20px;
+  border-radius: var(--r-well);
   background: var(--well);
-  box-shadow: var(--recess);
+  box-shadow: var(--clay-highlight), var(--raised);
   padding: 4px 8px;
   align-content: start;
   min-height: 0;
@@ -558,7 +561,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .rail {
   background-color: var(--well);
   background-image: none;
   backdrop-filter: none;
-  box-shadow: var(--recess);
+  box-shadow: var(--clay-highlight), var(--raised);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -568,17 +571,25 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .caps {
   padding-left: 14px;
   padding-right: 14px;
 }
-html.hw-h3-home .hw-h3 .shelf.clay-rail .books {
-  align-items: flex-end;
+html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin {
+  align-items: flex-start;
   padding-top: 13px;
-  transform: translateY(8px);
+  transform: none;
 }
-html.hw-h3-home .hw-h3 .shelf.clay-rail .caps,
-html.hw-h3-home .hw-h3 .books--fit-h .fit-col :is(.cap, .ad-cap) {
-  padding-bottom: 56px;
-}
-html.hw-h3-home .hw-h3 .shelf.clay-rail .caps {
+html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) {
+  width: 100%;
+  flex: none;
   padding-top: calc(var(--ledge-height, 16px) + 8px);
+  padding-bottom: 34px;
+  overflow: hidden;
+}
+html.hw-h3-home .hw-h3 .shelf--trend .cap .t,
+html.hw-h3-home .hw-h3 .shelf--trend .cap .t a {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav {
   width: 36px;
@@ -593,7 +604,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .snav {
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--prev { left: -44px; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--next { right: auto; left: calc(100% + 8px); }
 html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .ssclip {
-  padding: 10px 7px 16px;
+  padding: 10px 7px 10px;
   margin: 0;
 }
 html.hw-h3-home .hw-h3 .bk .rk {
@@ -605,38 +616,28 @@ html.hw-h3-home .hw-h3 .bk .rk {
   font: 600 24px / 1 var(--disp, var(--h3-disp));
 }
 html.hw-h3-home .hw-h3 .books .bk.trk:nth-child(-n + 4) .rk,
-html.hw-h3-home .hw-h3 .books--fit-h .fit-col:nth-child(-n + 4) .bk.trk .rk {
+html.hw-h3-home .hw-h3 .books--cin .bk-col:nth-child(-n + 4) .bk.trk .rk {
   background: var(--cbtn);
   color: var(--rank-ink);
 }
-html.hw-h3-home .hw-h3 .books--fit-h .bk .wtr-pin {
+html.hw-h3-home .hw-h3 .books--cin .bk .wtr-pin {
   width: 22px;
   height: 22px;
   top: 6px;
   right: 6px;
 }
-/* New this week: captions under each height-locked cover; plank sits on the bottoms. */
-html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--fit-h { transform: none; align-items: flex-start; }
-html.hw-h3-home .hw-h3 .books--fit-h .fit-col {
-  display: flex; flex-direction: column; align-items: flex-start; flex: 0 0 auto; width: max-content; scroll-snap-align: start;
+html.hw-h3-home .hw-h3 .books--cin .cin-ad .adcv {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
 }
-html.hw-h3-home .hw-h3 .books--fit-h .fit-col :is(.cap, .ad-cap) {
-  align-self: stretch; width: 0; min-width: 100%; max-width: 100%; flex: none;
-  padding-top: calc(var(--ledge-height, 16px) + 8px); overflow: hidden;
-}
-html.hw-h3-home .hw-h3 .books--fit-h .cin-ad {
-  width: calc(var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) * 2 / 3);
-  height: var(--cover-h, calc(var(--cw, 156px) * 3 / 2));
-  flex: none;
-}
-html.hw-h3-home .hw-h3 .shelf.clay-rail .rail-track:has(.books--fit-h) > .cplank {
+html.hw-h3-home .hw-h3 .shelf.clay-rail .rail-track:has(.books--cin) > .cplank {
   order: -1;
   position: sticky;
   left: 0;
   z-index: 4;
-  /* .cplank sets margin-top: 0 !important — this shelf has to place the lip on the cover bottoms. */
-  margin-top: calc(13px + var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) - var(--ledge-top, 3px)) !important;
-  margin-bottom: calc(-1 * (13px + var(--cover-h, calc(var(--cw, 156px) * 3 / 2)) - var(--ledge-top, 3px) + var(--ledge-height, 16px)));
+  margin-top: calc(13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 3px)) !important;
+  margin-bottom: calc(-1 * (13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 3px) + var(--ledge-height, 16px)));
 }
 html.hw-h3-home .hw-h3 .sh .lnk,
 html.hw-h3-home .hw-h3 #upd .lnk {
@@ -699,29 +700,29 @@ html.hw-h3-home .hw-h3 .pcol .cst { font-size: 24px; }
 html.hw-h3-home .hw-h3 .ugrid2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   flex: 1 1 auto;
   height: auto;
-  min-height: 227px;
+  min-height: 0;
   max-height: none;
   padding: 0;
-  gap: 0 24px;
+  gap: 0 16px;
   align-content: stretch;
   border-radius: var(--r-well);
   background-color: var(--well);
   background-image: none;
   backdrop-filter: none;
-  box-shadow: var(--recess);
+  box-shadow: var(--clay-highlight), var(--raised);
   overflow: hidden;
 }
 html.hw-h3-home .hw-h3 .ugrid2 .u8 {
   margin: 0;
   border: 0;
-  border-radius: 0;
-  padding: 14px 12px;
+  border-radius: var(--r-card);
+  padding: 6px 8px;
   height: 100%;
   min-height: 0;
-  gap: 14px;
+  gap: 10px;
   align-items: center;
   background: transparent;
   box-shadow: none;
@@ -737,31 +738,38 @@ html.hw-h3-home .hw-h3 .ugrid2 .u8:focus-within .uth {
   transform: none;
 }
 html.hw-h3-home .hw-h3 .uth {
-  width: var(--u-thumb, 56px);
+  position: relative;
+  width: var(--u-thumb, 40px);
+  aspect-ratio: 2 / 3;
   height: auto;
-  aspect-ratio: auto;
   background: transparent;
   border-radius: var(--jacket);
+  overflow: hidden;
+}
+html.hw-h3-home .hw-h3 .ugrid2 .ut,
+html.hw-h3-home .hw-h3 .ugrid2 .uc {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 html.hw-h3-home .hw-h3 .ugrid2 .ut {
-  font: 600 18px / 1.15 var(--disp, var(--h3-disp));
-  white-space: normal;
+  font: 600 16px / 1.15 var(--disp, var(--h3-disp));
 }
 html.hw-h3-home .hw-h3 .ugrid2 .uc {
   font-size: 12px;
   color: var(--muted);
   opacity: 1;
-  white-space: normal;
 }
 html.hw-h3-home .hw-h3 .uth img,
 html.hw-h3-home .hw-h3 .uth .ccov {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  object-fit: fill;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
   background: transparent;
-}
-html.hw-h3-home .hw-h3 .uth:has(.ccov) {
-  aspect-ratio: 2 / 3;
 }
 html.hw-h3-home .hw-h3 #upd .cfol,
 html.hw-h3-home .hw-h3 #upd button.fol {

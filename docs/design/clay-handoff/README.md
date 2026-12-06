@@ -34,7 +34,7 @@ Repo: GhostTG/HearthWrite. Work branch base: `develop`. WordPress theme: `wp-con
 - Charts are modern, with labelled axes and a clean fit in a rounded container. Each status (Surging, Strong, Rising, Quiet) gets its own pill colour. No decorative extras.
 - Story Manager uses the slimmed Studio look: about 30px controls, 28–30px tree rows, and at most one filled button per section.
 - Match the locked mockup exactly. **Change nothing that isn't in the shot.** Repackage every live stat, chart and control 1:1, and don't drop features.
-- **Home page background (Tre, round 6):** the Home canvas is the W1c room (`--room` / `--h3-bg`). The older “keep the reader ground” note is retired for Home. Trays, wells, and planks use the clay tokens (`--surface`, `--well`, `--ledge`, `--raised`, `--recess`) on that ground. Explore and the chapter reader are unchanged by that Home override.
+- **Home page background (Tre, round 6):** the Home canvas is the W1c room (`--room` / `--h3-bg`). The older “keep the reader ground” note is retired for Home. Trays, wells, and planks use the clay tokens (`--surface`, `--well`, `--ledge`, `--raised`, `--recess`) on that ground. Walnut (`--room` via `--hw-rp-bg` and `--h3-bg`) is now the shared page ground, not a Home-only override. Chapter-reader dark and sepia stay on the R5e locks in `tokens/hw-reader-clay.css`. Ember reader follows the site walnut set.
 - Verify at desktop 1440, in dark and light, side by side with the shot. No horizontal overflow and no clipping.
 
 ## 3. Carried product decisions

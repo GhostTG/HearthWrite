@@ -22,21 +22,14 @@ html.hw-e7-explore .hw-h3,
   --h3-hero-cap: min(100vw, var(--hw-layout-cap));
   --h3-plank-w: var(--hw-layout-content);
 
-  /* Reader-palette roles on these pages resolve to clay, so the page is walnut not #1f140f. */
-  --hw-rp-bg: var(--room);
-  --hw-rp-text: var(--text);
-  --hw-rp-muted: var(--muted);
-  --hw-rp-faint: var(--faint);
-  --hw-rp-accent: var(--cbtn);
-  --hw-rp-acct: var(--clink);
+  /* Reader-palette roles (--hw-rp-*, --h3-bg) live on the shared clay tokens. */
 
   /* Type aliases → Batch 1 clay faces */
   --h3-ui: var(--ui);
   --h3-disp: var(--disp);
   --h3-acc: var(--acc);
 
-  /* Surfaces → clay room */
-  --h3-bg: var(--room);
+  /* Surfaces → clay room. --h3-bg is the shared walnut alias. */
   --h3-wall: var(--room);
   --h3-text: var(--text);
   --h3-muted: var(--muted);

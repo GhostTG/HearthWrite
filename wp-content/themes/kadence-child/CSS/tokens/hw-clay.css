@@ -29,10 +29,12 @@ html {
   --ember: #e39672;
   --flame: #ef8a55;
   --radius: 22px;
-  --jacket: 10px;
-  --r-tray: 30px;
-  --r-well: 20px;
-  --r-lip: 24px;
+  --jacket: 6px;
+  --r-card: 6px;
+  --r-tray: 14px;
+  --r-well: 14px;
+  --r-lip: 14px;
+  --clay-highlight: inset 0 1px 0 rgba(255, 240, 225, 0.06);
   --r-bar: 4px;
   --gx: max(48px, calc((100% - 1344px) / 2));
   --hero-gap: 30px;
@@ -40,7 +42,7 @@ html {
   --hero-spine: 0.82;
   --hero-top: 23px;
   --hero-inset: calc(var(--gx) - 19px);
-  --u-thumb: 56px;
+  --u-thumb: 40px;
   --frame: minmax(0, 1fr) 438px;
   --section-title: 34px;
   --ledge-top: 3px;
@@ -89,7 +91,8 @@ html[data-hw-scheme="dark"] {
   --paper: #ffefdc;
   --lit-clay: #9c6a4e52;
   --shade-clay: #190d09b3;
-  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+  --clay-shadow: 0 1px 2px var(--shade-clay), 0 18px 40px color-mix(in srgb, var(--shade-clay) 35%, transparent);
+  --raised: var(--clay-shadow);
   --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
   --clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, var(--raised);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
@@ -142,7 +145,8 @@ html[data-hw-scheme="light"] {
   --paper: #ffefdc;
   --lit-clay: #fff9ebd9;
   --shade-clay: #83583c42;
-  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+  --clay-shadow: 0 1px 2px var(--shade-clay), 0 18px 40px color-mix(in srgb, var(--shade-clay) 35%, transparent);
+  --raised: var(--clay-shadow);
   --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
   --clay-press: inset 1px 2px 3px #ffffff80, inset -1px -2px 3px #83583c33, var(--raised);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
@@ -170,6 +174,18 @@ html[data-hw-scheme="light"] {
   --hw-clay-raised: var(--raised);
   --hw-clay-recess: var(--recess);
   --hw-clay-press: var(--clay-press);
+}
+
+/* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */
+html[data-hw-palette]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme="sepia"]),
+html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme="sepia"]) {
+  --hw-rp-bg: var(--room);
+  --hw-rp-text: var(--text);
+  --hw-rp-muted: var(--muted);
+  --hw-rp-faint: var(--faint);
+  --hw-rp-accent: var(--cbtn);
+  --hw-rp-acct: var(--clink);
+  --h3-bg: var(--room);
 }
 
 /*

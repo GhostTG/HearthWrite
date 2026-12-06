@@ -24,7 +24,7 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
 
 /* First below-fold section sits under the cinematic hero plank. */
 .hw-h3 .sec.first {
-  margin-top: 48px;
+  margin-top: 36px;
 }
 html.hw-h3-home .hw-h3 .foot nav a {
   color: var(--clink);

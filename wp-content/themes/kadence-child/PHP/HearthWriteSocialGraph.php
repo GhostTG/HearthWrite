@@ -98,8 +98,8 @@ if (!function_exists('hw_social_user_exists')) {
         if ($user_id <= 0) {
             return false;
         }
-        // Imported/classic authors and the deleted-account orphan are byline
-        // holders, not members: no follows, friends, or DMs.
+        // Imported authors can be followed (hw_user_follow_toggle). They are
+        // still not members for friends or DMs. Orphans are neither.
         if (function_exists('hw_account_is_attribution_only')) {
             if (hw_account_is_attribution_only($user_id)) {
                 return false;
@@ -178,8 +178,10 @@ if (!function_exists('hw_user_follow_toggle')) {
         if ($follower_id <= 0 || $followee_id <= 0 || $follower_id === $followee_id) {
             return ['ok' => false, 'following' => false, 'error' => __('Invalid member.', 'default')];
         }
-        if (function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($followee_id)) {
-            // Not followable; still let a reader clear a follow made before the split.
+        // Imported / classic authors are real user rows and can be followed.
+        // Deleted-account orphans stay unfollowable, except to clear a stale row.
+        $imported = function_exists('hw_account_is_imported_author') && hw_account_is_imported_author($followee_id);
+        if (!$imported && function_exists('hw_account_is_attribution_only') && hw_account_is_attribution_only($followee_id)) {
             $old_tbl = hw_social_table('hw_user_follows');
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $old_id = (int) $wpdb->get_var($wpdb->prepare(
@@ -196,7 +198,8 @@ if (!function_exists('hw_user_follow_toggle')) {
             }
             return ['ok' => false, 'following' => false, 'error' => __('Not allowed.', 'default')];
         }
-        if (!hw_social_user_exists($followee_id) || !hw_social_can_initiate($follower_id)) {
+        $target_ok = $imported ? (bool) get_userdata($followee_id) : hw_social_user_exists($followee_id);
+        if (!$target_ok || !hw_social_can_initiate($follower_id)) {
             return ['ok' => false, 'following' => false, 'error' => __('Not allowed.', 'default')];
         }
         if (hw_user_block_either_way($follower_id, $followee_id)) {
