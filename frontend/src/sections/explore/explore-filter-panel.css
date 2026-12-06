@@ -25,12 +25,13 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   width: min(1100px, calc(100vw - 64px));
   max-height: calc(100dvh - 64px);
   overflow: hidden;
   pointer-events: auto;
   border-radius: var(--radius);
-  border: 0;
+  border: 1px solid var(--cline);
   background: var(--surface);
   color: var(--text);
   box-shadow:
@@ -52,7 +53,7 @@
 }
 .hw-e7-panel__title {
   margin: 0;
-  font: 600 28px/1 var(--disp);
+  font: 600 34px/1 var(--disp);
   color: var(--text);
 }
 .hw-e7-panel__badge {
@@ -430,6 +431,81 @@ html[data-hw-palette="sepia"] .hw-e7-panel__sum {
   font: 600 13px/1 var(--h3-ui);
   outline: none;
 }
+.hw-e7-slider { margin-top: 4px; }
+.hw-e7-slider__range {
+  position: relative;
+  height: 34px;
+}
+.hw-e7-slider__track,
+.hw-e7-slider__fill {
+  position: absolute;
+  top: 15px;
+  height: 4px;
+  border-radius: var(--r-plank);
+}
+.hw-e7-slider__track {
+  left: 0;
+  right: 0;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--cline);
+}
+.hw-e7-slider__fill {
+  left: 0;
+  background: var(--cbtn);
+}
+.hw-e7-slider__range input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+}
+.hw-e7-slider__range input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.hw-e7-slider__range input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--cbtn);
+  cursor: pointer;
+}
+.hw-e7-slider__range input[type="range"]::-moz-range-track {
+  background: transparent;
+  border: 0;
+}
+.hw-e7-slider__range input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--cbtn);
+  cursor: pointer;
+}
+.hw-e7-slider__ticks {
+  position: relative;
+  height: 16px;
+}
+.hw-e7-slider__ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  font: 600 10px/1 var(--h3-ui);
+  color: var(--h3-faint);
+  white-space: nowrap;
+}
+.hw-e7-slider__ticks span:first-child { transform: none; }
+.hw-e7-slider__ticks span:last-child { transform: translateX(-100%); }
+
 .hw-e7-panel__range input:disabled { opacity: 0.45; }
 .hw-e7-panel__range > span { color: var(--h3-faint); }
 

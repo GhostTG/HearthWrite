@@ -28,7 +28,6 @@ export const LENGTH_OPTIONS: Array<{ key: ExploreLengthPreset; label: string; ch
   { key: "long", label: "Long · 200k+", chip: "Long" },
 ];
 
-export const RATING_OPTIONS = [3, 3.5, 4, 4.5] as const;
 export const PACE_OPTIONS = [1, 2, 3, 5] as const;
 
 export function termName(list: Array<{ slug: string; name: string }> | undefined, slug: string): string {

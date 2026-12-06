@@ -461,84 +461,65 @@ html.hw-e7-explore .hw-e7-vm {
   box-shadow: var(--recess);
   overflow: clip;
 }
-/* Result covers: contain inside the rail cell (W1 Explore). */
-html.hw-e7-explore .hw-h3 .hw-e7-books .cov img:not(.hw-pack-icon),
-html.hw-e7-explore .hw-h3 .hw-e7-books .bk .cov img:not(.hw-pack-icon) {
-  object-fit: contain;
-  object-position: center;
-}
 .hw-e7-measure { width: 100%; height: 0; overflow: hidden; pointer-events: none; }
-.hw-e7-shelf { margin-top: 48px; }
-.hw-e7-shelf:first-child { margin-top: 18px; }
-/* Full content column (same L/R as .hw-e7-w / Home .W); no inset --rail-w. */
+/* Locked result row: w1_pages_explore_explore.css + explore_hero_hero.css .result-row. */
+.hw-e7-shelf { margin: 0 0 24px; }
+.hw-e7-shelf:last-child { margin-bottom: 0; }
 .hw-e7-shelf-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+  grid-auto-rows: auto 26px auto;
+  column-gap: var(--grid-gap, 24px);
+  --pad: 12px;
+  padding-inline: var(--pad);
   width: 100%;
   max-width: 100%;
   margin: 0;
-}
-.hw-e7-shelf-rail .plank { width: 100%; }
-.hw-e7-books, .hw-e7-caps {
-  --grid-cov: 147px;
-  /* Do not set --grid-gap / --cols here — ExploreShelf sets them on .hw-e7-shelf. */
-
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
-  /* Desktop (≥1181): cols from exploreFitRow; 1fr tracks + gap fill the content edge.
-   * Cover paint size stays in the 147–160 band via --grid-cov / Book width. */
-  gap: var(--grid-gap, 24px);
-  padding: 0;
-  justify-content: stretch;
-  width: 100%;
   box-sizing: border-box;
 }
-.hw-e7-books > [role="listitem"],
-.hw-e7-caps > .hw-e7-cap {
-  width: 100%;
+.hw-e7-card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   min-width: 0;
+  --cw: 100%;
 }
-/* Fill the 1fr track (overrides shared .bk flex-basis: var(--cw)). */
-.hw-h3 .hw-e7-books .bk {
+.hw-h3 .hw-e7-card .bk {
+  grid-row: 1;
+  z-index: 3;
   width: 100%;
   max-width: 100%;
   flex: none;
+  margin: 0;
 }
-.hw-h3 .hw-e7-books .bk .cov {
-  width: 100%;
+.hw-h3 .hw-e7-card .bk .cov { width: 100%; }
+.hw-e7-card .hw-e7-cap {
+  grid-row: 3;
+  padding: 0 2px;
+  min-width: 0;
 }
-.hw-e7-shelf-rail .hw-e7-books,
-.hw-e7-shelf-rail .hw-e7-caps {
-  width: 100%;
-}
-/* Captions + CapStats sit below the plank (covers → plank → captions), never under the wood. */
-.hw-e7-caps { padding-top: 14px; }
-.hw-e7-bk { min-width: 0; position: relative; }
-.hw-e7-bk::after {
-  content: "";
+html.hw-e7-explore .hw-h3 .hw-e7-shelf-rail .hw-e7-plank {
   position: absolute;
-  left: 2%;
-  right: -4%;
-  bottom: -4px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), transparent);
-  z-index: 0;
+  inset: 0;
+  inset-inline: calc(-1 * var(--pad));
+  grid-column: 1 / -1;
+  grid-row: 2 / 3;
+  width: auto;
+  max-width: none;
+  margin: 0 !important;
+  z-index: 2;
   pointer-events: none;
 }
-html[data-hw-palette="light"] .hw-e7-bk::after,
-html[data-hw-palette="sepia"] .hw-e7-bk::after {
-  background: radial-gradient(closest-side, rgba(60, 40, 25, 0.4), transparent);
-}
-
-.hw-e7-books .bk { width: var(--grid-cov, 144px); margin: 0 auto; }
-
-.hw-e7-cap { min-width: 0; }
-/* Title: one line + ellipsis (shared clamp in h3-components); Explore size 17px. Cap = title + CapStats, no author. */
-.hw-e7-cap .t,
-.hw-e7-cap .t a {
+html.hw-e7-explore .hw-h3 .hw-e7-cap .t,
+html.hw-e7-explore .hw-h3 .hw-e7-cap .t a {
   display: block;
+  margin: 0;
   color: var(--h3-text);
-  font: 600 17px/1.15 var(--h3-disp);
-
+  font: 700 18px/1.1 var(--disp, var(--h3-disp));
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* Same column track as the cover wall so promos span the rail (not a 220px cluster). */
@@ -609,7 +590,7 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
   .hw-e7-h1 { font-size: 36px; }
   .hw-e7-hero-row { gap: 16px; }
   .hw-e7-tok { height: 28px; font-size: 12px; }
-  .hw-e7-books, .hw-e7-caps { padding-left: 12px; padding-right: 12px; }
+  .hw-e7-shelf-rail { --pad: 12px; }
 }
 /* Phone: title above, then field + Filters + Search wrap. */
 .hw-e7-qbar.is-stacked {
@@ -638,8 +619,7 @@ html[data-hw-palette="sepia"] .hw-e7-bk::after {
   .hw-e7-lanes { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; padding-block: 4px; }
   .hw-e7-lanes button { flex: none; }
   .hw-e7-tools { justify-content: space-between; flex-wrap: wrap; }
-  .hw-e7-books, .hw-e7-caps { padding-left: 4px; padding-right: 4px; }
-  .hw-e7-cap .t { font-size: 15px; }
+  .hw-e7-shelf-rail { --pad: 10px; }
 }
 .hw-e7-page.is-phone .hw-e7-head { gap: 0; }
 .hw-e7-page.is-phone .hw-e7-ctl { flex-direction: column; align-items: stretch; }
