@@ -605,8 +605,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* Clay plank — solid ledge, no wood grain. Home hero + shelf wells. */
 .hw-h3 .cplank {
-  --pt: var(--ledge-top, 3px);
-  --ph: var(--ledge-height, 16px);
+  --pt: var(--ledge-top, 1px);
+  --ph: var(--ledge-height, 12px);
   height: var(--ph) !important;
   margin-top: 0 !important;
   background: transparent;
@@ -620,9 +620,9 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   top: var(--pt);
   height: auto;
   bottom: 0;
-  background: var(--ledge);
+  background: var(--ledge-shade);
   border-radius: 0 0 var(--r-lip) var(--r-lip);
-  box-shadow: var(--clay-highlight), var(--raised);
+  box-shadow: var(--clay-plank);
 }
 .hw-h3 .cplank::after,
 .hw-h3 .cplank .top::before,

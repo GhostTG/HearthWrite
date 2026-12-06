@@ -54,6 +54,8 @@ export type H3Payload = {
   genres_url: string;
   boost_help_url: string;
   footer: { label: string; url: string }[];
+  /** Story ids already on Want to Read (hero plus Latest updates). */
+  saved_ids?: number[];
 };
 
 export function decode(raw?: string | null): string {

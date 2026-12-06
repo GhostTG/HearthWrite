@@ -394,10 +394,23 @@ if (!function_exists('hw_home_h3_extend_payload')) {
                 $hero[] = $sid;
             }
         }
+        $status_ids = $hero;
+        foreach (['latest', 'followed_updates'] as $list_key) {
+            foreach ((array) ($payload[$list_key] ?? []) as $card) {
+                if (!is_array($card) || !empty($card['is_dummy'])) {
+                    continue;
+                }
+                $card_id = (int) ($card['id'] ?? 0);
+                if ($card_id > 0) {
+                    $status_ids[] = $card_id;
+                }
+            }
+        }
+        $status_ids = array_values(array_unique(array_map('intval', $status_ids)));
         $hero_meta = [];
         $status_map = [];
-        if ($reader_key !== '' && $hero && function_exists('hw_db_get_reader_statuses_for_stories')) {
-            $status_map = hw_db_get_reader_statuses_for_stories($hero, $reader_key, 'reader_status');
+        if ($reader_key !== '' && $status_ids && function_exists('hw_db_get_reader_statuses_for_stories')) {
+            $status_map = hw_db_get_reader_statuses_for_stories($status_ids, $reader_key, 'reader_status');
         }
         foreach ($hero as $sid) {
             $is_open = in_array($sid, $opened, true);
@@ -438,6 +451,12 @@ if (!function_exists('hw_home_h3_extend_payload')) {
             }
             $hero_meta[$sid] = $meta;
         }
+        $saved_ids = [];
+        foreach ($status_map as $sid => $st) {
+            if ((string) $st === 'want_to_read') {
+                $saved_ids[] = (int) $sid;
+            }
+        }
 
         // ---- Follow state (real member follows only). ----
         $uids = [];
@@ -475,6 +494,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
             'genres' => $lists['genres'] ?? ['window' => 'all', 'items' => []],
             'authors' => $lists['authors'] ?? [],
             'follow' => (object) hw_home_h3_follow_state($uids),
+            'saved_ids' => $saved_ids,
             'logged_in' => is_user_logged_in(),
             'login_url' => wp_login_url(home_url('/')),
             'genres_url' => !empty($nav['explore']) ? (string) $nav['explore'] : home_url('/explore/'),

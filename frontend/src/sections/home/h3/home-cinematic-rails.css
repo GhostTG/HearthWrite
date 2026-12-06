@@ -194,7 +194,7 @@ html.hw-h3-home .hw-h3 .books--cin .bk .cov img:not(.hw-pack-icon) { object-fit:
   flex: none;
 }
 /* Latest updates pills — fit labels (~32px); button reset cannot zero padding */
-.hw-h3 #upd :is(.seg button, .seg span, .lnk, button.cfol, .cfol) {
+.hw-h3 #upd :is(.seg button, .seg span, .lnk) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -550,6 +550,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail {
   overflow: visible;
   clip-path: none;
   margin-inline: 10px;
+  --rail-inset: 14px;
 }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .shelf-band::before,
 html.hw-h3-home .hw-h3 .shelf.clay-rail .shelf-band::after,
@@ -561,26 +562,29 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .rail {
   background-color: var(--well);
   background-image: none;
   backdrop-filter: none;
-  box-shadow: var(--clay-highlight), var(--raised);
+  box-shadow: var(--clay-recess);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books,
 html.hw-h3-home .hw-h3 .shelf.clay-rail .caps {
-  padding-left: 14px;
-  padding-right: 14px;
+  padding-left: var(--rail-inset, 14px);
+  padding-right: var(--rail-inset, 14px);
 }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin {
-  align-items: flex-start;
+  align-items: stretch;
   padding-top: 13px;
   transform: none;
 }
 html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) {
   width: 100%;
-  flex: none;
-  padding-top: calc(var(--ledge-height, 16px) + 8px);
-  padding-bottom: 34px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: calc(var(--ledge-height, 12px) + 8px);
+  padding-bottom: var(--rail-inset, 14px);
   overflow: hidden;
 }
 html.hw-h3-home .hw-h3 .shelf--trend .cap .t,
@@ -604,7 +608,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .snav {
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--prev { left: -44px; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--next { right: auto; left: calc(100% + 8px); }
 html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .ssclip {
-  padding: 10px 7px 10px;
+  padding: 10px 7px var(--rail-inset, 14px);
   margin: 0;
 }
 html.hw-h3-home .hw-h3 .bk .rk {
@@ -636,8 +640,8 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .rail-track:has(.books--cin) > .cplank {
   position: sticky;
   left: 0;
   z-index: 4;
-  margin-top: calc(13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 3px)) !important;
-  margin-bottom: calc(-1 * (13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 3px) + var(--ledge-height, 16px)));
+  margin-top: calc(13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 1px)) !important;
+  margin-bottom: calc(-1 * (13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 1px) + var(--ledge-height, 12px)));
 }
 html.hw-h3-home .hw-h3 .sh .lnk,
 html.hw-h3-home .hw-h3 #upd .lnk {
@@ -761,6 +765,9 @@ html.hw-h3-home .hw-h3 .ugrid2 .uc {
   color: var(--muted);
   opacity: 1;
 }
+html.hw-h3-home .hw-h3 .ugrid2 .u-meta { flex-wrap: nowrap; min-width: 0; }
+html.hw-h3-home .hw-h3 .ugrid2 .u-meta .c { flex: 1 1 auto; min-width: 0; }
+html.hw-h3-home .hw-h3 .ugrid2 .udate { flex: none; color: var(--faint); }
 html.hw-h3-home .hw-h3 .uth img,
 html.hw-h3-home .hw-h3 .uth .ccov {
   position: absolute;
@@ -771,14 +778,12 @@ html.hw-h3-home .hw-h3 .uth .ccov {
   object-position: center top;
   background: transparent;
 }
-html.hw-h3-home .hw-h3 #upd .cfol,
-html.hw-h3-home .hw-h3 #upd button.fol {
-  height: 32px;
-  min-height: 32px;
-  padding: 6px 12px;
-  border-radius: var(--radius);
-  background: var(--control);
-  color: var(--text);
-  box-shadow: var(--clay-press);
-  font: 700 12px / 1 var(--ui, var(--h3-ui));
+html.hw-h3-home .hw-h3 #upd .urlater {
+  all: unset; box-sizing: border-box; width: 32px; height: 32px; flex: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius); background: var(--control); color: var(--text); box-shadow: var(--clay-press);
 }
+html.hw-h3-home .hw-h3 #upd .urlater svg { width: 14px; height: 14px; display: block; }
+html.hw-h3-home .hw-h3 #upd .urlater.is-on { background: var(--cbtn); color: var(--pri-ink); }
+html.hw-h3-home .hw-h3 #upd .urlater:disabled { cursor: wait; opacity: .72; }
+html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--clink); outline-offset: 2px; }

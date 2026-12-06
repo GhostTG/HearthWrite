@@ -20,13 +20,14 @@ import {
   type H3Payload,
   type H3Story,
 } from "./h3data";
+import { readLaterAria } from "./readLater";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
-import { FollowPill as FollowPillKit } from "../../../shared/h3/follow-pill";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
+import { useWantToReadKit } from "../../../shared/h3/wantToReadKit";
 import { Book, Cap, CoverFace, H3ShelfProvider, Lnk, ShelfRail, SHELF_VARS } from "../../../shared/h3/shelf";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import "../../../tokens/h3-home.css";
@@ -62,21 +63,35 @@ function exploreUrl(): string {
   return String(getWpBootstrap().exploreUrl || homeUrl("explore/"));
 }
 
-/** Real member follow (hw_social_follow_toggle). One pill on every update row that has an author. */
-function FollowPill({ uid, name }: { uid: number; name: string }) {
-  const { h3, boot } = useH3();
-  if (!uid) return null;
-  const st = h3.follow[String(uid)];
+/** Compact Want to Read toggle (hw_set_reader_status). Same kit as the cover pins. */
+function ReadLaterButton({ card }: { card: CardDTO }) {
+  const kit = useWantToReadKit();
+  if (!kit?.active || card.id <= 0 || card.is_dummy) return null;
+  const saved = kit.isSaved(card.id);
+  const aria = readLaterAria(saved);
   return (
-    <FollowPillKit
-      uid={uid}
-      name={name}
-      followable={st ? st.followable !== false : true}
-      following={Boolean(st?.following)}
-      loggedIn={h3.logged_in}
-      loginUrl={h3.login_url}
-      boot={boot}
-    />
+    <button
+      type="button"
+      className={saved ? "urlater is-on" : "urlater"}
+      aria-pressed={aria.pressed}
+      aria-label={aria.label}
+      disabled={kit.isBusy(card.id)}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        kit.toggle(card);
+      }}
+    >
+      {saved ? (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3.4 8.2 6.6 11.4 12.6 4.6" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M8 3.2v9.6M3.2 8h9.6" />
+        </svg>
+      )}
+    </button>
   );
 }
 /* ---------------- New this week / Trending / Prompt / Latest updates ---------------- */
@@ -273,7 +288,7 @@ function PromptBand({ prompt }: { prompt?: PromptDTO }) {
 type UpdateCard = CardDTO & { cloth?: [string, string] };
 type UpdatesTab = "all" | "following";
 
-/** Dense Latest updates rows (W1c): cover · title · chapter · Follow. No CapStats / WTR pins. */
+/** Dense Latest updates rows: cover · title · chapter · date · Read later. No CapStats. */
 function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; emptyMessage?: string }) {
   if (!items.length) {
     return (
@@ -295,13 +310,22 @@ function LatestUpdatesList({ items, emptyMessage }: { items: UpdateCard[]; empty
               <a className="ut t" href={s.url}>
                 {decode(s.title)}
               </a>
-              {s.last_chapter ? (
-                <a className="uc c" href={s.chapter_url || s.url}>
-                  {tidyCaps(decode(s.last_chapter))}
-                </a>
+              {s.last_chapter || s.updated_label ? (
+                <div className="u-meta">
+                  {s.last_chapter ? (
+                    <a className="uc c" href={s.chapter_url || s.url}>
+                      {tidyCaps(decode(s.last_chapter))}
+                    </a>
+                  ) : null}
+                  {s.updated_label ? (
+                    <time className="uc udate" title={s.updated_title || undefined}>
+                      {s.updated_label}
+                    </time>
+                  ) : null}
+                </div>
               ) : null}
             </div>
-            {s.author_id ? <FollowPill uid={s.author_id} name={s.author || ""} /> : null}
+            <ReadLaterButton card={s} />
           </div>
         ))}
       </div>
@@ -565,11 +589,12 @@ export function HomeH3({ payload }: Props) {
   );
   const wtrIds = useMemo(() => {
     const meta = h3?.hero_meta || {};
-    return Object.entries(meta)
+    const fromMeta = Object.entries(meta)
       .filter(([, m]) => m?.status === "want_to_read")
-      .map(([id]) => Number(id))
-      .filter((id) => id > 0);
-  }, [h3?.hero_meta]);
+      .map(([id]) => Number(id));
+    const extra = Array.isArray(h3?.saved_ids) ? h3.saved_ids.map(Number) : [];
+    return [...new Set([...fromMeta, ...extra].filter((id) => id > 0))];
+  }, [h3]);
 
   if (!h3 || !ctx) {
     return <div className="hw-h3" />;
