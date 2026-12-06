@@ -323,10 +323,10 @@ html.hw-h3-home .hw-h3 .books--cin .bk .cov img:not(.hw-pack-icon) { object-fit:
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 20px;
   flex: 1 1 auto;
-  border-radius: var(--r-well);
+  border-radius: var(--r-shelf);
   background: var(--well);
-  box-shadow: var(--clay-highlight), var(--raised);
-  padding: 4px 8px;
+  box-shadow: var(--recess);
+  padding: 0;
   align-content: start;
   min-height: 0;
   align-content: stretch;
@@ -546,55 +546,27 @@ html.hw-h3-home .hw-h3 .cap-stat .cap-stat__icon {
   max-width: 12px;
   max-height: 12px;
 }
-html.hw-h3-home .hw-h3 .shelf.clay-rail {
-  overflow: visible;
-  clip-path: none;
-  margin-inline: 10px;
-  --rail-inset: 14px;
-}
+html.hw-h3-home .hw-h3 .shelf.clay-rail { overflow: visible; clip-path: none; container-type: inline-size; margin-inline: 10px; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .shelf-band::before,
 html.hw-h3-home .hw-h3 .shelf.clay-rail .shelf-band::after,
-html.hw-h3-home .hw-h3 .shelf.clay-rail .bk::after {
-  content: none;
-}
-html.hw-h3-home .hw-h3 .shelf.clay-rail .rail {
-  border-radius: var(--r-well);
-  background-color: var(--well);
-  background-image: none;
-  backdrop-filter: none;
-  box-shadow: var(--clay-recess);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
+html.hw-h3-home .hw-h3 .shelf.clay-rail .bk::after { content: none; }
+html.hw-h3-home .hw-h3 .shelf-band > .rail-frame { flex: 1 1 auto; min-width: 0; width: 100%; display: flex; flex-direction: column; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .rail { padding: 0; border-radius: var(--r-shelf); background-color: var(--well); background-image: none; backdrop-filter: none; box-shadow: var(--recess); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books,
-html.hw-h3-home .hw-h3 .shelf.clay-rail .caps {
-  padding-left: var(--rail-inset, 14px);
-  padding-right: var(--rail-inset, 14px);
-}
-html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin {
-  align-items: stretch;
-  padding-top: 13px;
-  transform: none;
-}
-html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) {
-  width: 100%;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-top: calc(var(--ledge-height, 12px) + 8px);
-  padding-bottom: var(--rail-inset, 14px);
-  overflow: hidden;
-}
-html.hw-h3-home .hw-h3 .shelf--trend .cap .t,
-html.hw-h3-home .hw-h3 .shelf--trend .cap .t a {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
+html.hw-h3-home .hw-h3 .shelf.clay-rail .caps { padding-left: 0; padding-right: 0; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track { position: relative; width: max-content; min-width: 0; box-sizing: content-box; padding: 13px 14px 15px; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin { align-items: flex-start; padding-top: 0; transform: none; gap: max(12px, calc((100cqw - 28px - 7 * var(--cw, 156px)) / 6)); }
+html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) { width: 100%; flex: none; display: block; padding: calc(var(--ledge-height, 16px) + 5px) 2px 0; overflow: visible; }
+html.hw-h3-home .hw-h3 .books--cin .cap-stats { flex-wrap: nowrap; gap: 7px; margin-top: 6px; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank { --pt: var(--ledge-top, 3px); --ph: var(--ledge-height, 16px); height: var(--ph) !important; margin: 0 !important; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .top { height: var(--pt); background: var(--ledge-edge); clip-path: none; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .lip { top: var(--pt); bottom: 0; height: auto; background: var(--ledge); border-radius: 0 0 var(--r-plank) var(--r-plank); box-shadow: var(--ledge-depth); }
+html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track > .cplank { position: absolute; left: 0; right: 0; top: calc(13px + (var(--cw, 156px) * 3 / 2)); bottom: auto; width: auto; max-width: none; min-width: 0; z-index: 1; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .books--cin { position: relative; z-index: 2; }
+html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .cspr { padding: 10px 7px 0; margin: 0; }
+html.hw-h3-home .hw-h3 .shelf.ssh .rail-frame > .cplank { position: relative; left: auto; right: auto; width: 100%; max-width: none; flex: none; }
+html.hw-h3-home .hw-h3 .books--cin .cap .t,
+html.hw-h3-home .hw-h3 .books--cin .cap .t a { display: block; white-space: normal; overflow: visible; text-overflow: clip; -webkit-line-clamp: unset; line-clamp: unset; -webkit-box-orient: unset; overflow-wrap: anywhere; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav {
   width: 36px;
   height: 36px;
@@ -608,7 +580,6 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .snav {
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--prev { left: -44px; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .snav--next { right: auto; left: calc(100% + 8px); }
 html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .ssclip {
-  padding: 10px 7px var(--rail-inset, 14px);
   margin: 0;
 }
 html.hw-h3-home .hw-h3 .bk .rk {
@@ -634,14 +605,6 @@ html.hw-h3-home .hw-h3 .books--cin .cin-ad .adcv {
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
-}
-html.hw-h3-home .hw-h3 .shelf.clay-rail .rail-track:has(.books--cin) > .cplank {
-  order: -1;
-  position: sticky;
-  left: 0;
-  z-index: 4;
-  margin-top: calc(13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 1px)) !important;
-  margin-bottom: calc(-1 * (13px + (var(--cw, 156px) * 3 / 2) - var(--ledge-top, 1px) + var(--ledge-height, 12px)));
 }
 html.hw-h3-home .hw-h3 .sh .lnk,
 html.hw-h3-home .hw-h3 #upd .lnk {
@@ -710,20 +673,20 @@ html.hw-h3-home .hw-h3 .ugrid2 {
   min-height: 0;
   max-height: none;
   padding: 0;
-  gap: 0 16px;
+  gap: 0 24px;
   align-content: stretch;
-  border-radius: var(--r-well);
+  border-radius: var(--r-shelf);
   background-color: var(--well);
   background-image: none;
   backdrop-filter: none;
-  box-shadow: var(--clay-highlight), var(--raised);
+  box-shadow: var(--recess);
   overflow: hidden;
 }
 html.hw-h3-home .hw-h3 .ugrid2 .u8 {
   margin: 0;
   border: 0;
   border-radius: var(--r-card);
-  padding: 6px 8px;
+  padding: 14px 12px;
   height: 100%;
   min-height: 0;
   gap: 10px;

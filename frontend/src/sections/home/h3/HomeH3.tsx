@@ -497,14 +497,15 @@ function StoryShelf() {
         </div>
       </div>
       <div className="shelf ssh clay-rail">
-        <ShelfRail label="Story shelf spines" className="rail ssclip cspr">
-          <div className="rail-track">
-            <div className="ssrow">
-              {items.map(({ s, w, h, cw }) => (
-                <ShelfSpine key={s.id} s={s} w={w} h={h} cw={cw} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
-              ))}
-            </div>
-            <Plank l={0.42} lx="50%" className="cplank" />
+        <ShelfRail
+          label="Story shelf spines"
+          className="rail ssclip cspr"
+          ledge={<Plank l={0.42} lx="50%" className="cplank full" />}
+        >
+          <div className="ssrow">
+            {items.map(({ s, w, h, cw }) => (
+              <ShelfSpine key={s.id} s={s} w={w} h={h} cw={cw} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />
+            ))}
           </div>
         </ShelfRail>
       </div>

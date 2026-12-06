@@ -267,11 +267,14 @@ export function ShelfRail({
   className = "rail",
   children,
   aside = null,
+  ledge = null,
 }: {
   label: string;
   className?: string;
   children: ReactNode;
   aside?: ReactNode;
+  /** In-flow shelf board after the scroll well (W1c story shelf). */
+  ledge?: ReactNode;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
@@ -496,14 +499,17 @@ export function ShelfRail({
     };
   }, []);
 
+  const scroll = (
+    <div ref={railRef} className={className} tabIndex={0} aria-label={label}>
+      {children}
+    </div>
+  );
   return (
     <div className="shelf-band">
       <button ref={prevRef} type="button" className="snav snav--prev" aria-label={`Previous ${label}`} disabled>
         <Arrow />
       </button>
-      <div ref={railRef} className={className} tabIndex={0} aria-label={label}>
-        {children}
-      </div>
+      {ledge ? <div className="rail-frame">{scroll}{ledge}</div> : scroll}
       {aside ? <div className="shelf-aside">{aside}</div> : null}
       <button ref={nextRef} type="button" className="snav snav--next" aria-label={`Next ${label}`} disabled>
         <Arrow />

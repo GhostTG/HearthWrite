@@ -29,6 +29,8 @@ html[data-hw-scheme="dark"] {
   --r-card: 6px;
   --r-tray: 14px;
   --r-well: 14px;
+  --r-shelf: 20px;
+  --r-plank: 2px;
   --r-lip: 14px;
   --clay-highlight: inset 0 1px 0 rgba(255, 240, 225, 0.06);
   --r-bar: 4px;
@@ -41,8 +43,8 @@ html[data-hw-scheme="dark"] {
   --u-thumb: 40px;
   --frame: minmax(0, 1fr) 438px;
   --section-title: 34px;
-  --ledge-top: 1px;
-  --ledge-height: 12px;
+  --ledge-top: 3px;
+  --ledge-height: 16px;
   --hero-ledge-top: 4px;
   --hero-ledge-height: 27px;
   --nav-h: 60px;

@@ -620,9 +620,9 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   top: var(--pt);
   height: auto;
   bottom: 0;
-  background: var(--ledge-shade);
-  border-radius: 0 0 var(--r-lip) var(--r-lip);
-  box-shadow: var(--clay-plank);
+  background: var(--ledge);
+  border-radius: 0 0 var(--r-plank) var(--r-plank);
+  box-shadow: var(--ledge-depth);
 }
 .hw-h3 .cplank::after,
 .hw-h3 .cplank .top::before,

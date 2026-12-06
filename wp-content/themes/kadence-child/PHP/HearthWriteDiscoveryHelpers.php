@@ -26,6 +26,7 @@ function hw_home_get_latest_published_chapter_row($story_id) {
             'title' => $title,
             'display' => $display,
             'url' => (string) get_permalink($ch),
+            // Latest-updates stamp reads chapter post_date_gmt. No separate publication-year column exists.
             'ts' => (int) get_post_time('U', true, $ch),
             'menu_order' => $menu_order,
         ];
