@@ -69,7 +69,7 @@ function LoggedOutPrompt() {
             </a>
           </div>
         </div>
-        <Plank l={1} lx="40%" />
+        <Plank l={1} lx="40%" className="cplank" />
       </div>
     </section>
   );
@@ -138,7 +138,7 @@ export function WantToReadShelf() {
                 />
               ))}
             </div>
-            <Plank l={1} lx="30%" />
+            <Plank l={1} lx="30%" className="cplank" />
             <Caps items={items} cw={COVER_W} stats />
           </div>
         </ShelfRail>

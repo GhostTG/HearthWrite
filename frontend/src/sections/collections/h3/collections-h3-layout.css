@@ -22,6 +22,24 @@ html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-glo
   color: var(--hw-nav-text) !important;
 }
 
+/* Mockup column: same --gx edges as .wnav-inner. Shared --raised stays Home's soft shadow. */
+html.hw-h3-home body.hw-collections-react-shell .hw-h3 {
+  --gx: max(48px, calc((100vw - 1344px) / 2));
+  --h3-plank-w: min(1344px, calc(100vw - 2 * var(--gx)));
+  --hw-layout-content: var(--h3-plank-w);
+  --coll-raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+}
+body.hw-collections-page .wnav-inner {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--gx, 48px);
+  box-sizing: border-box;
+}
+.hw-h3[data-hw-collections] {
+  overflow: visible;
+}
+
 .hw-h3 .W {
   padding-top: 88px;
 }
@@ -36,7 +54,7 @@ html[data-hw-palette] .hw-h3 .grain {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  margin-top: 48px;
+  margin-top: 30px;
 }
 
 .hw-h3 .W > .block:first-child {
@@ -44,7 +62,23 @@ html[data-hw-palette] .hw-h3 .grain {
 }
 
 .hw-h3 .block > .sh {
-  margin-bottom: 16px;
+  margin-bottom: 6px;
+}
+
+/* Shelves: do not clip covers or the shared plank. */
+.hw-h3[data-hw-collections] .shelf {
+  overflow: visible;
+  clip-path: none;
+}
+.hw-h3[data-hw-collections] .bk::after {
+  content: none;
+}
+.hw-h3[data-hw-collections] .rail-track > .plank,
+.hw-h3[data-hw-collections] .cplank {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .hw-h3 .rail-sec > .shelf {
@@ -109,49 +143,47 @@ html[data-hw-palette] .hw-h3 .grain {
 
 .hw-h3 .gfeat {
   flex: none;
-  padding-bottom: var(--capsh);
+  min-width: 0;
+  padding-bottom: 0;
+  overflow: visible;
+  background: var(--surface);
+  background-image: none;
+  backdrop-filter: none;
+  border-radius: var(--radius);
+  box-shadow: var(--coll-raised);
 }
 
 .hw-h3 .gstage {
   position: relative;
   z-index: 3;
-  display: flex;
-  align-items: stretch;
-  gap: 40px;
-  padding: 0 26px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 24px;
+  padding: 12px 16px 0;
+  background: none;
+  box-shadow: none;
 }
 
 .hw-h3 .gfeat .books {
   padding: 0;
-  align-self: flex-end;
+  align-self: end;
 }
 
 .hw-h3 .gfeat .bk {
-  flex: 0 0 248px;
-  width: 248px;
-}
-
-.hw-h3 .spot8a .gfeat .bk .cov,
-.hw-h3 .gfeat .bk .cov {
-  box-shadow: none;
-}
-
-.hw-h3 .spot8a .gfeat .gstage {
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--raised);
-  padding: 12px 16px 0;
+  flex: 0 0 156px;
+  width: 156px;
 }
 
 .hw-h3 .gcopy-wrap {
-  flex: 1 1 520px;
+  flex: 1 1 auto;
   width: auto;
-  min-width: min(520px, 100%);
-  max-width: 640px;
+  min-width: 0;
+  max-width: none;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 22px;
+  justify-content: center;
+  padding-bottom: 12px;
 }
 
 .hw-h3 .gcopy {
@@ -167,10 +199,10 @@ html[data-hw-palette] .hw-h3 .grain {
 }
 
 .hw-h3 .gcopy .gt {
-  font: 600 44px/1.02 var(--h3-disp);
-  letter-spacing: -0.005em;
+  font: 700 33px/0.96 var(--h3-disp);
+  letter-spacing: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -203,14 +235,21 @@ html[data-hw-palette] .hw-h3 .grain {
 .hw-h3 .gact {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-top: 20px;
+  gap: 8px;
+  margin-top: 15px;
+}
+.hw-h3 .gact .fol,
+.hw-h3 .lrow .fol,
+.hw-h3 .hw-coll-trending .fol {
+  box-shadow: var(--clay-press);
 }
 
 .hw-h3 .gshelf {
   flex: 1 1 auto;
   min-width: 0;
-  --gcw: clamp(144px, calc((100cqw - 52px - (var(--n) - 1) * 30px) / var(--n)), 188px);
+  --kit: 156px;
+  --gcw: 156px;
+  --cw: 156px;
 }
 
 .hw-h3 .gshelf .rail {
