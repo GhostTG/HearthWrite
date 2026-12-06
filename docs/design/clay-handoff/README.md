@@ -35,6 +35,7 @@ Repo: GhostTG/HearthWrite. Work branch base: `develop`. WordPress theme: `wp-con
 - Story Manager uses the slimmed Studio look: about 30px controls, 28–30px tree rows, and at most one filled button per section.
 - Match the locked mockup exactly. **Change nothing that isn't in the shot.** Repackage every live stat, chart and control 1:1, and don't drop features.
 - **Home page background (Tre, round 6):** the Home canvas is the W1c room (`--room` / `--h3-bg`). The older “keep the reader ground” note is retired for Home. Trays, wells, and planks use the clay tokens (`--surface`, `--well`, `--ledge`, `--raised`, `--recess`) on that ground. Walnut (`--room` via `--hw-rp-bg` and `--h3-bg`) is now the shared page ground, not a Home-only override. Chapter-reader dark and sepia stay on the R5e locks in `tokens/hw-reader-clay.css`. Ember reader follows the site walnut set.
+- **Home clay round 8:** the hero tray stays raised (`--clay-highlight` + `--clay-shadow`). New this week, Trending, and Story shelf wells are recessed (`--well` + `--clay-recess`). Shared planks are a 12px board (`--ledge-edge` top, `--ledge-shade` front, `--clay-plank` contact). `--clay-press` no longer includes `--raised`. Latest updates replaces the row Follow pill with a Read later button on the existing Want to Read action, and shows the real chapter-relative date.
 - Verify at desktop 1440, in dark and light, side by side with the shot. No horizontal overflow and no clipping.
 
 ## 3. Carried product decisions

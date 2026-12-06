@@ -1052,9 +1052,9 @@ function hw_home_enrich_update_cards($stories, $limit = 6) {
         // Relative time from the latest chapter's GMT post date only (never invent).
         // Pre-1970 classics have negative Unix timestamps — still valid.
         $ch_ts = $chapter ? (int) ($chapter['ts'] ?? 0) : 0;
-        $story['updated_label'] = ($chapter && $ch_ts !== 0 && function_exists('hw_home_format_relative_ago'))
-            ? hw_home_format_relative_ago($ch_ts, true)
-            : '';
+        $stamp = hw_home_update_stamp($chapter ? $ch_ts : 0);
+        $story['updated_label'] = $stamp['label'];
+        $story['updated_title'] = $stamp['title'];
         $story = function_exists('hw_home_attach_pack_card_fields')
             ? hw_home_attach_pack_card_fields($story, $sid)
             : $story;

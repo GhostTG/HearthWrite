@@ -108,9 +108,9 @@ html.hw-h3-home[data-theme] .hw-h3 {
   top: var(--pt);
   height: auto;
   bottom: 0;
-  background: var(--ledge);
+  background: var(--ledge-shade);
   border-radius: 0 0 var(--r-lip) var(--r-lip);
-  box-shadow: var(--clay-highlight), var(--raised);
+  box-shadow: var(--clay-plank);
 }
 
 /* Featured cover — fixed 2/3 frame. Art covers the frame; cloth uses the same box. */

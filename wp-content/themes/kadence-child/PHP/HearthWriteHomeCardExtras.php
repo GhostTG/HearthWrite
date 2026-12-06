@@ -43,3 +43,25 @@ function hw_home_format_relative_ago($timestamp, $compact = false): string {
     );
 }
 
+/**
+ * Relative label plus absolute title for a real chapter timestamp.
+ * Zero is missing. Negative Unix times (pre-1970 classics) stay valid.
+ *
+ * @param int|string $timestamp
+ * @return array{label:string,title:string}
+ */
+function hw_home_update_stamp($timestamp): array {
+    $empty = ['label' => '', 'title' => ''];
+    if ($timestamp === '' || $timestamp === null || (int) $timestamp === 0) {
+        return $empty;
+    }
+    $ts = (int) $timestamp;
+    $label = function_exists('hw_home_format_relative_ago') ? hw_home_format_relative_ago($ts, true) : '';
+    $fmt = function_exists('get_option') ? (string) get_option('date_format') : '';
+    if ($fmt === '') {
+        $fmt = 'F j, Y';
+    }
+    $title = function_exists('wp_date') ? (string) wp_date($fmt, $ts) : '';
+    return ['label' => $label, 'title' => $title];
+}
+

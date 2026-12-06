@@ -22,6 +22,8 @@ export type CardDTO = {
   last_chapter?: string;
   chapter_url?: string;
   updated_label?: string;
+  /** Absolute date for the update label's title tooltip. */
+  updated_title?: string;
   /** Presentation-only filler; never a ranked catalog row. */
   is_dummy?: boolean;
   chapters?: number;

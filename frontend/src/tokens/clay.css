@@ -41,8 +41,8 @@ html[data-hw-scheme="dark"] {
   --u-thumb: 40px;
   --frame: minmax(0, 1fr) 438px;
   --section-title: 34px;
-  --ledge-top: 3px;
-  --ledge-height: 16px;
+  --ledge-top: 1px;
+  --ledge-height: 12px;
   --hero-ledge-top: 4px;
   --hero-ledge-height: 27px;
   --nav-h: 60px;
@@ -68,7 +68,9 @@ html[data-hw-scheme="dark"] {
   --clay-shadow: 0 1px 2px var(--shade-clay), 0 18px 40px color-mix(in srgb, var(--shade-clay) 35%, transparent);
   --raised: var(--clay-shadow);
   --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
-  --clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, var(--raised);
+  --clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, 0 1px 2px var(--shade-clay);
+  --clay-recess: inset 0 8px 16px -6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 240, 225, 0.06);
+  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
   --clay-arrow: inset 1px 1px 0 var(--lit-clay), 2px 3px 0 var(--ledge-drop);
   --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
@@ -119,7 +121,9 @@ html[data-hw-scheme="light"] {
   --clay-shadow: 0 1px 2px var(--shade-clay), 0 18px 40px color-mix(in srgb, var(--shade-clay) 35%, transparent);
   --raised: var(--clay-shadow);
   --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
-  --clay-press: inset 1px 2px 3px #ffffff80, inset -1px -2px 3px #83583c33, var(--raised);
+  --clay-press: inset 1px 2px 3px #ffffff80, inset -1px -2px 3px #83583c33, 0 1px 2px var(--shade-clay);
+  --clay-recess: inset 0 8px 16px -6px rgba(53, 32, 24, 0.35), inset 0 0 0 1px rgba(53, 32, 24, 0.22), 0 1px 0 rgba(255, 249, 235, 0.9);
+  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
   --clay-arrow: inset 1px 1px 0 var(--lit-clay), 2px 3px 0 var(--ledge-drop);
   --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
