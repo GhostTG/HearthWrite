@@ -6,10 +6,10 @@
 
 @media (min-width: 1181px) {
   .hw-h3 .spot8a .gpanel {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: end;
+    gap: 38px;
     width: 100%;
   }
 
@@ -17,38 +17,33 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    flex: 0 1 40%;
-    width: 40%;
-    max-width: 40%;
+    width: auto;
+    max-width: none;
     min-width: 0;
-    padding-bottom: var(--capsh);
-    /* Kill the ≤1180 phone grid if it ever leaks */
+    padding-bottom: 0;
     grid-template-columns: none;
     grid-template-areas: none;
   }
 
-  /* Cover column + text column — side by side, zero overlap */
   .hw-h3 .spot8a .gstage {
     display: grid;
-    grid-template-columns: var(--feat-cw, 168px) minmax(0, 1fr);
-    column-gap: 28px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
     align-items: end;
-    gap: 28px;
     padding: 12px 16px 0;
     width: 100%;
     position: relative;
     z-index: 3;
-    isolation: isolate;
-    background: var(--surface);
-    border-radius: var(--radius);
-    box-shadow: var(--raised);
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .hw-h3 .spot8a .gfeat .books {
     grid-column: 1;
     grid-row: 1;
-    width: var(--feat-cw, 168px);
-    max-width: var(--feat-cw, 168px);
+    width: 156px;
+    max-width: 156px;
     padding: 0;
     position: relative;
     z-index: 0;
@@ -58,13 +53,9 @@
   }
 
   .hw-h3 .spot8a .gfeat .bk {
-    flex: 0 0 var(--feat-cw, 168px);
-    width: var(--feat-cw, 168px);
-    max-width: var(--feat-cw, 168px);
-  }
-
-  .hw-h3 .spot8a .gfeat .bk .cov {
-    box-shadow: none;
+    flex: 0 0 156px;
+    width: 156px;
+    max-width: 156px;
   }
 
   .hw-h3 .spot8a .gfeat .bk::after {
@@ -83,7 +74,7 @@
     min-width: 0;
     position: relative;
     z-index: 2;
-    padding-bottom: 22px;
+    padding-bottom: 12px;
   }
 
   .hw-h3 .spot8a .gcopy {
@@ -101,18 +92,18 @@
   }
 
   .hw-h3 .spot8a .gcopy .gt {
-    font-size: clamp(26px, 2.05vw, 36px);
+    font: 700 33px/0.96 var(--h3-disp);
   }
 
   .hw-h3 .spot8a .gshelf {
-    --kit: 110px;
-    --spot-vis: 5; /* JS ResizeObserver overrides to floor(avail/(kit+sg)) */
-    --sg: 18px;
-    --pin: 28px;
-    --gcw: var(--kit);
-    flex: 1 1 60%;
-    width: 60%;
-    max-width: 60%;
+    --kit: 156px;
+    --spot-vis: 4;
+    --sg: 12px;
+    --pin: 0px;
+    --gcw: 156px;
+    --cw: 156px;
+    width: auto;
+    max-width: none;
     min-width: 0;
   }
 
@@ -148,30 +139,20 @@
   .hw-h3 .spot8a .gshelf .shelf,
   .hw-h3 .spot8a .gshelf .rail .books,
   .hw-h3 .spot8a .gshelf .rail .caps {
-    --cw: var(--kit, 110px);
-    --sg: 18px;
-    --sg-min: 18px;
-    --pin: 28px;
+    --cw: 156px;
+    --sg: 12px;
+    --sg-min: 12px;
+    --pin: 0px;
   }
 
-  .hw-h3 .spot8a .gshelf .rail-track > .plank {
-    /* Plank spans the track; visible slice matches the N-cover rail viewport */
-    min-width: 100%;
+  /* Home's 7-up clay gap formula must not floor this 4-up rail at 12px and clip the next cover. */
+  html.hw-h3-home .hw-h3 .spot8a .gshelf .shelf.clay-rail .books.books--cin,
+  html.hw-h3-home .hw-h3 .spot8a .gshelf .shelf.clay-rail .caps {
+    gap: var(--sg, 12px);
   }
 
-  /* Titles stay one-line ellipsis (shared kit); no under-cover byline */
-  .hw-h3 .spot8a .cap .t {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 
-@media (min-width: 1920px) {
-  .hw-h3 .spot8a .gfeat {
-    --feat-cw: 176px;
-  }
-}
 
 /* spot8a phone/tablet: compact cover+text row; never inherit desktop 40% caps */
 @media (max-width: 1180px) {

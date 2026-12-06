@@ -3,30 +3,32 @@
 .hw-h3 .wtr-head {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
-/* Count chip — recessed clay pill (brief saved-count). */
+/* Count chip — clay pill with the recessed saved-count fill. */
 .hw-h3 .wct {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 26px;
-  padding: 0 9px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px 12px;
   border-radius: var(--radius);
-  font: 700 13px/1 var(--h3-ui);
-  letter-spacing: 0.02em;
-  color: var(--faint);
+  border: 1px solid var(--cline);
+  font: 700 12px/1 var(--ui, var(--h3-ui));
+  color: var(--text, var(--h3-text));
   background: var(--well);
   box-shadow: var(--recess);
 }
 
 .hw-h3 .wtr-cell {
   position: relative;
-  /* .books flexes .wtr-cell (not .bk) — size the cell to cover width. */
-  flex: 0 0 var(--cw, 156px);
-  width: var(--cw, 156px);
+}
+.hw-h3 .books--cin .bk-col > .wtr-cell {
+  flex: none;
+  width: 100%;
+  height: auto;
 }
 
 .hw-h3 .wtr-x {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
+import type { CSSProperties } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
@@ -57,52 +57,8 @@ function FollowText({ card }: { card: CardDTO }) {
   return <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fol" variant="text" />;
 }
 
-function useEqualHalves(
-  splitRef: RefObject<HTMLDivElement | null>,
-  covRef: RefObject<HTMLDivElement | null>,
-) {
-  useLayoutEffect(() => {
-    const split = splitRef.current;
-    const cov = covRef.current;
-    if (!split || !cov) return;
-    const lead = split.querySelector<HTMLElement>(".hw-coll-trending__lead");
-    const list = split.querySelector<HTMLElement>(".hw-coll-trending__list");
-
-    const apply = () => {
-      if (window.matchMedia("(max-width:720px)").matches) {
-        if (lead) lead.style.height = "";
-        if (list) list.style.height = "";
-        return;
-      }
-      // 1441–1920: keep the dense list (no stretch). Above 1920: match list to lead cover.
-      if (window.matchMedia("(min-width:1441px) and (max-width:1920px)").matches) {
-        if (lead) lead.style.height = "";
-        if (list) list.style.height = "";
-        return;
-      }
-      const h = Math.ceil(cov.getBoundingClientRect().height);
-      if (h < 120) return;
-      if (lead) lead.style.height = `${h}px`;
-      if (list) list.style.height = `${h}px`;
-    };
-
-    apply();
-    requestAnimationFrame(apply);
-    const ro = new ResizeObserver(apply);
-    ro.observe(cov);
-    window.addEventListener("resize", apply);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", apply);
-    };
-  });
-}
-
 export function CollectionsTrending({ items, href }: { items: RichCard[]; href: string }) {
   const visible = items.filter(collectionsStoryVisible).slice(0, TRENDING_DISPLAY_MAX);
-  const splitRef = useRef<HTMLDivElement>(null);
-  const covRef = useRef<HTMLDivElement>(null);
-  useEqualHalves(splitRef, covRef);
 
   if (visible.length < 1) return null;
 
@@ -113,11 +69,11 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
   return (
     <section className="block hw-coll-trending" aria-label="Trending">
       <Sh title="Trending">{href ? <Lnk href={href} /> : null}</Sh>
-      <div className="hw-coll-trending__split" ref={splitRef}>
+      <div className="hw-coll-trending__split">
         <div className="hw-coll-trending__lead-wrap">
           <article className="hw-coll-trending__lead">
             <div className="hw-coll-trending__stage">
-              <div className="hw-coll-trending__cov" ref={covRef}>
+              <div className="hw-coll-trending__cov">
                 <Book card={{ ...lead, cloth: undefined }} w={LEAD_COVER_W} lead overlay={false} rank={1} wtrPin />
               </div>
               <div className="hw-coll-trending__copy">
@@ -150,7 +106,7 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
                 </div>
               </div>
             </div>
-            <Plank l={1} lx="22%" />
+            <Plank l={1} lx="22%" className="cplank" />
           </article>
         </div>
         {rest.length ? (

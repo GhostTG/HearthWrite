@@ -18,7 +18,7 @@ import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { countLine, decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
-  Caps,
+  Cap,
   H3ShelfProvider,
   Lnk,
   Sh,
@@ -132,22 +132,23 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
             <div className="books books--cin">
               {stories.map((s, i) => (
-                <Book
-                  key={s.id}
-                  card={{ ...s, cloth: undefined }}
-                  w={COVER_W}
-                  rank={ranked ? i + 1 : undefined}
-                  wtrPin
-                />
+                <div className="bk-col" key={s.id}>
+                  <Book
+                    card={{ ...s, cloth: undefined }}
+                    w={COVER_W}
+                    rank={ranked ? i + 1 : undefined}
+                    wtrPin
+                  />
+                  <Cap card={s} stats />
+                </div>
               ))}
             </div>
-            <Plank l={1} lx="30%" />
-            <Caps items={stories} cw={COVER_W} stats />
+            <Plank l={1} lx="30%" className="cplank" />
           </div>
         </ShelfRail>
       </div>
@@ -166,32 +167,6 @@ function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
   return <LeadersRowInner segments={segments} visible={visible} />;
 }
 
-/**
- * Visible Critically Acclaimed plank (sticky to rail clientWidth).
- * Prefer `.rail-track > .plank` bounds — they match the content column.
- */
-function visibleCritPlankBounds(): { left: number; right: number; width: number; rail: HTMLElement; band: HTMLElement | null } | null {
-  const crit =
-    [...document.querySelectorAll<HTMLElement>(".rail-sec")].find((el) =>
-      /critically acclaimed/i.test(el.getAttribute("aria-label") || ""),
-    ) || document.querySelector<HTMLElement>(".rail-sec");
-  const plank = crit?.querySelector<HTMLElement>(".rail-track > .plank");
-  const rail = plank?.closest<HTMLElement>(".rail, .ssclip, .aclip") ?? null;
-  if (!plank || !rail) return null;
-  const pr = plank.getBoundingClientRect();
-  const rr = rail.getBoundingClientRect();
-  const left = Math.max(pr.left, rr.left);
-  const right = Math.min(pr.right, rr.right);
-  return {
-    left,
-    right,
-    width: Math.max(0, right - left),
-    rail,
-    band: rail.closest<HTMLElement>(".shelf-band"),
-  };
-}
-
-/** Match Critically Acclaimed’s visible plank edges (snavs `hidden` widen the rail). */
 function LeadersRowInner({
   segments,
   visible,
@@ -199,60 +174,17 @@ function LeadersRowInner({
   segments: CollectionsH3Section[];
   visible: { seg: CollectionsH3Section; s: RichCard }[];
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const colCount = Math.max(4, segments.length);
-
-  useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const sync = () => {
-      const kit = visibleCritPlankBounds();
-      const parent = track.parentElement;
-      if (!kit || !parent || kit.width < 8) {
-        track.style.width = "";
-        track.style.marginLeft = "";
-        track.style.marginRight = "";
-        return;
-      }
-      const pr = parent.getBoundingClientRect();
-      // Cap to parent so a bad measure can never reintroduce a horizontal strip.
-      const width = Math.min(kit.width, Math.max(0, pr.width));
-      track.style.width = `${width}px`;
-      track.style.marginLeft = `${Math.max(0, kit.left - pr.left)}px`;
-      track.style.marginRight = "auto";
-    };
-
-    sync();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
-    const kit = visibleCritPlankBounds();
-    if (kit?.rail) ro?.observe(kit.rail);
-    if (kit?.band) ro?.observe(kit.band);
-    ro?.observe(track);
-    window.addEventListener("resize", sync);
-    const mo =
-      typeof MutationObserver === "function"
-        ? new MutationObserver(sync)
-        : null;
-    kit?.band?.querySelectorAll(".snav").forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
-    return () => {
-      ro?.disconnect();
-      mo?.disconnect();
-      window.removeEventListener("resize", sync);
-    };
-  }, []);
-
   return (
     <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      <div className="leaders-track" ref={trackRef}>
-        <div className="lgrid" style={{ ["--segs" as string]: colCount }}>
+      <div className="leaders-track">
+        <div className="lgrid" style={{ ["--segs" as string]: String(visible.length) }}>
           {visible.map(({ seg, s }) => {
             const stat = leaderStat(s);
             const kitCard = { ...s, cloth: undefined };
             return (
               <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
-                <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
                 <div className="lstage">
+                  <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
                   <div className="lwrap">
                     <div className="books">
                       <Book card={kitCard} w={112} />
@@ -273,12 +205,12 @@ function LeadersRowInner({
                       </div>
                     </div>
                   </div>
+                  <Plank l={1} lx="30%" className="cplank" />
                 </div>
               </div>
             );
           })}
         </div>
-        <Plank l={1} lx="30%" />
       </div>
     </section>
   );
@@ -336,7 +268,8 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     const fit = () => {
       const cs = getComputedStyle(shelf);
       const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
-      const pin = parseFloat(cs.getPropertyValue("--pin")) || 28;
+      const pinRaw = parseFloat(cs.getPropertyValue("--pin"));
+      const pin = Number.isFinite(pinRaw) ? pinRaw : 28;
       const minGap = Math.max(parseFloat(cs.getPropertyValue("--sg-min")) || 18, pin);
       const rail = band.querySelector<HTMLElement>(":scope > .rail");
       const trackW = rail?.clientWidth || band.clientWidth;
@@ -350,7 +283,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
       shelf.style.setProperty("--spot-vis", String(cols));
       shelf.style.setProperty("--sg", `${Math.round(gap * 100) / 100}px`);
       if (rail && rail.scrollLeft > 0) {
-        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk")];
+        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk-col, .rail-track .books > .bk")];
         if (books.length) {
           const pad = parseFloat(getComputedStyle(rail).scrollPaddingLeft) || pin;
           let best = books[0];
@@ -434,7 +367,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
           <div className="gfeat">
             <div className="gstage">
               <div className="books">
-                <Book card={{ ...feat, cloth: undefined }} w={172} lead overlay={false} />
+                <Book card={{ ...feat, cloth: undefined }} w={156} lead overlay={false} />
               </div>
               <div className="gcopy-wrap">
                 <div className="gcopy">
@@ -464,7 +397,7 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
                 </div>
               </div>
             </div>
-            <Plank l={1} lx="30%" />
+            <Plank l={1} lx="30%" className="cplank" />
           </div>
           {railStories.length ? (
             <div
@@ -473,25 +406,27 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
               style={{ ["--n" as string]: Math.max(1, railStories.length) }}
             >
               <div
-                className="shelf"
+                className="shelf clay-rail"
                 style={
                   {
                     ...SHELF_VARS,
-                    ["--cw" as string]: "var(--kit, 110px)",
-                    ["--sg" as string]: "18px",
-                    ["--pin" as string]: "28px",
+                    ["--cw" as string]: "156px",
+                    ["--sg" as string]: "12px",
+                    ["--pin" as string]: "0px",
                   } as CSSProperties
                 }
               >
                 <ShelfRail label={`${panel.label} stories`} className="rail">
                   <div className="rail-track">
-                    <div className="books">
+                    <div className="books books--cin">
                       {railStories.map((s) => (
-                        <Book key={s.id} card={{ ...s, cloth: undefined }} w={110} />
+                        <div className="bk-col" key={s.id}>
+                          <Book card={{ ...s, cloth: undefined }} w={156} />
+                          <Cap card={s} stats />
+                        </div>
                       ))}
                     </div>
-                    <Plank l={1} lx="30%" />
-                    <Caps items={railStories} />
+                    <Plank l={1} lx="30%" className="cplank" />
                   </div>
                 </ShelfRail>
               </div>
