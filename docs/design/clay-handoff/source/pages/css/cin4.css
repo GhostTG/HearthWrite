@@ -1,0 +1,63 @@
+/* Round 4: L desk, M hearth, N editorial */
+/* L: desk seen from above; wall strip at the top */
+.l .lwall{position:absolute;left:0;right:0;top:0;height:56px;background:var(--bg);box-shadow:0 10px 18px -8px rgba(0,0,0,.6);z-index:1}
+.l .ldesk{position:absolute;left:0;right:0;top:56px;bottom:0;z-index:0;background-color:var(--plank3);
+ background-image:repeating-linear-gradient(178deg,rgba(255,220,170,.035) 0 2px,transparent 2px 9px,rgba(0,0,0,.06) 9px 11px,transparent 11px 23px)}
+.l .llight{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(900px 520px at 30% 45%,rgba(var(--glow),.30),transparent 72%),linear-gradient(90deg,transparent 70%,rgba(0,0,0,.25))}
+.l .lcov{--cw:250px!important;left:70px;bottom:auto;top:96px;transform:rotate(-5deg);box-shadow:0 0 0 1px rgba(0,0,0,.3),14px 20px 30px -6px rgba(0,0,0,.7)!important}
+.l .lnote{position:absolute;left:380px;top:84px;width:600px;z-index:5;padding:28px 32px 26px;background:#f3e7d8;border-radius:2px;transform:rotate(.8deg);box-shadow:0 1px 0 rgba(0,0,0,.25),10px 16px 26px -10px rgba(0,0,0,.7)}
+.l .lnote .hcol{position:static;width:auto;--rgb:42,28,20}
+.l .lnote .chtl{color:#24170f;font-size:52px}
+.l .lnote .chau{color:#6a5244}
+.l .lnote .hdesc{color:#3a2a20;opacity:1}
+.l .lnote .hmeta{color:#7a6252}
+.l .lnote .chap{color:#24170f}
+.l .lnote .cprog{color:#24170f}.l .lnote .cprog span{color:#6a5244}
+.l .lnote .cbtn:not(.pri){color:#24170f;box-shadow:inset 0 0 0 1px rgba(42,28,20,.35)}
+.l .lnote .cstreak{border-top-color:rgba(42,28,20,.15)}
+.l .lnote .cstreak .lab{color:#24170f}.l .lnote .cstreak .n,.l .lnote .cstreak .n b{color:#24170f}
+.l .lnote .em{color:#7a6252}
+.l .lupw{position:absolute;right:-40px;top:120px;width:380px;height:380px;z-index:3}
+.l .lup{position:absolute}
+.l .lup .ccv{--cw:156px;box-shadow:0 0 0 1px rgba(0,0,0,.3),10px 14px 22px -6px rgba(0,0,0,.7)}
+.l .lup.u0{left:40px;top:40px;transform:rotate(7deg)}
+.l .lup.u1{left:170px;top:90px;transform:rotate(-4deg)}
+.l .lslip{position:absolute;left:24px;top:8px;z-index:4;font:700 11px/1 "DM Sans";letter-spacing:.1em;text-transform:uppercase;color:#2a1a0e;background:#c9a66a;padding:6px 10px;transform:rotate(-3deg);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.l .xfront{z-index:6}
+
+/* M: stone hearth at left, fire is the light */
+.m .mlight{position:absolute;inset:-72px 0 0 0;pointer-events:none;background:radial-gradient(980px 620px at 300px 560px,rgba(255,140,60,.36),transparent 70%),radial-gradient(1500px 760px at 300px 620px,rgba(var(--glow),.16),transparent 78%)}
+.m .mhearth{position:absolute;left:40px;width:520px;top:20px;bottom:30px;z-index:2;display:flex;flex-direction:column}
+.m .mmantel{position:relative;z-index:3;margin:0 -24px}
+.m .mspines{display:flex;align-items:flex-end;gap:2px;justify-content:flex-end;padding-right:40px;height:146px}
+.m .mspines .plate{margin-right:12px;margin-bottom:8px}
+.m .msur{position:relative;flex:1;overflow:hidden;box-shadow:inset 0 -20px 40px -20px rgba(255,140,60,.25)}
+.m .mstone{position:absolute;inset:0;width:100%;height:100%;display:block;filter:brightness(.9)}
+.m .mopen{position:absolute;left:70px;right:70px;top:70px;bottom:0;background:#0f0907;border-radius:190px 190px 0 0/80px 80px 0 0;overflow:hidden;box-shadow:inset 0 14px 30px rgba(0,0,0,.9)}
+.m .mopen::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 100%,rgba(255,130,50,.45),transparent 72%)}
+.m .mfire{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto}
+.m .msur::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 100%,rgba(255,150,70,.22),transparent 70%);pointer-events:none}
+.m .mcov{left:620px;--cw:250px!important;box-shadow:-10px 0 30px -10px rgba(255,140,60,.35),18px 24px 44px -12px rgba(0,0,0,.75)!important}
+.m .hcol{left:926px;top:auto;bottom:64px;width:470px}
+.m .hcol .chtl{font-size:54px}
+.m .hdesc{font-size:16px}
+
+/* N: editorial spread */
+.n .nlight{position:absolute;inset:-72px 0 0 0;pointer-events:none;background:radial-gradient(900px 600px at 80% 100%,rgba(var(--glow),.42),transparent 72%)}
+.n .hcol{left:48px;top:36px;width:600px}
+.n .hcol .chtl{font-size:118px;line-height:.88;letter-spacing:-.01em}
+.n .hcol .chau{font-size:21px;margin-top:16px}
+.n .hdesc{font-size:18px;line-height:1.55;max-width:560px}
+.n .nup{position:absolute;left:712px;width:250px;bottom:56px;z-index:5;border-left:1px solid var(--cline);padding-left:28px}
+.n .nup .cst{font-size:22px;margin-bottom:12px}
+.n .nrw{display:flex;gap:14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--cline)}
+.n .nrw .no{font:600 30px/1 "Cormorant Garamond";color:var(--muted);width:18px}
+.n .nrw .t{font:600 18px/1.15 "Cormorant Garamond";color:var(--text)}
+.n .nrw .a{font:italic 13px/1.3 Lora;color:var(--muted);margin-top:2px}
+.n .ncov{--cw:330px!important;right:72px;left:auto;bottom:22px}
+.n .xfront{top:538px}
+.n .hcol{width:640px}.n .hdesc{max-width:620px;font-size:17.5px}
+.m .mcov{left:600px}
+.m .hcol{left:896px;width:500px}
+.m .mlight{background:radial-gradient(900px 600px at 300px 560px,rgba(255,140,60,.48),transparent 70%),radial-gradient(1500px 760px at 300px 620px,rgba(var(--glow),.2),transparent 78%)}
+.m .hcol{left:872px;width:530px}

@@ -1,0 +1,7 @@
+.u7{height:100%;display:flex;flex-direction:column}
+.row7{flex:1;display:flex;align-items:flex-end;justify-content:space-between}
+.s7{display:block;flex:none;position:relative}
+.s7 .cs{box-shadow:3px 0 6px -2px rgba(0,0,0,.55)}
+.s7.on{transform:translateY(-6px)}
+.s7.on .cs{box-shadow:0 0 0 1px rgba(0,0,0,.35),5px 8px 10px -4px rgba(0,0,0,.7)}
+.s7.on::after{content:"";position:absolute;left:4px;right:4px;bottom:-10px;height:3px;border-radius:2px;background:var(--cbtn)}
