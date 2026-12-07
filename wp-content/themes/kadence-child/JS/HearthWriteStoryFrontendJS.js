@@ -297,7 +297,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let activeDropdown = null;
 
   const labels = {
-    none: "Set Reader Status",
+    none: "+ Want to Read",
     want_to_read: "Want to Read",
     currently_reading: "Currently Reading",
     on_hold: "On Hold",
@@ -793,7 +793,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const label = document.querySelector("[data-hw-status-label]");
         if (label) {
-          label.textContent = labels[status] || "Set Reader Status";
+          label.textContent = (!status || status === "none") ? labels.none : (labels[status] || labels.none);
           label.dataset.status = status || "none";
         }
 

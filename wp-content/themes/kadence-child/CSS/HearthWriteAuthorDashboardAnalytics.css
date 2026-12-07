@@ -173,23 +173,31 @@
 /* Hero */
 .hw-author-dashboard-analytics .hw-analytics-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto minmax(220px, 0.85fr);
+  grid-template-columns: minmax(360px, 1.25fr) minmax(180px, 1fr) minmax(200px, 0.85fr);
   gap: 18px 28px;
   align-items: stretch;
   min-height: 252px;
   margin-bottom: 1rem;
 }
 
+.hw-author-dashboard-analytics .hw-analytics-hero__story,
+.hw-author-dashboard-analytics .hw-analytics-hero__center,
+.hw-author-dashboard-analytics .hw-analytics-hero__side {
+  min-width: 0;
+}
+
 .hw-author-dashboard-analytics .hw-analytics-hero__story {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(9rem, 1fr);
   gap: 18px 20px;
   align-items: start;
 }
 
 .hw-author-dashboard-analytics .hw-analytics-hero__cover {
   width: 168px;
-  height: 252px;
+  min-width: 168px;
+  height: auto;
+  aspect-ratio: 2 / 3;
   border-radius: var(--jacket);
   overflow: hidden;
   border: 0;
@@ -221,8 +229,11 @@
 
 .hw-author-dashboard-analytics .hw-analytics-hero__title {
   margin: 0;
+  min-width: 9rem;
   font: 500 36px/1.08 var(--disp);
   color: var(--text);
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .hw-author-dashboard-analytics .hw-analytics-hero__status {
@@ -1420,7 +1431,9 @@
 
 .hw-author-dashboard-analytics .hw-analytics-hero__cover {
   width: 168px;
-  height: 252px;
+  min-width: 168px;
+  height: auto;
+  aspect-ratio: 2 / 3;
 }
 
 .hw-author-dashboard-analytics .hw-analytics-hero__health-status {
