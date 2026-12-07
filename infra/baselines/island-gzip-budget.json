@@ -1,0 +1,55 @@
+{
+  "note": "Per-island static Vite graph, gzip byte budgets (Node zlib.gzipSync level 9). JS and CSS are budgeted separately and as a total. A measured value may shrink, never grow. An entry with no budget fails. Recorded from frontend npm run build on Node 20, the CI runtime. --record rewrites every island; do not use it to hide a growth.",
+  "islands": {
+    "collections": {
+      "js": 85461,
+      "css": 26837,
+      "total": 112298
+    },
+    "communities": {
+      "js": 82343,
+      "css": 33997,
+      "total": 116340
+    },
+    "explore": {
+      "js": 97499,
+      "css": 39047,
+      "total": 136546
+    },
+    "feed": {
+      "js": 72013,
+      "css": 27929,
+      "total": 99942
+    },
+    "home": {
+      "js": 87814,
+      "css": 27085,
+      "total": 114899
+    },
+    "library": {
+      "js": 91107,
+      "css": 35275,
+      "total": 126382
+    },
+    "messages": {
+      "js": 68362,
+      "css": 26339,
+      "total": 94701
+    },
+    "notifications": {
+      "js": 64031,
+      "css": 12087,
+      "total": 76118
+    },
+    "story-manager": {
+      "js": 209729,
+      "css": 25747,
+      "total": 235476
+    },
+    "weekly-prompt": {
+      "js": 20,
+      "css": 3918,
+      "total": 3938
+    }
+  }
+}
