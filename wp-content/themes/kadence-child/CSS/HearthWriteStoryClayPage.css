@@ -140,10 +140,11 @@ body.single-story #colophon {
 
 .hw-story-hero {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
-  gap: 56px;
-  align-items: start;
-  padding: 36px 56px 40px;
+  grid-template-columns: clamp(196px, 17.4vw, 260px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(24px, 4vw, 66px);
+  row-gap: 16px;
+  padding: 30px clamp(28px, 4vw, 64px);
 }
 
 .hw-story-hero__cover {
@@ -221,16 +222,19 @@ body.single-story #colophon {
 }
 
 .hw-story-title {
-  margin: 0;
+  margin: 6px 0 0;
   color: var(--text);
-  font: 500 clamp(44px, 5.2vw, 76px) / 1 var(--disp);
+  font-size: clamp(52px, 6vw, 96px);
+  line-height: 0.96;
+  font-weight: 600;
+  font-family: var(--disp);
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
 .hw-story-author {
-  margin: -2px 0 0;
-  font: italic 400 22px/1.2 var(--acc);
+  margin: 8px 0 0;
+  font: italic 400 clamp(15px, 1.5vw, 21px)/1.35 var(--acc);
   color: var(--muted);
 }
 
