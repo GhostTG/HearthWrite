@@ -1,0 +1,28 @@
+/* Studio column fit. Cover, plank, and caption paint stay in the shared kit. */
+html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail {
+  margin-inline: 0;
+}
+
+html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail .rail {
+  overflow-x: hidden;
+}
+
+html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail .books.books--cin {
+  width: 100%;
+  min-width: 0;
+}
+
+html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail:not(.ssh) .rail-track {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail .snav {
+  display: none;
+}
+
+html.hw-h3-home .hw-studio-shelf.hw-h3 .md-chip {
+  margin-top: 8px;
+  padding: 0 12px;
+}

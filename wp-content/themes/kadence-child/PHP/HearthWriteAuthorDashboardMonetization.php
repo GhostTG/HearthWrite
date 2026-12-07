@@ -136,18 +136,16 @@ if (!function_exists('hw_author_dashboard_monetization_earnings')) {
      */
     function hw_author_dashboard_monetization_earnings($user_id) {
         $credit_types = ['tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund'];
-        $by_stream = [
-            'tips' => 0,
-            'jobs' => 0,
-            'gifts' => 0,
-            'ads' => 0,
-            'other' => 0,
-        ];
+        $by_stream = ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'ads' => 0, 'other' => 0];
         $payout_total = 0;
         $payout_rows = [];
         $tip_rows = [];
         $month_in = [];
         $month_out = [];
+        $month_tips = 0;
+        $month_jobs = 0;
+        $month_gifts = 0;
+        $month_rest = [];
         $start = new DateTimeImmutable('first day of this month', wp_timezone());
         for ($i = 11; $i >= 0; $i--) {
             $key = $start->modify('-' . $i . ' months')->format('Y-m');
@@ -182,13 +180,19 @@ if (!function_exists('hw_author_dashboard_monetization_earnings')) {
                     }
                     if ($month === $this_month_key) {
                         $this_month += $amount;
+                        if ($stream === 'tips') {
+                            $month_tips += $amount;
+                        } elseif ($stream === 'jobs') {
+                            $month_jobs += $amount;
+                        } elseif ($stream === 'gifts') {
+                            $month_gifts += $amount;
+                        } else {
+                            $month_rest[$type] = (int) ($month_rest[$type] ?? 0) + $amount;
+                        }
                     }
                 }
                 if ($stream === 'tips' && count($tip_rows) < 12) {
-                    $tip_rows[] = [
-                        'amount' => $amount,
-                        'created_at' => $created,
-                    ];
+                    $tip_rows[] = ['amount' => $amount, 'created_at' => $created];
                 }
             }
 
@@ -198,10 +202,7 @@ if (!function_exists('hw_author_dashboard_monetization_earnings')) {
                     $month_out[$month] += $amount;
                 }
                 if (count($payout_rows) < 12) {
-                    $payout_rows[] = [
-                        'amount' => $amount,
-                        'created_at' => $created,
-                    ];
+                    $payout_rows[] = ['amount' => $amount, 'created_at' => $created];
                 }
             }
 
@@ -216,17 +217,13 @@ if (!function_exists('hw_author_dashboard_monetization_earnings')) {
         $months = [];
         foreach ($month_in as $key => $in) {
             $dt = DateTimeImmutable::createFromFormat('Y-m', $key);
-            $months[] = [
-                'key' => $key,
-                'label' => $dt ? $dt->format('M') : $key,
-                'earned' => (int) $in,
-                'out' => (int) ($month_out[$key] ?? 0),
-            ];
+            $months[] = ['key' => $key, 'label' => $dt ? $dt->format('M') : $key, 'earned' => (int) $in, 'out' => (int) ($month_out[$key] ?? 0)];
         }
 
         return [
             'lifetime' => $lifetime,
             'this_month' => $this_month,
+            'month_buckets' => ['tips' => $month_tips, 'jobs' => $month_jobs, 'gifts' => $month_gifts, 'remainder' => $month_rest],
             'by_stream' => $by_stream,
             'payout_total' => $payout_total,
             'payouts' => $payout_rows,

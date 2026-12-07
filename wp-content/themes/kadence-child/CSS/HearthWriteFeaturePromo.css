@@ -247,7 +247,3 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
 .hw-lib-continue__row .hw-feature-promo-context {
   grid-column: 1 / -1;
 }
-
-.hw-ad-top-stories .hw-feature-promo-context {
-  margin-top: 0.5rem;
-}

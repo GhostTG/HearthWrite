@@ -157,9 +157,6 @@ if (!function_exists('hw_feature_promo_contextual_catalog')) {
      */
     function hw_feature_promo_contextual_catalog() {
         $urls = hw_feature_promo_urls();
-        $new_story = function_exists('hw_author_dashboard_new_story_url')
-            ? hw_author_dashboard_new_story_url(get_current_user_id())
-            : add_query_arg(['hw_dashboard' => 'create-story'], $urls['studio']);
 
         return apply_filters('hw_feature_promo_contextual_catalog', [
             'library_continue_empty' => [
@@ -192,28 +189,6 @@ if (!function_exists('hw_feature_promo_contextual_catalog')) {
                     [
                         'label' => __('Browse collections', 'default'),
                         'url' => $urls['collections'] ?? $urls['rankings'] ?? home_url('/collections/'),
-                        'primary' => false,
-                    ],
-                ],
-            ],
-            'author_no_stories' => [
-                'kicker' => __('Studio', 'default'),
-                'title' => __('Your catalog starts with one story', 'default'),
-                'desc' => __('Publish a serial to unlock performance tracking — or practice voice with a Weekly Prompt first.', 'default'),
-                'links' => [
-                    [
-                        'label' => __('Create a story', 'default'),
-                        'url' => $new_story,
-                        'primary' => true,
-                    ],
-                    [
-                        'label' => __('Weekly Prompts', 'default'),
-                        'url' => $urls['contests'],
-                        'primary' => false,
-                    ],
-                    [
-                        'label' => __('Guidebook', 'default'),
-                        'url' => $urls['guidebook'],
                         'primary' => false,
                     ],
                 ],

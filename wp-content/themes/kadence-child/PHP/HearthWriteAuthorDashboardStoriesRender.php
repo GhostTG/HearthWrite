@@ -181,7 +181,7 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                         <h1 class="hw-stories-library-header__title"><?php esc_html_e('Your Stories', 'default'); ?></h1>
                         <p class="hw-stories-library-header__subtitle"><?php esc_html_e('Health glows on each book. Tap a cover for Manage or View — care details live in Manage.', 'default'); ?></p>
                     </div>
-                    <div class="hw-stories-header-actions">
+                    <div class="hw-stories-header-actions" data-hw-studio-actions>
                         <?php if ($count > 0) : ?>
                             <span class="hw-stories-count">
                                 <?php

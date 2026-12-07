@@ -238,14 +238,7 @@ if (!function_exists('hw_ad_calculate_story_momentum_velocity')) {
                 'post__in' => $post_ids,
                 'status' => 'approve',
                 'count' => true,
-                'date_query' => [
-                    [
-                        'column' => 'comment_date_gmt',
-                        'after' => gmdate('Y-m-d H:i:s', (int) $range['start']),
-                        'before' => gmdate('Y-m-d H:i:s', (int) $range['end']),
-                        'inclusive' => true,
-                    ],
-                ],
+                'date_query' => [['column' => 'comment_date_gmt', 'after' => gmdate('Y-m-d H:i:s', (int) $range['start']), 'before' => gmdate('Y-m-d H:i:s', (int) $range['end']), 'inclusive' => true]],
             ]);
         }
 
@@ -422,9 +415,22 @@ if (!function_exists('hw_ad_calculate_fan_score_composite')) {
     }
 }
 
+if (!function_exists('hw_ad_activity_actor_name')) {
+    /** Person on an activity row: user id, else a user_N reader key, else $fallback. */
+    function hw_ad_activity_actor_name($user_id = 0, $reader_key = '', $fallback = '') {
+        $user_id = absint($user_id);
+        if ($user_id <= 0 && preg_match('/^user_(\d+)$/', (string) $reader_key, $match)) {
+            $user_id = (int) $match[1];
+        }
+        $user = $user_id > 0 ? get_userdata($user_id) : false;
+        $name = $user instanceof WP_User ? trim((string) $user->display_name) : '';
+        return $name !== '' ? $name : trim(wp_strip_all_tags((string) $fallback));
+    }
+}
+
 if (!function_exists('hw_ad_get_recent_author_activity')) {
     /**
-     * @return array<int, array{text:string,time:string,icon:string,url:string,ts:int}>
+     * @return array<int, array{text:string,time:string,icon:string,url:string,actor:string,ts:int}>
      */
     function hw_ad_get_recent_author_activity($author_id, array $range, array $story_ids = []) {
         global $wpdb;
@@ -442,14 +448,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                 'number' => 12,
                 'orderby' => 'comment_date_gmt',
                 'order' => 'DESC',
-                'date_query' => [
-                    [
-                        'column' => 'comment_date_gmt',
-                        'after' => gmdate('Y-m-d H:i:s', (int) $range['start']),
-                        'before' => gmdate('Y-m-d H:i:s', (int) $range['end']),
-                        'inclusive' => true,
-                    ],
-                ],
+                'date_query' => [['column' => 'comment_date_gmt', 'after' => gmdate('Y-m-d H:i:s', (int) $range['start']), 'before' => gmdate('Y-m-d H:i:s', (int) $range['end']), 'inclusive' => true]],
             ]);
             foreach ((array) $comments as $comment) {
                 if (!$comment instanceof WP_Comment) {
@@ -461,7 +460,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                     'text' => sprintf(__('New comment on %s', 'default'), $post_title),
                     'time' => human_time_diff(strtotime($comment->comment_date_gmt), current_time('timestamp', true)) . ' ' . __('ago', 'default'),
                     'icon' => 'comment',
-                    'url' => get_comment_link($comment),
+                    'url' => get_comment_link($comment), 'actor' => hw_ad_activity_actor_name((int) $comment->user_id, '', (string) $comment->comment_author),
                     'ts' => strtotime($comment->comment_date_gmt),
                 ];
             }
@@ -470,7 +469,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
         $interactions_table = function_exists('hw_table_name') ? hw_table_name('hw_reader_interactions') : '';
         if ($interactions_table && !empty($story_ids)) {
             $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-            $sql = "SELECT story_id, interaction_type, updated_at FROM {$interactions_table}
+            $sql = "SELECT story_id, interaction_type, updated_at, user_id, reader_key FROM {$interactions_table}
                 WHERE story_id IN ({$placeholders}) AND updated_at BETWEEN %s AND %s
                 ORDER BY updated_at DESC LIMIT 12";
             $params = array_merge($story_ids, [$start, $end]);
@@ -487,7 +486,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                     'text' => $label,
                     'time' => $ts ? human_time_diff($ts, current_time('timestamp')) . ' ' . __('ago', 'default') : '',
                     'icon' => $type === 'follow' ? 'users' : 'heart',
-                    'url' => get_permalink($sid),
+                    'url' => get_permalink($sid), 'actor' => hw_ad_activity_actor_name((int) ($row['user_id'] ?? 0), (string) ($row['reader_key'] ?? '')),
                     'ts' => $ts ?: 0,
                 ];
             }
@@ -500,7 +499,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
             }));
             if (!empty($chapter_ids)) {
                 $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
-                $sql = "SELECT chapter_id, created_at FROM {$likes_table}
+                $sql = "SELECT chapter_id, created_at, user_id, reader_key FROM {$likes_table}
                     WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s
                     ORDER BY created_at DESC LIMIT 8";
                 $params = array_merge($chapter_ids, [$start, $end]);
@@ -512,7 +511,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                         'text' => sprintf(__('Chapter like on %s', 'default'), get_the_title($cid)),
                         'time' => $ts ? human_time_diff($ts, current_time('timestamp')) . ' ' . __('ago', 'default') : '',
                         'icon' => 'heart',
-                        'url' => get_permalink($cid),
+                        'url' => get_permalink($cid), 'actor' => hw_ad_activity_actor_name((int) ($row['user_id'] ?? 0), (string) ($row['reader_key'] ?? '')),
                         'ts' => $ts ?: 0,
                     ];
                 }
@@ -522,7 +521,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
         $events_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_events') : '';
         if ($events_table && !empty($story_ids)) {
             $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-            $sql = "SELECT story_id, event_type, created_at FROM {$events_table}
+            $sql = "SELECT story_id, event_type, created_at, reader_key FROM {$events_table}
                 WHERE story_id IN ({$placeholders}) AND event_type IN ('follow','review','completion')
                 AND created_at BETWEEN %s AND %s ORDER BY created_at DESC LIMIT 8";
             $params = array_merge($story_ids, [$start, $end]);
@@ -540,7 +539,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                     'text' => $text,
                     'time' => $ts ? human_time_diff($ts, current_time('timestamp')) . ' ' . __('ago', 'default') : '',
                     'icon' => $type === 'review' ? 'star' : ($type === 'follow' ? 'users' : 'chart'),
-                    'url' => get_permalink($sid),
+                    'url' => get_permalink($sid), 'actor' => hw_ad_activity_actor_name(0, (string) ($row['reader_key'] ?? '')),
                     'ts' => $ts ?: 0,
                 ];
             }
@@ -554,7 +553,7 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
                     'text' => sprintf(__('Published story: %s', 'default'), get_the_title($story_id)),
                     'time' => human_time_diff($published, current_time('timestamp')) . ' ' . __('ago', 'default'),
                     'icon' => 'book',
-                    'url' => get_permalink($story_id),
+                    'url' => get_permalink($story_id), 'actor' => hw_ad_activity_actor_name((int) get_post_field('post_author', $story_id)),
                     'ts' => $published,
                 ];
             }
