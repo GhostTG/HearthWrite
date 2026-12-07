@@ -254,6 +254,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $embers_n = function_exists('hw_embers_balance') ? (int) hw_embers_balance($uid) : (int) $embers_balance;
         $favorites = function_exists('hw_profile_favorite_books') ? hw_profile_favorite_books($uid, 8) : [];
         $reading_cards = $hide_reading ? [] : hw_profile_continue_cards($uid, 2);
+        // Author note uses the saved footer quote. The default line is not shown.
         $note = ($footer_quote !== '' && $footer_quote !== hw_profile_default_footer_quote()) ? $footer_quote : '';
         $banner = function_exists('hw_profile_banner_resolve')
             ? hw_profile_banner_resolve($uid, $display_mode)
