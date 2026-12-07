@@ -44,18 +44,18 @@ Version-suffix allowlist (a new `-v2`, `-v3`, `_old`, `.bak`, `-old`, `-copy`, o
 
 Baseline: [`infra/baselines/island-gzip-budget.json`](../infra/baselines/island-gzip-budget.json). Gzip is Node `zlib.gzipSync` level 9. JS, CSS and the total cover the first-load graph (static imports, shared chunks counted once per island). `lazy` covers files reachable only through dynamic `import()`, so code-splitting shows up as its own number instead of disappearing into the total. All four are capped. A new island with no budget fails. Shrinks pass.
 
-| Island | JS gzip | CSS gzip | Total |
-| --- | ---: | ---: | ---: |
-| collections | 85,461 | 26,837 | 112,298 |
-| communities | 82,343 | 33,997 | 116,340 |
-| explore | 97,499 | 39,047 | 136,546 |
-| feed | 72,013 | 27,929 | 99,942 |
-| home | 87,814 | 27,085 | 114,899 |
-| library | 91,107 | 35,275 | 126,382 |
-| messages | 68,362 | 26,339 | 94,701 |
-| notifications | 64,031 | 12,087 | 76,118 |
-| story-manager | 209,729 | 25,747 | 235,476 |
-| weekly-prompt | 20 | 3,918 | 3,938 |
+| Island | JS gzip | CSS gzip | Total | Lazy gzip |
+| --- | ---: | ---: | ---: | ---: |
+| collections | 85,460 | 26,837 | 112,297 | 0 |
+| communities | 82,324 | 33,997 | 116,321 | 0 |
+| explore | 97,482 | 39,047 | 136,529 | 0 |
+| feed | 71,994 | 27,929 | 99,923 | 0 |
+| home | 87,812 | 27,085 | 114,897 | 0 |
+| library | 91,089 | 35,275 | 126,364 | 0 |
+| messages | 68,360 | 26,339 | 94,699 | 0 |
+| notifications | 64,030 | 12,087 | 76,117 | 0 |
+| story-manager | 74,208 | 25,747 | 99,955 | 140,195 |
+| weekly-prompt | 20 | 3,918 | 3,938 | 0 |
 
 These are the island graphs only. The global child-theme CSS/JS stack is not in this budget.
 
