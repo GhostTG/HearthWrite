@@ -147,6 +147,8 @@ export type PostStoryRef = {
   id: number;
   title: string;
   url: string;
+  cover?: string;
+  genre?: string;
 };
 
 export type PostCommentDTO = {

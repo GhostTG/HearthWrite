@@ -5,6 +5,7 @@ export type WpFeedBootstrap = WpSocialBootCommon & {
   restCommunities?: string;
   restPosts?: string;
   postId?: number;
+  displayName?: string;
 };
 
 declare global {
@@ -23,6 +24,7 @@ export function getWpFeedBootstrap(): WpFeedBootstrap {
     restCommunities: String(boot.restCommunities || `${base}hw/v1/social/communities`),
     restPosts: String(boot.restPosts || `${base}hw/v1/social/posts`),
     postId: boot.postId ? Number(boot.postId) : 0,
+    displayName: boot.displayName ? String(boot.displayName) : "",
     restUrl,
     ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
     nonce: String(boot.nonce || core.nonce || ""),

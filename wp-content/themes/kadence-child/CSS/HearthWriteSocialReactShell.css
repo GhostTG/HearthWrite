@@ -10,10 +10,15 @@ body.hw-social-react {
   color: var(--hw-text, #24211d);
 }
 
-/* Communities / feed stay ivory. Messages and notifications keep their charcoal sheets. */
-body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page) {
+/* Communities stay on the ivory sheet. Feed uses the clay wall. Messages and notifications keep their own sheets. */
+body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page):not(.hw-social-react-feed) {
   background: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
   background-color: var(--hw-fe-bg, #f7f3ed);
+}
+
+body.hw-social-react-feed {
+  background: var(--room);
+  color: var(--text);
 }
 
 body.hw-social-react #wrapper,

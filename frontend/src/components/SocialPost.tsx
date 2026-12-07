@@ -9,6 +9,13 @@ import "./room-cards.css";
 
 type VoteValue = 1 | -1;
 
+const FEED_TYPE_LABEL: Record<string, string> = {
+  writing_update: "Writing update",
+  reading_update: "Reading update",
+  discussion: "Discussion",
+  poll: "Poll",
+};
+
 type SocialPostProps = {
   post: PostDTO;
   /** Upvote / downvote the post itself. */
@@ -289,6 +296,8 @@ export function SocialPost({
 }: SocialPostProps) {
   const authorName = post.author?.name || "Member";
   const authorUrl = post.author?.url || "#";
+  const feedCard = className.split(/\s+/).includes("m2f-post");
+  const typeLabel = FEED_TYPE_LABEL[post.post_type] || "";
   const postUrl = post.url || "";
   const openPost = (e?: { preventDefault: () => void; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean }) => {
     if (!postUrl && !onOpenPost) return;
@@ -388,22 +397,24 @@ export function SocialPost({
       data-hw-reason={post.reason_code || undefined}
     >
       {showReason && post.reason ? (
-        <Text variant="meta" as="p" className="hw-social-post__reason">
+        <Text variant="meta" as="p" className={feedCard ? "hw-social-post__reason m2f-reason" : "hw-social-post__reason"}>
           {post.reason}
         </Text>
       ) : null}
 
       <div className="hw-social-post__main">
-        <VoteControls
-          label="Post vote"
-          score={score}
-          myVote={post.my_vote ?? 0}
-          disabled={voting}
-          onVote={onVote ? (vote) => onVote(post, vote) : undefined}
-        />
+        {feedCard ? null : (
+          <VoteControls
+            label="Post vote"
+            score={score}
+            myVote={post.my_vote ?? 0}
+            disabled={voting}
+            onVote={onVote ? (vote) => onVote(post, vote) : undefined}
+          />
+        )}
 
         <div className="hw-social-post__content">
-          <header className="hw-social-post__header">
+          <header className={feedCard ? "hw-social-post__header m2f-h" : "hw-social-post__header"}>
             <FlairAvatar author={post.author} name={authorName} className="hw-social-post__avatar" />
             <div className="hw-social-post__byline">
               <Text variant="title" as="h3" className="hw-social-post__author">
@@ -503,12 +514,41 @@ export function SocialPost({
           ) : null}
 
           {post.story?.url ? (
-            <a className="hw-social-post__story" href={post.story.url}>
-              {post.story.title || "View story"}
-            </a>
+            feedCard ? (
+              <div className="md-well m2f-att">
+                {post.story.cover ? (
+                  <span className="ccv th">
+                    <img src={post.story.cover} alt="" />
+                  </span>
+                ) : null}
+                <div>
+                  <h3>{post.story.title}</h3>
+                  {post.story.genre || typeLabel ? (
+                    <div className="md-meta">
+                      {post.story.genre ? <span>{post.story.genre}</span> : null}
+                      {typeLabel ? <span className={post.story.genre ? "md-dot" : undefined}>{typeLabel}</span> : null}
+                    </div>
+                  ) : null}
+                </div>
+                <a className="cbtn sm" href={post.story.url}>View story</a>
+              </div>
+            ) : (
+              <a className="hw-social-post__story" href={post.story.url}>
+                {post.story.title || "View story"}
+              </a>
+            )
           ) : null}
 
-          <footer className="hw-social-post__footer">
+          <footer className={feedCard ? "hw-social-post__footer m2f-f" : "hw-social-post__footer"}>
+            {feedCard ? (
+              <VoteControls
+                label="Post vote"
+                score={score}
+                myVote={post.my_vote ?? 0}
+                disabled={voting}
+                onVote={onVote ? (vote) => onVote(post, vote) : undefined}
+              />
+            ) : null}
             {collapseThread ? (
               <Button
                 variant="ghost"
@@ -522,9 +562,11 @@ export function SocialPost({
                   ? "Loading thread..."
                   : showThread
                     ? "Hide thread"
-                    : replyCount > 0
-                      ? `View thread (${replyCount})`
-                      : "Show thread"}
+                    : feedCard
+                      ? `${replyCount} comments`
+                      : replyCount > 0
+                        ? `View thread (${replyCount})`
+                        : "Show thread"}
               </Button>
             ) : null}
             {onReply && showThread ? (
