@@ -178,7 +178,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.45rem;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--disp);
   font-size: 1.1rem;
   font-weight: 650;
   color: var(--hw-almanac-gold);
@@ -353,7 +353,7 @@
 .hw-almanac__body h3 {
   color: var(--hw-almanac-gold);
   margin-top: 1.35rem;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--disp);
 }
 
 .hw-almanac__body a {

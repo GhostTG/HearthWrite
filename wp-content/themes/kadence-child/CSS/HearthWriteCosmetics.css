@@ -229,6 +229,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 
 .hw-cosmetics .m2c-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .hw-cosmetics .m2c-pk {
+  position: relative;
   display: grid;
   gap: 8px;
   padding: 12px 14px;
