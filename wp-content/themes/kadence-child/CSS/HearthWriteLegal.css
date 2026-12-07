@@ -1,6 +1,7 @@
-/* P-LEGAL (clay) — Terms / Privacy documents + site-wide footer legal chrome.
-   Clay tokens only (CSS/tokens/hw-clay.css). Footer band rules are global: this file
-   is enqueued on every page for the legal link row and footer paint. */
+/* P-LEGAL (clay) — Terms / Privacy documents + site footer chrome.
+   Clay tokens only (CSS/tokens/hw-clay.css). The footer itself is .foot.cfoot
+   (markup from hw_clay_footer_html, paint from tokens/hw-clay-components.css).
+   This file keeps the Kadence row from painting a second band. */
 
 /* ============================================================
    Site footer band — continuous with page chrome canvas.
@@ -70,43 +71,6 @@ body.hw-global-nav-active .site-bottom-footer-inner-wrap {
   color: var(--hw-chrome-ink, var(--hw-fe-text-soft, inherit)) !important;
 }
 
-body.hw-global-nav-active .site-footer a,
-body.hw-global-nav-active #colophon a {
-  color: var(--hw-chrome-link, var(--hw-fe-text, inherit)) !important;
-}
-
-body.hw-global-nav-active .site-footer a:hover,
-body.hw-global-nav-active #colophon a:hover,
-body.hw-global-nav-active .site-footer a:focus-visible,
-body.hw-global-nav-active #colophon a:focus-visible {
-  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
-}
-
-/* Legal link row — layout only; ink follows footer band tokens */
-.hw-legal-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem 0.55rem;
-  margin-top: 0.65rem;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: inherit;
-}
-
-.hw-legal-footer__link {
-  color: inherit !important;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-
-.hw-legal-footer__link:hover,
-.hw-legal-footer__link:focus-visible {
-  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
-  border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
-}
-
 /* Hide Kadence theme-credit link if markup still injects (belt-and-suspenders).
    Prefer PHP strip via theme_mod + kadence_theme_options_defaults. */
 .site-info .footer-html-inner a[href*="kadencewp.com"],
@@ -115,22 +79,86 @@ body.hw-global-nav-active #colophon a:focus-visible {
   display: none !important;
 }
 
-.hw-legal-footer__sep {
-  color: inherit;
-  opacity: 0.72;
-  user-select: none;
+/* Kadence copyright row is replaced by the clay footer's own © line. */
+#colophon .footer-html {
+  display: none !important;
 }
 
-/* Clay footer frame for the pages that own a clay room (matches the .foot.cfoot strip). */
-body.hw-global-nav-active:is(.hw-legal-page, .hw-auth-page, .hw-launch-page, .hw-notfound-page) #colophon {
+/* Kadence wrappers must not leave padding, a max-width, or a second rule. */
+#colophon,
+#colophon .site-footer-wrap,
+#colophon .site-top-footer-wrap,
+#colophon .site-middle-footer-wrap,
+#colophon .site-bottom-footer-wrap,
+#colophon .site-footer-row-container,
+#colophon .site-footer-row-container-inner,
+#colophon .site-container,
+#colophon .site-bottom-footer-inner-wrap,
+#colophon .site-footer-row,
+#colophon .site-footer-section,
+#colophon .footer-widget-area,
+#colophon .footer-widget-area-inner {
   box-sizing: border-box;
-  width: auto;
-  margin-inline: var(--gx, 48px);
-  border-top: 1px solid var(--cline) !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#colophon .site-footer-row,
+#colophon .site-footer-section,
+#colophon .footer-widget-area,
+#colophon .footer-widget-area-inner {
+  display: block !important;
+}
+
+/* Wordmark stays --text; links stay --clink. Later page sheets use !important. */
+#colophon .cfoot .flogo {
+  color: var(--text) !important;
+}
+
+#colophon .cfoot nav a {
+  color: var(--clink) !important;
+}
+
+#colophon .cfoot nav a:hover,
+#colophon .cfoot nav a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Room flag still prints this footer. Drop the old floor, border, and ink
+   so the clay strip is the only band (flag on or off). */
+html[data-hw-room="1"] #colophon:has(.cfoot),
+html[data-hw-room="1"] #colophon:has(.cfoot) .site-footer {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
   color: var(--muted) !important;
 }
 
-body.hw-global-nav-active:is(.hw-legal-page, .hw-auth-page, .hw-launch-page, .hw-notfound-page) #colophon a {
+html[data-hw-room="1"] #colophon:has(.cfoot)::before,
+html[data-hw-room="1"] #colophon:has(.cfoot)::after,
+html[data-hw-room="1"] #colophon:has(.cfoot) .footer-widget-area-inner::before,
+html[data-hw-room="1"] #colophon:has(.cfoot) .footer-widget-area-inner::after {
+  content: none !important;
+  display: none !important;
+  height: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html[data-hw-room="1"] #colophon .cfoot .flogo {
+  color: var(--text) !important;
+}
+
+html[data-hw-room="1"] #colophon .cfoot nav a {
   color: var(--clink) !important;
 }
 
@@ -365,10 +393,4 @@ body.hw-legal-page :is(.entry-hero, .entry-header, .entry-title) {
   .hw-legal-doc__prose {
     padding: 14px 18px 22px;
   }
-}
-
-/* Pages other than the homepage keep the copyright line. The homepage paints its own. */
-body.hw-global-nav-active:not(:has(.hw-h3)) #colophon .site-bottom-footer-inner-wrap {
-  padding-top: 14px !important;
-  padding-bottom: 16px !important;
 }

@@ -3,7 +3,7 @@
 use Brain\Monkey\Functions;
 
 /**
- * Room footer markup: flag-off matches the legal row; flag-on adds the wordmark.
+ * Site footer is the clay strip on both sides of the room flag.
  */
 final class RoomFooterTest extends HearthwriteUnitTestCase {
 
@@ -26,52 +26,51 @@ final class RoomFooterTest extends HearthwriteUnitTestCase {
      * @runInSeparateProcess
      * @preserveGlobalState disabled
      */
-    public function test_flag_off_is_the_legal_row_only(): void {
+    public function test_flag_off_is_the_clay_footer(): void {
         $this->load_legal();
         $GLOBALS['hw_room_ui_enabled_cache'] = false;
 
         $html = $this->render_footer();
 
-        $this->assertSame($this->legacy_footer(), $html);
+        $this->assertClayFooter($html);
+        $this->assertStringNotContainsString('hw-legal-footer', $html);
         $this->assertStringNotContainsString('hw-footer', $html);
-        $this->assertStringNotContainsString('Hearthwrite', $html);
+        $this->assertStringNotContainsString('support@hearthwrite.com', $html);
     }
 
     /**
      * @runInSeparateProcess
      * @preserveGlobalState disabled
      */
-    public function test_flag_on_adds_wordmark_and_keeps_link_order(): void {
+    public function test_flag_on_is_the_same_clay_footer(): void {
         $this->load_legal();
+        $GLOBALS['hw_room_ui_enabled_cache'] = false;
+        $off = $this->render_footer();
+
         $GLOBALS['hw_room_ui_enabled_cache'] = true;
+        $on = $this->render_footer();
 
-        $html = $this->render_footer();
-
-        $this->assertStringContainsString('data-hw-room-owned="footer"', $html);
-        $this->assertStringContainsString('class="hw-footer"', $html);
-        $this->assertStringNotContainsString('hw-footer--mantel', $html);
-        $this->assertStringContainsString('<p class="hw-footer__wordmark">Hearthwrite</p>', $html);
-        $this->assertStringContainsString($this->legacy_links(), $html);
-        $terms = strpos($html, 'Terms of Service');
-        $privacy = strpos($html, 'Privacy Policy');
-        $email = strpos($html, 'support@hearthwrite.com');
-        $this->assertIsInt($terms);
-        $this->assertIsInt($privacy);
-        $this->assertIsInt($email);
-        $this->assertLessThan($privacy, $terms);
-        $this->assertLessThan($email, $privacy);
+        $this->assertSame($off, $on);
+        $this->assertClayFooter($on);
+        $this->assertStringNotContainsString('hw-footer--mantel', $on);
+        $this->assertStringNotContainsString('data-hw-room-owned', $on);
     }
 
-    public function test_mantel_hook_is_gated_on_the_scene_request(): void {
+    public function test_room_flag_still_routes_to_the_clay_footer(): void {
         $source = file_get_contents(dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteLegal.php');
         $this->assertIsString($source);
-        $this->assertStringContainsString("hw_room_is_scene_request()", $source);
-        $this->assertStringContainsString('hw-footer--mantel', $source);
-        $room = strpos($source, 'hw_room_ui_enabled()');
-        $mantel = strpos($source, 'hw-footer--mantel');
+        $fn = strpos($source, 'function hw_legal_footer_html');
+        $this->assertIsInt($fn);
+        $body = substr($source, $fn, 500);
+        $this->assertStringContainsString('hw_room_ui_enabled()', $body);
+        $this->assertStringContainsString('hw_clay_footer_html()', $body);
+        $room = strpos($body, 'hw_room_ui_enabled()');
+        $clay = strpos($body, 'hw_clay_footer_html()');
         $this->assertIsInt($room);
-        $this->assertIsInt($mantel);
-        $this->assertLessThan($mantel, $room);
+        $this->assertIsInt($clay);
+        $this->assertLessThan($clay, $room);
+        $this->assertStringNotContainsString('hw-legal-footer', $body);
+        $this->assertStringNotContainsString('hw-footer--mantel', $body);
     }
 
     private function load_legal(): void {
@@ -97,15 +96,30 @@ final class RoomFooterTest extends HearthwriteUnitTestCase {
         return (string) ob_get_clean();
     }
 
-    private function legacy_links(): string {
-        return '<a class="hw-legal-footer__link" href="/terms/">Terms of Service</a>'
-            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
-            . '<a class="hw-legal-footer__link" href="/privacy/">Privacy Policy</a>'
-            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
-            . '<a class="hw-legal-footer__link" href="mailto:support@hearthwrite.com">support@hearthwrite.com</a>';
-    }
-
-    private function legacy_footer(): string {
-        return '<nav class="hw-legal-footer" aria-label="Legal">' . $this->legacy_links() . '</nav>';
+    private function assertClayFooter(string $html): void {
+        $this->assertStringContainsString('class="foot cfoot"', $html);
+        $this->assertStringContainsString('class="flogo"', $html);
+        $this->assertStringContainsString('Hearthwrite', $html);
+        $this->assertStringContainsString('fill="var(--cbtn)"', $html);
+        $this->assertStringContainsString('href="/about/"', $html);
+        $this->assertStringContainsString('href="/guidelines/"', $html);
+        $this->assertStringContainsString('href="/guidebook/"', $html);
+        $this->assertStringContainsString('href="/privacy/"', $html);
+        $this->assertStringContainsString('href="/terms/"', $html);
+        $about = strpos($html, '>About<');
+        $guidelines = strpos($html, '>Guidelines<');
+        $help = strpos($html, '>Help<');
+        $privacy = strpos($html, '>Privacy<');
+        $terms = strpos($html, '>Terms<');
+        $this->assertIsInt($about);
+        $this->assertIsInt($guidelines);
+        $this->assertIsInt($help);
+        $this->assertIsInt($privacy);
+        $this->assertIsInt($terms);
+        $this->assertLessThan($guidelines, $about);
+        $this->assertLessThan($help, $guidelines);
+        $this->assertLessThan($privacy, $help);
+        $this->assertLessThan($terms, $privacy);
+        $this->assertStringContainsString('©', $html);
     }
 }

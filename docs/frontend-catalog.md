@@ -77,7 +77,7 @@ Current paint is **H3** (`HomeApp` → `HomeH3`, `data-hw-homepage="react-h3"`).
 | `home.h3.trending` | `trending` / `popular` fallback | `FaceRail` — ranks when trending is dense; else unranked Popular |
 | `home.h3.updates` | `prompt`, `followed_updates` + `latest` | `PromptUpdatesSplit` — equal-height `.cin-split` (~1/3·2/3): shared titles + Following/All `.seg`; solid prompt (`--hw-rp-accent`); dense updates (`CoverFace`, CapStats, compact ago, Follow, `WantToReadPin`; subtle row hover; stacks ≤1180) |
 | `home.h3.shelf` | `h3.stories`, `h3.order` | `StoryShelf` — sort date / readers / genre |
-| `home.h3.footer` | `h3.footer` | `Footer` |
+| `home.h3.footer` | theme `.foot.cfoot` | `hw_clay_footer_html()` — not a React mount |
 | `shared.h3` | — | `frontend/src/shared/h3/` — shelf, CapStats, spine, follow-pill (plain cover lift; no hover-reveal overlay) |
 | `shared.story-modal` | CardDTO + optional `h3.hero_meta` | M1c story preview — `StoryModalProvider` / `StoryModalM1c` |
 | `shared.hw-icons` | SVG pack under `shared/hw-icons/svg` | `HwPackIcon` — r15c genre / CapStats / story badges (as-is; no recolour) |

@@ -114,7 +114,7 @@ Front-end WordPress/Kadence watermarks are stripped in [`HearthWritePublicBrandi
 | oEmbed `<link rel="alternate" … wp-json/oembed>` and `wp-embedded-content` iframes | `wp_oembed_add_discovery_links` + rich oEmbed HTML | Discovery links removed. `oembed_response_data` is forced to `type=link` (no iframe HTML). Open Graph from `HearthWriteSeoTitles.php` stays |
 | Footer `© {year} {site} - WordPress Theme by Kadence WP` | Kadence 1.5.2 default `footer_html_content` = `{copyright} {year} {site-title} {theme-credit}`. `Kadence\footer_html()` swaps `{theme-credit}` for a kadencewp.com link and does not filter the HTML | `theme_mod_footer_html_content` and `kadence_theme_options_defaults` drop `{theme-credit}`. Rendered `kadence_footer_html` output is filtered again so a saved Customizer string cannot bring the credit back |
 
-The copyright line (`© {year} {site title}`) stays. REST API discovery (`api.w.org`) and the RSD link stay; they are not what Discord/Slack unfurl.
+The Kadence copyright row is still generated, then hidden. The visible copyright is the clay footer’s `© {year} Hearthwrite` (`hw_clay_footer_html()`). REST API discovery (`api.w.org`) and the RSD link stay; they are not what Discord/Slack unfurl.
 
 ### Optional one-time Customizer clear
 

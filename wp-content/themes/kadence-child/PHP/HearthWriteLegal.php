@@ -423,43 +423,85 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
-if (!function_exists('hw_legal_footer_links_html')) {
+if (!function_exists('hw_clay_footer_page_url')) {
     /**
-     * Legal link row. Order is Terms, Privacy, then the contact email.
-     *
-     * @param array{terms:string,privacy:string} $urls
-     * @param string                             $email
+     * @param string $path
+     * @param string $fallback
      * @return string
      */
-    function hw_legal_footer_links_html($urls, $email) {
-        return '<a class="hw-legal-footer__link" href="' . esc_url($urls['terms']) . '">' . esc_html__('Terms of Service', 'default') . '</a>'
-            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
-            . '<a class="hw-legal-footer__link" href="' . esc_url($urls['privacy']) . '">' . esc_html__('Privacy Policy', 'default') . '</a>'
-            . '<span class="hw-legal-footer__sep" aria-hidden="true">&middot;</span>'
-            . '<a class="hw-legal-footer__link" href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>';
+    function hw_clay_footer_page_url($path, $fallback) {
+        if (function_exists('hw_get_page_url_by_path')) {
+            return (string) hw_get_page_url_by_path($path, $fallback);
+        }
+        return home_url($fallback);
+    }
+}
+
+if (!function_exists('hw_clay_footer_links')) {
+    /**
+     * Clay footer links. Privacy and Terms come from hw_legal_urls().
+     * Help is the Guidebook. About and Guidelines are their pages.
+     *
+     * @return list<array{label:string,url:string}>
+     */
+    function hw_clay_footer_links() {
+        $legal = function_exists('hw_legal_urls') ? hw_legal_urls() : ['terms' => home_url('/terms/'), 'privacy' => home_url('/privacy/')];
+        $help = function_exists('hw_guidebook_home_url')
+            ? (string) hw_guidebook_home_url()
+            : hw_clay_footer_page_url('guidebook', '/guidebook/');
+        return [
+            ['label' => esc_html__('About', 'default'), 'url' => hw_clay_footer_page_url('about', '/about/')],
+            ['label' => esc_html__('Guidelines', 'default'), 'url' => hw_clay_footer_page_url('guidelines', '/guidelines/')],
+            ['label' => esc_html__('Help', 'default'), 'url' => $help],
+            ['label' => esc_html__('Privacy', 'default'), 'url' => (string) ($legal['privacy'] ?? home_url('/privacy/'))],
+            ['label' => esc_html__('Terms', 'default'), 'url' => (string) ($legal['terms'] ?? home_url('/terms/'))],
+        ];
+    }
+}
+
+if (!function_exists('hw_clay_footer_html')) {
+    /**
+     * Locked clay footer (.foot.cfoot): flame, About, Guidelines, Help, Privacy, Terms, copyright.
+     *
+     * @return void
+     */
+    function hw_clay_footer_html() {
+        $home = function_exists('home_url') ? home_url('/') : '/';
+        $year = function_exists('wp_date') ? wp_date('Y') : gmdate('Y');
+        $label = esc_attr__('Footer', 'default');
+        echo '<footer class="foot cfoot">';
+        echo '<a class="flogo" href="' . esc_url($home) . '">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static flame mark; fills use --cbtn.
+        echo '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="var(--cbtn)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/><path fill="none" stroke="var(--cbtn)" stroke-width="1.6" d="M4 21.5h16"/></svg>';
+        echo esc_html('Hearthwrite');
+        echo '</a>';
+        echo '<nav aria-label="' . $label . '">';
+        foreach (hw_clay_footer_links() as $link) {
+            $text = isset($link['label']) ? (string) $link['label'] : '';
+            $url = isset($link['url']) ? (string) $link['url'] : '';
+            if ($text === '' || $url === '') {
+                continue;
+            }
+            echo '<a href="' . esc_url($url) . '">' . esc_html($text) . '</a>';
+        }
+        echo '</nav>';
+        echo '<span class="meta">' . esc_html('© ' . $year . ' Hearthwrite') . '</span>';
+        echo '</footer>';
     }
 }
 
 if (!function_exists('hw_legal_footer_html')) {
+    /**
+     * Site footer. The room flag is not retired here; both paths print the same clay footer.
+     *
+     * @return void
+     */
     function hw_legal_footer_html() {
-        $urls = hw_legal_urls();
-        $email = hw_legal_contact_email();
-        $links = hw_legal_footer_links_html($urls, $email);
-        $label = esc_attr__('Legal', 'default');
         if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
-            $class = 'hw-footer';
-            if (function_exists('hw_room_is_scene_request') && hw_room_is_scene_request()) {
-                $class .= ' hw-footer--mantel';
-            }
-            echo '<div class="' . esc_attr($class) . '" data-hw-room-owned="footer">';
-            echo '<p class="hw-footer__wordmark">' . esc_html('Hearthwrite') . '</p>';
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_legal_footer_links_html().
-            echo '<nav class="hw-legal-footer" aria-label="' . $label . '">' . $links . '</nav>';
-            echo '</div>';
+            hw_clay_footer_html();
             return;
         }
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_legal_footer_links_html().
-        echo '<nav class="hw-legal-footer" aria-label="' . $label . '">' . $links . '</nav>';
+        hw_clay_footer_html();
     }
 }
 add_action('kadence_footer_html', 'hw_legal_footer_html', 20);

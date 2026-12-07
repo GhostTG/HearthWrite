@@ -44,14 +44,8 @@ body.single-story :is(footer, .site-footer, #colophon, .site-footer-wrap, .site-
   color: var(--muted) !important;
 }
 
-body.single-story :is(footer, .site-footer, #colophon) a {
+body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   color: var(--clink) !important;
-}
-
-body.single-story #colophon {
-  margin-inline: var(--gx, 48px) !important;
-  width: auto !important;
-  border-top: 1px solid var(--cline) !important;
 }
 
 .hw-story-page,
@@ -629,7 +623,4 @@ body.single-story #colophon {
     padding: 14px;
   }
 
-  body.single-story #colophon {
-    margin-inline: 16px !important;
-  }
 }

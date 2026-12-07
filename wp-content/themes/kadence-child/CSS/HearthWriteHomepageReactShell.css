@@ -107,35 +107,7 @@ body.hw-homepage-react-shell.hw-homepage-react .hw-home-admin-footer-slot {
   display: none !important;
 }
 
-body.hw-homepage-react-shell #colophon,
-body.hw-homepage-react-shell .site-footer,
-body.hw-homepage-react-shell .site-footer-wrap,
-body.hw-homepage-react-shell .site-top-footer-wrap,
-body.hw-homepage-react-shell .site-middle-footer-wrap,
-body.hw-homepage-react-shell .site-bottom-footer-wrap,
-body.hw-homepage-react-shell .site-footer-row-container,
-body.hw-homepage-react-shell .hw-footer--mantel,
-body.hw-homepage-react-shell .footer-widget-area,
-body.hw-homepage-react-shell .footer-widget-area-inner {
-  display: none !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-/* Room skirting / brass diamond must not bleed under r14 */
-html[data-hw-room="1"] body.hw-homepage-react-shell #colophon,
-html[data-hw-room="1"] body.hw-homepage-react-shell #colophon .footer-widget-area-inner,
-html[data-hw-room="1"] body.hw-homepage-react-shell #colophon .footer-widget-area-inner::before,
-html[data-hw-room="1"] body.hw-homepage-react-shell .hw-footer {
-  display: none !important;
-  content: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
+/* Clay footer lives in #colophon (.foot.cfoot). Do not hide the site footer. */
 
 body.hw-homepage-react-shell .hw-home-react-shell.hw-room-root,
 body.hw-homepage-react-shell main.hw-room-root {
