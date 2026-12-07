@@ -18,11 +18,11 @@
   gap: 0.55rem;
 }
 .hw-ad-community__social {
-  padding: 1rem 1.1rem 1.15rem;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 28%, var(--hw-fe-border, #e4ded4));
-  background:
-    linear-gradient(165deg, color-mix(in srgb, var(--hw-fe-accent-soft, #f3e2d4) 55%, #fff) 0%, var(--hw-fe-surface, #f7f3ed) 100%);
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 .hw-ad-community__social-head {
   display: flex;

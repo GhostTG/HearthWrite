@@ -8,22 +8,18 @@
 .hw-ad-art__head {
   display: grid;
   gap: 0.65rem;
-  padding: 1.15rem 1.25rem 1.2rem;
-  border-radius: 18px;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  background:
-    radial-gradient(ellipse 70% 80% at 0% 0%, rgba(var(--hw-flame-rgb), 0.08), transparent 55%),
-    linear-gradient(165deg, var(--hw-fe-elevated, #fcfaf7), var(--hw-fe-surface, #efe8dc));
-  box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 
 .hw-ad-art__head h1 {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(1.55rem, 2.4vw, 2rem);
-  font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
-  letter-spacing: 0.01em;
+  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  color: var(--text);
+  letter-spacing: -0.005em;
 }
 
 .hw-ad-art__head > p {
@@ -57,7 +53,7 @@
   padding: 0 2rem 0 0.85rem;
   border-radius: 10px;
   border: 1px solid var(--hw-fe-border, #e4ded4);
-  background-color: #fff;
+  background-color: var(--well);
   background-image:
     linear-gradient(45deg, transparent 50%, var(--hw-fe-accent-strong, #8f4027) 50%),
     linear-gradient(135deg, var(--hw-fe-accent-strong, #8f4027) 50%, transparent 50%);
