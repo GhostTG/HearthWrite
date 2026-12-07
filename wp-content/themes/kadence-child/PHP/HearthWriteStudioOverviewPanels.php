@@ -108,7 +108,7 @@ if (!function_exists('hw_ad_overview_drafts')) {
                     continue;
                 }
                 $story_id = absint(get_post_meta($post->ID, 'story', true));
-                $num = (int) get_post_meta($post->ID, 'hw_chapter_number', true);
+                $num = (int) get_post_meta($post->ID, 'chapter_number', true);
                 $story_title = $story_id > 0 ? get_the_title($story_id) : '';
                 $meta = $num > 0
                     ? trim(sprintf(
@@ -178,7 +178,7 @@ if (!function_exists('hw_ad_overview_schedule')) {
                 continue;
             }
             $story_id = absint(get_post_meta($post->ID, 'story', true));
-            $num = (int) get_post_meta($post->ID, 'hw_chapter_number', true);
+            $num = (int) get_post_meta($post->ID, 'chapter_number', true);
             $ts = (int) get_post_time('U', false, $post);
             $title = get_the_title($post);
             $label = $num > 0

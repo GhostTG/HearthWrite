@@ -1546,7 +1546,7 @@ if (!function_exists('hw_author_dashboard_nav_counts')) {
             $replies_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies)) === $replies;
             if ($reports_ok && $topics_ok && $replies_ok) {
                 $ids = array_values(array_map('absint', $story_ids));
-                $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+                $args = array_merge([$reports, $topics, $replies, $topics, 'open'], $ids, $ids);
                 $pending = (int) $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM %i r
                      LEFT JOIN %i t ON r.target_type='topic' AND r.target_id=t.id
@@ -1554,10 +1554,10 @@ if (!function_exists('hw_author_dashboard_nav_counts')) {
                      LEFT JOIN %i tp ON p.topic_id=tp.id
                      WHERE r.status=%s
                        AND (
-                         (t.scope_type='story' AND t.scope_id IN ({$placeholders}))
-                         OR (tp.scope_type='story' AND tp.scope_id IN ({$placeholders}))
+                         (t.scope_type='story' AND t.scope_id IN (" . implode(',', array_fill(0, count($ids), '%d')) . "))
+                         OR (tp.scope_type='story' AND tp.scope_id IN (" . implode(',', array_fill(0, count($ids), '%d')) . "))
                        )",
-                    ...array_merge([$reports, $topics, $replies, $topics, 'open'], $ids, $ids)
+                    ...$args
                 ));
                 if ($pending > 0) {
                     $counts['community'] = $pending;
@@ -1570,10 +1570,10 @@ if (!function_exists('hw_author_dashboard_nav_counts')) {
             $art_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $art_table)) === $art_table;
             if ($art_ok) {
                 $ids = array_values(array_map('absint', $story_ids));
-                $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+                $args = array_merge([$art_table], $ids, ['pending', 'pass']);
                 $art_n = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM %i WHERE story_id IN ({$placeholders}) AND status=%s AND screen_status=%s",
-                    ...array_merge([$art_table], $ids, ['pending', 'pass'])
+                    'SELECT COUNT(*) FROM %i WHERE story_id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ') AND status=%s AND screen_status=%s',
+                    ...$args
                 ));
                 if ($art_n > 0) {
                     $counts['art'] = $art_n;
