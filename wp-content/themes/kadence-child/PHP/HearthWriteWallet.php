@@ -177,6 +177,12 @@ if (!function_exists('hw_wallet_shortcode')) {
         $wallet = function_exists('hw_embers_wallet_summary') ? hw_embers_wallet_summary($uid) : [];
         $embers = (int) ($wallet['balance'] ?? 0);
         $wisps = (int) ($wallet['wisps'] ?? 0);
+        $escrow_held = (int) ($wallet['escrow_held'] ?? 0);
+        $escrow_jobs = (int) ($wallet['escrow_jobs'] ?? 0);
+        $escrow_caption = sprintf(
+            _n('Held in escrow · %s job', 'Held in escrow · %s jobs', $escrow_jobs, 'default'),
+            number_format_i18n($escrow_jobs)
+        );
         $embers_label = function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default');
         $wisps_label = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
         $packs = function_exists('hw_ember_packs') ? hw_ember_packs() : [];
@@ -231,6 +237,13 @@ if (!function_exists('hw_wallet_shortcode')) {
                         <div>
                             <b data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></b>
                             <span><?php echo esc_html($wisps_label); ?> · <?php esc_html_e('Spendable', 'default'); ?></span>
+                        </div>
+                    </article>
+                    <article class="jc-stat">
+                        <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('clock'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                        <div>
+                            <b data-hw-escrow-held><?php echo esc_html(number_format_i18n($escrow_held)); ?><small><?php echo esc_html($embers_label); ?></small></b>
+                            <span><?php echo esc_html($escrow_caption); ?></span>
                         </div>
                     </article>
                 </div>
@@ -325,7 +338,7 @@ if (!function_exists('hw_wallet_shortcode')) {
 
                 <aside class="m2-rail">
                     <section class="lib-slab m2w-send" id="send" data-hw-wallet-panel="send">
-                        <header class="csh"><h2 class="cst"><?php esc_html_e('Send', 'default'); ?></h2></header>
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Send to a member', 'default'); ?></h2></header>
                         <form class="m2w-form" data-hw-currency-transfer data-currency="embers" novalidate>
                             <label class="m2-field">
                                 <span class="e-lbl"><?php esc_html_e('Recipient username', 'default'); ?></span>

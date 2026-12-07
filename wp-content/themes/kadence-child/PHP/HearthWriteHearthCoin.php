@@ -614,6 +614,112 @@ if (!function_exists('hw_hearthcoin_escrow_meta')) {
     }
 }
 
+if (!function_exists('hw_hearthcoin_escrow_row_remaining')) {
+    /**
+     * Embers still held on one escrow row.
+     *
+     * `amount` is the original pool. A pool that has released or refunded
+     * slots keeps `status = held` until the last slot settles, so the
+     * remainder is the unsettled slots. A pool with no per-slot math is
+     * the full amount only while nothing has settled; a partial that cannot
+     * be split is 0 rather than a guessed number.
+     *
+     * @param array<string,mixed> $row
+     */
+    function hw_hearthcoin_escrow_row_remaining(array $row) {
+        $amount = max(0, (int) ($row['amount'] ?? 0));
+        $meta = isset($row['meta']) && is_array($row['meta'])
+            ? $row['meta']
+            : hw_hearthcoin_escrow_meta($row);
+        if (empty($meta['pool'])) {
+            return $amount;
+        }
+        $per_slot = max(0, (int) ($meta['per_slot'] ?? 0));
+        $slots = max(0, (int) ($meta['slots'] ?? 0));
+        $released = max(0, (int) ($meta['released_slots'] ?? 0));
+        $refunded = max(0, (int) ($meta['refunded_slots'] ?? 0));
+        if ($per_slot <= 0 || $slots <= 0) {
+            if ($released === 0 && $refunded === 0) {
+                return $amount;
+            }
+            return 0;
+        }
+        $open = max(0, $slots - $released - $refunded);
+        return $per_slot * $open;
+    }
+}
+
+if (!function_exists('hw_hearthcoin_escrow_held_summary')) {
+    /**
+     * Hard Embers still held for this poster, and how many jobs they sit on.
+     *
+     * Read-only. Counts a held escrow only when its ledger hold is still
+     * currency EMB / account embers. Pre-cutover stakes re-labeled as Wisps
+     * are not Embers. Listing fees are spent and are not included. One pool
+     * is one job.
+     *
+     * @return array{amount:int,jobs:int}
+     */
+    function hw_hearthcoin_escrow_held_summary($user_id = 0) {
+        global $wpdb;
+        $user_id = $user_id > 0 ? absint($user_id) : get_current_user_id();
+        $empty = ['amount' => 0, 'jobs' => 0];
+        if ($user_id <= 0) {
+            return $empty;
+        }
+        $escrows = $wpdb->prefix . 'hw_hearthcoin_escrows';
+        $ledger = function_exists('hw_hearthcoin_ledger_table')
+            ? hw_hearthcoin_ledger_table()
+            : $wpdb->prefix . 'hw_ledger_entries';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows) {
+            return $empty;
+        }
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ledger)) !== $ledger) {
+            return $empty;
+        }
+        $currency = defined('HW_EMBERS_CURRENCY') ? HW_EMBERS_CURRENCY : 'EMB';
+        $account = defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers';
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT e.amount, e.meta_json
+             FROM %i e
+             INNER JOIN %i l
+               ON l.idempotency_key = CONCAT(e.idempotency_key, %s)
+              AND l.entry_type = %s
+              AND l.account_id = e.poster_id
+              AND l.currency = %s
+              AND l.account_type = %s
+             WHERE e.poster_id = %d
+               AND e.status = %s
+               AND e.idempotency_key <> ''",
+            $escrows,
+            $ledger,
+            '_hold',
+            'escrow_hold',
+            $currency,
+            $account,
+            $user_id,
+            'held'
+        ), ARRAY_A);
+        if (!is_array($rows)) {
+            return $empty;
+        }
+        $amount = 0;
+        $jobs = 0;
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $remaining = hw_hearthcoin_escrow_row_remaining($row);
+            if ($remaining <= 0) {
+                continue;
+            }
+            $amount += $remaining;
+            $jobs++;
+        }
+        return ['amount' => $amount, 'jobs' => $jobs];
+    }
+}
+
 if (!function_exists('hw_hearthcoin_escrow_release_slot')) {
     /**
      * Release one slot from a pool escrow (or full release for legacy single-slot).
