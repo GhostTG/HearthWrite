@@ -674,7 +674,7 @@ if (!function_exists('hw_settings_shortcode')) {
             'sepia' => ['label' => __('Sepia', 'default'), 'pack' => 'parchment', 'scheme' => 'light'],
         ];
         foreach ($theme_tiles as $tile_id => $tile) {
-            $base_pack = $tile['pack'] === 'cinder' ? 'ember' : $tile['pack'];
+            $base_pack = $tile['pack'];
             if ($catalog && !isset($catalog[$base_pack])) {
                 unset($theme_tiles[$tile_id]);
             }

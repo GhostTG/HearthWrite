@@ -1147,10 +1147,9 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     $genre_slug = sanitize_title($genre_label);
     $cover_url = (string) ($story['cover'] ?? '');
     $cover_alt = (string) ($story['title'] ?? '');
-    $cover_tint = '';
     ?>
     <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
-        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>"<?php echo $cover_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $cover_tint) . '"' : ''; ?>>
+        <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
             <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
             <?php if ($cover_url === ''): $cloth_style = hw_home_card_cloth_style($story); ?>
                 <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><b><?php echo esc_html((string) ($story['title'] ?? '')); ?></b><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
@@ -1250,14 +1249,9 @@ function hw_home_render_latest_update_row($story) {
         <?php
         $update_cover = (string) ($story['cover'] ?? '');
         $update_alt = (string) ($story['title'] ?? '');
-        $update_tint = '';
         ?>
-        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>"<?php echo $update_tint !== '' ? ' style="' . esc_attr('--hw-card-tint:' . $update_tint) . '"' : ''; ?>>
-            <?php if ($update_room && $update_cover === ''): ?>
-                <span class="hw-home-card-imprint"><?php echo esc_html((string) ($story['title'] ?? '')); ?></span>
-            <?php else: ?>
-                <img src="<?php echo esc_url($update_cover); ?>" alt="<?php echo esc_attr($update_alt); ?>" loading="lazy" decoding="async">
-            <?php endif; ?>
+        <a class="hw-home-update-cover" href="<?php echo esc_url($link); ?>">
+            <img src="<?php echo esc_url($update_cover); ?>" alt="<?php echo esc_attr($update_alt); ?>" loading="lazy" decoding="async">
         </a>
         <div class="hw-home-update-main">
             <div class="hw-home-update-top">
