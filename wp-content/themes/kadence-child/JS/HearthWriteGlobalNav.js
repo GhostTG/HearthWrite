@@ -803,7 +803,7 @@
               if (sr) sr.remove();
               // Keep the React inbox in sync when marking from the nav.
               document.querySelectorAll(".hw-notifications-app__item.is-unread").forEach(function (el) {
-                el.classList.remove("is-unread");
+                el.classList.remove("is-unread", "unread");
               });
               document.querySelectorAll(".hw-notifications-app__unread").forEach(function (el) {
                 el.remove();
