@@ -423,7 +423,7 @@ if (!function_exists('hw_cosmetics_render_shop_groups')) {
      * @param list<array<string,mixed>> $items
      * @param array<string,string> $labels
      */
-    function hw_cosmetics_render_shop_groups(array $items, array $labels) {
+    function hw_cosmetics_render_shop_groups(array $items, array $labels): string {
         $packs = [];
         $cats = [];
         foreach ($items as $item) {
@@ -438,7 +438,7 @@ if (!function_exists('hw_cosmetics_render_shop_groups')) {
         ob_start();
         if ($packs === [] && $cats === []) {
             echo '<p class="m2c-empty">' . esc_html__('Nothing here yet.', 'default') . '</p>';
-            return ob_get_clean();
+            return (string) ob_get_clean();
         }
         if ($packs !== []) {
             echo '<header class="csh"><h2 class="cst">' . esc_html__('Theme packs', 'default') . '</h2><div class="cshr"><span class="clay-pill lib-count">' . esc_html(number_format_i18n(count($packs))) . '</span></div></header>';
@@ -449,7 +449,7 @@ if (!function_exists('hw_cosmetics_render_shop_groups')) {
             echo '<section class="m2c-cat"><header class="csh"><h2 class="cst">' . esc_html($label) . '</h2><div class="cshr"><span class="clay-pill lib-count">' . esc_html(number_format_i18n(count($rows))) . '</span></div></header>';
             echo '<div class="m2c-grid">' . hw_cosmetics_render_item_cards($rows, 'shop') . '</div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }
 
