@@ -13,18 +13,14 @@
 }
 
 .hw-ad-mono__eyebrow {
-  margin: 0 0 0.35rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--mono-flame);
+  display: none;
 }
 
 .hw-ad-mono__hero h1 {
-  margin: 0 0 0.4rem;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  margin: 0;
+  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  letter-spacing: -0.005em;
+  color: var(--text);
 }
 
 .hw-ad-mono__lead {
@@ -59,9 +55,9 @@
 
 .hw-ad-mono__tab.is-active,
 .hw-ad-mono__tab[aria-selected="true"] {
-  color: #fff4e8;
+  color: var(--pri-ink);
   border-color: transparent;
-  background: linear-gradient(135deg, #c45a22 0%, #b85c3a 52%, #8f4027 100%);
+  background: var(--pri-shine);
   font-weight: 600;
 }
 
@@ -83,9 +79,9 @@
 }
 
 .hw-ad-mono__kpi--ember {
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--mono-flame) 12%, #fff), var(--mono-panel));
-  border-color: color-mix(in srgb, var(--mono-flame) 35%, var(--mono-line));
+  background: var(--surface);
+  box-shadow: var(--raised);
+  border: 0;
 }
 
 .hw-ad-mono__kpi-label {
@@ -206,8 +202,8 @@
 
 .hw-ad-mono .hw-ad-btn--primary,
 .hw-ad-mono a.hw-ad-btn--primary {
-  background: linear-gradient(135deg, #c45a22 0%, #b85c3a 52%, #8f4027 100%);
-  color: #fff4e8;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
   border-color: transparent;
 }
 
@@ -215,7 +211,7 @@
 .hw-ad-mono a.hw-ad-btn--primary:hover,
 .hw-ad-mono .hw-ad-btn--primary:focus-visible,
 .hw-ad-mono a.hw-ad-btn--primary:focus-visible {
-  color: #fffaf4;
+  color: var(--pri-ink);
 }
 
 .hw-ad-mono .hw-ad-btn--ghost {
@@ -312,7 +308,7 @@
   border-radius: 10px;
   border: 1px solid var(--mono-line);
   font: inherit;
-  background: #fff;
+  background: var(--well);
   color: var(--mono-ink);
 }
 
