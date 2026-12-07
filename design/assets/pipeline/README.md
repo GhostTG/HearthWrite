@@ -1,8 +1,8 @@
 # design/assets/pipeline
 
-Generators, QA and runner for HearthWrite Room art. Full explanation: `docs/design/room/ASSET-PIPELINE.md`.
+Generators, QA and runner for HearthWrite Room art. Full explanation: `~/hw-design/room/ASSET-PIPELINE.md` (outside git on Tre's Linux PC).
 
-Moved here from `docs/design/room/assets/pipeline/` in P0-09.
+Moved here from `~/hw-design/room/assets/pipeline/` in P0-09. That copy now lives outside git on Tre's Linux PC.
 
 ```
 ./run.sh tokens     # $HW_DIST/room-tokens.css + manifest.json (default build/dist; Python 3.10+; no fonts, no Blender)

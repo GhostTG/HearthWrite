@@ -1,3 +1,3 @@
 Frozen clay source for the visual CI check.
-Copied from the clay handoff easy pages (login, about, 404) and the stylesheets those pages link.
-The check renders this directory. It does not read docs/design and it does not boot WordPress.
+Copied from ~/hw-design/clay-handoff (outside git on Tre's Linux PC): the easy pages (login, about, 404) and the stylesheets those pages link.
+The check renders this directory. Locked shots are tests/visual/reference/. It does not read ~/hw-design (outside git on Tre's Linux PC) and it does not boot WordPress.

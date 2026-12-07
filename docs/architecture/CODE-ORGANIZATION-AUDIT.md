@@ -321,7 +321,7 @@ WordPressWebsite/
 | [css-system.md](../css-system.md) | Stylesheet map, Room boot |
 | [collections-architecture.md](../collections-architecture.md) | H3 9c (update shelf import path after P1) |
 | [audit-dead-code-2026-08.md](../audit-dead-code-2026-08.md) | WPCode drift, eager PHP |
-| [design/room/IMPLEMENTATION-PLAN.md](../design/room/IMPLEMENTATION-PLAN.md) | Room P1–P4 (separate from H3 uniformity) |
+| `~/hw-design/room/IMPLEMENTATION-PLAN.md` | Room P1–P4, outside git on Tre's Linux PC (separate from H3 uniformity) |
 
 ---
 

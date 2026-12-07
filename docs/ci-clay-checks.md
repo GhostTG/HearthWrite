@@ -25,7 +25,7 @@ Baseline: [`infra/baselines/style-lint.json`](../infra/baselines/style-lint.json
 
 Component CSS is `frontend/src/**/*.css` and `wp-content/themes/kadence-child/CSS/**/*.css`, excluding `*.min.css`. Token files are excluded from the colour count: `frontend/src/tokens/`, `frontend/src/theme/packs.css`, `frontend/src/shared/h3/h3-tokens.css`, `CSS/tokens/`, `assets/room/dist/`, and the design-token, frontend-token, theme-pack, room-token, and reader-palette stylesheets. Fonts are counted in those token files too, because a disallowed family can hide behind a variable. Allowed families are Cormorant Garamond, Lora, and DM Sans, plus generic CSS fallbacks (`serif`, `sans-serif`, `monospace`, `system-ui`, `ui-serif`, `ui-sans-serif`, `ui-monospace`, `emoji`, `math`, and the other CSS generic keywords) and `var(--token)`.
 
-`docs/design` is not scanned. It is leaving the repo.
+The design handoff is `~/hw-design` (outside git on Tre's Linux PC) and is not in this scan.
 
 Version-suffix allowlist (a new `-v2`, `-v3`, `_old`, `.bak`, `-old`, `-copy`, or `.orig` path fails):
 
@@ -71,7 +71,7 @@ Reference shots: `tests/visual/reference/`, three 1440×900 dark JPGs, **206,978
 | `about-dark-1440.jpg` | About |
 | `404-dark-1440.jpg` | 404 |
 
-The deterministic source is `tests/visual/fixtures/` (the easy clay HTML plus the stylesheets those pages link, 141,291 bytes). The job does not read `docs/design` and does not boot WordPress. React islands (home, explore, library, and the rest) are not rendered here: they need a WordPress REST payload. Storybook is not a stand-in for the locked full-page shots, which include the nav and footer.
+The deterministic source is `tests/visual/fixtures/` (the easy clay HTML plus the stylesheets those pages link, 141,291 bytes). The job does not read `~/hw-design` (outside git on Tre's Linux PC) and does not boot WordPress. Locked shots are `tests/visual/reference/`. React islands (home, explore, library, and the rest) are not rendered here: they need a WordPress REST payload. Storybook is not a stand-in for the locked full-page shots, which include the nav and footer.
 
 `shiny_home_r6_shared.css` sets `.wnav-logo svg` width only inside `max-width: 767px`. The harness injects `.wnav-logo svg{width:20px;height:auto}` and fails if the logo is not about 20px wide. Chromium also stretches any other viewBox SVG with no CSS width to its containing block, and these pages never set `.wnav-inner` to flex, so the harness pins the other nav marks and lays the bar out in one row. Theme woff2 files supply DM Sans, Cormorant Garamond, and Lora. Labels drawn with `--report` use DM Sans, then DejaVu Sans.
 

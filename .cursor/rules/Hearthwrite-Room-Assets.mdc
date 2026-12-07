@@ -1,6 +1,6 @@
 ---
 description: Room art and asset policy — CSS/SVG/geometric only, asset tiers T0–T3 with one approved raster prop, budgets.json, colour only through tokens, built assets from the pipeline, the PHP cover port. Use when creating or changing Room visuals, tokens, scenes, covers or pipeline code, or when this rule is @-mentioned.
-globs: docs/design/room/assets/**,design/assets/**,wp-content/themes/kadence-child/assets/room/**,frontend/src/visual/**,frontend/src/tokens/room.css,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php
+globs: design/assets/**,wp-content/themes/kadence-child/assets/room/**,frontend/src/visual/**,frontend/src/tokens/room.css,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php
 alwaysApply: false
 ---
 
@@ -8,7 +8,7 @@ alwaysApply: false
 
 # Room assets
 
-Sources: `docs/design/room/ASSET-PIPELINE.md`, the pipeline's `budgets.json`, and the plan's Phase 1A sets and §9 (`docs/design/room/IMPLEMENTATION-PLAN.md`).
+Sources: `~/hw-design/room/ASSET-PIPELINE.md` and `~/hw-design/room/IMPLEMENTATION-PLAN.md` (outside git on Tre's Linux PC), the pipeline's `budgets.json`, and the plan's Phase 1A sets and §9.
 
 ## Precedence
 

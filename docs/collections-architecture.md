@@ -66,7 +66,7 @@ Home, Collections, and Explore share shelf chrome and interaction from `frontend
 - **`WantToReadPin` / `WantToReadKitProvider`** — Collections membership toggle (`hw_set_reader_status`); not used as a second Follow.
 - **`Plank`**, ThemeDots, FollowPill, spine, and shared CSS — `frontend/src/shared/h3/` (`h3-tokens.css`, `h3-components.css`).
 
-Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Cover shelves use the shared `.shelf.clay-rail` well (same component as Home). Section actions are the shared clay pill (`.sh .lnk`, `--clay-press`). Collections ports the locked clay source in `docs/design/clay-handoff/source/pages/w1-pages_collections/`. Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
+Collections imports `home-h3.css` for reader tokens and nav chrome; layout/trending skins live in `collections-h3-layout.css`, `collections-h3-v8.css`, `collections-h3-trending.css`. Cover shelves use the shared `.shelf.clay-rail` well (same component as Home). Section actions are the shared clay pill (`.sh .lnk`, `--clay-press`). Collections ports the locked clay source in `~/hw-design/clay-handoff/source/pages/w1-pages_collections/` (outside git on Tre's Linux PC). Explore keeps layout-only rules in `explore-shelf.css` (continuous `--h3-bg` canvas; no e7 paint fork).
 
 ## Collection archive pages (`/collections/{slug}/`)
 

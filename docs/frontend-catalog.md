@@ -4,13 +4,13 @@ Human index of tokens, type, theme packs, components, sections, and DTOs. Storyb
 
 Architecture and flags: [`frontend-architecture.md`](frontend-architecture.md). PHP token names stay aligned with [`css-system.md`](css-system.md).
 
-Room page palette (flag on only): the token group below. Design handoff: [The Room](design/room/README.md).
+Room page palette (flag on only): the token group below. Design handoff: `~/hw-design/room/README.md` (outside git on Tre's Linux PC).
 
 ## Token groups
 
 New CSS variables must join a group or they do not ship. Hex lives only in token/theme files.
 
-**H3 renovated pages (Home / Explore / Collections — Batch 2 clay):** page surfaces remount onto Batch 1 clay via `frontend/src/tokens/h3-home.css` (`--h3-*` → `--room` / `--surface` / `--well` / `--cbtn` / …). Shared kit: `frontend/src/shared/h3/` (`h3-components.css`, shelf, CapStats, spine, `.cfol` Follow, ThemeDots) plus clay components (`.cbtn.pri`, `.lib-slab`, `.md-well`). Layout CSS: `home-cinematic.css`, `home-cinematic-rails.css`, collections `collections-h3-*.css`, `explore-shelf.css` / `explore-filter-panel.css`. Covers use `object-fit: cover`. Explore ports the clay source from `docs/design/clay-handoff/source/pages/w1-pages_explore/`. Profile ports the clay source from the p2d reader and author mockups. Library ports the clay source from the l1 mockup. Jobs ports the clay source from the jobs d2 mockup. Hand-drawn **r15c** marks: `frontend/src/shared/hw-icons/` (`HwPackIcon`).
+**H3 renovated pages (Home / Explore / Collections — Batch 2 clay):** page surfaces remount onto Batch 1 clay via `frontend/src/tokens/h3-home.css` (`--h3-*` → `--room` / `--surface` / `--well` / `--cbtn` / …). Shared kit: `frontend/src/shared/h3/` (`h3-components.css`, shelf, CapStats, spine, `.cfol` Follow, ThemeDots) plus clay components (`.cbtn.pri`, `.lib-slab`, `.md-well`). Layout CSS: `home-cinematic.css`, `home-cinematic-rails.css`, collections `collections-h3-*.css`, `explore-shelf.css` / `explore-filter-panel.css`. Covers use `object-fit: cover`. Explore ports the clay source from `~/hw-design/clay-handoff/source/pages/w1-pages_explore/` (outside git on Tre's Linux PC). Profile ports the clay source from the p2d reader and author mockups. Library ports the clay source from the l1 mockup. Jobs ports the clay source from the jobs d2 mockup. Hand-drawn **r15c** marks: `frontend/src/shared/hw-icons/` (`HwPackIcon`).
 
 | Group | File | Examples |
 |-------|------|----------|

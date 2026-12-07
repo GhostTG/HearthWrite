@@ -15,7 +15,7 @@
 | **P3** | Planned — retire redundant `--hw-fe-*` overrides on H3 hubs where `--hw-rp-*` suffices | Phase 5 |
 | **P4** | Planned — delete legacy section components + PHP payload extensions | Phases 6–8 |
 
-**Room program** (`docs/design/room/`, P1–P4-last) is **orthogonal**. Cleanup phases **must not** flip `HW_ROOM_UI` default or delete Room assets until Room §8.5 P4-last + Tre sign-off.
+**Room program** (`~/hw-design/room/`, outside git on Tre's Linux PC, P1–P4-last) is **orthogonal**. Cleanup phases **must not** flip `HW_ROOM_UI` default or delete Room assets until Room §8.5 P4-last + Tre sign-off.
 
 ---
 
@@ -155,7 +155,7 @@ Superseded by audit PR #179: `docs/architecture/CODE-ORGANIZATION-AUDIT.md`, `CL
 
 | Action | Files |
 |--------|-------|
-| Move or gitignore mockup HTML/SVG | `assets/design-kit-v2/mockups/*`, `assets/progression/mockups/*` → `tools/archive/design-kit-mockups/` or `docs/design/archive/` |
+| Move or gitignore mockup HTML/SVG | `assets/design-kit-v2/mockups/*`, `assets/progression/mockups/*` → `tools/archive/design-kit-mockups/` or `~/hw-design/archive/` (outside git on Tre's Linux PC) |
 | Document atmosphere PNG pair | note in `docs/css-system.md`; optional WebP regen (**Tre decision** if visuals change) |
 
 **Verify:** Grep enqueued URLs — mockups must not be referenced from PHP `wp_enqueue_*`. Hub pixel matrix unchanged.
@@ -269,7 +269,7 @@ Split only along responsibility lines; **no selector renames** in the same PR as
 
 ## Phase 10 — Profile / story CSS modularization
 
-Long horizon; split `HearthWriteProfile.css` (6,656 lines) and `HearthWriteStoryPageCSS.css` (5,885 lines) using Room audit batches (`docs/design/room/audits/R1-story-css-audit.md`) as guard templates.
+Long horizon; split `HearthWriteProfile.css` (6,656 lines) and `HearthWriteStoryPageCSS.css` (5,885 lines) using Room audit batches (`~/hw-design/room/audits/R1-story-css-audit.md`, outside git on Tre's Linux PC) as guard templates.
 
 **Verify:** Story/reader pixel checks; author dashboard smoke.
 

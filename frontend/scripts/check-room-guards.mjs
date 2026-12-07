@@ -440,7 +440,7 @@ async function runSelfTest() {
   check("seeded budgets.json literal is allowed", hexLiteral.length === 0);
 
   const hexProse = hexFindings(
-    [{ path: "docs/design/room/PROGRESS.md", added: [`See PR ${proseRef} for the run.`], removed: [], binary: false }],
+    [{ path: "~/hw-design/room/PROGRESS.md", added: [`See PR ${proseRef} for the run.`], removed: [], binary: false }],
     allowed,
   );
   check("decimal PR reference in prose is not a colour", hexProse.length === 0);

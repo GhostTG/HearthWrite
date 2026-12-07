@@ -1,5 +1,5 @@
 {
-  "note": "Style-lint ratchet. Colour and font counts may shrink, never grow. versionSuffixAllow is an allowlist of existing legitimate paths (with comments) and is not rewritten from the scan. Token CSS is excluded from colour counts and included for fonts. *.min.css is not scanned. docs/design is not scanned.",
+  "note": "Style-lint ratchet. Colour and font counts may shrink, never grow. versionSuffixAllow is an allowlist of existing legitimate paths (with comments) and is not rewritten from the scan. Token CSS is excluded from colour counts and included for fonts. *.min.css is not scanned. The design handoff is ~/hw-design, outside git on Tre's Linux PC, and is not in this tree.",
   "versionSuffixAllow": [
     {
       "path": "wp-content/themes/kadence-child/assets/design-kit-v2",
