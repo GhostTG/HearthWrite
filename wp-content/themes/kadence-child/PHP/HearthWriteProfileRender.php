@@ -245,8 +245,8 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
         $icon_base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/';
         $chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
-        $followers = max(0, (int) get_user_meta($uid, 'hw_social_follower_count', true));
-        $following_n = max(0, (int) get_user_meta($uid, 'hw_social_following_count', true));
+        $followers = (int) ($stats['followers'] ?? 0);
+        $following_n = (int) ($stats['following'] ?? 0);
         if ($following_n <= 0) {
             $following_n = (int) ($reader_stats['following'] ?? 0);
         }
@@ -254,13 +254,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $embers_n = function_exists('hw_embers_balance') ? (int) hw_embers_balance($uid) : (int) $embers_balance;
         $favorites = function_exists('hw_profile_favorite_books') ? hw_profile_favorite_books($uid, 8) : [];
         $reading_cards = $hide_reading ? [] : hw_profile_continue_cards($uid, 2);
-        $note = trim((string) get_user_meta($uid, 'hw_profile_author_note', true));
-        if ($note === '') {
-            $custom_quote = trim((string) get_user_meta($uid, 'hw_profile_footer_quote', true));
-            if ($custom_quote !== '' && $custom_quote !== hw_profile_default_footer_quote()) {
-                $note = $custom_quote;
-            }
-        }
+        $note = ($footer_quote !== '' && $footer_quote !== hw_profile_default_footer_quote()) ? $footer_quote : '';
         $banner = function_exists('hw_profile_banner_resolve')
             ? hw_profile_banner_resolve($uid, $display_mode)
             : ['url' => '', 'has_media' => false, 'preset' => 'walnut'];
@@ -306,29 +300,18 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         }
         $cap_html = static function ($story_id) use ($icon_base): string {
             $story_id = (int) $story_id;
-            $rating = (float) get_post_meta($story_id, 'rating_weighted', true);
-            $views = (int) get_post_meta($story_id, 'total_views', true);
-            if ($views <= 0) {
-                $views = (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true);
-            }
+            $book = function_exists('hw_library_story_book') ? hw_library_story_book($story_id) : [];
+            $na = __('N/A', 'default');
+            $rating_label = (string) ($book['rating_label'] ?? '');
+            $views_label = (string) ($book['views_label'] ?? '');
             $chapters_n = function_exists('hw_home_get_story_chapter_count')
                 ? (int) hw_home_get_story_chapter_count($story_id)
                 : 0;
-            $fmt = static function ($n) {
-                $n = (int) $n;
-                if ($n >= 1000000) {
-                    return rtrim(rtrim(number_format($n / 1000000, 1), '0'), '.') . 'M';
-                }
-                if ($n >= 1000) {
-                    return rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'k';
-                }
-                return (string) $n;
-            };
             $bits = '';
-            if ($rating > 0) {
-                $bits .= '<span class="cap-stat" title="' . esc_attr__('Rating', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-rating.svg') . '" alt=""><span class="cap-stat__val">' . esc_html(number_format_i18n($rating, 1)) . '</span></span>';
+            if ($rating_label !== '' && $rating_label !== $na) {
+                $bits .= '<span class="cap-stat" title="' . esc_attr__('Rating', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-rating.svg') . '" alt=""><span class="cap-stat__val">' . esc_html($rating_label) . '</span></span>';
             }
-            $bits .= '<span class="cap-stat" title="' . esc_attr__('Views', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-readers.svg') . '" alt=""><span class="cap-stat__val">' . esc_html($fmt($views)) . '</span></span>';
+            $bits .= '<span class="cap-stat" title="' . esc_attr__('Views', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-readers.svg') . '" alt=""><span class="cap-stat__val">' . esc_html($views_label !== '' && $views_label !== $na ? $views_label : '0') . '</span></span>';
             $bits .= '<span class="cap-stat" title="' . esc_attr__('Chapters', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-chapters.svg') . '" alt=""><span class="cap-stat__val">' . esc_html((string) $chapters_n) . '</span></span>';
             return '<div class="cap-stats" aria-label="' . esc_attr__('Story stats', 'default') . '">' . $bits . '</div>';
         };
@@ -508,9 +491,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                         <section class="lib-slab pf-blk pf-half pf-b-latest" aria-label="<?php esc_attr_e('Latest chapter', 'default'); ?>">
                             <header class="csh"><h2 class="cst"><?php esc_html_e('Latest chapter', 'default'); ?></h2></header>
                             <?php if (!$chapters) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No chapters yet.', 'default'); ?></p></div>
-                            <?php else : $latest = $chapters[0]; $lnum = (int) get_post_meta($latest->ID, 'hw_chapter_number', true); if ($lnum <= 0 && function_exists('hw_tracking_chapter_order')) { $lnum = (int) hw_tracking_chapter_order($latest->ID); } $words = (int) get_post_meta($latest->ID, 'hw_chapter_word_count', true); if ($words <= 0) { $words = str_word_count(wp_strip_all_tags((string) $latest->post_content)); } $reads = (int) get_post_meta($latest->ID, 'hw_chapter_unique_reader_count', true); ?>
-                            <div class="md-well pf-latest"><?php if ($lnum > 0) : ?><span class="pf-chn"><?php echo esc_html(sprintf(__('Chapter %d', 'default'), $lnum)); ?></span><?php endif; ?><h3 class="pf-chtitle"><?php echo esc_html(get_the_title($latest)); ?></h3><div class="md-meta"><span><?php echo esc_html(get_the_date('', $latest)); ?></span><?php if ($words > 0) : ?><span class="md-dot"><?php echo esc_html(sprintf(__('%s words', 'default'), number_format_i18n($words))); ?></span><?php endif; ?><span class="md-dot"><b><?php echo esc_html(hw_profile_format_count($reads)); ?></b> <?php esc_html_e('reads', 'default'); ?></span></div><div><a class="cbtn pri" href="<?php echo esc_url(get_permalink($latest)); ?>"><?php esc_html_e('Read', 'default'); ?></a></div>
-                            <?php if (count($chapters) > 1) : ?><ol class="pf-prev"><?php foreach (array_slice($chapters, 1) as $prev) : $pn = (int) get_post_meta($prev->ID, 'hw_chapter_number', true); if ($pn <= 0 && function_exists('hw_tracking_chapter_order')) { $pn = (int) hw_tracking_chapter_order($prev->ID); } ?><li><b><?php echo esc_html($pn > 0 ? (string) $pn : '–'); ?></b><span><?php echo esc_html(get_the_title($prev)); ?></span><time><?php echo esc_html(get_the_date('M j', $prev)); ?></time></li><?php endforeach; ?></ol><?php endif; ?></div>
+                            <?php else : $latest = $chapters[0]; $lnum = function_exists('hw_tracking_chapter_order') ? (int) hw_tracking_chapter_order($latest->ID) : 0; $words = str_word_count(wp_strip_all_tags((string) $latest->post_content)); ?>
+                            <div class="md-well pf-latest"><?php if ($lnum > 0) : ?><span class="pf-chn"><?php echo esc_html(sprintf(__('Chapter %d', 'default'), $lnum)); ?></span><?php endif; ?><h3 class="pf-chtitle"><?php echo esc_html(get_the_title($latest)); ?></h3><div class="md-meta"><span><?php echo esc_html(get_the_date('', $latest)); ?></span><?php if ($words > 0) : ?><span class="md-dot"><?php echo esc_html(sprintf(__('%s words', 'default'), number_format_i18n($words))); ?></span><?php endif; ?></div><div><a class="cbtn pri" href="<?php echo esc_url(get_permalink($latest)); ?>"><?php esc_html_e('Read', 'default'); ?></a></div>
+                            <?php if (count($chapters) > 1) : ?><ol class="pf-prev"><?php foreach (array_slice($chapters, 1) as $prev) : $pn = function_exists('hw_tracking_chapter_order') ? (int) hw_tracking_chapter_order($prev->ID) : 0; ?><li><b><?php echo esc_html($pn > 0 ? (string) $pn : '–'); ?></b><span><?php echo esc_html(get_the_title($prev)); ?></span><time><?php echo esc_html(get_the_date('M j', $prev)); ?></time></li><?php endforeach; ?></ol><?php endif; ?></div>
                             <?php endif; ?>
                         </section>
                         <section class="lib-slab pf-blk pf-half pf-b-note" aria-label="<?php esc_attr_e('Author’s note', 'default'); ?>">
