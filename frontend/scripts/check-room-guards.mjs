@@ -16,8 +16,10 @@
  * a hash followed only by decimal digits is a pull-request reference, not a colour. Code files
  * still fail on those.
  *
- * Contract waivers: the PR body (env HW_ROOM_PR_BODY, or the GitHub event
- * file) must contain `room-contract-approved: D#`.
+ * Contract needles are read from PHP files only. Design prose mentions
+ * those tokens without registering a route. Waivers: the PR body (env
+ * HW_ROOM_PR_BODY, or the GitHub event file) must contain
+ * `room-contract-approved: D#`.
  */
 import { readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -152,11 +154,15 @@ function metaKeys(line) {
   return keys;
 }
 
+function isContractFile(file) {
+  return file.replaceAll("\\", "/").toLowerCase().endsWith(".php");
+}
+
 function contractFindings(files) {
   const needles = contractNeedles();
   const findings = [];
   for (const file of files) {
-    if (file.binary) continue;
+    if (file.binary || !isContractFile(file.path)) continue;
     for (const kind of ["added", "removed"]) {
       for (const line of file[kind]) {
         const needle = needles.some((item) => line.includes(item));
@@ -475,6 +481,10 @@ async function runSelfTest() {
     { path: "wp-content/themes/kadence-child/PHP/Example.php", added: [secretLine], removed: [], binary: false },
   ]);
   check("seeded contract addition is rejected", contractBad.length === 1);
+  const contractDoc = contractFindings([
+    { path: "docs/weekly-prompt.md", added: [], removed: [`add_action( '${ajax}', 'hw_example' );`], binary: false },
+  ]);
+  check("markdown prose is not a contract source", contractDoc.length === 0);
   check("approved meta key is allowed", contractApproved.length === 0);
   check("unapproved meta key is rejected", contractSecret.length === 1);
   check("contract waiver marker is recognised", contractsWaived("room-contract-approved: D2\n"));
