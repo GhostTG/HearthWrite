@@ -44,6 +44,10 @@ function hw_arena_enqueue_assets() {
             'baseUrl' => hw_arena_url(),
             'loginUrl' => wp_login_url(hw_arena_url()),
             'isLoggedIn' => is_user_logged_in() ? 1 : 0,
+            // Soft-nav into an entry adds this sheet on demand (comment chrome).
+            'communityCss' => is_readable($dir . '/CSS/HearthWriteCommunity.css')
+                ? add_query_arg('ver', (string) filemtime($dir . '/CSS/HearthWriteCommunity.css'), $uri . '/CSS/HearthWriteCommunity' . (is_readable($dir . '/CSS/HearthWriteCommunity.min.css') && !(defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) ? '.min' : '') . '.css')
+                : '',
             'i18n' => [
                 'saved' => __('Draft saved', 'default'),
                 'saving' => __('Saving…', 'default'),
@@ -62,16 +66,6 @@ function hw_arena_enqueue_assets() {
         wp_enqueue_script('hearthwrite-social', $uri . '/JS/HearthWriteSocial.js', [], (string) filemtime($social_js), true);
     }
 
-    // Always load community CSS so soft-nav into an entry can render comments chrome.
-    $community_css = $dir . '/CSS/HearthWriteCommunity.css';
-    if (is_readable($community_css) && !wp_style_is('hw-community', 'enqueued')) {
-        wp_enqueue_style(
-            'hw-community',
-            $uri . '/CSS/HearthWriteCommunity.css',
-            ['hw-arena'],
-            (string) filemtime($community_css)
-        );
-    }
 }
 
 /**
@@ -279,6 +273,18 @@ function hw_arena_shortcode($atts = []) {
     $view = sanitize_key((string) ($atts['view'] ?: ($_GET['hw_arena_view'] ?? 'hub')));
     if (!in_array($view, ['hub', 'write', 'archive', 'entry', 'leaderboard'], true)) {
         $view = 'hub';
+    }
+    // Entry comments use community chrome. Other Arena views do not.
+    if ($view === 'entry' && !wp_style_is('hw-community', 'enqueued')) {
+        $community_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteCommunity.css';
+        if (is_readable($community_css)) {
+            wp_enqueue_style(
+                'hw-community',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteCommunity.css',
+                ['hw-arena'],
+                (string) filemtime($community_css)
+            );
+        }
     }
 
     $lb_url = add_query_arg('hw_arena_view', 'leaderboard', hw_arena_url());

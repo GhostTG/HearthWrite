@@ -625,6 +625,16 @@
     startLbPoll();
   }
 
+  // Entry comments use the community sheet; the hub page does not load it.
+  function ensureEntryStyles(view) {
+    if (view !== 'entry' || !cfg.communityCss || document.getElementById('hw-community-css')) return;
+    var link = document.createElement('link');
+    link.id = 'hw-community-css';
+    link.rel = 'stylesheet';
+    link.href = cfg.communityCss;
+    document.head.appendChild(link);
+  }
+
   function navigateArena(state, opts) {
     opts = opts || {};
     if (!state || !state.view) return Promise.resolve();
@@ -649,6 +659,7 @@
           throw new Error('nav');
         }
         stopLbPoll();
+        ensureEntryStyles(json.data.view || state.view);
         panel.innerHTML = json.data.html;
         activateInlineScripts(panel);
         updateTabs(json.data.view || state.view);

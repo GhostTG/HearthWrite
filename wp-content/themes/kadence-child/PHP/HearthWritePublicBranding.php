@@ -217,6 +217,75 @@ if (!function_exists('hw_public_branding_register')) {
 
         add_action('kadence_footer_html', 'hw_public_branding_footer_ob_start', 0);
         add_action('kadence_footer_html', 'hw_public_branding_footer_ob_end', 20);
+
+        add_action('wp', 'hw_public_branding_skip_kadence_header', 20);
+        add_filter('kadence_css_files', 'hw_public_branding_trim_kadence_css_files');
+        add_action('wp_enqueue_scripts', 'hw_public_branding_trim_kadence_styles', 100);
+    }
+}
+
+if (!function_exists('hw_public_branding_skip_kadence_header')) {
+    /**
+     * HearthWrite paints the nav on kadence_before_header. Kadence #masthead
+     * stays only where that nav is filtered off (story focus).
+     *
+     * @return void
+     */
+    function hw_public_branding_skip_kadence_header() {
+        if (is_admin() || !function_exists('hw_global_nav_should_render') || !hw_global_nav_should_render()) {
+            return;
+        }
+        remove_action('kadence_header', 'Kadence\header_markup');
+    }
+}
+
+if (!function_exists('hw_public_branding_trim_kadence_css_files')) {
+    /**
+     * Drop Kadence stylesheets that the HearthWrite chrome does not use.
+     * Footer CSS stays registered so the colophon template can call print_styles
+     * without a doing-it-wrong notice; it is deregistered before it prints.
+     *
+     * @param mixed $files
+     * @return mixed
+     */
+    function hw_public_branding_trim_kadence_css_files($files) {
+        if (!is_array($files) || is_admin()) {
+            return $files;
+        }
+        if (function_exists('hw_global_nav_should_render') && hw_global_nav_should_render()) {
+            unset($files['kadence-header']);
+        }
+        // Related-post carousel is the only Splide markup, and only on posts.
+        if (!is_singular('post')) {
+            unset($files['kad-splide']);
+        }
+        return $files;
+    }
+}
+
+if (!function_exists('hw_public_branding_trim_kadence_styles')) {
+    /**
+     * Rank Math compat CSS and Kadence footer.css never paint the clay footer.
+     * Clay layout lives in HearthWriteLegal.css (#colophon stays in the markup).
+     *
+     * @return void
+     */
+    function hw_public_branding_trim_kadence_styles() {
+        if (is_admin()) {
+            return;
+        }
+        wp_dequeue_style('kadence-rankmath');
+        wp_deregister_style('kadence-rankmath');
+        wp_dequeue_style('kadence-footer');
+        wp_deregister_style('kadence-footer');
+        if (function_exists('hw_global_nav_should_render') && hw_global_nav_should_render()) {
+            wp_dequeue_style('kadence-header');
+            wp_deregister_style('kadence-header');
+        }
+        if (!is_singular('post')) {
+            wp_dequeue_style('kad-splide');
+            wp_deregister_style('kad-splide');
+        }
     }
 }
 
