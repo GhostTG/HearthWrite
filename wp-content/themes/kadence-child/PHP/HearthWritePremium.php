@@ -144,83 +144,225 @@ if (!function_exists('hw_premium_shortcode')) {
         $sub = isset($_GET['sub']) ? sanitize_key(wp_unslash((string) $_GET['sub'])) : '';
         $login = wp_login_url(home_url('/premium/'));
 
+        $guide = function_exists('hw_guidebook_home_url') ? hw_guidebook_home_url() : home_url('/guidebook/');
+        $wallet = home_url('/wallet/');
+        $check = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
+        $arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+        // Locked clay placeholders. Brief: do not invent a new price list.
+        $prices = [
+            'reader_premium' => '$4.99',
+            'author_premium' => '$7.99',
+        ];
+        $periods = [];
+        $bills = [];
+        if ($uid > 0 && function_exists('hw_monetization_table')) {
+            global $wpdb;
+            $table = hw_monetization_table('hw_subscriptions');
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table) {
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    'SELECT plan_slug, status, current_period_end, created_at FROM %i WHERE user_id = %d ORDER BY created_at DESC LIMIT 12',
+                    $table,
+                    $uid
+                ), ARRAY_A);
+                if (is_array($rows)) {
+                    foreach ($rows as $row) {
+                        if (!is_array($row)) {
+                            continue;
+                        }
+                        $bills[] = $row;
+                        if (($row['status'] ?? '') === 'active' && !empty($row['current_period_end'])) {
+                            $periods[(string) $row['plan_slug']] = (string) $row['current_period_end'];
+                        }
+                    }
+                }
+            }
+        }
+        $reader_perks = (array) ($plans['reader_premium']['perks'] ?? []);
+        $author_perks = (array) ($plans['author_premium']['perks'] ?? []);
+        $compare = [
+            ['ad_free', __('Fewer third-party ads', 'default'), true],
+            ['early_access_sponsor', __('Early access to sponsor drops', 'default'), false],
+            ['monthly_embers_stipend', __('Monthly Ember stipend', 'default'), false],
+            ['seasonal_cosmetics', __('Seasonal cosmetics', 'default'), false],
+            ['offline_download', __('Offline chapter downloads', 'default'), false],
+            ['author_analytics', __('Author analytics', 'default'), false],
+            ['listing_fee_discount', __('Listing fee discount', 'default'), false],
+            ['sponsor_pool_discount_capped', __('Capped sponsor-pool discount', 'default'), false],
+            ['priority_support', __('Priority support', 'default'), false],
+        ];
+        $active_perks = $has_reader ? $reader_perks : ($has_author ? $author_perks : []);
+
         ob_start();
         ?>
-        <div class="hw-premium" data-hw-premium>
-            <header class="hw-premium__hero">
-                <p class="hw-premium__eyebrow"><?php esc_html_e('Hearthwrite Premium', 'default'); ?></p>
-                <h1 class="hw-premium__title"><?php esc_html_e('Keep the hearth warm', 'default'); ?></h1>
-                <p class="hw-premium__lead">
-                    <?php esc_html_e('Support the platform and unlock comfort perks. Premium never buys organic rankings, Trust, or Arena votes.', 'default'); ?>
-                </p>
-                <?php if ($sub === 'success') : ?>
-                    <p class="hw-premium__banner hw-premium__banner--ok"><?php esc_html_e('Welcome — your subscription will activate once Stripe confirms.', 'default'); ?></p>
-                <?php elseif ($sub === 'cancel') : ?>
-                    <p class="hw-premium__banner"><?php esc_html_e('Checkout canceled.', 'default'); ?></p>
-                <?php endif; ?>
-            </header>
-
-            <?php if (!$logged_in) : ?>
-                <div class="hw-premium__guest">
-                    <a class="hw-premium__cta" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in to subscribe', 'default'); ?></a>
-                </div>
-            <?php elseif ($has_reader || $has_author) : ?>
-                <div class="hw-premium__status">
-                    <p>
-                        <?php
-                        if ($has_reader && $has_author) {
-                            esc_html_e('You have Reader Premium and Author Premium.', 'default');
-                        } elseif ($has_reader) {
-                            esc_html_e('You have Reader Premium.', 'default');
-                        } else {
-                            esc_html_e('You have Author Premium.', 'default');
-                        }
-                        ?>
-                    </p>
-                    <button type="button" class="hw-premium__btn hw-premium__btn--ghost" data-hw-billing-portal <?php disabled(!$stripe_live); ?>>
+        <div class="hw-premium lib md md-m2 md-premium" data-hw-premium>
+            <div class="lib-top">
+                <h1 class="lib-h1"><?php esc_html_e('Premium', 'default'); ?></h1>
+                <div class="lib-top-r">
+                    <a class="cbtn" href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Wallet', 'default'); ?></a>
+                    <button type="button" class="cbtn" data-hw-billing-portal <?php disabled(!$logged_in || !$stripe_live); ?>>
                         <?php esc_html_e('Manage billing', 'default'); ?>
                     </button>
                 </div>
+            </div>
+            <?php if ($sub === 'success') : ?>
+                <p class="m2p-note"><?php esc_html_e('Your subscription will activate once Stripe confirms.', 'default'); ?></p>
+            <?php elseif ($sub === 'cancel') : ?>
+                <p class="m2p-note"><?php esc_html_e('Checkout canceled.', 'default'); ?></p>
             <?php endif; ?>
 
-            <div class="hw-premium__plans">
-                <?php foreach ($plans as $slug => $plan) :
-                    $perks = hw_premium_perk_labels((array) ($plan['perks'] ?? []));
-                    $owned = ($slug === 'reader_premium' && $has_reader) || ($slug === 'author_premium' && $has_author);
-                    ?>
-                    <article class="hw-premium__plan">
-                        <h2><?php echo esc_html((string) ($plan['label'] ?? $slug)); ?></h2>
-                        <p class="hw-premium__audience">
-                            <?php echo esc_html(($plan['audience'] ?? '') === 'author' ? __('For authors', 'default') : __('For readers', 'default')); ?>
-                        </p>
-                        <?php if ($perks) : ?>
-                            <ul class="hw-premium__perks">
-                                <?php foreach ($perks as $label) : ?>
-                                    <li><?php echo esc_html($label); ?></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
-                        <?php if ($owned) : ?>
-                            <span class="hw-premium__owned"><?php esc_html_e('Active', 'default'); ?></span>
-                        <?php elseif ($logged_in) : ?>
-                            <button
-                                type="button"
-                                class="hw-premium__btn hw-premium__btn--primary"
-                                data-hw-subscribe="<?php echo esc_attr((string) $slug); ?>"
-                                <?php disabled(!$stripe_live); ?>
-                            >
-                                <?php echo $stripe_live ? esc_html__('Subscribe', 'default') : esc_html__('Coming soon', 'default'); ?>
-                            </button>
-                        <?php else : ?>
-                            <a class="hw-premium__btn hw-premium__btn--primary" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
-                        <?php endif; ?>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-            <p class="hw-premium__msg" data-hw-premium-msg hidden></p>
-            <p class="hw-premium__footnote">
-                <a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Open Wallet for Embers & payouts', 'default'); ?></a>
-            </p>
+            <section class="lib-slab">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Plans', 'default'); ?></h2>
+                    <div class="cshr">
+                        <a class="clay-pill section-link" href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Guidebook', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                    </div>
+                </header>
+                <div class="m2p-plans">
+                    <?php foreach (['reader_premium', 'author_premium'] as $slug) :
+                        $plan = isset($plans[$slug]) && is_array($plans[$slug]) ? $plans[$slug] : null;
+                        if ($plan === null) {
+                            continue;
+                        }
+                        $owned = ($slug === 'reader_premium' && $has_reader) || ($slug === 'author_premium' && $has_author);
+                        $labels = hw_premium_perk_labels((array) ($plan['perks'] ?? []));
+                        $renew = isset($periods[$slug]) ? mysql2date(get_option('date_format') ?: 'M j', $periods[$slug]) : '';
+                        ?>
+                        <article class="md-well m2p-plan<?php echo $owned ? ' on' : ''; ?>">
+                            <div class="m2p-h">
+                                <div>
+                                    <div class="pc-kick"><?php echo esc_html(($plan['audience'] ?? '') === 'author' ? __('For authors', 'default') : __('For readers', 'default')); ?></div>
+                                    <h3><?php echo esc_html((string) ($plan['label'] ?? $slug)); ?></h3>
+                                </div>
+                                <?php if ($owned) : ?>
+                                    <span class="md-chip ember"><?php esc_html_e('Active', 'default'); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="m2p-price"><b><?php echo esc_html($prices[$slug]); ?></b><span><?php esc_html_e('/ month', 'default'); ?></span></div>
+                            <?php if ($labels) : ?>
+                                <ul>
+                                    <?php foreach ($labels as $label) : ?>
+                                        <li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($label); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <div class="m2p-act">
+                                <?php if ($owned && $renew !== '') : ?>
+                                    <span class="md-chip"><?php echo esc_html(sprintf(__('Renews %s', 'default'), $renew)); ?></span>
+                                <?php elseif (!$logged_in) : ?>
+                                    <a class="cbtn pri sm" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
+                                <?php endif; ?>
+                                <?php if ($owned) : ?>
+                                    <button type="button" class="cbtn sm" data-hw-billing-portal <?php disabled(!$stripe_live); ?>><?php esc_html_e('Manage billing', 'default'); ?></button>
+                                <?php elseif ($logged_in) : ?>
+                                    <button type="button" class="cbtn pri sm" data-hw-subscribe="<?php echo esc_attr($slug); ?>" <?php disabled(!$stripe_live); ?>>
+                                        <?php echo $stripe_live ? esc_html__('Subscribe', 'default') : esc_html__('Coming soon', 'default'); ?>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+
+            <section class="lib-slab">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Compare plans', 'default'); ?></h2>
+                </header>
+                <div class="md-well m2g-tw md-scroll">
+                    <table class="m2g-table m2p-tab">
+                        <thead>
+                            <tr>
+                                <th><?php esc_html_e('Perk', 'default'); ?></th>
+                                <th><?php esc_html_e('Free', 'default'); ?></th>
+                                <th><?php esc_html_e('Reader', 'default'); ?></th>
+                                <th><?php esc_html_e('Author', 'default'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($compare as $row) :
+                                $key = $row[0];
+                                $on_reader = !empty($reader_perks[$key]);
+                                $on_author = !empty($author_perks[$key]);
+                                if (!$row[2] && !$on_reader && !$on_author) {
+                                    continue;
+                                }
+                                ?>
+                                <tr>
+                                    <td><?php echo esc_html($row[1]); ?></td>
+                                    <td><?php echo $row[2] ? '✓' : '—'; ?></td>
+                                    <td><?php echo $on_reader ? '✓' : '—'; ?></td>
+                                    <td><?php echo $on_author ? '✓' : '—'; ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <tr>
+                                <td><?php esc_html_e('Organic ranking boost', 'default'); ?></td>
+                                <td><?php esc_html_e('Never', 'default'); ?></td>
+                                <td><?php esc_html_e('Never', 'default'); ?></td>
+                                <td><?php esc_html_e('Never', 'default'); ?></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="lib-slab">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Your perks this month', 'default'); ?></h2>
+                    <div class="cshr">
+                        <a class="clay-pill section-link" href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Wallet', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                    </div>
+                </header>
+                <div class="m2p-perks">
+                    <div class="md-well m2p-pk">
+                        <div class="pc-kick"><?php esc_html_e('Ember stipend', 'default'); ?></div>
+                        <b><?php echo !empty($active_perks['monthly_embers_stipend']) ? esc_html__('Included', 'default') : '—'; ?></b>
+                        <span><?php echo $has_reader || $has_author ? esc_html__('On your active plan', 'default') : esc_html__('Subscribe to credit a stipend', 'default'); ?></span>
+                    </div>
+                    <div class="md-well m2p-pk">
+                        <div class="pc-kick"><?php esc_html_e('Seasonal cosmetic', 'default'); ?></div>
+                        <b><?php echo !empty($active_perks['seasonal_cosmetics']) ? esc_html__('Included', 'default') : '—'; ?></b>
+                        <span><?php esc_html_e('Claimed from Cosmetics when a season is live', 'default'); ?></span>
+                    </div>
+                    <div class="md-well m2p-pk">
+                        <div class="pc-kick"><?php esc_html_e('Ads', 'default'); ?></div>
+                        <b><?php echo !empty($active_perks['ad_free']) ? esc_html__('Reduced', 'default') : '—'; ?></b>
+                        <span><?php esc_html_e('Fewer third-party ads in discovery', 'default'); ?></span>
+                    </div>
+                    <div class="md-well m2p-pk">
+                        <div class="pc-kick"><?php esc_html_e('Offline downloads', 'default'); ?></div>
+                        <b><?php echo !empty($active_perks['offline_download']) ? esc_html__('Included', 'default') : '—'; ?></b>
+                        <span><?php esc_html_e('Chapters saved on this account', 'default'); ?></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lib-slab">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Billing history', 'default'); ?></h2>
+                    <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($bills)); ?></span></div>
+                </header>
+                <div class="md-well m2p-bills">
+                    <?php if (!$bills) : ?>
+                        <p class="m2p-empty"><?php echo $logged_in ? esc_html__('No receipts yet.', 'default') : esc_html__('Sign in to see receipts.', 'default'); ?></p>
+                    <?php else : ?>
+                        <?php foreach ($bills as $bill) :
+                            $slug = (string) ($bill['plan_slug'] ?? '');
+                            $label = isset($plans[$slug]['label']) ? (string) $plans[$slug]['label'] : $slug;
+                            $when = !empty($bill['created_at']) ? mysql2date(get_option('date_format') ?: 'M j, Y', (string) $bill['created_at']) : '';
+                            ?>
+                            <div class="m2p-bill">
+                                <span><?php echo esc_html($when); ?></span>
+                                <b><?php echo esc_html($label); ?></b>
+                                <span><?php echo esc_html((string) ($bill['status'] ?? '')); ?></span>
+                                <?php if (($bill['status'] ?? '') === 'active') : ?>
+                                    <button type="button" class="e-link" data-hw-billing-portal <?php disabled(!$stripe_live); ?>><?php esc_html_e('Receipt', 'default'); ?></button>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </section>
+            <p class="m2p-note" data-hw-premium-msg hidden></p>
         </div>
         <?php
         return ob_get_clean();
