@@ -1576,6 +1576,12 @@ if (!function_exists('hw_profile_render_badge_card')) {
 
 require_once __DIR__ . '/HearthWriteProfileAssets.php';
 
+add_action('wp_head', static function () {
+    if (hw_profile_is_page() && function_exists('hw_reader_palette_boot')) {
+        hw_reader_palette_boot('', 'hw-profile-palette', false);
+    }
+}, 0);
+
 add_filter('body_class', static function ($classes) {
     if (hw_profile_is_page()) {
         $classes[] = 'hw-profile-page';

@@ -88,6 +88,16 @@ if (!function_exists('hw_profile_enqueue_assets')) {
                 true
             );
         }
+        $social_js = trailingslashit($dir) . 'JS/HearthWriteSocial.js';
+        if (is_readable($social_js) && !wp_script_is('hearthwrite-social', 'enqueued')) {
+            wp_enqueue_script(
+                'hearthwrite-social',
+                trailingslashit($uri) . 'JS/HearthWriteSocial.js',
+                [],
+                (string) filemtime($social_js),
+                true
+            );
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_profile_enqueue_assets', 45);

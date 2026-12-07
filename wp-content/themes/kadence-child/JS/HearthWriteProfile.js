@@ -302,6 +302,8 @@
     root.querySelectorAll('[data-hw-profile-mode]').forEach(function (b) {
       var on = b.getAttribute('data-hw-profile-mode') === next;
       b.classList.toggle('is-active', on);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.disabled = false;
     });
 
@@ -329,6 +331,20 @@
 
   // Reader/Author switch: visitors toggle the subject's dual panes client-side;
   // only the profile owner persists preference via AJAX.
+  root.querySelectorAll('.rail-arrow').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var rail = button.parentElement && button.parentElement.querySelector('[data-rail-scroll]');
+      if (!rail) return;
+      var items = rail.querySelectorAll('.rail-item');
+      var dir = button.classList.contains('is-next') ? 1 : -1;
+      var step = 160;
+      if (items.length > 1) {
+        step = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+      }
+      rail.scrollBy(dir * (step || 160), 0);
+    });
+  });
+
   root.querySelectorAll('[data-hw-profile-mode]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var mode = btn.getAttribute('data-hw-profile-mode');
