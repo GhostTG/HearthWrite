@@ -1748,8 +1748,8 @@ if (!function_exists('hw_ad_analytics_tab_definitions')) {
         $active = hw_ad_analytics_normalize_tab_slug($active);
         $tabs = [
             ['slug' => 'overview', 'label' => __('Overview', 'default')],
-            ['slug' => 'readers', 'label' => __('Readers', 'default')],
-            ['slug' => 'retention', 'label' => __('Reading', 'default')],
+            ['slug' => 'readers', 'label' => __('Audience', 'default')],
+            ['slug' => 'retention', 'label' => __('Retention', 'default')],
             ['slug' => 'chapters', 'label' => __('Chapters', 'default')],
             ['slug' => 'reception', 'label' => __('Reception', 'default')],
         ];
