@@ -416,7 +416,7 @@ if (!function_exists('hw_cosmetic_packs_user_paints')) {
      * True when this user has an equipped pack or a shop flair item.
      * Reads user meta and the equipped table. Does not write.
      */
-    function hw_cosmetic_packs_user_paints($user_id) {
+    function hw_cosmetic_packs_user_paints(int $user_id): bool {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return false;
@@ -436,7 +436,7 @@ if (!function_exists('hw_cosmetic_packs_any_paint')) {
     /**
      * Whether any account has a pack equipped. One row, no user list.
      */
-    function hw_cosmetic_packs_any_paint() {
+    function hw_cosmetic_packs_any_paint(): bool {
         static $any = null;
         if ($any !== null) {
             return $any;
@@ -458,7 +458,7 @@ if (!function_exists('hw_cosmetic_packs_story_reviewers_paint')) {
     /**
      * A review on this story belongs to someone wearing a pack.
      */
-    function hw_cosmetic_packs_story_reviewers_paint($story_id) {
+    function hw_cosmetic_packs_story_reviewers_paint(int $story_id): bool {
         global $wpdb;
         $story_id = absint($story_id);
         if ($story_id <= 0 || !function_exists('hw_review_store_table')) {
@@ -481,7 +481,7 @@ if (!function_exists('hw_cosmetic_packs_should_enqueue')) {
      * pack can paint: the viewer, the profile subject, the singular author,
      * a reviewer on this story, or (feeds and threads) any equipped pack.
      */
-    function hw_cosmetic_packs_should_enqueue() {
+    function hw_cosmetic_packs_should_enqueue(): bool {
         if (is_admin()) {
             return false;
         }
