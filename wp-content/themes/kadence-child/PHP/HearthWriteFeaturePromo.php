@@ -1,6 +1,6 @@
 <?php
 /**
- * HearthWrite Feature Promo — sitewide ember strip + contextual discovery CTAs.
+ * HearthWrite Feature Promo — sitewide clay strip + contextual discovery CTAs.
  *
  * Strip: one rotating, dismissible promo below global nav (non-homepage when Arena band active).
  * Contextual: themed empty-state blocks on Library + Author Dashboard.
@@ -433,7 +433,7 @@ if (!function_exists('hw_feature_promo_render_strip')) {
                         <span class="hw-feature-promo-strip__meta"><?php echo esc_html((string) $promo['meta']); ?></span>
                     <?php endif; ?>
                     <?php if (!empty($promo['url']) && !empty($promo['cta'])) : ?>
-                        <a class="hw-feature-promo-strip__cta" href="<?php echo esc_url((string) $promo['url']); ?>">
+                        <a class="cbtn pri hw-feature-promo-strip__cta" href="<?php echo esc_url((string) $promo['url']); ?>">
                             <?php echo esc_html((string) $promo['cta']); ?>
                         </a>
                     <?php endif; ?>
