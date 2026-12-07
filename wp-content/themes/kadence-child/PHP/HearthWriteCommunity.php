@@ -281,9 +281,8 @@ if (!function_exists('hw_community_enqueue_assets')) {
         $load = false;
         $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
         $is_communities_hub = false;
-        if (is_singular('story')) {
-            $load = true;
-        } elseif (is_singular('page')) {
+        // Story threads use HearthWriteStoryClayAbout.css (.hw-story-community).
+        if (is_singular('page')) {
             $post = get_queried_object();
             if ($post instanceof WP_Post && (
                 in_array($post->post_name, ['communities', 'profile', 'suggestions'], true)

@@ -411,9 +411,132 @@ if (!function_exists('hw_cosmetic_pack_username_effect')) {
     }
 }
 
+if (!function_exists('hw_cosmetic_packs_user_paints')) {
+    /**
+     * True when this user has an equipped pack or a shop flair item.
+     * Reads user meta and the equipped table. Does not write.
+     */
+    function hw_cosmetic_packs_user_paints($user_id) {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return false;
+        }
+        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== '') {
+            return true;
+        }
+        if (!function_exists('hw_cosmetics_equipped_map')) {
+            return false;
+        }
+        $map = hw_cosmetics_equipped_map($user_id);
+        return is_array($map) && $map !== [];
+    }
+}
+
+if (!function_exists('hw_cosmetic_packs_any_paint')) {
+    /**
+     * Whether any account has a pack equipped. One row, no user list.
+     */
+    function hw_cosmetic_packs_any_paint() {
+        static $any = null;
+        if ($any !== null) {
+            return $any;
+        }
+        $found = get_users([
+            'meta_key' => 'hw_cosmetic_pack',
+            'meta_compare' => '!=',
+            'meta_value' => '',
+            'number' => 1,
+            'fields' => 'ID',
+            'count_total' => false,
+        ]);
+        $any = is_array($found) && $found !== [];
+        return $any;
+    }
+}
+
+if (!function_exists('hw_cosmetic_packs_story_reviewers_paint')) {
+    /**
+     * A review on this story belongs to someone wearing a pack.
+     */
+    function hw_cosmetic_packs_story_reviewers_paint($story_id) {
+        global $wpdb;
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || !function_exists('hw_review_store_table')) {
+            return false;
+        }
+        $reviews = hw_review_store_table();
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from hw_review_store_table().
+        $hit = $wpdb->get_var($wpdb->prepare(
+            "SELECT r.user_id FROM {$reviews} r INNER JOIN {$wpdb->usermeta} m ON m.user_id = r.user_id WHERE r.story_id = %d AND m.meta_key = %s AND m.meta_value <> '' LIMIT 1",
+            $story_id,
+            'hw_cosmetic_pack'
+        ));
+        return $hit !== null && (int) $hit > 0;
+    }
+}
+
+if (!function_exists('hw_cosmetic_packs_should_enqueue')) {
+    /**
+     * Shop previews always need the sheet. Elsewhere it loads only when a
+     * pack can paint: the viewer, the profile subject, the singular author,
+     * a reviewer on this story, or (feeds and threads) any equipped pack.
+     */
+    function hw_cosmetic_packs_should_enqueue() {
+        if (is_admin()) {
+            return false;
+        }
+        if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
+            return true;
+        }
+        $ids = [];
+        $viewer = get_current_user_id();
+        if ($viewer > 0) {
+            $ids[] = $viewer;
+        }
+        if (function_exists('hw_profile_is_page') && hw_profile_is_page() && function_exists('hw_profile_resolve_user_id')) {
+            $ids[] = (int) hw_profile_resolve_user_id([]);
+        }
+        if (is_singular()) {
+            $post_id = (int) get_queried_object_id();
+            $author = (int) get_post_field('post_author', $post_id);
+            if ($author > 0) {
+                $ids[] = $author;
+            }
+            if (get_post_type($post_id) === 'chapter' && function_exists('hw_chapter_layout_v1_get_story_id')) {
+                $story_id = (int) hw_chapter_layout_v1_get_story_id($post_id);
+                $story_author = $story_id > 0 ? (int) get_post_field('post_author', $story_id) : 0;
+                if ($story_author > 0) {
+                    $ids[] = $story_author;
+                }
+            }
+            if (get_post_type($post_id) === 'story' && hw_cosmetic_packs_story_reviewers_paint($post_id)) {
+                return true;
+            }
+        }
+        foreach (array_unique(array_map('absint', $ids)) as $id) {
+            if (hw_cosmetic_packs_user_paints($id)) {
+                return true;
+            }
+        }
+        // Social, messages, communities, arena, chapter comments: the people
+        // on screen are not a single author. Skip the file when nobody has a pack.
+        $aggregate = function_exists('hw_cosmetics_flair_surface') && hw_cosmetics_flair_surface();
+        if ($aggregate && function_exists('hw_profile_is_page') && hw_profile_is_page()) {
+            $aggregate = false;
+        }
+        if ($aggregate && is_singular('story')) {
+            $aggregate = false;
+        }
+        if ($aggregate && hw_cosmetic_packs_any_paint()) {
+            return true;
+        }
+        return false;
+    }
+}
+
 if (!function_exists('hw_cosmetic_packs_enqueue_assets')) {
     function hw_cosmetic_packs_enqueue_assets() {
-        if (is_admin()) {
+        if (!hw_cosmetic_packs_should_enqueue()) {
             return;
         }
         $dir = get_stylesheet_directory();
