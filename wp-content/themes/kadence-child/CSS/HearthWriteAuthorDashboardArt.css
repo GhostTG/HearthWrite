@@ -103,7 +103,7 @@
 
 .hw-ad-art__story {
   margin: 0 0 0.85rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: 1.05rem;
   font-weight: 700;
 }
@@ -205,7 +205,7 @@
 
 .hw-ad-art__bans h2 {
   margin: 0 0 0.35rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: 1.2rem;
   color: var(--hw-fe-text, #211b16);
 }

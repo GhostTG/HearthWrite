@@ -112,11 +112,12 @@
 .hw-ad-community__create-field input,
 .hw-ad-community__create-field textarea {
   width: 100%;
-  border-radius: 10px;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  background: #fff;
-  color: var(--hw-fe-text, #211b16);
-  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 15px/1.4 var(--ui);
   padding: 0.55rem 0.7rem;
 }
 .hw-ad-community__create-actions {
@@ -137,7 +138,7 @@
 }
 .hw-ad-community__head h1 {
   margin: 0 0 0.35rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: clamp(1.55rem, 2.4vw, 2rem);
   color: var(--hw-fe-text, #211b16);
 }
@@ -185,7 +186,7 @@
 .hw-ad-community__stat-value {
   display: block;
   margin-top: 0.35rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: clamp(1.45rem, 2.4vw, 1.85rem);
   font-weight: 600;
   line-height: 1.1;
@@ -275,7 +276,7 @@
 .hw-ad-community-card__title {
   margin: 0;
   min-height: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: 0.98rem;
   font-weight: 600;
   line-height: 1.2;
@@ -334,7 +335,7 @@
   display: block;
   width: 100%;
   text-align: center;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1;
@@ -464,7 +465,7 @@
 }
 .hw-ad-community__pulse-head h2 {
   margin: 0 0 0.25rem;
-  font-family: " Playfair Display\, Georgia, serif;
+  font-family: var(--disp);
  font-size: 1.2rem;
  color: var(--hw-fe-text, #211b16);
 }

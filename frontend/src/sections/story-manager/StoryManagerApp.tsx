@@ -980,7 +980,6 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
 
   return (
     <div className={rootClass}>
-      <SmCoach />
       {zen ? (
         <>
           <button type="button" className="hw-sm-zen-edge" onClick={exitZen} aria-label="Show binder and modes (Esc)">
@@ -995,6 +994,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           <button type="button" className="hw-sm-sheet-scrim" aria-label="Close binder" onClick={() => setBinderOpen(false)} />
         ) : null}
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
+          <SmCoach />
           {utility ? (
             <button type="button" className="hw-sm-textbtn hw-sm-paper2-back" onClick={() => setUtility(null)}>
               Back to {mode === "write" ? "the page" : mode === "overview" ? "overview" : DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase()}

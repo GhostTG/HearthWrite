@@ -5046,7 +5046,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 
-/* Story Manager first-visit coach (portaled to body — above desk stacking) */
+/* First-visit coach. Fixed in the corner; utility desks keep it in the paper flow. */
 .hw-sm-coach {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right, 0px));
@@ -5057,6 +5057,11 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   max-width: calc(100vw - 2rem);
   pointer-events: auto;
   isolation: isolate;
+}
+.hw-sm-desk.hw-sm-desk--utility .hw-sm-coach {
+  position: relative; inset: auto; z-index: 1;
+  width: min(22rem, 100%); max-width: 100%;
+  margin: 0 0 1rem auto;
 }
 
 .hw-sm-coach-card {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 
 const COACH_KEY = "hw-sm-coach-dismissed-v1";
 
@@ -91,5 +90,5 @@ export function SmCoach() {
     </div>
   );
 
-  return createPortal(node, document.body);
+  return node;
 }

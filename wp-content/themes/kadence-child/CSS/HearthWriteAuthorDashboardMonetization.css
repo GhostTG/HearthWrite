@@ -93,7 +93,7 @@
 }
 
 .hw-ad-mono__kpi strong {
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--disp);
   font-size: 1.85rem;
   font-weight: 600;
   line-height: 1.1;

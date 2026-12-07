@@ -18,8 +18,9 @@
   --hw-shelf-front-inset-x: 34px;
   --hw-shelf-undershadow-inset: 44px;
   --hw-shelf-books-overlap: -10px;
-  /* Distance from book bottom (shelf surface) to below the wood plank */
-  --hw-shelf-title-clear: calc(var(--hw-shelf-top-h) + var(--hw-shelf-front-h) + 0.55rem);
+  --hw-shelf-pad-b: 72px;
+  /* Book bottom sits pad-b + overlap above the row edge. Titles start below the front plank. */
+  --hw-shelf-title-clear: calc(var(--hw-shelf-pad-b) + var(--hw-shelf-books-overlap) - var(--hw-shelf-front-bottom) + 0.45rem);
   --hw-shelf-title-h: 2.6rem;
   --hw-book-spine: var(--ledge);
   --hw-book-pages: var(--paper);
@@ -191,7 +192,7 @@
   align-items: stretch;
   width: 100%;
   min-height: calc(var(--hw-shelf-book-h) + 110px);
-  padding: 34px 34px 72px;
+  padding: 34px 34px var(--hw-shelf-pad-b);
   margin: 0 0 calc(var(--hw-shelf-title-clear) + var(--hw-shelf-title-h) - 0.35rem);
   overflow: visible;
 }
@@ -915,10 +916,11 @@
     --hw-shelf-undershadow-inset: 36px;
     --hw-shelf-books-overlap: -8px;
     --hw-book-pages-overhang: -13px;
+    --hw-shelf-pad-b: 56px;
   }
 
   .hw-author-dashboard-stories .hw-stories-shelf-row {
-    padding: 28px 22px 56px;
+    padding: 28px 22px var(--hw-shelf-pad-b);
     margin-bottom: calc(var(--hw-shelf-title-clear) + var(--hw-shelf-title-h) - 0.35rem);
   }
 
