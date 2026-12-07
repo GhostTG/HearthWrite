@@ -338,16 +338,10 @@ if (!function_exists('hw_home_h3_footer_links')) {
      * @return list<array{label:string,url:string}>
      */
     function hw_home_h3_footer_links() {
-        $page = static function ($path, $fallback) {
-            return function_exists('hw_get_page_url_by_path') ? (string) hw_get_page_url_by_path($path, $fallback) : home_url($fallback);
-        };
-        return [
-            ['label' => __('About', 'default'), 'url' => $page('about', '/about/')],
-            ['label' => __('Guidelines', 'default'), 'url' => $page('guidebook', '/guidebook/')],
-            ['label' => __('Help', 'default'), 'url' => $page('support', '/support/')],
-            ['label' => __('Privacy', 'default'), 'url' => $page('privacy-policy', '/privacy-policy/')],
-            ['label' => __('Terms', 'default'), 'url' => $page('terms-of-service', '/terms-of-service/')],
-        ];
+        if (function_exists('hw_clay_footer_links')) {
+            return hw_clay_footer_links();
+        }
+        return [];
     }
 }
 

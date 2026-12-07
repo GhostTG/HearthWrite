@@ -23,7 +23,6 @@ import {
 import { readLaterAria } from "./readLater";
 
 import { currentTheme } from "../../../shared/h3/reader-theme";
-import { SiteFooterH3 } from "../../../shared/h3/footer";
 import { Plank } from "../../../shared/h3/icons";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
@@ -513,13 +512,6 @@ function StoryShelf() {
   );
 }
 
-/* ---------------- footer ---------------- */
-
-function Footer() {
-  const { h3 } = useH3();
-  return <SiteFooterH3 homeHref={homeUrl()} links={h3.footer || []} />;
-}
-
 /* ---------------- page ---------------- */
 
 export function HomeH3({ payload }: Props) {
@@ -635,7 +627,6 @@ export function HomeH3({ payload }: Props) {
               <PromptUpdatesSplit prompt={payload.prompt} all={latestAll} followed={latestFollowed} />
               <StoryShelf />
             </div>
-            <Footer />
           </div>
         </div>
         </StoryModalProvider>
