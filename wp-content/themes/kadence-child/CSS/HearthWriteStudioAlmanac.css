@@ -16,32 +16,17 @@
 /* —— Hero —— */
 .hw-almanac__hero {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: grid;
-  gap: 0.85rem;
-  padding: clamp(0.95rem, 2vw, 1.35rem);
-  border-radius: 14px;
-  border: 1px solid var(--hw-almanac-edge);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 92%, var(--hw-fe-accent, #b85c3a) 8%) 0%, var(--hw-fe-surface, #efe8dc) 55%, var(--hw-fe-elevated, #fcfaf7) 100%),
-    var(--hw-almanac-hero, none) center / cover no-repeat,
-    radial-gradient(ellipse at 18% 20%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.1), transparent 52%),
-    var(--hw-almanac-surface);
-  box-shadow:
-    var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 
 .hw-almanac__hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(247, 243, 237, 0.35) 100%),
-    radial-gradient(ellipse at 85% 15%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.08), transparent 45%);
-  pointer-events: none;
+  content: none;
 }
 
 .hw-almanac__hero--compact,
@@ -69,43 +54,16 @@
   gap: 0.65rem;
 }
 
-.hw-almanac__crest {
-  width: 2.75rem;
-  height: 2.75rem;
-  flex: 0 0 auto;
-  object-fit: contain;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.18), var(--hw-fe-surface, #efe8dc) 70%);
-  box-shadow:
-    0 0 0 1px rgba(var(--hw-gold-rgb),  0.35),
-    0 6px 14px rgba(0, 0, 0, 0.4);
-}
-
-.hw-almanac__eyebrow {
-  margin: 0;
-  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--hw-almanac-gold);
+.hw-almanac__crest,
+.hw-almanac__eyebrow,
+.hw-almanac__subtitle {
+  display: none;
 }
 
 .hw-almanac__title {
   margin: 0;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(1.45rem, 2.4vw, 1.95rem);
-  font-weight: 650;
-  line-height: 1.15;
-  color: var(--hw-almanac-parchment);
-  text-shadow: 0 2px 18px rgba(36, 33, 29, 0.45);
-}
-
-.hw-almanac__subtitle {
-  margin: 0;
-  max-width: 36rem;
-  color: var(--hw-almanac-muted);
-  line-height: 1.45;
-  font-size: 0.9rem;
+  font: 500 40px/1.05 var(--disp);
+  color: var(--text);
 }
 
 .hw-almanac__hero-actions {
@@ -116,20 +74,19 @@
 }
 
 
-  # leave via separate edit if needed
-
-  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
-  font-size: 0.86rem;
-  font-weight: 600;
+.hw-almanac__cta {
+  font: 600 14px/1 var(--ui);
   text-decoration: none;
-  box-shadow: 0 6px 14px rgba(var(--hw-flame-rgb),  0.16);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--clay-press);
+  padding: 8px 14px;
 }
 
 .hw-almanac__cta:hover {
-  border-color: rgba(var(--hw-flame-light-rgb),  0.75);
-  background: linear-gradient(180deg, rgba(255, 140, 40, 0.45), rgba(200, 80, 16, 0.5));
-  transform: translateY(-1px);
+  filter: brightness(1.1);
 }
 
 .hw-almanac__text-link {
@@ -308,33 +265,34 @@
 }
 
 .hw-almanac__dir--pulse {
-  grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
 }
 
 .hw-almanac__dir--desk {
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
 }
 
 .hw-almanac__dir-item {
   display: grid;
-  gap: 0.2rem;
-  min-height: 100%;
-  padding: 0.55rem 0.7rem;
-  border-radius: 10px;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  background: var(--hw-fe-surface, #efe8dc);
-  color: inherit;
+  place-items: center;
+  text-align: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
   text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  font: 700 14px/1.25 var(--ui);
 }
 
-.hw-almanac__dir--pulse .hw-almanac__dir-item {
-  align-content: center;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.65rem;
-  text-align: center;
+.hw-almanac__dir--desk .hw-almanac__dir-item {
+  place-items: start;
+  text-align: left;
 }
 
 .hw-almanac__dir-item:hover {
@@ -374,19 +332,17 @@
 
 /* —— Topic reader —— */
 .hw-almanac__article {
-  padding: 1.15rem 1.2rem 1.3rem;
-  border-radius: 14px;
-  border: 1px solid var(--hw-almanac-edge);
-  background:
-    linear-gradient(180deg, rgba(var(--hw-text-rgb),  0.05), transparent 30%),
-    var(--hw-almanac-surface);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 
 .hw-almanac__body {
-  color: var(--hw-almanac-parchment);
-  line-height: 1.68;
-  font-size: 1rem;
+  font: 400 16px/1.7 "Lora", serif;
+  color: var(--text);
+  max-width: 70ch;
 }
 
 .hw-almanac__body > *:first-child {
