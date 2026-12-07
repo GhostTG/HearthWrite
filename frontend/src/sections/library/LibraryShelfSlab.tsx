@@ -1,5 +1,6 @@
 import { useMemo, type Ref } from "react";
-import { Cap, CoverFace } from "../../shared/h3/shelf";
+import { CapStats, CoverFace } from "../../shared/h3/shelf";
+import { Plank } from "../../shared/h3/icons";
 import { decode } from "../home/h3/h3data";
 import type { CardDTO } from "../../types/card";
 import type { LibraryListDTO, LibraryTabId } from "../../types/library";
@@ -43,44 +44,44 @@ type LedgeProps = {
   onRemove: (story: CardDTO) => void;
 };
 
-/** Cover grid on a ledge: covers sit on the plank, title + CapStats hang below (no author). */
+/** Face-out shelf: shared plank across the track, title and stats under each cover. */
 function Ledge({ label, stories, removable, onRemove }: LedgeProps) {
   return (
     <LibraryCarousel
       label={label}
-      as="ul"
-      className="hw-library-app__ledge"
-      trackClassName="hw-library-app__shelf md-well"
+      className="lib-face-rail"
+      slots={8}
+      ledge={<Plank l={1} lx="30%" className="cplank full" />}
     >
       {stories.map((story) => {
         const title = decode(story.title);
         return (
-          <li key={story.id} className="hw-library-app__book">
-            <div className="hw-library-app__cov">
-              <a className="hw-library-app__cov-link" href={story.url || "#"} aria-label={title}>
-                <CoverFace s={story} w={120} />
+          <article key={story.id} className="rail-item lib-face">
+            <div className="ccv rail-cover">
+              <a className="cvl" href={story.url || "#"} aria-label={title}>
+                <CoverFace s={story} w={156} />
               </a>
               {removable ? (
                 <button
                   type="button"
-                  className="hw-library-app__rm"
-                  aria-label={`Remove ${title} from this shelf`}
+                  className="lib-x"
+                  aria-label={`Remove ${title} from ${label}`}
                   onClick={() => onRemove(story)}
                 >
                   <CloseIcon size={12} />
                 </button>
               ) : null}
-              <a
-                className="hw-library-app__open"
-                href={story.chapter_url || story.url || "#"}
-                aria-label={`Open ${title}`}
-              >
-                <BookOpenIcon size={16} />
+              <a className="lib-play" href={story.chapter_url || story.url || "#"} aria-label={`Start reading ${title}`}>
+                <BookOpenIcon size={18} />
               </a>
             </div>
-            <div className="hw-library-app__plank" aria-hidden="true" />
-            <Cap card={story} className="hw-library-app__cap" />
-          </li>
+            <div className="ccap">
+              <h3 className="t">
+                <a href={story.url || "#"}>{title}</a>
+              </h3>
+              <CapStats card={story} />
+            </div>
+          </article>
         );
       })}
     </LibraryCarousel>
@@ -112,14 +113,9 @@ export function LibraryShelfSlab({
           const items = realStories(list.stories ?? []);
           return (
             <div key={list.id} className="hw-library-app__list-block">
-              <h3 className="hw-library-app__list-title">{list.title || "Untitled list"}</h3>
+              <h3 className="ln">{list.title || "Untitled list"}</h3>
               {items.length ? (
-                <Ledge
-                  label={list.title || "List"}
-                  stories={items}
-                  removable={false}
-                  onRemove={onRemove}
-                />
+                <Ledge label={list.title || "List"} stories={items} removable={false} onRemove={onRemove} />
               ) : (
                 <p className="hw-library-app__hint">This list is empty.</p>
               )}
@@ -128,7 +124,7 @@ export function LibraryShelfSlab({
         })}
       </div>
     ) : (
-      <div className="hw-library-app__empty md-well">
+      <div className="hw-library-app__empty">
         <p>
           {loggedIn ? active.empty : "Custom lists stay with your account. Sign in to see them here."}
         </p>
@@ -136,16 +132,11 @@ export function LibraryShelfSlab({
     );
   } else if (shelf.length) {
     body = (
-      <Ledge
-        label={active.label}
-        stories={shelf}
-        removable={isRemovableTab(tab)}
-        onRemove={onRemove}
-      />
+      <Ledge label={active.label} stories={shelf} removable={isRemovableTab(tab)} onRemove={onRemove} />
     );
   } else {
     body = (
-      <div className="hw-library-app__empty md-well">
+      <div className="hw-library-app__empty">
         <p>{active.empty}</p>
         <a className="cbtn" href={exploreUrl}>
           Browse stories
@@ -157,11 +148,12 @@ export function LibraryShelfSlab({
   return (
     <section
       ref={slabRef}
-      className="hw-library-app__slab lib-slab"
+      className="lib-slab lib-shelf"
       data-hw-section={tab === "lists" ? "library.lists" : tab === "history" ? "library.history" : "library.shelves"}
+      aria-label="Shelves"
     >
-      <div className="hw-library-app__shelf-bar">
-        <div className="lib-tabs" role="tablist" aria-label="Shelves">
+      <div className="lib-tabhead">
+        <div className="lib-tabs" role="tablist" aria-label="Library shelves">
           {DESKTOP_TABS.map((def) => {
             const selected = tab === def.id;
             return (
@@ -172,31 +164,30 @@ export function LibraryShelfSlab({
                 id={`hw-lib-tab-${def.id}`}
                 aria-selected={selected}
                 aria-controls="hw-lib-panel"
-                className={`lib-tab${selected ? " is-active" : ""}`}
+                className={`lib-tab${selected ? " on" : ""}`}
                 onClick={() => onTab(def.id)}
               >
                 <span className="lt">{def.label}</span>
-                <span className="ln">{counts[def.id] ?? 0}</span>
+                <b className="ln">{counts[def.id] ?? 0}</b>
               </button>
             );
           })}
         </div>
-        <label className="hw-library-app__sort">
-          <span className="hw-library-app__sort-label">Sort</span>
-          <span className="cbtn hw-library-app__sort-box">
-            <select
-              value={sort}
-              disabled={tab === "lists"}
-              onChange={(event) => onSort(event.target.value as SortId)}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon size={14} />
-          </span>
+        <label className="lib-sort">
+          <span>Sort</span>
+          <select
+            aria-label="Sort shelf"
+            value={sort}
+            disabled={tab === "lists"}
+            onChange={(event) => onSort(event.target.value as SortId)}
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon size={14} />
         </label>
       </div>
       <div
@@ -204,7 +195,7 @@ export function LibraryShelfSlab({
         id="hw-lib-panel"
         role="tabpanel"
         aria-labelledby={`hw-lib-tab-${tab}`}
-        className={`hw-library-app__panel hw-library-app__panel--${panelPhase}`}
+        className={`lib-panel hw-library-app__panel hw-library-app__panel--${panelPhase}`}
       >
         {body}
       </div>

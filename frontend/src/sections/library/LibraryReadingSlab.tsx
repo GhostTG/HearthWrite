@@ -1,14 +1,9 @@
 import { useState } from "react";
-import { GenreIcon } from "../../components/GenreIcon";
 import { CapStats, CoverFace } from "../../shared/h3/shelf";
 import { decode } from "../home/h3/h3data";
 import { LibraryCarousel } from "./LibraryCarousel";
 import { ArrowRightIcon, BookOpenIcon } from "./libraryIcons";
-import {
-  formatChapterProgress,
-  genreBucketFromLabel,
-  type ReadingEntry,
-} from "./libraryShelfData";
+import { formatChapterProgress, type ReadingEntry } from "./libraryShelfData";
 
 type LibraryReadingSlabProps = {
   entries: ReadingEntry[];
@@ -19,43 +14,39 @@ function ReadingCard({ entry }: { entry: ReadingEntry }) {
   const { story } = entry;
   const title = decode(story.title);
   const pct = Math.max(0, Math.min(100, Math.round(entry.progress)));
-  const bucket = story.genre ? genreBucketFromLabel(story.genre) : null;
+  const href = story.url || entry.href;
   return (
-    <article className="hw-library-app__read lib-slab">
-      <a className="hw-library-app__read-cover md-well" href={story.url || entry.href} aria-label={title}>
-        <span className="hw-library-app__read-cover-art">
-          <CoverFace s={story} w={112} />
-        </span>
-      </a>
-      <div className="hw-library-app__read-body">
-        {story.genre ? (
-          <span className="hw-library-app__genre">
-            {bucket ? <GenreIcon bucket={bucket} size="sm" /> : null}
-            {decode(story.genre)}
-          </span>
-        ) : null}
-        <h3 className="hw-library-app__read-title">
-          <a href={story.url || entry.href}>{title}</a>
+    <article className="rail-item pcard">
+      <div className="pc-well">
+        <a className="ccv" href={href} aria-label={title}>
+          <CoverFace s={story} w={118} />
+        </a>
+      </div>
+      <div className="pc-body">
+        <h3 className="pc-t">
+          <a href={href}>{title}</a>
         </h3>
         {entry.statsless ? null : <CapStats card={story} />}
-        <div className="hw-library-app__read-meta">
-          <span>{formatChapterProgress(decode(entry.chapterLabel), story.chapters)}</span>
-          <b>{pct}%</b>
+        <div className="pc-meter">
+          <span className="pc-ch">{formatChapterProgress(decode(entry.chapterLabel), story.chapters)}</span>
+          <b className="pc-pct">{pct}%</b>
         </div>
         <div
-          className="hw-library-app__bar"
+          className="lib-bar"
           role="progressbar"
           aria-label={`${title} progress`}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
         >
-          <span style={{ width: `${pct}%` }} />
+          <i style={{ width: `${pct}%` }} />
         </div>
-        <a className="cbtn pri hw-library-app__continue" href={entry.href}>
-          <BookOpenIcon />
-          Continue
-        </a>
+        <div className="pc-act">
+          <a className="cbtn pri" href={entry.href}>
+            <BookOpenIcon />
+            Continue
+          </a>
+        </div>
       </div>
     </article>
   );
@@ -64,23 +55,17 @@ function ReadingCard({ entry }: { entry: ReadingEntry }) {
 export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabProps) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <section
-      className="hw-library-app__slab lib-slab"
-      data-hw-section="library.continue"
-      aria-labelledby="hw-lib-reading-title"
-    >
-      <header className="hw-library-app__slab-head">
-        <h2 id="hw-lib-reading-title" className="hw-library-app__slab-title">
-          Currently reading
-        </h2>
-        <div className="lib-top-r">
-          <span className="hw-library-app__count" aria-label={`${entries.length} in progress`}>
+    <section className="lib-slab lib-hero" data-hw-section="library.continue" aria-label="Currently reading">
+      <header className="csh">
+        <h2 className="cst">Currently reading</h2>
+        <div className="cshr">
+          <span className="clay-pill lib-count" aria-label={`${entries.length} stories`}>
             {entries.length}
           </span>
-          {entries.length > 1 ? (
+          {entries.length ? (
             <button
               type="button"
-              className="cbtn hw-library-app__view-all"
+              className="clay-pill section-link"
               aria-expanded={expanded}
               onClick={() => setExpanded((on) => !on)}
             >
@@ -91,17 +76,13 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
         </div>
       </header>
       {entries.length ? (
-        <LibraryCarousel
-          label="Currently reading"
-          expanded={expanded}
-          trackClassName="hw-library-app__reading-well md-well"
-        >
+        <LibraryCarousel label="Currently reading" expanded={expanded} className="lib-prog-rail" slots={3}>
           {entries.map((entry) => (
             <ReadingCard key={entry.story.id} entry={entry} />
           ))}
         </LibraryCarousel>
       ) : (
-        <div className="hw-library-app__empty md-well">
+        <div className="hw-library-app__empty">
           <p>Nothing in progress yet. Open a chapter to light this shelf.</p>
           <a className="cbtn pri" href={exploreUrl}>
             Browse stories
