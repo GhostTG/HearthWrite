@@ -27,17 +27,13 @@ if (!function_exists('hw_ad_sparkline_svg')) {
             $y = round($h - (($val - $min) / $range) * ($h - 4) - 2, 1);
             $coords[] = $x . ',' . $y;
         }
-        $stroke = $variant === 'green' ? '#d8a84f' : ($variant === 'purple' ? '#c084fc' : ($variant === 'teal' ? '#5eead4' : ($variant === 'blue' ? '#60a5fa' : '#d9a85b')));
-        $fill_id = 'hw-ad-spark-' . sanitize_html_class($variant) . '-' . wp_rand(1000, 9999);
         $poly = implode(' ', $coords);
         $area = '0,' . $h . ' ' . $poly . ' ' . $w . ',' . $h;
         return sprintf(
-            '<svg class="hw-ad-sparkline hw-ad-sparkline--%1$s" viewBox="0 0 %2$d %3$d" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="%4$s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%%" stop-color="%5$s" stop-opacity="0.35"/><stop offset="100%%" stop-color="%5$s" stop-opacity="0"/></linearGradient></defs><polygon points="%6$s" fill="url(#%4$s)"/><polyline points="%7$s" fill="none" stroke="%5$s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            '<svg class="hw-ad-sparkline hw-ad-sparkline--%1$s" viewBox="0 0 %2$d %3$d" preserveAspectRatio="none" aria-hidden="true"><polygon class="hw-ad-chart__area" points="%4$s"/><polyline class="hw-ad-chart__line" points="%5$s" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
             esc_attr($variant),
             $w,
             $h,
-            esc_attr($fill_id),
-            esc_attr($stroke),
             esc_attr($area),
             esc_attr($poly)
         );
@@ -70,7 +66,6 @@ if (!function_exists('hw_ad_line_chart_svg')) {
             $y = round($pad + ($h - $pad * 2) - (($val - $min) / $range) * ($h - $pad * 2), 1);
             $coords[] = [$x, $y];
         }
-        $stroke = $variant === 'green' ? '#d8a84f' : '#d9a85b';
         $poly = implode(' ', array_map(static function ($c) {
             return $c[0] . ',' . $c[1];
         }, $coords));
@@ -81,24 +76,21 @@ if (!function_exists('hw_ad_line_chart_svg')) {
             if (!isset($coords[$idx])) {
                 continue;
             }
-            $type = (string) ($event['type'] ?? 'chapter');
-            $color = $type === 'review' ? '#fbbf24' : ($type === 'follower' ? '#4ade80' : '#a78bfa');
             $cx = $coords[$idx][0];
             $cy = $coords[$idx][1];
             $markers .= sprintf(
-                '<circle cx="%1$s" cy="%2$s" r="6" fill="%3$s" stroke="#0c0a12" stroke-width="2"/>',
+                '<circle class="hw-ad-chart__event" cx="%1$s" cy="%2$s" r="5"/>',
                 esc_attr((string) $cx),
-                esc_attr((string) $cy),
-                esc_attr($color)
+                esc_attr((string) $cy)
             );
         }
         $grid = '';
         for ($g = 0; $g <= 100; $g += 25) {
             $gy = round($pad + ($h - $pad * 2) - ($g / 100) * ($h - $pad * 2), 1);
-            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(48, 56, 60,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
+            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s"/>', $pad, esc_attr((string) $gy), $w - $pad);
         }
         return sprintf(
-            '<svg class="hw-ad-chart hw-ad-chart--%1$s" viewBox="0 0 %2$d %3$d" preserveAspectRatio="none" role="img" aria-label="%4$s"><g class="hw-ad-chart__grid">%5$s</g><polygon class="hw-ad-chart__area" points="%6$s" fill="url(#hw-ad-chart-grad-%1$s)"/><polyline class="hw-ad-chart__line" points="%7$s" fill="none" stroke="%8$s" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>%9$s</svg>',
+            '<svg class="hw-ad-chart hw-ad-chart--%1$s" viewBox="0 0 %2$d %3$d" preserveAspectRatio="none" role="img" aria-label="%4$s"><g class="hw-ad-chart__grid">%5$s</g><polygon class="hw-ad-chart__area" points="%6$s"/><polyline class="hw-ad-chart__line" points="%7$s" fill="none" stroke-linecap="round" stroke-linejoin="round"/>%8$s</svg>',
             esc_attr($variant),
             $w,
             $h,
@@ -106,7 +98,6 @@ if (!function_exists('hw_ad_line_chart_svg')) {
             $grid,
             esc_attr($area),
             esc_attr($poly),
-            esc_attr($stroke),
             $markers
         );
     }
@@ -147,7 +138,7 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
         $grid = '';
         for ($g = 0; $g <= 100; $g += 25) {
             $gy = round($pad + ($h - $pad * 2) - ($g / 100) * ($h - $pad * 2), 1);
-            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(48, 56, 60,0.08)"/>', $pad, esc_attr((string) $gy), $w - $pad);
+            $grid .= sprintf('<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s"/>', $pad, esc_attr((string) $gy), $w - $pad);
         }
 
         $hit_points = '';
@@ -167,7 +158,7 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
 
             if (!empty($row['event'])) {
                 $event_markers .= sprintf(
-                    '<circle class="hw-ad-chart__event" cx="%1$s" cy="%2$s" r="5" fill="#fbbf24" stroke="#0c0a12" stroke-width="2"/>',
+                    '<circle class="hw-ad-chart__event" cx="%1$s" cy="%2$s" r="5"/>',
                     esc_attr((string) $cx),
                     esc_attr((string) $cy)
                 );
@@ -176,7 +167,7 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
 
         $json = wp_json_encode($series);
         $svg = sprintf(
-            '<svg class="hw-ad-chart hw-ad-chart--studio hw-ad-chart--interactive" viewBox="0 0 %1$d %2$d" preserveAspectRatio="none" role="img" aria-label="%3$s"><g class="hw-ad-chart__grid">%4$s</g><polygon class="hw-ad-chart__area" points="%5$s" fill="rgba(217, 168, 91,0.12)"/><polyline class="hw-ad-chart__line" points="%6$s" fill="none" stroke="#d9a85b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>%7$s%8$s</svg>',
+            '<svg class="hw-ad-chart hw-ad-chart--studio hw-ad-chart--interactive" viewBox="0 0 %1$d %2$d" preserveAspectRatio="none" role="img" aria-label="%3$s"><g class="hw-ad-chart__grid">%4$s</g><polygon class="hw-ad-chart__area" points="%5$s"/><polyline class="hw-ad-chart__line" points="%6$s" fill="none" stroke-linecap="round" stroke-linejoin="round"/>%7$s%8$s</svg>',
             $w,
             $h,
             esc_attr__('Momentum trend chart', 'default'),
@@ -253,10 +244,16 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
         <div class="hw-ad-overview hw-author-overview-page" data-hw-ad-overview>
             <header class="hw-ad-header">
                 <div class="hw-ad-header__copy">
-                    <h1 class="hw-ad-header__title"><?php esc_html_e('Author Overview', 'default'); ?></h1>
-                    <p class="hw-ad-header__subtitle"><?php esc_html_e('Your stories. Your readers. Your world.', 'default'); ?></p>
+                    <h1 class="hw-ad-header__title"><?php esc_html_e('Writing Studio', 'default'); ?></h1>
                 </div>
                 <div class="hw-ad-header__actions">
+                    <nav class="hw-ad-range" aria-label="<?php esc_attr_e('Range', 'default'); ?>">
+                        <a class="<?php echo $range_days === 30 && empty($timeframe['custom']) ? 'is-active' : ''; ?>" href="<?php echo esc_url(hw_ad_studio_url_with_range(['hw_range' => '30'])); ?>"><?php esc_html_e('30 days', 'default'); ?></a>
+                        <a class="<?php echo $range_days === 60 && empty($timeframe['custom']) ? 'is-active' : ''; ?>" href="<?php echo esc_url(hw_ad_studio_url_with_range(['hw_range' => '60'])); ?>"><?php esc_html_e('60 days', 'default'); ?></a>
+                        <a class="<?php echo $range_days === 90 && empty($timeframe['custom']) ? 'is-active' : ''; ?>" href="<?php echo esc_url(hw_ad_studio_url_with_range(['hw_range' => '90'])); ?>"><?php esc_html_e('90 days', 'default'); ?></a>
+                    </nav>
+                    <a class="hw-ad-focus__btn hw-ad-focus__btn--ghost" href="<?php echo esc_url($new_story_url); ?>"><?php esc_html_e('New Story', 'default'); ?></a>
+                    <a class="hw-ad-focus__btn hw-ad-focus__btn--primary" href="<?php echo esc_url($continue_url); ?>"><?php esc_html_e('Continue Writing', 'default'); ?></a>
                     <div class="hw-ad-header__range-wrap" data-hw-ad-range-wrap>
                         <button type="button" class="hw-ad-header__range" data-hw-ad-range-toggle aria-expanded="false" aria-haspopup="true">
                             <span class="hw-ad-header__range-icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('calendar'); // phpcs:ignore ?></span>
@@ -299,14 +296,6 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
             <section class="hw-ad-focus hw-ad-focus--a1" aria-label="<?php echo esc_attr__('Today\'s focus', 'default'); ?>">
                 <h2 class="hw-ad-focus__title"><?php echo esc_html__('Today\'s Focus', 'default'); ?></h2>
                 <p class="hw-ad-focus__text"><?php echo esc_html((string) ($data['insight'] ?? __('Keep writing — insights appear as readers engage.', 'default'))); ?></p>
-                <div class="hw-ad-focus__actions">
-                    <a class="hw-ad-focus__btn hw-ad-focus__btn--primary" href="<?php echo esc_url($continue_url); ?>">
-                        <?php esc_html_e('Continue Writing', 'default'); ?> →
-                    </a>
-                    <a class="hw-ad-focus__btn hw-ad-focus__btn--ghost" href="<?php echo esc_url($new_story_url); ?>">
-                        <?php esc_html_e('New Story', 'default'); ?>
-                    </a>
-                </div>
             </section>
 
             <?php
