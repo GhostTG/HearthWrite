@@ -79,8 +79,10 @@ Mismatch is the fraction of 8×8 blocks whose mean per-channel delta exceeds 28,
 
 | Page | Mismatch |
 | --- | ---: |
-| login | 0.0494 |
-| about | 0.1365 |
-| not-found | 0.049 |
+| login | 0.05 |
+| about | 0.1392 |
+| not-found | 0.0496 |
+
+These three numbers are the GitHub-hosted runner's measurement of the current fixtures (Ubuntu font raster). A local run sits a few thousandths under them.
 
 About is the loose ratio: the body matches the locked shot, and the remaining blocks are type edges against the JPEG. The logo width check is not part of that ratio.
