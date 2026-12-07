@@ -4,14 +4,14 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_qb_d2_pack')) {
-    function hw_qb_d2_pack($file) {
+    function hw_qb_d2_pack(string $file): string {
         $uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/' . ltrim((string) $file, '/');
         return '<img class="hw-pack-icon" src="' . esc_url($uri) . '" alt="">';
     }
 }
 
 if (!function_exists('hw_qb_d2_tax_file')) {
-    function hw_qb_d2_tax_file($tax) {
+    function hw_qb_d2_tax_file(string $tax): string {
         $map = [
             'reader' => 'stat-readers.svg',
             'author' => 'badge-wordsmith.svg',
@@ -26,13 +26,13 @@ if (!function_exists('hw_qb_d2_tax_file')) {
 }
 
 if (!function_exists('hw_qb_d2_arrow')) {
-    function hw_qb_d2_arrow() {
+    function hw_qb_d2_arrow(): string {
         return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     }
 }
 
 if (!function_exists('hw_qb_d2_cover')) {
-    function hw_qb_d2_cover($story_id, $class) {
+    function hw_qb_d2_cover(int $story_id, string $class): string {
         $story_id = (int) $story_id;
         $url = '';
         if ($story_id > 0 && function_exists('hw_library_story_book')) {
@@ -53,7 +53,10 @@ if (!function_exists('hw_qb_d2_cover')) {
 }
 
 if (!function_exists('hw_qb_d2_amt')) {
-    function hw_qb_d2_amt(array $row) {
+    /**
+     * @param array<string, mixed> $row
+     */
+    function hw_qb_d2_amt(array $row): string {
         $wisps = function_exists('hw_calling_reward_wisps') ? (int) hw_calling_reward_wisps($row) : 0;
         if ($wisps > 0) {
             return '<span class="jb-amt wisp">' . esc_html((string) $wisps) . '<small>' . esc_html__('Wisps', 'default') . '</small></span>';
@@ -65,7 +68,11 @@ if (!function_exists('hw_qb_d2_amt')) {
 }
 
 if (!function_exists('hw_qb_d2_state')) {
-    function hw_qb_d2_state(array $row, array $maps) {
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $maps
+     */
+    function hw_qb_d2_state(array $row, array $maps): string {
         $key = (string) ($row['key'] ?? '');
         if ($key !== '' && isset($maps['verified_today'][$key])) {
             return 'done';
@@ -78,7 +85,10 @@ if (!function_exists('hw_qb_d2_state')) {
 }
 
 if (!function_exists('hw_qb_d2_claim')) {
-    function hw_qb_d2_claim(array $row, $state, $primary = false) {
+    /**
+     * @param array<string, mixed> $row
+     */
+    function hw_qb_d2_claim(array $row, string $state, bool $primary = false): string {
         $key = (string) ($row['key'] ?? '');
         $class = 'cbtn' . ($primary ? ' pri' : '');
         if ($state === 'claimed') {
@@ -95,7 +105,10 @@ if (!function_exists('hw_qb_d2_claim')) {
 }
 
 if (!function_exists('hw_qb_d2_slots')) {
-    function hw_qb_d2_slots(array $row) {
+    /**
+     * @param array<string, mixed> $row
+     */
+    function hw_qb_d2_slots(array $row): string {
         if (empty($row['slots'])) {
             return __('Open', 'default');
         }
@@ -118,7 +131,7 @@ if (!function_exists('hw_qb_d2_slots')) {
 }
 
 if (!function_exists('hw_qb_d2_reset')) {
-    function hw_qb_d2_reset() {
+    function hw_qb_d2_reset(): string {
         $now = new DateTimeImmutable('now', wp_timezone());
         $end = $now->modify('tomorrow')->setTime(0, 0);
         $sec = max(0, $end->getTimestamp() - $now->getTimestamp());
@@ -183,7 +196,7 @@ if (!function_exists('hw_quest_board_render_official_tonight')) {
                             $pip = 'doing';
                             if ($state === 'done') {
                                 $pip = 'claimed';
-                            } elseif (!$ready_used && $state !== 'done') {
+                            } elseif (!$ready_used) {
                                 $pip = 'ready';
                                 $ready_used = true;
                             }
@@ -220,7 +233,7 @@ if (!function_exists('hw_quest_board_render_open_list')) {
      * @param array<string, mixed> $maps
      * @param array<string, string> $taxonomies
      */
-    function hw_quest_board_render_open_list(array $rows, array $maps, array $taxonomies) {
+    function hw_quest_board_render_open_list(array $rows, array $maps, array $taxonomies): void {
         $i = 0;
         foreach ($rows as $row) {
             $i++;

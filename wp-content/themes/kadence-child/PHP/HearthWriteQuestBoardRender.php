@@ -591,7 +591,7 @@ if (!function_exists('hw_quest_board_render_board')) {
                         }
                         $on = $tax_key === 'all';
                         ?>
-                        <button type="button" role="tab" class="lib-tab<?php echo $on ? ' on is-active' : ''; ?>" data-hw-qb-filter="<?php echo esc_attr($tax_key); ?>" aria-selected="<?php echo $on ? 'true' : 'false'; ?>"><span class="lt"><?php echo esc_html((string) $taxonomies[$tax_key]); ?></span><b class="ln"><?php echo esc_html((string) (int) ($counts[$tax_key] ?? 0)); ?></b></button>
+                        <button type="button" role="tab" class="lib-tab<?php echo $on ? ' on is-active' : ''; ?>" data-hw-qb-filter="<?php echo esc_attr($tax_key); ?>" aria-selected="<?php echo $on ? 'true' : 'false'; ?>"><span class="lt"><?php echo esc_html((string) $taxonomies[$tax_key]); ?></span><b class="ln"><?php echo esc_html((string) (int) $counts[$tax_key]); ?></b></button>
                     <?php endforeach; ?>
                 </div>
                 <div class="md-tools">
