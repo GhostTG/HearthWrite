@@ -237,9 +237,7 @@ if (!function_exists('hw_premium_shortcode')) {
                                     <span class="md-chip ember"><?php esc_html_e('Active', 'default'); ?></span>
                                 <?php endif; ?>
                             </div>
-                            <?php if (isset($prices[$slug])) : ?>
-                                <div class="m2p-price"><b><?php echo esc_html($prices[$slug]); ?></b><span><?php esc_html_e('/ month', 'default'); ?></span></div>
-                            <?php endif; ?>
+                            <div class="m2p-price"><b><?php echo esc_html($prices[$slug]); ?></b><span><?php esc_html_e('/ month', 'default'); ?></span></div>
                             <?php if ($labels) : ?>
                                 <ul>
                                     <?php foreach ($labels as $label) : ?>
