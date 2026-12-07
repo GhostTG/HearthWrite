@@ -162,14 +162,15 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
 
   return (
     <div
-      className={`hw-library-app${phone ? " hw-library-app--phone" : ""}`}
+      className={`hw-library-app lib${phone ? " hw-library-app--phone" : ""}`}
+      data-opt="l1"
       data-hw-library="react"
     >
       <div className="hw-library-app__stage">
         <header className="hw-library-app__hero lib-top">
-          <h1 className="hw-library-app__title">Library</h1>
-          <span className="hw-library-app__pill">
-            {shelvedCount} {shelvedCount === 1 ? "story" : "stories"} shelved
+          <h1 className="lib-h1">Library</h1>
+          <span className="clay-pill lib-total">
+            <b>{shelvedCount}</b> {shelvedCount === 1 ? "story" : "stories"} shelved
           </span>
         </header>
 

@@ -43,30 +43,19 @@ export function LibraryListsSlab({
   };
 
   return (
-    <section
-      className="hw-library-app__slab lib-slab"
-      data-hw-section="library.lists"
-      aria-labelledby="hw-lib-lists-title"
-    >
-      <header className="hw-library-app__slab-head">
-        <h2 id="hw-lib-lists-title" className="hw-library-app__slab-title">
-          My lists
-        </h2>
-        <div className="lib-top-r">
-          <span className="hw-library-app__count" aria-label={`${lists.length} lists`}>
+    <section className="lib-slab lib-peek" data-hw-section="library.lists" aria-label="My lists">
+      <header className="csh">
+        <h2 className="cst">My lists</h2>
+        <div className="cshr">
+          <span className="clay-pill lib-count" aria-label={`${lists.length} lists`}>
             {lists.length}
           </span>
-          <button
-            type="button"
-            className="cbtn pri"
-            aria-expanded={open}
-            onClick={() => setOpen((on) => !on)}
-          >
+          <button type="button" className="cbtn pri" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
             <PlusIcon />
             New list
           </button>
           {lists.length ? (
-            <button type="button" className="cbtn hw-library-app__view-all" onClick={onOpenLists}>
+            <button type="button" className="clay-pill section-link" onClick={onOpenLists}>
               View all
               <ArrowRightIcon />
             </button>
@@ -75,7 +64,7 @@ export function LibraryListsSlab({
       </header>
       {open ? (
         <form
-          className="hw-library-app__new-list md-well"
+          className="hw-library-app__new-list"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -115,35 +104,34 @@ export function LibraryListsSlab({
         </form>
       ) : null}
       {lists.length ? (
-        <ul className="hw-library-app__list-grid">
+        <div className="lchips">
           {lists.map((list) => {
             const items = (list.stories ?? []).filter((s) => s.id > 0 && !s.is_dummy);
             const total = (list.stories ?? []).length;
             return (
-              <li key={list.id}>
-                <button type="button" className="hw-library-app__list-card lib-slab" onClick={onOpenLists}>
-                  <span className="hw-library-app__fan" aria-hidden="true">
-                    {items.slice(0, 4).map((story) => (
-                      <span key={story.id} className="hw-library-app__fan-cover">
-                        <CoverFace s={story} w={48} />
-                      </span>
-                    ))}
-                  </span>
-                  <span className="hw-library-app__list-copy">
-                    <span className="hw-library-app__kicker">List</span>
-                    <span className="hw-library-app__list-name">{decode(list.title || "Untitled list")}</span>
-                    <span className="hw-library-app__list-count">
-                      {total} {total === 1 ? "story" : "stories"}
+              <button key={list.id} type="button" className="lchip" onClick={onOpenLists}>
+                <span className="lstack" aria-hidden="true">
+                  {items.slice(0, 4).map((story) => (
+                    <span key={story.id} className="ccv th">
+                      <CoverFace s={story} w={58} />
                     </span>
+                  ))}
+                </span>
+                <span className="ltxt">
+                  <b className="ln">{decode(list.title || "Untitled list")}</b>
+                  <span className="lc">
+                    {total} {total === 1 ? "story" : "stories"}
                   </span>
+                </span>
+                <span className="lgo" aria-hidden="true">
                   <ArrowRightIcon />
-                </button>
-              </li>
+                </span>
+              </button>
             );
           })}
-        </ul>
+        </div>
       ) : (
-        <div className="hw-library-app__empty md-well">
+        <div className="hw-library-app__empty">
           <p>
             {loggedIn
               ? "No custom lists yet."
