@@ -3,55 +3,287 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_qb_d2_pack')) {
+    function hw_qb_d2_pack($file) {
+        $uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/' . ltrim((string) $file, '/');
+        return '<img class="hw-pack-icon" src="' . esc_url($uri) . '" alt="">';
+    }
+}
+
+if (!function_exists('hw_qb_d2_tax_file')) {
+    function hw_qb_d2_tax_file($tax) {
+        $map = [
+            'reader' => 'stat-readers.svg',
+            'author' => 'badge-wordsmith.svg',
+            'community' => 'stat-comments.svg',
+            'feedback' => 'badge-hearth-keeper.svg',
+            'discovery' => 'stat-follows.svg',
+            'competition' => 'badge-streak-7.svg',
+        ];
+        $tax = sanitize_key((string) $tax);
+        return $map[$tax] ?? 'badge-hearth-keeper.svg';
+    }
+}
+
+if (!function_exists('hw_qb_d2_arrow')) {
+    function hw_qb_d2_arrow() {
+        return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+    }
+}
+
+if (!function_exists('hw_qb_d2_cover')) {
+    function hw_qb_d2_cover($story_id, $class) {
+        $story_id = (int) $story_id;
+        $url = '';
+        if ($story_id > 0 && function_exists('hw_library_story_book')) {
+            $book = hw_library_story_book($story_id);
+            $url = (string) ($book['cover'] ?? '');
+        }
+        if ($url === '' && $story_id > 0) {
+            $aid = (int) get_post_thumbnail_id($story_id);
+            if ($aid > 0) {
+                $url = (string) (wp_get_attachment_image_url($aid, 'medium') ?: '');
+            }
+        }
+        if ($url === '') {
+            return '<div class="' . esc_attr($class) . '"></div>';
+        }
+        return '<div class="' . esc_attr($class) . '"><img src="' . esc_url($url) . '" alt=""></div>';
+    }
+}
+
+if (!function_exists('hw_qb_d2_amt')) {
+    function hw_qb_d2_amt(array $row) {
+        $wisps = function_exists('hw_calling_reward_wisps') ? (int) hw_calling_reward_wisps($row) : 0;
+        if ($wisps > 0) {
+            return '<span class="jb-amt wisp">' . esc_html((string) $wisps) . '<small>' . esc_html__('Wisps', 'default') . '</small></span>';
+        }
+        $coins = (int) ($row['coins'] ?? $row['reward_coins'] ?? 0);
+        $unit = function_exists('hw_quest_board_currency_label') ? hw_quest_board_currency_label(true) : __('Embers', 'default');
+        return '<span class="jb-amt">' . esc_html(number_format_i18n($coins)) . '<small>' . esc_html($unit) . '</small></span>';
+    }
+}
+
+if (!function_exists('hw_qb_d2_state')) {
+    function hw_qb_d2_state(array $row, array $maps) {
+        $key = (string) ($row['key'] ?? '');
+        if ($key !== '' && isset($maps['verified_today'][$key])) {
+            return 'done';
+        }
+        if ($key !== '' && isset($maps['active'][$key])) {
+            return 'claimed';
+        }
+        return 'open';
+    }
+}
+
+if (!function_exists('hw_qb_d2_claim')) {
+    function hw_qb_d2_claim(array $row, $state, $primary = false) {
+        $key = (string) ($row['key'] ?? '');
+        $class = 'cbtn' . ($primary ? ' pri' : '');
+        if ($state === 'claimed') {
+            return '<a class="' . esc_attr($class) . '" href="' . esc_url(hw_quest_board_url(['calling' => $key])) . '">' . esc_html__('Continue', 'default') . '</a>';
+        }
+        if ($state === 'done') {
+            return '<span class="cbtn is-done">' . esc_html__('Done', 'default') . '</span>';
+        }
+        if (!empty($row['calling_id'])) {
+            return '<button type="button" class="' . esc_attr($class) . '" data-hw-qb-claim-peer data-calling-id="' . esc_attr((string) (int) $row['calling_id']) . '">' . esc_html__('Claim', 'default') . '</button>';
+        }
+        return '<button type="button" class="' . esc_attr($class) . '" data-hw-qb-claim data-calling-key="' . esc_attr($key) . '">' . esc_html__('Claim', 'default') . '</button>';
+    }
+}
+
+if (!function_exists('hw_qb_d2_slots')) {
+    function hw_qb_d2_slots(array $row) {
+        if (empty($row['slots'])) {
+            return __('Open', 'default');
+        }
+        $filled = (int) ($row['slots_filled'] ?? 0);
+        $total = (int) $row['slots'];
+        $left = max(0, $total - $filled);
+        if ($left === 1) {
+            return __('1 left', 'default');
+        }
+        if ($filled === 0) {
+            return __('Open', 'default');
+        }
+        return sprintf(
+            /* translators: 1: filled slots, 2: total slots */
+            __('%1$d of %2$d', 'default'),
+            $filled,
+            $total
+        );
+    }
+}
+
+if (!function_exists('hw_qb_d2_reset')) {
+    function hw_qb_d2_reset() {
+        $now = new DateTimeImmutable('now', wp_timezone());
+        $end = $now->modify('tomorrow')->setTime(0, 0);
+        $sec = max(0, $end->getTimestamp() - $now->getTimestamp());
+        return sprintf('%dh %dm', intdiv($sec, 3600), intdiv($sec % 3600, 60));
+    }
+}
+
 if (!function_exists('hw_quest_board_render_official_tonight')) {
     /**
      * @param array<int, array<string, mixed>> $catalog
      * @param array<string, mixed> $maps
      */
     function hw_quest_board_render_official_tonight(array $catalog, array $maps, string $progress_url): string {
+        $rows = [];
+        foreach ($catalog as $row) {
+            if (empty($row['official']) && (string) ($row['source'] ?? '') !== 'platform') {
+                continue;
+            }
+            $rows[] = $row;
+            if (count($rows) >= 4) {
+                break;
+            }
+        }
+        $claimed = 0;
+        $next = null;
+        $next_state = 'open';
+        foreach ($rows as $row) {
+            $state = hw_qb_d2_state($row, $maps);
+            if ($state === 'done') {
+                $claimed++;
+            } elseif ($next === null) {
+                $next = $row;
+                $next_state = $state;
+            }
+        }
         ob_start();
         ?>
-        <div class="hw-qb__tonight-head">
-            <span class="hw-qb__tonight-flame" aria-hidden="true"><?php echo hw_quest_board_icon('fire', 'hw-qb__icon hw-qb__icon--tonight'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-            <h2 id="hw-qb-tonight-heading" class="hw-qb__tonight-title"><?php echo esc_html__("Tonight's Official", 'default'); ?></h2>
+        <div class="jd5-right">
+            <header class="csh">
+                <h2 class="cst"><?php echo esc_html__("Tonight's Official", 'default'); ?></h2>
+                <div class="cshr">
+                    <a class="clay-pill section-link" href="<?php echo esc_url($progress_url); ?>"><?php echo esc_html__('All official', 'default'); ?><?php echo hw_qb_d2_arrow(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                </div>
+            </header>
+            <div class="md-well jd5-off">
+                <div class="jd5-top">
+                    <span class="clay-pill lib-total"><?php echo hw_quest_board_icon('clock', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html__('Resets in', 'default'); ?> <b><?php echo esc_html(hw_qb_d2_reset()); ?></b></span>
+                    <span class="jd5-cnt"><b><?php echo esc_html((string) $claimed); ?></b> <?php echo esc_html(sprintf(
+                        /* translators: total official jobs shown */
+                        __('of %d claimed', 'default'),
+                        max(1, count($rows))
+                    )); ?></span>
+                </div>
+                <?php if (!$rows) : ?>
+                    <p class="jd5-empty"><?php echo esc_html__('No official jobs listed yet.', 'default'); ?></p>
+                <?php else : ?>
+                    <div class="jd5-pips">
+                        <?php
+                        $ready_used = false;
+                        foreach ($rows as $row) :
+                            $state = hw_qb_d2_state($row, $maps);
+                            $pip = 'doing';
+                            if ($state === 'done') {
+                                $pip = 'claimed';
+                            } elseif (!$ready_used && $state !== 'done') {
+                                $pip = 'ready';
+                                $ready_used = true;
+                            }
+                            $tax = (string) ($row['taxonomy'] ?? '');
+                            ?>
+                            <span class="jd5-pip <?php echo esc_attr($pip); ?>" title="<?php echo esc_attr((string) ($row['title'] ?? '')); ?>"><span class="jt-med"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($next) :
+                        $wisps = function_exists('hw_calling_reward_wisps') ? (int) hw_calling_reward_wisps($next) : 0;
+                        $tax = (string) ($next['taxonomy'] ?? '');
+                        $tax_label = $tax !== '' ? ucfirst($tax) : __('Official', 'default');
+                        ?>
+                        <div class="jd5-next">
+                            <div>
+                                <div class="pc-kick"><?php echo esc_html($next_state === 'claimed' ? __('In progress', 'default') : __('Ready now', 'default')); ?> · <?php echo esc_html($tax_label); ?></div>
+                                <h3><?php echo esc_html((string) ($next['title'] ?? '')); ?></h3>
+                            </div>
+                            <div class="jc-ow"><b>+<?php echo esc_html((string) $wisps); ?></b><small><?php echo esc_html__('Wisps', 'default'); ?></small></div>
+                        </div>
+                        <?php echo hw_qb_d2_claim($next, $next_state, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
         </div>
-        <ul class="hw-qb__tonight-list">
-            <?php
-            $tonight = 0;
-            foreach ($catalog as $row) {
-                if (empty($row['official'])) {
-                    continue;
-                }
-                if ($tonight >= 4) {
-                    break;
-                }
-                $key = (string) ($row['key'] ?? '');
-                if ($key === '') {
-                    continue;
-                }
-                $tonight++;
-                $done = isset($maps['verified_today'][$key]);
-                $wisps = function_exists('hw_calling_reward_wisps') ? hw_calling_reward_wisps($row) : (int) ($row['wisps'] ?? 0);
-                ?>
-                <li class="hw-qb__tonight-item<?php echo $done ? ' is-done' : ''; ?>">
-                    <div class="hw-qb__tonight-item-body">
-                        <strong><?php echo esc_html((string) ($row['title'] ?? '')); ?></strong>
-                        <span class="hw-qb__tonight-xp">+<?php echo esc_html((string) $wisps); ?> <?php echo esc_html__('Wisps', 'default'); ?></span>
-                    </div>
-                </li>
-                <?php
-            }
-            if ($tonight === 0) :
-                ?>
-                <li class="hw-qb__tonight-item">
-                    <div class="hw-qb__tonight-item-body">
-                        <strong><?php echo esc_html__('No official jobs listed yet.', 'default'); ?></strong>
-                    </div>
-                </li>
-            <?php endif; ?>
-        </ul>
-        <a class="hw-qb__tonight-link" href="<?php echo esc_url($progress_url); ?>"><?php echo esc_html__('All official →', 'default'); ?></a>
         <?php
         return (string) ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_quest_board_render_open_list')) {
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     * @param array<string, mixed> $maps
+     * @param array<string, string> $taxonomies
+     */
+    function hw_quest_board_render_open_list(array $rows, array $maps, array $taxonomies) {
+        $i = 0;
+        foreach ($rows as $row) {
+            $i++;
+            $key = (string) ($row['key'] ?? '');
+            $tax = (string) ($row['taxonomy'] ?? '');
+            $state = hw_qb_d2_state($row, $maps);
+            $official = !empty($row['official']) || (string) ($row['source'] ?? '') === 'platform';
+            $sort = function_exists('hw_quest_board_card_sort_meta') ? hw_quest_board_card_sort_meta($row) : ['created_ts' => 0, 'reward_pool' => 0, 'poster_rep' => 0, 'official' => 0];
+            $title = (string) ($row['title'] ?? '');
+            $detail = hw_quest_board_url(['calling' => $key]);
+            $tax_label = isset($taxonomies[$tax]) ? (string) $taxonomies[$tax] : ucfirst($tax);
+            $poster = '';
+            $poster_id = (int) ($row['poster_id'] ?? 0);
+            if ($poster_id > 0) {
+                $user = get_userdata($poster_id);
+                $poster = $user ? (string) $user->display_name : '';
+            }
+            $story_id = (int) ($row['story_id'] ?? 0);
+            $story = $story_id > 0 ? (string) get_the_title($story_id) : '';
+            $more = $i > 10 ? ' is-more' : '';
+            ?>
+            <article class="jb-row<?php echo esc_attr($more); ?><?php echo $official ? ' is-official' : ''; ?>"
+                data-hw-qb-card
+                data-taxonomy="<?php echo esc_attr($tax); ?>"
+                data-title="<?php echo esc_attr(strtolower($title . ' ' . (string) ($row['brief'] ?? '') . ' ' . $poster . ' ' . $story)); ?>"
+                data-calling-key="<?php echo esc_attr($key); ?>"
+                data-state="<?php echo esc_attr($state); ?>"
+                data-created="<?php echo esc_attr((string) ($sort['created_ts'] ?? 0)); ?>"
+                data-reward-pool="<?php echo esc_attr((string) ($sort['reward_pool'] ?? 0)); ?>"
+                data-poster-rep="<?php echo esc_attr((string) ($sort['poster_rep'] ?? 0)); ?>"
+                data-official="<?php echo esc_attr((string) ($sort['official'] ?? ($official ? 1 : 0))); ?>">
+                <?php if ($official) : ?>
+                    <span class="jb-seal" title="<?php echo esc_attr__('Official', 'default'); ?>"><?php echo hw_qb_d2_pack('badge-early-ember.svg'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <span class="jb-medal" aria-hidden="true"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                <?php else : ?>
+                    <div class="e-votes" role="group" aria-label="<?php echo esc_attr__('Job post votes', 'default'); ?>">
+                        <button type="button" class="e-vbtn" aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
+                        <output aria-label="<?php echo esc_attr__('Net score', 'default'); ?>">0</output>
+                        <button type="button" class="e-vbtn" aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+                    </div>
+                    <?php echo hw_qb_d2_cover($story_id, 'ccv th'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php endif; ?>
+                <div class="jb-body">
+                    <h3><a href="<?php echo esc_url($detail); ?>"><?php echo esc_html($title); ?></a></h3>
+                    <div class="md-meta">
+                        <?php if ($official) : ?>
+                            <span><b><?php echo esc_html__('Official', 'default'); ?></b></span>
+                        <?php else : ?>
+                            <?php if ($poster !== '') : ?><span><?php echo esc_html__('by', 'default'); ?> <b><?php echo esc_html($poster); ?></b></span><?php endif; ?>
+                            <?php if ($story !== '') : ?><span class="md-dot"><?php echo esc_html($story); ?></span><?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                    <div class="md-meta">
+                        <span class="md-chip"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($tax_label); ?></span>
+                        <span><?php echo esc_html(hw_qb_d2_slots($row)); ?></span>
+                    </div>
+                </div>
+                <div class="jb-end">
+                    <?php echo hw_qb_d2_amt($row); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php echo hw_qb_d2_claim($row, $state, false); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </div>
+            </article>
+            <?php
+        }
     }
 }
