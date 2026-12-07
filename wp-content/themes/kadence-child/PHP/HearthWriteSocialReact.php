@@ -186,6 +186,7 @@ if (!function_exists('hw_feed_prepare_react_island_assets')) {
             'restCommunities' => rest_url('hw/v1/social/communities'),
             'restPosts' => rest_url('hw/v1/social/posts'),
             'postId' => isset($_GET['hw_post']) ? absint(wp_unslash((string) $_GET['hw_post'])) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+            'displayName' => is_user_logged_in() ? (string) wp_get_current_user()->display_name : '',
         ]);
         wp_add_inline_script('hw-feed-boot', 'window.HearthwriteFeed=' . wp_json_encode($boot) . ';', 'before');
         if (function_exists('hw_frontend_enqueue_island')) {
