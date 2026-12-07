@@ -25,16 +25,26 @@
   background: none;
 }
 
+/* 1st card keeps the source 7fr width. Ranks 2–5 sit on the next row and
+   share the hero's left edge with the title and the 1st-place card. */
 .hw-h3 .hw-coll-trending__split {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   column-gap: 48px;
-  align-items: end;
+  row-gap: 18px;
+  align-items: start;
   width: 100%;
 }
 
-.hw-h3 .hw-coll-trending__lead-wrap,
+.hw-h3 .hw-coll-trending__lead-wrap {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
 .hw-h3 .hw-coll-trending__list {
+  grid-column: 1 / -1;
+  grid-row: 2;
   min-width: 0;
 }
 
@@ -55,8 +65,9 @@
 }
 
 .hw-h3 .hw-coll-trending__stage {
+  --coll-lead-cw: 280px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--coll-lead-cw) minmax(0, 1fr);
   gap: 24px;
   align-items: end;
   position: relative;
@@ -66,16 +77,23 @@
 }
 
 .hw-h3 .hw-coll-trending__cov {
-  width: 280px;
+  width: var(--coll-lead-cw, 280px);
+  max-width: 100%;
   flex: none;
   height: auto;
   aspect-ratio: 2 / 3;
 }
 
-/* Ultrawide lead cover: scale a bit, cap ~360. */
+.hw-h3 .hw-coll-trending__cov .bk {
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+}
+
+/* Ultrawide lead cover: a definite length, never a % of the grid area. */
 @media (min-width: 1441px) {
-  .hw-h3 .hw-coll-trending__cov {
-    width: clamp(280px, 37%, 360px);
+  .hw-h3 .hw-coll-trending__stage {
+    --coll-lead-cw: clamp(280px, 18vw, 360px);
   }
 }
 
@@ -216,7 +234,7 @@
   background: var(--well);
   border-radius: var(--radius);
   box-shadow: var(--recess);
-  min-height: 420px;
+  min-height: 0;
 }
 
 .hw-h3 .hw-coll-trending__row {
@@ -379,13 +397,14 @@
   }
 
   .hw-h3 .hw-coll-trending__stage {
+    --coll-lead-cw: 132px;
     gap: 16px;
     align-items: flex-start;
     padding: 0;
   }
 
   .hw-h3 .hw-coll-trending__cov {
-    width: 132px;
+    width: var(--coll-lead-cw);
   }
 
   .hw-h3 .hw-coll-trending__title {
