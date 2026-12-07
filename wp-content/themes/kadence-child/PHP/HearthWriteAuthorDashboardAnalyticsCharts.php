@@ -198,7 +198,7 @@ if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
 
         $json = wp_json_encode($series);
         $svg = sprintf(
-            '<svg class="hw-analytics-chart__svg" viewBox="0 0 %1$d %2$d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="%3$s"><defs><linearGradient id="hw-analytics-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%%" stop-color="#d9a85b" stop-opacity="0.32"/><stop offset="100%%" stop-color="#d9a85b" stop-opacity="0"/></linearGradient></defs><g class="hw-analytics-chart__grid">%4$s</g>%9$s%10$s<g class="hw-analytics-chart__axes-labels" data-hw-analytics-y-labels>%11$s%12$s</g><polygon class="hw-analytics-chart__area" points="%5$s" fill="url(#hw-analytics-grad)"/><polyline class="hw-analytics-chart__line" points="%6$s" fill="none" stroke="#d9a85b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-hw-analytics-line/>%7$s%8$s</svg>',
+            '<svg class="hw-analytics-chart__svg" viewBox="0 0 %1$d %2$d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="%3$s"><g class="hw-analytics-chart__grid">%4$s</g>%9$s%10$s<g class="hw-analytics-chart__axes-labels" data-hw-analytics-y-labels>%11$s%12$s</g><polygon class="hw-analytics-chart__area" points="%5$s"/><polyline class="hw-analytics-chart__line" points="%6$s" fill="none" data-hw-analytics-line/>%7$s%8$s</svg>',
             $w,
             $h,
             esc_attr($labels[$metric] ?? $labels['readers']),
@@ -518,7 +518,6 @@ if (!function_exists('hw_ad_analytics_svg_line_chart')) {
 
         return '<div class="hw-analytics-viz hw-analytics-viz--line ' . esc_attr($modifier) . '">'
             . '<svg viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . esc_attr__('Analytics line chart', 'default') . '">'
-            . '<defs><linearGradient id="hw-ws-line-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d9a85b" stop-opacity="0.35"/><stop offset="100%" stop-color="#d9a85b" stop-opacity="0"/></linearGradient></defs>'
             . '<g>' . $grid . '</g>'
             . '<line x1="' . $pl . '" y1="' . $pt . '" x2="' . $pl . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
             . '<line x1="' . $pl . '" y1="' . ($pt + $plot_h) . '" x2="' . ($pl + $plot_w) . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
