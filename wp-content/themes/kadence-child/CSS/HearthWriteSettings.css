@@ -13,6 +13,9 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   background: transparent !important;
   box-shadow: none !important;
 }
+body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title) {
+  display: none !important;
+}
 
 .hw-settings {
   box-sizing: border-box;
@@ -27,20 +30,21 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   margin-bottom: 18px;
 }
 .hw-settings__title {
-  margin: 0 0 8px;
+  margin: 22px 0 10px;
   color: var(--text);
-  font: 500 clamp(44px, 5vw, 64px) / 1 var(--disp);
+  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  letter-spacing: -0.005em;
 }
 .hw-settings__lead {
   margin: 0;
-  max-width: 560px;
-  color: var(--muted);
-  font: 400 15px/1.5 var(--acc);
+  max-width: 760px;
+  color: var(--text);
+  font: 400 17px/1.55 var(--acc);
 }
 .hw-settings__layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -51,7 +55,7 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px;
+  padding: 14px;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--raised);
@@ -141,7 +145,7 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   min-width: 0;
 }
 .hw-settings__panel {
-  padding: 22px 24px 24px;
+  padding: 28px 30px;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--raised);
@@ -150,9 +154,9 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   margin-bottom: 16px;
 }
 .hw-settings__panel-head h2 {
-  margin: 0;
+  margin: 0 0 18px;
   color: var(--text);
-  font: 500 34px/1.1 var(--disp);
+  font: 700 38px/1.1 var(--disp);
 }
 .hw-settings__panel-head p {
   margin: 6px 0 0;
@@ -170,7 +174,7 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
 .hw-settings__theme-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .hw-settings__theme {
   position: relative;
@@ -188,10 +192,10 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
 .hw-settings__theme-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 10px 12px;
-  border: 1.5px solid transparent;
-  border-radius: 16px;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: var(--r-tray);
   background: var(--well);
   box-shadow: var(--recess);
   transition: border-color 140ms ease;
@@ -214,7 +218,7 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   display: flex;
   flex-direction: column;
   gap: 7px;
-  height: 92px;
+  height: 124px;
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--sw-bg);
@@ -269,9 +273,9 @@ body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content,
   display: block;
 }
 .hw-settings__note {
-  margin: 14px 0 0;
-  padding: 12px 16px;
-  border-radius: 16px;
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--r-tray);
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--muted);
