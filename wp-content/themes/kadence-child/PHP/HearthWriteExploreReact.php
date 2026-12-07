@@ -230,18 +230,10 @@ add_action('wp_enqueue_scripts', static function () {
     hw_explore_prepare_react_island_assets();
 }, 40);
 
-/* Reader palette on Explore (same tokens Home uses: HearthWriteReaderPalettes.css,
-   built from HearthWriteRoomTokens.css and the reader color-mix). */
+/* Reader palette tokens on Explore. Boot + ?theme= live in hw_reader_palette_boot_front(). */
 add_action('wp_enqueue_scripts', static function () {
     if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active() || !function_exists('hw_enqueue_design_tokens')) {
         return;
     }
     hw_enqueue_design_tokens();
 }, 60);
-
-add_action('wp_head', static function () {
-    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active() || !function_exists('hw_reader_palette_boot')) {
-        return;
-    }
-    hw_reader_palette_boot('hw-e7-explore', 'hw-explore-palette', true);
-}, 1);

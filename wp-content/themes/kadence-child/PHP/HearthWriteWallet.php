@@ -118,16 +118,6 @@ if (!function_exists('hw_wallet_enqueue_assets')) {
 }
 add_action('wp_enqueue_scripts', 'hw_wallet_enqueue_assets', 45);
 
-add_action('wp_head', static function () {
-    if (!function_exists('hw_wallet_is_page') || !hw_wallet_is_page()) {
-        return;
-    }
-    if (!function_exists('hw_reader_palette_boot')) {
-        return;
-    }
-    hw_reader_palette_boot('', 'hw-wallet-palette', false);
-}, 1);
-
 add_filter('body_class', static function ($classes) {
     if (function_exists('hw_wallet_is_page') && hw_wallet_is_page()) {
         $classes[] = 'hw-wallet-page';
@@ -179,9 +169,12 @@ if (!function_exists('hw_wallet_shortcode')) {
         $wisps = (int) ($wallet['wisps'] ?? 0);
         $escrow_held = (int) ($wallet['escrow_held'] ?? 0);
         $escrow_jobs = (int) ($wallet['escrow_jobs'] ?? 0);
+        $escrow_wisps_held = (int) ($wallet['escrow_wisps_held'] ?? 0);
+        $escrow_wisps_jobs = (int) ($wallet['escrow_wisps_jobs'] ?? 0);
+        $escrow_caption_jobs = $escrow_jobs + $escrow_wisps_jobs;
         $escrow_caption = sprintf(
-            _n('Held in escrow · %s job', 'Held in escrow · %s jobs', $escrow_jobs, 'default'),
-            number_format_i18n($escrow_jobs)
+            _n('Held in escrow · %s job', 'Held in escrow · %s jobs', $escrow_caption_jobs, 'default'),
+            number_format_i18n($escrow_caption_jobs)
         );
         $embers_label = function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default');
         $wisps_label = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
@@ -243,6 +236,9 @@ if (!function_exists('hw_wallet_shortcode')) {
                         <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('clock'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                         <div>
                             <b data-hw-escrow-held><?php echo esc_html(number_format_i18n($escrow_held)); ?><small><?php echo esc_html($embers_label); ?></small></b>
+                            <?php if ($escrow_wisps_held > 0) : ?>
+                                <b data-hw-escrow-wisps-held><?php echo esc_html(number_format_i18n($escrow_wisps_held)); ?><small><?php echo esc_html($wisps_label); ?></small></b>
+                            <?php endif; ?>
                             <span><?php echo esc_html($escrow_caption); ?></span>
                         </div>
                     </article>

@@ -499,7 +499,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
     }
 }
 
-/* ---------- Reader palette on Home only (shared tokens, applied nowhere else yet) ---------- */
+/* Palette tokens on the H3 shell. The boot itself is hw_reader_palette_boot_front(). */
 
 add_action('wp_enqueue_scripts', static function () {
     $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
@@ -509,12 +509,3 @@ add_action('wp_enqueue_scripts', static function () {
     }
     hw_enqueue_design_tokens();
 }, 60);
-
-add_action('wp_head', static function () {
-    $h3_shell = (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
-        || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active());
-    if (!$h3_shell || !function_exists('hw_reader_palette_boot')) {
-        return;
-    }
-    hw_reader_palette_boot('hw-h3-home', 'hw-home-palette', false);
-}, 1);

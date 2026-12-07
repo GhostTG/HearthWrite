@@ -25,7 +25,12 @@ final class CollectionArchiveFixesTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString("\$story['cover'] = ''", $src);
         $this->assertStringContainsString('hw_home_h3_cloth', $src);
         $this->assertStringContainsString('hw_enqueue_design_tokens', $src);
-        $this->assertStringContainsString('hw_reader_palette_boot', $src);
+        $this->assertStringNotContainsString('hw_reader_palette_boot(', $src);
+        $boot = self::theme_file('PHP/HearthWriteDesignTokens.php');
+        $this->assertStringContainsString('function hw_reader_palette_boot_front', $boot);
+        $this->assertStringContainsString('hw_collection_archive_is_request', $boot);
+        $this->assertStringContainsString("'hw-h3-home'", $boot);
+        $this->assertStringContainsString('if(site==="light"||site==="dark"){t=site;}', $boot);
     }
 
     public function test_archive_template_is_title_only(): void {
