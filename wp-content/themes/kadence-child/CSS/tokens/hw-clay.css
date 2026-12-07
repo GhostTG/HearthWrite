@@ -34,6 +34,7 @@ html {
   --r-tray: 14px;
   --r-well: 14px;
   --r-shelf: 20px;
+  --hw-radius-pill: 999px;
   --r-plank: 2px;
   --r-lip: 14px;
   --clay-highlight: inset 0 1px 0 rgba(255, 240, 225, 0.06);
