@@ -81,6 +81,13 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
         $expected_after_post = 500 - ($reward * $slots) - $fee;
         $this->assertSame($expected_after_post, $balance_after_post);
 
+        $held = hw_hearthcoin_escrow_held_summary($this->poster_id);
+        $this->assertSame($reward * $slots, $held['amount']);
+        $this->assertSame(1, $held['jobs']);
+        $summary = hw_embers_wallet_summary($this->poster_id);
+        $this->assertSame($reward * $slots, (int) ($summary['escrow_held'] ?? -1));
+        $this->assertSame(1, (int) ($summary['escrow_jobs'] ?? -1));
+
         $this->become_user($this->claimer_id);
         $claim = hw_calling_claim_peer($this->claimer_id, $calling_id);
         $this->assertTrue(!empty($claim['ok']), $claim['message'] ?? 'claim failed');
@@ -92,6 +99,10 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
 
         $balance_after_cancel = hw_hearthcoin_balance($this->poster_id);
         $this->assertSame($expected_after_post + ($reward * 2), $balance_after_cancel);
+
+        $held_after = hw_hearthcoin_escrow_held_summary($this->poster_id);
+        $this->assertSame($reward, $held_after['amount']);
+        $this->assertSame(1, $held_after['jobs']);
 
         $calling = hw_calling_get($calling_id);
         $this->assertSame('cancelled', (string) ($calling['status'] ?? ''));

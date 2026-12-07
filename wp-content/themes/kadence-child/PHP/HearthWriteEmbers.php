@@ -544,12 +544,8 @@ if (!function_exists('hw_embers_wallet_summary')) {
             'gift_hearth_amount' => hw_embers_gift_hearth_amount($user_id),
             'transfer_default_amount' => hw_embers_gift_hearth_amount($user_id),
             'recent' => (static function ($uid) {
-                $embers = hw_embers_recent_activity($uid, 8);
-                $wisps = function_exists('hw_wisps_recent_activity') ? hw_wisps_recent_activity($uid, 8) : [];
-                $merged = array_merge($embers, $wisps);
-                usort($merged, static function ($a, $b) {
-                    return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
-                });
+                $merged = array_merge(hw_embers_recent_activity($uid, 8), function_exists('hw_wisps_recent_activity') ? hw_wisps_recent_activity($uid, 8) : []);
+                usort($merged, static fn ($a, $b) => ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0)));
                 return array_slice($merged, 0, 8);
             })($user_id),
         ];
@@ -576,6 +572,9 @@ if (!function_exists('hw_embers_wallet_summary')) {
             $summary['stake_max'] = hw_hearthcoin_stake_max();
             $summary['listing_fee'] = hw_hearthcoin_listing_fee($user_id);
         }
+        $held = function_exists('hw_hearthcoin_escrow_held_summary') ? hw_hearthcoin_escrow_held_summary($user_id) : ['amount' => 0, 'jobs' => 0];
+        $summary['escrow_held'] = max(0, (int) ($held['amount'] ?? 0));
+        $summary['escrow_jobs'] = max(0, (int) ($held['jobs'] ?? 0));
         return $summary;
     }
 }

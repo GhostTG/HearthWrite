@@ -56,7 +56,7 @@ if (!function_exists('hw_hearthcoin_install_tables')) {
         update_option('hw_hearthcoin_db_v', HW_HEARTHCOIN_DB_VERSION);
     }
 }
-// Installed via hw_schema_installers(); see HearthWriteSchema.php.
+require_once __DIR__ . '/HearthWriteEscrowHeld.php';
 
 if (!function_exists('hw_hearthcoin_ledger_table')) {
     function hw_hearthcoin_ledger_table() {

@@ -685,8 +685,8 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_calling_reject_peer` | Logged-in | `hw_quest_board` | Poster rejects; slot reopens; sets `quarantine_until` cooldown |
 | `hw_calling_open_dispute` | Logged-in | `hw_quest_board` | Party opens row in `hw_calling_disputes` after reject / stuck settle |
 | `hw_calling_resolve_dispute` | Admin | `hw_quest_board` | force_pay / force_refund / dismiss / sanction |
-| `hw_hearthcoin_wallet` | Logged-in | `hw_quest_board` | Embers wallet summary (balance + poster budgets) |
-| `hw_embers_wallet` | Logged-in | `hw_story_nonce` | Embers / Wisps wallet summary (profile refresh) |
+| `hw_hearthcoin_wallet` | Logged-in | `hw_quest_board` | Embers wallet summary (balance, poster budgets, `escrow_held`, `escrow_jobs`) |
+| `hw_embers_wallet` | Logged-in | `hw_story_nonce` | Embers / Wisps wallet summary, including `escrow_held` and `escrow_jobs` (profile refresh) |
 | `hw_wisps_lookup_user` | Logged-in | `hw_story_nonce` | Resolve recipient by username for peer Wisp transfer (avatar + confirm panel) |
 | `hw_wisps_transfer` | Logged-in | `hw_story_nonce` | Peer Wisp transfer (requires ToS checkbox; final; blocks mutual-blocked users) |
 | `hw_embers_gift_hearth` | Logged-in | `hw_story_nonce` | Deprecated — returns 410; replaced by `hw_wisps_transfer` |
