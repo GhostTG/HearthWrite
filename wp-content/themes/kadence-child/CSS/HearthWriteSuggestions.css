@@ -99,24 +99,25 @@ body.hw-suggestions-page .page-header {
 .hw-suggestions .hw-community__hero-copy .hw-community__title {
   margin: 0 !important;
   color: var(--text) !important;
-  font: 600 clamp(44px, 5.4vw, 72px) / 1 var(--disp) !important;
-  letter-spacing: 0;
+  font: 600 clamp(44px, 5vw, 62px) / 1 var(--disp) !important;
+  letter-spacing: -0.005em;
 }
 
 .hw-suggestions .hw-community__hero-copy .hw-community__lede {
-  max-width: 46rem;
-  margin: 14px 0 0 !important;
-  color: var(--muted) !important;
-  font: 500 17px/1.5 var(--acc);
+  max-width: 760px;
+  margin: 10px 0 0 !important;
+  color: var(--text) !important;
+  font: 400 17px/1.55 var(--acc);
   text-wrap: pretty;
 }
 
 /* ---------- Stage: board left, composer slab right ---------- */
 .hw-suggestions:not(.hw-community--thread) .hw-community__stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  grid-template-columns: minmax(0, 1fr) 380px;
   grid-template-areas: "board side";
-  gap: 20px 24px;
+  gap: 24px;
+  margin-top: 16px;
   align-items: start;
 }
 
@@ -379,7 +380,7 @@ body.hw-suggestions-page .page-header {
 .hw-suggestions .hw-community__topics.hw-suggestions__list {
   display: flex !important;
   flex-direction: column;
-  gap: 18px !important;
+  gap: 8px !important;
   margin: 0 !important;
   padding: 0 !important;
   list-style: none;
@@ -389,11 +390,11 @@ body.hw-suggestions-page .page-header {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr) auto !important;
   align-items: center !important;
-  gap: 18px !important;
+  gap: 16px !important;
   margin: 0 !important;
-  padding: 16px 20px 16px 16px !important;
+  padding: 12px 18px 12px 12px !important;
   border: 0 !important;
-  border-radius: var(--radius) !important;
+  border-radius: var(--r-shelf) !important;
   background: var(--surface) !important;
   box-shadow: var(--raised) !important;
   color: var(--text) !important;
@@ -417,7 +418,7 @@ body.hw-suggestions-page .page-header {
 }
 
 .hw-suggestions .hw-suggestions__card .hw-community__topic-title strong {
-  font: 600 24px/1.15 var(--disp);
+  font: 700 23px/1.1 var(--disp) !important;
   letter-spacing: 0;
 }
 
