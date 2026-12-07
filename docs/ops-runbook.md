@@ -320,6 +320,8 @@ The warning backlog is real (unescaped output, unsanitized input, interpolated i
 
 CI: `.github/workflows/infra-static.yml` (PHPCS + ratchet + PHPStan) and `.github/workflows/php-tests.yml` (both PHPUnit suites against a MySQL service; fetches WordPress core, since core is gitignored here).
 
+Clay checks on every pull request into `develop`: `.github/workflows/clay-checks.yml` (`style-lint`, `bundle-budget`, `visual-clay`). Counts may shrink, never grow. They are not branch-protection requirements. Contract: [`ci-clay-checks.md`](ci-clay-checks.md).
+
 ## Import suite
 
 ```bash

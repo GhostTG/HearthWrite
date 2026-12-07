@@ -1,0 +1,152 @@
+
+body[data-page="migrate"] .page.hw-h3,
+body[data-page="originality"] .page.hw-h3,
+body[data-page="rankings"] .page.hw-h3,
+body[data-page="guidelines"] .page.hw-h3,
+body[data-page="about"] .page.hw-h3 {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+body[data-page="migrate"] .e,
+body[data-page="originality"] .e,
+body[data-page="rankings"] .e,
+body[data-page="guidelines"] .e,
+body[data-page="about"] .e { flex: 1; }
+
+/* Batch 2 only. Do not restyle locked batch 1 pages. */
+
+/* Pin short auth / 404 pages to the viewport like Login */
+body[data-page="register"] .page.hw-h3,
+body[data-page="404"] .page.hw-h3 {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+body[data-page="register"] .e-login,
+body[data-page="404"] .e-login {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding-top: 12px !important;
+  padding-bottom: 28px !important;
+}
+
+.e-register .e-card { max-width: 460px; }
+.e-legal-agree { margin-top: 14px; font: 500 13px/1.45 var(--ui); color: var(--muted); text-align: center; }
+.e-legal-agree a { color: var(--clink); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.e-legal-agree a:hover { text-decoration: underline; }
+
+/* 404 typographic scene: a recessed numeral */
+.e-404 .e-card { max-width: 520px; text-align: center; padding: 36px 40px 32px; }
+.e-404-num {
+  display: block; margin: 0 0 8px;
+  font: 700 96px/0.9 var(--ui); font-variant-numeric: tabular-nums;
+  color: var(--text); letter-spacing: -.04em;
+  opacity: .22;
+}
+.e-404 .e-h1 { margin: 0 0 16px; }
+.e-404 .e-prose { margin: 0 0 22px; font-size: 16px; }
+.e-404 .e-cta { justify-content: center; }
+
+/* Shared legal / article template */
+.e-doc { padding-bottom: 56px !important; }
+.e-doc-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin-bottom: 22px;
+}
+.e-doc-head .e-h1 { margin: 22px 0 0; }
+.e-doc-date { font: 700 13px/1 var(--ui); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.e-legal { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.e-toc {
+  position: sticky; top: 16px;
+  background: var(--well); box-shadow: var(--recess); border-radius: 18px; padding: 14px 10px;
+}
+.e-toc a {
+  display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 10px;
+  color: var(--text); text-decoration: none; font: 600 13px/1.25 var(--ui);
+}
+.e-toc a:hover { background: var(--surface); color: var(--clink); }
+.e-toc-note { margin: 10px 12px 4px; font: 500 12px/1.4 var(--ui); color: var(--muted); }
+.e-toc-note a { display: inline; padding: 0; min-height: 0; color: var(--clink); font-weight: 700; }
+.e-article {
+  background: var(--surface); box-shadow: var(--raised); border-radius: 22px;
+  padding: 28px 34px 36px; max-width: 760px;
+}
+.e-article h2 {
+  font: 700 28px/1.15 var(--disp); margin: 28px 0 10px; color: var(--text);
+}
+.e-article h2:first-child { margin-top: 0; }
+.e-article p, .e-article li { font: 400 16px/1.65 var(--acc); color: var(--text); }
+.e-article p + p { margin-top: 12px; }
+.e-article ul, .e-article ol { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.e-article strong { font-weight: 600; }
+
+/* About: editorial column + fact rail (scene: a quiet room inventory) */
+.e-about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.e-about .e-article { max-width: none; }
+.e-facts { display: grid; gap: 12px; }
+.e-fact { background: var(--well); box-shadow: var(--recess); border-radius: 16px; padding: 18px 16px; }
+.e-fact b { display: block; font: 700 22px/1.1 var(--disp); margin-bottom: 8px; }
+.e-fact p { font: 400 14px/1.5 var(--acc); color: var(--text); margin: 0; }
+
+/* Guidelines: stacked principle wells (scene: a short house code) */
+.e-guidelines .e-principles { display: grid; gap: 12px; }
+.e-principle { background: var(--surface); box-shadow: var(--raised); border-radius: 18px; padding: 20px 22px; }
+.e-principle h2 { font: 700 26px/1.15 var(--disp); margin: 0 0 8px; }
+.e-principle p { font: 400 16px/1.6 var(--acc); margin: 0; color: var(--text); }
+
+/* Launch explainer template */
+.e-launch { padding-bottom: 56px !important; }
+.e-launch .e-h1 { margin-bottom: 22px; }
+.e-launch-body { display: grid; gap: 18px; }
+.e-launch .e-cta { margin-top: 4px; }
+
+/* Migrate: a numbered path */
+.e-steps { display: grid; gap: 12px; }
+.e-step {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start;
+  background: var(--surface); box-shadow: var(--raised); border-radius: 18px; padding: 18px 20px;
+}
+.e-step b {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px;
+  background: var(--well); box-shadow: var(--recess);
+  font: 700 22px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--clink);
+}
+.e-step h2 { font: 700 24px/1.15 var(--disp); margin: 4px 0 6px; }
+.e-step p { font: 400 16px/1.55 var(--acc); margin: 0; color: var(--text); }
+
+/* Originality: three trust tiles */
+.e-claims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.e-claim { background: var(--well); box-shadow: var(--recess); border-radius: 18px; padding: 22px 20px; min-height: 160px; }
+.e-claim h2 { font: 700 24px/1.15 var(--disp); margin: 0 0 10px; }
+.e-claim p { font: 400 15px/1.55 var(--acc); margin: 0; color: var(--text); }
+
+/* Rankings: three shelf tiles */
+.e-shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.e-shelf { background: var(--surface); box-shadow: var(--raised); border-radius: 18px; padding: 22px 20px; }
+.e-shelf .e-rk { font: 700 12px/1 var(--ui); letter-spacing: .08em; color: var(--clink); }
+.e-shelf h2 { font: 700 28px/1.1 var(--disp); margin: 8px 0 10px; }
+.e-shelf p { font: 400 15px/1.55 var(--acc); margin: 0; color: var(--text); }
+.e-launch-note {
+  background: var(--well); box-shadow: var(--recess); border-radius: 18px; padding: 20px 22px;
+  font: 400 16px/1.6 var(--acc); color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .e-404-num { font-size: 80px; }
+  .e-404 .e-card, .e-register .e-card { padding: 24px 20px 22px; }
+  .e-legal { grid-template-columns: 1fr; gap: 16px; }
+  .e-toc { position: static; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; }
+  .e-toc a { min-height: 44px; }
+  .e-toc-note { width: 100%; margin: 8px 8px 4px; }
+  .e-article { padding: 22px 18px 28px; }
+  .e-article h2 { font-size: 24px; }
+  .e-about-grid, .e-facts, .e-claims, .e-shelves { grid-template-columns: 1fr; }
+  .e-doc-head { flex-wrap: wrap; }
+  .e-step { grid-template-columns: 48px minmax(0, 1fr); }
+  .e-step b { width: 48px; height: 48px; font-size: 20px; }
+  .e-principle { padding: 18px 16px; }
+}

@@ -1,0 +1,10 @@
+{
+  "note": "Block mismatch versus tests/visual/reference (8px blocks, mean channel delta above the recorded threshold counts). Ratios may shrink, never grow. The logo width check is separate and is not ratcheted. --record rewrites every page; do not use it to hide a regression.",
+  "block": 8,
+  "channelThreshold": 28,
+  "pages": {
+    "login": 0.0494,
+    "about": 0.1365,
+    "not-found": 0.049
+  }
+}

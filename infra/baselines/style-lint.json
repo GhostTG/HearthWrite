@@ -1,0 +1,430 @@
+{
+  "note": "Style-lint ratchet. Colour and font counts may shrink, never grow. versionSuffixAllow is an allowlist of existing legitimate paths (with comments) and is not rewritten from the scan. Token CSS is excluded from colour counts and included for fonts. *.min.css is not scanned. docs/design is not scanned.",
+  "versionSuffixAllow": [
+    {
+      "path": "wp-content/themes/kadence-child/assets/design-kit-v2",
+      "kind": "tree",
+      "comment": "Live author-dashboard atmosphere art. The v2 directory name is the current kit, not a leftover skin."
+    },
+    {
+      "path": "frontend/src/sections/collections/h3/collections-h3-v8.css",
+      "kind": "file",
+      "comment": "Current Collections H3 stylesheet. A further -vN sibling is not allowed."
+    },
+    {
+      "path": "infra/bin/hw-arena-migrate-v11.php",
+      "kind": "file",
+      "comment": "Existing one-shot arena schema migration. The number is the schema step."
+    },
+    {
+      "path": "infra/browser/shoot-collections-hover-v2.mjs",
+      "kind": "file",
+      "comment": "Existing browser shoot helper, not a second UI."
+    },
+    {
+      "path": "infra/browser/shoot-collections-hover-v3.mjs",
+      "kind": "file",
+      "comment": "Existing browser shoot helper, not a second UI."
+    },
+    {
+      "path": "design/assets/pipeline/py/build_home_v2.py",
+      "kind": "file",
+      "comment": "Existing design-asset pipeline script. The v2 name is historical."
+    }
+  ],
+  "colors": {
+    "frontend/src/components/bookshelf-row.css": {
+      "hex": 6,
+      "rgb": 27
+    },
+    "frontend/src/components/cinematic-hero-slide.css": {
+      "hex": 0,
+      "rgb": 4
+    },
+    "frontend/src/components/ember-field.css": {
+      "hex": 13,
+      "rgb": 32
+    },
+    "frontend/src/components/promo-card.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/components/rank-list-row.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/components/social-post.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/components/social-side-nav.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/components/story-book.css": {
+      "hex": 23,
+      "rgb": 25
+    },
+    "frontend/src/components/story-card.css": {
+      "hex": 8,
+      "rgb": 0
+    },
+    "frontend/src/components/toast.css": {
+      "hex": 1,
+      "rgb": 1
+    },
+    "frontend/src/index.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/phone/phone-layouts.css": {
+      "hex": 1,
+      "rgb": 0
+    },
+    "frontend/src/phone/phone-ui.css": {
+      "hex": 10,
+      "rgb": 3
+    },
+    "frontend/src/primitives/button.css": {
+      "hex": 0,
+      "rgb": 2
+    },
+    "frontend/src/primitives/dialog.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/primitives/segmented.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/collections/h3/collections-h3-v8.css": {
+      "hex": 2,
+      "rgb": 0
+    },
+    "frontend/src/sections/explore/room/explore-room.css": {
+      "hex": 2,
+      "rgb": 2
+    },
+    "frontend/src/sections/home/community-cta.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/home/coverflow-hero.css": {
+      "hex": 55,
+      "rgb": 9
+    },
+    "frontend/src/sections/home/featured-poster-hero.css": {
+      "hex": 3,
+      "rgb": 12
+    },
+    "frontend/src/sections/home/genre-drawers.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/home/genre-explorer.css": {
+      "hex": 60,
+      "rgb": 18
+    },
+    "frontend/src/sections/home/genre-heatmap.css": {
+      "hex": 12,
+      "rgb": 5
+    },
+    "frontend/src/sections/home/genre-poster-row.css": {
+      "hex": 4,
+      "rgb": 6
+    },
+    "frontend/src/sections/home/genre-spine-showcase.css": {
+      "hex": 3,
+      "rgb": 17
+    },
+    "frontend/src/sections/home/h3/home-cinematic-rails.css": {
+      "hex": 0,
+      "rgb": 2
+    },
+    "frontend/src/sections/home/h3/home-cinematic.css": {
+      "hex": 0,
+      "rgb": 3
+    },
+    "frontend/src/sections/home/hidden-gems.css": {
+      "hex": 17,
+      "rgb": 7
+    },
+    "frontend/src/sections/home/home-app.css": {
+      "hex": 4,
+      "rgb": 5
+    },
+    "frontend/src/sections/home/home-twin-ctas.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/home/latest-updates.css": {
+      "hex": 2,
+      "rgb": 1
+    },
+    "frontend/src/sections/home/popular-rail.css": {
+      "hex": 8,
+      "rgb": 6
+    },
+    "frontend/src/sections/home/popular-tags.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/home/reading-streak-section.css": {
+      "hex": 46,
+      "rgb": 45
+    },
+    "frontend/src/sections/home/room-wall.css": {
+      "hex": 8,
+      "rgb": 0
+    },
+    "frontend/src/sections/home/story-spine-shelf.css": {
+      "hex": 0,
+      "rgb": 3
+    },
+    "frontend/src/sections/home/weekly-prompt-panel.css": {
+      "hex": 23,
+      "rgb": 0
+    },
+    "frontend/src/sections/home/weekly-prompt-promo.css": {
+      "hex": 0,
+      "rgb": 1
+    },
+    "frontend/src/sections/story-manager/story-manager.css": {
+      "hex": 90,
+      "rgb": 17
+    },
+    "frontend/src/shared/h3/h3-components.css": {
+      "hex": 40,
+      "rgb": 98
+    },
+    "frontend/src/visual/book-spine.css": {
+      "hex": 7,
+      "rgb": 29
+    },
+    "frontend/src/visual/ember-core.css": {
+      "hex": 8,
+      "rgb": 7
+    },
+    "frontend/src/visual/genre-seal.css": {
+      "hex": 3,
+      "rgb": 8
+    },
+    "frontend/src/visual/lighting.css": {
+      "hex": 0,
+      "rgb": 4
+    },
+    "frontend/src/visual/materials.css": {
+      "hex": 13,
+      "rgb": 57
+    },
+    "frontend/src/visual/shelf-scene.css": {
+      "hex": 0,
+      "rgb": 14
+    },
+    "frontend/src/visual/story-cover.css": {
+      "hex": 9,
+      "rgb": 15
+    },
+    "frontend/src/visual/tokens/object.css": {
+      "hex": 29,
+      "rgb": 11
+    },
+    "frontend/src/visual/vessel.css": {
+      "hex": 10,
+      "rgb": 4
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboard.css": {
+      "hex": 413,
+      "rgb": 131
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardAnalytics.css": {
+      "hex": 194,
+      "rgb": 68
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardArt.css": {
+      "hex": 32,
+      "rgb": 6
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardAudience.css": {
+      "hex": 92,
+      "rgb": 35
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardChapters.css": {
+      "hex": 64,
+      "rgb": 23
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCommunity.css": {
+      "hex": 80,
+      "rgb": 7
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCreateStory.css": {
+      "hex": 268,
+      "rgb": 34
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardLibrary.css": {
+      "hex": 51,
+      "rgb": 58
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardManage.css": {
+      "hex": 56,
+      "rgb": 16
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardMonetization.css": {
+      "hex": 7,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css": {
+      "hex": 0,
+      "rgb": 20
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css": {
+      "hex": 10,
+      "rgb": 14
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollections.css": {
+      "hex": 46,
+      "rgb": 32
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollectionsReactShell.css": {
+      "hex": 4,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCommunity.css": {
+      "hex": 167,
+      "rgb": 358
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteControls.css": {
+      "hex": 47,
+      "rgb": 8
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCosmeticPacks.css": {
+      "hex": 139,
+      "rgb": 44
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCosmeticsFlair.css": {
+      "hex": 9,
+      "rgb": 10
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteEmbers.css": {
+      "hex": 18,
+      "rgb": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteExplore.css": {
+      "hex": 123,
+      "rgb": 160
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteExploreReactShell.css": {
+      "hex": 16,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": {
+      "hex": 21,
+      "rgb": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": {
+      "hex": 41,
+      "rgb": 9
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css": {
+      "hex": 119,
+      "rgb": 169
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": {
+      "hex": 77,
+      "rgb": 9
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLibrary.css": {
+      "hex": 58,
+      "rgb": 39
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css": {
+      "hex": 4,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteMessages.css": {
+      "hex": 17,
+      "rgb": 20
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteNotifications.css": {
+      "hex": 26,
+      "rgb": 36
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWritePhone.css": {
+      "hex": 2,
+      "rgb": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteProgression.css": {
+      "hex": 44,
+      "rgb": 127
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteQuestBoard.css": {
+      "hex": 35,
+      "rgb": 41
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteReaderAdsMock.css": {
+      "hex": 15,
+      "rgb": 27
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteSettings.css": {
+      "hex": 10,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteSidePanels.css": {
+      "hex": 4,
+      "rgb": 4
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteSocialReactShell.css": {
+      "hex": 3,
+      "rgb": 0
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteStoryAdsMock.css": {
+      "hex": 14,
+      "rgb": 23
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteStoryBoost.css": {
+      "hex": 15,
+      "rgb": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteStoryTrust.css": {
+      "hex": 7,
+      "rgb": 17
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteStudioAlmanac.css": {
+      "hex": 38,
+      "rgb": 5
+    }
+  },
+  "fonts": {
+    "frontend/src/phone/phone-layouts.css": 1,
+    "frontend/src/phone/phone-ui.css": 2,
+    "frontend/src/sections/explore/room/explore-room.css": 12,
+    "frontend/src/sections/home/genre-heatmap.css": 6,
+    "frontend/src/sections/home/hidden-gems.css": 4,
+    "frontend/src/sections/messages/messages-app.css": 2,
+    "frontend/src/sections/story-manager/story-manager.css": 7,
+    "frontend/src/tokens/atmosphere.css": 1,
+    "frontend/src/tokens/hw-clay-modal.css": 3,
+    "frontend/src/visual/book-spine.css": 2,
+    "frontend/src/visual/story-cover.css": 1,
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboard.css": 13,
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardAudience.css": 1,
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCreateStory.css": 6,
+    "wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css": 6,
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css": 1,
+    "wp-content/themes/kadence-child/CSS/HearthWriteCommunity.css": 39,
+    "wp-content/themes/kadence-child/CSS/HearthWriteControls.css": 2,
+    "wp-content/themes/kadence-child/CSS/HearthWriteCreatorOnboarding.css": 3,
+    "wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css": 1,
+    "wp-content/themes/kadence-child/CSS/HearthWriteEmbers.css": 2,
+    "wp-content/themes/kadence-child/CSS/HearthWriteExplore.css": 5,
+    "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": 2,
+    "wp-content/themes/kadence-child/CSS/HearthWriteFonts.css": 7,
+    "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": 2,
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css": 18,
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": 23,
+    "wp-content/themes/kadence-child/CSS/HearthWriteProgression.css": 14,
+    "wp-content/themes/kadence-child/CSS/HearthWriteReaderAdsMock.css": 4,
+    "wp-content/themes/kadence-child/CSS/HearthWriteReaderDock.css": 6,
+    "wp-content/themes/kadence-child/CSS/HearthWriteStoryAdsMock.css": 4
+  }
+}
