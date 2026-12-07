@@ -439,7 +439,7 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
             ]);
             ?>
             <section
-                class="hw-gb-folio md-slab"
+                class="hw-gb-folio"
                 data-section="<?php echo esc_attr($slug); ?>"
                 data-search="<?php echo esc_attr($sec_hay); ?>"
                 data-count="<?php echo esc_attr((string) $count); ?>"
@@ -599,7 +599,7 @@ if (!function_exists('hw_guidebook_render_landing')) {
                         <?php foreach ($grouped['sections'] as $sec_block) :
                             $count = count($sec_block['articles']);
                             ?>
-                            <section class="hw-gb-folio md-slab" data-section="<?php echo esc_attr($sec_block['slug']); ?>">
+                            <section class="hw-gb-folio" data-section="<?php echo esc_attr($sec_block['slug']); ?>">
                                 <?php echo hw_guidebook_folio_head($sec_block['title'], $count); // phpcs:ignore ?>
                                 <ul class="hw-gb-dir">
                                     <?php foreach ($sec_block['articles'] as $post) {
@@ -612,7 +612,7 @@ if (!function_exists('hw_guidebook_render_landing')) {
                             </section>
                         <?php endforeach; ?>
                         <?php if (!empty($grouped['loose'])) : ?>
-                            <section class="hw-gb-folio hw-gb-folio--loose md-slab">
+                            <section class="hw-gb-folio hw-gb-folio--loose">
                                 <?php
                                 echo hw_guidebook_folio_head( // phpcs:ignore
                                     !empty($grouped['sections'])
