@@ -416,8 +416,14 @@ if (!function_exists('hw_ad_calculate_fan_score_composite')) {
 }
 
 if (!function_exists('hw_ad_activity_actor_name')) {
-    /** Person on an activity row: user id, else a user_N reader key, else $fallback. */
-    function hw_ad_activity_actor_name($user_id = 0, $reader_key = '', $fallback = '') {
+    /**
+     * Person on an activity row: user id, else a user_N reader key, else $fallback.
+     *
+     * @param int $user_id
+     * @param string $reader_key
+     * @param string $fallback
+     */
+    function hw_ad_activity_actor_name(int $user_id = 0, string $reader_key = '', string $fallback = ''): string {
         $user_id = absint($user_id);
         if ($user_id <= 0 && preg_match('/^user_(\d+)$/', (string) $reader_key, $match)) {
             $user_id = (int) $match[1];

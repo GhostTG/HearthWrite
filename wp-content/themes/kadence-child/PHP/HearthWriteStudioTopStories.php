@@ -29,9 +29,11 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_studio_top_story_meta_count')) {
     /**
+     * @param int $post_id
+     * @param string $key
      * @return int|null
      */
-    function hw_studio_top_story_meta_count($post_id, $key) {
+    function hw_studio_top_story_meta_count(int $post_id, string $key): ?int {
         $post_id = absint($post_id);
         $key = (string) $key;
         if ($post_id <= 0 || $key === '' || !metadata_exists('post', $post_id, $key)) {
@@ -46,8 +48,10 @@ if (!function_exists('hw_studio_top_story_cover')) {
      * Portrait cover URL. Collections resolves this in hw_home_get_story_card_data
      * (`large`, not the square `thumbnail` crop) and then drops it when
      * hw_spine_cover_attachment() is 0 so the kit paints cloth.
+     *
+     * @param int $story_id
      */
-    function hw_studio_top_story_cover($story_id) {
+    function hw_studio_top_story_cover(int $story_id): string {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
             return '';
@@ -122,9 +126,10 @@ if (!function_exists('hw_studio_top_stories_contract')) {
 if (!function_exists('hw_studio_top_stories_payload')) {
     /**
      * @param array<int,array<string,mixed>> $stories
+     * @param string $mode
      * @return array{mode:string,stories:list<array<string,mixed>>}
      */
-    function hw_studio_top_stories_payload(array $stories, $mode = 'top') {
+    function hw_studio_top_stories_payload(array $stories, string $mode = 'top'): array {
         $mode = $mode === 'wall' ? 'wall' : 'top';
         return [
             'mode' => $mode,
@@ -136,8 +141,10 @@ if (!function_exists('hw_studio_top_stories_payload')) {
 if (!function_exists('hw_studio_render_top_stories')) {
     /**
      * @param array<int,array<string,mixed>> $stories Glance rows or contract rows.
+     * @param string $stories_url
+     * @param string $mode
      */
-    function hw_studio_render_top_stories(array $stories, $stories_url, $mode = 'top') {
+    function hw_studio_render_top_stories(array $stories, string $stories_url, string $mode = 'top'): string {
         $payload = hw_studio_top_stories_payload($stories, $mode);
         $rows = $payload['stories'];
         $stories_url = (string) $stories_url;

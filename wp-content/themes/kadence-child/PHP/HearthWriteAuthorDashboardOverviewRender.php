@@ -125,9 +125,10 @@ if (!function_exists('hw_ad_interactive_momentum_chart')) {
 if (!function_exists('hw_ad_overview_kpi_tiles')) {
     /**
      * @param array<string,mixed> $data
+     * @param array<string,mixed>|null $earnings_pack
      * @return list<array<string,string>>
      */
-    function hw_ad_overview_kpi_tiles(array $data, $earnings_pack = null) {
+    function hw_ad_overview_kpi_tiles(array $data, ?array $earnings_pack = null): array {
         $stats = (array) ($data['stats'] ?? []);
         $tiles = [];
         if (array_key_exists('total_readers', $stats) && $stats['total_readers'] !== null) {
@@ -297,7 +298,7 @@ if (!function_exists('hw_author_dashboard_render')) {
         $panel = hw_author_dashboard_get_active_panel($forced_panel);
         $nav = function_exists('hw_author_dashboard_nav_items') ? array_column(hw_author_dashboard_nav_items(), 'slug') : [];
         $shell_title = ($panel !== 'overview' && in_array($panel, $nav, true) && function_exists('hw_studio_shell_title'))
-            ? hw_studio_shell_title($panel)
+            ? hw_studio_shell_title((string) $panel)
             : '';
 
         ob_start();

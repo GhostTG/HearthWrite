@@ -1504,7 +1504,7 @@ add_action('wp_enqueue_scripts', 'hw_author_dashboard_enqueue_assets', 25);
 ============================================================ */
 
 if (!function_exists('hw_studio_shell_title')) {
-    function hw_studio_shell_title($panel) {
+    function hw_studio_shell_title(string $panel): string {
         $map = [
             'stories' => __('Your Stories', 'default'),
             'analytics' => __('Analytics', 'default'),
@@ -1522,9 +1522,10 @@ if (!function_exists('hw_author_dashboard_nav_counts')) {
     /**
      * Rail badges. Only keys with a real count above zero are returned.
      *
+     * @param int $user_id
      * @return array<string,int>
      */
-    function hw_author_dashboard_nav_counts($user_id) {
+    function hw_author_dashboard_nav_counts(int $user_id): array {
         $user_id = absint($user_id);
         $counts = [];
         if ($user_id <= 0) {

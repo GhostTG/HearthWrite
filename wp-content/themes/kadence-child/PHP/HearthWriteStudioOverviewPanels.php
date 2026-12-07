@@ -8,18 +8,18 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_ad_overview_editor_url')) {
-    function hw_ad_overview_editor_url($story_id, $chapter_id = 0) {
+    function hw_ad_overview_editor_url(int $story_id, int $chapter_id = 0): string {
         $args = ['story_id' => absint($story_id)];
         $chapter_id = absint($chapter_id);
         if ($chapter_id > 0) {
             $args['chapter_id'] = $chapter_id;
         }
-        return hw_author_dashboard_panel_url('manage', $args);
+        return (string) hw_author_dashboard_panel_url('manage', $args);
     }
 }
 
 if (!function_exists('hw_ad_overview_word_target')) {
-    function hw_ad_overview_word_target($post_id) {
+    function hw_ad_overview_word_target(int $post_id): int {
         foreach (['hw_chapter_word_target', 'hw_word_target', 'hw_target_word_count'] as $key) {
             $value = get_post_meta(absint($post_id), $key, true);
             if (is_numeric($value) && (int) $value > 0) {
@@ -31,7 +31,7 @@ if (!function_exists('hw_ad_overview_word_target')) {
 }
 
 if (!function_exists('hw_ad_overview_word_count')) {
-    function hw_ad_overview_word_count($post_id) {
+    function hw_ad_overview_word_count(int $post_id): int {
         $post_id = absint($post_id);
         if ($post_id <= 0) {
             return 0;
@@ -55,9 +55,10 @@ if (!function_exists('hw_ad_overview_word_count')) {
 
 if (!function_exists('hw_ad_overview_drafts')) {
     /**
+     * @param int $user_id
      * @return array{total:int,rows:list<array<string,mixed>>}
      */
-    function hw_ad_overview_drafts($user_id) {
+    function hw_ad_overview_drafts(int $user_id): array {
         $user_id = absint($user_id);
         $items = [];
         $story_q = new WP_Query([
@@ -149,9 +150,10 @@ if (!function_exists('hw_ad_overview_drafts')) {
 
 if (!function_exists('hw_ad_overview_schedule')) {
     /**
+     * @param int $user_id
      * @return array{total:int,rows:list<array<string,mixed>>}
      */
-    function hw_ad_overview_schedule($user_id) {
+    function hw_ad_overview_schedule(int $user_id): array {
         $user_id = absint($user_id);
         $story_ids = function_exists('hw_author_dashboard_get_author_story_ids')
             ? hw_author_dashboard_get_author_story_ids($user_id)
@@ -206,7 +208,7 @@ if (!function_exists('hw_ad_overview_credit_label')) {
      * Remainder row label. Named from the ledger entry type (Refunds for
      * escrow_refund). "Other" only when the type itself is empty.
      */
-    function hw_ad_overview_credit_label($type) {
+    function hw_ad_overview_credit_label(string $type): string {
         $type = sanitize_key((string) $type);
         $labels = [
             'escrow_refund' => __('Refunds', 'default'),
@@ -226,9 +228,10 @@ if (!function_exists('hw_ad_overview_earnings_pack')) {
     /**
      * One ledger pack per request. Null when the Embers ledger table is absent.
      *
+     * @param int $user_id
      * @return array<string,mixed>|null
      */
-    function hw_ad_overview_earnings_pack($user_id) {
+    function hw_ad_overview_earnings_pack(int $user_id): ?array {
         static $cache = [];
         $user_id = absint($user_id);
         if (array_key_exists($user_id, $cache)) {
@@ -252,10 +255,11 @@ if (!function_exists('hw_ad_overview_earnings_view')) {
      * This-month rows from the pack's buckets (same credit types and streams
      * as hw_author_dashboard_monetization_earnings). Headline is the sum.
      *
+     * @param int $user_id
      * @param array<string,mixed> $pack
      * @return array<string,mixed>
      */
-    function hw_ad_overview_earnings_view($user_id, array $pack) {
+    function hw_ad_overview_earnings_view(int $user_id, array $pack): array {
         $buckets = is_array($pack['month_buckets'] ?? null) ? $pack['month_buckets'] : [];
         $tips = (int) ($buckets['tips'] ?? 0);
         $jobs = (int) ($buckets['jobs'] ?? 0);
@@ -299,7 +303,7 @@ if (!function_exists('hw_ad_overview_activity_initials')) {
      * First and last initials of a person's display name. Empty when the
      * activity row has no actor (do not derive letters from the sentence).
      */
-    function hw_ad_overview_activity_initials($name) {
+    function hw_ad_overview_activity_initials(string $name): string {
         $name = trim(wp_strip_all_tags((string) $name));
         if ($name === '') {
             return '';
@@ -323,9 +327,11 @@ if (!function_exists('hw_ad_overview_activity_initials')) {
 
 if (!function_exists('hw_studio_render_overview_panels')) {
     /**
+     * @param int $user_id
      * @param array<string,mixed> $data
+     * @param array<string,mixed>|null $earnings_pack
      */
-    function hw_studio_render_overview_panels($user_id, array $data, $earnings_pack = null) {
+    function hw_studio_render_overview_panels(int $user_id, array $data, ?array $earnings_pack = null): string {
         $user_id = absint($user_id);
         $stories_url = hw_author_dashboard_panel_url('stories');
         $chapters_url = hw_author_dashboard_panel_url('chapters');
@@ -351,7 +357,7 @@ if (!function_exists('hw_studio_render_overview_panels')) {
             <div class="hw-studio-col">
                 <?php
                 echo function_exists('hw_studio_render_top_stories')
-                    ? hw_studio_render_top_stories($top, $stories_url) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    ? hw_studio_render_top_stories($top, (string) $stories_url) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                     : '';
                 ?>
                 <section class="lib-slab hw-studio-slab" aria-label="<?php esc_attr_e('Drafts', 'default'); ?>">
@@ -587,6 +593,6 @@ if (!function_exists('hw_studio_render_overview_panels')) {
             </div>
         </div>
         <?php
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }
