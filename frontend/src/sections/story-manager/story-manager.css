@@ -5046,8 +5046,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 
-/* First-visit coach. Fixed in the desk corner on short modes. Story details
-   (utility) keeps it in the paper flow so it cannot cover the form. */
+/* First-visit coach. Fixed in the corner; utility desks keep it in the paper flow. */
 .hw-sm-coach {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right, 0px));
@@ -5059,16 +5058,9 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   pointer-events: auto;
   isolation: isolate;
 }
-
 .hw-sm-desk.hw-sm-desk--utility .hw-sm-coach {
-  position: relative;
-  top: auto;
-  right: auto;
-  bottom: auto;
-  left: auto;
-  z-index: 1;
-  width: min(22rem, 100%);
-  max-width: 100%;
+  position: relative; inset: auto; z-index: 1;
+  width: min(22rem, 100%); max-width: 100%;
   margin: 0 0 1rem auto;
 }
 
