@@ -125,8 +125,6 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                 aria-pressed="<?php echo $is_selected ? 'true' : 'false'; ?>"
                 <?php echo $dec_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             >
-                <span class="hw-profile-genre-onboard__sheen" aria-hidden="true"></span>
-                <span class="hw-profile-genre-onboard__glow" aria-hidden="true"></span>
                 <span class="hw-profile-genre-onboard__icon" aria-hidden="true"><?php echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                 <span class="hw-profile-genre-onboard__name"><?php echo esc_html((string) ($t['name'] ?? '')); ?></span>
                 <span class="hw-profile-genre-onboard__check" aria-hidden="true"></span>
@@ -158,7 +156,7 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                             <p class="hw-profile-genre-onboard__preview-note"><?php esc_html_e('Update anytime — save to refresh personalization.', 'default'); ?></p>
                         <?php endif; ?>
                     </div>
-                    <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-genre-onboard-close><?php esc_html_e('Skip for now', 'default'); ?></button>
+                    <button type="button" class="cbtn hw-profile__btn hw-profile__btn--ghost" data-hw-genre-onboard-close><?php esc_html_e('Skip for now', 'default'); ?></button>
                 </header>
 
                 <nav class="hw-profile-genre-onboard__steps" data-hw-reader-onboard-steps aria-label="<?php esc_attr_e('Reader onboarding steps', 'default'); ?>">
@@ -179,6 +177,7 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                     data-hw-genre-max="3"
                 >
                     <div class="hw-profile-genre-onboard__inner hw-profile-genre-onboard__inner--count">
+                        <h3 class="hw-profile-genre-onboard__prompt"><?php esc_html_e('Pick three genres', 'default'); ?></h3>
                         <p class="hw-profile-genre-onboard__count" data-hw-genre-count aria-live="polite">
                             <?php echo esc_html(sprintf(__('%1$d of %2$d selected', 'default'), 0, 3)); ?>
                         </p>
@@ -190,16 +189,13 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                                 foreach ($terms as $t) {
                                     $render_genre_tile($t, false);
                                 }
-                                foreach ($terms as $t) {
-                                    $render_genre_tile($t, true);
-                                }
                                 ?>
                             </div>
                         </div>
                     </div>
                     <div class="hw-profile-genre-onboard__inner">
                         <div class="hw-profile-genre-onboard__actions">
-                            <button type="button" class="hw-profile__btn hw-profile-genre-onboard__save" data-hw-save-genres disabled><?php esc_html_e('Continue', 'default'); ?></button>
+                            <button type="button" class="cbtn pri hw-profile__btn hw-profile-genre-onboard__save" data-hw-save-genres disabled><?php esc_html_e('Continue', 'default'); ?></button>
                             <p class="hw-profile-genre-onboard__hint" data-hw-genre-hint><?php esc_html_e('Select up to three shelves to begin.', 'default'); ?></p>
                         </div>
                     </div>
@@ -227,18 +223,18 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                         <?php endif; ?>
                     </div>
                     <div class="hw-profile-genre-onboard__actions">
-                        <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
-                        <button type="button" class="hw-profile__btn hw-profile__btn--primary" data-hw-reader-step-next><?php esc_html_e('Continue', 'default'); ?></button>
+                        <button type="button" class="cbtn hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
+                        <button type="button" class="cbtn pri hw-profile__btn hw-profile__btn--primary" data-hw-reader-step-next><?php esc_html_e('Continue', 'default'); ?></button>
                     </div>
                 </section>
 
                 <section class="hw-profile-genre-onboard__page" data-hw-reader-onboard-step="3" hidden>
                     <h3><?php esc_html_e('Discover stories by tag', 'default'); ?></h3>
                     <p><?php esc_html_e('Browse Explore to find stories by the themes and tropes you enjoy.', 'default'); ?></p>
-                    <a class="hw-profile__btn hw-profile__btn--ghost" href="<?php echo esc_url($explore_url); ?>"><?php esc_html_e('Browse Explore', 'default'); ?></a>
+                    <a class="cbtn hw-profile__btn hw-profile__btn--ghost" href="<?php echo esc_url($explore_url); ?>"><?php esc_html_e('Browse Explore', 'default'); ?></a>
                     <div class="hw-profile-genre-onboard__actions">
-                        <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
-                        <button type="button" class="hw-profile__btn hw-profile__btn--primary" data-hw-reader-step-next><?php esc_html_e('Continue', 'default'); ?></button>
+                        <button type="button" class="cbtn hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
+                        <button type="button" class="cbtn pri hw-profile__btn hw-profile__btn--primary" data-hw-reader-step-next><?php esc_html_e('Continue', 'default'); ?></button>
                     </div>
                 </section>
 
@@ -257,8 +253,8 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                         <?php endforeach; ?>
                     </ul>
                     <div class="hw-profile-genre-onboard__actions">
-                        <button type="button" class="hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
-                        <a class="hw-profile__btn hw-profile__btn--primary" href="<?php echo esc_url($library_url); ?>"><?php esc_html_e('Start reading', 'default'); ?></a>
+                        <button type="button" class="cbtn hw-profile__btn hw-profile__btn--ghost" data-hw-reader-step-back><?php esc_html_e('Back', 'default'); ?></button>
+                        <a class="cbtn pri hw-profile__btn hw-profile__btn--primary" href="<?php echo esc_url($library_url); ?>"><?php esc_html_e('Start reading', 'default'); ?></a>
                     </div>
                 </section>
             </div>
@@ -269,6 +265,8 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
           var backdrop=document.querySelector('[data-hw-genre-onboard-backdrop]');
           var root=document.querySelector('[data-hw-profile-genres]');
           if(!modal||!root) return;
+          if(backdrop) document.body.appendChild(backdrop);
+          document.body.appendChild(modal);
           var btn=root.querySelector('[data-hw-save-genres]'); if(!btn) return;
           var track=root.querySelector('.hw-profile-genre-onboard__track');
           var tiles=[].slice.call(root.querySelectorAll('[data-hw-genre-tile]'));
@@ -386,7 +384,10 @@ if (!function_exists('hw_profile_render_genre_onboarding')) {
                 } else { btn.disabled=false; }
               }).catch(function(){ btn.disabled=false; });
           });
-          if(!track) return;
+          if(!track || !root.querySelector('[data-hw-genre-decorative]')){
+            root.classList.add('is-static');
+            return;
+          }
           var reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           if(reduce){ root.classList.add('is-static'); return; }
           var offset=0, speed=32, last=0;

@@ -271,6 +271,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                 </div>
             <?php endif; ?>
 
+            <?php $hw_hero_status_set = is_string($reader_status) && $reader_status !== '' && $reader_status !== 'none'; ?>
             <div class="hw-story-hero__cta">
                 <?php if ($is_reader) : ?>
                     <a class="cbtn pri" href="<?php echo esc_url($read_url); ?>">
@@ -299,7 +300,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                             type="button"
                             data-hw-action="toggle-status-menu"
                         >
-                            <span data-hw-status-label data-status="<?php echo esc_attr($reader_status ? $reader_status : 'none'); ?>"><?php echo esc_html($reader_status ? hw_hero_status_label($reader_status) : '+ ' . hw_hero_status_label('want_to_read')); ?></span>
+                            <span data-hw-status-label data-status="<?php echo esc_attr($hw_hero_status_set ? $reader_status : 'none'); ?>"><?php echo esc_html($hw_hero_status_set ? hw_hero_status_label($reader_status) : '+ ' . hw_hero_status_label('want_to_read')); ?></span>
                         </button>
 
                         <div class="hw-status-menu">
@@ -411,7 +412,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                             type="button"
                             data-hw-action="toggle-status-menu"
                         >
-                            <span data-hw-status-label data-status="<?php echo esc_attr($reader_status ? $reader_status : 'none'); ?>"><?php echo esc_html($reader_status ? hw_hero_status_label($reader_status) : __('Set status', 'default')); ?></span>
+                            <span data-hw-status-label data-status="<?php echo esc_attr($hw_hero_status_set ? $reader_status : 'none'); ?>"><?php echo esc_html($hw_hero_status_set ? hw_hero_status_label($reader_status) : '+ ' . hw_hero_status_label('want_to_read')); ?></span>
 
                             <span class="hw-status-arrow">&#x2304;</span>
                         </button>

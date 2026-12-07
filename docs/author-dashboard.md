@@ -135,7 +135,7 @@ Analytics should be:
 
 | Tab | Purpose |
 |-----|---------|
-| **Overview (Pulse)** | Story Health (with Signals), Momentum, Fan Score, KPIs, unique-readers chart (chapter releases, ad campaigns, and current public rankings marked on the series), Recent Activity beside Fan Score, **Visibility** card (shelf chips + L2 score bars + public rankings link) |
+| **Overview (Pulse)** | Story Health (with Signals), Momentum, Fan Score, KPIs, unique-readers chart (chapter releases, ad campaigns, and current public rankings marked on the series), Recent Activity beside Fan Score, **Visibility** card (shelf chips + L2 score bars + public rankings link). The overview hero is three columns (`minmax(360px, 1.25fr) minmax(180px, 1fr) minmax(200px, 0.85fr)`); the story column keeps a 168px 2:3 cover and a title track of at least 9rem so the title wraps on spaces. Audience, Retention, Chapters, and Reception do not use this hero. |
 | **Readers** | Audience composition, followers, new vs returning — no Favorites KPI |
 | **Reading** (`retention` slug) | Retention curve, funnel, drop-off by weak completion, session duration / chapters-per-session, update timing, length bands when sample allows; link to full chapter ledger |
 | **Chapters** | Ordered lifetime chapter ledger (opens, completion %, drop-off, continue-to-next, avg read, comments, likes) plus top drop-off strip |

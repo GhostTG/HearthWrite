@@ -306,7 +306,7 @@ function hw_hero_reader_status($story_id) {
 if (!function_exists('hw_hero_status_label')) {
 function hw_hero_status_label($status) {
     $labels = [
-        'none' => 'Set Reader Status',
+        'none' => '+ Want to Read',
         'want_to_read' => 'Want to Read',
         'currently_reading' => 'Currently Reading',
         'on_hold' => 'On Hold',
@@ -314,7 +314,7 @@ function hw_hero_status_label($status) {
         'completed' => 'Completed',
     ];
 
-    return $labels[$status] ?? 'Set Reader Status';
+    return $labels[$status] ?? '+ Want to Read';
 }
 }
 
