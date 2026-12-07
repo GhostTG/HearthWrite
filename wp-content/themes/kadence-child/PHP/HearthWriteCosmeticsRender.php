@@ -137,13 +137,13 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             $login = wp_login_url(home_url('/cosmetics/'));
             ob_start();
             ?>
-            <div class="hw-cosmetics" data-hw-cosmetics>
-                <div class="hw-cosmetics__guest-card">
-                    <h1 class="hw-cosmetics__title"><?php esc_html_e('Cosmetics', 'default'); ?></h1>
-                    <p class="hw-cosmetics__lead"><?php esc_html_e('Sign in to browse flair for your profile, comments, and reviews. Cosmetics never buy Trust or rankings.', 'default'); ?></p>
-                    <a class="hw-cosmetics__cta" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
-                </div>
-            </div>
+            <main class="lib md md-cos hw-cosmetics" data-hw-cosmetics>
+                <div class="lib-top"><h1 class="lib-h1"><?php esc_html_e('Cosmetics', 'default'); ?></h1></div>
+                <section class="lib-slab nt-gate">
+                    <p><?php esc_html_e('Sign in to browse flair for your profile, comments, and reviews.', 'default'); ?></p>
+                    <a class="cbtn pri" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
+                </section>
+            </main>
             <?php
             return ob_get_clean();
         }
@@ -175,93 +175,126 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             'username_effect' => __('Username effects', 'default'),
         ];
 
+        $owned_n = count($inventory);
+        $equipped_n = count($equipped);
+        $name = wp_get_current_user()->display_name;
         ob_start();
         ?>
-        <div class="hw-cosmetics" data-hw-cosmetics
+        <main class="lib md md-cos hw-cosmetics" id="cosmetics" data-hw-cosmetics
              data-embers="<?php echo esc_attr((string) $embers); ?>"
              data-wisps="<?php echo esc_attr((string) $wisps); ?>">
-            <header class="hw-cosmetics__header">
-                <h1 class="hw-cosmetics__title"><?php esc_html_e('Cosmetics', 'default'); ?></h1>
-                <p class="hw-cosmetics__balances m2-bal">
-                    <span data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></span>
-                    <?php echo esc_html(function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default')); ?>
-                    <span class="hw-cosmetics__bal-sep" aria-hidden="true">·</span>
-                    <span data-hw-embers-balance><?php echo esc_html(number_format_i18n($embers)); ?></span>
-                    <?php echo esc_html(function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default')); ?>
-                    <a class="hw-cosmetics__wallet-link" href="<?php echo esc_url($wallet_url); ?>"><?php esc_html_e('Wallet', 'default'); ?></a>
-                </p>
-                <p class="hw-cosmetics__msg" data-hw-cosmetics-msg hidden></p>
-            </header>
-
-            <div class="hw-cosmetics__layout">
-                <nav class="hw-cosmetics__rail" aria-label="<?php esc_attr_e('Cosmetics sections', 'default'); ?>">
-                    <a class="hw-cosmetics__rail-link is-active" href="#shop" data-hw-cosmetics-nav="shop"><?php esc_html_e('Shop', 'default'); ?></a>
-                    <a class="hw-cosmetics__rail-link" href="#inventory" data-hw-cosmetics-nav="inventory">
-                        <?php esc_html_e('Inventory', 'default'); ?>
-                        <span class="hw-cosmetics__rail-count"><?php echo esc_html(number_format_i18n(count($inventory))); ?></span>
-                    </a>
-                </nav>
-
-                <div class="hw-cosmetics__main">
-                    <section class="hw-cosmetics__panel" id="shop" data-hw-cosmetics-panel="shop">
-                        <div class="hw-cosmetics__panel-head">
-                            <h2><?php esc_html_e('Shop', 'default'); ?></h2>
-                            <p><?php esc_html_e('Theme packs include the profile atmosphere, frame, username style, and badge. Equip from Inventory.', 'default'); ?></p>
-                        </div>
-                        <div class="hw-cosmetics__filters" data-hw-cosmetics-filters>
-                            <label>
-                                <span class="screen-reader-text"><?php esc_html_e('Category', 'default'); ?></span>
-                                <select data-hw-filter="category">
-                                    <option value=""><?php esc_html_e('All categories', 'default'); ?></option>
-                                    <?php foreach ($categories as $cat) : ?>
-                                        <option value="<?php echo esc_attr($cat); ?>"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </label>
-                            <label>
-                                <span class="screen-reader-text"><?php esc_html_e('Rarity', 'default'); ?></span>
-                                <select data-hw-filter="rarity">
-                                    <option value=""><?php esc_html_e('All rarities', 'default'); ?></option>
-                                    <?php foreach ($rarities as $r) : ?>
-                                        <option value="<?php echo esc_attr($r); ?>"><?php echo esc_html(ucfirst($r)); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </label>
-                            <label>
-                                <span class="screen-reader-text"><?php esc_html_e('Currency', 'default'); ?></span>
-                                <select data-hw-filter="currency">
-                                    <option value=""><?php esc_html_e('Any currency', 'default'); ?></option>
-                                    <option value="site_currency"><?php esc_html_e('Wisps', 'default'); ?></option>
-                                    <option value="real_money"><?php esc_html_e('Embers', 'default'); ?></option>
-                                </select>
-                            </label>
-                            <label>
-                                <span class="screen-reader-text"><?php esc_html_e('Sort', 'default'); ?></span>
-                                <select data-hw-filter="sort">
-                                    <option value="rarity"><?php esc_html_e('Rarity', 'default'); ?></option>
-                                    <option value="price_asc"><?php esc_html_e('Price ↑', 'default'); ?></option>
-                                    <option value="price_desc"><?php esc_html_e('Price ↓', 'default'); ?></option>
-                                    <option value="name"><?php esc_html_e('Name', 'default'); ?></option>
-                                </select>
-                            </label>
-                        </div>
-                        <div class="hw-cosmetics__grid" data-hw-cosmetics-shop>
-                            <?php echo hw_cosmetics_render_item_cards($shop, 'shop'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        </div>
-                    </section>
-
-                    <section class="hw-cosmetics__panel" id="inventory" data-hw-cosmetics-panel="inventory" hidden>
-                        <div class="hw-cosmetics__panel-head">
-                            <h2><?php esc_html_e('Inventory', 'default'); ?></h2>
-                            <p><?php esc_html_e('Equip one theme pack at a time. The same look is used on your profile, comments, reviews, and posts.', 'default'); ?></p>
-                        </div>
-                        <div class="hw-cosmetics__grid" data-hw-cosmetics-inventory>
-                            <?php echo hw_cosmetics_render_item_cards($inventory, 'inventory', $equipped); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        </div>
-                    </section>
+            <div class="lib-top">
+                <h1 class="lib-h1"><?php esc_html_e('Cosmetics', 'default'); ?></h1>
+                <div class="lib-top-r">
+                    <span class="clay-pill m2-bal">
+                        <span><b data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></b> <i><?php echo esc_html(function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default')); ?></i></span>
+                        <span><b data-hw-embers-balance><?php echo esc_html(number_format_i18n($embers)); ?></b> <i><?php echo esc_html(function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default')); ?></i></span>
+                    </span>
+                    <a class="cbtn" href="<?php echo esc_url($wallet_url); ?>"><?php esc_html_e('Wallet', 'default'); ?></a>
+                    <div class="lib-tabs" role="tablist" aria-label="<?php esc_attr_e('Cosmetics sections', 'default'); ?>">
+                        <button type="button" class="lib-tab on is-active" role="tab" data-hw-cosmetics-nav="shop" aria-selected="true"><span class="lt"><?php esc_html_e('Shop', 'default'); ?></span></button>
+                        <button type="button" class="lib-tab" role="tab" data-hw-cosmetics-nav="inventory" aria-selected="false"><span class="lt"><?php esc_html_e('Inventory', 'default'); ?></span><b class="ln"><?php echo esc_html(number_format_i18n($owned_n)); ?></b></button>
+                    </div>
                 </div>
             </div>
-        </div>
+            <p class="hw-cosmetics__msg" data-hw-cosmetics-msg hidden></p>
+
+            <div id="shop" data-hw-cosmetics-panel="shop">
+                <section class="lib-slab m2c-hero" aria-label="<?php esc_attr_e('Equipped', 'default'); ?>">
+                    <div>
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Equipped', 'default'); ?></h2></header>
+                        <div class="md-well m2c-id">
+                            <div>
+                                <div class="m2c-nm"><?php echo esc_html($name); ?></div>
+                                <div class="m2c-slots">
+                                    <?php if ($equipped === []) : ?>
+                                        <span><?php esc_html_e('Nothing equipped.', 'default'); ?></span>
+                                    <?php else : ?>
+                                        <?php foreach ($equipped as $eq_cat => $eq_item) : ?>
+                                            <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?><b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="m2c-own">
+                        <div class="jc-stat"><b><?php echo esc_html(number_format_i18n($owned_n)); ?></b><span><?php esc_html_e('Owned', 'default'); ?></span></div>
+                        <div class="jc-stat"><b><?php echo esc_html(number_format_i18n($equipped_n)); ?></b><span><?php esc_html_e('Equipped', 'default'); ?></span></div>
+                    </div>
+                </section>
+                <section class="lib-slab m2c-shop" aria-label="<?php esc_attr_e('Shop', 'default'); ?>">
+                    <header class="csh">
+                        <h2 class="cst"><?php esc_html_e('Shop', 'default'); ?></h2>
+                        <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html(number_format_i18n(count($shop))); ?></span></div>
+                    </header>
+                    <div class="m2c-filters" data-hw-cosmetics-filters>
+                        <label class="lib-sort">
+                            <span class="screen-reader-text"><?php esc_html_e('Category', 'default'); ?></span>
+                            <select data-hw-filter="category">
+                                <option value=""><?php esc_html_e('All categories', 'default'); ?></option>
+                                <?php foreach ($categories as $cat) : ?>
+                                    <option value="<?php echo esc_attr($cat); ?>"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label class="lib-sort">
+                            <span class="screen-reader-text"><?php esc_html_e('Rarity', 'default'); ?></span>
+                            <select data-hw-filter="rarity">
+                                <option value=""><?php esc_html_e('All rarities', 'default'); ?></option>
+                                <?php foreach ($rarities as $r) : ?>
+                                    <option value="<?php echo esc_attr($r); ?>"><?php echo esc_html(ucfirst($r)); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label class="lib-sort">
+                            <span class="screen-reader-text"><?php esc_html_e('Currency', 'default'); ?></span>
+                            <select data-hw-filter="currency">
+                                <option value=""><?php esc_html_e('Any currency', 'default'); ?></option>
+                                <option value="site_currency"><?php esc_html_e('Wisps', 'default'); ?></option>
+                                <option value="real_money"><?php esc_html_e('Embers', 'default'); ?></option>
+                            </select>
+                        </label>
+                        <label class="lib-sort">
+                            <span class="screen-reader-text"><?php esc_html_e('Sort', 'default'); ?></span>
+                            <select data-hw-filter="sort">
+                                <option value="rarity"><?php esc_html_e('Rarity', 'default'); ?></option>
+                                <option value="price_asc"><?php esc_html_e('Price ↑', 'default'); ?></option>
+                                <option value="price_desc"><?php esc_html_e('Price ↓', 'default'); ?></option>
+                                <option value="name"><?php esc_html_e('Name', 'default'); ?></option>
+                            </select>
+                        </label>
+                    </div>
+                    <div data-hw-cosmetics-shop>
+                        <?php echo hw_cosmetics_render_shop_groups($shop, $cat_labels); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
+                </section>
+            </div>
+
+            <div id="inventory" data-hw-cosmetics-panel="inventory" hidden>
+                <section class="lib-slab" aria-label="<?php esc_attr_e('Loadout', 'default'); ?>">
+                    <header class="csh"><h2 class="cst"><?php esc_html_e('Loadout', 'default'); ?></h2></header>
+                    <div class="md-well m2c-slots" data-hw-cosmetics-loadout>
+                        <?php if ($equipped === []) : ?>
+                            <span><?php esc_html_e('Nothing equipped.', 'default'); ?></span>
+                        <?php else : ?>
+                            <?php foreach ($equipped as $eq_cat => $eq_item) : ?>
+                                <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?><b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </section>
+                <section class="lib-slab" aria-label="<?php esc_attr_e('Collection', 'default'); ?>">
+                    <header class="csh">
+                        <h2 class="cst"><?php esc_html_e('Collection', 'default'); ?></h2>
+                        <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html(number_format_i18n($owned_n)); ?></span></div>
+                    </header>
+                    <div class="m2c-grid" data-hw-cosmetics-inventory>
+                        <?php echo hw_cosmetics_render_item_cards($inventory, 'inventory', $equipped); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
+                </section>
+            </div>
+        </main>
         <?php
         return ob_get_clean();
     }
@@ -324,9 +357,18 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
             $price = (int) ($item['price'] ?? 0);
             $rarity = sanitize_html_class((string) ($item['rarity'] ?? 'common'));
             $source = (string) ($item['source_type'] ?? '');
-            $card_class = 'hw-cosmetics__card rarity-' . $rarity;
+            $card_class = 'md-well m2c-it';
             if ($is_pack) {
-                $card_class .= ' hw-cosmetics__card--pack';
+                $card_class = 'm2c-pk';
+            }
+            if ($is_eq) {
+                $card_class .= ' eq on';
+            }
+            $price_label = '';
+            if ($currency === 'site_currency') {
+                $price_label = sprintf(/* translators: %d price */ __('%d Wisps', 'default'), $price);
+            } elseif ($price > 0) {
+                $price_label = sprintf(/* translators: %d price */ __('%d Embers', 'default'), $price);
             }
             ?>
             <article class="<?php echo esc_attr($card_class); ?>"
@@ -334,58 +376,78 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                      <?php if ($is_pack) : ?>data-pack-id="<?php echo esc_attr($pack_id); ?>"<?php endif; ?>
                      data-category="<?php echo esc_attr((string) ($item['category'] ?? '')); ?>"
                      data-owned="<?php echo $owned ? '1' : '0'; ?>">
-                <?php
-                if ($is_pack) {
-                    echo hw_cosmetics_render_pack_preview($item); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                } else {
-                    echo '<div class="hw-cosmetics__card-preview hw-cosmetic-preview--' . esc_attr(sanitize_html_class((string) ($item['asset_key'] ?? ''))) . '" aria-hidden="true"></div>';
-                }
-                ?>
-                <div class="hw-cosmetics__card-body">
-                    <h3 class="hw-cosmetics__card-title"><?php echo esc_html((string) ($item['name'] ?? '')); ?></h3>
-                    <?php if (!empty($item['blurb'])) : ?>
-                        <p class="hw-cosmetics__card-blurb"><?php echo esc_html((string) $item['blurb']); ?></p>
-                    <?php endif; ?>
-                    <p class="hw-cosmetics__card-meta">
-                        <span class="hw-cosmetics__pill"><?php echo esc_html(ucfirst((string) ($item['rarity'] ?? ''))); ?></span>
-                        <span class="hw-cosmetics__pill"><?php echo esc_html((string) ($item['acquisition_label'] ?? '')); ?></span>
-                        <span class="hw-cosmetics__pill"><?php echo esc_html($is_pack ? __('Theme pack', 'default') : (string) ($item['category'] ?? '')); ?></span>
-                    </p>
-                    <?php if (!empty($item['is_seasonal']) && empty($item['in_season']) && !$owned) : ?>
-                        <p class="hw-cosmetics__season"><?php esc_html_e('Returns in future seasons.', 'default'); ?></p>
-                    <?php endif; ?>
-                    <div class="hw-cosmetics__card-actions">
-                        <?php if ($mode === 'shop') : ?>
-                            <?php if ($owned) : ?>
-                                <span class="hw-cosmetics__owned"><?php esc_html_e('Owned', 'default'); ?></span>
-                            <?php elseif ($purchasable) : ?>
-                                <button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--buy" data-hw-buy="<?php echo esc_attr((string) $id); ?>">
-                                    <?php
-                                    if ($currency === 'site_currency') {
-                                        echo esc_html(sprintf(/* translators: %d price */ __('%d Wisps', 'default'), $price));
-                                    } else {
-                                        echo esc_html(sprintf(/* translators: %d price */ __('%d Embers', 'default'), $price));
-                                    }
-                                    ?>
-                                </button>
-                            <?php elseif ($source === 'earned' || $source === 'author_tied') : ?>
-                                <span class="hw-cosmetics__earn"><?php echo esc_html($is_pack ? (string) ($item['acquisition_label'] ?? __('Earn only', 'default')) : __('Earn only', 'default')); ?></span>
-                            <?php else : ?>
-                                <span class="hw-cosmetics__earn"><?php esc_html_e('Unavailable', 'default'); ?></span>
-                            <?php endif; ?>
-                        <?php else : ?>
-                            <?php if ($is_eq) : ?>
-                                <button type="button" class="hw-cosmetics__btn" data-hw-unequip="<?php echo esc_attr($is_pack ? 'pack' : (string) ($item['category'] ?? '')); ?>"><?php esc_html_e('Unequip', 'default'); ?></button>
-                            <?php elseif ($is_pack) : ?>
-                                <button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip-pack="<?php echo esc_attr($pack_id); ?>"><?php esc_html_e('Equip', 'default'); ?></button>
-                            <?php else : ?>
-                                <button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip="<?php echo esc_attr((string) $id); ?>"><?php esc_html_e('Equip', 'default'); ?></button>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                    </div>
+                <?php if ($owned) : ?><span class="m2c-own-b"><?php esc_html_e('Owned', 'default'); ?></span><?php endif; ?>
+                <div class="m2c-pv">
+                    <?php
+                    if ($is_pack) {
+                        echo hw_cosmetics_render_pack_preview($item); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } else {
+                        echo '<div class="hw-cosmetic-preview--' . esc_attr(sanitize_html_class((string) ($item['asset_key'] ?? ''))) . '" aria-hidden="true"></div>';
+                    }
+                    ?>
                 </div>
+                <div class="m2c-ih">
+                    <h3><?php echo esc_html((string) ($item['name'] ?? '')); ?></h3>
+                    <span class="md-chip r-<?php echo esc_attr($rarity); ?>"><?php echo esc_html(ucfirst((string) ($item['rarity'] ?? ''))); ?></span>
+                </div>
+                <div class="m2c-pr">
+                    <?php if ($price_label !== '') : ?><span class="m2c-p"><?php echo esc_html($price_label); ?></span><?php endif; ?>
+                    <?php if (!empty($item['acquisition_label'])) : ?><span class="m2c-note"><?php echo esc_html((string) $item['acquisition_label']); ?></span><?php endif; ?>
+                </div>
+                <?php if ($mode === 'shop') : ?>
+                    <?php if ($owned) : ?>
+                        <button type="button" class="cbtn sm m2-block" disabled><?php esc_html_e('Owned', 'default'); ?></button>
+                    <?php elseif ($purchasable) : ?>
+                        <button type="button" class="cbtn pri sm m2-block" data-hw-buy="<?php echo esc_attr((string) $id); ?>"><?php esc_html_e('Buy', 'default'); ?></button>
+                    <?php elseif ($source === 'earned' || $source === 'author_tied') : ?>
+                        <span class="m2c-note"><?php echo esc_html((string) ($item['acquisition_label'] ?? __('Earn only', 'default'))); ?></span>
+                    <?php else : ?>
+                        <span class="m2c-note"><?php esc_html_e('Unavailable', 'default'); ?></span>
+                    <?php endif; ?>
+                <?php elseif ($is_eq) : ?>
+                    <button type="button" class="cbtn sm m2-block" data-hw-unequip="<?php echo esc_attr($is_pack ? 'pack' : (string) ($item['category'] ?? '')); ?>"><?php esc_html_e('Unequip', 'default'); ?></button>
+                <?php elseif ($is_pack) : ?>
+                    <button type="button" class="cbtn pri sm m2-block" data-hw-equip-pack="<?php echo esc_attr($pack_id); ?>"><?php esc_html_e('Equip', 'default'); ?></button>
+                <?php else : ?>
+                    <button type="button" class="cbtn pri sm m2-block" data-hw-equip="<?php echo esc_attr((string) $id); ?>"><?php esc_html_e('Equip', 'default'); ?></button>
+                <?php endif; ?>
             </article>
             <?php
+        }
+        return ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_shop_groups')) {
+    /**
+     * @param list<array<string,mixed>> $items
+     * @param array<string,string> $labels
+     */
+    function hw_cosmetics_render_shop_groups(array $items, array $labels) {
+        $packs = [];
+        $cats = [];
+        foreach ($items as $item) {
+            $is_pack = (($item['kind'] ?? '') === 'pack') || !empty($item['pack_id']);
+            if ($is_pack) {
+                $packs[] = $item;
+            } else {
+                $cat = (string) ($item['category'] ?? 'other');
+                $cats[$cat][] = $item;
+            }
+        }
+        ob_start();
+        if ($packs === [] && $cats === []) {
+            echo '<p class="m2c-empty">' . esc_html__('Nothing here yet.', 'default') . '</p>';
+            return ob_get_clean();
+        }
+        if ($packs !== []) {
+            echo '<header class="csh"><h2 class="cst">' . esc_html__('Theme packs', 'default') . '</h2><div class="cshr"><span class="clay-pill lib-count">' . esc_html(number_format_i18n(count($packs))) . '</span></div></header>';
+            echo '<div class="m2c-packs">' . hw_cosmetics_render_item_cards($packs, 'shop') . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+        foreach ($cats as $cat => $rows) {
+            $label = $labels[$cat] ?? ucfirst(str_replace('_', ' ', (string) $cat));
+            echo '<section class="m2c-cat"><header class="csh"><h2 class="cst">' . esc_html($label) . '</h2><div class="cshr"><span class="clay-pill lib-count">' . esc_html(number_format_i18n(count($rows))) . '</span></div></header>';
+            echo '<div class="m2c-grid">' . hw_cosmetics_render_item_cards($rows, 'shop') . '</div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
         return ob_get_clean();
     }
