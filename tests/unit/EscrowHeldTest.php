@@ -5,6 +5,7 @@ final class EscrowHeldTest extends HearthwriteUnitTestCase {
     public static function set_up_before_class() {
         parent::set_up_before_class();
         self::require_module('HearthWriteHearthCoin.php');
+        self::require_module('HearthWriteEscrowHeld.php');
     }
 
     /**
