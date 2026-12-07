@@ -451,7 +451,7 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
      *
      * @return list<array{scope_type:string,scope_id:int,label:string,url:string,joined_at:string,last_activity:string,cover:string}>
      */
-    function hw_communities_user_joined_spaces($user_id = 0, $limit = 8) {
+    function hw_communities_user_joined_spaces(int $user_id = 0, int $limit = 8) {
         global $wpdb;
         $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
         $limit = max(1, min(24, (int) $limit));
@@ -506,7 +506,7 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
                 $cover = (string) (get_the_post_thumbnail_url($id, 'thumbnail') ?: '');
             } elseif ($type === 'genre') {
                 $term = get_term($id);
-                if ($term instanceof WP_Term && !is_wp_error($term)) {
+                if ($term instanceof WP_Term) {
                     $genre_slug = sanitize_title((string) $term->slug);
                     if ($genre_slug === 'science-fiction' || $genre_slug === 'sci-fi') {
                         $genre_slug = 'sci_fi';
