@@ -102,8 +102,8 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
 
 .wp2-h1 {
   color: var(--text);
-  font: 600 clamp(44px, 5.4vw, 72px) / 1 var(--disp);
-  letter-spacing: 0;
+  font: 600 clamp(44px, 5vw, 62px) / 1 var(--disp);
+  letter-spacing: -0.005em;
 }
 
 .wp2 .seg {
@@ -124,7 +124,7 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
   align-items: center;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 18px;
+  border-radius: var(--r-shelf);
   color: var(--muted);
   font: 600 22px/1 var(--disp);
   white-space: nowrap;
@@ -143,7 +143,7 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
 
 /* ---------- Shared clay atoms ---------- */
 .wp2 .cbtn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 20px;
   font-size: 13.5px;
 }
@@ -338,17 +338,21 @@ a.wp2-pill--link:hover {
 /* ---------- Hero slab (hub + archive week) ---------- */
 .wp2-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
   align-items: stretch;
-  padding: 24px 28px 26px;
+  margin-top: 14px;
+  padding: 28px 30px;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--raised);
 }
 
+.wp2-hero:not(:has(.wp2-hero__clock)),
 .wp2-hero--week {
   grid-template-columns: minmax(0, 1fr);
+}
+.wp2-hero--week {
   margin-top: 8px;
 }
 
@@ -357,17 +361,17 @@ a.wp2-pill--link:hover {
 }
 
 .wp2-hero__title {
-  margin-top: 12px;
+  margin: 16px 0 12px;
   color: var(--text);
-  font: 600 clamp(44px, 5vw, 68px) / 1.02 var(--disp);
+  font: 600 clamp(46px, 5.4vw, 68px) / 1 var(--disp);
   letter-spacing: 0;
 }
 
 .wp2-hero__body {
-  max-width: 44rem;
-  margin-top: 12px;
-  color: var(--muted);
-  font: 400 18px/1.6 var(--acc);
+  max-width: 720px;
+  margin-top: 0;
+  color: var(--text);
+  font: 400 20px/1.55 var(--acc);
   text-wrap: pretty;
 }
 
@@ -378,8 +382,8 @@ a.wp2-pill--link:hover {
 .wp2-hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 22px;
 }
 
 .wp2-hero__clock {
@@ -388,9 +392,9 @@ a.wp2-pill--link:hover {
   gap: 12px;
   align-self: stretch;
   justify-content: flex-end;
-  min-width: 252px;
-  padding: 18px 18px 20px;
-  border-radius: calc(var(--radius) - 4px);
+  min-width: 0;
+  padding: 18px;
+  border-radius: var(--r-shelf);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -413,14 +417,14 @@ a.wp2-pill--link:hover {
   gap: 4px;
   justify-items: center;
   padding: 14px 8px 12px;
-  border-radius: 18px;
+  border-radius: var(--r-tray);
   background: var(--control);
   box-shadow: var(--clay-press);
 }
 
 .wp2-clock b {
   color: var(--text);
-  font: 700 38px/1 var(--ui);
+  font: 700 40px/1 var(--ui);
   font-variant-numeric: tabular-nums;
 }
 
