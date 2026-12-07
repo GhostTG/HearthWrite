@@ -317,8 +317,8 @@ if (!function_exists('hw_ad_analytics_render_visibility_card')) {
             $highlight = 'momentum';
         }
         $public_url = hw_ad_analytics_rankings_public_url($highlight);
-        $almanac_url = function_exists('hw_almanac_topic_url')
-            ? hw_almanac_topic_url('discovery-and-shelves')
+        $almanac_url = function_exists('hw_guidebook_topic_url')
+            ? hw_guidebook_topic_url('discovery-and-shelves')
             : '';
 
         // Normalize legacy string placements.
