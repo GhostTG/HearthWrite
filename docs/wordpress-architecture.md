@@ -37,7 +37,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 | `hearthwrite_collections` | `hw_collections_shortcode` | `HearthWriteCoreSystems.php` |
 | `hearthwrite_collection_archive` | `hw_collection_archive_shortcode` | `HearthWriteCoreSystems.php` |
 | `hw_custom_library` | `hw_custom_library_shortcode` | `HearthWriteCoreFoundation.php` |
-| `hearthwrite_library` | `hw_library_shortcode` | `HearthWriteLibrary.php` — React island when `HW_LIBRARY_REACT`; PHP HTML in `HearthWriteLibraryRender.php` |
+| `hearthwrite_library` | `hw_library_shortcode` | `HearthWriteLibrary.php` — React island. Custom-list writes stay AJAX |
 | `hearthwrite_story_hero` | `hw_story_hero_shortcode` | `HearthWriteStoryHeroShortcode.php` wrapper → `hw_story_hero_shortcode_html` in `HearthWriteStoryHeroRender.php`. **Re-registered** on `wp_loaded` in `functions.php`. |
 | `hw_story_tracking_debug` | `hw_tracking_debug_metrics_shortcode` | `HearthWriteTracking1.php` |
 | `hw_metrics_debug` | `hw_metrics_debug_shortcode` | `HearthWriteMetricsEngine.php` |
@@ -158,14 +158,14 @@ kadence-child/
     HearthWriteDiscoveryConstants.php
     HearthWriteDiscoveryHelpers.php
     HearthWriteDiscoveryTaxonomy.php
-    HearthWriteExplore.php           # Explore REST + React shortcode (PHP grid is HearthWriteExploreRender.php)
+    HearthWriteExplore.php           # Explore REST + React shortcode
     HearthWriteExploreCount.php      # count_only + cover preview helper for the filter panel
     HearthWriteHomeSnapshot.php
     HearthWriteCollectionsSnapshot.php
-    HearthWriteCollections.php       # Archive + genre helpers; hub HTML is HearthWriteCollectionsRender.php
-    HearthWriteHomepage.php          # Payload + React island; PHP carousel is HearthWriteHomepageRender.php
+    HearthWriteCollections.php       # Archive + genre helpers; hub paint is the React island
+    HearthWriteHomepage.php          # Payload + React island
     HearthWriteCommunity.php         # Tables/AJAX/URLs; board HTML is HearthWriteCommunityRender.php
-    HearthWriteMessages.php          # DM tables/AJAX; inbox HTML is HearthWriteMessagesRender.php
+    HearthWriteMessages.php          # DM tables/AJAX; inbox paint is the React island
     HearthWriteNotifications.php     # Fanout/AJAX; inbox HTML is HearthWriteNotificationsRender.php
     HearthWriteTracking1.php         # Tracking tables, chapter AJAX, inline tracking bootstrap
     HearthWriteRankingBenchmarks.php # Snapshot ranking helpers (required from Core loader)

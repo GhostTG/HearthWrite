@@ -61,7 +61,7 @@ Explore filters send `Cache-Control: public, max-age=300`. Explore stories send 
 
 There is no critical-CSS build. Stylesheets in the head are render-blocking. There is no Redis or Memcached in the repo; `docs/wordpress-architecture.md` says an object cache is not assumed, so transients land in MariaDB `wp_options`. Cloudflare APO is not configured in this repo.
 
-Images: many covers use `loading="lazy"`. Three are eager and can become the LCP element: the hearth flanks plate (`functions.php`, `loading="eager"`), the welcome hearth (`fetchpriority="high"`), and the continue-reading cover (`HearthWriteHomepageRender.php`). No sitewide WebP or AVIF pipeline is in the theme.
+Images: many covers use `loading="lazy"`. The PHP homepage hearth-flanks plate and the PHP homepage carousel are removed. No sitewide WebP or AVIF pipeline is in the theme.
 
 ## Prioritized work
 

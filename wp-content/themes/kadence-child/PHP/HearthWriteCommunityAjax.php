@@ -444,3 +444,105 @@ add_action("wp_ajax_hw_community_moderate", static function () {
     }
     wp_send_json_success(["ok" => true, "status" => $status]);
 });
+
+if (!function_exists('hw_communities_user_joined_spaces')) {
+    /**
+     * Joined community spaces for the current user (recent activity first).
+     *
+     * @return list<array{scope_type:string,scope_id:int,label:string,url:string,joined_at:string,last_activity:string,cover:string}>
+     */
+    function hw_communities_user_joined_spaces($user_id = 0, $limit = 8) {
+        global $wpdb;
+        $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+        $limit = max(1, min(24, (int) $limit));
+        if ($user_id <= 0 || !function_exists('hw_community_table')) {
+            return [];
+        }
+        $mem_t = hw_community_table('hw_community_members');
+        $topics_t = hw_community_table('hw_community_topics');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $mem_t)) !== $mem_t) {
+            return [];
+        }
+        $has_topics = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) === $topics_t;
+        if ($has_topics) {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT m.scope_type, m.scope_id, m.joined_at,
+                        (SELECT MAX(t.last_activity_at) FROM {$topics_t} t
+                         WHERE t.scope_type = m.scope_type AND t.scope_id = m.scope_id AND t.status='visible') AS last_activity
+                 FROM {$mem_t} m
+                 WHERE m.user_id = %d
+                 ORDER BY COALESCE(
+                   (SELECT MAX(t2.last_activity_at) FROM {$topics_t} t2
+                    WHERE t2.scope_type = m.scope_type AND t2.scope_id = m.scope_id AND t2.status='visible'),
+                   m.joined_at
+                 ) DESC
+                 LIMIT %d",
+                $user_id,
+                $limit
+            ), ARRAY_A) ?: [];
+        } else {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT scope_type, scope_id, joined_at, '' AS last_activity
+                 FROM {$mem_t}
+                 WHERE user_id = %d
+                 ORDER BY joined_at DESC
+                 LIMIT %d",
+                $user_id,
+                $limit
+            ), ARRAY_A) ?: [];
+        }
+
+        $out = [];
+        foreach ($rows as $row) {
+            $type = sanitize_key((string) ($row['scope_type'] ?? ''));
+            $id = (int) ($row['scope_id'] ?? 0);
+            if ($id <= 0 || !in_array($type, ['story', 'genre'], true)) {
+                continue;
+            }
+            $cover = '';
+            $icon = '';
+            $genre_slug = '';
+            if ($type === 'story') {
+                $cover = (string) (get_the_post_thumbnail_url($id, 'thumbnail') ?: '');
+            } elseif ($type === 'genre') {
+                $term = get_term($id);
+                if ($term instanceof WP_Term && !is_wp_error($term)) {
+                    $genre_slug = sanitize_title((string) $term->slug);
+                    if ($genre_slug === 'science-fiction' || $genre_slug === 'sci-fi') {
+                        $genre_slug = 'sci_fi';
+                    }
+                }
+                $icon_key = $genre_slug !== '' ? $genre_slug : sanitize_title((string) (function_exists('hw_community_scope_label') ? hw_community_scope_label($type, $id) : ''));
+                if ($icon_key === 'science-fiction' || $icon_key === 'sci-fi') {
+                    $icon_key = 'sci_fi';
+                }
+                // After the normalize above, sci-fi aliases are already `sci_fi`.
+                $pack_key = ($icon_key === 'sci_fi')
+                    ? 'sci-fi'
+                    : str_replace('_', '-', $icon_key);
+                $icon_rel = 'assets/hw-icons/genre-' . $pack_key . '.svg';
+                $icon_path = trailingslashit(get_stylesheet_directory()) . $icon_rel;
+                if (is_readable($icon_path)) {
+                    $icon = trailingslashit(get_stylesheet_directory_uri()) . $icon_rel;
+                    $cover = $icon;
+                }
+            }
+            $out[] = [
+                'scope_type' => $type,
+                'scope_id' => $id,
+                'label' => function_exists('hw_community_scope_label')
+                    ? hw_community_scope_label($type, $id)
+                    : ($type === 'story' ? get_the_title($id) : (string) $id),
+                'url' => function_exists('hw_community_space_url')
+                    ? hw_community_space_url($type, $id)
+                    : home_url('/communities/'),
+                'joined_at' => (string) ($row['joined_at'] ?? ''),
+                'last_activity' => (string) ($row['last_activity'] ?? ''),
+                'cover' => $cover,
+                'icon' => $icon,
+                'genre_slug' => $genre_slug,
+            ];
+        }
+        return $out;
+    }
+}

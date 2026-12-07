@@ -46,13 +46,10 @@ Lazy-loaded from child (not parsed on every front request):
 - `HearthWriteQuestBoardRender.php` — `/job-board/` and `hw_calling_claim` (quarantine + settle hooks stay in `HearthWriteQuestBoard.php`; CallingStore stays always-loaded)
 - Rankings scoring helpers stay in `HearthWriteRankings.php` (the retired podium board was removed).
 - `HearthWriteProgressionRender.php` — `/profile/` and `/studio/` (icons stay in `HearthWriteProgressionIcons.php`)
-- `HearthWriteHomepageRender.php` — PHP homepage carousel HTML; loaded only when homepage React is off (`hw_homepage_load_php_render()`). Payload + React island stay in `HearthWriteHomepage.php`
-- `HearthWriteExploreRender.php` — PHP Explore filter chrome; loaded only when Explore React is off (`hw_explore_load_php_render()`). REST stays in `HearthWriteExplore.php`
-- `HearthWriteCollectionsRender.php` — PHP Collections hub carousels; loaded only when Collections React is off (`hw_collections_load_php_render()`). Snapshot helpers + archive stay in `HearthWriteCollections.php`
-- `HearthWriteLibraryRender.php` — PHP library hero/shelf HTML; loaded only when Library React is off (`hw_library_load_php_render()`). Continue/shelf data + REST stay in `HearthWriteLibrary.php`
+- Home, Explore, Collections hub, and Library PHP HTML are removed. Payload, REST, and the collection archive stay in `HearthWriteHomepage.php`, `HearthWriteExplore.php`, `HearthWriteCollections.php`, and `HearthWriteLibrary.php`
 - `HearthWriteCommunityRender.php` — PHP board HTML (story Community tab, `?hw_space=` rooms, Suggestions); loaded via `hw_community_load_php_render()`. Tables, reputation, AJAX, and URLs stay in `HearthWriteCommunity.php`. React `/communities/` hub does not parse this file.
-- `HearthWriteMessagesRender.php` — PHP messages inbox HTML; loaded only when Messages React is off (`hw_messages_load_php_render()`). Tables, `hw_dm_*` helpers, and AJAX stay in `HearthWriteMessages.php`
-- `HearthWriteNotificationsRender.php` — PHP inbox HTML, prefs form, and activity cards; loaded on PHP `/notifications/` fallback, `/profile/`, and `/settings/` (`hw_notifications_load_php_render()`). Insert/fanout/prefs storage and AJAX stay in `HearthWriteNotifications.php`
+- Messages inbox HTML is removed. Tables, `hw_dm_*` helpers, and AJAX stay in `HearthWriteMessages.php`. Profile still enqueues `HearthWriteMessages.css`
+- `HearthWriteNotificationsRender.php` — prefs form and activity cards on `/profile/` and `/settings/` (`hw_notifications_load_php_render()`). The `/notifications/` page is the React island. Insert/fanout/prefs storage and AJAX stay in `HearthWriteNotifications.php`
 - `HearthWriteStoryHeroRender.php` — story hero + chapter layout HTML; loaded on `/story/`, `/chapter/`, and `hearthwrite/v1/chapter-reader` (`hw_story_hero_load_php_render()`). Word-count catalog, REST registration, and reader enqueue stay in `HearthWriteStoryHeroShortcode.php`
 - `HearthWriteSocialCore.php` + `HearthWriteSocialPosts.php` + `HearthWriteSocialApi.php` — first-class communities/posts/feed REST and `hw_social_*` writes; loaded on `/communities/`, `/social/`, `hw/v1/social/*` (`kchw_hw_load_social_v2()`). Flags/shells stay in `HearthWriteSocialReact.php`; member follow stays in `HearthWriteSocialGraph.php`
 

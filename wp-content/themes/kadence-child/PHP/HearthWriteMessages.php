@@ -639,32 +639,13 @@ if (!function_exists('hw_messages_format_thread_time')) {
 }
 
 
-function hw_messages_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_messages_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteMessagesRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 if (!function_exists('hw_messages_shortcode')) {
     function hw_messages_shortcode() {
-        if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()) {
-            if (function_exists('hw_messages_prepare_react_island_assets')) {
-                hw_messages_prepare_react_island_assets();
-            }
-            if (function_exists('hw_messages_render_react_island_markup')) {
-                return hw_messages_render_react_island_markup();
-            }
+        if (function_exists('hw_messages_prepare_react_island_assets')) {
+            hw_messages_prepare_react_island_assets();
         }
-        hw_messages_load_php_render();
-        if (function_exists('hw_messages_shortcode_php')) {
-            return hw_messages_shortcode_php();
+        if (function_exists('hw_messages_render_react_island_markup')) {
+            return hw_messages_render_react_island_markup();
         }
         return '';
     }
@@ -697,42 +678,6 @@ if (!function_exists('hw_messages_enqueue_styles')) {
     }
 }
 
-if (!function_exists('hw_messages_enqueue_assets')) {
-    function hw_messages_enqueue_assets() {
-        if (!hw_social_messaging_enabled()) {
-            return;
-        }
-        $on_page = function_exists('hw_messages_is_page') && hw_messages_is_page();
-        if ($on_page) {
-            if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()) {
-                return;
-            }
-            hw_messages_enqueue_styles();
-            $dir = trailingslashit(get_stylesheet_directory());
-            $uri = trailingslashit(get_stylesheet_directory_uri());
-            $js = $dir . 'JS/HearthWriteMessages.js';
-            if (is_readable($js) && is_user_logged_in()) {
-                $deps = [];
-                if (wp_script_is('kchw-hw-toast', 'registered') || wp_script_is('kchw-hw-toast', 'enqueued')) {
-                    $deps[] = 'kchw-hw-toast';
-                }
-                wp_enqueue_script('hearthwrite-messages', $uri . 'JS/HearthWriteMessages.js', $deps, (string) filemtime($js), true);
-                wp_localize_script('hearthwrite-messages', 'hwMessages', [
-                    'ajax' => admin_url('admin-ajax.php'),
-                    'i18n' => [
-                        'sendFailed' => __('Could not send message.', 'default'),
-                        'loadFailed' => __('Could not load messages.', 'default'),
-                        'emptyThread' => __('Say hello — your first message starts the conversation.', 'default'),
-                        'deleted' => __('(message removed)', 'default'),
-                        'today' => __('Today', 'default'),
-                        'yesterday' => __('Yesterday', 'default'),
-                    ],
-                ]);
-            }
-        }
-    }
-}
-add_action('wp_enqueue_scripts', 'hw_messages_enqueue_assets', 45);
 
 add_filter('body_class', static function ($classes) {
     if (function_exists('hw_messages_is_page') && hw_messages_is_page()) {

@@ -138,7 +138,7 @@ The Notifications island groups its Activity / Reading / Conversations / System 
 
 Global nav bell: recent-notifications dropdown (PHP) with **Mark all read** (`hw_notifications_mark_read`) and **View all notifications** → `/notifications/`. Not an island. The React hub also exposes **Mark all read** in the page header.
 
-React flags default **on** (`hw_react_flag_enabled()`). Kill switch: `define('HW_*_REACT', false)`. QA: `?hw_ui=php` or `?hw_ui=react`.
+React hubs always mount (`hw_react_flag_enabled()` returns true). `?hw_ui=php` does not switch them.
 
 ---
 
@@ -241,12 +241,10 @@ User meta `hw_privacy_dm_policy`:
 
 ## Legacy retirement
 
-When React flags are on (default; kill switch `HW_*_REACT` false):
-
-- Hub UI in `HearthWriteCommunitiesExplore.php` / `.js` is **skipped** — `[hearthwrite_communities]` mounts the React island; explore PHP remains fallback only (`hw_ui=php` or `HW_COMMUNITIES_REACT` false).
+- `[hearthwrite_communities]` mounts the React island. The old explore hub PHP and JS are removed. `hw_communities_user_joined_spaces()` stays in `HearthWriteCommunityAjax.php` for profile.
 - Board HTML (`hw_community_render_topics_panel` and vote/reply chrome) lives in [`HearthWriteCommunityRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCommunityRender.php) and loads on `/story/`, `/suggestions/`, and `?hw_space=` rooms only. Tables and `hw_community_*` AJAX stay in `HearthWriteCommunity.php`.
-- Messages PHP inbox HTML lives in [`HearthWriteMessagesRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMessagesRender.php) and loads only when Messages React is off. `hw_dm_*` helpers stay in `HearthWriteMessages.php`.
-- Notifications PHP chrome (inbox, prefs form, activity cards) lives in [`HearthWriteNotificationsRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteNotificationsRender.php) and loads on the PHP inbox fallback, `/profile/`, and `/settings/`. Insert/fanout/prefs AJAX stay in `HearthWriteNotifications.php`.
+- Messages inbox paint is the React island. `hw_dm_*` helpers stay in `HearthWriteMessages.php`. Profile still enqueues `HearthWriteMessages.css`.
+- Notifications page paint is the React island. Prefs form and activity cards in [`HearthWriteNotificationsRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteNotificationsRender.php) still load on `/profile/` and `/settings/`. Insert/fanout/prefs AJAX stay in `HearthWriteNotifications.php`.
 - Story/genre `hw_space` deep-links still render PHP discussion panels (story topic boards). Studio Community primary CTAs open the React `/communities/` hub; **Create a community** and **Open Communities room** (per story, via `hw_social_ensure_story_community` + `hw_social_community_id` meta) land in React rooms. Legacy PHP rooms are labeled **Story discussion board** with a Communities CTA. PHP board composers/CTAs/tertiary actions alias controls-kit classes (`hw-btn`); AJAX actions and `data-hw-*` hooks unchanged.
 - Do not leave dual write paths for posts/memberships.
 

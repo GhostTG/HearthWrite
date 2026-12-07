@@ -42,14 +42,7 @@ function hw_homepage_body_class_bleed($classes) {
     if (!hw_homepage_is_bleed_page()) {
         return $classes;
     }
-    if (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled()) {
-        $classes[] = 'hw-homepage-react';
-        return $classes;
-    }
-    $classes[] = 'hw-homepage-bleed';
-    if (function_exists('hw_homepage_hearth_flanks_enabled') && hw_homepage_hearth_flanks_enabled()) {
-        $classes[] = 'hw-hearth-flanks-home';
-    }
+    $classes[] = 'hw-homepage-react';
     return $classes;
 }
 add_filter('body_class', 'hw_homepage_body_class_bleed');
@@ -100,10 +93,7 @@ function hw_homepage_hearth_flanks_urls() {
 }
 
 /**
- * React homepage island (on by default). Disable:
- *   define('HW_HOMEPAGE_REACT', false);
- * QA: ?hw_ui=php forces PHP fallback; ?hw_ui=react forces the island
- * (manage_options, or any logged-in user when WP_DEBUG).
+ * React homepage island. Always on.
  */
 if (!function_exists('hw_homepage_react_enabled')) {
     function hw_homepage_react_enabled() {
@@ -132,29 +122,6 @@ function hw_homepage_ornament_url($rel) {
         return '';
     }
     return trailingslashit(get_stylesheet_directory_uri()) . $rel . '?v=' . rawurlencode((string) filemtime($path));
-}
-
-function hw_homepage_enqueue_assets() {
-    static $loaded = false;
-    if ($loaded) return;
-    if ((function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active()) || (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled())) {
-        return;
-    }
-    if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
-        $loaded = true;
-        return;
-    }
-    $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
-    $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
-    wp_register_style('hw-homepage-style', false, [], $style_ver);
-    wp_enqueue_style('hw-homepage-style');
-    if (file_exists($css_file)) {
-        $css = file_get_contents($css_file);
-        if (is_string($css) && $css !== '') {
-            wp_add_inline_style('hw-homepage-style', $css);
-        }
-    }
 }
 
 if (!function_exists('hw_story_card_excerpt')) {
@@ -1704,26 +1671,10 @@ function hw_home_get_platform_stats_row() {
     return $row;
 }
 
-function hw_homepage_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_homepage_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteHomepageRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_homepage_shortcode($atts = []) {
-    if (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled() && function_exists('hw_homepage_render_react_island')) {
+    unset($atts);
+    if (function_exists('hw_homepage_render_react_island')) {
         return hw_homepage_render_react_island();
-    }
-    hw_homepage_load_php_render();
-    if (function_exists('hw_homepage_shortcode_php')) {
-        return hw_homepage_shortcode_php($atts);
     }
     return '';
 }

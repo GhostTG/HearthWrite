@@ -7,7 +7,7 @@ Engineering reference for **all `admin-ajax.php` actions** registered by the Hea
 | Module | File |
 |--------|------|
 | Interactions, reviews, lists, likes, story view | [`HearthWriteCoreFoundation.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php) |
-| Explore REST + React shortcode | [`HearthWriteExplore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExplore.php) (PHP grid: `HearthWriteExploreRender.php`) |
+| Explore REST + React shortcode | [`HearthWriteExplore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExplore.php) |
 | Homepage / collections snapshots | [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php), [`HearthWriteCollectionsSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsSnapshot.php) |
 
 **REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Same route with `?count_only=1&preview_n=12`: cheap `{ total, preview:[{id,title,cover,cloth}] }` for the filter panel (5-minute `count:` transient; no cards/promos). Room flag on, same route with `?preview={story_id}`: one-story Room detail payload (plain-text chapter opening, no list query) — do not reuse `preview` for count. The shipped small-card story preview is **M1c** (`StoryModalM1c`), which hydrates from the list `CardDTO` (+ Home `h3.hero_meta` for Continue vs Start); it does not require this query. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.

@@ -330,47 +330,6 @@ if (!function_exists('hw_community_enqueue_assets')) {
             $deps,
             (string) filemtime($css)
         );
-
-        $is_hub = false;
-        if (is_singular('page')) {
-            $post = get_queried_object();
-            if ($post instanceof WP_Post && (
-                $post->post_name === 'communities'
-                || has_shortcode((string) $post->post_content, 'hearthwrite_communities')
-            )) {
-                $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
-                $is_hub = ($space === '');
-            }
-        }
-        if ($is_hub) {
-            $js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteCommunitiesExplore.js';
-            if (is_readable($js)) {
-                wp_enqueue_script(
-                    'hw-communities-explore',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteCommunitiesExplore.js',
-                    [],
-                    (string) filemtime($js),
-                    true
-                );
-                wp_localize_script('hw-communities-explore', 'hwCommunitiesExplore', [
-                    'ajaxUrl' => admin_url('admin-ajax.php'),
-                    'nonce' => wp_create_nonce('hw_story_nonce'),
-                    'loginUrl' => wp_login_url(home_url('/communities/')),
-                    'i18n' => [
-                        'join' => __('Enter room', 'default'),
-                        'joined' => __('Joined', 'default'),
-                        'login' => __('Log in to join', 'default'),
-                    ],
-                    'seo' => function_exists('hw_seo_client_payload')
-                        ? array_merge(hw_seo_client_payload([]), [
-                            'hubTitle' => __('Communities', 'default'),
-                            /* translators: %s: genre name */
-                            'genreTitle' => __('%s Communities', 'default'),
-                        ])
-                        : [],
-                ]);
-            }
-        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_community_enqueue_assets', 40);
@@ -1140,6 +1099,7 @@ if (!function_exists('hw_story_community_shortcode')) {
 }
 add_shortcode('hearthwrite_story_community', 'hw_story_community_shortcode');
 
+
 if (!function_exists('hw_communities_hub_shortcode')) {
     function hw_communities_hub_shortcode() {
         $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
@@ -1153,23 +1113,11 @@ if (!function_exists('hw_communities_hub_shortcode')) {
             return '<p>' . esc_html__('Community room unavailable.', 'default') . '</p>';
         }
 
-        if (function_exists('hw_communities_react_enabled') && hw_communities_react_enabled()) {
-            if (function_exists('hw_communities_prepare_react_island_assets')) {
-                hw_communities_prepare_react_island_assets();
-            }
-            if (function_exists('hw_communities_render_react_island_markup')) {
-                return hw_communities_render_react_island_markup();
-            }
+        if (function_exists('hw_communities_prepare_react_island_assets')) {
+            hw_communities_prepare_react_island_assets();
         }
-
-        if (!function_exists('hw_communities_render_explore_hub')) {
-            $explore = __DIR__ . '/HearthWriteCommunitiesExplore.php';
-            if (is_readable($explore)) {
-                require_once $explore;
-            }
-        }
-        if (function_exists('hw_communities_render_explore_hub')) {
-            return hw_communities_render_explore_hub();
+        if (function_exists('hw_communities_render_react_island_markup')) {
+            return hw_communities_render_react_island_markup();
         }
 
         return '<p>' . esc_html__('Communities explore is unavailable.', 'default') . '</p>';

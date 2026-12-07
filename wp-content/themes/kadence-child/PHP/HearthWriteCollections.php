@@ -175,39 +175,6 @@ function hw_explore_base_url() {
     return $cached;
 }
 
-function hw_collections_enqueue_assets() {
-    if ((function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) || (function_exists('hw_collections_react_enabled') && hw_collections_react_enabled())) {
-        return;
-    }
-    if (wp_style_is('kchw-hw-collections', 'enqueued') || wp_script_is('kchw-hw-collections', 'enqueued') || wp_style_is('kchw-hw-collections', 'registered') || wp_script_is('kchw-hw-collections', 'registered')) {
-        return;
-    }
-    hw_homepage_enqueue_assets();
-    static $loaded = false;
-    if ($loaded) {
-        return;
-    }
-    $loaded = true;
-    $base = dirname(__DIR__);
-    $css_path = $base . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.css';
-    if (file_exists($css_path) && is_readable($css_path)) {
-        $css = file_get_contents($css_path);
-        if (is_string($css) && $css !== '') {
-            wp_add_inline_style('hw-homepage-style', $css);
-        }
-    }
-    $js_path = $base . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.js';
-    $js_ver = file_exists($js_path) ? (string) filemtime($js_path) : HW_CORE_VERSION;
-    wp_register_script('hw-collections', '', [], $js_ver, true);
-    wp_enqueue_script('hw-collections');
-    if (file_exists($js_path) && is_readable($js_path)) {
-        $js = file_get_contents($js_path);
-        if (is_string($js) && $js !== '') {
-            wp_add_inline_script('hw-collections', $js);
-        }
-    }
-}
-
 function hw_collections_genre_slugs_ordered() {
     return ['fantasy', 'sci_fi', 'romance', 'mystery', 'thriller', 'horror', 'adventure', 'action', 'drama', 'comedy'];
 }
@@ -348,27 +315,10 @@ function hw_collections_chapters_published_7d_for_stories(array $story_ids) {
     return (int) $wpdb->get_var($prepared);
 }
 
-function hw_collections_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_collections_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteCollectionsRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_collections_shortcode($atts = []) {
-    if (function_exists('hw_collections_react_enabled') && hw_collections_react_enabled()
-        && function_exists('hw_collections_render_react_island')) {
+    unset($atts);
+    if (function_exists('hw_collections_render_react_island')) {
         return hw_collections_render_react_island();
-    }
-    hw_collections_load_php_render();
-    if (function_exists('hw_collections_shortcode_php')) {
-        return hw_collections_shortcode_php($atts);
     }
     return '';
 }

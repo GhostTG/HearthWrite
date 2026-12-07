@@ -8,12 +8,6 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_social_react_qa_bypass')) {
-    function hw_social_react_qa_bypass() {
-        return function_exists('hw_react_ui_qa_mode') && hw_react_ui_qa_mode() === 'react';
-    }
-}
-
 if (!function_exists('hw_communities_react_enabled')) {
     function hw_communities_react_enabled() {
         if (function_exists('hw_react_flag_enabled')) {
@@ -203,11 +197,8 @@ if (!function_exists('hw_feed_render_react_island_markup')) {
 
 if (!function_exists('hw_feed_shortcode')) {
     function hw_feed_shortcode() {
-        if (hw_feed_react_enabled()) {
-            hw_feed_prepare_react_island_assets();
-            return hw_feed_render_react_island_markup();
-        }
-        return '<p class="hw-feed-fallback">' . esc_html__('Enable the social feed island to view For You, Following, and Communities.', 'default') . '</p>';
+        hw_feed_prepare_react_island_assets();
+        return hw_feed_render_react_island_markup();
     }
 }
 add_shortcode('hearthwrite_feed', 'hw_feed_shortcode');
