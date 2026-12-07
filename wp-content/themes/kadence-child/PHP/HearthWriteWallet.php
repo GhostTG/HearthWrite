@@ -147,13 +147,14 @@ if (!function_exists('hw_wallet_shortcode')) {
             $login = wp_login_url(home_url('/wallet/'));
             ob_start();
             ?>
-            <div class="hw-wallet" data-hw-wallet>
-                <div class="hw-wallet__guest-card">
-                    <div class="hw-wallet__guest-mark" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore ?></div>
-                    <h1 class="hw-wallet__title"><?php esc_html_e('Wallet', 'default'); ?></h1>
-                    <p class="hw-wallet__lead"><?php esc_html_e('Sign in to view Embers, Wisps, and send currency to other members.', 'default'); ?></p>
-                    <a class="hw-wallet__cta" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
+            <div class="hw-wallet lib md md-wallet" data-hw-wallet>
+                <div class="lib-top">
+                    <h1 class="lib-h1"><?php esc_html_e('Wallet', 'default'); ?></h1>
                 </div>
+                <section class="lib-slab">
+                    <p class="hw-wallet__hint"><?php esc_html_e('Sign in to view Embers, Wisps, and send currency to other members.', 'default'); ?></p>
+                    <a class="cbtn pri" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
+                </section>
             </div>
             <?php
             return ob_get_clean();
@@ -178,9 +179,6 @@ if (!function_exists('hw_wallet_shortcode')) {
         $studio_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('monetization')
             : home_url('/studio/?hw_dashboard=monetization');
-        $wisps_guide_url = function_exists('hw_guidebook_topic_url')
-            ? hw_guidebook_topic_url('wisps')
-            : home_url('/guidebook/topic/wisps/');
         $checkout_live = function_exists('hw_embers_checkout_available')
             ? hw_embers_checkout_available()
             : $stripe_live;
@@ -188,70 +186,68 @@ if (!function_exists('hw_wallet_shortcode')) {
 
         ob_start();
         ?>
-        <div class="hw-wallet" data-hw-wallet data-embers="<?php echo esc_attr((string) $embers); ?>" data-wisps="<?php echo esc_attr((string) $wisps); ?>">
-            <header class="hw-wallet__header">
-                <h1 class="hw-wallet__title"><?php esc_html_e('Wallet', 'default'); ?></h1>
-                <nav class="hw-wallet__header-actions" aria-label="<?php esc_attr_e('Wallet actions', 'default'); ?>">
-                    <a class="hw-wallet__btn hw-wallet__btn--ghost" href="<?php echo esc_url(home_url('/cosmetics/')); ?>"><?php esc_html_e('Cosmetics', 'default'); ?></a>
-                    <a class="hw-wallet__btn hw-wallet__btn--ghost" href="<?php echo esc_url(home_url('/premium/')); ?>"><?php esc_html_e('Premium', 'default'); ?></a>
-                    <a class="hw-wallet__btn hw-wallet__btn--primary" href="#buy" data-hw-wallet-jump="buy"><?php esc_html_e('Buy Embers', 'default'); ?></a>
-                </nav>
-                <?php if ($purchase === 'success') : ?>
-                    <p class="hw-wallet__banner hw-wallet__banner--ok"><?php esc_html_e('Purchase complete. Embers will appear once payment confirms.', 'default'); ?></p>
-                <?php elseif ($purchase === 'cancel') : ?>
-                    <p class="hw-wallet__banner"><?php esc_html_e('Checkout canceled — no charge was made.', 'default'); ?></p>
-                <?php endif; ?>
-            </header>
+        <div class="hw-wallet lib md md-wallet" data-hw-wallet data-embers="<?php echo esc_attr((string) $embers); ?>" data-wisps="<?php echo esc_attr((string) $wisps); ?>">
+            <div class="lib-top">
+                <h1 class="lib-h1"><?php esc_html_e('Wallet', 'default'); ?></h1>
+                <div class="lib-top-r">
+                    <a class="cbtn" href="<?php echo esc_url(home_url('/cosmetics/')); ?>"><?php esc_html_e('Cosmetics', 'default'); ?></a>
+                    <a class="cbtn" href="<?php echo esc_url(home_url('/premium/')); ?>"><?php esc_html_e('Premium', 'default'); ?></a>
+                    <a class="cbtn pri" href="#buy" data-hw-wallet-jump="buy"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                </div>
+            </div>
+            <?php if ($purchase === 'success') : ?>
+                <p class="hw-wallet__banner is-ok"><?php esc_html_e('Purchase complete. Embers will appear once payment confirms.', 'default'); ?></p>
+            <?php elseif ($purchase === 'cancel') : ?>
+                <p class="hw-wallet__banner"><?php esc_html_e('Checkout canceled — no charge was made.', 'default'); ?></p>
+            <?php endif; ?>
 
-            <div class="hw-wallet__layout">
-                <nav class="hw-wallet__rail" aria-label="<?php esc_attr_e('Wallet sections', 'default'); ?>">
-                    <a class="hw-wallet__rail-link is-active" href="#balances" data-hw-wallet-nav="balances"><?php esc_html_e('Balances', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="#buy" data-hw-wallet-nav="buy"><?php esc_html_e('Buy Embers', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="#send" data-hw-wallet-nav="send"><?php esc_html_e('Send', 'default'); ?></a>
-                    <a class="hw-wallet__rail-link" href="#ledger" data-hw-wallet-nav="ledger"><?php esc_html_e('Activity', 'default'); ?></a>
-                </nav>
+            <section class="lib-slab m2w-hero" id="balances" data-hw-wallet-panel="balances">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Balances', 'default'); ?></h2>
+                    <div class="cshr">
+                        <a class="clay-pill section-link" href="<?php echo esc_url($studio_url); ?>"><?php esc_html_e('Creator payouts in Studio', 'default'); ?></a>
+                    </div>
+                </header>
+                <div class="m2w-stats">
+                    <article class="jc-stat big">
+                        <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                        <div>
+                            <b data-hw-embers-balance><?php echo esc_html(number_format_i18n($embers)); ?></b>
+                            <span><?php echo esc_html($embers_label); ?> · <?php esc_html_e('Spendable', 'default'); ?></span>
+                        </div>
+                    </article>
+                    <article class="jc-stat big">
+                        <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('wisp'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                        <div>
+                            <b data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></b>
+                            <span><?php echo esc_html($wisps_label); ?> · <?php esc_html_e('Spendable', 'default'); ?></span>
+                        </div>
+                    </article>
+                </div>
+            </section>
 
-                <div class="hw-wallet__main">
-                    <section class="hw-wallet__panel" id="balances" data-hw-wallet-panel="balances">
-                        <div class="hw-wallet__panel-head">
-                            <h2><?php esc_html_e('Balances', 'default'); ?></h2>
-                            <a class="hw-wallet__text-link" href="<?php echo esc_url($studio_url); ?>"><?php esc_html_e('Creator payouts in Studio →', 'default'); ?></a>
-                        </div>
-                        <div class="hw-wallet__balance-grid">
-                            <article class="hw-wallet__coin hw-wallet__coin--embers">
-                                <div class="hw-wallet__coin-wash" aria-hidden="true"></div>
-                                <div class="hw-wallet__coin-top">
-                                    <span class="hw-wallet__coin-icon" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore ?></span>
-                                </div>
-                                <p class="hw-wallet__coin-label"><?php echo esc_html($embers_label); ?></p>
-                                <p class="hw-wallet__coin-value" data-hw-embers-balance><?php echo esc_html(number_format_i18n($embers)); ?></p>
-                                <p class="hw-wallet__coin-blurb"><?php esc_html_e('Bought with real money. Spend on tips, Jobs stakes, and marketplace placements.', 'default'); ?></p>
-                                <button type="button" class="hw-wallet__btn hw-wallet__btn--ember" data-hw-wallet-jump="buy"><?php esc_html_e('Buy more', 'default'); ?></button>
-                            </article>
-                            <article class="hw-wallet__coin hw-wallet__coin--wisps">
-                                <div class="hw-wallet__coin-wash" aria-hidden="true"></div>
-                                <div class="hw-wallet__coin-top">
-                                    <span class="hw-wallet__coin-icon" aria-hidden="true"><?php echo hw_wallet_icon('wisp'); // phpcs:ignore ?></span>
-                                </div>
-                                <p class="hw-wallet__coin-label"><?php echo esc_html($wisps_label); ?></p>
-                                <p class="hw-wallet__coin-value" data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></p>
-                                <p class="hw-wallet__coin-blurb"><?php esc_html_e('Earned through reading and presence. Use for overlay boosts or send to friends.', 'default'); ?></p>
-                                <a class="hw-wallet__btn hw-wallet__btn--wisp" href="<?php echo esc_url($wisps_guide_url); ?>"><?php esc_html_e('Earn More', 'default'); ?></a>
-                            </article>
-                        </div>
-                    </section>
+            <div class="m2w-tabs">
+                <div class="lib-tabs" role="tablist" aria-label="<?php esc_attr_e('Wallet', 'default'); ?>">
+                    <a class="lib-tab is-active" href="#balances" data-hw-wallet-nav="balances"><span class="lt"><?php esc_html_e('Balances', 'default'); ?></span></a>
+                    <a class="lib-tab" href="#buy" data-hw-wallet-nav="buy"><span class="lt"><?php esc_html_e('Buy Embers', 'default'); ?></span></a>
+                    <a class="lib-tab" href="#send" data-hw-wallet-nav="send"><span class="lt"><?php esc_html_e('Send', 'default'); ?></span></a>
+                    <a class="lib-tab" href="#ledger" data-hw-wallet-nav="ledger"><span class="lt"><?php esc_html_e('Activity', 'default'); ?></span></a>
+                </div>
+            </div>
 
-                    <section class="hw-wallet__panel" id="buy" data-hw-wallet-panel="buy">
-                        <div class="hw-wallet__panel-head">
-                            <h2><?php esc_html_e('Buy Embers', 'default'); ?></h2>
-                            <p><?php esc_html_e('Secure Stripe checkout. Credits land after the payment webhook confirms — never before.', 'default'); ?></p>
-                        </div>
+            <div class="m2-cols m2w-cols">
+                <div class="m2-main">
+                    <section class="lib-slab" id="buy" data-hw-wallet-panel="buy">
+                        <header class="csh">
+                            <h2 class="cst"><?php esc_html_e('Buy Embers', 'default'); ?></h2>
+                            <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($packs)); ?></span></div>
+                        </header>
                         <?php if ($test_checkout) : ?>
-                            <p class="hw-wallet__hint hw-wallet__hint--ok"><?php esc_html_e('Local test checkout is on — purchases credit Embers instantly with no card charge. Add Stripe keys for live payments.', 'default'); ?></p>
+                            <p class="hw-wallet__hint"><?php esc_html_e('Local test checkout is on — purchases credit Embers instantly with no card charge.', 'default'); ?></p>
                         <?php elseif (!$stripe_live) : ?>
                             <p class="hw-wallet__hint"><?php esc_html_e('Add HW_STRIPE_PUBLISHABLE_KEY and HW_STRIPE_SECRET_KEY to wp-config.php to enable live checkout.', 'default'); ?></p>
                         <?php endif; ?>
-                        <div class="hw-wallet__pack-grid">
+                        <div class="m2w-packs">
                             <?php
                             $i = 0;
                             $tier_names = [
@@ -264,40 +260,24 @@ if (!function_exists('hw_wallet_shortcode')) {
                                 $featured = $i === 2;
                                 $pack_embers = (int) ($pack['embers'] ?? 0);
                                 $raw_label = trim((string) ($pack['label'] ?? ''));
-                                $tier = isset($tier_names[$pack_id])
-                                    ? $tier_names[$pack_id]
-                                    : $raw_label;
+                                $tier = isset($tier_names[$pack_id]) ? $tier_names[$pack_id] : $raw_label;
                                 if ($raw_label !== '' && preg_match('/^\d/', $raw_label) && isset($tier_names[$pack_id])) {
                                     $tier = $tier_names[$pack_id];
                                 } elseif ($raw_label !== '' && !preg_match('/^\d/', $raw_label)) {
                                     $tier = $raw_label;
                                 }
                                 ?>
-                                <article class="hw-wallet__pack<?php echo $featured ? ' hw-wallet__pack--featured' : ''; ?>" style="--hw-pack-i: <?php echo esc_attr((string) $i); ?>" data-pack-embers="<?php echo esc_attr((string) $pack_embers); ?>">
-                                    <?php if ($featured) : ?>
-                                        <span class="hw-wallet__pack-badge"><?php esc_html_e('Popular', 'default'); ?></span>
-                                    <?php endif; ?>
-                                    <div class="hw-wallet__pack-icon" aria-hidden="true">
-                                        <span class="hw-wallet__pack-embers-burst"></span>
-                                        <?php echo hw_wallet_icon('fire'); // phpcs:ignore ?>
+                                <article class="md-well m2w-pack<?php echo $featured ? ' pop' : ''; ?>">
+                                    <div class="m2w-pt">
+                                        <h3><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></h3>
+                                        <?php if ($featured) : ?><span class="md-chip ember"><?php esc_html_e('Popular', 'default'); ?></span><?php endif; ?>
                                     </div>
-                                    <p class="hw-wallet__pack-tier"><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></p>
-                                    <p class="hw-wallet__pack-embers">
-                                        <span><?php echo esc_html(number_format_i18n($pack_embers)); ?></span>
-                                        <small><?php echo esc_html($embers_label); ?></small>
-                                    </p>
-                                    <p class="hw-wallet__pack-price"><?php echo esc_html(hw_wallet_format_money((int) ($pack['amount_cents'] ?? 0))); ?></p>
-                                    <button
-                                        type="button"
-                                        class="hw-wallet__btn hw-wallet__btn--primary"
-                                        data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>"
-                                        <?php disabled(!$checkout_live); ?>
-                                    >
+                                    <div class="m2w-pe"><b><?php echo esc_html(number_format_i18n($pack_embers)); ?></b><span><?php echo esc_html($embers_label); ?></span></div>
+                                    <p class="m2w-pp"><?php echo esc_html(hw_wallet_format_money((int) ($pack['amount_cents'] ?? 0))); ?></p>
+                                    <button type="button" class="cbtn<?php echo $featured ? ' pri' : ''; ?> m2-block" data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>" <?php disabled(!$checkout_live); ?>>
                                         <?php
                                         if ($checkout_live) {
-                                            echo $test_checkout
-                                                ? esc_html__('Purchase (test)', 'default')
-                                                : esc_html__('Purchase', 'default');
+                                            echo $test_checkout ? esc_html__('Purchase (test)', 'default') : esc_html__('Purchase', 'default');
                                         } else {
                                             echo esc_html__('Unavailable', 'default');
                                         }
@@ -309,76 +289,69 @@ if (!function_exists('hw_wallet_shortcode')) {
                         <p class="hw-wallet__msg" data-hw-wallet-msg="buy" hidden></p>
                     </section>
 
-                    <section class="hw-wallet__panel" id="send" data-hw-wallet-panel="send">
-                        <div class="hw-wallet__panel-head">
-                            <h2><?php esc_html_e('Send to a member', 'default'); ?></h2>
-                            <p><?php esc_html_e('Look up a username, confirm their identity, then choose Embers or Wisps. Transfers are final.', 'default'); ?></p>
-                        </div>
-                        <form class="hw-wallet__transfer" data-hw-currency-transfer data-currency="embers" novalidate>
-                            <label class="hw-wallet__label">
-                                <span><?php esc_html_e('Recipient username', 'default'); ?></span>
-                                <input type="text" name="username" data-hw-transfer-username autocomplete="off" spellcheck="false" maxlength="60" placeholder="<?php esc_attr_e('username', 'default'); ?>" />
-                            </label>
-                            <div class="hw-wallet__lookup" data-hw-transfer-lookup hidden></div>
+                    <section class="lib-slab" id="ledger" data-hw-wallet-panel="ledger">
+                        <header class="csh">
+                            <h2 class="cst"><?php esc_html_e('Activity', 'default'); ?></h2>
+                            <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($recent)); ?></span></div>
+                        </header>
+                        <?php if ($recent) : ?>
+                            <div class="md-well m2w-ledger">
+                                <?php foreach ($recent as $row) :
+                                    $amt = (int) ($row['amount'] ?? 0);
+                                    ?>
+                                    <div class="m2w-row">
+                                        <span class="jt-med" aria-hidden="true"><?php echo hw_wallet_icon($amt < 0 ? 'fire' : 'wisp'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                        <div class="m2w-l"><h3><?php echo esc_html((string) ($row['label'] ?? '')); ?></h3></div>
+                                        <b class="m2w-a <?php echo $amt < 0 ? 'spend' : 'earn'; ?>"><?php echo esc_html(($amt < 0 ? '' : '+') . number_format_i18n($amt)); ?></b>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php else : ?>
+                            <p class="hw-wallet__hint"><?php esc_html_e('No ledger activity yet.', 'default'); ?></p>
+                        <?php endif; ?>
+                    </section>
+                </div>
 
+                <aside class="m2-rail">
+                    <section class="lib-slab m2w-send" id="send" data-hw-wallet-panel="send">
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Send', 'default'); ?></h2></header>
+                        <form class="m2w-form" data-hw-currency-transfer data-currency="embers" novalidate>
+                            <label class="m2-field">
+                                <span class="e-lbl"><?php esc_html_e('Recipient username', 'default'); ?></span>
+                                <input class="e-in" type="text" name="username" data-hw-transfer-username autocomplete="off" spellcheck="false" maxlength="60" placeholder="<?php esc_attr_e('username', 'default'); ?>" />
+                            </label>
+                            <div data-hw-transfer-lookup hidden></div>
                             <fieldset class="hw-wallet__currency-pick">
                                 <legend><?php esc_html_e('Currency', 'default'); ?></legend>
-                                <label class="hw-wallet__currency-opt hw-wallet__currency-opt--embers">
+                                <label class="hw-wallet__currency-opt">
                                     <input type="radio" name="currency" value="embers" data-hw-transfer-currency checked />
                                     <span class="hw-wallet__currency-card">
-                                        <span class="hw-wallet__currency-card-glow" aria-hidden="true"></span>
-                                        <span class="hw-wallet__currency-card-icon" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore ?></span>
                                         <strong><?php echo esc_html($embers_label); ?></strong>
                                         <small><?php echo esc_html(sprintf(__('%s%% platform fee', 'default'), (string) $peer_pct)); ?></small>
                                     </span>
                                 </label>
-                                <label class="hw-wallet__currency-opt hw-wallet__currency-opt--wisps">
+                                <label class="hw-wallet__currency-opt">
                                     <input type="radio" name="currency" value="wisps" data-hw-transfer-currency />
                                     <span class="hw-wallet__currency-card">
-                                        <span class="hw-wallet__currency-card-glow" aria-hidden="true"></span>
-                                        <span class="hw-wallet__currency-card-icon" aria-hidden="true"><?php echo hw_wallet_icon('wisp'); // phpcs:ignore ?></span>
                                         <strong><?php echo esc_html($wisps_label); ?></strong>
-                                        <small><?php esc_html_e('No fee · soft ledger', 'default'); ?></small>
+                                        <small><?php esc_html_e('No fee', 'default'); ?></small>
                                     </span>
                                 </label>
                             </fieldset>
-
-                            <label class="hw-wallet__label">
-                                <span><?php esc_html_e('Amount', 'default'); ?></span>
-                                <input type="number" name="amount" data-hw-transfer-amount min="1" max="5000" step="1" value="<?php echo esc_attr((string) max(1, $gift)); ?>" />
+                            <label class="m2-field">
+                                <span class="e-lbl"><?php esc_html_e('Amount', 'default'); ?></span>
+                                <input class="e-in" type="number" name="amount" data-hw-transfer-amount min="1" max="5000" step="1" value="<?php echo esc_attr((string) max(1, $gift)); ?>" />
                             </label>
                             <p class="hw-wallet__fee-hint" data-hw-transfer-fee-hint hidden></p>
                             <label class="hw-wallet__confirm">
                                 <input type="checkbox" data-hw-transfer-tos />
                                 <span><?php esc_html_e('I verified the recipient and understand transfers cannot be reversed by support.', 'default'); ?></span>
                             </label>
-                            <button type="submit" class="hw-wallet__btn hw-wallet__btn--primary" data-hw-transfer-send disabled>
-                                <?php esc_html_e('Send', 'default'); ?>
-                            </button>
+                            <button type="submit" class="cbtn pri m2-block" data-hw-transfer-send disabled><?php esc_html_e('Send', 'default'); ?></button>
                             <p class="hw-wallet__msg" data-hw-transfer-msg hidden></p>
                         </form>
                     </section>
-
-                    <section class="hw-wallet__panel" id="ledger" data-hw-wallet-panel="ledger">
-                        <div class="hw-wallet__panel-head">
-                            <h2><?php esc_html_e('Recent activity', 'default'); ?></h2>
-                        </div>
-                        <?php if ($recent) : ?>
-                            <ul class="hw-wallet__activity">
-                                <?php foreach ($recent as $row) : ?>
-                                    <li>
-                                        <span class="hw-wallet__activity-label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                                        <span class="hw-wallet__activity-amt <?php echo ((int) ($row['amount'] ?? 0) < 0) ? 'is-spend' : 'is-earn'; ?>">
-                                            <?php echo esc_html(((int) ($row['amount'] ?? 0) < 0 ? '' : '+') . (string) (int) ($row['amount'] ?? 0)); ?>
-                                        </span>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php else : ?>
-                            <p class="hw-wallet__hint"><?php esc_html_e('No ledger activity yet.', 'default'); ?></p>
-                        <?php endif; ?>
-                    </section>
-                </div>
+                </aside>
             </div>
         </div>
         <?php
