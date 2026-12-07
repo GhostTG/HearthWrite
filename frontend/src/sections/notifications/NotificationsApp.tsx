@@ -1,12 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { WpNotificationsBootstrap } from "../../islands/notifications/bootstrap";
 import { fetchNotifications } from "../../islands/notifications/fetchNotifications";
 import { postAjax } from "../../lib/socialAjax";
-import { Button } from "../../primitives/Button";
-import { Cluster } from "../../primitives/Cluster";
-import { Stage } from "../../primitives/Stage";
-import { Surface } from "../../primitives/Surface";
-import { Text } from "../../primitives/Text";
 import type {
   NotificationCategoryKey,
   NotificationItem,
@@ -119,6 +114,50 @@ function notificationTitle(item: NotificationItem): string {
   };
   return map[type] || type.replace(/_/g, " ");
 }
+
+function payloadString(item: NotificationItem, keys: string[]): string {
+  const payload = item.payload || {};
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+function itemTitle(item: NotificationItem): string {
+  return payloadString(item, ["title"]) || notificationTitle(item);
+}
+
+function titleWithStory(title: string, story: string) {
+  if (!story || !title.includes(story)) return title;
+  const [before, after] = title.split(story);
+  return (
+    <>
+      {before}
+      <i>{story}</i>
+      {after}
+    </>
+  );
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+}
+
+const ALERT_PREFS: { key: string; label: string }[] = [
+  { key: "chapters", label: "New chapters" },
+  { key: "community", label: "Community replies" },
+  { key: "arena", label: "Weekly Prompts" },
+  { key: "badges", label: "Badges & progression" },
+  { key: "jobs", label: "Job Board" },
+  { key: "reports", label: "Community reports" },
+  { key: "art", label: "Story art" },
+  { key: "messages", label: "Direct messages" },
+  { key: "social", label: "Friend requests" },
+];
 
 export function NotificationsApp({ boot }: NotificationsAppProps) {
   const loggedIn = !!boot.loggedIn;
@@ -267,83 +306,74 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
 
   if (!loggedIn) {
     return (
-      <div className="hw-notifications-app" data-hw-notifications="react">
-        <Stage density="wide" adAware pad={false} className="hw-notifications-app__stage">
-          <Surface tone="soft" className="hw-notifications-app__gate">
-            <Text variant="hero" as="h1">
-              Notifications
-            </Text>
-            <Text variant="body" as="p">
-              Log in to see activity, reading updates, and conversations.
-            </Text>
-            <Button variant="primary" href={boot.loginUrl || "/wp-login.php"}>
-              Log in
-            </Button>
-          </Surface>
-        </Stage>
-      </div>
+      <main className="lib md md-notes hw-notifications-app" data-hw-notifications="react">
+        <div className="lib-top">
+          <h1 className="lib-h1">Notifications</h1>
+        </div>
+        <section className="lib-slab nt-gate">
+          <p>Log in to see activity, reading updates, and conversations.</p>
+          <a className="cbtn pri" href={boot.loginUrl || "/wp-login.php"}>Log in</a>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="hw-notifications-app" data-hw-notifications="react">
-      <Stage density="wide" adAware pad={false} className="hw-notifications-app__stage">
-        <header className="hw-notifications-app__hero">
-          <Text variant="hero" as="h1">Notifications</Text>
-          <div className="hw-notifications-app__actions">
-            <span className="hw-notifications-app__unread">{unreadCount} unread</span>
-            <a className="hw-notifications-app__action" href={settingsUrl}>Settings</a>
-            <button
-              type="button"
-              className="hw-notifications-app__action hw-notifications-app__action--primary"
-              disabled={markingAll || unreadCount <= 0}
-              onClick={() => void markAllRead()}
-            >
-              {markingAll ? "Marking…" : "Mark all read"}
-            </button>
-          </div>
-        </header>
+    <main className="lib md md-notes hw-notifications-app" data-hw-notifications="react" id="notifications">
+      <div className="lib-top">
+        <h1 className="lib-h1">Notifications</h1>
+        <div className="lib-top-r">
+          <span className="clay-pill lib-total hw-notifications-app__unread"><b>{unreadCount}</b> unread</span>
+          <a className="cbtn" href={settingsUrl}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2" /><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" /></svg>
+            Settings
+          </a>
+          <button
+            type="button"
+            className="cbtn pri hw-notifications-app__mark-all"
+            disabled={markingAll || unreadCount <= 0}
+            onClick={() => void markAllRead()}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
+            {markingAll ? "Marking…" : "Mark all read"}
+          </button>
+        </div>
+      </div>
 
-        <div className="hw-notifications-app__layout">
-          <section className="hw-notifications-app__inbox" data-hw-section="notifications.hub">
-            <div className="hw-notifications-app__toolbar">
-              <Cluster gap="sm" className="hw-notifications-app__tabs">
-                {CATEGORIES.map((cat) => {
-                  const count = payload?.categories?.[cat.key]?.length ?? 0;
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      className={`hw-notifications-app__chip${category === cat.key ? " is-active" : ""}`}
-                      aria-pressed={category === cat.key}
-                      onClick={() => setCategory(cat.key)}
-                    >
-                      {cat.label}
-                      <span>{count}</span>
-                    </button>
-                  );
-                })}
-              </Cluster>
-              <div className="hw-notifications-app__read-filter" role="group" aria-label="Notification filter">
-                {(["all", "unread"] as const).map((filter) => (
+      <div className="nt-cols">
+        <section className="lib-slab nt-inbox" aria-label="Inbox" data-hw-section="notifications.hub">
+          <div className="lib-tabhead">
+            <div className="lib-tabs" role="tablist" aria-label="Notification types">
+              {CATEGORIES.map((cat) => {
+                const count = payload?.categories?.[cat.key]?.length ?? 0;
+                const on = category === cat.key;
+                return (
                   <button
-                    key={filter}
+                    key={cat.key}
                     type="button"
-                    className={unreadOnly === (filter === "unread") ? "is-active" : ""}
-                    aria-pressed={unreadOnly === (filter === "unread")}
-                    onClick={() => setUnreadOnly(filter === "unread")}
+                    role="tab"
+                    className={`lib-tab${on ? " on" : ""}`}
+                    aria-selected={on}
+                    onClick={() => setCategory(cat.key)}
                   >
-                    {filter === "all" ? "All" : "Unread"}
+                    <span className="lt">{cat.label}</span>
+                    <b className="ln">{count}</b>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
+            <div className="lib-seg" role="group" aria-label="Show">
+              <button type="button" className={unreadOnly ? "" : "on"} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+              <button type="button" className={unreadOnly ? "on" : ""} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</button>
+            </div>
+          </div>
+          <div className="md-well nt-list">
             {error ? (
-              <div className="hw-notifications-app__status-row">
-                <p className="hw-notifications-app__status" role="alert">{error}</p>
+              <p className="nt-empty" role="alert">
+                {error}{" "}
                 <button
                   type="button"
-                  className="hw-notifications-app__retry"
+                  className="cbtn sm"
                   disabled={loading}
                   onClick={() => {
                     setLoading(true);
@@ -353,92 +383,123 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
                 >
                   Retry
                 </button>
-              </div>
+              </p>
             ) : null}
-            {loading ? <p className="hw-notifications-app__status" role="status">Loading…</p> : null}
-            {!loading && (
-              <div className="hw-notifications-app__list">
-                {groups.length === 0 ? (
-                  <p className="hw-notifications-app__status">Nothing in {category} yet.</p>
-                ) : (
-                  groups.map(([label, groupItems]) => (
-                    <section className="hw-notifications-app__day" key={label}>
-                      <h2 className="hw-notifications-app__day-heading">{label}</h2>
-                      {groupItems.map((item) => (
-                        <article
-                          key={item.id}
-                          className={`hw-notifications-app__item${isUnread(item) ? " is-unread" : ""}`}
-                        >
-                          <span className="hw-notifications-app__item-dot" aria-hidden="true" />
-                          <div className="hw-notifications-app__item-copy">
-                            <h3>{notificationTitle(item)}</h3>
-                            <p>{formatWhen(item.created_at)}{isUnread(item) ? " · New" : ""}</p>
+            {loading ? <p className="nt-empty" role="status">Loading…</p> : null}
+            {!loading && groups.length === 0 ? <p className="nt-empty">Nothing in {category} yet.</p> : null}
+            {!loading && groups.map(([label, groupItems]) => {
+              const fresh = groupItems.filter(isUnread).length;
+              return (
+                <Fragment key={label}>
+                  <div className="nt-day">
+                    <span>{label}</span>
+                    {fresh > 0 ? <span>{fresh} new</span> : null}
+                  </div>
+                  {groupItems.map((item) => {
+                    const unread = isUnread(item);
+                    const title = itemTitle(item);
+                    const story = payloadString(item, ["story_title"]);
+                    const quote = payloadString(item, ["excerpt", "quote", "body", "message", "detail"]);
+                    const actor = payloadString(item, ["actor_name", "author_name", "name", "from"]);
+                    const cover = payloadString(item, ["cover", "cover_url", "thumb"]);
+                    const href = payloadString(item, ["url"]);
+                    const mark = initials(actor || title);
+                    return (
+                      <article
+                        key={item.id}
+                        className={`nt-row hw-notifications-app__item${unread ? " unread is-unread" : ""}`}
+                      >
+                        <span className="nt-dot" aria-label={unread ? "Unread" : "Read"} />
+                        <span className="nt-av">
+                          {cover ? (
+                            <span className="ccv th"><img src={cover} alt="" /></span>
+                          ) : (
+                            <span className="md-ini" aria-hidden="true">{mark}</span>
+                          )}
+                        </span>
+                        <div className="nt-body">
+                          <h3>{titleWithStory(title, story)}</h3>
+                          {quote && quote !== title ? <q>{quote}</q> : null}
+                          <div className="md-meta">
+                            {unread ? <span className="md-chip ember">New</span> : null}
+                            <span>{formatWhen(item.created_at)}</span>
                           </div>
-                        </article>
-                      ))}
-                    </section>
-                  ))
-                )}
+                        </div>
+                        <div className="nt-acts">
+                          {href ? <a className="cbtn sm" href={href}>View</a> : null}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </Fragment>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="nt-rail">
+          <section className="lib-slab" aria-label="Friend requests">
+            <header className="csh">
+              <h2 className="cst">Requests</h2>
+              <div className="cshr">
+                <span className="clay-pill lib-count" aria-label={`${friendRequests.length} requests`}>{friendRequests.length}</span>
               </div>
-            )}
+            </header>
+            <div className="md-well nt-reqs">
+              {friendRequests.length === 0 ? <p className="nt-empty">No pending requests.</p> : null}
+              {friendRequests.map((request) => (
+                <div className="nt-req" key={request.id}>
+                  {request.avatar ? (
+                    <span className="md-ini" aria-hidden="true"><img src={request.avatar} alt="" /></span>
+                  ) : (
+                    <span className="md-ini" aria-hidden="true">{initials(request.name)}</span>
+                  )}
+                  <div>
+                    <h3><a href={request.url}>{request.name}</a></h3>
+                  </div>
+                  <div className="nt-ra">
+                    <button type="button" className="cbtn sm" disabled={respondingTo !== null} onClick={() => void respondToRequest(request.id, true)}>Accept</button>
+                    <button type="button" className="cbtn sm" disabled={respondingTo !== null} onClick={() => void respondToRequest(request.id, false)}>Decline</button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
 
-          <aside className="hw-notifications-app__rail">
-            <section className="hw-notifications-app__rail-panel">
-              <header className="hw-notifications-app__rail-heading">
-                <h2>Requests</h2><span>{friendRequests.length}</span>
-              </header>
-              {friendRequests.map((request) => (
-                <article className="hw-notifications-app__request" key={request.id}>
-                  <a className="hw-notifications-app__request-person" href={request.url}>
-                    {request.avatar ? <img src={request.avatar} alt="" /> : null}
-                    <span>{request.name}</span>
-                  </a>
-                  <div className="hw-notifications-app__request-actions">
-                    <button type="button" disabled={respondingTo !== null} onClick={() => void respondToRequest(request.id, true)}>Accept</button>
-                    <button type="button" disabled={respondingTo !== null} onClick={() => void respondToRequest(request.id, false)}>Decline</button>
-                  </div>
-                </article>
-              ))}
-              {friendRequests.length === 0 ? <p className="hw-notifications-app__status">No pending requests.</p> : null}
-            </section>
-
-            <section className="hw-notifications-app__rail-panel">
-              <header className="hw-notifications-app__rail-heading">
-                <h2>In-app alerts</h2><a href={settingsUrl}>Settings →</a>
-              </header>
-              {[
-                ["chapters", "New chapters"],
-                ["community", "Community replies"],
-                ["reports", "Community reports"],
-                ["arena", "Weekly Prompts"],
-                ["badges", "Badges & progression"],
-                ["jobs", "Job Board"],
-                ["art", "Story art"],
-                ["messages", "Direct messages"],
-                ["social", "Friend requests"],
-              ].map(([key, label]) => (
-                <label className="hw-notifications-app__preference" key={key}>
-                  <span>{label}</span>
-                  <span className="hw-notifications-app__preference-control">
+          <section className="lib-slab" aria-label="Delivery">
+            <header className="csh">
+              <h2 className="cst">In-app alerts</h2>
+              <div className="cshr">
+                <a className="clay-pill section-link" href={settingsUrl}>
+                  Settings
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                </a>
+              </div>
+            </header>
+            <div className="md-well nt-prefs">
+              {ALERT_PREFS.map((pref) => (
+                <div className="nt-pref" key={pref.key}>
+                  <span>{pref.label}</span>
+                  <div className="lib-seg" role="group" aria-label={pref.label}>
                     {([true, false] as const).map((enabled) => (
                       <button
                         key={String(enabled)}
                         type="button"
-                        aria-pressed={(preferences[key] !== false) === enabled}
+                        className={(preferences[pref.key] !== false) === enabled ? "on" : ""}
+                        aria-pressed={(preferences[pref.key] !== false) === enabled}
                         disabled={savingPreferences}
-                        onClick={() => void savePreference(key, enabled)}
+                        onClick={() => void savePreference(pref.key, enabled)}
                       >
                         {enabled ? "On" : "Off"}
                       </button>
                     ))}
-                  </span>
-                </label>
+                  </div>
+                </div>
               ))}
-            </section>
-          </aside>
-        </div>
-      </Stage>
-    </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
   );
 }
