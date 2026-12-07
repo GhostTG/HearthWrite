@@ -167,18 +167,6 @@ if (!function_exists('hw_explore_prepare_react_island_assets')) {
             'defaultSort' => $polish ? 'momentum' : 'most_readers',
             'homeUrl' => home_url('/'),
         ];
-        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
-            /* Room Explore: the reader's content settings, so the Maturity filter can
-               show what is hidden. The query enforces them either way. */
-            $blocked = function_exists('hw_account_content_blocked_ratings')
-                ? array_values(array_map('strval', (array) hw_account_content_blocked_ratings(get_current_user_id())))
-                : ['explicit'];
-            $settings_url = home_url('/settings/#privacy');
-            $boot['content'] = [
-                'blocked' => $blocked,
-                'settingsUrl' => is_user_logged_in() ? $settings_url : wp_login_url($settings_url),
-            ];
-        }
         wp_add_inline_script('hw-explore-boot', 'window.HearthwriteExplore=' . wp_json_encode($boot) . ';', 'before');
 
         return function_exists('hw_frontend_enqueue_island') && hw_frontend_enqueue_island('explore');

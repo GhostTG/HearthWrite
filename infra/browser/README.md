@@ -31,43 +31,6 @@ Copy `infra/config/urls.local.json.example` → `infra/config/urls.local.json` a
 
 `base_url` must match your local WordPress path (default `http://localhost/WordPressWebsite`).
 
-## Room matrix
-
-`npm run test:room` renders routes across pack, time and breakpoint. The `room-*` projects (`room-360` through `room-2560`) match only `room-*.spec.js`. Desktop, tablet and mobile are unchanged, and `npm run test:smoke` does not run Room tests.
-
-```bash
-cd infra/browser
-npm install
-npm run test:room -- --grep @room-blank
-npm run test:room -- --grep @room-boot
-```
-
-`@room-blank` is the harness self-test: `/privacy/`, five looks (E-Day, E-Dark, Cinder, Midnight, Parchment), at 360, 390 and 1440. `@room-boot` is the boot check deferred from P0-05 and P0-06: `/`, `/privacy/`, and a story page when `sample_story_id` or `HW_ROOM_STORY_ID` is set. T3 looks, same widths. Both read `data-hw-room`, `data-hw-theme`, `data-hw-scheme`, `data-hw-time` and `data-hw-fx`, and fail if `window.innerWidth` is not the project width.
-
-QA URLs are `?hw_room=1&hw_theme=<pack>&hw_room_time=<day|dusk|night>&hw_fx=off`. Guest cookies `hw_ui_theme_guest`, `hw_ui_scheme_guest` and `hw_room_time` are set as well. Those params apply for an admin (`npm run auth:admin` writes `.auth/admin.json`) or when local `wp-config.php` defines `HW_ROOM_QA_ANY_VISITOR`. A guest `?hw_room=1` is ignored without that constant.
-
-Each run writes `infra/reports/room-evidence/<slice>/summary.json` (default slice `P0-13`, override `HW_ROOM_SLICE`) plus viewport screenshots. That directory is gitignored.
-
-Room-on visits also run `helpers/room-probes.js` (P0-14). The summary records minimum text contrast, focus contrast, axe serious/critical counts, LCP, CLS, DOM nodes and filtered elements. The probe throws on a miss (axe serious or critical, text under 4.5:1, focus under 3:1, DOM/filter budgets, or motion that ignores reduced motion). LCP (≤ 2500 ms) and CLS (≤ 0.05) throw only when enforced. They are advisory on localhost, 127.0.0.1, and ::1: the summary records `perfWarnings` and the run still passes. Set `ROOM_PERF_MODE=enforced` to fail those budgets on XAMPP, or `ROOM_PERF_MODE=advisory` to warn on any host. Staging and production enforce them. When `html[data-hw-room="1"]`, contrast, focus, axe, reduced motion and reduced transparency gate on Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. The page stamp (`html[data-hw-room]`, `body.hw-room`) is not a surface. A flag-on page with no surface passes those probes. A marked surface keeps the same thresholds, and a surface with no measurable text fails. DOM count and the filtered-element budget stay page-wide and always fail the run. LCP and CLS stay page-wide and follow the advisory/enforced rule above. Fixture pages with no `data-hw-room` still scan the whole document. Legacy misses are listed in `docs/design/room/PROGRESS.md`. Storybook matches that opt-in: the preview default stays `test: 'todo'`, and a title segment that is exactly `Room`, or the `room` tag, sets `test: 'error'`. `@room-probes` proves the throw on a fixture page and does not need WordPress:
-
-```bash
-cd infra/browser
-HW_ROOM_SLICE=P0-14 npm run test:room -- --project=room-390 --grep @room-probes
-```
-
-Local content for those pages is `php infra/bin/hw-room-fixtures.php --yes` on a WP_DEBUG localhost. It refuses any other host. `--self-check` does not load WordPress.
-
-Flag-off baselines (plan §6.6), captured per PR and not committed:
-
-```bash
-cd infra/browser
-export HW_ROOM_BASE_SHA="<base-sha>"
-npm run test:room:baseline:capture -- --grep @room-blank
-npm run test:room:baseline -- --grep @room-blank
-```
-
-Snapshots go to `infra/reports/room-baselines/<sha>/<platform>/…` with `maxDiffPixelRatio` 0.002. Dynamic regions (dates, counts, ads, avatars) are masked. Two flag-off modes: a guest with the pack cookie and no `hw_room` param, and an admin with `?hw_room=0`.
-
 ## Import suite (PHP, not Playwright)
 
 ```bash

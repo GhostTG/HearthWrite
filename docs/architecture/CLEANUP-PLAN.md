@@ -75,13 +75,6 @@ npx playwright test tests/h3-shelf-nav.spec.js
 npx playwright test tests/phase2-reader.spec.js --project=desktop
 ```
 
-Room matrix **only** when a phase touches Room flag paths (expect flag-off zero-diff otherwise):
-
-```powershell
-$env:HW_ROOM = "0"
-npx playwright test tests/room-matrix.spec.js --project=room-390 --project=room-1440
-```
-
 ### Docs per PR
 
 Update the smallest doc slice proving contracts unchanged (`frontend-architecture.md`, `collections-architecture.md`, `css-system.md`, or this folder). Run `graphify update .` when PHP/TS paths change.

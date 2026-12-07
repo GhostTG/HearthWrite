@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
-import { roomUiEnabled } from "../../lib/roomUi";
 import { Text } from "../../primitives/Text";
-import { RoomLatestUpdates } from "./RoomLatestUpdates";
 import { useMediaMax } from "../../lib/useSwipeNav";
 import { hwBootUrl } from "../../lib/siteHref";
 import { Vessel } from "../../visual";
@@ -16,7 +14,6 @@ type LatestUpdatesProps = {
 type LatestMode = "all" | "follow";
 
 export function LatestUpdates({ latest, followed }: LatestUpdatesProps) {
-  if (roomUiEnabled()) return <RoomLatestUpdates latest={latest} followed={followed} />;
   return <LatestUpdatesDesk latest={latest} followed={followed} />;
 }
 

@@ -240,9 +240,6 @@ if (!function_exists('hw_reader_prefs_get')) {
 if (!function_exists('hw_reader_dock_html')) {
     kchw_hw_require_child_php('HearthWriteReaderChrome.php');
 }
-if (!function_exists('hw_room_story_enabled')) {
-    kchw_hw_require_child_php('HearthWriteRoomStory.php');
-}
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
 }
@@ -298,17 +295,6 @@ if (!function_exists('hw_progression_render_icon')) {
 }
 if (!function_exists('hw_ui_theme_catalog')) {
     kchw_hw_require_child_php('HearthWriteUiTheme.php');
-}
-// Room flag. Loaded on every request, not only when the child-PHP loader flag
-// is on, so the stamps exist even if WPCode never defined them. The guard
-// keeps a later duplicate from fataling. Flag off is a no-op inside the module.
-if (!function_exists('hw_room_ui_enabled')) {
-    kchw_hw_require_child_php('HearthWriteRoom.php');
-}
-// Procedural covers. Loaded with the flag module so the cache stream is
-// registered before template_redirect. Flag off returns the legacy URL.
-if (!function_exists('hw_room_cover_svg')) {
-    kchw_hw_require_child_php('HearthWriteRoomCovers.php');
 }
 if (!function_exists('hw_cosmetic_packs_catalog')) {
     kchw_hw_require_child_php('HearthWriteCosmeticPacks.php');

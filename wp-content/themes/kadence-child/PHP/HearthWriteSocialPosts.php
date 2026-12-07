@@ -162,7 +162,6 @@ if (!function_exists('hw_social_post_dto')) {
         if ($sid > 0) {
             $cover = get_the_post_thumbnail_url($sid, 'medium') ?: '';
             if ($cover && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($sid)) $cover = '';
-            if (!$cover && function_exists('hw_room_nocover_url')) $cover = hw_room_nocover_url($sid, 'thumb', 'feed', '');
             $terms = get_the_terms($sid, 'genre'); $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : '';
             $story = ['id' => $sid, 'title' => get_the_title($sid) ?: '', 'url' => get_permalink($sid) ?: '', 'cover' => is_string($cover) ? $cover : '', 'genre' => $genre];
         }

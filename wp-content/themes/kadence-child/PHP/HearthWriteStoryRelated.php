@@ -158,9 +158,6 @@ if (!function_exists('hw_story_clay_related_html')) {
         $cards = '';
         foreach ($ids as $rid) {
             $cover = get_the_post_thumbnail_url($rid, 'medium');
-            if (!$cover && function_exists('hw_room_nocover_url')) {
-                $cover = hw_room_nocover_url((int) $rid, 'card', 'story', '');
-            }
             $rating = (float) get_post_meta($rid, 'rating_weighted', true);
             $views = (int) get_post_meta($rid, 'total_views', true);
             $chapters = function_exists('hw_story_get_published_chapter_ids') ? count(hw_story_get_published_chapter_ids($rid)) : 0;

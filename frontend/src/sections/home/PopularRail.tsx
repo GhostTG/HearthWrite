@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { roomUiEnabled } from "../../lib/roomUi";
 import { StoryCard } from "../../components/StoryCard";
-import { RoomPopularRail } from "./RoomPopularRail";
 import { Icon } from "../../primitives/Icon";
 import { Text } from "../../primitives/Text";
 import { useMediaMax, useSwipeNav } from "../../lib/useSwipeNav";
@@ -88,7 +86,6 @@ const META_RESERVE: Record<DeskScale, number> = {
 
 /** Popular rail: click → M1c; plain hover lift only (no hover-reveal overlay). */
 export function PopularRail({ stories }: PopularRailProps) {
-  if (roomUiEnabled()) return <RoomPopularRail stories={stories} />;
   return (
     <StoryModalProvider>
       <PopularRailDesk stories={stories} />

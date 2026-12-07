@@ -492,15 +492,11 @@ if (!function_exists('hw_clay_footer_html')) {
 
 if (!function_exists('hw_legal_footer_html')) {
     /**
-     * Site footer. The room flag is not retired here; both paths print the same clay footer.
+     * Site footer. One clay footer on every front page.
      *
      * @return void
      */
     function hw_legal_footer_html() {
-        if (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled()) {
-            hw_clay_footer_html();
-            return;
-        }
         hw_clay_footer_html();
     }
 }

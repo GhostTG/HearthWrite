@@ -808,8 +808,7 @@ function hw_cp_cover_meta_targets_story(int $object_id, string $meta_key): bool 
 /**
  * Schedule one compute five seconds out. A pending event for this story is left alone.
  *
- * Not gated on hw_room_ui_enabled(): cover edits happen in wp-admin, where that
- * helper is always false, and this write has no rendered output.
+ * Cover edits happen in wp-admin. This write has no rendered output.
  */
 function hw_cp_schedule_palette(int $story_id): bool {
     if ($story_id <= 0 || !function_exists('wp_schedule_single_event')) {

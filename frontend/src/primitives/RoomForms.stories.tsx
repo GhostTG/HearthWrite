@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import "../../../wp-content/themes/kadence-child/CSS/HearthWriteControls.css";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 
 const meta = {
   title: "Primitives/Room forms",
