@@ -1,6 +1,5 @@
 import type { ElementType, ReactNode } from "react";
 import type { TypeVariant } from "../tokens/tokens";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 import "./text.css";
 
 export type RoomTypeVariant = "display" | "subtitle";

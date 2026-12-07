@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLayoutEffect } from "react";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 import { SectionHead } from "./SectionHead";
 import { Stage } from "./Stage";
 import { Text } from "./Text";

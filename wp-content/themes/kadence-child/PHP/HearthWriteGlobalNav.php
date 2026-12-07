@@ -677,12 +677,9 @@ function hw_render_global_nav() {
     $library_on = hw_global_nav_is_active('/library/', 'library');
     $communities_on = hw_global_nav_is_active('/communities/', 'communities');
 
-    $room_nav_owned = (function_exists('hw_room_ui_enabled') && hw_room_ui_enabled())
-        ? ' data-hw-room-owned="nav"'
-        : '';
     $switch_class = $theme_dark ? 'wnav-switch is-night' : 'wnav-switch is-day';
     ?>
-    <header class="wnav wnav--c hw-site-header" data-hw-global-nav<?php echo $room_nav_owned; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> role="banner">
+    <header class="wnav wnav--c hw-site-header" data-hw-global-nav role="banner">
         <div class="wnav-bar">
             <div class="wnav-top" aria-hidden="true"></div>
             <div class="wnav-face" aria-hidden="true"></div>

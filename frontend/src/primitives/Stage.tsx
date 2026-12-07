@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 import "./stage.css";
 
 export type StageDensity = "wide" | "content" | "cozy" | "rail";

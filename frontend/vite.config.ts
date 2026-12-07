@@ -17,7 +17,7 @@ export default defineConfig({
   },
   base: "./",
   server: {
-    // RoomDefs imports hw-defs.svg?raw from the theme dist, outside this Vite root (A-04).
+    // Theme CSS lives outside this Vite root.
     fs: {
       allow: [dirname, path.resolve(dirname, "..")],
     },
@@ -50,6 +50,14 @@ export default defineConfig({
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
+        chunkFileNames(chunkInfo) {
+          // Rolldown's helper chunk is named from the shared CSS module, so its
+          // content hash changes when CSS changes even though the helper bytes
+          // do not. Islands then inline that filename and pick up a few gzip
+          // bytes. Keep the helper at a fixed name; page CSS stays hashed.
+          if (chunkInfo.name === "src") return "assets/rt.js";
+          return "assets/[name]-[hash].js";
+        },
         // Stable, cacheable vendor chunks. React/react-dom are shared across all
         // nine islands; tiptap (and its ProseMirror core) is heavy and only used
         // by story-manager, so isolating it keeps editor edits from re-downloading

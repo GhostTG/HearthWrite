@@ -662,44 +662,22 @@ if (!function_exists('hw_settings_shortcode')) {
 
         $uid = get_current_user_id();
         $user = get_userdata($uid);
-        $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
         if ($current === 'cinder') { $current = 'ember'; }
-        if ($room_on) {
-            $raw_theme = sanitize_key((string) get_user_meta($uid, 'hw_ui_theme', true));
-            if (in_array($raw_theme, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
-                $current = $raw_theme;
-            }
-        }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
         $scheme_now = function_exists('hw_ui_scheme_get') ? hw_ui_scheme_get($uid, $current) : 'light';
         $tile_now = $scheme_now === 'dark' ? 'dark' : ($current === 'parchment' ? 'sepia' : 'light');
-        /* Settings tiles map onto live packs: Dark = Ember dark clay set (Cinder with Room), Light = Ember light, Sepia = Parchment. */
+        /* Settings tiles map onto live packs: Dark = Ember dark, Light = Ember light, Sepia = Parchment. */
         $theme_tiles = [
-            'dark' => ['label' => __('Dark', 'default'), 'pack' => $room_on ? 'cinder' : 'ember', 'scheme' => 'dark'],
+            'dark' => ['label' => __('Dark', 'default'), 'pack' => 'ember', 'scheme' => 'dark'],
             'light' => ['label' => __('Light', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
             'sepia' => ['label' => __('Sepia', 'default'), 'pack' => 'parchment', 'scheme' => 'light'],
         ];
         foreach ($theme_tiles as $tile_id => $tile) {
-            $base_pack = $tile['pack'] === 'cinder' ? 'ember' : $tile['pack'];
+            $base_pack = $tile['pack'];
             if ($catalog && !isset($catalog[$base_pack])) {
                 unset($theme_tiles[$tile_id]);
             }
-        }
-        $lamp_pref = 'auto';
-        $lamp_bounds = ['day' => 6, 'dusk' => 17, 'night' => 21];
-        $lamp_scene = false;
-        if ($room_on) {
-            if (function_exists('hw_room_time_pref')) {
-                $lamp_pref = hw_room_time_pref();
-            }
-            if (!in_array($lamp_pref, ['auto', 'day', 'dusk', 'night'], true)) {
-                $lamp_pref = 'auto';
-            }
-            if (function_exists('hw_room_time_bounds')) {
-                $lamp_bounds = hw_room_time_bounds();
-            }
-            $lamp_scene = function_exists('hw_room_is_scene_request') && hw_room_is_scene_request();
         }
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
@@ -789,7 +767,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <?php endif; ?>
                     <a class="hw-settings__rail-link is-active" href="#appearance" data-hw-settings-nav="appearance">
                         <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                        <small><?php echo esc_html($room_on ? __('Lamp and color theme', 'default') : __('Site color theme', 'default')); ?></small>
+                        <small><?php esc_html_e('Site color theme', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#account" data-hw-settings-nav="account">
                         <strong><?php esc_html_e('Account', 'default'); ?></strong>
@@ -828,32 +806,6 @@ if (!function_exists('hw_settings_shortcode')) {
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
-                            <?php if ($room_on) : ?>
-                                <fieldset
-                                    class="hw-settings__fieldset"
-                                    data-hw-settings-lamp
-                                    data-hw-scene="<?php echo $lamp_scene ? '1' : '0'; ?>"
-                                    data-hw-day="<?php echo (int) $lamp_bounds['day']; ?>"
-                                    data-hw-dusk="<?php echo (int) $lamp_bounds['dusk']; ?>"
-                                    data-hw-night="<?php echo (int) $lamp_bounds['night']; ?>"
-                                >
-                                    <legend><?php esc_html_e('Lamp', 'default'); ?></legend>
-                                    <?php
-                                    $lamp_options = [
-                                        'auto' => __('Auto', 'default'),
-                                        'day' => __('Day', 'default'),
-                                        'dusk' => __('Dusk', 'default'),
-                                        'night' => __('Night', 'default'),
-                                    ];
-                                    foreach ($lamp_options as $lamp_value => $lamp_label) :
-                                        ?>
-                                        <label class="hw-settings__choice">
-                                            <input type="radio" name="room_time" value="<?php echo esc_attr($lamp_value); ?>" <?php checked($lamp_pref, $lamp_value); ?> />
-                                            <span><strong><?php echo esc_html($lamp_label); ?></strong></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </fieldset>
-                            <?php endif; ?>
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
                                 <?php foreach ($theme_tiles as $tile_id => $tile) : ?>
                                     <label class="hw-settings__theme">

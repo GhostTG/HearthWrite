@@ -556,14 +556,20 @@ async function main() {
   }
 
   if (modes.mirror) {
-    const left = readRepoFile(mirrorPaths[0]);
-    const right = readRepoFile(mirrorPaths[1]);
+    const leftExists = fileExists(mirrorPaths[0]);
+    const rightExists = fileExists(mirrorPaths[1]);
+    if (!leftExists && !rightExists) {
+      console.log("mirror: PASS (room token sheets retired)");
+    } else {
+    const left = leftExists ? readRepoFile(mirrorPaths[0]) : "";
+    const right = rightExists ? readRepoFile(mirrorPaths[1]) : "";
     const result = mirrorDrift(left, right);
     if (result.ok) console.log(`mirror: PASS (${result.count} --hw-pg-* declarations)`);
     else {
       failed = true;
       console.error("mirror: FAIL");
       console.error(result.sample.join("\n"));
+    }
     }
   }
 

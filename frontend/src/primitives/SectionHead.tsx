@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 
 type SectionHeadProps = {
   title: string;

@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import "./toast.css";
-import "../../../wp-content/themes/kadence-child/CSS/HearthWriteRoom.css";
 
 const meta = {
   title: "Components/Room overlays",

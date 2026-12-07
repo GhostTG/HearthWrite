@@ -5,7 +5,6 @@ import { BookSpine } from "./BookSpine";
 import { ShelfScene } from "./ShelfScene";
 import { deriveBookPresentation, layoutSpineOffsets } from "./deriveBookPresentation";
 import type { BookMaterial } from "./types";
-import "../../../wp-content/themes/kadence-child/assets/room/dist/room-tokens.css";
 
 const MATERIALS: BookMaterial[] = ["cloth", "hardback", "paperback", "vintage", "minimal"];
 
