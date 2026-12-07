@@ -118,6 +118,16 @@ if (!function_exists('hw_wallet_enqueue_assets')) {
 }
 add_action('wp_enqueue_scripts', 'hw_wallet_enqueue_assets', 45);
 
+add_action('wp_head', static function () {
+    if (!function_exists('hw_wallet_is_page') || !hw_wallet_is_page()) {
+        return;
+    }
+    if (!function_exists('hw_reader_palette_boot')) {
+        return;
+    }
+    hw_reader_palette_boot('', 'hw-wallet-palette', false);
+}, 1);
+
 add_filter('body_class', static function ($classes) {
     if (function_exists('hw_wallet_is_page') && hw_wallet_is_page()) {
         $classes[] = 'hw-wallet-page';
@@ -269,9 +279,10 @@ if (!function_exists('hw_wallet_shortcode')) {
                                 ?>
                                 <article class="md-well m2w-pack<?php echo $featured ? ' pop' : ''; ?>">
                                     <div class="m2w-pt">
-                                        <h3><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></h3>
+                                        <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                                         <?php if ($featured) : ?><span class="md-chip ember"><?php esc_html_e('Popular', 'default'); ?></span><?php endif; ?>
                                     </div>
+                                    <h3><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></h3>
                                     <div class="m2w-pe"><b><?php echo esc_html(number_format_i18n($pack_embers)); ?></b><span><?php echo esc_html($embers_label); ?></span></div>
                                     <p class="m2w-pp"><?php echo esc_html(hw_wallet_format_money((int) ($pack['amount_cents'] ?? 0))); ?></p>
                                     <button type="button" class="cbtn<?php echo $featured ? ' pri' : ''; ?> m2-block" data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>" <?php disabled(!$checkout_live); ?>>
