@@ -112,7 +112,7 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
         $this->assertSame('cancelled', (string) ($calling['status'] ?? ''));
     }
 
-    public function test_held_summary_classifies_wisps_and_ignores_unmatched_holds() {
+    public function test_held_summary_classifies_wisps_and_ignores_unmatched_holds(): void {
         global $wpdb;
         $poster = $this->poster_id;
         $escrows = $wpdb->prefix . 'hw_hearthcoin_escrows';
@@ -155,19 +155,19 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
             'refunded_slots' => 0,
         ]));
         $wsp = $insert_hold($wsp_key, 'WSP', 'wisps', 10);
-        $this->assertTrue(!empty($wsp['ok']), $wsp['error'] ?? 'wisp hold failed');
+        $this->assertTrue(!empty($wsp['ok']), $wsp['error'] !== '' ? $wsp['error'] : 'wisp hold failed');
 
         $emb_key = 'test_emb_hold_' . $poster;
         $this->assertGreaterThan(0, $insert_escrow($emb_key, 7, ['pool' => 0]));
         $emb = $insert_hold($emb_key, 'EMB', 'embers', 7);
-        $this->assertTrue(!empty($emb['ok']), $emb['error'] ?? 'ember hold failed');
+        $this->assertTrue(!empty($emb['ok']), $emb['error'] !== '' ? $emb['error'] : 'ember hold failed');
 
         $this->assertGreaterThan(0, $insert_escrow('test_orphan_hold_' . $poster, 99, []));
 
         $hcn_key = 'test_hcn_hold_' . $poster;
         $this->assertGreaterThan(0, $insert_escrow($hcn_key, 4, []));
         $hcn = $insert_hold($hcn_key, 'HCN', 'hearthcoin', 4);
-        $this->assertTrue(!empty($hcn['ok']), $hcn['error'] ?? 'hcn hold failed');
+        $this->assertTrue(!empty($hcn['ok']), $hcn['error'] !== '' ? $hcn['error'] : 'hcn hold failed');
 
         $held = hw_hearthcoin_escrow_held_summary($poster);
         $this->assertSame(7, $held['amount']);

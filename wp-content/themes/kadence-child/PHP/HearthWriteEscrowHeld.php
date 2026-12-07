@@ -132,3 +132,20 @@ if (!function_exists('hw_hearthcoin_escrow_held_summary')) {
         ];
     }
 }
+
+if (!function_exists('hw_embers_wallet_attach_escrow')) {
+    /**
+     * Copy the read-only held split onto a wallet summary.
+     *
+     * @param array<string,mixed> $summary
+     * @return array<string,mixed>
+     */
+    function hw_embers_wallet_attach_escrow(array $summary, int $user_id): array {
+        $held = hw_hearthcoin_escrow_held_summary($user_id);
+        $summary['escrow_held'] = max(0, (int) ($held['amount'] ?? 0));
+        $summary['escrow_jobs'] = max(0, (int) ($held['jobs'] ?? 0));
+        $summary['escrow_wisps_held'] = max(0, (int) ($held['wisps'] ?? 0));
+        $summary['escrow_wisps_jobs'] = max(0, (int) ($held['wisps_jobs'] ?? 0));
+        return $summary;
+    }
+}
