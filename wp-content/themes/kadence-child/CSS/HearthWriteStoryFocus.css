@@ -1,8 +1,9 @@
-/* Focus write route — hide Studio dual rails + global/Kadence header bulk; ivory canvas */
+/* Focus write v3 — walnut room, no site chrome. The desk fills the viewport. */
 
 body.hw-story-focus-page {
-  --hw-studio-canvas: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
-  background: var(--hw-studio-canvas);
+  --hw-studio-canvas: var(--room);
+  background: var(--room);
+  color: var(--text);
   overflow-x: clip;
 }
 
@@ -73,39 +74,44 @@ body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
   }
 }
 
-/* Match manage Story Manager token surface when Studio AD CSS is not on this route. */
+/* Clay tokens when the Studio dashboard sheet is not on this route. */
 body.hw-story-focus-page .hw-sm {
-  --hw-sm-ink: var(--hw-text, #211b16);
-  --hw-sm-muted: var(--hw-text-muted, #6d6258);
-  --hw-sm-line: var(--hw-border-strong, rgba(33, 27, 22, 0.28));
-  --hw-sm-ember: var(--hw-accent, #b85c3a);
-  --hw-sm-ember-deep: var(--hw-accent-strong, #8d3f28);
-  background: var(--hw-bg, #f7f3ed);
+  --hw-sm-ink: var(--text);
+  --hw-sm-muted: var(--muted);
+  --hw-sm-line: var(--cline);
+  --hw-sm-ember: var(--ember);
+  --hw-sm-ember-deep: var(--clink);
+  background: transparent;
+  color: var(--text);
 }
 
 .hw-sm-focus-empty {
   max-width: 36rem;
   margin: 4rem auto;
   padding: 2rem 1.5rem;
-  color: var(--hw-text, #211b16);
-  font-family: var(--hw-font-ui, "DM Sans", sans-serif);
+  color: var(--text);
+  font-family: var(--ui);
 }
 
 .hw-sm-focus-empty h1 {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--disp);
+  font-weight: 500;
   margin: 0.35rem 0 0.75rem;
 }
 
 .hw-sm-focus-empty .hw-sm-btn {
   display: inline-flex;
+  align-items: center;
+  height: 30px;
   margin-top: 1rem;
-  padding: 0.55rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--hw-border-strong, rgba(33, 27, 22, 0.28));
-  background: var(--hw-elevated, #fffaf4);
-  color: var(--hw-accent-strong, #8d3f28);
+  padding: 0 14px;
+  border-radius: var(--hw-radius-pill);
+  border: 1px solid var(--cline);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
   text-decoration: none;
-  font-weight: 650;
+  font: 700 12px/1 var(--ui);
 }
 
 
@@ -169,5 +175,34 @@ body.hw-story-focus-page .hw-sm--focus .hw-sm-hero,
 body.hw-story-focus-page .hw-sm--focus .hw-sm-work,
 body.hw-story-focus-page .hw-sm--focus .hw-sm-overview {
   background: transparent;
+}
+
+/* Locked focus frame: 12px pad, binder 240, notes 280, cards on the room. */
+body.hw-story-focus-page .hw-sm.hw-sm-desk.hw-sm--focus {
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 12px 16px;
+  gap: 12px;
+  background: transparent;
+  overflow: hidden;
+}
+
+body.hw-story-focus-page .hw-sm--focus .hw-sm-desk-body {
+  gap: 12px;
+  min-height: 0;
+}
+
+body.hw-story-focus-page .hw-sm--focus .hw-sm-binder2 {
+  width: 240px;
+}
+
+body.hw-story-focus-page .hw-sm--focus .hw-sm-sheet--notes {
+  position: relative;
+  flex: 0 0 280px;
+  width: 280px;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  animation: none;
 }
 
