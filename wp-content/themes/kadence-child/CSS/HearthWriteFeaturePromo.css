@@ -1,6 +1,6 @@
 /**
- * HearthWrite Feature Promo — ivory editorial strip + contextual blocks.
- * Matches --hw-fe-* / discovery chrome (not dark ember void).
+ * HearthWrite Feature Promo — clay strip + contextual blocks.
+ * Strip paint is the shared recessed well (tokens/hw-clay.css). CTA is .cbtn.pri.
  */
 
 :root {
@@ -13,19 +13,18 @@
   pointer-events: none;
 }
 
-/* ── Sitewide strip (fixed under global nav) ── */
+/* Sitewide strip (fixed under global nav). Recessed well, same as .md-well. */
 .hw-feature-promo-strip {
   position: fixed;
   top: var(--hw-global-nav-h, 68px);
   left: 0;
   right: 0;
   z-index: 11990;
-  border-bottom: 1px solid var(--hw-fe-border, #e4ded4);
-  background:
-    radial-gradient(120% 180% at 4% 0%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.08), transparent 58%),
-    linear-gradient(180deg, var(--hw-fe-elevated, #fcfaf7), var(--hw-fe-surface, #efe8dc));
-  box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
-  color: var(--hw-fe-text, #211b16);
+  border-bottom: 1px solid var(--cline);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font-family: var(--ui);
 }
 
 .hw-feature-promo-strip.is-dismissed {
@@ -55,27 +54,23 @@
 
 .hw-feature-promo-strip__kicker {
   flex: 0 0 auto;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font: 700 0.68rem/1 var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--hw-fe-accent, #b85c3a);
+  color: var(--cbtn);
 }
 
 .hw-feature-promo-strip__title {
   margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--hw-fe-text, #211b16);
+  font: 600 1.05rem/1.25 var(--disp);
+  color: var(--text);
 }
 
 .hw-feature-promo-strip__desc {
   display: none;
   margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: var(--hw-fe-text-soft, #5c564e);
+  font: 400 0.82rem/1.35 var(--ui);
+  color: var(--muted);
 }
 
 .hw-feature-promo-strip__actions {
@@ -86,57 +81,40 @@
 }
 
 .hw-feature-promo-strip__meta {
-  font-size: 0.76rem;
-  color: var(--hw-fe-muted, #8a8379);
+  font: 500 0.76rem/1 var(--ui);
+  color: var(--faint);
   white-space: nowrap;
 }
 
+/* Layout only. Paint is the shared .cbtn.pri. */
 .hw-feature-promo-strip__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  padding: 0.35rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 55%, var(--hw-fe-border, #e4ded4));
-  background: linear-gradient(180deg, var(--hw-fe-accent-light, #c9724f), var(--hw-fe-accent, #b85c3a));
-  box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18));
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.hw-feature-promo-strip__cta:hover {
-  border-color: var(--hw-fe-accent-strong, #8f4027);
-  box-shadow: 0 8px 20px rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.28);
-  color: #fff;
-  transform: translateY(-1px);
+  flex: 0 0 auto;
 }
 
 .hw-feature-promo-strip__dismiss {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  border-radius: 8px;
-  background: var(--hw-fe-elevated, #fcfaf7);
-  color: var(--hw-fe-muted, #8a8379);
-  font-size: 1.1rem;
-  line-height: 1;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--muted);
+  font: 600 1.1rem/1 var(--ui);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .hw-feature-promo-strip__dismiss:hover {
-  color: var(--hw-fe-text, #211b16);
-  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 35%, var(--hw-fe-border, #e4ded4));
-  background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-accent, #b85c3a) 12%);
+  color: var(--text);
+  filter: brightness(1.13);
+}
+
+.hw-feature-promo-strip__dismiss:active {
+  transform: translateY(1px);
+  box-shadow: var(--recess);
 }
 
 /* Sticky clay nav is in-flow — only reserve the promo strip height (never nav-h,
@@ -186,12 +164,6 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
 
   .hw-feature-promo-strip__meta {
     display: none;
-  }
-
-  .hw-feature-promo-strip__cta {
-    min-height: 32px;
-    padding-inline: 0.75rem;
-    font-size: 0.78rem;
   }
 }
 
