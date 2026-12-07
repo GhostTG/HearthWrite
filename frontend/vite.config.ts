@@ -9,7 +9,21 @@ const dirname = import.meta.dirname;
 const themeAppDir = path.resolve(dirname, "../wp-content/themes/kadence-child/app");
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // Vite leaves a padded "/* empty css */" where an island imported a CSS-only
+      // chunk. No source maps ship, so the padding is dead bytes on every island.
+      name: "hw-drop-empty-css-markers",
+      apply: "build",
+      enforce: "post",
+      generateBundle(_options, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type === "chunk") file.code = file.code.replace(/\/\* empty css\s*\*\//g, "");
+        }
+      },
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(dirname, "src"),
@@ -50,11 +64,16 @@ export default defineConfig({
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
+        // Rolldown's helper chunk; a short name keeps every island's import line small.
+        chunkFileNames: (chunk) => (chunk.name === "rolldown-runtime" ? "assets/rt-[hash].js" : "assets/[name]-[hash].js"),
         // Stable, cacheable vendor chunks. React/react-dom are shared across all
         // nine islands; tiptap (and its ProseMirror core) is heavy and only used
         // by story-manager, so isolating it keeps editor edits from re-downloading
         // the rest of the shared runtime.
         manualChunks(id) {
+          // Vite's dynamic-import helper is only needed by islands that lazy-load;
+          // left alone it lands in the shared react chunk and every island pays for it.
+          if (id.includes("vite/preload-helper")) return "preload-helper";
           if (!id.includes("node_modules")) return undefined;
           if (id.includes("@tiptap") || id.includes("prosemirror")) return "tiptap";
           if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) {

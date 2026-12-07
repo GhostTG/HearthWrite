@@ -100,7 +100,9 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   // Hydrate once per chapter load (chapter id + content from parent). Do NOT re-setContent
   // when modified_gmt changes after our own save — that was reverting/wiping the editor.
   useEffect(() => {
-    if (!editor) return;
+    // Tiptap swaps in a fresh editor when the first one outlives its mount window
+    // (a lazy reveal can commit late); hydrate the live one when it arrives.
+    if (!editor || editor.isDestroyed) return;
     ready.current = false;
     dirty.current = false;
     if (timer.current) {
@@ -155,7 +157,7 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   }, [editor, chapter.id]);
 
   async function save(mode: "autosave" | "publish") {
-    if (!editor || !ready.current) return;
+    if (!editor || editor.isDestroyed || !ready.current) return;
     if (mode === "autosave" && !dirty.current) return;
     const html = editor.getHTML();
     const named = titleRef.current.trim() || "Untitled chapter";

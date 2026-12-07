@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { StoryManagerBoot, StoryManagerShell } from "../../islands/story-manager/bootstrap";
-import { ChapterEditor } from "./ChapterEditor";
 import { NotesSheet } from "./NotesSheet";
 import { StructureTree, type MoveTarget } from "./StructureTree";
 import { postManager } from "./api";
@@ -11,11 +10,8 @@ import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, S
 import { DESK_MODES } from "./types";
 import { Overview } from "./views/Overview";
 import { SmCoach } from "./SmCoach";
-import { CreatePanel } from "./views/CreatePanel";
-import { DetailsView } from "./views/DetailsView";
-import { ImportPanel } from "./views/ImportPanel";
-import { EntityDetail, WorldIndex } from "./views/Records";
-import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/StoryMapView";
+import { ChapterEditor, CreatePanel, DetailsView, EntityDetail, ImportPanel, StoryMapView, WorldIndex } from "./deskViews";
+import { markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/storyMapMarkers";
 
 type StoryManagerAppProps = {
   boot: StoryManagerBoot;
@@ -1000,7 +996,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
               Back to {mode === "write" ? "the page" : mode === "overview" ? "overview" : DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase()}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !utility ? " is-wide" : ""}`}>{center}</div>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !utility ? " is-wide" : ""}`}><Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense></div>
           {paperEdge}
         </main>
         {notesOpen && phone ? (
