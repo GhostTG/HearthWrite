@@ -2,58 +2,58 @@
   "note": "Per-island Vite graph, gzip byte budgets (Node zlib.gzipSync level 9). js, css and total are the first-load graph (static imports); lazy is the gzip of files reachable only via dynamic import(). A measured value may shrink, never grow. An entry with no budget fails. Recorded from frontend npm run build on Node 20, the CI runtime. --record rewrites every island; do not use it to hide a growth.",
   "islands": {
     "collections": {
-      "js": 85461,
+      "js": 85460,
       "css": 26837,
-      "total": 112298,
+      "total": 112297,
       "lazy": 0
     },
     "communities": {
-      "js": 82343,
+      "js": 82324,
       "css": 33997,
-      "total": 116340,
+      "total": 116321,
       "lazy": 0
     },
     "explore": {
-      "js": 97499,
+      "js": 97482,
       "css": 39047,
-      "total": 136546,
+      "total": 136529,
       "lazy": 0
     },
     "feed": {
-      "js": 72013,
+      "js": 71994,
       "css": 27929,
-      "total": 99942,
+      "total": 99923,
       "lazy": 0
     },
     "home": {
-      "js": 87814,
+      "js": 87812,
       "css": 27085,
-      "total": 114899,
+      "total": 114897,
       "lazy": 0
     },
     "library": {
-      "js": 91107,
+      "js": 91089,
       "css": 35275,
-      "total": 126382,
+      "total": 126364,
       "lazy": 0
     },
     "messages": {
-      "js": 68362,
+      "js": 68360,
       "css": 26339,
-      "total": 94701,
+      "total": 94699,
       "lazy": 0
     },
     "notifications": {
-      "js": 64031,
+      "js": 64030,
       "css": 12087,
-      "total": 76118,
+      "total": 76117,
       "lazy": 0
     },
     "story-manager": {
-      "js": 74487,
+      "js": 74208,
       "css": 25747,
-      "total": 100234,
-      "lazy": 140298
+      "total": 99955,
+      "lazy": 140195
     },
     "weekly-prompt": {
       "js": 20,
