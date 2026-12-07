@@ -92,9 +92,9 @@ cd infra/browser && npm run test:phase2
 
 **Reports:** `infra/reports/health.json`, `architecture-drift.json`, `performance.json`, `uptime.json`
 
-### How to check `?hw_ui=php` fallbacks (when you need to)
+### `?hw_ui=php` is retired
 
-Fallback QA only works when you are **logged in** and either an **admin** or `WP_DEBUG` is on (`hw_react_ui_qa_mode()` in `HearthWriteCoreFoundation.php`).
+Hub pages always mount the React island. The query does not switch paint. Collection archives, story and chapter pages, `?hw_space=` rooms, profile, settings, studio, guidebook, and the job board stay PHP.
 
 
 | Step | What to do                                      | React (default)                                                                                  | PHP fallback (`?hw_ui=php`)                            |
@@ -117,7 +117,7 @@ $html -match 'HearthWriteExplore.css'
 $html -match 'HearthWriteHomepage.css'
 ```
 
-You do **not** need to verify fallbacks on every pass if migration is default-on and you are not deleting PHP HTML yet. Re-check `?hw_ui=php` once before removing any PHP fallback (Phase 5).
+The table above is the old soak procedure. `?hw_ui=php` no longer changes hub paint. Confirm `#hw-*-root` on Home, Explore, Collections, and Library.
 
 ---
 
@@ -146,7 +146,7 @@ You do **not** need to verify fallbacks on every pass if migration is default-on
 
 - [x] Each React hub loads **without** its legacy PHP sheet — verified 2026-09-05: Home, Explore, Collections, Library show `#hw-*-root`; no legacy hub CSS in HTML
 - [x] DevTools Network: no duplicate homepage/explore/collections/library CSS on React pages — user confirmed + HTML probe (guest)
-- [ ] `?hw_ui=php` fallback still works for each React hub — **defer until Phase 5** or spot-check when logged in (see table above)
+- [x] `?hw_ui=php` hub fallbacks removed — hubs stay on the React island
 - [x] `php infra/bin/hw-uptime-check.php` — 11/11 paths HTTP 200
 
 

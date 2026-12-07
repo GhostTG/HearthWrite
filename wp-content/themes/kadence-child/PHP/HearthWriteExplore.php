@@ -2021,81 +2021,10 @@ function hw_explore_body_class($classes) {
 add_filter('body_class', 'hw_explore_body_class');
 add_action('wp', static function () { hw_explore_is_page(); }, 0);
 
-function hw_explore_enqueue_assets() {
-    if (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
-        return;
-    }
-    if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued') || wp_style_is('kchw-hw-explore', 'registered') || wp_script_is('kchw-hw-explore', 'registered')) {
-        return;
-    }
-    hw_homepage_enqueue_assets();
-    static $loaded = false;
-    if ($loaded) return;
-    $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.css';
-    $js_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.js';
-    $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
-    $script_ver = file_exists($js_file) ? (string) filemtime($js_file) : HW_CORE_VERSION;
-    wp_register_style('hw-explore-style', false, ['hw-homepage-style'], $style_ver);
-    wp_enqueue_style('hw-explore-style');
-    if (file_exists($css_file)) {
-        $css = file_get_contents($css_file);
-        if (is_string($css) && $css !== '') wp_add_inline_style('hw-explore-style', $css);
-    }
-    wp_register_script('hw-explore', false, ['wp-api-request'], $script_ver, true);
-    wp_enqueue_script('hw-explore');
-    if (file_exists($js_file)) {
-        $js = file_get_contents($js_file);
-        if (is_string($js) && $js !== '') wp_add_inline_script('hw-explore', $js);
-    }
-    $visual_dummy = (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
-        || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
-    $pad_empty_grid = $visual_dummy
-        || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY)
-        || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
-    wp_localize_script('hw-explore', 'HearthwriteExplore', [
-        'storiesEndpoint' => esc_url_raw(rest_url('hw/v1/explore/stories')),
-        'filtersEndpoint' => esc_url_raw(rest_url('hw/v1/explore/filters')),
-        'ajaxUrl' => admin_url('admin-ajax.php'),
-        'nonce' => wp_create_nonce('hw_story_nonce'),
-        'restNonce' => wp_create_nonce('wp_rest'),
-        'loggedIn' => is_user_logged_in() ? 1 : 0,
-        'visualDummyMode' => $visual_dummy ? 1 : 0,
-        'padEmptyGrid' => $pad_empty_grid ? 1 : 0,
-        'polishEnabled' => hw_explore_polish_enabled() ? 1 : 0,
-        'defaultSort' => hw_explore_polish_enabled() ? 'momentum' : 'most_readers',
-        'debug' => (defined('WP_DEBUG') && WP_DEBUG) ? 1 : 0,
-        'seo' => function_exists('hw_seo_client_payload')
-            ? array_merge(hw_seo_client_payload(hw_seo_explore_sort_title_labels()), [
-                'baseTitle' => __('Explore Web Serials', 'default'),
-                'searchPrefix' => __('Search: %s', 'default'),
-                'webSerials' => __('Web Serials', 'default'),
-            ])
-            : [],
-    ]);
-}
-
-function hw_explore_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_explore_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteExploreRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_explore_shortcode($atts = []) {
-    if (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()
-        && function_exists('hw_explore_render_react_island')) {
+    unset($atts);
+    if (function_exists('hw_explore_render_react_island')) {
         return hw_explore_render_react_island();
-    }
-    hw_explore_load_php_render();
-    if (function_exists('hw_explore_shortcode_php')) {
-        return hw_explore_shortcode_php($atts);
     }
     return '';
 }

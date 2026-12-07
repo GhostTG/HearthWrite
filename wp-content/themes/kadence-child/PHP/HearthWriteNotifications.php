@@ -713,25 +713,6 @@ if (!function_exists('hw_notifications_enqueue_card_styles')) {
     }
 }
 
-if (!function_exists('hw_notifications_enqueue_assets')) {
-    function hw_notifications_enqueue_assets() {
-        if (!hw_notifications_is_page()) {
-            return;
-        }
-        if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()) {
-            return;
-        }
-        hw_notifications_enqueue_card_styles();
-        $dir = trailingslashit(get_stylesheet_directory());
-        $uri = trailingslashit(get_stylesheet_directory_uri());
-        $js = $dir . 'JS/HearthWriteNotifications.js';
-        if (is_readable($js) && is_user_logged_in()) {
-            wp_enqueue_script('hw-notifications', $uri . 'JS/HearthWriteNotifications.js', [], (string) filemtime($js), true);
-        }
-    }
-}
-add_action('wp_enqueue_scripts', 'hw_notifications_enqueue_assets', 45);
-
 add_filter('body_class', static function ($classes) {
     if (function_exists('hw_notifications_is_page') && hw_notifications_is_page()) {
         $classes[] = 'hw-notifications-page';
@@ -742,17 +723,11 @@ add_filter('body_class', static function ($classes) {
 
 if (!function_exists('hw_notifications_shortcode')) {
     function hw_notifications_shortcode() {
-        if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()) {
-            if (function_exists('hw_notifications_prepare_react_island_assets')) {
-                hw_notifications_prepare_react_island_assets();
-            }
-            if (function_exists('hw_notifications_render_react_island_markup')) {
-                return hw_notifications_render_react_island_markup();
-            }
+        if (function_exists('hw_notifications_prepare_react_island_assets')) {
+            hw_notifications_prepare_react_island_assets();
         }
-        hw_notifications_load_php_render();
-        if (function_exists('hw_notifications_shortcode_php')) {
-            return hw_notifications_shortcode_php();
+        if (function_exists('hw_notifications_render_react_island_markup')) {
+            return hw_notifications_render_react_island_markup();
         }
         return '';
     }

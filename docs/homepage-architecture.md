@@ -279,7 +279,7 @@ flowchart TB
 - **Theme assets:** `HearthWriteHomepage.css` under the child theme; enqueue builds `dirname(__DIR__) . '/css/HearthWriteHomepage.css'` from `PHP/` (repository folder is often `CSS/`; verify path case on Linux deploys).
 - **Ranking module:** `hw_ranking_*` functions from `HearthWriteRankingBenchmarks.php`.
 - **Tracking:** Discovery scores and recent-window meta populated by [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php); homepage gates assume that pipeline is healthy.
-- **Loader:** Homepage PHP loads from child `HearthWriteCoreSystems.php` → `HearthWriteHomeSnapshot.php` + `HearthWriteHomepage.php`. PHP carousel HTML (`HearthWriteHomepageRender.php`) loads only when React is off (`hw_homepage_load_php_render()`).
+- **Loader:** Homepage PHP loads from child `HearthWriteCoreSystems.php` → `HearthWriteHomeSnapshot.php` + `HearthWriteHomepage.php`. The page mounts the React island. The PHP carousel file is removed.
 
 ---
 
@@ -324,8 +324,8 @@ flowchart TB
 
 ## React island (default on)
 
-`[hearthwrite_homepage]` mounts `#hw-home-root` when `hw_homepage_react_enabled()` is true (default). Kill switch: `define('HW_HOMEPAGE_REACT', false)`. QA: `?hw_ui=php` (PHP fallback) or `?hw_ui=react`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries** — then `hw_home_h3_extend_payload()`.
+`[hearthwrite_homepage]` mounts `#hw-home-root`. Data comes from `GET /wp-json/hw/v1/home` (`hw_home_build_public_payload()`), which reuses snapshot hydrate helpers — **no live ranking queries** — then `hw_home_h3_extend_payload()`.
 
-**Assembled stack:** the H3 order in the sections table above. The homepage shell calls `hw_enqueue_design_tokens()` and `hw_reader_palette_boot('hw-h3-home', …)` before first paint (`HearthWriteDesignTokens.php`). See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md), [`css-system.md`](css-system.md). PHP markup remains the fallback in `HearthWriteHomepageRender.php` (lazy); do not delete it until after a soak.
+**Assembled stack:** the H3 order in the sections table above. The homepage shell calls `hw_enqueue_design_tokens()` and `hw_reader_palette_boot('hw-h3-home', …)` before first paint (`HearthWriteDesignTokens.php`). See [`frontend-catalog.md`](frontend-catalog.md), [`frontend-architecture.md`](frontend-architecture.md), [`css-system.md`](css-system.md). The PHP carousel markup is removed.
 
 On local/dev (`flags.preview_fill`), the JSON may still pad featured, continue, latest, and followed with named dummy serials. Dummy IDs are negative and are never written to `hw_home_snapshot_v1`. H3 filters them out before paint. Production does not pad.

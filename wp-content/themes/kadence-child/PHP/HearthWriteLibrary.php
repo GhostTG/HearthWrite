@@ -339,38 +339,6 @@ if (!function_exists('hw_library_is_page')) {
     }
 }
 
-if (!function_exists('hw_library_enqueue_assets')) {
-    function hw_library_enqueue_assets() {
-        if (is_admin()) {
-            return;
-        }
-        if (function_exists('hw_library_react_enabled') && hw_library_react_enabled() && hw_library_is_page()) {
-            return;
-        }
-        if (!hw_library_is_page()) {
-            return;
-        }
-        $dir = get_stylesheet_directory();
-        $uri = get_stylesheet_directory_uri();
-        $css = $dir . '/CSS/HearthWriteLibrary.css';
-        $js = $dir . '/JS/HearthWriteLibrary.js';
-        if (is_readable($css)) {
-            $deps = [];
-            if (wp_style_is('kchw-hw-design-tokens', 'registered') || wp_style_is('kchw-hw-design-tokens', 'enqueued')) {
-                $deps[] = 'kchw-hw-design-tokens';
-            }
-            if (wp_style_is('kchw-hw-fonts', 'registered') || wp_style_is('kchw-hw-fonts', 'enqueued')) {
-                $deps[] = 'kchw-hw-fonts';
-            }
-            wp_enqueue_style('hw-library', $uri . '/CSS/HearthWriteLibrary.css', $deps, (string) filemtime($css));
-        }
-        if (is_readable($js)) {
-            wp_enqueue_script('hw-library', $uri . '/JS/HearthWriteLibrary.js', [], (string) filemtime($js), true);
-        }
-    }
-}
-add_action('wp_enqueue_scripts', 'hw_library_enqueue_assets', 45);
-
 add_filter('body_class', static function ($classes) {
     if (function_exists('hw_library_is_page') && hw_library_is_page()) {
         $classes[] = 'hw-library-page';
@@ -379,29 +347,10 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
-function hw_library_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_library_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteLibraryRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 if (!function_exists('hw_library_shortcode')) {
     function hw_library_shortcode() {
-        if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-            && function_exists('hw_library_render_react_island')
-        ) {
+        if (function_exists('hw_library_render_react_island')) {
             return hw_library_render_react_island();
-        }
-        hw_library_load_php_render();
-        if (function_exists('hw_library_shortcode_php')) {
-            return hw_library_shortcode_php();
         }
         return '';
     }

@@ -1292,47 +1292,16 @@ add_action('wp_ajax_hw_submit_review', 'hw_ajax_submit_review');
    FRONTEND DATA EXPORT
 ============================================================ */
 
-if (!function_exists('hw_react_ui_qa_mode')) {
-    /**
-     * QA query: ?hw_ui=react|php for manage_options, or logged-in users when WP_DEBUG.
-     *
-     * @return string ''|'react'|'php'
-     */
-    function hw_react_ui_qa_mode() {
-        if (!isset($_GET['hw_ui'])) {
-            return '';
-        }
-        $mode = sanitize_key((string) wp_unslash($_GET['hw_ui']));
-        if ($mode !== 'react' && $mode !== 'php') {
-            return '';
-        }
-        $allowed = current_user_can('manage_options');
-        if (!$allowed && defined('WP_DEBUG') && WP_DEBUG && is_user_logged_in()) {
-            $allowed = true;
-        }
-        return $allowed ? $mode : '';
-    }
-}
-
 if (!function_exists('hw_react_flag_enabled')) {
     /**
-     * Shared React island flag: QA query, then HW_* constant, then filter (default on).
+     * React islands are permanent. The ?hw_ui=php switch and HW_*_REACT kill switches are retired.
      *
-     * @param string $constant_name e.g. HW_HOMEPAGE_REACT
-     * @param string $filter_name   e.g. hw_homepage_react_enabled
+     * @param string $constant_name Kept so existing callers stay source-compatible.
+     * @param string $filter_name   Kept so existing callers stay source-compatible.
      */
     function hw_react_flag_enabled($constant_name, $filter_name) {
-        $qa = hw_react_ui_qa_mode();
-        if ($qa === 'php') {
-            return false;
-        }
-        if ($qa === 'react') {
-            return true;
-        }
-        if (is_string($constant_name) && $constant_name !== '' && defined($constant_name)) {
-            return (bool) constant($constant_name);
-        }
-        return (bool) apply_filters($filter_name, true);
+        unset($constant_name, $filter_name);
+        return true;
     }
 }
 

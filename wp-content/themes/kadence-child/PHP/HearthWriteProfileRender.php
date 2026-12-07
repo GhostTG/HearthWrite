@@ -94,16 +94,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             && function_exists('hw_account_privacy_get')
             && !empty(hw_account_privacy_get($uid)['hide_reading']);
         $continue_cards = $hide_reading ? [] : hw_profile_continue_cards($uid, $is_self ? 4 : 1);
-        $joined_spaces = [];
-        if (!function_exists('hw_communities_user_joined_spaces')) {
-            $explore = __DIR__ . '/HearthWriteCommunitiesExplore.php';
-            if (is_readable($explore)) {
-                require_once $explore;
-            }
-        }
-        if (function_exists('hw_communities_user_joined_spaces')) {
-            $joined_spaces = hw_communities_user_joined_spaces($uid, 6);
-        }
+        $joined_spaces = function_exists('hw_communities_user_joined_spaces')
+            ? hw_communities_user_joined_spaces($uid, 6)
+            : [];
         $first_class_communities = function_exists('hw_social_user_first_class_communities')
             ? hw_social_user_first_class_communities($uid, 8)
             : [];
