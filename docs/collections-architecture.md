@@ -75,7 +75,7 @@ Shared PHP template: `hw_collection_archive_render()` in `PHP/HearthWriteCollect
 | Rule | Behavior |
 |------|----------|
 | Header | Title only (`hw-collection-archive__head` → `<h2>`). No on-page caption/`description` from the config map. Meta description for SEO still comes from `HearthWriteSeoTitles.php` (title-based sentence). |
-| Covers | `hw_collection_archive_apply_kit_covers()` strips `via.placeholder.com` / generic-book URLs and empty uploads; cards use the shared cloth imprint (`hw_home_h3_cloth` / same colours as hub `H3_CLOTH_FALLBACK`). Never crop a cover (`object-fit: cover` on real images only). Archive routes call `hw_enqueue_design_tokens()` + `hw_reader_palette_boot('hw-h3-home', …)` so reader palette / cloth paint matches renovated hubs. |
+| Covers | `hw_collection_archive_apply_kit_covers()` strips `via.placeholder.com` / generic-book URLs and empty uploads; cards use the shared cloth imprint (`hw_home_h3_cloth` / same colours as hub `H3_CLOTH_FALLBACK`). Never crop a cover (`object-fit: cover` on real images only). Archive routes call `hw_enqueue_design_tokens()`. The sitewide `hw_reader_palette_boot_front()` adds `hw-h3-home` on archive requests so cloth paint matches renovated hubs. |
 | Ranks 1–3 | File medals (`rank-gold/silver/bronze.svg`) only when the asset is readable. Those SVGs were removed from `assets/icons/recraft-genres-ranks/`; `hw_icon_asset_url()` returns empty → `hw_home_card_rank_markup()` falls back to the numeric kit badge (`.hw-home-card-rank--top`). |
 
 Config keys are `snapshot_key`, `title`, `explanation` (ops/docs only). Source guard: `tests/unit/CollectionArchiveFixesTest.php`.

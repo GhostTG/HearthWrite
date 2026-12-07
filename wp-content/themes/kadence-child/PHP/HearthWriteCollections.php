@@ -499,21 +499,12 @@ function hw_collection_archive_enqueue_assets() {
     /* Homepage card CSS + archive sheet/JS come from functions.php on
      * collection routes / [hearthwrite_collection_archive]. Do not pull the
      * Collections hub sheet or genre-tab JS. Reader palette tokens are needed
-     * so cloth imprint / --hw-rp-* resolve like hub shelves. */
+     * so cloth imprint / --hw-rp-* resolve like hub shelves. The html class
+     * and palette boot are hw_reader_palette_boot_front(). */
     if (function_exists('hw_enqueue_design_tokens')) {
         hw_enqueue_design_tokens();
     }
 }
-
-add_action('wp_head', static function () {
-    if (!function_exists('hw_collection_archive_is_request') || !hw_collection_archive_is_request()) {
-        return;
-    }
-    if (!function_exists('hw_reader_palette_boot')) {
-        return;
-    }
-    hw_reader_palette_boot('hw-h3-home', 'hw-collection-archive-palette', false);
-}, 1);
 
 function hw_collection_archive_render($slug, array $args = []) {
     $cfg_map = hw_collection_archive_config_map();

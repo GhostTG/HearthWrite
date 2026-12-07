@@ -84,9 +84,13 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
         $held = hw_hearthcoin_escrow_held_summary($this->poster_id);
         $this->assertSame($reward * $slots, $held['amount']);
         $this->assertSame(1, $held['jobs']);
+        $this->assertSame(0, $held['wisps']);
+        $this->assertSame(0, $held['wisps_jobs']);
         $summary = hw_embers_wallet_summary($this->poster_id);
         $this->assertSame($reward * $slots, (int) ($summary['escrow_held'] ?? -1));
         $this->assertSame(1, (int) ($summary['escrow_jobs'] ?? -1));
+        $this->assertSame(0, (int) ($summary['escrow_wisps_held'] ?? -1));
+        $this->assertSame(0, (int) ($summary['escrow_wisps_jobs'] ?? -1));
 
         $this->become_user($this->claimer_id);
         $claim = hw_calling_claim_peer($this->claimer_id, $calling_id);
@@ -106,5 +110,75 @@ final class CallingCancelEscrowTest extends HearthwriteTestCase {
 
         $calling = hw_calling_get($calling_id);
         $this->assertSame('cancelled', (string) ($calling['status'] ?? ''));
+    }
+
+    public function test_held_summary_classifies_wisps_and_ignores_unmatched_holds() {
+        global $wpdb;
+        $poster = $this->poster_id;
+        $escrows = $wpdb->prefix . 'hw_hearthcoin_escrows';
+        $now = current_time('mysql');
+
+        $insert_escrow = static function ($key, $amount, $meta) use ($wpdb, $escrows, $poster, $now) {
+            $wpdb->insert(
+                $escrows,
+                [
+                    'calling_id' => 0,
+                    'poster_id' => $poster,
+                    'claimer_id' => 0,
+                    'amount' => $amount,
+                    'status' => 'held',
+                    'idempotency_key' => $key,
+                    'meta_json' => wp_json_encode($meta),
+                    'created_at' => $now,
+                ],
+                ['%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s']
+            );
+            return (int) $wpdb->insert_id;
+        };
+        $insert_hold = static function ($key, $currency, $account, $amount) use ($poster) {
+            return hw_ledger_write([
+                'account_type' => $account,
+                'account_id' => $poster,
+                'entry_type' => 'escrow_hold',
+                'amount' => -1 * $amount,
+                'currency' => $currency,
+                'key' => $key . '_hold',
+            ]);
+        };
+
+        $wsp_key = 'test_wsp_hold_' . $poster;
+        $this->assertGreaterThan(0, $insert_escrow($wsp_key, 10, [
+            'pool' => 1,
+            'per_slot' => 5,
+            'slots' => 2,
+            'released_slots' => 0,
+            'refunded_slots' => 0,
+        ]));
+        $wsp = $insert_hold($wsp_key, 'WSP', 'wisps', 10);
+        $this->assertTrue(!empty($wsp['ok']), $wsp['error'] ?? 'wisp hold failed');
+
+        $emb_key = 'test_emb_hold_' . $poster;
+        $this->assertGreaterThan(0, $insert_escrow($emb_key, 7, ['pool' => 0]));
+        $emb = $insert_hold($emb_key, 'EMB', 'embers', 7);
+        $this->assertTrue(!empty($emb['ok']), $emb['error'] ?? 'ember hold failed');
+
+        $this->assertGreaterThan(0, $insert_escrow('test_orphan_hold_' . $poster, 99, []));
+
+        $hcn_key = 'test_hcn_hold_' . $poster;
+        $this->assertGreaterThan(0, $insert_escrow($hcn_key, 4, []));
+        $hcn = $insert_hold($hcn_key, 'HCN', 'hearthcoin', 4);
+        $this->assertTrue(!empty($hcn['ok']), $hcn['error'] ?? 'hcn hold failed');
+
+        $held = hw_hearthcoin_escrow_held_summary($poster);
+        $this->assertSame(7, $held['amount']);
+        $this->assertSame(1, $held['jobs']);
+        $this->assertSame(10, $held['wisps']);
+        $this->assertSame(1, $held['wisps_jobs']);
+
+        $summary = hw_embers_wallet_summary($poster);
+        $this->assertSame(7, (int) ($summary['escrow_held'] ?? -1));
+        $this->assertSame(1, (int) ($summary['escrow_jobs'] ?? -1));
+        $this->assertSame(10, (int) ($summary['escrow_wisps_held'] ?? -1));
+        $this->assertSame(1, (int) ($summary['escrow_wisps_jobs'] ?? -1));
     }
 }

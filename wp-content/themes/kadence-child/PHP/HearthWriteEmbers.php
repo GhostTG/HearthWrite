@@ -572,9 +572,13 @@ if (!function_exists('hw_embers_wallet_summary')) {
             $summary['stake_max'] = hw_hearthcoin_stake_max();
             $summary['listing_fee'] = hw_hearthcoin_listing_fee($user_id);
         }
-        $held = function_exists('hw_hearthcoin_escrow_held_summary') ? hw_hearthcoin_escrow_held_summary($user_id) : ['amount' => 0, 'jobs' => 0];
+        $held = function_exists('hw_hearthcoin_escrow_held_summary')
+            ? hw_hearthcoin_escrow_held_summary($user_id)
+            : ['amount' => 0, 'jobs' => 0, 'wisps' => 0, 'wisps_jobs' => 0];
         $summary['escrow_held'] = max(0, (int) ($held['amount'] ?? 0));
         $summary['escrow_jobs'] = max(0, (int) ($held['jobs'] ?? 0));
+        $summary['escrow_wisps_held'] = max(0, (int) ($held['wisps'] ?? 0));
+        $summary['escrow_wisps_jobs'] = max(0, (int) ($held['wisps_jobs'] ?? 0));
         return $summary;
     }
 }

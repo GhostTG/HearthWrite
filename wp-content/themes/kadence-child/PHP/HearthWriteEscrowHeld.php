@@ -1,11 +1,12 @@
 <?php
 /**
- * Read-only Embers still held on Jobs Board escrow.
+ * Read-only currency still held on Jobs Board escrow.
  *
  * Pool rows keep the original amount until every slot settles, so the
- * remainder is the unsettled slots. A hold counts only when its ledger
- * row is still hard Embers. Listing fees are spent. Escrow tables are
- * installed via hw_schema_installers(); see HearthWriteSchema.php.
+ * remainder is the unsettled slots. Each held row is classified by its
+ * ledger hold: EMB/embers or WSP/wisps. No matching hold is excluded.
+ * Listing fees are spent. Escrow tables are installed via
+ * hw_schema_installers(); see HearthWriteSchema.php.
  *
  * @package Kadence_Child
  */
@@ -39,12 +40,18 @@ if (!function_exists('hw_hearthcoin_escrow_row_remaining')) {
 
 if (!function_exists('hw_hearthcoin_escrow_held_summary')) {
     /**
-     * @return array{amount:int,jobs:int}
+     * Remainder of open holds, split by the ledger hold's currency.
+     *
+     * `amount` / `jobs` stay the hard-Ember totals. `wisps` / `wisps_jobs`
+     * are WSP/wisps holds. Any other currency, or a row with no matching
+     * hold, is left out.
+     *
+     * @return array{amount:int,jobs:int,wisps:int,wisps_jobs:int}
      */
     function hw_hearthcoin_escrow_held_summary(int $user_id = 0): array {
         global $wpdb;
         $user_id = $user_id > 0 ? $user_id : get_current_user_id();
-        $empty = ['amount' => 0, 'jobs' => 0];
+        $empty = ['amount' => 0, 'jobs' => 0, 'wisps' => 0, 'wisps_jobs' => 0];
         if ($user_id <= 0) {
             return $empty;
         }
@@ -58,21 +65,20 @@ if (!function_exists('hw_hearthcoin_escrow_held_summary')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ledger)) !== $ledger) {
             return $empty;
         }
-        $currency = defined('HW_EMBERS_CURRENCY') ? HW_EMBERS_CURRENCY : 'EMB';
-        $account = defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers';
+        $ember_currency = defined('HW_EMBERS_CURRENCY') ? HW_EMBERS_CURRENCY : 'EMB';
+        $ember_account = defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers';
+        $wisp_currency = defined('HW_WISPS_CURRENCY') ? HW_WISPS_CURRENCY : 'WSP';
+        $wisp_account = defined('HW_WISPS_ACCOUNT') ? HW_WISPS_ACCOUNT : 'wisps';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT e.amount, e.meta_json FROM %i e
+            "SELECT e.id, e.amount, e.meta_json, l.currency, l.account_type FROM %i e
              INNER JOIN %i l
                ON l.idempotency_key = CONCAT(e.idempotency_key, %s)
               AND l.entry_type = %s AND l.account_id = e.poster_id
-              AND l.currency = %s AND l.account_type = %s
              WHERE e.poster_id = %d AND e.status = %s AND e.idempotency_key <> ''",
             $escrows,
             $ledger,
             '_hold',
             'escrow_hold',
-            $currency,
-            $account,
             $user_id,
             'held'
         ), ARRAY_A);
@@ -81,17 +87,48 @@ if (!function_exists('hw_hearthcoin_escrow_held_summary')) {
         }
         $amount = 0;
         $jobs = 0;
+        $wisps = 0;
+        $wisps_jobs = 0;
+        $seen = [];
         foreach ($rows as $row) {
             if (!is_array($row)) {
+                continue;
+            }
+            $id = (int) ($row['id'] ?? 0);
+            if ($id > 0 && isset($seen[$id])) {
+                continue;
+            }
+            $currency = strtoupper((string) ($row['currency'] ?? ''));
+            $account = strtolower((string) ($row['account_type'] ?? ''));
+            $bucket = '';
+            if ($currency === $ember_currency && $account === $ember_account) {
+                $bucket = 'embers';
+            } elseif ($currency === $wisp_currency && $account === $wisp_account) {
+                $bucket = 'wisps';
+            }
+            if ($bucket === '') {
                 continue;
             }
             $remaining = hw_hearthcoin_escrow_row_remaining($row);
             if ($remaining <= 0) {
                 continue;
             }
-            $amount += $remaining;
-            $jobs++;
+            if ($id > 0) {
+                $seen[$id] = true;
+            }
+            if ($bucket === 'wisps') {
+                $wisps += $remaining;
+                $wisps_jobs++;
+            } else {
+                $amount += $remaining;
+                $jobs++;
+            }
         }
-        return ['amount' => $amount, 'jobs' => $jobs];
+        return [
+            'amount' => $amount,
+            'jobs' => $jobs,
+            'wisps' => $wisps,
+            'wisps_jobs' => $wisps_jobs,
+        ];
     }
 }

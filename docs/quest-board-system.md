@@ -346,7 +346,7 @@ Enable/disable peer posting: filter `hw_calling_peer_posting_enabled` (option de
 ### Phase 2 behavior notes
 
 - **HearthCoin module** (`HearthWriteHearthCoin.php`): balance via `hw_ledger_entries` (`account_type=hearthcoin`, `currency=HCN`); escrow table `hw_hearthcoin_escrows`.
-- **Helpers:** `hw_hearthcoin_balance()`, `hw_hearthcoin_grant()`, `hw_hearthcoin_escrow_hold()`, `hw_hearthcoin_escrow_release()`, `hw_hearthcoin_escrow_refund()`, `hw_hearthcoin_escrow_held_summary()` (read-only remainder of hard-Ember holds), `hw_hearthcoin_wallet_summary()`.
+- **Helpers:** `hw_hearthcoin_balance()`, `hw_hearthcoin_grant()`, `hw_hearthcoin_escrow_hold()`, `hw_hearthcoin_escrow_release()`, `hw_hearthcoin_escrow_refund()`, `hw_hearthcoin_escrow_held_summary()` (read-only remainder, split into hard-Ember and Wisps holds by the ledger currency), `hw_hearthcoin_wallet_summary()`.
 - **Poster budgets:** user meta `hw_calling_budget_daily` / `hw_calling_budget_weekly`; caps via filters `hw_calling_poster_daily_budget_cap` (default 500), `hw_calling_poster_weekly_budget_cap` (default 2000). Escrow hold consumes budget; refund restores.
 - **Stake limits:** `hw_calling_stake_min_coins` (5), `hw_calling_stake_max_coins` (200); listing fee `hw_calling_listing_fee_coins` (2, non-refundable).
 - **Tables installed:** `hw_callings`, `hw_calling_claims` via `HearthWriteCallingStore.php`.
