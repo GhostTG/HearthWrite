@@ -54,7 +54,10 @@
 
   function activatePanel(id) {
     root.querySelectorAll("[data-hw-cosmetics-nav]").forEach(function (n) {
-      n.classList.toggle("is-active", n.getAttribute("data-hw-cosmetics-nav") === id);
+      var on = n.getAttribute("data-hw-cosmetics-nav") === id;
+      n.classList.toggle("is-active", on);
+      n.classList.toggle("on", on);
+      n.setAttribute("aria-selected", on ? "true" : "false");
     });
     root.querySelectorAll("[data-hw-cosmetics-panel]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-hw-cosmetics-panel") !== id;
@@ -143,77 +146,72 @@
     return html;
   }
 
-  function renderShopCards(items) {
-    if (!items || !items.length) {
-      return '<p class="hw-cosmetics__empty">Nothing here yet.</p>';
-    }
+  var CAT_LABELS = {
+    pack: "Themes",
+    banner: "Banners",
+    badge: "Badges",
+    username_effect: "Username effects",
+  };
+
+  function priceLabel(item, i18n) {
+    if (!item.price) return "";
+    if (item.currency_type === "site_currency") return item.price + " " + (i18n.wisps || "Wisps");
+    return item.price + " " + (i18n.embers || "Embers");
+  }
+
+  function renderClayCard(item, mode) {
     var i18n = cfg.i18n || {};
-    return items
-      .map(function (item) {
-        var pack = isPack(item);
-        var actions = "";
-        if (item.owned) {
-          actions = '<span class="hw-cosmetics__owned">' + escapeHtml(i18n.owned || "Owned") + "</span>";
-        } else if (item.purchasable) {
-          var label =
-            item.currency_type === "site_currency"
-              ? item.price + " " + (i18n.wisps || "Wisps")
-              : item.price + " " + (i18n.embers || "Embers");
-          actions =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--buy" data-hw-buy="' +
-            item.id +
-            '">' +
-            escapeHtml(label) +
-            "</button>";
-        } else if (item.source_type === "earned" || item.source_type === "author_tied") {
-          actions =
-            '<span class="hw-cosmetics__earn">' +
-            escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") +
-            "</span>";
-        } else if (item.is_seasonal && !item.in_season) {
-          actions = '<span class="hw-cosmetics__season">' + escapeHtml(i18n.returnsLater || "Returns later") + "</span>";
-        } else {
-          actions = '<span class="hw-cosmetics__earn">Unavailable</span>';
-        }
-        var preview = pack
-          ? renderPackPreview(item)
-          : '<div class="hw-cosmetics__card-preview hw-cosmetic-preview--' +
-            escapeHtml(item.asset_key || "") +
-            '" aria-hidden="true"></div>';
-        var blurb = item.blurb
-          ? '<p class="hw-cosmetics__card-blurb">' + escapeHtml(item.blurb) + "</p>"
-          : "";
-        return (
-          '<article class="hw-cosmetics__card rarity-' +
-          escapeHtml(item.rarity) +
-          (pack ? " hw-cosmetics__card--pack" : "") +
-          '" data-item-id="' +
-          item.id +
-          '"' +
-          (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
-          ">" +
-          preview +
-          '<div class="hw-cosmetics__card-body">' +
-          '<h3 class="hw-cosmetics__card-title">' +
-          escapeHtml(item.name) +
-          "</h3>" +
-          blurb +
-          '<p class="hw-cosmetics__card-meta">' +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.rarity) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.acquisition_label) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(pack ? "Theme pack" : item.category) +
-          "</span></p>" +
-          '<div class="hw-cosmetics__card-actions">' +
-          actions +
-          "</div></div></article>"
-        );
-      })
-      .join("");
+    var pack = isPack(item);
+    var rarity = escapeHtml(item.rarity || "common");
+    var owned = !!item.owned || mode === "inventory";
+    var price = priceLabel(item, i18n);
+    var action = "";
+    if (mode === "shop") {
+      if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
+      else if (item.purchasable) action = '<button type="button" class="cbtn pri sm m2-block" data-hw-buy="' + item.id + '">Buy</button>';
+      else action = '<span class="m2c-note">' + escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") + "</span>";
+    } else if (item.equipped) {
+      action = '<button type="button" class="cbtn sm m2-block" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
+    } else if (pack) {
+      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+    } else {
+      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+    }
+    var preview = pack
+      ? renderPackPreview(item)
+      : '<div class="hw-cosmetic-preview--' + escapeHtml(item.asset_key || "") + '" aria-hidden="true"></div>';
+    return (
+      '<article class="' + (pack ? "m2c-pk" : "md-well m2c-it") + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
+      (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") + ">" +
+      (owned ? '<span class="m2c-own-b">Owned</span>' : "") +
+      '<div class="m2c-pv">' + preview + "</div>" +
+      '<div class="m2c-ih"><h3>' + escapeHtml(item.name) + '</h3><span class="md-chip r-' + rarity + '">' + rarity + "</span></div>" +
+      '<div class="m2c-pr">' + (price ? '<span class="m2c-p">' + escapeHtml(price) + "</span>" : "") +
+      (item.acquisition_label ? '<span class="m2c-note">' + escapeHtml(item.acquisition_label) + "</span>" : "") +
+      "</div>" + action + "</article>"
+    );
+  }
+
+  function renderShopCards(items) {
+    if (!items || !items.length) return '<p class="m2c-empty">Nothing here yet.</p>';
+    var packs = [];
+    var cats = {};
+    items.forEach(function (item) {
+      if (isPack(item)) packs.push(item);
+      else {
+        var cat = item.category || "other";
+        (cats[cat] = cats[cat] || []).push(item);
+      }
+    });
+    var html = "";
+    if (packs.length) {
+      html += '<header class="csh"><h2 class="cst">Theme packs</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span></div></header><div class="m2c-packs">' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div>";
+    }
+    Object.keys(cats).forEach(function (cat) {
+      var label = CAT_LABELS[cat] || cat.replace(/_/g, " ");
+      html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">' + escapeHtml(label) + '</h2><div class="cshr"><span class="clay-pill lib-count">' + cats[cat].length + '</span></div></header><div class="m2c-grid">' + cats[cat].map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+    });
+    return html;
   }
 
   function refreshInventory() {
@@ -229,68 +227,17 @@
   }
 
   function renderInventoryCards(items) {
-    var i18n = cfg.i18n || {};
-    if (!items || !items.length) {
-      return '<p class="hw-cosmetics__empty">Nothing owned yet.</p>';
+    if (!items || !items.length) return '<p class="m2c-empty">Nothing owned yet.</p>';
+    var loadout = root.querySelector("[data-hw-cosmetics-loadout]");
+    if (loadout) {
+      var equipped = items.filter(function (item) { return item.equipped; });
+      loadout.innerHTML = equipped.length
+        ? equipped.map(function (item) {
+            return "<span>" + escapeHtml(CAT_LABELS[item.category] || item.category || "Item") + "<b>" + escapeHtml(item.name) + "</b></span>";
+          }).join("")
+        : "<span>Nothing equipped.</span>";
     }
-    return items
-      .map(function (item) {
-        var pack = isPack(item);
-        var btn;
-        if (item.equipped) {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn" data-hw-unequip="' +
-            escapeHtml(pack ? "pack" : item.category) +
-            '">' +
-            escapeHtml(i18n.unequip || "Unequip") +
-            "</button>";
-        } else if (pack) {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip-pack="' +
-            escapeHtml(item.pack_id) +
-            '">' +
-            escapeHtml(i18n.equip || "Equip") +
-            "</button>";
-        } else {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip="' +
-            item.id +
-            '">' +
-            escapeHtml(i18n.equip || "Equip") +
-            "</button>";
-        }
-        var preview = pack
-          ? renderPackPreview(item)
-          : '<div class="hw-cosmetics__card-preview hw-cosmetic-preview--' +
-            escapeHtml(item.asset_key || "") +
-            '" aria-hidden="true"></div>';
-        return (
-          '<article class="hw-cosmetics__card rarity-' +
-          escapeHtml(item.rarity) +
-          (pack ? " hw-cosmetics__card--pack" : "") +
-          '" data-item-id="' +
-          item.id +
-          '"' +
-          (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
-          ">" +
-          preview +
-          '<div class="hw-cosmetics__card-body">' +
-          '<h3 class="hw-cosmetics__card-title">' +
-          escapeHtml(item.name) +
-          "</h3>" +
-          '<p class="hw-cosmetics__card-meta">' +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.rarity) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.acquisition_label) +
-          "</span></p>" +
-          '<div class="hw-cosmetics__card-actions">' +
-          btn +
-          "</div></div></article>"
-        );
-      })
-      .join("");
+    return items.map(function (item) { return renderClayCard(item, "inventory"); }).join("");
   }
 
   function bindCardActions(scope) {
