@@ -85,7 +85,7 @@
   }
 
   function applyFilters(root) {
-    var active = root.querySelector('.hw-qb__chip.is-active');
+    var active = root.querySelector('.lib-tab.is-active, .hw-qb__chip.is-active');
     var tax = active ? active.getAttribute('data-hw-qb-filter') || 'all' : 'all';
     var qEl = root.querySelector('[data-hw-qb-search]');
     var q = qEl ? (qEl.value || '').toLowerCase().trim() : '';
@@ -93,6 +93,7 @@
     var mode = sortEl ? (sortEl.value || 'newest') : 'newest';
     var grid = root.querySelector('[data-hw-qb-grid]');
     var cards = Array.prototype.slice.call(root.querySelectorAll('[data-hw-qb-card]'));
+    var expanded = root.getAttribute('data-hw-qb-expanded') === '1';
 
     var visible = 0;
     cards.forEach(function (card) {
@@ -108,6 +109,25 @@
     if (grid && cards.length) {
       cards.sort(function (a, b) { return compareCards(a, b, mode); });
       cards.forEach(function (card) { grid.appendChild(card); });
+    }
+
+    var shown = 0;
+    var more = 0;
+    cards.forEach(function (card) {
+      if (card.classList.contains('is-hidden')) {
+        card.classList.remove('is-more');
+        return;
+      }
+      shown += 1;
+      var extra = !expanded && shown > 10;
+      card.classList.toggle('is-more', extra);
+      if (extra) more += 1;
+    });
+
+    var moreBtn = root.querySelector('[data-hw-qb-more]');
+    if (moreBtn) {
+      moreBtn.hidden = more === 0;
+      if (more > 0) moreBtn.textContent = 'Show ' + more + ' more';
     }
 
     var empty = root.querySelector('[data-hw-qb-empty]');
@@ -414,13 +434,24 @@
 
     root.querySelectorAll('[data-hw-qb-filter]').forEach(function (chip) {
       chip.addEventListener('click', function () {
-        root.querySelectorAll('.hw-qb__chip').forEach(function (el) {
-          el.classList.remove('is-active');
+        root.querySelectorAll('[data-hw-qb-filter]').forEach(function (el) {
+          el.classList.remove('is-active', 'on');
+          el.setAttribute('aria-selected', 'false');
         });
-        chip.classList.add('is-active');
+        chip.classList.add('is-active', 'on');
+        chip.setAttribute('aria-selected', 'true');
+        root.removeAttribute('data-hw-qb-expanded');
         applyFilters(root);
       });
     });
+
+    var moreBtn = root.querySelector('[data-hw-qb-more]');
+    if (moreBtn) {
+      moreBtn.addEventListener('click', function () {
+        root.setAttribute('data-hw-qb-expanded', '1');
+        applyFilters(root);
+      });
+    }
 
     var search = root.querySelector('[data-hw-qb-search]');
     if (search) {

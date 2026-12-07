@@ -170,15 +170,6 @@ if (!function_exists('hw_quest_board_enqueue_assets')) {
                 (string) filemtime($css)
             );
         }
-        $official_css = $dir . '/CSS/HearthWriteQuestBoardOfficial.css';
-        if (is_readable($official_css)) {
-            wp_enqueue_style(
-                'hw-quest-board-official',
-                $uri . '/CSS/HearthWriteQuestBoardOfficial.css',
-                ['hw-quest-board'],
-                (string) filemtime($official_css)
-            );
-        }
         if (is_readable($js)) {
             $js_deps = [];
             if (wp_script_is('kchw-hw-toast', 'registered') || wp_script_is('kchw-hw-toast', 'enqueued')) {
@@ -461,13 +452,10 @@ if (!function_exists('hw_quest_board_render_board')) {
         $catalog = $ctx['catalog'];
         $maps = $ctx['maps'];
         $wallet = $ctx['wallet'];
-        $personal = $ctx['personal'];
-        $progress_url = $ctx['progress_url'];
         $taxonomies = $ctx['taxonomies'];
-
+        $progress_url = (string) $ctx['progress_url'];
         $in_progress = hw_quest_board_in_progress_tickets($uid, $maps, $taxonomies);
         $hero = $in_progress[0] ?? null;
-        $more_progress = array_slice($in_progress, 1);
         $progress_keys = [];
         foreach ($in_progress as $progress_row) {
             $progress_key = (string) ($progress_row['key'] ?? '');
@@ -478,206 +466,153 @@ if (!function_exists('hw_quest_board_render_board')) {
         $post_url = hw_quest_board_url(['view' => 'post']);
         $mine_url = hw_quest_board_url(['view' => 'mine']);
         $can_post = hw_calling_peer_posting_enabled() && $uid > 0 && $wallet && !empty($wallet['enabled']);
-        $open_count = 0;
+        $open_rows = [];
+        $counts = ['all' => 0, 'reader' => 0, 'author' => 0, 'community' => 0, 'feedback' => 0];
         foreach ($catalog as $count_row) {
             $ck = (string) ($count_row['key'] ?? '');
             if ($ck !== '' && isset($progress_keys[$ck])) {
                 continue;
             }
-            $open_count++;
+            $open_rows[] = $count_row;
+            $counts['all']++;
+            $tax = (string) ($count_row['taxonomy'] ?? '');
+            if (isset($counts[$tax])) {
+                $counts[$tax]++;
+            }
         }
+        $embers = ($wallet && !empty($wallet['enabled'])) ? (int) ($wallet['balance'] ?? 0) : 0;
+        $wisps = ($uid > 0 && function_exists('hw_wisps_balance')) ? (int) hw_wisps_balance($uid) : 0;
+        $earned = ($uid > 0 && function_exists('hw_wisps_daily_earned')) ? (int) hw_wisps_daily_earned($uid) : 0;
+        $completed = 0;
+        if ($uid > 0 && function_exists('hw_calling_user_claims')) {
+            foreach (hw_calling_user_claims($uid) as $claim_row) {
+                if ((string) ($claim_row['status'] ?? '') === 'verified') {
+                    $completed++;
+                }
+            }
+        }
+        $ember_label = hw_quest_board_currency_label(true);
+        $wisp_label = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
+        $guide = home_url('/guidebook/');
         ?>
-        <section class="hw-qb__stage" aria-labelledby="hw-qb-stage-title">
-            <div class="hw-qb__stage-copy">
-                <div class="hw-qb__stage-heading">
-                    <p class="hw-qb__kicker"><?php echo esc_html__('Your board', 'default'); ?></p>
-                    <h1 id="hw-qb-stage-title" class="hw-qb__title"><?php echo esc_html__('Jobs Board', 'default'); ?></h1>
-                </div>
-                <div class="hw-qb__stage-actions">
-                    <?php if ($can_post) : ?>
-                        <a class="hw-qb__btn hw-qb__btn--primary" href="<?php echo esc_url($post_url); ?>"><?php echo esc_html__('Post a job', 'default'); ?></a>
-                    <?php elseif ($uid <= 0 && hw_calling_peer_posting_enabled()) : ?>
-                        <a class="hw-qb__btn hw-qb__btn--primary" href="<?php echo esc_url(wp_login_url($post_url)); ?>"><?php echo esc_html__('Post a job', 'default'); ?></a>
-                    <?php else : ?>
-                        <button type="button" class="hw-qb__btn hw-qb__btn--primary" disabled><?php echo esc_html__('Post a job', 'default'); ?></button>
-                    <?php endif; ?>
-                    <?php if ($uid > 0) : ?>
-                        <a class="hw-qb__btn hw-qb__btn--ghost" href="<?php echo esc_url($mine_url); ?>"><?php echo esc_html__('My Jobs', 'default'); ?></a>
-                    <?php else : ?>
-                        <a class="hw-qb__btn hw-qb__btn--ghost" href="<?php echo esc_url(wp_login_url(hw_quest_board_url())); ?>"><?php echo esc_html__('Sign in', 'default'); ?></a>
-                    <?php endif; ?>
-                </div>
-                <div class="hw-qb__stage-stats">
-                    <div class="hw-qb__stage-stat">
-                        <strong><?php echo esc_html(number_format_i18n($open_count)); ?></strong>
-                        <span><?php echo esc_html__('Open jobs', 'default'); ?></span>
-                    </div>
-                    <?php if ($wallet && !empty($wallet['enabled'])) : ?>
-                        <div class="hw-qb__stage-stat">
-                            <strong><?php echo esc_html(number_format_i18n((int) $wallet['balance'])); ?></strong>
-                            <span><?php echo esc_html(sprintf(
-                                /* translators: currency label */
-                                __('Your %s', 'default'),
-                                hw_quest_board_currency_label(true)
-                            )); ?></span>
-                        </div>
-                    <?php endif; ?>
-                </div>
-                <?php if ($hero) :
-                    $hero_detail = hw_quest_board_url(['calling' => (string) ($hero['key'] ?? '')]);
-                    $hero_status = (string) ($hero['claim_status'] ?? 'claimed');
-                    ?>
-                    <a class="hw-qb__stage-continue" href="<?php echo esc_url($hero_detail); ?>">
-                        <span class="hw-qb__stage-continue-kicker"><?php echo esc_html(sprintf(
-                            /* translators: claim status */
-                            __('In progress · %s', 'default'),
-                            hw_quest_board_claim_status_label($hero_status)
-                        )); ?></span>
-                        <strong><?php echo esc_html((string) ($hero['title'] ?? '')); ?></strong>
-                        <span class="hw-qb__stage-continue-cta"><?php echo esc_html__('Continue →', 'default'); ?></span>
-                    </a>
-                    <?php if ($more_progress) : ?>
-                        <ul class="hw-qb__stage-more">
-                            <?php foreach ($more_progress as $extra) : ?>
-                                <li>
-                                    <a href="<?php echo esc_url(hw_quest_board_url(['calling' => (string) ($extra['key'] ?? '')])); ?>">
-                                        <?php echo esc_html((string) ($extra['title'] ?? '')); ?>
-                                    </a>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
+        <div class="lib-top">
+            <h1 class="lib-h1" id="hw-qb-stage-title"><?php echo esc_html__('Jobs Board', 'default'); ?></h1>
+            <div class="lib-top-r">
+                <?php if ($uid > 0) : ?>
+                    <a class="cbtn" href="<?php echo esc_url($mine_url); ?>"><?php echo esc_html__('My Jobs', 'default'); ?></a>
+                <?php else : ?>
+                    <a class="cbtn" href="<?php echo esc_url(wp_login_url(hw_quest_board_url())); ?>"><?php echo esc_html__('Sign in', 'default'); ?></a>
+                <?php endif; ?>
+                <?php if ($can_post) : ?>
+                    <a class="cbtn pri" href="<?php echo esc_url($post_url); ?>"><?php echo hw_quest_board_icon('plus', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html__('Post a job', 'default'); ?></a>
+                <?php elseif ($uid <= 0 && hw_calling_peer_posting_enabled()) : ?>
+                    <a class="cbtn pri" href="<?php echo esc_url(wp_login_url($post_url)); ?>"><?php echo hw_quest_board_icon('plus', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html__('Post a job', 'default'); ?></a>
+                <?php else : ?>
+                    <button type="button" class="cbtn pri" disabled><?php echo esc_html__('Post a job', 'default'); ?></button>
                 <?php endif; ?>
             </div>
-            <aside class="hw-qb__stage-panel" aria-label="<?php echo esc_attr__("Tonight's Official", 'default'); ?>">
-                <?php echo hw_quest_board_render_official_tonight($catalog, $maps, $progress_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </aside>
-        </section>
-
-        <div class="hw-qb__board-layout">
-            <div class="hw-qb__board-main hw-qb__index">
-                <h2 class="hw-qb__open-title">
-                    <?php echo esc_html__('Open jobs', 'default'); ?>
-                    <span><?php echo esc_html(number_format_i18n($open_count)); ?></span>
-                </h2>
-                <div class="hw-qb__index-bar">
-                    <div class="hw-qb__search" role="search">
-                        <label class="screen-reader-text" for="hw-qb-search"><?php echo esc_html__('Search jobs', 'default'); ?></label>
-                        <span class="hw-qb__search-icon" aria-hidden="true"><?php echo hw_quest_board_icon('search', 'hw-qb__icon hw-qb__icon--search'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                        <input type="search" id="hw-qb-search" class="hw-qb__search-input" placeholder="<?php echo esc_attr__('Search jobs…', 'default'); ?>" data-hw-qb-search autocomplete="off" />
+        </div>
+        <section class="lib-slab jc-hero jd5 jd2" aria-label="<?php echo esc_attr__('Jobs dashboard', 'default'); ?>">
+            <div class="jd5-left">
+                <header class="csh">
+                    <h2 class="cst"><?php echo esc_html__('Your board', 'default'); ?></h2>
+                    <div class="cshr">
+                        <span class="clay-pill lib-count" aria-label="<?php echo esc_attr(sprintf(
+                            /* translators: count of jobs in progress */
+                            _n('%d job in progress', '%d jobs in progress', count($in_progress), 'default'),
+                            count($in_progress)
+                        )); ?>"><?php echo esc_html((string) count($in_progress)); ?></span>
+                        <?php if ($uid > 0) : ?>
+                            <a class="clay-pill section-link" href="<?php echo esc_url($mine_url); ?>"><?php echo esc_html__('My Jobs', 'default'); ?><?php echo hw_qb_d2_arrow(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                        <?php endif; ?>
                     </div>
-                    <div class="hw-qb__filters" role="toolbar" aria-label="<?php echo esc_attr__('Filter jobs', 'default'); ?>">
-                        <?php
-                        $filter_keys = ['all', 'reader', 'author', 'community', 'feedback'];
-                        foreach ($filter_keys as $tax_key) :
-                            if (!isset($taxonomies[$tax_key])) {
-                                continue;
-                            }
-                            $tax_label = $taxonomies[$tax_key];
-                            ?>
-                            <button type="button"
-                                class="hw-qb__chip hw-qb__chip--<?php echo esc_attr($tax_key); ?><?php echo $tax_key === 'all' ? ' is-active' : ''; ?>"
-                                data-hw-qb-filter="<?php echo esc_attr($tax_key); ?>">
-                                <span class="hw-qb__chip-icon" aria-hidden="true"><?php echo hw_quest_board_icon(hw_quest_board_tax_icon_name($tax_key), 'hw-qb__icon hw-qb__icon--chip'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                                <?php echo esc_html($tax_label); ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                    <label class="hw-qb__sort">
-                        <span class="hw-qb__sort-label"><?php echo esc_html__('Sort', 'default'); ?></span>
-                        <select data-hw-qb-sort aria-label="<?php echo esc_attr__('Sort jobs', 'default'); ?>">
-                            <option value="newest" selected><?php echo esc_html__('Newest', 'default'); ?></option>
-                            <option value="oldest"><?php echo esc_html__('Oldest', 'default'); ?></option>
-                            <option value="reward_high"><?php echo esc_html__('Reward pool · high to low', 'default'); ?></option>
-                            <option value="reward_low"><?php echo esc_html__('Reward pool · low to high', 'default'); ?></option>
-                            <option value="rep_high"><?php echo esc_html__('Poster reputation · high to low', 'default'); ?></option>
-                        </select>
-                    </label>
+                </header>
+                <div class="jd5-stats">
+                    <div class="jc-stat big"><span class="jc-si"><?php echo hw_quest_board_icon('fire', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><div><b><?php echo esc_html(number_format_i18n($embers)); ?><small><?php echo esc_html($ember_label); ?></small></b><span><?php echo esc_html__('Balance', 'default'); ?></span></div></div>
+                    <div class="jc-stat big"><span class="jc-si"><?php echo hw_quest_board_icon('wisp', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><div><b><?php echo esc_html(number_format_i18n($wisps)); ?><small><?php echo esc_html($wisp_label); ?></small></b><span><?php echo esc_html__('Balance', 'default'); ?></span></div></div>
+                    <div class="jc-stat"><span class="jc-si"><?php echo hw_quest_board_icon('check', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><div><b><?php echo esc_html(number_format_i18n($completed)); ?><small><?php echo esc_html__('jobs', 'default'); ?></small></b><span><?php echo esc_html__('Completed', 'default'); ?></span></div></div>
+                    <div class="jc-stat"><span class="jc-si"><?php echo hw_quest_board_icon('wisp', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><div><b>+<?php echo esc_html(number_format_i18n($earned)); ?><small><?php echo esc_html($wisp_label); ?></small></b><span><?php echo esc_html__('Earned tonight', 'default'); ?></span></div></div>
                 </div>
-
-                <div class="hw-qb__index-table" data-hw-qb-grid>
-                    <div class="hw-qb__index-head" aria-hidden="true">
-                        <span><?php echo esc_html__('Job', 'default'); ?></span>
-                        <span><?php echo esc_html__('Type', 'default'); ?></span>
-                        <span><?php echo esc_html__('Slots', 'default'); ?></span>
-                        <span><?php echo esc_html__('Reward', 'default'); ?></span>
-                        <span></span>
-                    </div>
-                    <?php foreach ($catalog as $row) :
-                        $key = (string) ($row['key'] ?? '');
-                        if ($key !== '' && isset($progress_keys[$key])) {
-                            continue;
-                        }
-                        $tax = (string) ($row['taxonomy'] ?? '');
-                        $is_active = isset($maps['active'][$key]);
-                        $is_done = isset($maps['verified_today'][$key]);
-                        $state = $is_done ? 'done' : ($is_active ? 'claimed' : 'open');
-                        $detail_url = hw_quest_board_url(['calling' => $key]);
-                        $tax_label = isset($taxonomies[$tax]) ? (string) $taxonomies[$tax] : ucfirst($tax);
-                        $sort = hw_quest_board_card_sort_meta($row);
-                        $slots_label = '';
-                        if (!empty($row['slots'])) {
-                            $filled = (int) ($row['slots_filled'] ?? 0);
-                            $total = (int) $row['slots'];
-                            $left = max(0, $total - $filled);
-                            if ($left === 1) {
-                                $slots_label = __('1 left', 'default');
-                            } elseif ($filled === 0) {
-                                $slots_label = sprintf(
-                                    /* translators: total slots */
-                                    __('%d open', 'default'),
-                                    $total
-                                );
-                            } else {
-                                $slots_label = sprintf(
-                                    /* translators: 1: filled 2: total */
-                                    __('%1$d of %2$d', 'default'),
-                                    $filled,
-                                    $total
-                                );
-                            }
-                        } else {
-                            $slots_label = __('Open', 'default');
-                        }
+                <div class="md-well jd5-prog">
+                    <?php if ($hero) :
+                        $hero_status = (string) ($hero['claim_status'] ?? 'claimed');
+                        $pct = (int) hw_quest_board_claim_progress_pct($hero_status);
+                        $step = $hero_status === 'pending_settle' ? 3 : ($hero_status === 'submitted' ? 2 : 1);
+                        $kind = (!empty($hero['official']) || (string) ($hero['source'] ?? '') === 'platform') ? __('Official', 'default') : __('Peer', 'default');
+                        $due = (string) ($hero['settle_deadline'] ?? '');
+                        $due_ts = $due !== '' ? strtotime($due) : false;
+                        $story_id = (int) ($hero['story_id'] ?? 0);
+                        $pay = (int) ($hero['coins'] ?? $hero['reward_coins'] ?? 0);
+                        $hero_wisps = function_exists('hw_calling_reward_wisps') ? (int) hw_calling_reward_wisps($hero) : 0;
                         ?>
-                        <article class="hw-qb__job hw-qb__job--<?php echo esc_attr($tax); ?><?php echo !empty($row['official']) ? ' hw-qb__job--official' : ''; ?>"
-                            data-hw-qb-card
-                            data-taxonomy="<?php echo esc_attr($tax); ?>"
-                            data-title="<?php echo esc_attr(strtolower((string) ($row['title'] ?? '') . ' ' . (string) ($row['brief'] ?? ''))); ?>"
-                            data-calling-key="<?php echo esc_attr($key); ?>"
-                            data-state="<?php echo esc_attr($state); ?>"
-                            data-created="<?php echo esc_attr((string) $sort['created_ts']); ?>"
-                            data-reward-pool="<?php echo esc_attr((string) $sort['reward_pool']); ?>"
-                            data-poster-rep="<?php echo esc_attr((string) $sort['poster_rep']); ?>"
-                            data-official="<?php echo esc_attr((string) $sort['official']); ?>">
-                            <div class="hw-qb__job-main">
-                                <h3 class="hw-qb__job-title">
-                                    <a href="<?php echo esc_url($detail_url); ?>"><?php echo esc_html((string) ($row['title'] ?? '')); ?></a>
-                                </h3>
-                                <p class="hw-qb__job-brief"><?php echo esc_html((string) ($row['brief'] ?? '')); ?></p>
+                        <article class="pcard jc-acc wide">
+                            <div class="pc-well"><?php echo hw_qb_d2_cover($story_id, 'ccv'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                            <div class="pc-body">
+                                <div class="pc-kick"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file((string) ($hero['taxonomy'] ?? ''))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html(hw_quest_board_claim_status_label($hero_status)); ?> · <?php echo esc_html($kind); ?></div>
+                                <h3 class="pc-t"><?php echo esc_html((string) ($hero['title'] ?? '')); ?></h3>
+                                <div class="md-meta">
+                                    <?php if ($due_ts) : ?><span><?php echo esc_html__('Due', 'default'); ?> <b><?php echo esc_html(date_i18n('M j', $due_ts)); ?></b></span><?php endif; ?>
+                                    <?php if ($pay > 0) : ?><span class="md-dot"><?php echo esc_html(number_format_i18n($pay) . ' ' . $ember_label); ?></span><?php elseif ($hero_wisps > 0) : ?><span class="md-dot"><?php echo esc_html($hero_wisps . ' ' . $wisp_label); ?></span><?php endif; ?>
+                                </div>
+                                <div class="pc-meter"><span class="pc-ch"><?php echo esc_html(sprintf(
+                                    /* translators: 1: current step, 2: total steps */
+                                    __('Step %1$d of %2$d', 'default'),
+                                    $step,
+                                    3
+                                )); ?></span><b class="pc-pct"><?php echo esc_html((string) $pct); ?>%</b></div>
+                                <div class="lib-bar" role="progressbar" aria-label="<?php echo esc_attr__('Job progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $pct); ?>"><i style="width:<?php echo esc_attr((string) $pct); ?>%"></i></div>
                             </div>
-                            <span class="hw-qb__job-type hw-qb__job-type--<?php echo esc_attr($tax); ?>">
-                                <?php echo esc_html($tax_label); ?>
-                                <?php if (!empty($row['official'])) : ?>
-                                    <small><?php echo esc_html__('Official', 'default'); ?></small>
-                                <?php endif; ?>
-                            </span>
-                            <span class="hw-qb__job-slots"><?php echo esc_html($slots_label); ?></span>
-                            <div class="hw-qb__job-pay">
-                                <?php echo hw_quest_board_render_job_pay($row); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                            </div>
-                            <div class="hw-qb__job-act">
-                                <?php echo hw_quest_board_render_claim_button($row, $state, 'hw-qb__claim--index'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                            </div>
+                            <div class="jc-go"><?php echo hw_qb_d2_claim($hero, 'claimed', true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
                         </article>
-                    <?php endforeach; ?>
-                </div>
-                <div class="hw-qb__vessel hw-qb__vessel--filter" data-hw-qb-empty hidden>
-                    <span class="hw-qb__vessel-mark" aria-hidden="true"></span>
-                    <p><?php echo esc_html__('No jobs match this search.', 'default'); ?></p>
+                    <?php else : ?>
+                        <p class="jd5-empty"><?php echo esc_html__('No job in progress.', 'default'); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
-        </div>
+            <?php echo hw_quest_board_render_official_tonight($catalog, $maps, $progress_url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </section>
+        <section class="lib-slab" aria-label="<?php echo esc_attr__('Open jobs', 'default'); ?>">
+            <header class="csh">
+                <h2 class="cst"><?php echo esc_html__('Open jobs', 'default'); ?></h2>
+                <div class="cshr">
+                    <span class="clay-pill lib-count" aria-label="<?php echo esc_attr(sprintf(
+                        /* translators: open job count */
+                        _n('%d job', '%d jobs', $counts['all'], 'default'),
+                        $counts['all']
+                    )); ?>"><?php echo esc_html(number_format_i18n($counts['all'])); ?></span>
+                    <a class="e-link" href="<?php echo esc_url($guide); ?>"><?php echo esc_html__('Guidebook', 'default'); ?><?php echo hw_qb_d2_arrow(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                </div>
+            </header>
+            <div class="lib-tabhead">
+                <div class="lib-tabs" role="tablist" aria-label="<?php echo esc_attr__('Job type', 'default'); ?>">
+                    <?php foreach (['all', 'reader', 'author', 'community', 'feedback'] as $tax_key) :
+                        if (!isset($taxonomies[$tax_key])) {
+                            continue;
+                        }
+                        $on = $tax_key === 'all';
+                        ?>
+                        <button type="button" role="tab" class="lib-tab<?php echo $on ? ' on is-active' : ''; ?>" data-hw-qb-filter="<?php echo esc_attr($tax_key); ?>" aria-selected="<?php echo $on ? 'true' : 'false'; ?>"><span class="lt"><?php echo esc_html((string) $taxonomies[$tax_key]); ?></span><b class="ln"><?php echo esc_html((string) (int) $counts[$tax_key]); ?></b></button>
+                    <?php endforeach; ?>
+                </div>
+                <div class="md-tools">
+                    <label class="md-search"><?php echo hw_quest_board_icon('search', 'hw-qb__icon'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><input type="search" id="hw-qb-search" placeholder="<?php echo esc_attr__('Search jobs…', 'default'); ?>" aria-label="<?php echo esc_attr__('Search jobs', 'default'); ?>" data-hw-qb-search autocomplete="off" /></label>
+                    <label class="lib-sort"><span><?php echo esc_html__('Sort', 'default'); ?></span><select data-hw-qb-sort aria-label="<?php echo esc_attr__('Sort jobs', 'default'); ?>"><option value="newest" selected><?php echo esc_html__('Newest', 'default'); ?></option><option value="reward_high"><?php echo esc_html__('Highest pay', 'default'); ?></option><option value="oldest"><?php echo esc_html__('Oldest', 'default'); ?></option><option value="reward_low"><?php echo esc_html__('Lowest pay', 'default'); ?></option><option value="rep_high"><?php echo esc_html__('Reputation', 'default'); ?></option></select><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></label>
+                </div>
+            </div>
+            <div class="md-well jb-list" data-hw-qb-grid>
+                <?php hw_quest_board_render_open_list($open_rows, $maps, $taxonomies); ?>
+            </div>
+            <?php if (count($open_rows) > 10) : ?>
+                <div class="jb-more"><button type="button" class="cbtn" data-hw-qb-more><?php echo esc_html(sprintf(
+                    /* translators: hidden job count */
+                    __('Show %d more', 'default'),
+                    count($open_rows) - 10
+                )); ?></button></div>
+            <?php endif; ?>
+            <div class="hw-qb__vessel hw-qb__vessel--filter" data-hw-qb-empty hidden>
+                <p><?php echo esc_html__('No jobs match this search.', 'default'); ?></p>
+            </div>
+        </section>
         <?php
     }
 }
@@ -1547,7 +1482,8 @@ if (!function_exists('hw_quest_board_shortcode')) {
         ];
 
         ob_start();
-        echo '<div class="hw-qb hw-qb--' . esc_attr($route['view']) . '" data-hw-qb data-view="' . esc_attr($route['view']) . '">';
+        $shell = 'hw-qb hw-qb--' . $route['view'] . ($route['view'] === 'board' ? ' md md-jobs' : '');
+        echo '<div class="' . esc_attr($shell) . '" data-hw-qb data-view="' . esc_attr($route['view']) . '">';
         if ($route['view'] === 'detail') {
             hw_quest_board_render_detail($ctx);
         } elseif ($route['view'] === 'mine') {
