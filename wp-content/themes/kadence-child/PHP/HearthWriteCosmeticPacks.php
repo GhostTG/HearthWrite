@@ -454,32 +454,11 @@ if (!function_exists('hw_cosmetic_packs_any_paint')) {
     }
 }
 
-if (!function_exists('hw_cosmetic_packs_story_reviewers_paint')) {
-    /**
-     * A review on this story belongs to someone wearing a pack.
-     */
-    function hw_cosmetic_packs_story_reviewers_paint(int $story_id): bool {
-        global $wpdb;
-        $story_id = absint($story_id);
-        if ($story_id <= 0 || !function_exists('hw_review_store_table')) {
-            return false;
-        }
-        $reviews = hw_review_store_table();
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from hw_review_store_table().
-        $hit = $wpdb->get_var($wpdb->prepare(
-            "SELECT r.user_id FROM {$reviews} r INNER JOIN {$wpdb->usermeta} m ON m.user_id = r.user_id WHERE r.story_id = %d AND m.meta_key = %s AND m.meta_value <> '' LIMIT 1",
-            $story_id,
-            'hw_cosmetic_pack'
-        ));
-        return $hit !== null && (int) $hit > 0;
-    }
-}
-
 if (!function_exists('hw_cosmetic_packs_should_enqueue')) {
     /**
      * Shop previews always need the sheet. Elsewhere it loads only when a
      * pack can paint: the viewer, the profile subject, the singular author,
-     * a reviewer on this story, or (feeds and threads) any equipped pack.
+     * or, on any flair surface (feeds, profiles, stories, threads), any equipped pack.
      */
     function hw_cosmetic_packs_should_enqueue(): bool {
         if (is_admin()) {
@@ -509,24 +488,15 @@ if (!function_exists('hw_cosmetic_packs_should_enqueue')) {
                     $ids[] = $story_author;
                 }
             }
-            if (get_post_type($post_id) === 'story' && hw_cosmetic_packs_story_reviewers_paint($post_id)) {
-                return true;
-            }
         }
         foreach (array_unique(array_map('absint', $ids)) as $id) {
             if (hw_cosmetic_packs_user_paints($id)) {
                 return true;
             }
         }
-        // Social, messages, communities, arena, chapter comments: the people
-        // on screen are not a single author. Skip the file when nobody has a pack.
+        // Feeds, profiles (guestbook), story reviews, messages, arena and chapter
+        // comments show other people's flair. Skip the file only when nobody has a pack.
         $aggregate = function_exists('hw_cosmetics_flair_surface') && hw_cosmetics_flair_surface();
-        if ($aggregate && function_exists('hw_profile_is_page') && hw_profile_is_page()) {
-            $aggregate = false;
-        }
-        if ($aggregate && is_singular('story')) {
-            $aggregate = false;
-        }
         if ($aggregate && hw_cosmetic_packs_any_paint()) {
             return true;
         }
