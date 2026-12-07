@@ -37,10 +37,10 @@ body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
 }
 
 .hw-launch__title {
-  margin: 0 0 18px;
+  margin: 22px 0 22px;
   color: var(--text);
-  font: 500 clamp(44px, 4.3vw, 62px) / 1 var(--disp);
-  letter-spacing: 0;
+  font: 600 clamp(44px, 5vw, 62px) / 1 var(--disp);
+  letter-spacing: -0.005em;
 }
 
 .hw-launch__slab,
@@ -58,8 +58,8 @@ body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
 }
 
 .hw-launch__well {
-  padding: 14px 18px 16px;
-  border-radius: calc(var(--radius) - 6px);
+  padding: 18px 16px;
+  border-radius: var(--r-tray);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -72,7 +72,8 @@ body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
 }
 
 .hw-launch .hw-launch__well h3 {
-  font-size: 22px;
+  font: 700 22px / 1.1 var(--disp);
+  margin-bottom: 8px;
 }
 
 .hw-launch :is(.hw-launch__slab, .hw-launch__well) p {
@@ -111,23 +112,57 @@ body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
 /* About: main slab + three wells */
 .hw-launch__split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 24px;
   align-items: start;
 }
 
+.hw-launch--about .hw-launch__slab {
+  padding: 28px 34px 36px;
+}
+
+.hw-launch--about .hw-launch__slab p {
+  font: 400 16px / 1.65 var(--acc);
+}
+
 .hw-launch__rail {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* Guidelines: stacked rows */
 .hw-launch--guidelines .hw-launch__slab--row {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  padding: 20px 22px;
+  border-radius: var(--r-shelf);
 }
 
 .hw-launch--guidelines .hw-launch__slab--row h2 {
-  font-size: 24px;
+  margin: 0 0 8px;
+  font: 700 26px / 1.15 var(--disp);
+}
+
+.hw-launch--guidelines .hw-launch__slab--row p {
+  margin: 0;
+  font: 400 16px / 1.6 var(--acc);
+}
+
+.hw-launch--originality .hw-launch__slab {
+  min-height: 160px;
+  padding: 22px 20px;
+  border-radius: var(--r-shelf);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-launch--originality .hw-launch__slab h2 {
+  margin: 0 0 10px;
+  font: 700 24px / 1.15 var(--disp);
+}
+
+.hw-launch--originality .hw-launch__slab p {
+  margin: 0;
+  font: 400 15px / 1.55 var(--acc);
 }
 
 /* Originality: three slabs + actions */
