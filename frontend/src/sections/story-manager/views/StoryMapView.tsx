@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import { roundAxis, type AxisTick, type LinkTarget, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
 
@@ -15,28 +16,8 @@ const FILTERS = [
   { id: "note", label: "Notes" },
 ];
 
-export type MarkerKind = "point" | "span";
 
-export type MarkerDraft = {
-  id?: number;
-  name: string;
-  summary: string;
-  kind: MarkerKind;
-  axis_start: number;
-  axis_end: number;
-  label: string;
-  label_end: string;
-  track: number;
-  /** -1 = above axis, 1 = below. Persisted as attrs.side. */
-  side: -1 | 1;
-  color: string;
-  sort_order: number;
-  updated_at?: string;
-  attrs?: Record<string, string>;
-  body?: string;
-};
 
-export type LinkTarget = { kind: "note" | "chapter" | "entity"; id: number; title: string; label: string };
 
 type StoryMapViewProps = {
   chapters: ChapterRow[];
@@ -57,7 +38,6 @@ type StoryMapViewProps = {
   canvasOnly?: boolean;
 };
 
-export type AxisTick = { axis: number; label: string };
 
 const AXIS_SCALE_KIND = "axis_scale";
 
@@ -1088,21 +1068,6 @@ export function normalizeMarker(entity: EntityRow, index: number, total: number)
   };
 }
 
-export function markerAttrs(marker: MarkerDraft): Record<string, string> {
-  const attrs: Record<string, string> = {
-    ...(marker.attrs || {}),
-    kind: marker.kind,
-    axis_start: String(roundAxis(marker.axis_start)),
-    axis_end: String(roundAxis(marker.kind === "span" ? marker.axis_end : marker.axis_start)),
-    label: marker.label,
-    label_end: marker.label_end,
-    track: String(marker.track || 0),
-    side: marker.side === 1 ? "below" : "above",
-  };
-  if (marker.color) attrs.color = marker.color;
-  if (marker.label && !attrs.when) attrs.when = marker.label;
-  return attrs;
-}
 
 
 const LANE_PITCH = 5.85;
@@ -1309,9 +1274,6 @@ function formatAxis(value: number) {
   return `Axis ${roundAxis(value)}`;
 }
 
-function roundAxis(value: number) {
-  return Math.round(value * 10) / 10;
-}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));

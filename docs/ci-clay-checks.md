@@ -42,7 +42,7 @@ Version-suffix allowlist (a new `-v2`, `-v3`, `_old`, `.bak`, `-old`, `-copy`, o
 
 `node infra/scripts/ci/bundle-budget.mjs` after `npm run build` in `frontend/`.
 
-Baseline: [`infra/baselines/island-gzip-budget.json`](../infra/baselines/island-gzip-budget.json). Gzip is Node `zlib.gzipSync` level 9 on the static Vite import graph (shared chunks counted once per island). JS, CSS, and the total are each capped. A new island with no budget fails. Shrinks pass.
+Baseline: [`infra/baselines/island-gzip-budget.json`](../infra/baselines/island-gzip-budget.json). Gzip is Node `zlib.gzipSync` level 9. JS, CSS and the total cover the first-load graph (static imports, shared chunks counted once per island). `lazy` covers files reachable only through dynamic `import()`, so code-splitting shows up as its own number instead of disappearing into the total. All four are capped. A new island with no budget fails. Shrinks pass.
 
 | Island | JS gzip | CSS gzip | Total |
 | --- | ---: | ---: | ---: |
