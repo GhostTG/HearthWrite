@@ -245,10 +245,6 @@
       "hex": 32,
       "rgb": 6
     },
-    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardAudience.css": {
-      "hex": 92,
-      "rgb": 35
-    },
     "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardChapters.css": {
       "hex": 64,
       "rgb": 23
@@ -407,7 +403,6 @@
     "frontend/src/visual/book-spine.css": 2,
     "frontend/src/visual/story-cover.css": 1,
     "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboard.css": 13,
-    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardAudience.css": 1,
     "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCreateStory.css": 6,
     "wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css": 6,
     "wp-content/themes/kadence-child/CSS/HearthWriteCollectionArchive.css": 1,

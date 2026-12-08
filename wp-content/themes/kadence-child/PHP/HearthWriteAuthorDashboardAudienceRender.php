@@ -1,14 +1,17 @@
 <?php
 /**
- * Author Dashboard — Audience tab (isolated from Overview).
+ * Studio Analytics — Audience tab (clay). Server-rendered; no Chart.js and no map.
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
 if (!function_exists('hw_audience_format_count')) {
-    function hw_audience_format_count($value) {
-        if ($value === null) {
+    /**
+     * @param mixed $value
+     */
+    function hw_audience_format_count($value): ?string {
+        if ($value === null || $value === '') {
             return null;
         }
         return number_format_i18n(max(0, (int) $value));
@@ -16,14 +19,21 @@ if (!function_exists('hw_audience_format_count')) {
 }
 
 if (!function_exists('hw_audience_render_delta')) {
-    function hw_audience_render_delta(array $delta) {
+    /**
+     * @param array<string,mixed> $delta
+     */
+    function hw_audience_render_delta(array $delta): string {
         $label = (string) ($delta['label'] ?? '');
         if ($label === '' || ($delta['value'] ?? null) === null) {
             return '';
         }
-        $dir = (string) ($delta['direction'] ?? 'flat');
-        $class = $dir === 'up' ? 'is-up' : ($dir === 'down' ? 'is-down' : 'is-flat');
-        return '<span class="hw-audience-kpi__delta ' . esc_attr($class) . '">' . esc_html($label) . '</span>';
+        if ((float) ($delta['value'] ?? 0) === 0.0) {
+            return '';
+        }
+        $class = function_exists('hw_ad_analytics_delta_class')
+            ? hw_ad_analytics_delta_class((string) ($delta['direction'] ?? 'flat'))
+            : 'ap-flat';
+        return '<span class="ap-d ' . esc_attr($class) . '">' . esc_html($label) . '</span>';
     }
 }
 
@@ -31,356 +41,362 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
     /**
      * @param array<string,mixed> $ctx
      */
-    function hw_ad_render_audience_tab_panel(array $ctx) {
-        $audience = (array) ($ctx['audience'] ?? []);
+    function hw_ad_render_audience_tab_panel(array $ctx): string {
+        $audience = is_array($ctx['audience'] ?? null) ? $ctx['audience'] : [];
         $story_id = (int) ($ctx['story_id'] ?? 0);
-        $range = (array) ($audience['range'] ?? ($ctx['timeframe'] ?? []));
-        $range_days = (int) ($range['days'] ?? 30);
-        $range_label = (string) ($range['label'] ?? '');
-
-        $js_payload = function_exists('hw_ad_build_audience_js_payload')
-            ? hw_ad_build_audience_js_payload($audience, $story_id)
-            : [];
-
+        $days = (int) ((is_array($ctx['timeframe'] ?? null) ? $ctx['timeframe']['days'] : null) ?? 30);
+        $growth = is_array($audience['growth'] ?? null) ? $audience['growth'] : [];
+        $metrics = is_array($growth['metrics'] ?? null) ? $growth['metrics'] : [];
+        $series_by = is_array($growth['series_by_metric'] ?? null) ? $growth['series_by_metric'] : [];
+        $metric = hw_ad_an_query_key('hw_aud_metric', (string) ($growth['default_metric'] ?? 'total_readers'));
+        $metric_keys = [];
+        foreach ($metrics as $row) {
+            if (is_array($row) && (string) ($row['key'] ?? '') !== '') {
+                $metric_keys[] = (string) $row['key'];
+            }
+        }
+        if (!in_array($metric, $metric_keys, true)) {
+            $metric = (string) ($growth['default_metric'] ?? 'total_readers');
+        }
+        $kpis = is_array($audience['kpis'] ?? null) ? $audience['kpis'] : [];
+        $status = is_array($ctx['reader_status'] ?? null) ? $ctx['reader_status'] : [];
+        $status_rows = is_array($status['rows'] ?? null) ? $status['rows'] : [];
+        $composition = is_array($audience['composition'] ?? null) ? $audience['composition'] : [];
+        $nvr = is_array($audience['new_vs_returning'] ?? null) ? $audience['new_vs_returning'] : [];
+        $sources = is_array($audience['sources'] ?? null) ? $audience['sources'] : [];
+        $countries = is_array($audience['countries'] ?? null) ? $audience['countries'] : [];
+        $device = is_array($audience['device'] ?? null) ? $audience['device'] : [];
+        $heatmap = is_array($audience['heatmap'] ?? null) ? $audience['heatmap'] : [];
+        $status_hue = [
+            'currently_reading' => 'hu-info',
+            'want_to_read' => 'hu-gold',
+            'completed' => 'hu-ok',
+            'on_hold' => 'hu-faint',
+            'dropped' => 'hu-bad',
+        ];
+        $comp_hue = [
+            'casual' => 'hu-ember',
+            'loyal' => 'hu-info',
+            'core_fan' => 'hu-gold',
+            'super_fan' => 'hu-ok',
+        ];
+        $device_hue = [
+            'mobile' => 'hu-ember',
+            'desktop' => 'hu-info',
+            'tablet' => 'hu-gold',
+            'unknown' => 'hu-faint',
+        ];
         ob_start();
+
+        $series = is_array($series_by[$metric] ?? null) ? $series_by[$metric] : [];
+        $points = [];
+        $signal = false;
+        foreach ($series as $point) {
+            if (!is_array($point)) {
+                continue;
+            }
+            $value = (float) ($point['value'] ?? 0);
+            if ($value > 0) {
+                $signal = true;
+            }
+            $points[] = [
+                'label' => (string) ($point['label'] ?? $point['date'] ?? ''),
+                'value' => $value,
+            ];
+        }
+        if (!$signal) {
+            $points = [];
+        }
         ?>
-        <div class="hw-audience-analytics-page" data-hw-audience-analytics>
-            <header class="hw-audience-page__header">
-                <div class="hw-audience-page__header-copy">
-                    <h2 class="hw-audience-page__title"><?php esc_html_e('Readers', 'default'); ?></h2>
-                    <p class="hw-audience-page__subtitle"><?php esc_html_e('Who your readers are, where they come from, and how the audience is changing.', 'default'); ?></p>
-                </div>
-                <div class="hw-audience-page__header-actions">
-                    <label class="hw-audience-page__range hw-audience-control-group">
-                        <span class="screen-reader-text"><?php esc_html_e('Date range', 'default'); ?></span>
-                        <select class="hw-audience-select hw-audience-control hw-audience-range-select" data-hw-audience-range<?php echo !empty($audience['demo']) ? ' disabled' : ''; ?>>
-                            <?php
-                            foreach ([7 => __('Last 7 days', 'default'), 30 => __('Last 30 days', 'default'), 90 => __('Last 90 days', 'default'), 0 => __('All time', 'default')] as $days => $label) :
-                                $value = $days === 0 ? 'all' : (string) $days;
-                                ?>
-                                <option value="<?php echo esc_attr($value); ?>" <?php selected($range_days, $days); ?>><?php echo esc_html($label); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </label>
-                    <button type="button" class="hw-analytics-btn hw-analytics-btn--ghost" disabled><?php esc_html_e('Export Report', 'default'); ?></button>
-                </div>
-            </header>
-
-            <?php
-            $reader_status = (array) ($ctx['reader_status'] ?? []);
-            $status_rows = (array) ($reader_status['rows'] ?? []);
-            if (!empty($status_rows)) :
-                ?>
-                <section class="hw-audience-status-strip" aria-label="<?php esc_attr_e('Reader status snapshot', 'default'); ?>">
-                    <?php foreach ($status_rows as $row) :
-                        $count = isset($row['count']) ? (int) $row['count'] : null;
-                        $pct = isset($row['percent']) ? (float) $row['percent'] : null;
-                        $status_key = sanitize_html_class((string) ($row['key'] ?? 'status'));
-                        ?>
-                        <article class="hw-audience-status-strip__card hw-audience-status-strip__card--<?php echo esc_attr($status_key); ?>" data-hw-status="<?php echo esc_attr($status_key); ?>">
-                            <span class="hw-audience-status-strip__swatch" aria-hidden="true"></span>
-                            <span class="hw-audience-status-strip__label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                            <strong class="hw-audience-status-strip__value"><?php echo esc_html($count !== null ? number_format_i18n($count) : '—'); ?></strong>
-                            <?php if ($pct !== null) : ?>
-                                <em class="hw-audience-status-strip__pct"><?php echo esc_html(number_format_i18n($pct, 1)); ?>%</em>
-                            <?php endif; ?>
-                        </article>
-                    <?php endforeach; ?>
-                </section>
-            <?php endif; ?>
-
-            <div class="hw-audience-kpis" role="list">
-                <?php
-                $kpi_order = ['total_readers', 'followers', 'fans', 'lists'];
-                $kpi_accents = [
-                    'total_readers' => 'ember',
-                    'followers' => 'copper',
-                    'fans' => 'gold',
-                    'lists' => 'sage',
-                ];
-                foreach ($kpi_order as $key) :
-                    $kpi = (array) (($audience['kpis'][$key] ?? []));
-                    $val = hw_audience_format_count($kpi['value'] ?? null);
-                    $accent = $kpi_accents[$key] ?? 'ember';
-                    ?>
-                    <article class="hw-audience-kpi hw-audience-card hw-audience-kpi--<?php echo esc_attr($accent); ?>" role="listitem" data-hw-kpi-accent="<?php echo esc_attr($accent); ?>">
-                        <span class="hw-audience-kpi__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($kpi['icon'] ?? 'chart')); // phpcs:ignore ?></span>
-                        <span class="hw-audience-kpi__label"><?php echo esc_html((string) ($kpi['label'] ?? '')); ?></span>
-                        <strong class="hw-audience-kpi__value" data-hw-audience-kpi-value="<?php echo esc_attr($key); ?>"><?php echo esc_html($val !== null ? $val : '—'); ?></strong>
-                        <span data-hw-audience-kpi-delta="<?php echo esc_attr($key); ?>"><?php echo wp_kses_post(hw_audience_render_delta((array) ($kpi['delta'] ?? []))); ?></span>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-
-            <article class="hw-audience-growth hw-audience-card hw-audience-chart-card hw-audience-chart-card--primary">
-                <header class="hw-audience-card__head">
-                    <div>
-                        <h3><?php esc_html_e('Audience Growth', 'default'); ?></h3>
-                        <p><?php esc_html_e('Track any audience metric over time.', 'default'); ?></p>
-                    </div>
-                    <div class="hw-audience-growth__controls">
-                        <label class="hw-audience-control-group">
-                            <span><?php esc_html_e('Metric', 'default'); ?></span>
-                            <select class="hw-audience-select hw-audience-control hw-audience-metric-select" id="hwAudienceGrowthMetric" data-hw-audience-growth-metric>
-                                <?php foreach ((array) ($audience['growth']['metrics'] ?? []) as $metric) : ?>
-                                    <option value="<?php echo esc_attr((string) ($metric['key'] ?? '')); ?>" <?php selected((string) ($audience['growth']['default_metric'] ?? ''), (string) ($metric['key'] ?? '')); ?>>
-                                        <?php echo esc_html((string) ($metric['label'] ?? '')); ?>
-                                    </option>
+        <section class="lib-slab ap-card v6-c s8">
+            <div class="md-well">
+                <header class="ap-h v6-h">
+                    <div class="ap-ht"><h3><?php esc_html_e('Audience Growth', 'default'); ?></h3></div>
+                    <?php if ($metrics !== []) : ?>
+                        <label class="ap-sel">
+                            <span class="screen-reader-text"><?php esc_html_e('Growth metric', 'default'); ?></span>
+                            <select class="ap-metric" onchange="if(this.value){window.location.href=this.value;}">
+                                <?php foreach ($metrics as $row) :
+                                    if (!is_array($row)) {
+                                        continue;
+                                    }
+                                    $key = (string) ($row['key'] ?? '');
+                                    $href = hw_ad_an_url($story_id, $days, 'readers', ['hw_aud_metric' => $key]);
+                                    ?>
+                                    <option value="<?php echo esc_url($href); ?>" <?php selected($key, $metric); ?>><?php echo esc_html((string) ($row['label'] ?? '')); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </label>
-                        <label class="hw-audience-control-group">
-                            <span><?php esc_html_e('Period', 'default'); ?></span>
-                            <select class="hw-audience-select hw-audience-control hw-audience-period-select" disabled>
-                                <option data-hw-audience-period-label><?php echo esc_html($range_label !== '' ? $range_label : __('Selected range', 'default')); ?></option>
-                            </select>
-                        </label>
-                    </div>
+                    <?php endif; ?>
                 </header>
-                <div class="hw-audience-growth__chart-wrap">
-                    <canvas id="hwAudienceGrowthChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('Audience growth chart', 'default'); ?>"></canvas>
-                    <p class="hw-audience-empty-state" id="hwAudienceGrowthEmpty" hidden><?php esc_html_e('Not enough history yet to chart this metric.', 'default'); ?></p>
+                <?php echo hw_ad_analytics_area_chart($points, [
+                    'aria' => __('Audience growth', 'default'),
+                    'empty' => __('Not enough audience history in this range yet.', 'default'),
+                    'hue' => 'hu-ember',
+                    'modifier' => 'ap-ch--growth',
+                ]); ?>
+            </div>
+        </section>
+        <section class="lib-slab ap-card v6-c s4">
+            <div class="md-well v6-ks">
+                <div class="v6-kst">
+                    <?php foreach (['total_readers', 'fans', 'lists'] as $key) :
+                        $kpi = is_array($kpis[$key] ?? null) ? $kpis[$key] : [];
+                        $formatted = hw_audience_format_count($kpi['value'] ?? null);
+                        $delta = is_array($kpi['delta'] ?? null) ? $kpi['delta'] : [];
+                        ?>
+                        <article class="ap-kpi <?php echo $key === 'fans' ? 'hu-gold' : ($key === 'lists' ? 'hu-info' : 'hu-ember'); ?>">
+                            <div class="ap-kt"><span class="ap-ico"><?php hw_ad_an_icon($key === 'fans' ? 'fire' : ($key === 'lists' ? 'layers' : 'users')); ?></span><span><?php echo esc_html((string) ($kpi['label'] ?? $key)); ?></span></div>
+                            <strong><?php echo esc_html($formatted ?? '—'); ?></strong>
+                            <?php echo hw_audience_render_delta($delta); ?>
+                        </article>
+                    <?php endforeach; ?>
                 </div>
-            </article>
-
-            <div class="hw-audience-row hw-audience-row--split">
-                <article class="hw-audience-card hw-audience-chart-card hw-audience-nvr">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('New vs Returning Readers Over Time', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-nvr__body">
-                        <div class="hw-audience-nvr__chart">
-                            <div id="hwNewReturningStackedArea" class="hw-audience-nvr__stacked-area" role="img" aria-label="<?php esc_attr_e('100 percent stacked area chart of new vs returning readers', 'default'); ?>"></div>
-                            <canvas id="hwNewReturningChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('New vs returning readers chart', 'default'); ?>"></canvas>
-                            <p class="hw-audience-empty-state" id="hwNewReturningEmpty" <?php echo !empty($audience['new_vs_returning']['has_data']) ? 'hidden' : ''; ?>>
-                                <?php esc_html_e('Reader mix trends will appear after more tracked reading sessions.', 'default'); ?>
-                            </p>
-                        </div>
-                        <div class="hw-audience-nvr__stats">
-                            <div class="hw-audience-nvr__stat hw-audience-nvr__stat--new">
-                                <span><?php esc_html_e('New Readers', 'default'); ?></span>
-                                <strong data-hw-audience-avg-new><?php echo esc_html(number_format_i18n((float) ($audience['new_vs_returning']['avg_new_share'] ?? 0), 1)); ?>%</strong>
-                            </div>
-                            <div class="hw-audience-nvr__stat hw-audience-nvr__stat--returning">
-                                <span><?php esc_html_e('Returning Readers', 'default'); ?></span>
-                                <strong data-hw-audience-avg-returning><?php echo esc_html(number_format_i18n((float) ($audience['new_vs_returning']['avg_returning_share'] ?? 0), 1)); ?>%</strong>
-                            </div>
-                        </div>
+            </div>
+        </section>
+        <?php
+        $status_live = [];
+        foreach ($status_rows as $row) {
+            if (!is_array($row) || $row['count'] === null) {
+                continue;
+            }
+            $status_live[] = $row;
+        }
+        ?>
+        <section class="lib-slab ap-card v6-c s6">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Reader Status', 'default'); ?></h3></div></header>
+                <?php if ($status_live === []) : ?>
+                    <?php echo hw_ad_an_empty(__('No reader status counts yet.', 'default')); ?>
+                <?php else : ?>
+                    <div class="ap-segbar" aria-hidden="true">
+                        <?php foreach ($status_live as $row) :
+                            $pct = (float) ($row['percent'] ?? 0);
+                            if ($pct <= 0) {
+                                continue;
+                            }
+                            $hue = $status_hue[(string) ($row['key'] ?? '')] ?? 'hu-faint';
+                            ?>
+                            <i class="<?php echo esc_attr($hue); ?>" style="flex:<?php echo esc_attr(hw_ad_analytics_num($pct)); ?>"></i>
+                        <?php endforeach; ?>
                     </div>
-                </article>
-
-                <article class="hw-audience-card hw-audience-chart-card hw-audience-composition">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Reader Composition', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-composition__body" id="hwReaderCompositionWrap">
-                        <div class="hw-audience-composition__chart">
-                            <canvas id="hwReaderCompositionChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('Reader composition chart', 'default'); ?>"></canvas>
-                            <div class="hw-audience-composition__center">
-                                <strong><?php echo esc_html(hw_audience_format_count($audience['composition']['total'] ?? 0)); ?></strong>
-                                <span><?php esc_html_e('Total Readers', 'default'); ?></span>
-                            </div>
+                    <ul class="ap-rows">
+                        <?php foreach ($status_live as $row) :
+                            $hue = $status_hue[(string) ($row['key'] ?? '')] ?? 'hu-faint';
+                            ?>
+                            <li><i class="<?php echo esc_attr($hue); ?>"></i><span><?php echo esc_html((string) ($row['label'] ?? '')); ?></span><b><?php echo esc_html(number_format_i18n((int) $row['count'])); ?><?php if ($row['percent'] !== null) : ?> <em><?php echo esc_html(number_format_i18n((float) $row['percent'], 0) . '%'); ?></em><?php endif; ?></b></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+        $segments = is_array($composition['segments'] ?? null) ? $composition['segments'] : [];
+        $slices = [];
+        foreach ($segments as $seg) {
+            if (!is_array($seg)) {
+                continue;
+            }
+            $slices[] = [
+                'value' => (float) ($seg['count'] ?? 0),
+                'hue' => $comp_hue[(string) ($seg['key'] ?? '')] ?? 'hu-faint',
+            ];
+        }
+        ?>
+        <section class="lib-slab ap-card v6-c s6">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Reader Composition', 'default'); ?></h3></div></header>
+                <?php if (empty($composition['has_data'])) : ?>
+                    <?php echo hw_ad_an_empty(__('Not enough readers to describe composition yet.', 'default')); ?>
+                <?php else : ?>
+                    <div class="ap-comp v6-comp">
+                        <div class="ap-donut-wrap">
+                            <?php echo hw_ad_analytics_donut($slices); ?>
+                            <div class="ap-dc"><strong><?php echo esc_html(number_format_i18n((int) ($composition['total'] ?? 0))); ?></strong></div>
                         </div>
-                        <ul class="hw-audience-composition__legend">
-                            <?php foreach ((array) ($audience['composition']['segments'] ?? []) as $seg) : ?>
-                                <li>
-                                    <i data-seg="<?php echo esc_attr((string) ($seg['key'] ?? '')); ?>"></i>
-                                    <span><?php echo esc_html((string) ($seg['label'] ?? '')); ?></span>
-                                    <em><?php echo esc_html(number_format_i18n((float) ($seg['percent'] ?? 0), 1) . '% · ' . hw_audience_format_count($seg['count'] ?? 0)); ?></em>
-                                </li>
+                        <ul class="ap-rows">
+                            <?php foreach ($segments as $seg) :
+                                if (!is_array($seg) || (int) ($seg['count'] ?? 0) <= 0) {
+                                    continue;
+                                }
+                                $hue = $comp_hue[(string) ($seg['key'] ?? '')] ?? 'hu-faint';
+                                ?>
+                                <li><i class="<?php echo esc_attr($hue); ?>"></i><span><?php echo esc_html((string) ($seg['label'] ?? '')); ?></span><b><?php echo esc_html(number_format_i18n((int) $seg['count'])); ?> <em><?php echo esc_html(number_format_i18n((float) ($seg['percent'] ?? 0), 0) . '%'); ?></em></b></li>
                             <?php endforeach; ?>
                         </ul>
-                        <p class="hw-audience-empty-state" id="hwReaderCompositionEmpty" <?php echo !empty($audience['composition']['has_data']) ? 'hidden' : ''; ?>>
-                            <?php esc_html_e('Composition segments appear once readers are classified from tracked activity.', 'default'); ?>
-                        </p>
                     </div>
-                </article>
+                <?php endif; ?>
             </div>
-
-            <div class="hw-audience-row hw-audience-row--split">
-                <article class="hw-audience-card hw-audience-chart-card hw-audience-sources">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('New Reader Sources', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-sources__body">
-                        <div class="hw-audience-sources__rank-wrap">
-                            <ul class="hw-audience-sources-legend" id="hwReaderSourcesLegend" <?php echo !empty($audience['sources']['has_data']) ? '' : 'hidden'; ?>></ul>
-                            <?php if (empty($audience['sources']['has_data'])) : ?>
-                                <ul class="hw-audience-sources-shell" id="hwReaderSourcesShell" aria-hidden="true">
-                                    <li><span><?php esc_html_e('Direct / Bookmark', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('Search Engines', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('Internal Discovery', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('Recommendations', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('Social Media', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('External Links', 'default'); ?></span><i></i></li>
-                                    <li><span><?php esc_html_e('Unknown', 'default'); ?></span><i></i></li>
-                                </ul>
-                            <?php else : ?>
-                                <ul class="hw-audience-sources-shell" id="hwReaderSourcesShell" hidden></ul>
-                            <?php endif; ?>
-                        </div>
-                        <div class="hw-audience-sources__chart-wrap" id="hwReaderSourcesChartWrap">
-                            <canvas id="hwReaderSourcesChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('New reader sources chart', 'default'); ?>"></canvas>
-                        </div>
-                        <p class="hw-audience-empty-state" id="hwReaderSourcesEmpty" <?php echo !empty($audience['sources']['has_data']) ? 'hidden' : ''; ?>>
-                            <?php
-                            echo esc_html(
-                                !empty($audience['sources']['tracking_enabled'])
-                                    ? __('Source tracking will begin after the next new reader visit.', 'default')
-                                    : __('Source tracking is being enabled for new reader visits.', 'default')
-                            );
-                            ?>
-                        </p>
-                    </div>
-                </article>
-
-                <article class="hw-audience-card hw-audience-countries">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Geographic Breakdown', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-geo" id="hwAudienceGeoWrap">
-                        <div class="hw-audience-geo__map" id="hwAudienceGeoMap" aria-label="<?php esc_attr_e('Audience world map', 'default'); ?>">
-                            <div class="hw-audience-geo__vector"></div>
-                            <p class="hw-audience-empty-state" id="hwAudienceGeoEmpty" <?php echo !empty($audience['countries']['available']) ? 'hidden' : ''; ?>><?php echo esc_html((string) ($audience['countries']['message'] ?? '')); ?></p>
-                        </div>
-                        <div class="hw-audience-geo__list-wrap">
-                            <h4 class="hw-audience-geo__list-title"><?php esc_html_e('Top Countries', 'default'); ?></h4>
-                            <ul class="hw-audience-geo__list" id="hwAudienceGeoList" <?php echo !empty($audience['countries']['available']) ? '' : 'hidden'; ?>></ul>
-                            <ul class="hw-audience-geo__list-shell" id="hwAudienceGeoListShell" <?php echo !empty($audience['countries']['available']) ? 'hidden' : ''; ?>>
-                                <li><?php esc_html_e('No country data yet', 'default'); ?></li>
-                                <li><?php esc_html_e('Geography insights will appear after privacy-safe country signals are collected.', 'default'); ?></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
+        </section>
+        <?php
+        $nvr_series = is_array($nvr['series'] ?? null) ? $nvr['series'] : [];
+        $share_points = [];
+        foreach ($nvr_series as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $new = (int) ($row['new_readers'] ?? 0);
+            $ret = (int) ($row['returning_readers'] ?? 0);
+            $share_points[] = [
+                'label' => (string) ($row['label'] ?? ''),
+                'share' => (float) ($row['new_share'] ?? 0),
+                'tip' => (string) ($row['label'] ?? '') . ' · ' . sprintf(
+                    /* translators: 1: new readers, 2: returning readers */
+                    __('%1$s new · %2$s returning', 'default'),
+                    number_format_i18n($new),
+                    number_format_i18n($ret)
+                ),
+            ];
+        }
+        ?>
+        <section class="lib-slab ap-card v6-c s6">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('New vs Returning', 'default'); ?></h3></div></header>
+                <?php echo hw_ad_analytics_share_chart(
+                    $share_points,
+                    __('New and returning readers', 'default'),
+                    __('Not enough new and returning readers in this range yet.', 'default')
+                ); ?>
+                <?php if (!empty($nvr['has_data'])) : ?>
+                    <ul class="ap-legend">
+                        <li><i class="hu-ember"></i><?php esc_html_e('New', 'default'); ?> <b><?php echo esc_html(number_format_i18n((float) ($nvr['avg_new_share'] ?? 0), 0) . '%'); ?></b></li>
+                        <li><i class="hu-info"></i><?php esc_html_e('Returning', 'default'); ?> <b><?php echo esc_html(number_format_i18n((float) ($nvr['avg_returning_share'] ?? 0), 0) . '%'); ?></b></li>
+                    </ul>
+                <?php endif; ?>
             </div>
-
-            <div class="hw-audience-row hw-audience-row--split">
-                <article class="hw-audience-card hw-audience-community">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Chapter engagement', 'default'); ?></h3>
-                        <p><?php esc_html_e('Chapter comments, likes, and list adds — not story Community topics.', 'default'); ?></p>
-                    </header>
-                    <?php
-                    $community_rows = (array) ($audience['community'] ?? []);
-                    $community_max = 0;
-                    foreach ($community_rows as $crow) {
-                        $community_max = max($community_max, (int) ($crow['count'] ?? 0));
-                    }
-                    $community_icons = [
-                        'comments' => 'comment',
-                        'reactions' => 'heart',
-                        'lists' => 'layers',
-                    ];
-                    $community_tones = [
-                        'comments' => 'amber',
-                        'reactions' => 'ember',
-                        'lists' => 'gold',
-                    ];
-                    ?>
-                    <ul class="hw-audience-community__bars" data-hw-audience-community-bars>
-                        <?php foreach ($community_rows as $row) :
-                            $metric_key = (string) ($row['key'] ?? '');
-                            $count = (int) ($row['count'] ?? 0);
-                            $pct = $community_max > 0 ? (int) round(($count / $community_max) * 100) : 0;
-                            $tone = $community_tones[$metric_key] ?? 'ember';
+        </section>
+        <?php $source_rows = is_array($sources['rows'] ?? null) ? $sources['rows'] : []; ?>
+        <section class="lib-slab ap-card v6-c s6">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('New Reader Sources', 'default'); ?></h3></div></header>
+                <?php if (empty($sources['has_data'])) : ?>
+                    <?php echo hw_ad_an_empty(__('No source data yet.', 'default')); ?>
+                <?php else : ?>
+                    <ul class="ap-rank v6-src">
+                        <?php foreach ($source_rows as $row) :
+                            if (!is_array($row) || (int) ($row['count'] ?? 0) <= 0) {
+                                continue;
+                            }
                             ?>
-                            <li class="hw-audience-community__bar-row hw-audience-community__bar-row--<?php echo esc_attr($tone); ?>" data-hw-audience-community-tile="<?php echo esc_attr($metric_key); ?>">
-                                <div class="hw-audience-community__bar-meta">
-                                    <span class="hw-audience-community__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) ($community_icons[$metric_key] ?? 'chart')); // phpcs:ignore ?></span>
-                                    <span class="hw-audience-community__label"><?php echo esc_html((string) ($row['label'] ?? '')); ?></span>
-                                    <strong data-hw-audience-community-count="<?php echo esc_attr($metric_key); ?>"><?php echo esc_html(hw_audience_format_count($count) ?? '—'); ?></strong>
-                                    <small data-hw-audience-community-delta="<?php echo esc_attr($metric_key); ?>"><?php echo wp_kses_post(hw_audience_render_delta((array) ($row['delta'] ?? []))); ?></small>
-                                </div>
-                                <span class="hw-audience-community__hbar" aria-hidden="true">
-                                    <i data-hw-audience-community-meter="<?php echo esc_attr($metric_key); ?>" style="width:<?php echo esc_attr((string) $pct); ?>%"></i>
-                                </span>
+                            <li>
+                                <span><?php echo esc_html((string) ($row['label'] ?? '')); ?><em><?php echo esc_html(number_format_i18n((float) ($row['percent'] ?? 0), 0) . '%'); ?></em></span>
+                                <b><?php echo esc_html(number_format_i18n((int) $row['count'])); ?></b>
+                                <?php echo hw_ad_an_track((float) ($row['percent'] ?? 0), 'hu-ember'); ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <?php
-                    $chapter_rows = (array) ($audience['chapter_community'] ?? []);
-                    if (!empty($chapter_rows)) :
-                        $ch_max = max(array_map(static function ($r) {
-                            return (int) ($r['total'] ?? 0);
-                        }, $chapter_rows));
-                        ?>
-                        <div class="hw-audience-community__chapters">
-                            <h4><?php esc_html_e('By chapter', 'default'); ?></h4>
-                            <p class="hw-audience-community__chapters-note"><?php esc_html_e('Where likes and comments concentrate across chapters.', 'default'); ?></p>
-                            <ul class="hw-audience-community__chapter-list">
-                                <?php foreach ($chapter_rows as $ch) :
-                                    $total = (int) ($ch['total'] ?? 0);
-                                    $w = $ch_max > 0 ? (int) round(($total / $ch_max) * 100) : 0;
-                                    ?>
-                                    <li>
-                                        <div class="hw-audience-community__chapter-head">
-                                            <strong><?php echo esc_html(sprintf(__('Ch. %d', 'default'), (int) ($ch['number'] ?? 0))); ?></strong>
-                                            <span><?php echo esc_html((string) ($ch['title'] ?? '')); ?></span>
-                                            <em><?php echo esc_html(sprintf(
-                                                __('%1$s likes · %2$s comments', 'default'),
-                                                number_format_i18n((int) ($ch['likes'] ?? 0)),
-                                                number_format_i18n((int) ($ch['comments'] ?? 0))
-                                            )); ?></em>
-                                        </div>
-                                        <span class="hw-audience-community__chapter-track" aria-hidden="true"><i style="width:<?php echo esc_attr((string) $w); ?>%"></i></span>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </div>
-                    <?php endif; ?>
-                </article>
-
-                <article class="hw-audience-card hw-audience-device">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Device Breakdown', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-device__body">
-                        <div class="hw-audience-device__chart-wrap">
-                            <canvas id="hwAudienceDeviceChart" class="hw-audience-chart-canvas" aria-label="<?php esc_attr_e('Device breakdown chart', 'default'); ?>"></canvas>
-                        </div>
-                        <ul class="hw-audience-device__list" id="hwAudienceDeviceList" <?php echo !empty($audience['device']['available']) ? '' : 'hidden'; ?>></ul>
-                        <ul class="hw-audience-device__shell" id="hwAudienceDeviceShell" <?php echo !empty($audience['device']['available']) ? 'hidden' : ''; ?>>
-                            <li><?php esc_html_e('Mobile — awaiting data', 'default'); ?></li>
-                            <li><?php esc_html_e('Desktop — awaiting data', 'default'); ?></li>
-                            <li><?php esc_html_e('Tablet — awaiting data', 'default'); ?></li>
-                            <li><?php esc_html_e('Unknown — awaiting data', 'default'); ?></li>
-                        </ul>
-                        <p class="hw-audience-empty-state" id="hwAudienceDeviceEmpty" <?php echo !empty($audience['device']['available']) ? 'hidden' : ''; ?>><?php echo esc_html((string) (($audience['device']['message'] ?? __('Device insights will appear once reader device signals are available.', 'default')))); ?></p>
-                    </div>
-                </article>
+                <?php endif; ?>
             </div>
-
-            <div class="hw-audience-row hw-audience-row--full">
-                <article class="hw-audience-card hw-audience-heatmap hw-audience-heatmap--full">
-                    <header class="hw-audience-card__head">
-                        <h3><?php esc_html_e('Reader Activity Heatmap', 'default'); ?></h3>
-                    </header>
-                    <div class="hw-audience-heatmap__layout">
-                        <div id="hwReaderActivityHeatmap" class="hw-audience-heatmap__grid" role="img" aria-label="<?php esc_attr_e('Reader activity by day and hour', 'default'); ?>">
-                            <p class="hw-audience-empty-state" id="hwReaderActivityHeatmapEmpty" <?php echo !empty($audience['heatmap']['has_data']) ? 'hidden' : ''; ?>>
-                                <?php esc_html_e('Not enough data yet to identify peak activity.', 'default'); ?>
-                            </p>
-                        </div>
-                        <aside class="hw-audience-heatmap__peak-card" id="hwAudiencePeakCard">
-                            <h4><?php esc_html_e('Peak Activity', 'default'); ?></h4>
-                            <strong data-hw-audience-peak-label><?php echo esc_html((string) ($audience['heatmap']['peak']['label'] ?? __('Awaiting data', 'default'))); ?></strong>
-                            <p><?php esc_html_e('Your readers are most active during this window.', 'default'); ?></p>
-                            <small data-hw-audience-peak-day><?php echo esc_html((string) ($audience['heatmap']['peak']['day'] ?? '')); ?></small>
-                            <em><?php esc_html_e('Consider publishing shortly before this window.', 'default'); ?></em>
-                        </aside>
-                    </div>
-                </article>
-            </div>
-
-            <footer class="hw-audience-page__footer">
-                <p><?php esc_html_e('Analytics are updated periodically. All times are shown in your local time zone.', 'default'); ?></p>
-            </footer>
-        </div>
-        <script>
-        window.HWAudienceAnalytics = <?php echo wp_json_encode($js_payload); ?>;
-        </script>
+        </section>
         <?php
-        return ob_get_clean();
+        $country_rows = is_array($countries['rows'] ?? null) ? $countries['rows'] : [];
+        $country_message = (string) ($countries['message'] ?? '');
+        ?>
+        <section class="lib-slab ap-card v6-c s8">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Where Readers Are', 'default'); ?></h3></div></header>
+                <?php if ($country_rows === []) : ?>
+                    <?php echo hw_ad_an_empty($country_message !== '' ? $country_message : __('No country data yet.', 'default')); ?>
+                <?php else : ?>
+                    <ul class="ap-rank">
+                        <?php foreach ($country_rows as $row) :
+                            if (!is_array($row)) {
+                                continue;
+                            }
+                            $name = (string) ($row['country_name'] ?? $row['country_code'] ?? '');
+                            ?>
+                            <li>
+                                <span><?php echo esc_html($name); ?><em><?php echo esc_html(number_format_i18n((float) ($row['share'] ?? 0), 0) . '%'); ?></em></span>
+                                <b><?php echo esc_html(number_format_i18n((int) ($row['readers'] ?? 0))); ?></b>
+                                <?php echo hw_ad_an_track((float) ($row['share'] ?? 0), 'hu-gold'); ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+        $device_rows = is_array($device['rows'] ?? null) ? $device['rows'] : [];
+        $device_slices = [];
+        foreach ($device_rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $device_slices[] = [
+                'value' => (float) ($row['count'] ?? 0),
+                'hue' => $device_hue[(string) ($row['key'] ?? '')] ?? 'hu-faint',
+            ];
+        }
+        ?>
+        <section class="lib-slab ap-card v6-c s4">
+            <div class="md-well">
+                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Devices', 'default'); ?></h3></div></header>
+                <?php if (empty($device['available'])) : ?>
+                    <?php echo hw_ad_an_empty((string) ($device['message'] ?? __('No device data yet.', 'default'))); ?>
+                <?php else : ?>
+                    <div class="v6-dev">
+                        <?php echo hw_ad_analytics_donut($device_slices); ?>
+                        <ul class="ap-list3">
+                            <?php foreach ($device_rows as $row) :
+                                if (!is_array($row) || (int) ($row['count'] ?? 0) <= 0) {
+                                    continue;
+                                }
+                                $hue = $device_hue[(string) ($row['key'] ?? '')] ?? 'hu-faint';
+                                ?>
+                                <li><i class="<?php echo esc_attr($hue); ?>"></i><span><?php echo esc_html((string) ($row['label'] ?? '')); ?></span><b><?php echo esc_html(number_format_i18n((int) $row['count'])); ?></b><em><?php echo esc_html(number_format_i18n((float) ($row['percent'] ?? 0), 0) . '%'); ?></em></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+        $cells = is_array($heatmap['cells'] ?? null) ? $heatmap['cells'] : [];
+        $grid = [];
+        foreach ($cells as $cell) {
+            if (!is_array($cell)) {
+                continue;
+            }
+            $grid[(int) ($cell['day'] ?? -1) . ':' . (int) ($cell['hour'] ?? -1)] = (int) ($cell['count'] ?? 0);
+        }
+        $max = (int) ($heatmap['max'] ?? 0);
+        $peak = is_array($heatmap['peak'] ?? null) ? $heatmap['peak'] : null;
+        $day_order = [1 => __('Mon', 'default'), 2 => __('Tue', 'default'), 3 => __('Wed', 'default'), 4 => __('Thu', 'default'), 5 => __('Fri', 'default'), 6 => __('Sat', 'default'), 0 => __('Sun', 'default')];
+        ?>
+        <section class="lib-slab ap-card v6-c s12">
+            <div class="md-well">
+                <header class="ap-h v6-h">
+                    <div class="ap-ht"><h3><?php esc_html_e('When Readers Read', 'default'); ?></h3></div>
+                    <?php if ($peak && $max > 0) : ?>
+                        <p class="v6-peak"><span><?php esc_html_e('Peak', 'default'); ?></span><strong><?php echo esc_html(trim((string) ($peak['day'] ?? '') . ' · ' . (string) ($peak['label'] ?? ''), ' ·')); ?></strong></p>
+                    <?php endif; ?>
+                </header>
+                <?php if (empty($heatmap['has_data'])) : ?>
+                    <?php echo hw_ad_an_empty(__('Not enough reading times in this range yet.', 'default')); ?>
+                <?php else : ?>
+                    <div class="ap-hm v6-hm" role="img" aria-label="<?php esc_attr_e('Reader activity by day and hour', 'default'); ?>">
+                        <div class="hr"><span></span><?php for ($hour = 0; $hour < 24; $hour++) : ?><span><?php echo $hour % 3 === 0 ? esc_html(sprintf('%02d', $hour)) : ''; ?></span><?php endfor; ?></div>
+                        <?php foreach ($day_order as $day_index => $day_label) : ?>
+                            <div class="rw"><span><?php echo esc_html($day_label); ?></span>
+                                <?php for ($hour = 0; $hour < 24; $hour++) :
+                                    $count = (int) ($grid[$day_index . ':' . $hour] ?? 0);
+                                    $alpha = $max > 0 ? $count / $max : 0;
+                                    ?>
+                                    <i style="--a:<?php echo esc_attr(hw_ad_analytics_num($alpha)); ?>" title="<?php echo esc_attr(sprintf(
+                                        /* translators: 1: day, 2: hour, 3: opens */
+                                        __('%1$s %2$d:00 — %3$s opens', 'default'),
+                                        $day_label,
+                                        $hour,
+                                        number_format_i18n($count)
+                                    )); ?>"></i>
+                                <?php endfor; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+        return (string) ob_get_clean();
     }
 }

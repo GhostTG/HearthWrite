@@ -733,3 +733,56 @@ if (!function_exists('hw_author_dashboard_get_overview_bundle')) {
         return hw_author_dashboard_get_overview_data($user_id);
     }
 }
+
+if (!function_exists('hw_ad_studio_range_days')) {
+    /**
+     * @return list<int>
+     */
+    function hw_ad_studio_range_days(): array {
+        return [30, 60, 90];
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_day')) {
+    function hw_ad_studio_range_day(mixed $raw): int {
+        $days = is_scalar($raw) ? absint($raw) : 0;
+        return in_array($days, hw_ad_studio_range_days(), true) ? $days : 30;
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_raw_from_args')) {
+    /** @param array<string,mixed> $args */
+    function hw_ad_studio_range_raw_from_args(array $args): mixed {
+        if (!empty($args['range_days'])) {
+            return $args['range_days'];
+        }
+        return isset($_GET['hw_range']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_range'])) : 30;
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_payload')) {
+    /** @return array{days:int,start:int,end:int,custom:bool,label:string,query:array<string,string>,start_mysql:string,end_mysql:string,bucket:string} */
+    function hw_ad_studio_range_payload(int $days, int $start_ts, int $end_ts, bool $custom): array {
+        $label = mysql2date('M j', gmdate('Y-m-d H:i:s', $start_ts)) . ' – ' . mysql2date('M j, Y', gmdate('Y-m-d H:i:s', $end_ts));
+        $query = ['hw_range' => (string) $days];
+        if ($custom) {
+            $query['hw_start'] = gmdate('Y-m-d', $start_ts);
+            $query['hw_end'] = gmdate('Y-m-d', $end_ts);
+        }
+        return [
+            'days' => $days, 'start' => $start_ts, 'end' => $end_ts, 'custom' => $custom, 'label' => $label, 'query' => $query,
+            'start_mysql' => hw_ad_ts_to_mysql($start_ts), 'end_mysql' => hw_ad_ts_to_mysql($end_ts), 'bucket' => 'day',
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_studio_fixed_range')) {
+    /**
+     * @return array<string,mixed>
+     */
+    function hw_ad_studio_fixed_range(mixed $raw = 30): array {
+        $days = hw_ad_studio_range_day($raw);
+        $end_ts = (int) current_time('timestamp');
+        return hw_ad_studio_range_payload($days, $end_ts - ($days * DAY_IN_SECONDS), $end_ts, false);
+    }
+}
