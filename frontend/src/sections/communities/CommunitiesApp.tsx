@@ -9,12 +9,13 @@ import {
   fetchCommunityRoom,
 } from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
-import { formatCommunityActivity } from "../../lib/formatCommunityActivity";
+import { formatCommunityActivity, parseCommunityTime } from "../../lib/formatCommunityActivity";
 import { postAjax } from "../../lib/socialAjax";
 import { Button } from "../../primitives/Button";
-import { Chip } from "../../primitives/Chip";
 import { Cluster } from "../../primitives/Cluster";
-import { Segmented } from "../../primitives/Segmented";
+import "../../primitives/chip.css";
+import "../../primitives/segmented.css";
+import { CommunityImageField } from "./community-image-field";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
 import { Surface } from "../../primitives/Surface";
@@ -50,6 +51,60 @@ const ROOM_TAB_LABELS: Record<RoomTab, string> = {
   prompts: "Prompts",
   events: "Events",
 };
+
+type VotePatch = { mine: -1 | 0 | 1; score: number; up_count: number; down_count: number };
+
+function applyVote<T extends { id: number }>(row: T, id: number, data: VotePatch): T {
+  return row.id === id
+    ? { ...row, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count }
+    : row;
+}
+
+function RuleList({ rules }: { rules: string[] }) {
+  if (!rules.length) return <Text variant="meta" as="p">Be kind and stay on topic.</Text>;
+  return (
+    <ol className="hw-communities-app__rules">
+      {rules.map((rule, i) => (
+        <li key={i} className="hw-communities-app__rule">{rule}</li>
+      ))}
+    </ol>
+  );
+}
+
+function MemberLinks({
+  people,
+  modal = false,
+}: {
+  people: { id: number; name: string; url?: string; avatar?: string; role?: string | null }[];
+  modal?: boolean;
+}) {
+  if (!people.length) return <Text variant="meta" as="p">No members yet.</Text>;
+  return (
+    <div className={`hw-communities-app__members${modal ? " hw-communities-app__members--modal" : ""}`}>
+      {(modal ? people : people.slice(0, 12)).map((m) => (
+        <a key={m.id} className="hw-communities-app__member" href={m.url || "#"}>
+          {m.avatar ? <img src={m.avatar} alt="" /> : <span>{m.name.slice(0, 1)}</span>}
+          <div>
+            <strong>{m.name}</strong>
+            {m.role ? <em>{m.role}</em> : null}
+          </div>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function patchDiscussion(
+  setFocus: (fn: (prev: PostDTO | null) => PostDTO | null) => void,
+  setRoomState: (fn: (prev: CommunityRoomPayload | null) => CommunityRoomPayload | null) => void,
+  id: number,
+  mapPost: (post: PostDTO) => PostDTO,
+) {
+  setFocus((prev) => (prev && prev.id === id ? mapPost(prev) : prev));
+  setRoomState((prev) =>
+    prev ? { ...prev, discussion: prev.discussion.map((row) => (row.id === id ? mapPost(row) : row)) } : prev,
+  );
+}
 
 function readPostIdFromUrl(): number {
   try {
@@ -121,7 +176,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const [createCover, setCreateCover] = useState<File | null>(null);
   const [createIcon, setCreateIcon] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [composer, setComposer] = useState("");
   const [composerTags, setComposerTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
@@ -199,7 +254,8 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
       if (tab === "prompts" || tab === "events") setRoomTab(tab);
       else setRoomTab("discussion");
       const hub = params.get("tab");
-      if (hub === "mine" || hub === "invites") setHubTab("mine");
+      if (hub === "mine" || hub === "invites" || window.location.hash.replace(/^#/, "").toLowerCase() === "joined") setHubTab("mine");
+      else setHubTab("discover");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -215,7 +271,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     let cancelled = false;
     setFocusLoading(true);
     setFocusError("");
-    const restPosts = boot.restPosts || `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+    const restPosts = boot.restPosts || "";
     void fetchSocialPost(restPosts, postId, boot.restNonce)
       .then((post) => {
         if (cancelled) return;
@@ -238,7 +294,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restPosts, boot.restUrl, postId]);
+  }, [boot.restNonce, boot.restPosts, postId]);
 
   const openCommunity = useCallback((community: CommunityDTO) => {
     setRoomSlug(community.slug);
@@ -260,13 +316,22 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     syncCommunityUrl("", undefined, "push", 0);
   }, []);
 
+  const selectHubTab = useCallback((tab: HubTab) => {
+    setHubTab(tab);
+    const url = new URL(window.location.href);
+    if (tab === "mine") url.searchParams.set("tab", "mine");
+    else url.searchParams.delete("tab");
+    const hash = tab === "mine" || url.hash.replace(/^#/, "").toLowerCase() !== "joined" ? url.hash : "";
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
+  }, []);
+
   const filteredCommunities = useMemo(() => {
     if (!discovery) return [];
     let list =
       hubTab === "mine"
         ? discovery.my_communities
         : discovery.communities;
-    if (category !== "all" && hubTab === "discover") {
+    if (category !== "all") {
       list = list.filter((c) => c.category_key === category);
     }
     const q = search.trim().toLowerCase();
@@ -284,11 +349,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     } else if (sortBy === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name));
     } else {
-      const stamp = (c: CommunityDTO) => {
-        const raw = c.last_active_at || "";
-        const t = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T"));
-        return Number.isNaN(t) ? 0 : t;
-      };
+      const stamp = (c: CommunityDTO) => parseCommunityTime(c.last_active_at)?.date.getTime() ?? 0;
       sorted.sort((a, b) => stamp(b) - stamp(a));
     }
     return sorted;
@@ -300,7 +361,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         if (boot.loginUrl) window.location.href = boot.loginUrl;
         return;
       }
-      setBusyId(community.id);
+      setBusyId(`community:${community.id}`);
       const result = await postAjax<{ joined?: boolean; community?: CommunityDTO }>(
         "hw_social_community_join",
         { community_id: community.id, leave: leave ? 1 : undefined },
@@ -320,7 +381,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
 
   const respondInvite = useCallback(
     async (inviteId: number, accept: boolean) => {
-      setBusyId(inviteId);
+      setBusyId(`invite:${inviteId}`);
       const result = await postAjax("hw_social_community_invite_respond", {
         invite_id: inviteId,
         accept: accept ? 1 : 0,
@@ -390,7 +451,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const votePost = useCallback(
     async (post: PostDTO, vote: 1 | -1) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{
         mine: -1 | 0 | 1;
         score: number;
@@ -403,28 +464,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         return;
       }
       const data = result.data;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? { ...prev, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count }
-          : prev,
-      );
-      setRoom((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          discussion: prev.discussion.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  my_vote: data.mine,
-                  score: data.score,
-                  up_count: data.up_count,
-                  down_count: data.down_count,
-                }
-              : row,
-          ),
-        };
-      });
+      patchDiscussion(setFocusPost, setRoom, post.id, (row) => applyVote(row, post.id, data));
     },
     [boot, requireLogin, showToast],
   );
@@ -432,7 +472,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const voteComment = useCallback(
     async (post: PostDTO, comment: PostCommentDTO, vote: 1 | -1) => {
       if (requireLogin()) return;
-      setBusyId(comment.id);
+      setBusyId(`comment:${comment.id}`);
       const result = await postAjax<{
         mine: -1 | 0 | 1;
         score: number;
@@ -445,45 +485,10 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         return;
       }
       const data = result.data;
-      const patchComment = (cm: PostCommentDTO) =>
-        cm.id === comment.id
-          ? {
-              ...cm,
-              my_vote: data.mine,
-              score: data.score,
-              up_count: data.up_count,
-              down_count: data.down_count,
-            }
-          : cm;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? { ...prev, comments: (prev.comments || []).map(patchComment) }
-          : prev,
-      );
-      setRoom((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          discussion: prev.discussion.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  comments: (row.comments || []).map((cm) =>
-                    cm.id === comment.id
-                      ? {
-                          ...cm,
-                          my_vote: data.mine,
-                          score: data.score,
-                          up_count: data.up_count,
-                          down_count: data.down_count,
-                        }
-                      : cm,
-                  ),
-                }
-              : row,
-          ),
-        };
-      });
+      patchDiscussion(setFocusPost, setRoom, post.id, (row) => ({
+        ...row,
+        comments: (row.comments || []).map((cm) => applyVote(cm, comment.id, data)),
+      }));
     },
     [boot, requireLogin, showToast],
   );
@@ -491,7 +496,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const replyToPost = useCallback(
     async (post: PostDTO, body: string, parentId?: number) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{ comment_id: number; comment: PostCommentDTO }>(
         "hw_social_post_comment",
         { post_id: post.id, body, parent_id: parentId },
@@ -503,30 +508,11 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         return;
       }
       const comment = result.data.comment;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? {
-              ...prev,
-              comments: [...(prev.comments || []), comment],
-              comment_count: (prev.comment_count || 0) + 1,
-            }
-          : prev,
-      );
-      setRoom((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          discussion: prev.discussion.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  comments: [...(row.comments || []), comment],
-                  comment_count: (row.comment_count || 0) + 1,
-                }
-              : row,
-          ),
-        };
-      });
+      patchDiscussion(setFocusPost, setRoom, post.id, (row) => ({
+        ...row,
+        comments: [...(row.comments || []), comment],
+        comment_count: (row.comment_count || 0) + 1,
+      }));
     },
     [boot, requireLogin, showToast],
   );
@@ -534,7 +520,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const deletePost = useCallback(
     async (post: PostDTO, mode: "delete" | "archive") => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{ ok: boolean; status: string }>(
         "hw_social_post_delete",
         { post_id: post.id, mode },
@@ -565,7 +551,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const deleteComment = useCallback(
     async (post: PostDTO, comment: PostCommentDTO) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax("hw_social_comment_delete", {
         comment_id: comment.id,
       }, boot);
@@ -575,30 +561,11 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         return;
       }
       showToast("Comment deleted.");
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? {
-              ...prev,
-              comments: (prev.comments || []).filter((c) => c.id !== comment.id),
-              comment_count: Math.max(0, (prev.comment_count || 0) - 1),
-            }
-          : prev,
-      );
-      setRoom((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          discussion: prev.discussion.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  comments: (row.comments || []).filter((c) => c.id !== comment.id),
-                  comment_count: Math.max(0, (row.comment_count || 0) - 1),
-                }
-              : row,
-          ),
-        };
-      });
+      patchDiscussion(setFocusPost, setRoom, post.id, (row) => ({
+        ...row,
+        comments: (row.comments || []).filter((c) => c.id !== comment.id),
+        comment_count: Math.max(0, (row.comment_count || 0) - 1),
+      }));
     },
     [boot, requireLogin, showToast],
   );
@@ -634,7 +601,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
 
   const respondToPrompt = useCallback(async () => {
     if (!room || !promptRespondId || !promptRespondBody.trim()) return;
-    setBusyId(promptRespondId);
+    setBusyId(`prompt:${promptRespondId}`);
     const result = await postAjax<{
       post?: PostDTO;
       prompts?: CommunityPromptDTO[];
@@ -655,9 +622,11 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     await reloadRoom(room.community.slug);
   }, [boot, patchRoom, promptRespondBody, promptRespondId, reloadRoom, room, showToast]);
 
+  const browseHall = postId <= 0 && roomSlug === "";
+
   return (
     <div
-      className="hw-communities-app hw-atmosphere-canvas hw-stage--ad-aware"
+      className={`hw-communities-app hw-stage--ad-aware${browseHall ? " hw-communities-app--browse" : " hw-atmosphere-canvas"}`}
       data-hw-communities="react"
     >
       <Stage density="wide" adAware pad={false} className="hw-communities-app__stage">
@@ -687,7 +656,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             onOpenCommunity={openCommunity}
             currentUserId={Number(boot.userId || 0)}
             loggedIn={!!boot.loggedIn}
-            busyId={busyId}
+            busyId={busyId?.startsWith("post:") ? Number(busyId.slice(5)) : null}
             onVote={votePost}
             onVoteComment={voteComment}
             onReply={replyToPost}
@@ -760,7 +729,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             communities={filteredCommunities}
             search={search}
             sortBy={sortBy}
-            onHubTab={setHubTab}
+            onHubTab={selectHubTab}
             onCategory={setCategory}
             onSearch={setSearch}
             onSortBy={setSortBy}
@@ -906,7 +875,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
                   </Button>
                   <Button
                     variant="primary"
-                    disabled={busyId === leaveTarget.id}
+                    disabled={busyId === `community:${leaveTarget.id}`}
                     onClick={() => {
                       const target = leaveTarget;
                       setLeaveTarget(null);
@@ -938,7 +907,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
           )
         : null}
 
-      <EmberField density="sparse" className="hw-communities-app__embers" />
+      {browseHall ? null : <EmberField density="sparse" className="hw-communities-app__embers" />}
       <ToastSlot />
     </div>
   );
@@ -1006,7 +975,7 @@ function CommunityRoomView({
   onPromptRespondId: (id: number | null) => void;
   onPromptRespondBody: (v: string) => void;
   onSubmitPromptResponse: () => void;
-  busyId: number | null;
+  busyId: string | null;
   loggedIn: boolean;
   loginUrl?: string;
   onBack: () => void;
@@ -1064,7 +1033,7 @@ function CommunityRoomView({
           </div>
           <div className="hw-communities-app__dock-actions">
             {c.joined ? null : (
-              <Button variant="primary" disabled={busyId === c.id} onClick={() => onJoin(c)}>
+              <Button variant="primary" disabled={busyId === `community:${c.id}`} onClick={() => onJoin(c)}>
                 Join
               </Button>
             )}
@@ -1144,15 +1113,16 @@ function CommunityRoomView({
                   />
                   <div className="hw-communities-app__tag-row">
                     {composerTags.map((tag) => (
-                      <Chip
+                      <button
                         key={tag}
-                        selected
-                        className="hw-communities-app__tag-chip"
-                        onClick={() => onRemoveTag(tag)}
+                        type="button"
+                        className="hw-chip is-on hw-communities-app__tag-chip"
+                        aria-pressed="true"
                         aria-label={`Remove tag ${tag}`}
+                        onClick={() => onRemoveTag(tag)}
                       >
                         {tag} ×
-                      </Chip>
+                      </button>
                     ))}
                     <input
                       className="hw-communities-app__composer-tags hw-input"
@@ -1185,16 +1155,24 @@ function CommunityRoomView({
                 <p className="hw-communities-app__empty">Join this community to post.</p>
               )}
 
-              <Segmented
-                className="hw-communities-app__thread-sort"
-                ariaLabel="Sort threads"
-                value={threadSort}
-                onChange={onThreadSort}
-                options={[
-                  { value: "hot", label: "Hot" },
-                  { value: "new", label: "New" },
-                ]}
-              />
+              <div className="hw-seg hw-communities-app__thread-sort" role="group" aria-label="Sort threads">
+                {(
+                  [
+                    ["hot", "Hot"],
+                    ["new", "New"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`hw-seg__btn${threadSort === value ? " is-on" : ""}`}
+                    aria-pressed={threadSort === value}
+                    onClick={() => onThreadSort(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
               {discussion.length === 0 ? (
                 <p className="hw-communities-app__empty">
@@ -1214,8 +1192,8 @@ function CommunityRoomView({
                     onDeleteComment={onDeleteComment}
                     currentUserId={currentUserId}
                     onOpenPost={onOpenPost}
-                    voting={busyId === post.id}
-                    commenting={busyId === post.id}
+                    voting={busyId === `post:${post.id}`}
+                    commenting={busyId === `post:${post.id}`}
                   />
                 ))
               )}
@@ -1259,7 +1237,7 @@ function CommunityRoomView({
                             <Button
                               variant="primary"
                               size="small"
-                              disabled={!promptRespondBody.trim() || busyId === prompt.id}
+                              disabled={!promptRespondBody.trim() || busyId === `prompt:${prompt.id}`}
                               onClick={onSubmitPromptResponse}
                             >
                               Submit response
@@ -1347,46 +1325,14 @@ function CommunityRoomView({
             <Text variant="title" as="h2" className="hw-communities-app__aside-title">
               Rules
             </Text>
-            {rules.length === 0 ? (
-              <Text variant="meta" as="p">
-                Be kind and stay on topic.
-              </Text>
-            ) : (
-              <ol className="hw-communities-app__rules">
-                {rules.map((rule, i) => (
-                  <li key={i} className="hw-communities-app__rule">
-                    {rule}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <RuleList rules={rules} />
           </Surface>
 
           <Surface tone="soft" className="hw-communities-app__aside-panel">
             <Text variant="title" as="h2" className="hw-communities-app__aside-title">
               Members
             </Text>
-              {room.members.length === 0 ? (
-              <Text variant="meta" as="p">
-                No members yet.
-              </Text>
-            ) : (
-              <div className="hw-communities-app__members">
-                {room.members.slice(0, 12).map((m) => (
-                  <a key={m.id} className="hw-communities-app__member" href={m.url || "#"}>
-                    {m.avatar ? (
-                      <img src={m.avatar} alt="" />
-                    ) : (
-                      <span>{m.name.slice(0, 1)}</span>
-                    )}
-                    <div>
-                      <strong>{m.name}</strong>
-                      {m.role ? <em>{m.role}</em> : null}
-                    </div>
-                  </a>
-                ))}
-              </div>
-            )}
+            <MemberLinks people={room.members} />
           </Surface>
         </aside>
       </div>
@@ -1428,44 +1374,12 @@ function CommunityRoomView({
                 ) : null}
                 {infoPanel === "rules" ? (
                   <div className="hw-communities-app__info-panel-body">
-                    {rules.length === 0 ? (
-                      <Text variant="meta" as="p">
-                        Be kind and stay on topic.
-                      </Text>
-                    ) : (
-                      <ol className="hw-communities-app__rules">
-                        {rules.map((rule, i) => (
-                          <li key={i} className="hw-communities-app__rule">
-                            {rule}
-                          </li>
-                        ))}
-                      </ol>
-                    )}
+                    <RuleList rules={rules} />
                   </div>
                 ) : null}
                 {infoPanel === "members" ? (
                   <div className="hw-communities-app__info-panel-body">
-                    {room.members.length === 0 ? (
-                      <Text variant="meta" as="p">
-                        No members yet.
-                      </Text>
-                    ) : (
-                      <div className="hw-communities-app__members hw-communities-app__members--modal">
-                        {room.members.map((m) => (
-                          <a key={m.id} className="hw-communities-app__member" href={m.url || "#"}>
-                            {m.avatar ? (
-                              <img src={m.avatar} alt="" />
-                            ) : (
-                              <span>{m.name.slice(0, 1)}</span>
-                            )}
-                            <div>
-                              <strong>{m.name}</strong>
-                              {m.role ? <em>{m.role}</em> : null}
-                            </div>
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    <MemberLinks people={room.members} modal />
                   </div>
                 ) : null}
               </Surface>
@@ -1477,49 +1391,3 @@ function CommunityRoomView({
   );
 }
 
-function CommunityImageField({
-  label,
-  hint,
-  file,
-  onFile,
-  disabled,
-  square = false,
-  existingUrl = "",
-}: {
-  label: string;
-  hint: string;
-  file: File | null;
-  onFile: (file: File | null) => void;
-  disabled?: boolean;
-  square?: boolean;
-  existingUrl?: string;
-}) {
-  const preview = file ? URL.createObjectURL(file) : existingUrl;
-  useEffect(() => {
-    if (!file) return undefined;
-    const url = preview;
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [file, preview]);
-
-  return (
-    <label className="hw-communities-app__field">
-      <span>{label}</span>
-      {preview ? (
-        <img
-          src={preview}
-          alt=""
-          className={`hw-communities-app__media-preview${square ? " hw-communities-app__media-preview--icon" : ""}`}
-        />
-      ) : null}
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        disabled={disabled}
-        onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-      />
-      <small className="hw-communities-app__field-hint">{hint}</small>
-    </label>
-  );
-}

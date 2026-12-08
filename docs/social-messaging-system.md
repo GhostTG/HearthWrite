@@ -68,6 +68,7 @@ Denormalized counts: user meta `hw_social_follower_count`, `hw_social_following_
 | Profile People tab | Friends, followers, following lists |
 | Settings Privacy | DM policy + blocked members |
 | Global nav | Messages icon + unread badge (separate from notifications bell) |
+| Communities browse | Messages row uses the same `hw_dm_unread_count_for_user` count. The badge is omitted at 0. |
 | Global nav notifications | Bell opens a recent-notifications dropdown (same pattern as account menu); **Mark all read** clears unread; **View all notifications** → `/notifications/` |
 | Notifications | Types `dm_message`, `friend_request`, `friend_accepted` |
 

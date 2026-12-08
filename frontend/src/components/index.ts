@@ -15,7 +15,6 @@ export { StoryBook, StoryBookFromCard, StoryBookFromContinue } from "./StoryBook
 export { FeaturedStoryStackCard } from "./FeaturedStoryStackCard";
 export { RankListRow } from "./RankListRow";
 export { PromoCard } from "./PromoCard";
-export { CommunityCard } from "./CommunityCard";
 export { SocialPost } from "./SocialPost";
 export { SocialSideNav } from "./SocialSideNav";
 export { Toast, useToast } from "./Toast";

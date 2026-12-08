@@ -10,10 +10,20 @@ body.hw-social-react {
   color: var(--hw-text, #24211d);
 }
 
-/* Communities stay on the ivory sheet. Feed uses the clay wall. Messages and notifications keep their own sheets. */
-body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page):not(.hw-social-react-feed) {
+/* Other social shells keep their sheet. Communities browse uses the clay wall. */
+body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page):not(.hw-social-react-feed):not(.hw-communities-page) {
   background: var(--hw-fe-canvas, var(--hw-fe-bg, #f7f3ed));
   background-color: var(--hw-fe-bg, #f7f3ed);
+}
+
+/* Clay wall only while the browse hall is mounted. The React room keeps the social sheet.
+   !important stays: Community.css and Legal.css set this body background with !important.
+   The nav rule has to outrank Legal's social-react :not() list. */
+body.hw-communities-page.hw-social-react:has(.hw-communities-app--browse),
+body.hw-global-nav-active.hw-communities-page.hw-social-react:has(.hw-communities-app.hw-communities-app--browse) {
+  background: var(--room) !important;
+  background-color: var(--room) !important;
+  color: var(--text);
 }
 
 body.hw-social-react-feed {

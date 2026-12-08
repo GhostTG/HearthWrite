@@ -69,7 +69,6 @@ export const COMPONENTS = [
   { id: "ShelfScene", kind: "visual", path: "frontend/src/visual/ShelfScene.tsx" },
   { id: "FeaturedStoryStackCard", kind: "composite", path: "frontend/src/components/FeaturedStoryStackCard.tsx" },
   { id: "RankListRow", kind: "composite", path: "frontend/src/components/RankListRow.tsx" },
-  { id: "CommunityCard", kind: "composite", path: "frontend/src/components/CommunityCard.tsx" },
   { id: "SocialPost", kind: "composite", path: "frontend/src/components/SocialPost.tsx" },
 ] as const;
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CommunityImageField } from "./community-image-field";
 import { postAjax } from "../../lib/socialAjax";
 import { Button } from "../../primitives/Button";
 import { Cluster } from "../../primitives/Cluster";
@@ -415,40 +416,23 @@ export function CommunityManagePanel({
               Rules (one per line)
               <textarea value={rulesText} onChange={(e) => setRulesText(e.target.value)} rows={4} />
             </label>
-            <label className="hw-communities-app__field">
-              Banner
-              {(coverFile || room.community.cover) ? (
-                <img
-                  src={coverFile ? URL.createObjectURL(coverFile) : room.community.cover}
-                  alt=""
-                  className="hw-communities-app__media-preview"
-                />
-              ) : null}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={busy}
-                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
-              />
-              <small className="hw-communities-app__field-hint">JPG, PNG, WebP, or GIF · 4MB max.</small>
-            </label>
-            <label className="hw-communities-app__field">
-              Icon
-              {(iconFile || room.community.icon) ? (
-                <img
-                  src={iconFile ? URL.createObjectURL(iconFile) : room.community.icon}
-                  alt=""
-                  className="hw-communities-app__media-preview hw-communities-app__media-preview--icon"
-                />
-              ) : null}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={busy}
-                onChange={(e) => setIconFile(e.target.files?.[0] ?? null)}
-              />
-              <small className="hw-communities-app__field-hint">Square works best.</small>
-            </label>
+            <CommunityImageField
+              label="Banner"
+              hint="JPG, PNG, WebP, or GIF · 4MB max."
+              file={coverFile}
+              onFile={setCoverFile}
+              disabled={busy}
+              existingUrl={room.community.cover || ""}
+            />
+            <CommunityImageField
+              label="Icon"
+              hint="Square works best."
+              file={iconFile}
+              onFile={setIconFile}
+              disabled={busy}
+              square
+              existingUrl={room.community.icon || ""}
+            />
             <Button variant="primary" disabled={busy} onClick={() => void saveSettings()}>
               Save settings
             </Button>
