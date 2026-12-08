@@ -69,6 +69,14 @@ html {
   --hw-clay-disp: var(--disp);
   --hw-clay-acc: var(--acc);
   --num-deboss: 0 -1px 0 var(--shade-clay), 0 1px 0 color-mix(in srgb, var(--paper) 80%, transparent), 1px 2px 1px var(--shade-clay), 0 2px 2px var(--shade-clay);
+  /* Trending shelf only. Kept here so the collections island stays inside its gzip budget. */
+  --hct-top: radial-gradient(150px 9px at 152px 0, var(--shade-clay), transparent 70%), radial-gradient(42px 8px at 902px 0, var(--shade-clay), transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--paper) 52%, var(--ledge-edge)), var(--ledge-edge) 55%, color-mix(in srgb, var(--ledge) 22%, var(--ledge-edge)));
+  --hct-top-edge: inset 0 1px 0 color-mix(in srgb, var(--paper) 62%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paper) 36%, var(--ledge-edge));
+  --hct-lip: linear-gradient(180deg, color-mix(in srgb, var(--paper) 74%, var(--ledge-edge)), color-mix(in srgb, var(--paper) 42%, var(--ledge-edge)));
+  --hct-lip-edge: inset 0 1px 0 color-mix(in srgb, var(--paper) 82%, transparent);
+  --hct-face: linear-gradient(180deg, color-mix(in srgb, var(--ledge-edge) 62%, var(--ledge)) 0, color-mix(in srgb, var(--ledge-edge) 40%, var(--ledge)) 38%, color-mix(in srgb, var(--ledge-edge) 22%, var(--ledge)) calc(100% - 1px), var(--ledge-shade) calc(100% - 1px));
+  --hct-face-edge: inset 0 -1px 0 var(--ledge-drop);
+  --hct-cast: 0 4px 5px -2px var(--shade-clay), 0 11px 14px -8px var(--shade-clay);
 }
 
 /* Dark clay (locked W1c walnut). Default when theme attr missing. */
