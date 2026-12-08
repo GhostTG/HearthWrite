@@ -5131,18 +5131,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
 
 		-
-			message: '#^Function hw_cs_render_create_story_onboarding\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
-
-		-
-			message: '#^Function hw_cs_render_create_story_onboarding\(\) has parameter \$user_id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
-
-		-
 			message: '#^Function hw_cs_render_create_story_workflow\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -5209,12 +5197,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
 
 		-
-			message: '#^Function hw_cs_render_identity_step_body\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
-
-		-
 			message: '#^Function hw_cs_render_import_workflow\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -5233,19 +5215,7 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
 
 		-
-			message: '#^Function hw_cs_render_onboarding_stepper\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
-
-		-
 			message: '#^Function hw_cs_render_wizard_later_step\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
-
-		-
-			message: '#^Function hw_cs_render_wizard_stepper\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCreateStoryRender.php
@@ -10790,12 +10760,6 @@ parameters:
 
 		-
 			message: '#^Function hw_creator_onboarding_login_url\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteCreatorOnboarding.php
-
-		-
-			message: '#^Function hw_creator_onboarding_shortcode\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: wp-content/themes/kadence-child/PHP/HearthWriteCreatorOnboarding.php

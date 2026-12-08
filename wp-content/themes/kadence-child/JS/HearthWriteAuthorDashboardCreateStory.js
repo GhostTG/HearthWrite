@@ -4,7 +4,6 @@
     W = document.querySelector(
       "[data-hw-new-story-wizard][data-hw-cs-wizard-step='identity']",
     ),
-    Se = document.querySelector("[data-hw-cs-onboarding]"),
     ee = document.querySelector("[data-hw-create-story]");
   if (W && o.ajaxUrl) {
     let e = function (a) {
@@ -36,7 +35,29 @@
           s("synopsis", d("[data-hw-new-story-synopsis]").length, 2e3));
       },
       g = function (a) {
-        Ce && (Ce.textContent = a);
+        if (!Ce) return;
+        Ce.textContent = a || "";
+        var wrap = Ce.closest(".m2o-auto");
+        if (wrap) wrap.hidden = !a;
+      },
+      refreshSaved = function () {
+        var payload = P();
+        var genreOn = document.querySelector("[data-hw-new-story-primary-genre].is-active, [data-hw-new-story-primary-genre].on");
+        var tagOn = document.querySelectorAll("[data-hw-new-story-tag].is-active, [data-hw-new-story-tag].on");
+        var rows = {
+          title: { done: payload.title !== "", value: payload.title !== "" ? "Done" : "Needed" },
+          synopsis: { done: payload.synopsis !== "", value: payload.synopsis !== "" ? "Done" : "Needed" },
+          primary_genre: { done: !!(genreOn || (payload.primary_genre && payload.primary_genre !== "0")), value: (genreOn || (payload.primary_genre && payload.primary_genre !== "0")) ? "Done" : "Needed" },
+          tags: { done: tagOn.length > 0, value: String(tagOn.length) },
+          hook_rating: { done: payload.subtitle !== "" && payload.content_rating !== "", value: payload.subtitle !== "" && payload.content_rating !== "" ? "Done" : "To publish" },
+        };
+        Object.keys(rows).forEach(function (key) {
+          var row = W.querySelector('[data-hw-cs-saved="' + key + '"]');
+          if (!row) return;
+          row.classList.toggle("todo", !rows[key].done);
+          var value = row.querySelector("[data-hw-cs-saved-value]");
+          if (value) value.textContent = rows[key].value;
+        });
       },
       N = function (a) {
         var u = parseInt(String(a || "0"), 10) || 0;
@@ -58,6 +79,16 @@
           content_warnings: M.slice(),
           original_language: d("[data-hw-new-story-original-language]"),
           alternate_title: d("[data-hw-new-story-alternate-title]"),
+          primary_genre: (function () {
+            var g = document.querySelector("[data-hw-new-story-primary-genre-input]");
+            return g ? g.value : "";
+          })(),
+          tag_ids: Array.prototype.map.call(
+            document.querySelectorAll("[data-hw-new-story-tag].is-active"),
+            function (el) {
+              return el.getAttribute("data-hw-new-story-tag") || "";
+            }
+          ),
           context: W.getAttribute("data-hw-cs-context") || "",
           onboarding_nonce:
             W.getAttribute("data-hw-cs-onboarding-nonce") || "",
@@ -96,11 +127,11 @@
           M.forEach(function (a) {
             var u = document.createElement("button");
             ((u.type = "button"),
-              (u.className = "hw-new-story-warning-chip is-selected"),
+              (u.className = "m2-tag on"),
               u.setAttribute("data-hw-new-story-warning", a),
               (u.textContent = a));
             var h = document.createElement("span");
-            ((h.className = "hw-new-story-warning-chip__remove"),
+            ((h.className = ""),
               h.setAttribute("aria-hidden", "true"),
               (h.textContent = "×"),
               u.appendChild(h),
@@ -191,7 +222,11 @@
                     }));
                 return;
               }
-              (N(a.data && a.data.story_id), g("Draft saved"));
+              (N(a.data && a.data.story_id),
+                refreshSaved(),
+                a.data && a.data.redirect
+                  ? (window.location.href = a.data.redirect)
+                  : g("Draft saved"));
             })
             .catch(function () {
               g("Draft save failed");
@@ -259,6 +294,7 @@
         (ae.setAttribute("aria-expanded", u ? "false" : "true"),
           a && (a.hidden = u));
       }),
+      (W.hwRefreshSaved = refreshSaved),
       [
         "[data-hw-new-story-title]",
         "[data-hw-new-story-subtitle]",
@@ -270,8 +306,8 @@
       ].forEach(function (a) {
         var u = e(a);
         u &&
-          (u.addEventListener("input", function () {
-            (p(), $());
+          (          u.addEventListener("input", function () {
+            (p(), refreshSaved(), $());
           }),
           u.addEventListener("change", $));
       }),
@@ -385,12 +421,16 @@
             (Array.prototype.forEach.call(
               D.querySelectorAll("[data-hw-new-story-primary-genre]"),
               function (w) {
-                w.classList.toggle("is-active", w === f);
+                var on = w === f;
+                w.classList.toggle("is-active", on);
+                w.classList.toggle("on", on);
+                w.setAttribute("aria-pressed", on ? "true" : "false");
               },
             ),
               d && (d.value = String(k)),
               l(),
-              P());
+              P(),
+              e && e.hwRefreshSaved && e.hwRefreshSaved());
           });
         },
       ),
@@ -409,16 +449,29 @@
                   );
                   return;
                 }
-                (f.classList.toggle("is-active"), l());
+                (f.classList.toggle("is-active"),
+                  f.classList.toggle("on", f.classList.contains("is-active")),
+                  f.setAttribute("aria-pressed", f.classList.contains("is-active") ? "true" : "false"),
+                  l());
               }
             });
           },
         ),
         Array.prototype.forEach.call(
-          D.querySelectorAll("[data-hw-new-story-tag]"),
+          (e || document).querySelectorAll("[data-hw-new-story-tag]"),
           function (f) {
             f.addEventListener("click", function () {
               f.classList.toggle("is-active");
+              f.classList.toggle("on", f.classList.contains("is-active"));
+              f.setAttribute("aria-pressed", f.classList.contains("is-active") ? "true" : "false");
+              var countEl = (e || document).querySelector("[data-hw-new-story-tag-count]");
+              if (countEl) {
+                var root = e || document;
+                var allTags = root.querySelectorAll("[data-hw-new-story-tag]");
+                var onTags = root.querySelectorAll("[data-hw-new-story-tag].is-active");
+                countEl.textContent = onTags.length + " of " + allTags.length;
+              }
+              if (e && e.hwRefreshSaved) e.hwRefreshSaved();
             });
           },
         ));
@@ -527,13 +580,7 @@
               '[data-hw-cs-step-item="' + p + '"]',
             );
             if (g) {
-              (g.classList.add("is-incomplete"),
-                g.classList.remove("is-complete", "is-upcoming"));
-              var N = g.querySelector(".hw-new-story-stepper__circle");
-              N &&
-                !N.querySelector(".hw-new-story-stepper__warn-x") &&
-                (N.innerHTML =
-                  '<span class="hw-new-story-stepper__warn-x" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" focusable="false"><path fill="currentColor" d="M3.05 2.15 8 7.1l4.95-4.95 1.05 1.05L9.05 8.15l4.95 4.95-1.05 1.05L8 9.2l-4.95 4.95-1.05-1.05 4.95-4.95-4.95-4.95z"/></svg></span>');
+              g.classList.add("is-incomplete");
             }
           }));
       }
@@ -740,22 +787,7 @@
                 }));
           });
       }
-    })(),
-    Se &&
-      Se.querySelectorAll("[data-hw-cs-onboard-card]").forEach(function (e) {
-        var t = e.querySelector(".hw-cs-btn--primary, .hw-cs-btn--secondary");
-        !t ||
-          !t.href ||
-          (e.setAttribute("tabindex", "0"),
-          e.setAttribute("role", "link"),
-          e.addEventListener("click", function (d) {
-            d.target.closest("a, button") || (window.location.href = t.href);
-          }),
-          e.addEventListener("keydown", function (d) {
-            (d.key === "Enter" || d.key === " ") &&
-              (d.preventDefault(), (window.location.href = t.href));
-          }));
-      }));
+    })());
   var ve = document.querySelector("[data-hw-import-root]");
   if (
     (ve &&
@@ -903,13 +935,16 @@
               var n = r.getAttribute("data-hw-import-method");
               ((e.method = n),
                 d("[data-hw-import-method]").forEach(function (i) {
-                  i.classList.toggle(
-                    "is-selected",
-                    i.getAttribute("data-hw-import-method") === n,
-                  );
+                  var on = i.getAttribute("data-hw-import-method") === n;
+                  i.classList.toggle("on", on);
+                  i.classList.toggle("is-selected", on);
+                  if (i.getAttribute("role") === "radio") {
+                    i.setAttribute("aria-checked", on ? "true" : "false");
+                  }
                 }),
                 d("[data-hw-import-panel]").forEach(function (i) {
-                  i.hidden = i.getAttribute("data-hw-import-panel") !== n;
+                  var panel = i.getAttribute("data-hw-import-panel");
+                  i.hidden = n === "url" ? panel !== "file" : panel !== n;
                 }),
                 s(""));
             });
@@ -935,7 +970,7 @@
             e.file = r;
             var _ = t("[data-hw-import-file-selected]"),
               x = t("[data-hw-import-file-name]"),
-              b = t(".hw-import__dropzone-content");
+              b = t("[data-hw-import-drop-prompt]");
             (_ && (_.hidden = !1),
               x &&
                 (x.textContent =
@@ -953,7 +988,7 @@
         function $() {
           ((e.file = null), w && (w.value = ""));
           var r = t("[data-hw-import-file-selected]"),
-            n = t(".hw-import__dropzone-content");
+            n = t("[data-hw-import-drop-prompt]");
           (r && (r.hidden = !0), n && (n.hidden = !1), O && (O.disabled = !0));
         }
         (E &&
@@ -1108,7 +1143,7 @@
             e.parsed &&
             Array.isArray(e.parsed.chapters) &&
             Array.prototype.forEach.call(
-              x.querySelectorAll(".hw-import__chapter-wc"),
+              x.querySelectorAll("[data-hw-import-ch-words]"),
               function (b, m) {
                 var C = e.parsed.chapters[m];
                 C && (b.textContent = c(C.word_count || 0) + " words");
@@ -1326,6 +1361,47 @@
             (t('[data-hw-import-stat="source"]').textContent = (
               r.source_type || "file"
             ).toUpperCase()));
+          var summary = t("[data-hw-import-summary]");
+          if (summary) summary.hidden = false;
+          var analyzed = t("[data-hw-import-analyzed]");
+          if (analyzed) {
+            analyzed.hidden = false;
+            var analyzedName = t("[data-hw-import-analyzed-name]");
+            var analyzedMeta = t("[data-hw-import-analyzed-meta]");
+            var analyzedChapters = t("[data-hw-import-analyzed-chapters]");
+            var analyzedWords = t("[data-hw-import-analyzed-words]");
+            var analyzedReview = t("[data-hw-import-analyzed-review]");
+            var analyzedRows = t("[data-hw-import-analyzed-rows]");
+            if (analyzedName) analyzedName.textContent = r.filename || r.file_name || r.title || "";
+            if (analyzedMeta) {
+              var metaBits = [];
+              if (r.file_size_label) metaBits.push(String(r.file_size_label));
+              if (r.source_type) metaBits.push(String(r.source_type).toUpperCase());
+              analyzedMeta.textContent = metaBits.join(" · ");
+            }
+            if (analyzedChapters) analyzedChapters.textContent = c(r.chapter_count || 0);
+            if (analyzedWords) analyzedWords.textContent = c(r.word_count || 0);
+            if (analyzedReview) analyzedReview.textContent = String(_);
+            if (analyzedRows) {
+              analyzedRows.textContent = "";
+              (r.chapters || []).slice(0, 6).forEach(function (ch) {
+                if (!ch || !ch.title) return;
+                var row = document.createElement("div");
+                row.className = "m2o-ck" + (ch.needs_review ? " todo" : "");
+                var label = document.createElement("span");
+                label.textContent = ch.title;
+                var val = document.createElement("b");
+                val.textContent = ch.needs_review
+                  ? "Review"
+                  : ch.word_count
+                    ? String(ch.word_count)
+                    : "";
+                row.appendChild(label);
+                if (val.textContent) row.appendChild(val);
+                analyzedRows.appendChild(row);
+              });
+            }
+          }
           var m = t("[data-hw-import-review-banner]"),
             C = t("[data-hw-import-review-banner-body]");
           m &&
@@ -1394,43 +1470,34 @@
             (r.chapters || []).forEach(function (L, B) {
               var V = document.createElement("div"),
                 U = Number(L.word_count || 0) <= 0;
-              ((V.className =
-                "hw-import__chapter-row" +
-                (L.needs_review ? " hw-import__chapter-row--review" : "") +
-                (U ? " hw-import__chapter-row--empty" : "")),
+              ((V.className = "md-well m2o-fr" + (U ? " todo" : "")),
                 V.setAttribute("role", "listitem"));
               var X = (L.review_reason || "")
                 .replace(/</g, "&lt;")
                 .replace(/"/g, "&quot;");
               ((V.innerHTML =
-                '<label class="hw-import__chapter-check"><input type="checkbox" checked data-hw-import-ch-include="' +
+                '<label><input type="checkbox" checked data-hw-import-ch-include="' +
                 B +
-                '" /></label><div class="hw-import__chapter-main"><div class="hw-import__chapter-top"><span class="hw-import__chapter-order">' +
-                L.order +
-                '</span><input type="text" class="hw-import__chapter-title-input" data-hw-import-ch-title="' +
+                '" /></label><input type="text" class="e-in" data-hw-import-ch-title="' +
                 B +
                 '" value="' +
                 (L.title || "").replace(/"/g, "&quot;") +
-                '" /><span class="hw-import__chapter-wc">' +
+                '" /><b data-hw-import-ch-words>' +
                 c(L.word_count) +
-                " words</span>" +
-                (L.needs_review
-                  ? '<span class="hw-import__chapter-flag" aria-hidden="true">&#9888;</span>'
-                  : '<span class="hw-import__chapter-ok" aria-hidden="true">&#10003;</span>') +
-                '<button type="button" class="hw-import__chapter-preview-btn" data-hw-import-ch-preview="' +
+                " words</b>" +
+                '<button type="button" class="cbtn" data-hw-import-ch-preview="' +
                 B +
-                '" aria-label="Preview">&#128065;</button></div>' +
+                '" aria-label="Preview">Preview</button>' +
                 (L.needs_review && X
-                  ? '<p class="hw-import__chapter-reason" data-hw-import-ch-reason="' +
+                  ? '<p data-hw-import-ch-reason="' +
                     B +
                     '">' +
                     X +
                     "</p>"
                   : "") +
                 (U
-                  ? '<p class="hw-import__chapter-empty-note">0 words — uncheck to exclude, or wait for download.</p>'
-                  : "") +
-                "</div>"),
+                  ? "<p>0 words — uncheck to exclude, or wait for download.</p>"
+                  : "")),
                 re.appendChild(V));
             }),
             re.addEventListener("click", function (L) {
@@ -1712,13 +1779,17 @@ Reason: ` +
                       var onboardStepper = document.querySelector("[data-hw-onboarding-stepper]");
                       if (onboardStepper) {
                         onboardStepper.setAttribute("data-step", "draft-ready");
-                        onboardStepper.querySelectorAll(".hw-cs-onboard-steps__item").forEach(function (item, index) {
-                          item.classList.toggle("is-complete", index < 3);
-                          item.classList.toggle("is-active", index === 3);
-                          if (index === 3) item.setAttribute("aria-current", "step");
+                        onboardStepper.querySelectorAll(".m2o-st").forEach(function (item, index) {
+                          var active = index === 3;
+                          var complete = index < 3;
+                          item.classList.toggle("is-complete", complete);
+                          item.classList.toggle("done", complete);
+                          item.classList.toggle("is-active", active);
+                          item.classList.toggle("on", active);
+                          if (active) item.setAttribute("aria-current", "step");
                           else item.removeAttribute("aria-current");
                         });
-                        var stepCount = onboardStepper.querySelector(".hw-cs-onboard-steps__count");
+                        var stepCount = onboardStepper.querySelector("[data-hw-cs-step-count]");
                         if (stepCount) stepCount.textContent = "Step 4 of 4";
                       }
                       var C = t("[data-hw-import-complete-msg]");

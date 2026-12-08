@@ -705,9 +705,53 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
         if (!$created['ok']) {
             wp_send_json_error(['message' => $created['message'] ?? __('Could not save draft.', 'default')]);
         }
+        $story_id = (int) ($created['story_id'] ?? 0);
+        $primary_genre = isset($_POST['primary_genre']) ? absint(wp_unslash($_POST['primary_genre'])) : 0;
+        if ($story_id > 0 && $primary_genre > 0 && function_exists('hw_cs_apply_genre_discovery')) {
+            if (isset($_POST['secondary_genres'])) {
+                $secondary_genres = array_map('absint', (array) wp_unslash($_POST['secondary_genres']));
+            } else {
+                $secondary_genres = [];
+                if (taxonomy_exists('genre')) {
+                    $current_genres = wp_get_object_terms($story_id, 'genre', ['fields' => 'ids']);
+                    if (!is_wp_error($current_genres) && is_array($current_genres)) {
+                        foreach ($current_genres as $genre_id) {
+                            $genre_id = absint($genre_id);
+                            if ($genre_id > 0 && $genre_id !== $primary_genre) {
+                                $secondary_genres[] = $genre_id;
+                            }
+                        }
+                    }
+                }
+            }
+            $tag_ids = isset($_POST['tag_ids'])
+                ? array_map('absint', (array) wp_unslash($_POST['tag_ids']))
+                : [];
+            $genre_result = hw_cs_apply_genre_discovery($story_id, [
+                'primary_genre' => $primary_genre,
+                'secondary_genres' => $secondary_genres,
+                'tag_ids' => $tag_ids,
+            ], true);
+            if (empty($genre_result['ok'])) {
+                wp_send_json_error([
+                    'message' => $genre_result['message'] ?? __('Could not save the primary genre.', 'default'),
+                    'errors' => $genre_result['errors'] ?? [],
+                    'story_id' => $story_id,
+                ]);
+            }
+        }
+        $redirect_args = array_merge(
+            [
+                'hw_cs_flow' => 'fresh',
+                'hw_cs_step' => 'review-launch',
+                'story_id' => $story_id,
+            ],
+            hw_cs_onboarding_draft_context_args($payload)
+        );
         wp_send_json_success([
             'message' => __('Story draft saved.', 'default'),
-            'story_id' => (int) ($created['story_id'] ?? 0),
+            'story_id' => $story_id,
+            'redirect' => hw_author_dashboard_create_story_url($redirect_args),
         ]);
     }
 }
