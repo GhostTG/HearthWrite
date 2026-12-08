@@ -18535,12 +18535,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
 
 		-
-			message: '#^Function hw_quest_board_author_stories_for_post\(\) has parameter \$user_id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
 			message: '#^Function hw_quest_board_claim_progress_pct\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -18661,50 +18655,8 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
 
 		-
-			message: '#^Function hw_quest_board_render_detail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_detail\(\) has parameter \$ctx with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
 			message: '#^Function hw_quest_board_render_job_pay\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_mine\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_mine\(\) has parameter \$ctx with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_peer_detail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_post\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
-
-		-
-			message: '#^Function hw_quest_board_render_post\(\) has parameter \$ctx with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
 			count: 1
 			path: wp-content/themes/kadence-child/PHP/HearthWriteQuestBoardRender.php
 

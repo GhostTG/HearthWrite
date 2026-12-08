@@ -359,7 +359,7 @@
   function rejectClaim(btn) {
     var claimId = btn.getAttribute('data-claim-id');
     if (!claimId) return;
-    var root = btn.closest('.hw-qb__mine-card') || document;
+    var root = btn.closest('.jd-row, .hw-qb__mine-card') || document;
     var sel = root.querySelector('[data-hw-qb-reject-reason][data-claim-id="' + claimId + '"]')
       || root.querySelector('[data-hw-qb-reject-reason]');
     var reason = sel ? sel.value : 'below_min_length';
@@ -428,6 +428,79 @@
     });
   }
 
+  function storyNonce() {
+    var c = cfg();
+    if (c.storyNonce) return c.storyNonce;
+    if (window.HearthwriteCore && window.HearthwriteCore.nonce) return window.HearthwriteCore.nonce;
+    return '';
+  }
+
+  function reportJob(btn) {
+    var c = cfg();
+    var ref = btn.getAttribute('data-content-ref') || '';
+    if (!ref) return;
+    if (!c.loggedIn) {
+      if (c.loginUrl) window.location.href = c.loginUrl;
+      return;
+    }
+    var reason = window.prompt('Report reason:', 'other');
+    if (reason === null || !(reason || '').trim()) return;
+    var body = new FormData();
+    body.append('action', 'hw_moderation_report');
+    body.append('nonce', storyNonce());
+    body.append('content_type', 'calling');
+    body.append('content_ref', ref);
+    body.append('reason', reason.trim());
+    var subject = btn.getAttribute('data-subject-user') || '';
+    if (subject && subject !== '0') body.append('subject_user_id', subject);
+    btn.disabled = true;
+    fetch(c.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        btn.disabled = false;
+        if (!json || !json.success) {
+          notify((json && json.data && json.data.message) || 'Could not file report');
+          return;
+        }
+        notify('Report filed.', 'ok');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        notify('Network error');
+      });
+  }
+
+  function toggleFollow(btn) {
+    var c = cfg();
+    var userId = btn.getAttribute('data-user-id') || '';
+    if (!userId) return;
+    if (!c.loggedIn) {
+      if (c.loginUrl) window.location.href = c.loginUrl;
+      return;
+    }
+    btn.disabled = true;
+    var body = new FormData();
+    body.append('action', 'hw_social_follow_toggle');
+    body.append('nonce', storyNonce());
+    body.append('user_id', userId);
+    fetch(c.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        btn.disabled = false;
+        if (!json || !json.success) {
+          notify((json && json.data && json.data.message) || 'Could not follow');
+          return;
+        }
+        var on = json.data && json.data.following;
+        btn.textContent = on ? 'Following' : 'Follow';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        notify('Network error');
+      });
+  }
+
   onReady(function () {
     var root = document.querySelector('[data-hw-qb]');
     if (!root) return;
@@ -494,6 +567,18 @@
       if (disputeBtn && root.contains(disputeBtn)) {
         e.preventDefault();
         openDispute(disputeBtn);
+        return;
+      }
+      var reportBtn = e.target.closest('[data-hw-qb-report]');
+      if (reportBtn && root.contains(reportBtn)) {
+        e.preventDefault();
+        reportJob(reportBtn);
+        return;
+      }
+      var followBtn = e.target.closest('[data-hw-qb-follow]');
+      if (followBtn && root.contains(followBtn)) {
+        e.preventDefault();
+        toggleFollow(followBtn);
       }
     });
 
@@ -522,7 +607,9 @@
         tab.addEventListener('click', function () {
           var id = tab.getAttribute('data-hw-qb-mine-tab') || '';
           mineTabs.querySelectorAll('[data-hw-qb-mine-tab]').forEach(function (el) {
-            el.classList.toggle('is-active', el === tab);
+            var on = el === tab;
+            el.classList.toggle('is-active', on);
+            el.setAttribute('aria-selected', on ? 'true' : 'false');
           });
           root.querySelectorAll('[data-hw-qb-mine-panel]').forEach(function (panel) {
             var match = panel.getAttribute('data-hw-qb-mine-panel') === id;
