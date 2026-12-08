@@ -432,7 +432,7 @@ if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
 
             <label class="hw-profile__banner-focal">
                 <span><?php esc_html_e('Image focal point', 'default'); ?></span>
-                <input type="range" min="0" max="100" step="1" value="<?php echo esc_attr((string) (int) ($config['focal_y'] ?? 40)); ?>" data-hw-banner-focal />
+                <input type="range" name="banner_focal_y" min="0" max="100" step="1" value="<?php echo esc_attr((string) (int) ($config['focal_y'] ?? 40)); ?>" data-hw-banner-focal />
                 <span data-hw-banner-focal-label><?php echo esc_html(sprintf(__('%d%% from top', 'default'), (int) ($config['focal_y'] ?? 40))); ?></span>
             </label>
 
