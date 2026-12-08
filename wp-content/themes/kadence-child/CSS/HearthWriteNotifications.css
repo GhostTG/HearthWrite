@@ -4,10 +4,9 @@
 
 body.hw-notifications-page {
   overflow-x: clip;
-  background: var(--hw-canvas-bg) !important;
-  background-color: var(--hw-canvas-surface, #0a0a0a) !important;
-  background-attachment: fixed !important;
-  color: var(--hw-text, #fff4e8);
+  background: var(--room) !important;
+  background-image: none !important;
+  color: var(--text);
 }
 
 body.hw-notifications-page.hw-global-nav-active {

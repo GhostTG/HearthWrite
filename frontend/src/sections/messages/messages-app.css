@@ -33,7 +33,7 @@
   align-items: stretch;
   gap: var(--hw-section-gap);
   width: 100%;
-  max-width: var(--hw-stage-usable);
+  max-width: min(var(--hw-layout-content), 1344px);
   margin-inline: auto;
 }
 
@@ -55,18 +55,11 @@
 .hw-messages-app .hw-messages-app__stage.hw-stage,
 .hw-messages-app .hw-messages-app__stage.hw-stage--wide,
 .hw-messages-app .hw-messages-app__stage.hw-stage--ad-aware {
-  max-width: min(100%, var(--hw-stage-usable));
+  max-width: min(var(--hw-layout-content), 1344px);
   width: 100%;
 }
 
-.hw-messages-app__embers.hw-ember-field {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: auto;
-  height: auto;
-  pointer-events: none;
-}
+.hw-messages-app__embers { display: none; }
 
 .hw-messages-app__hero h1 {
   margin: 0;

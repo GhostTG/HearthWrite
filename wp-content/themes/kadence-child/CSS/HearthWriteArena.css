@@ -4,6 +4,11 @@
  * (frontend/src/sections/weekly-prompt/weekly-prompt.css). Clay tokens only — no hex.
  */
 
+/* Kadence page title is not inside .entry-header; hide the heading itself. */
+body.hw-arena-page :is(h1.entry-title, .entry-title) {
+  display: none !important;
+}
+
 .wp2 .hw-arena-write,
 .wp2 .hw-arena-entry,
 .wp2 .hw-arena-archive,

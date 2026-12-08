@@ -4,10 +4,9 @@
 
 body.hw-messages-page {
   overflow-x: clip;
-  background: var(--hw-fe-canvas, var(--hw-canvas-bg)) !important;
-  background-color: var(--hw-fe-bg, var(--hw-canvas-surface, #f7f3ed)) !important;
-  background-attachment: fixed !important;
-  color: var(--hw-fe-text, var(--hw-text, #211b16));
+  background: var(--room) !important;
+  background-image: none !important;
+  color: var(--text);
 }
 
 body.hw-messages-page.hw-global-nav-active {

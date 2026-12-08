@@ -181,7 +181,7 @@ Do **not** wash cards/panels/text into the accent hue. Accents light CTAs, selec
 
 - Near-black **`#050201`** base; header blends with **linear-gradient** into transparent; progress bars use **multi-stop linear** gold/orange fills.
 
-**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`. On the chapter reader and the H3 homepage, gradients and glows are part of the paint (reader glow tokens, H3 `.wallglow` / `.grain`). Explore uses the same `--h3-bg` page canvas as Home/Collections edge to edge — no `.hw-explore-app` stage-pad gutters, no `.hw-e7-glow` / `.hw-e7-grain` inset wash, and no `--hw-fe-bg` remap that would break dark text tokens. Playwright samples real PNG pixels (pngjs) in `nav-brand-theme-dots.spec.js`.
+**Principle:** Gradients are **stacked, low-contrast steps**—never one harsh band from `#000` to `#fff`. On the chapter reader and the H3 homepage, gradients and glows are part of the paint (reader glow tokens, H3 `.wallglow` / `.grain`). Explore uses the same `--h3-bg` page canvas as Home/Collections edge to edge — no `.hw-explore-app` stage-pad gutters, no `.hw-e7-glow` / `.hw-e7-grain` inset wash, and no `--hw-fe-bg` remap that would break dark text tokens. Hub and account shells listed in `HearthWriteLegal.css` (including the feed, Jobs, Wallet, and a collection single), plus Messages and Notifications, paint that same flat `--room` on `body` — not the retired `--hw-canvas-bg` / `--hw-fe-canvas` radial. Playwright samples real PNG pixels (pngjs) in `nav-brand-theme-dots.spec.js`.
 
 ---
 

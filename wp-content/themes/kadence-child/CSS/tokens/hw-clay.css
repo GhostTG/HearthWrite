@@ -79,6 +79,10 @@ html {
   --hct-cast: 0 4px 5px -2px var(--shade-clay), 0 11px 14px -8px var(--shade-clay);
 }
 
+a.skip-link {
+  font-family: var(--ui);
+}
+
 /* Dark clay (locked W1c walnut). Default when theme attr missing. */
 html,
 html[data-theme="dark"],
