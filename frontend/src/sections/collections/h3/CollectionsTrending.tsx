@@ -2,7 +2,6 @@ import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstra
 import type { CardDTO } from "../../../types/card";
 import { RoomFollowButton } from "../../home/RoomFollowButton";
 import { decode } from "../../home/h3/h3data";
-import { Plank } from "../../../shared/h3/icons";
 import { CapStats, CoverFace, Lnk, Sh } from "../../../shared/h3/shelf";
 
 type RichCard = CardDTO & { chapters?: number };
@@ -84,8 +83,10 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
                         <a href={s.url}>{decode(s.title)}</a>
                       </h3>
                       {by ? <p className="by">{by}</p> : null}
-                      <CapStats card={s} />
-                      {kind ? <span className="kind">{kind}</span> : null}
+                      <div className="meta">
+                        <CapStats card={s} />
+                        {kind ? <span className="kind">{kind}</span> : null}
+                      </div>
                     </div>
                     <Fol card={s} />
                   </article>
@@ -94,7 +95,11 @@ export function CollectionsTrending({ items, href }: { items: RichCard[]; href: 
             </div>
           ) : null}
         </div>
-        <Plank className="cplank" />
+        <div className="plank" aria-hidden="true">
+          <div className="top" />
+          <div className="lip" />
+          <div className="face" />
+        </div>
       </div>
     </section>
   );
