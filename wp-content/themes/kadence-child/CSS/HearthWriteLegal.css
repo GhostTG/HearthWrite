@@ -5,21 +5,20 @@
 
 /* ============================================================
    Site footer band — continuous with page chrome canvas.
-   GlobalNav keeps the Kadence footer transparent so the body
-   fixed --hw-fe-canvas wash shows through. React hub stages also
-   apply .hw-atmosphere-canvas grain that used to end at the app
-   root, leaving a lighter flat footer strip. Fix: restore body
-   canvas, keep footer transparent, and paint one fixed grain on
-   body so texture continues under the footer.
+   GlobalNav keeps the Kadence footer transparent so the flat --room
+   ground shows through. React hub stages also apply .hw-atmosphere-canvas
+   grain that used to end at the app root, leaving a lighter footer strip.
+   Fix: paint the body with --room, keep the footer transparent, and paint
+   one fixed grain on the body so texture continues under the footer.
 ============================================================ */
 
-/* Restore fixed chrome canvas on hub / surface shells. */
+/* Flat clay room on hub / surface shells. Replaces the chrome-canvas radial. */
 body.hw-global-nav-active.hw-homepage-react-shell,
 body.hw-global-nav-active.hw-collections-react-shell,
 body.hw-global-nav-active.hw-collections-page,
 body.hw-global-nav-active.hw-explore-react-shell,
 body.hw-global-nav-active.hw-explore-page,
-body.hw-global-nav-active.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
+body.hw-global-nav-active.hw-social-react,
 body.hw-global-nav-active.hw-communities-page,
 body.hw-global-nav-active.hw-feed-page,
 body.hw-global-nav-active.hw-guidebook-page,
@@ -29,9 +28,8 @@ body.hw-global-nav-active.hw-job-board-page,
 body.hw-global-nav-active.hw-wallet-page,
 body.hw-global-nav-active.hw-profile-page,
 body.hw-global-nav-active.hw-library-react-shell {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-fe-bg, var(--room)))) !important;
-  background-color: var(--hw-fe-bg, var(--room)) !important;
-  background-attachment: fixed !important;
+  background: var(--room) !important;
+  background-image: none !important;
 }
 
 /* One viewport-fixed grain — continues under transparent footer */
