@@ -16,11 +16,13 @@ body.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page):not(.hw-
   background-color: var(--hw-fe-bg, #f7f3ed);
 }
 
-/* Clay wall only while the browse hall is mounted. The React room keeps the social sheet.
+/* Clay wall for the browse hall and the React room.
    !important stays: Community.css and Legal.css set this body background with !important.
    The nav rule has to outrank Legal's social-react :not() list. */
 body.hw-communities-page.hw-social-react:has(.hw-communities-app--browse),
-body.hw-global-nav-active.hw-communities-page.hw-social-react:has(.hw-communities-app.hw-communities-app--browse) {
+body.hw-communities-page.hw-social-react:has(.hw-communities-app--room),
+body.hw-global-nav-active.hw-communities-page.hw-social-react:has(.hw-communities-app.hw-communities-app--browse),
+body.hw-global-nav-active.hw-communities-page.hw-social-react:has(.hw-communities-app.hw-communities-app--room) {
   background: var(--room) !important;
   background-color: var(--room) !important;
   color: var(--text);

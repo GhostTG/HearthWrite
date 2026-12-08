@@ -180,7 +180,7 @@ export function DiscoveryView({
   ] as const;
 
   return (
-    <div className="hw-communities-browse" data-hw-section="communities.discovery">
+    <div className="hw-co" data-hw-section="communities.discovery">
       <div className="lib-top">
         <h1 className="lib-h1">{title}</h1>
         <div className="lib-top-r">
@@ -412,7 +412,7 @@ export function DiscoveryView({
             </div>
 
             {communities.length === 0 ? (
-              <p className="hw-communities-browse__empty">{emptyCopy}</p>
+              <p className="hw-co__empty">{emptyCopy}</p>
             ) : (
               <ul className="md-well h-rows">
                 {communities.map((community) => {

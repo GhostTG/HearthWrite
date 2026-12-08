@@ -1193,9 +1193,10 @@ add_filter('body_class', static function ($classes) {
     $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
     $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
     if (($space === 'story' || $space === 'genre') && $space_id > 0) {
+        $classes[] = 'hw-space-board';
+        $classes[] = 'hw-hide-entry-title';
         if ($space === 'story') {
             $classes[] = 'hw-community-story-space';
-            $classes[] = 'hw-hide-entry-title';
         }
         return $classes;
     }

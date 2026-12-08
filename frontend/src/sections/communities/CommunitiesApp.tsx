@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { EmberField } from "../../components/EmberField";
-import { SocialPost } from "../../components/SocialPost";
 import { useToast } from "../../components/Toast";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import {
@@ -9,12 +7,10 @@ import {
   fetchCommunityRoom,
 } from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
-import { formatCommunityActivity, parseCommunityTime } from "../../lib/formatCommunityActivity";
+import { parseCommunityTime } from "../../lib/formatCommunityActivity";
 import { postAjax } from "../../lib/socialAjax";
 import { Button } from "../../primitives/Button";
 import { Cluster } from "../../primitives/Cluster";
-import "../../primitives/chip.css";
-import "../../primitives/segmented.css";
 import { CommunityImageField } from "./community-image-field";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
@@ -23,19 +19,14 @@ import { Text } from "../../primitives/Text";
 import type {
   CommunitiesDiscoveryPayload,
   CommunityDTO,
-  CommunityEventDTO,
   CommunityPromptDTO,
   CommunityRoomPayload,
   PostCommentDTO,
   PostDTO,
 } from "../../types/social";
-import {
-  CommunityManagePanel,
-  communityHasStaffAccess,
-} from "./CommunityManagePanel";
+import { CommunityManagePanel } from "./CommunityManagePanel";
+import { CommunityRoomView } from "./CommunityRoomView";
 import { DiscoveryView } from "./DiscoveryView";
-import { SocialSideNav } from "../../components/SocialSideNav";
-import { usePhone } from "../../phone";
 import { PostFocusView } from "../social/PostFocusView";
 import "./communities-app.css";
 
@@ -46,52 +37,12 @@ type CommunitiesAppProps = {
 type HubTab = "discover" | "mine";
 type RoomTab = "discussion" | "prompts" | "events";
 
-const ROOM_TAB_LABELS: Record<RoomTab, string> = {
-  discussion: "Discussion",
-  prompts: "Prompts",
-  events: "Events",
-};
-
 type VotePatch = { mine: -1 | 0 | 1; score: number; up_count: number; down_count: number };
 
 function applyVote<T extends { id: number }>(row: T, id: number, data: VotePatch): T {
   return row.id === id
     ? { ...row, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count }
     : row;
-}
-
-function RuleList({ rules }: { rules: string[] }) {
-  if (!rules.length) return <Text variant="meta" as="p">Be kind and stay on topic.</Text>;
-  return (
-    <ol className="hw-communities-app__rules">
-      {rules.map((rule, i) => (
-        <li key={i} className="hw-communities-app__rule">{rule}</li>
-      ))}
-    </ol>
-  );
-}
-
-function MemberLinks({
-  people,
-  modal = false,
-}: {
-  people: { id: number; name: string; url?: string; avatar?: string; role?: string | null }[];
-  modal?: boolean;
-}) {
-  if (!people.length) return <Text variant="meta" as="p">No members yet.</Text>;
-  return (
-    <div className={`hw-communities-app__members${modal ? " hw-communities-app__members--modal" : ""}`}>
-      {(modal ? people : people.slice(0, 12)).map((m) => (
-        <a key={m.id} className="hw-communities-app__member" href={m.url || "#"}>
-          {m.avatar ? <img src={m.avatar} alt="" /> : <span>{m.name.slice(0, 1)}</span>}
-          <div>
-            <strong>{m.name}</strong>
-            {m.role ? <em>{m.role}</em> : null}
-          </div>
-        </a>
-      ))}
-    </div>
-  );
 }
 
 function patchDiscussion(
@@ -182,6 +133,9 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const [tagDraft, setTagDraft] = useState("");
   const [leaveTarget, setLeaveTarget] = useState<CommunityDTO | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
+  const [manageStart, setManageStart] = useState<"settings" | "members" | "prompts" | "events" | undefined>(
+    undefined,
+  );
   const [promptRespondId, setPromptRespondId] = useState<number | null>(null);
   const [promptRespondBody, setPromptRespondBody] = useState("");
   const [search, setSearch] = useState("");
@@ -626,7 +580,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
 
   return (
     <div
-      className={`hw-communities-app hw-stage--ad-aware${browseHall ? " hw-communities-app--browse" : " hw-atmosphere-canvas"}`}
+      className={`hw-communities-app hw-stage--ad-aware${browseHall ? " hw-communities-app--browse" : roomSlug ? " hw-communities-app--room" : ""}`}
       data-hw-communities="react"
     >
       <Stage density="wide" adAware pad={false} className="hw-communities-app__stage">
@@ -664,60 +618,59 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             onDeleteComment={deleteComment}
           />
         ) : !loading && roomSlug && room ? (
-          <div className="hw-communities-app__shell" data-hw-section="communities.room">
-            <SocialSideNav
-              boot={boot}
-              active="communities"
-              myCommunities={discovery?.my_communities || []}
-              activeCommunitySlug={room.community.slug}
-              onOpenCommunity={openCommunity}
-            />
-            <CommunityRoomView
-              room={room}
-              roomTab={roomTab}
-              onRoomTab={(t) => {
-                setRoomTab(t);
-                syncCommunityUrl(room.community.slug, t, "replace");
-              }}
-              threadSort={threadSort}
-              onThreadSort={setThreadSort}
-              composer={composer}
-              onComposerChange={setComposer}
-              composerTags={composerTags}
-              tagDraft={tagDraft}
-              onTagDraftChange={setTagDraft}
-              onAddTag={(tag) => {
-                const next = tag.trim().replace(/^#/, "");
-                if (!next) return;
-                setComposerTags((prev) => (prev.includes(next) ? prev : [...prev, next].slice(0, 8)));
-                setTagDraft("");
-              }}
-              onRemoveTag={(tag) => setComposerTags((prev) => prev.filter((t) => t !== tag))}
-              onSubmitPost={submitPost}
-              onJoin={(c) => void joinOrLeave(c, false)}
-              onRequestLeave={(c) => setLeaveTarget(c)}
-              onManage={() => setManageOpen(true)}
-              onVote={votePost}
-              onVoteComment={voteComment}
-              onReply={replyToPost}
-              onDelete={deletePost}
-              onDeleteComment={deleteComment}
-              currentUserId={Number(boot.userId || 0)}
-              onOpenPost={(p) => {
-                setPostId(p.id);
-                syncCommunityUrl(room.community.slug, "discussion", "push", p.id);
-              }}
-              promptRespondId={promptRespondId}
-              promptRespondBody={promptRespondBody}
-              onPromptRespondId={setPromptRespondId}
-              onPromptRespondBody={setPromptRespondBody}
-              onSubmitPromptResponse={() => void respondToPrompt()}
-              busyId={busyId}
-              loggedIn={!!boot.loggedIn}
-              loginUrl={boot.loginUrl}
-              onBack={closeCommunity}
-            />
-          </div>
+          <CommunityRoomView
+            boot={boot}
+            room={room}
+            roomTab={roomTab}
+            onRoomTab={(t) => {
+              setRoomTab(t);
+              syncCommunityUrl(room.community.slug, t, "replace");
+            }}
+            threadSort={threadSort}
+            onThreadSort={setThreadSort}
+            composer={composer}
+            onComposerChange={setComposer}
+            composerTags={composerTags}
+            tagDraft={tagDraft}
+            onTagDraftChange={setTagDraft}
+            onAddTag={(tag) => {
+              const next = tag.trim().replace(/^#/, "");
+              if (!next) return;
+              setComposerTags((prev) => (prev.includes(next) ? prev : [...prev, next].slice(0, 8)));
+              setTagDraft("");
+            }}
+            onRemoveTag={(tag) => setComposerTags((prev) => prev.filter((t) => t !== tag))}
+            onSubmitPost={submitPost}
+            onJoin={(c) => void joinOrLeave(c, false)}
+            onRequestLeave={(c) => setLeaveTarget(c)}
+            onManage={(section) => {
+              setManageStart(section);
+              setManageOpen(true);
+            }}
+            onVote={votePost}
+            onVoteComment={voteComment}
+            onReply={replyToPost}
+            onDelete={deletePost}
+            onDeleteComment={deleteComment}
+            currentUserId={Number(boot.userId || 0)}
+            onOpenPost={(p) => {
+              setPostId(p.id);
+              syncCommunityUrl(room.community.slug, "discussion", "push", p.id);
+            }}
+            promptRespondId={promptRespondId}
+            promptRespondBody={promptRespondBody}
+            onPromptRespondId={setPromptRespondId}
+            onPromptRespondBody={setPromptRespondBody}
+            onSubmitPromptResponse={() => void respondToPrompt()}
+            busyId={busyId}
+            loggedIn={!!boot.loggedIn}
+            loginUrl={boot.loginUrl}
+            categoryLabel={
+              discovery?.categories.find((cat) => cat.key === room.community.category_key)?.label || ""
+            }
+            messagesUnread={discovery?.messages_unread ?? 0}
+            showToast={showToast}
+          />
         ) : null}
 
         {!postId && !roomSlug && discovery ? (
@@ -902,492 +855,13 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
                 await reloadRoom(room.community.slug);
               }}
               showToast={showToast}
+              initialSection={manageStart}
             />,
             document.body,
           )
         : null}
 
-      {browseHall ? null : <EmberField density="sparse" className="hw-communities-app__embers" />}
       <ToastSlot />
     </div>
   );
 }
-
-function CommunityRoomView({
-  room,
-  roomTab,
-  onRoomTab,
-  threadSort,
-  onThreadSort,
-  composer,
-  onComposerChange,
-  composerTags,
-  tagDraft,
-  onTagDraftChange,
-  onAddTag,
-  onRemoveTag,
-  onSubmitPost,
-  onJoin,
-  onRequestLeave,
-  onManage,
-  onVote,
-  onVoteComment,
-  onReply,
-  onDelete,
-  onDeleteComment,
-  currentUserId,
-  onOpenPost,
-  promptRespondId,
-  promptRespondBody,
-  onPromptRespondId,
-  onPromptRespondBody,
-  onSubmitPromptResponse,
-  busyId,
-  loggedIn,
-  loginUrl,
-  onBack,
-}: {
-  room: CommunityRoomPayload;
-  roomTab: RoomTab;
-  onRoomTab: (t: RoomTab) => void;
-  threadSort: "hot" | "new";
-  onThreadSort: (v: "hot" | "new") => void;
-  composer: string;
-  onComposerChange: (v: string) => void;
-  composerTags: string[];
-  tagDraft: string;
-  onTagDraftChange: (v: string) => void;
-  onAddTag: (tag: string) => void;
-  onRemoveTag: (tag: string) => void;
-  onSubmitPost: () => void;
-  onJoin: (c: CommunityDTO) => void;
-  onRequestLeave: (c: CommunityDTO) => void;
-  onManage: () => void;
-  onVote: (p: PostDTO, vote: 1 | -1) => void;
-  onVoteComment: (p: PostDTO, comment: PostCommentDTO, vote: 1 | -1) => void;
-  onReply: (p: PostDTO, body: string, parentId?: number) => void;
-  onDelete: (p: PostDTO, mode: "delete" | "archive") => void;
-  onDeleteComment: (p: PostDTO, comment: PostCommentDTO) => void;
-  currentUserId: number;
-  onOpenPost: (p: PostDTO) => void;
-  promptRespondId: number | null;
-  promptRespondBody: string;
-  onPromptRespondId: (id: number | null) => void;
-  onPromptRespondBody: (v: string) => void;
-  onSubmitPromptResponse: () => void;
-  busyId: string | null;
-  loggedIn: boolean;
-  loginUrl?: string;
-  onBack: () => void;
-}) {
-  const c = room.community;
-  const tabs = (["discussion", "prompts", "events"] as RoomTab[]).filter((tab) =>
-    (room.tabs || ["discussion", "prompts", "events"]).includes(tab),
-  );
-  const rules = room.rules || room.about?.rules || c.rules || [];
-  const canManage = communityHasStaffAccess(room.permissions);
-  const prompts = room.prompts || [];
-  const events = room.events || [];
-  const canRespond = loggedIn && c.joined;
-  const isTimedOut = !!c.muted_until;
-  const activeLabel = formatCommunityActivity(c.last_active_at);
-  const staffRole = c.role && c.role !== "member" ? c.role : "";
-  const metaBits = [
-    `${c.member_count.toLocaleString()} ${c.member_count === 1 ? "member" : "members"}`,
-    staffRole,
-    activeLabel,
-  ].filter(Boolean);
-  const discussion = [...room.discussion].sort((a, b) => {
-    if (threadSort === "hot") return (b.score || 0) - (a.score || 0);
-    return Date.parse(b.created_at || "") - Date.parse(a.created_at || "");
-  });
-  const [infoPanel, setInfoPanel] = useState<"about" | "members" | "rules" | null>(null);
-  const isPhone = usePhone();
-  const infoTitles = { about: "About", members: "Members", rules: "Rules" } as const;
-
-  return (
-    <div className="hw-communities-app__room">
-      <button type="button" className="hw-communities-app__back" onClick={onBack}>
-        All communities
-      </button>
-
-      <header className="hw-communities-app__dock">
-        {c.cover?.trim() ? (
-          <img className="hw-communities-app__dock-cover" src={c.cover} alt="" />
-        ) : null}
-        <div className="hw-communities-app__dock-row">
-          {c.icon ? (
-            <img className="hw-communities-app__dock-icon" src={c.icon} alt="" />
-          ) : (
-            <span className="hw-communities-app__dock-icon hw-communities-app__dock-icon--fallback" aria-hidden="true">
-              {c.name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div className="hw-communities-app__dock-copy">
-            <Text variant="title" as="h1" className="hw-communities-app__dock-title">
-              {c.name}
-            </Text>
-            <Text variant="meta" as="p" className="hw-communities-app__dock-meta">
-              {metaBits.join(" · ")}
-            </Text>
-          </div>
-          <div className="hw-communities-app__dock-actions">
-            {c.joined ? null : (
-              <Button variant="primary" disabled={busyId === `community:${c.id}`} onClick={() => onJoin(c)}>
-                Join
-              </Button>
-            )}
-            {canManage ? (
-              <Button variant="ghost" onClick={onManage}>
-                Manage
-              </Button>
-            ) : null}
-            {c.joined ? (
-              <details className="hw-communities-app__more">
-                <summary>More</summary>
-                <div className="hw-communities-app__more-menu">
-                  <button type="button" onClick={() => onRequestLeave(c)}>
-                    Leave
-                  </button>
-                </div>
-              </details>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
-      <div
-        className="hw-communities-app__room-info-controls"
-        role="group"
-        aria-label="Community info"
-      >
-        {(["about", "members", "rules"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`hw-communities-app__pill${infoPanel === key ? " is-active" : ""}`}
-            aria-pressed={infoPanel === key}
-            onClick={() => setInfoPanel((prev) => (prev === key ? null : key))}
-          >
-            {infoTitles[key]}
-          </button>
-        ))}
-      </div>
-
-      <div className="hw-communities-app__room-tabs" role="tablist" aria-label="Room sections">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={roomTab === tab}
-            className={`hw-communities-app__pill${roomTab === tab ? " is-active" : ""}`}
-            onClick={() => onRoomTab(tab)}
-          >
-            {ROOM_TAB_LABELS[tab]}
-          </button>
-        ))}
-      </div>
-
-      <div className="hw-communities-app__room-shell">
-        <div className="hw-communities-app__room-main">
-          {roomTab === "discussion" ? (
-            <Stack gap="md" className="hw-communities-app__discussion">
-              {loggedIn && c.joined ? (
-                isTimedOut ? (
-                  <p className="hw-communities-app__empty">
-                    You are timed out in this community until {c.muted_until}.
-                  </p>
-                ) : (
-                <Surface tone="soft" className="hw-communities-app__composer">
-                  <label className="hw-communities-app__sr-only" htmlFor="hw-community-composer">
-                    Start a thread
-                  </label>
-                  <textarea
-                    id="hw-community-composer"
-                    className="hw-input"
-                    value={composer}
-                    onChange={(e) => onComposerChange(e.target.value)}
-                    rows={3}
-                    placeholder="Start a thread…"
-                  />
-                  <div className="hw-communities-app__tag-row">
-                    {composerTags.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        className="hw-chip is-on hw-communities-app__tag-chip"
-                        aria-pressed="true"
-                        aria-label={`Remove tag ${tag}`}
-                        onClick={() => onRemoveTag(tag)}
-                      >
-                        {tag} ×
-                      </button>
-                    ))}
-                    <input
-                      className="hw-communities-app__composer-tags hw-input"
-                      value={tagDraft}
-                      onChange={(e) => onTagDraftChange(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === ",") {
-                          e.preventDefault();
-                          onAddTag(tagDraft);
-                        }
-                      }}
-                      placeholder="Add a tag"
-                    />
-                  </div>
-                  <Button
-                    variant="primary"
-                    size="small"
-                    onClick={onSubmitPost}
-                    disabled={!composer.trim()}
-                  >
-                    Post
-                  </Button>
-                </Surface>
-                )
-              ) : !loggedIn ? (
-                <p className="hw-communities-app__empty">
-                  <a href={loginUrl || "/wp-login.php"}>Log in</a> to join the discussion.
-                </p>
-              ) : (
-                <p className="hw-communities-app__empty">Join this community to post.</p>
-              )}
-
-              <div className="hw-seg hw-communities-app__thread-sort" role="group" aria-label="Sort threads">
-                {(
-                  [
-                    ["hot", "Hot"],
-                    ["new", "New"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`hw-seg__btn${threadSort === value ? " is-on" : ""}`}
-                    aria-pressed={threadSort === value}
-                    onClick={() => onThreadSort(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {discussion.length === 0 ? (
-                <p className="hw-communities-app__empty">
-                  No posts yet. Start the conversation.
-                </p>
-              ) : (
-                discussion.map((post) => (
-                  <SocialPost
-                    key={post.id}
-                    post={post}
-                    showReason={false}
-                    className="hw-social-post--room"
-                    onVote={loggedIn ? onVote : undefined}
-                    onVoteComment={loggedIn ? onVoteComment : undefined}
-                    onReply={loggedIn && !isTimedOut ? onReply : undefined}
-                    onDelete={onDelete}
-                    onDeleteComment={onDeleteComment}
-                    currentUserId={currentUserId}
-                    onOpenPost={onOpenPost}
-                    voting={busyId === `post:${post.id}`}
-                    commenting={busyId === `post:${post.id}`}
-                  />
-                ))
-              )}
-            </Stack>
-          ) : roomTab === "prompts" ? (
-            <Stack gap="md" className="hw-communities-app__prompts">
-              {canManage && room.permissions?.manage_prompts ? (
-                <Cluster gap="sm">
-                  <Button variant="ghost" size="small" onClick={onManage}>
-                    Create prompt
-                  </Button>
-                </Cluster>
-              ) : null}
-              {prompts.length === 0 ? (
-                <p className="hw-communities-app__empty">No prompts yet.</p>
-              ) : (
-                prompts.map((prompt) => (
-                  <Surface key={prompt.id} tone="soft" className="hw-communities-app__content-card hw-communities-app__content-card--prompt">
-                    <Text variant="title" as="h3">
-                      {prompt.title}
-                    </Text>
-                    <Text variant="meta" as="p">
-                      {prompt.status}
-                      {prompt.response_count > 0
-                        ? ` · ${prompt.response_count} response${prompt.response_count === 1 ? "" : "s"}`
-                        : ""}
-                    </Text>
-                    <Text variant="body" as="p">
-                      {prompt.body}
-                    </Text>
-                    {prompt.status === "open" && canRespond ? (
-                      promptRespondId === prompt.id ? (
-                        <Stack gap="sm">
-                          <textarea
-                            value={promptRespondBody}
-                            onChange={(e) => onPromptRespondBody(e.target.value)}
-                            rows={3}
-                            placeholder="Your response…"
-                          />
-                          <Cluster gap="sm">
-                            <Button
-                              variant="primary"
-                              size="small"
-                              disabled={!promptRespondBody.trim() || busyId === `prompt:${prompt.id}`}
-                              onClick={onSubmitPromptResponse}
-                            >
-                              Submit response
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="small"
-                              onClick={() => {
-                                onPromptRespondId(null);
-                                onPromptRespondBody("");
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          </Cluster>
-                        </Stack>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          onClick={() => onPromptRespondId(prompt.id)}
-                        >
-                          Respond
-                        </Button>
-                      )
-                    ) : null}
-                  </Surface>
-                ))
-              )}
-            </Stack>
-          ) : roomTab === "events" ? (
-            <Stack gap="md" className="hw-communities-app__events">
-              {canManage && room.permissions?.manage_events ? (
-                <Cluster gap="sm">
-                  <Button variant="ghost" size="small" onClick={onManage}>
-                    Create event
-                  </Button>
-                </Cluster>
-              ) : null}
-              {events.length === 0 ? (
-                <p className="hw-communities-app__empty">No events yet.</p>
-              ) : (
-                events.map((event: CommunityEventDTO) => (
-                  <Surface key={event.id} tone="soft" className="hw-communities-app__content-card hw-communities-app__content-card--event">
-                    <Text variant="title" as="h3">
-                      {event.title}
-                    </Text>
-                    <Text variant="meta" as="p">
-                      {event.status} · {event.starts_at}
-                      {event.ends_at ? ` → ${event.ends_at}` : ""}
-                    </Text>
-                    {event.description ? (
-                      <Text variant="body" as="p">
-                        {event.description}
-                      </Text>
-                    ) : null}
-                    {event.location_url ? (
-                      <a href={event.location_url} target="_blank" rel="noreferrer">
-                        Event link
-                      </a>
-                    ) : null}
-                  </Surface>
-                ))
-              )}
-            </Stack>
-          ) : null}
-        </div>
-
-        <aside className={`hw-communities-app__room-aside${isPhone ? " hw-communities-app__room-aside--phone-hide" : ""}`}>
-          <Surface tone="soft" className="hw-communities-app__aside-panel">
-            <Text variant="title" as="h2" className="hw-communities-app__aside-title">
-              About
-            </Text>
-            <Text variant="body" as="p">
-              {room.about?.description || c.description || "No description yet."}
-            </Text>
-            {room.about?.created_at ? (
-              <Text variant="meta" as="p">
-                Founded {room.about.created_at}
-              </Text>
-            ) : null}
-          </Surface>
-
-          <Surface tone="soft" className="hw-communities-app__aside-panel">
-            <Text variant="title" as="h2" className="hw-communities-app__aside-title">
-              Rules
-            </Text>
-            <RuleList rules={rules} />
-          </Surface>
-
-          <Surface tone="soft" className="hw-communities-app__aside-panel">
-            <Text variant="title" as="h2" className="hw-communities-app__aside-title">
-              Members
-            </Text>
-            <MemberLinks people={room.members} />
-          </Surface>
-        </aside>
-      </div>
-
-      {infoPanel
-        ? createPortal(
-            <div
-              className="hw-communities-app__modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="hw-community-info-title"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setInfoPanel(null);
-              }}
-            >
-              <Surface tone="solid" className="hw-communities-app__modal-panel hw-communities-app__info-panel">
-                <div className="hw-communities-app__info-panel-head">
-                  <Text variant="title" as="h2" id="hw-community-info-title">
-                    {infoTitles[infoPanel]}
-                  </Text>
-                  <Button variant="ghost" size="small" onClick={() => setInfoPanel(null)}>
-                    Close
-                  </Button>
-                </div>
-                {infoPanel === "about" ? (
-                  <div className="hw-communities-app__info-panel-body">
-                    <Text variant="body" as="p">
-                      {room.about?.description || c.description || "No description yet."}
-                    </Text>
-                    {room.about?.created_at ? (
-                      <Text variant="meta" as="p">
-                        Founded {room.about.created_at}
-                      </Text>
-                    ) : null}
-                    <Text variant="meta" as="p">
-                      {metaBits.join(" · ")}
-                    </Text>
-                  </div>
-                ) : null}
-                {infoPanel === "rules" ? (
-                  <div className="hw-communities-app__info-panel-body">
-                    <RuleList rules={rules} />
-                  </div>
-                ) : null}
-                {infoPanel === "members" ? (
-                  <div className="hw-communities-app__info-panel-body">
-                    <MemberLinks people={room.members} modal />
-                  </div>
-                ) : null}
-              </Surface>
-            </div>,
-            document.body,
-          )
-        : null}
-    </div>
-  );
-}
-

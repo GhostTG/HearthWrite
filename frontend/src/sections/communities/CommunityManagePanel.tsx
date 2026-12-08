@@ -53,6 +53,7 @@ type CommunityManagePanelProps = {
   onRoomPatch: (patch: Partial<CommunityRoomPayload>) => void;
   onReload: () => Promise<void>;
   showToast: (message: string, tone?: "ok" | "err") => void;
+  initialSection?: ManageSection;
 };
 
 function emptyPerms(partial?: Partial<CommunityPermissions>): CommunityPermissions {
@@ -99,9 +100,11 @@ export function CommunityManagePanel({
   onRoomPatch,
   onReload,
   showToast,
+  initialSection,
 }: CommunityManagePanelProps) {
   const permissions = emptyPerms(room.permissions);
   const [section, setSection] = useState<ManageSection>(() => {
+    if (initialSection) return initialSection;
     if (permissions.edit_settings) return "settings";
     if (permissions.manage_roles || permissions.invite || permissions.kick_ban || permissions.moderate_posts) {
       return "members";

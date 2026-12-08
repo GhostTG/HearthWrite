@@ -2341,145 +2341,14 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
   }
 }
 
-/* ============================================================
-   Community space + thread v3 — cinematic room (mockup-b)
-============================================================ */
-
-.hw-community--space {
-  max-width: none !important;
-  width: 100%;
-  margin: 0 !important;
-  padding: 0 0 3.5rem;
-  background: #080504;
-  color: #fff4e4 !important;
-}
-
-.hw-community--space .hw-community__hero--cinema {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  border-radius: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  min-height: clamp(280px, 42vh, 480px);
-  padding: clamp(3rem, 7vw, 5.5rem) clamp(1.15rem, 4vw, 2rem) clamp(4.5rem, 10vw, 7rem) !important;
-  align-items: flex-end;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-@media (min-width: 721px) {
-  .hw-community--space .hw-community__hero--cinema {
-    width: 100vw;
-    max-width: 100vw;
-    margin-left: calc(50% - 50vw) !important;
-    margin-right: calc(50% - 50vw) !important;
-  }
-}
-
-.hw-community--space.hw-community--thread .hw-community__hero--cinema {
-  min-height: clamp(220px, 32vh, 360px);
-  padding-bottom: clamp(3.5rem, 8vw, 5.5rem) !important;
-  align-items: flex-end;
-}
-
-.hw-community--space .hw-community__hero--cinema .hw-community__hero-media {
-  object-position: center 40%;
-  filter: saturate(0.92) contrast(1.06) brightness(0.92);
-}
-
-.hw-community--space .hw-community__hero--cinema .hw-community__hero-veil {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(10, 7, 5, 0.18) 0%,
-      rgba(10, 7, 5, 0.28) 30%,
-      rgba(10, 7, 5, 0.55) 58%,
-      rgba(10, 7, 5, 0.88) 82%,
-      #080504 100%
-    ),
-    linear-gradient(90deg, rgba(10, 7, 5, 0.55) 0%, rgba(10, 7, 5, 0.12) 42%, rgba(10, 7, 5, 0.45) 100%);
-}
-
-.hw-community--space .hw-community__hero--cinema::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: min(52%, 260px);
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 7, 5, 0) 0%,
-    rgba(10, 7, 5, 0.2) 28%,
-    rgba(10, 7, 5, 0.55) 58%,
-    rgba(10, 7, 5, 0.88) 82%,
-    #080504 100%
-  );
-}
-
-.hw-community--space .hw-community__hero-copy {
-  position: relative;
-  z-index: 3;
-  width: min(920px, 100%);
-  margin: 0 auto !important;
-  padding: 0 !important;
-  gap: 0.65rem !important;
-}
-
-.hw-community--space .hw-community__hero-copy .hw-community__title {
-  font-size: clamp(2.1rem, 5vw, 3.35rem) !important;
-  letter-spacing: 0.01em;
-  text-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
-  max-width: 18ch;
-}
-
-.hw-community--space.hw-community--thread .hw-community__hero-copy .hw-community__title {
-  max-width: 22ch;
-  font-size: clamp(1.85rem, 4.2vw, 2.75rem) !important;
-}
-
-.hw-community--space .hw-community__lede {
-  max-width: 42rem;
-  font-size: 1.02rem !important;
-  color: rgba(255, 244, 228, 0.78) !important;
-}
-
-.hw-community--space .hw-community__crumb {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.45rem;
-  margin: 0 0 0.35rem !important;
-  font-size: 0.78rem !important;
-  color: rgba(243, 230, 210, 0.55) !important;
-}
-
-.hw-community--space .hw-community__crumb a {
-  color: rgba(232, 160, 90, 0.92) !important;
-  text-decoration: none !important;
-}
-
-.hw-community--space .hw-community__crumb a:hover {
-  color: #fff4e4 !important;
-}
-
-.hw-community--space .hw-community__lede--meta .hw-community__tag {
-  vertical-align: middle;
-}
 
 .hw-community--space .hw-community__body {
   position: relative;
   z-index: 3;
-  max-width: min(var(--hw-layout-content), 100%);
-  margin: -3.25rem auto 0;
-  padding: 0 0 1.25rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 288px);
   gap: 1.15rem 1.5rem;
@@ -2981,12 +2850,7 @@ html.hw-community-members-open {
   .hw-community--polished .hw-community__pulse {
     grid-template-columns: 1fr;
   }
-  .hw-community--space .hw-community__hero--cinema {
-    min-height: clamp(240px, 48vw, 380px);
-    padding-top: 2.75rem !important;
-  }
   .hw-community--space .hw-community__body {
-    margin-top: -2.5rem;
     grid-template-columns: 1fr;
   }
   .hw-community__rail {
@@ -3255,7 +3119,6 @@ html.hw-community-members-open {
 }
 
 /* Space / thread heroes */
-.hw-community--space .hw-community__hero,
 .hw-community--polished .hw-community__hero {
   border-radius: 18px;
   border: 1px solid rgba(232, 196, 150, 0.14);
@@ -3263,19 +3126,16 @@ html.hw-community-members-open {
   overflow: hidden;
 }
 
-.hw-community--space .hw-community__hero-media,
 .hw-community--polished .hw-community__hero-media {
   filter: saturate(0.86) contrast(1.03) brightness(0.76);
 }
 
-.hw-community--space .hw-community__hero-veil,
 .hw-community--polished .hw-community__hero-veil {
   background:
     linear-gradient(90deg, rgba(8, 5, 4, 0.8) 0%, rgba(8, 5, 4, 0.34) 48%, rgba(8, 5, 4, 0.58) 100%),
     linear-gradient(180deg, rgba(8, 5, 4, 0.14) 0%, rgba(8, 5, 4, 0.84) 100%);
 }
 
-.hw-community--space .hw-community__kicker,
 .hw-community--polished .hw-community__kicker {
   color: var(--hw-flame, #b85c3a) !important;
 }
@@ -3286,9 +3146,32 @@ html.hw-community-members-open {
   backdrop-filter: blur(8px);
 }
 
-/* ============================================================
-   Commons hub (v4) � no banner hero; lit hearths + doorway mosaic
-============================================================ */
+/* Space boards (?hw_space=) sit in one centered 1344 frame. Trays use surface, fields use well, the lip is ledge. */
+body.hw-space-board{background:var(--room)!important;background-color:var(--room)!important;color:var(--text);font-family:var(--ui)}
+body.hw-space-board :is(.entry-hero,.entry-header,.entry-title){display:none!important}
+body.hw-space-board :is(.site,#wrapper,#inner-wrap,.content-wrap,.content-bg,.entry-content-wrap,.entry-content,.site-content,.content-area,.site-main,main,article.page,.inside-article,.site-container,.content-container,.container){background:transparent!important;max-width:none!important}
+body.hw-space-board .hw-community--space{width:min(1344px,100%)!important;max-width:min(1344px,100%)!important;margin:0 auto 3.5rem!important;padding:0!important;background:transparent!important;background-image:none!important;color:var(--text)!important}
+body.hw-space-board .skip-link,body.hw-space-board .hw-community--space :where(p,a,label,li,span,button,input,textarea,select,option,div,strong,em,b,small,time,i){font-family:var(--ui)!important}
+body.hw-space-board .hw-community--space :is(h1,h2,h3,.hw-community__title,.hw-community__form-title,.hw-community__topic-title,.hw-community__rail-title,.hw-community__section-title,.hw-community__empty-kicker){font-family:var(--disp)!important;color:var(--text)!important;letter-spacing:0!important;text-transform:none!important;text-shadow:none!important}
+body.hw-space-board .hw-community--space :is(.hw-community__lede,.hw-community__copy){font-family:var(--acc)!important;color:var(--text)!important}
+body.hw-space-board .hw-community--space :is(.hw-community__topic-preview,.hw-community__topic-meta,.hw-community__rep,.hw-community__rail-count,.hw-community__rail-empty,.hw-community__member-meta,.hw-community-votes__score,.hw-community-votes__btn){color:var(--muted)!important}
+body.hw-space-board .hw-community--space :is(.hw-community__hero,.hw-community__hero--cinema,.hw-community__hero--editorial){width:100%!important;max-width:none!important;min-height:0!important;margin:0 0 18px!important;padding:22px 24px!important;align-items:flex-start!important;border:0!important;border-radius:var(--r-tray)!important;background:var(--surface)!important;background-image:none!important;box-shadow:var(--ledge-depth)!important;overflow:visible}
+body.hw-space-board .hw-community--space :is(.hw-community__hero-veil,.hw-community__hero-grain,.hw-community__hero-media,.hw-community__intro-glow){display:none!important}
+body.hw-space-board .hw-community--space .hw-community__hero::after,body.hw-space-board .hw-community--space .hw-community__hero--cinema::after{content:none!important;display:none!important}
+body.hw-space-board .hw-community--space .hw-community__hero-copy{width:100%!important;max-width:none!important;margin:0!important}
+body.hw-space-board .hw-community--space .hw-community__title{max-width:none!important;font-size:clamp(2rem,4vw,3.25rem)!important;font-weight:600!important;line-height:1.05!important}
+body.hw-space-board .hw-community--space .hw-community__body{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.hw-space-board .hw-community--space :is(.hw-community__rail-title,.hw-community__section-title,.hw-community__form-title){font-size:1.6rem!important;font-weight:600!important;line-height:1.05!important}
+body.hw-space-board .hw-community--space :is(.hw-community__list-wrap,.hw-community__composer,.hw-community__composer--new,.hw-community__rail-card,.hw-community__post,.hw-community__post--op,.hw-community__reply,.hw-community__empty-state){border:0!important;border-radius:var(--r-tray)!important;background:var(--surface)!important;background-image:none!important;box-shadow:var(--ledge-depth)!important;backdrop-filter:none!important;color:var(--text)!important}
+body.hw-space-board .hw-community--space .hw-community__list-wrap{padding:16px 18px 8px!important}
+body.hw-space-board .hw-community--space :is(.hw-community__trustbar,.hw-community__new-topic input,.hw-community__new-topic textarea,.hw-community__new-topic select,.hw-community__reply-form textarea,.hw-community__tag-chip,.hw-community__tag){border:0!important;border-radius:var(--r-well)!important;background:var(--well)!important;background-image:none!important;box-shadow:var(--recess)!important;color:var(--text)!important;backdrop-filter:none!important;text-transform:none!important;letter-spacing:0!important}
+body.hw-space-board .hw-community--space .hw-community__tag-chip.is-active{background:var(--cbtn)!important;color:var(--pri-ink)!important;box-shadow:none!important}
+body.hw-space-board .hw-community--space :is(.hw-community__topic-row,.hw-community__topic-row:hover){background:transparent!important;background-image:none!important;border:0!important;border-bottom:1px solid var(--cline)!important;border-radius:0!important;box-shadow:none!important;color:var(--text)!important}
+body.hw-space-board .hw-community--space :is(.hw-community__topic-title,.hw-community__topic-title strong,.hw-community__member-name){color:var(--text)!important}
+body.hw-space-board .hw-community--space :is(.hw-community__kicker,.hw-community__thread-label){text-transform:none!important;letter-spacing:0!important;color:var(--muted)!important}
+body.hw-space-board .hw-community--space :is(.hw-community__cta-primary,.hw-btn--primary){background:var(--cbtn)!important;background-image:none!important;color:var(--pri-ink)!important;box-shadow:none!important;border:0!important}
+body.hw-space-board .hw-community--space :is(.hw-community__cta-ghost,.hw-btn--secondary){background:var(--control)!important;background-image:none!important;color:var(--text)!important;box-shadow:var(--clay-press)!important;border:0!important}
+body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:var(--faint)!important}
 
 .hw-communities-hub.hw-communities-explore--commons {
   --hw-cex-deep: var(--hw-bg-deep, #080504);

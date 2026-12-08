@@ -19,6 +19,8 @@ export type SocialUserCard = {
   cosmetic_pack?: string;
   /** Transparent frame overlay for the avatar. */
   frame_url?: string;
+  /** Viewer follows this member. Set on room member cards. */
+  following?: boolean;
 };
 
 export type CommunityCap =
@@ -226,6 +228,11 @@ export type CommunityRoomPayload = {
   moderator_caps?: Partial<CommunityPermissions>;
   prompts?: CommunityPromptDTO[];
   events?: CommunityEventDTO[];
+  /** Table counts. Discussion is visible posts. Events are status scheduled. */
+  counts?: {
+    discussion: number;
+    events_scheduled: number;
+  };
 };
 
 export type FeedTab = "for_you" | "following" | "communities";
