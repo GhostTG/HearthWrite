@@ -2822,79 +2822,6 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
   font-size: 0.78rem;
 }
 
-.hw-ad-settings {
-  padding: 28px 28px 32px;
-}
-
-.hw-ad-settings__head h1 {
-  margin: 0 0 8px;
-  font-family: var(--disp);
-  color: var(--hw-ad-parchment, #211b16);
-}
-
-.hw-ad-settings__head p {
-  margin: 0 0 14px;
-  color: var(--hw-ad-muted, #5c564e);
-  line-height: 1.5;
-}
-
-.hw-ad-settings__warn {
-  margin: 0 0 1rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid rgba(249, 115, 22, 0.3);
-  background: color-mix(in srgb, var(--surface) 88%, var(--cbtn) 12%);
-  color: var(--hw-ad-parchment, #211b16);
-  font-size: 0.9rem;
-}
-
-.hw-ad-settings__warn a {
-  color: var(--hw-ad-ember, #f97316);
-  font-weight: 700;
-}
-
-.hw-ad-settings__links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.65rem;
-}
-
-.hw-ad-settings__link {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  border: 1px solid rgba(253, 186, 116, 0.14);
-  background: rgba(36, 33, 29, 0.04);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.hw-ad-settings__link:hover {
-  border-color: rgba(249, 115, 22, 0.35);
-  background: color-mix(in srgb, var(--surface) 90%, var(--cbtn) 10%);
-}
-
-.hw-ad-settings__link strong {
-  color: var(--hw-ad-parchment, #211b16);
-}
-
-.hw-ad-settings__link span {
-  color: var(--hw-ad-muted, #5c564e);
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
-.hw-ad-settings__soon {
-  margin: 1.15rem 0 0;
-  font-size: 0.82rem;
-  color: var(--hw-ad-muted, #5c564e);
-}
-
 .hw-ad-coming-soon {
   padding: 48px 32px;
   text-align: center;
@@ -3265,20 +3192,13 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
 /* Page titles sit in the shell row. Hide the duplicate title and the caption under it. */
 .hw-author-dash[data-hw-studio-head="1"] :is(
   .hw-analytics-page__header-copy,
-  .hw-ad-community__head > div:first-child,
-  .hw-almanac__hero-copy,
-  .hw-ad-settings__head > h1,
-  .hw-ad-settings__head > p:not(.hw-ad-settings__warn),
-  .hw-ad-art__head > h1,
-  .hw-ad-art__head > p
+  .hw-almanac__hero-copy
 ) {
   display: none;
 }
 .hw-author-dash[data-hw-studio-head="1"] :is(
   .hw-analytics-page__header,
-  .hw-ad-community__head,
-  .hw-almanac__hero-top,
-  .hw-ad-art__head
+  .hw-almanac__hero-top
 ):not(:has([data-hw-studio-actions])) {
   display: none;
 }
