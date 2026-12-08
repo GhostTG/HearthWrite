@@ -42,6 +42,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         if (function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($uid) && !$is_self) {
             return '<p class="hw-profile__hint">' . esc_html__('This is a system account for stories kept online after an author left.', 'default') . '</p>';
         }
+        if ($is_self && function_exists('hw_profile_genre_onboarding_should_show') && hw_profile_genre_onboarding_should_show($uid)) {
+            $onboarding = hw_profile_render_genre_onboarding($uid);
+            if ($onboarding !== '') {
+                return $onboarding;
+            }
+        }
         $bio = function_exists('hw_profile_get_bio') ? hw_profile_get_bio($uid) : (string) get_user_meta($uid, 'hw_profile_bio', true);
         $digest_on = $is_self && ((string) get_user_meta($uid, 'hw_email_community_digest', true) === '1');
         $commons_trust = function_exists('hw_community_user_rep_total')
@@ -88,7 +94,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $highest = function_exists('hw_progression_highest_tiers') ? hw_progression_highest_tiers($uid) : [];
         $prog_v2 = function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid);
 
-        $genre_onboard_html = $is_self ? hw_profile_render_genre_onboarding($uid) : '';
         $lib = $is_self ? hw_profile_library_snapshot($uid) : null;
         $hide_reading = !$is_self
             && function_exists('hw_account_privacy_get')
@@ -529,7 +534,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         <div class="hw-profile__toast" data-hw-profile-toast hidden role="status"></div>
         </div>
         <?php
-        echo $genre_onboard_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         return ob_get_clean();
     }
 }
