@@ -206,7 +206,7 @@ html[data-hw-palette] .hw-h3 .grain {
 }
 
 .hw-h3 .gcopy .who {
-  margin-top: 5px;
+  margin-top: 2px;
   color: var(--h3-muted);
   font: italic 14px/1.3 var(--h3-acc);
 }
@@ -216,7 +216,7 @@ html[data-hw-palette] .hw-h3 .grain {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 14px;
+  margin-top: 6px;
   max-width: 35ch;
   color: var(--h3-muted);
   font: 14px/1.5 var(--h3-acc);
@@ -230,7 +230,7 @@ html[data-hw-palette] .hw-h3 .grain {
   align-self: stretch;
   gap: 7px 15px;
   margin-top: 0;
-  padding-block: 12px;
+  padding-block: 6px;
   border-top: 0;
 }
 
@@ -258,7 +258,7 @@ html[data-hw-palette] .hw-h3 .grain {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 15px;
+  margin-top: 8px;
 }
 .hw-h3 .gact .fol,
 .hw-h3 .lrow .fol,

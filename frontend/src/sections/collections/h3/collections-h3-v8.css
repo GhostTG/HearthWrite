@@ -19,6 +19,8 @@
 .hw-h3 .lstage > .sh {
   margin-bottom: 6px;
   padding: 10px 10px 0;
+  /* See all is a 32px pill. Most Boosted has no href, so lock the same header box. */
+  min-height: 42px;
 }
 .hw-h3 .lstage .st {
   font-size: 23px;
