@@ -1,0 +1,433 @@
+/**
+ * Reader onboarding page. Trays, buttons, and the stepper come from the
+ * shared write-flow stylesheet. This file is the reader-only layout.
+ */
+
+body.hw-profile-page:has(.hw-reader-onb) .content-area {
+  margin-top: 0;
+}
+
+body.hw-profile-page main.lib.md-onb {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 22px var(--gx, 48px) 34px;
+  color: var(--text);
+}
+
+.hw-reader-onb {
+  font-family: var(--ui);
+}
+
+.hw-reader-onb :is(button, input, a) {
+  font-family: var(--ui);
+}
+
+.hw-reader-onb [data-hw-reader-onboard-step][hidden],
+.hw-reader-onb [hidden] {
+  display: none;
+}
+
+.hw-reader-onb .m2o-st > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hw-reader-onb .m2o-st > button:focus-visible,
+.hw-reader-onb .m2o-main .cst:focus-visible {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
+
+.hw-reader-onb .m2o-main .cst:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.hw-reader-onb .m2o-n .hw-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--text);
+}
+
+.hw-reader-onb .m2o-done .hw-icon svg circle,
+.hw-reader-onb .m2o-tick .hw-icon svg circle {
+  display: none;
+}
+
+.hw-reader-onb .m2o-st .m2o-done { display: none; }
+.hw-reader-onb .m2o-st.done .m2o-num { display: none; }
+.hw-reader-onb .m2o-st.done .m2o-done { display: inline-flex; }
+
+.hw-reader-onb .clay-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--muted);
+  font: 700 12px/1.3 var(--ui);
+  white-space: nowrap;
+}
+
+.hw-reader-onb .lib-count,
+.hw-reader-onb .lib-total b {
+  color: var(--text);
+}
+
+.hw-reader-onb .cbtn.sm {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+
+.hw-reader-onb .cbtn.m2-block { width: 100%; }
+
+.hw-reader-onb .cbtn .hw-icon,
+.hw-reader-onb .m2-tag .hw-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hw-reader-onb .m2o-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hw-reader-onb .m2o-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 120px;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 700 14px/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.hw-reader-onb .m2o-tile.on,
+.hw-reader-onb .m2o-tile[aria-pressed="true"] {
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  outline: 2px solid var(--cbtn);
+  outline-offset: -2px;
+}
+
+.hw-reader-onb .m2o-tile:focus-visible {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
+
+.hw-reader-onb .m2o-tile[disabled] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.hw-reader-onb .m2o-tile-ico .hw-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.hw-reader-onb .m2o-tick {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--clink);
+}
+
+.hw-reader-onb .m2o-tile.on .m2o-tick,
+.hw-reader-onb .m2o-tile[aria-pressed="true"] .m2o-tick {
+  display: block;
+}
+
+.hw-reader-onb .ccv {
+  position: relative;
+  display: block;
+  width: var(--cw, 100px);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  flex: none;
+  border-radius: var(--jacket);
+  background: var(--well);
+  box-shadow: var(--clay-cover);
+}
+
+.hw-reader-onb .ccv img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.hw-reader-onb .m2o-covs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.hw-reader-onb .m2o-covs .ccv {
+  --cw: 100px;
+  width: 100px;
+}
+
+.hw-reader-onb .ccv.th {
+  --cw: 36px;
+  width: 36px;
+}
+
+.hw-reader-onb .m2o-wl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 28px;
+  padding: 6px 18px;
+}
+
+.hw-reader-onb .m2o-wr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-reader-onb .m2o-wr b {
+  display: block;
+  color: var(--text);
+  font: 700 15px/1.2 var(--ui);
+}
+
+.hw-reader-onb .m2o-wr span:not(.ccv):not(.md-ini) {
+  color: var(--muted);
+  font: 700 12px/1.3 var(--ui);
+}
+
+.hw-reader-onb .md-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--muted);
+}
+
+.hw-reader-onb .md-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/1 var(--ui);
+  outline: 0;
+}
+
+.hw-reader-onb .md-search input::placeholder { color: var(--faint); }
+
+.hw-reader-onb .m2o-tbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hw-reader-onb .m2o-segw {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.hw-reader-onb .m2o-tgs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.hw-reader-onb .m2o-tg {
+  padding: 14px 16px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-reader-onb .m2o-tg header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hw-reader-onb .m2o-tg h3 {
+  font: 600 21px/1.1 var(--disp);
+}
+
+.hw-reader-onb span.m2-tag {
+  cursor: default;
+}
+
+.hw-reader-onb .m2o-empty {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font: 400 16px/1.45 var(--ui);
+}
+
+.hw-reader-onb .m2o-pf.solo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 16px;
+  padding: 10px 16px;
+  border-radius: var(--r-tray);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 700 13px/1.2 var(--ui);
+}
+
+.hw-reader-onb .m2o-match { padding: 6px 14px; }
+
+.hw-reader-onb .m2o-mr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-reader-onb .m2o-mr:last-child { border: 0; }
+
+.hw-reader-onb .m2o-mr .ccv {
+  --cw: 38px;
+  width: 38px;
+}
+
+.hw-reader-onb .m2o-mr b {
+  display: block;
+  color: var(--text);
+  font: 600 17px/1.15 var(--disp);
+}
+
+.hw-reader-onb .m2o-mr span:not(.ccv) {
+  color: var(--muted);
+  font: 700 11px/1.3 var(--ui);
+}
+
+.hw-reader-onb .m2o-sgs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.hw-reader-onb .m2o-sg {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px;
+}
+
+.hw-reader-onb .m2o-cols.side > aside.m2o-fill {
+  align-self: stretch;
+}
+
+.hw-reader-onb .m2o-sg .ccv {
+  --cw: 120px;
+  width: 120px;
+}
+
+.hw-reader-onb .m2o-sg .hw-icon-plus svg circle {
+  display: none;
+}
+
+.hw-reader-onb .m2o-sg h3 {
+  font: 700 22px/1.05 var(--disp);
+}
+
+.hw-reader-onb .md-meta {
+  color: var(--muted);
+  font: 700 12px/1.3 var(--ui);
+}
+
+.hw-reader-onb .m2o-ck > b {
+  color: var(--text);
+  font: 700 14px/1 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.hw-reader-onb .m2o-ck .md-ini {
+  flex: none;
+}
+
+.hw-reader-onb .md-ini.sm {
+  width: 28px;
+  height: 28px;
+  font: 700 11px/1 var(--disp);
+}
+
+.hw-reader-onb aside .csh {
+  margin-top: 18px;
+}
+
+.hw-reader-onb aside .csh:first-child { margin-top: 0; }
+
+@media (max-width: 1100px) {
+  .hw-reader-onb .m2o-tiles,
+  .hw-reader-onb .m2o-sgs,
+  .hw-reader-onb .m2o-tgs,
+  .hw-reader-onb .m2o-wl {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .hw-reader-onb .m2o-tbar { flex-direction: column; align-items: stretch; }
+  .hw-reader-onb .m2o-tiles,
+  .hw-reader-onb .m2o-sgs,
+  .hw-reader-onb .m2o-tgs,
+  .hw-reader-onb .m2o-wl {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hw-reader-onb :is(
+  .ccv,
+  .m2-tag,
+  .m2o-tg,
+  .m2o-mr,
+  [data-hw-reader-onboard-step]
+)[hidden] {
+  display: none;
+}
