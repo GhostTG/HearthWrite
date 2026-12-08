@@ -64,7 +64,37 @@
       return Number(row.getAttribute("data-" + key)) || 0;
     }
 
+    function applyStoriesPanels() {
+      var split = storiesRoot.querySelector("[data-hw-stories-split]");
+      if (!split) return;
+      var status = statusSelect ? statusSelect.value : "all";
+      if (!allowedStatus(status)) status = "all";
+      var care = split.querySelector("[data-hw-stories-care]");
+      var ready = split.querySelector("[data-hw-stories-ready]");
+      var careVisible = 0;
+      if (care) {
+        Array.prototype.forEach.call(care.querySelectorAll("[data-hw-stories-care-row]"), function (row) {
+          var rowStatus = row.getAttribute("data-status") || "";
+          var show = status !== "draft" && (status === "all" || rowStatus === status);
+          row.hidden = !show;
+          if (show) careVisible += 1;
+        });
+        care.hidden = careVisible === 0;
+        var careCount = care.querySelector("[data-hw-stories-care-count]");
+        if (careCount) careCount.textContent = String(careVisible);
+      }
+      var readyShown = false;
+      if (ready) {
+        var readyStatus = ready.getAttribute("data-status") || "draft";
+        readyShown = status === "all" || readyStatus === status;
+        ready.hidden = !readyShown;
+      }
+      var careShown = !!(care && !care.hidden);
+      split.hidden = !careShown && !readyShown;
+    }
+
     function applyStoriesFilters() {
+      applyStoriesPanels();
       if (!rows.length) return;
       var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
       var status = statusSelect ? statusSelect.value : "all";

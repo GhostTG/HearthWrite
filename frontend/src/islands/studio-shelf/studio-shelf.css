@@ -18,6 +18,13 @@ html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail:not(.ssh) .rail-track {
   box-sizing: border-box;
 }
 
+html.hw-h3-home .hw-studio-shelf.hw-h3[data-mode="wall"] .shelf.clay-rail:not(.ssh) .rail-track {
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 html.hw-h3-home .hw-studio-shelf.hw-h3 .shelf.clay-rail .snav {
   display: none;
 }

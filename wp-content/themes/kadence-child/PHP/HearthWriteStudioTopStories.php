@@ -74,9 +74,9 @@ if (!function_exists('hw_studio_top_story_cover')) {
 if (!function_exists('hw_studio_top_stories_contract')) {
     /**
      * @param array<int,array<string,mixed>> $stories
-     * @return list<array<string,mixed>>
+     * @return list<array{id:int,title:string,url:string,cover:string,status:string,readers:int|null,follows:int|null,momentum:string,rating?:float,chapters?:int}>
      */
-    function hw_studio_top_stories_contract(array $stories) {
+    function hw_studio_top_stories_contract(array $stories): array {
         $rows = [];
         foreach ($stories as $story) {
             if (!is_array($story)) {
@@ -138,7 +138,7 @@ if (!function_exists('hw_studio_top_stories_payload')) {
     /**
      * @param array<int,array<string,mixed>> $stories
      * @param string $mode
-     * @return array{mode:string,stories:list<array<string,mixed>>}
+     * @return array{mode:string,stories:list<array{id:int,title:string,url:string,cover:string,status:string,readers:int|null,follows:int|null,momentum:string,rating?:float,chapters?:int}>}
      */
     function hw_studio_top_stories_payload(array $stories, string $mode = 'top'): array {
         $mode = $mode === 'wall' ? 'wall' : 'top';

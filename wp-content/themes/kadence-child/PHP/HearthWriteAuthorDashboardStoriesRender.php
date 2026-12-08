@@ -7,7 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_ad_stories_view_from_request')) {
-    function hw_ad_stories_view_from_request() {
+    /**
+     * @return string
+     */
+    function hw_ad_stories_view_from_request(): string {
         $view = null !== filter_input(INPUT_GET, 'hw_stories_view')
             ? sanitize_key((string) filter_input(INPUT_GET, 'hw_stories_view'))
             : 'shelf';
@@ -20,7 +23,7 @@ if (!function_exists('hw_ad_stories_chip')) {
      * @param array<string,mixed> $story
      * @return array{label:string,class:string}
      */
-    function hw_ad_stories_chip(array $story) {
+    function hw_ad_stories_chip(array $story): array {
         if ((string) ($story['status'] ?? '') === 'draft') {
             return ['label' => __('Draft', 'default'), 'class' => 'md-chip t-quiet'];
         }
@@ -42,8 +45,10 @@ if (!function_exists('hw_ad_stories_chip')) {
 if (!function_exists('hw_ad_stories_metric_text')) {
     /**
      * @param mixed $value
+     * @param bool $compact
+     * @return string
      */
-    function hw_ad_stories_metric_text($value, $compact = false) {
+    function hw_ad_stories_metric_text(mixed $value, bool $compact = false): string {
         if ($value === null || $value === '') {
             return '—';
         }
@@ -57,8 +62,9 @@ if (!function_exists('hw_ad_stories_metric_text')) {
 if (!function_exists('hw_ad_stories_meta_line')) {
     /**
      * @param array<string,mixed> $story
+     * @return string
      */
-    function hw_ad_stories_meta_line(array $story) {
+    function hw_ad_stories_meta_line(array $story): string {
         $bits = [];
         $status = trim((string) ($story['status_label'] ?? ''));
         if ($status !== '') {
@@ -89,7 +95,11 @@ if (!function_exists('hw_ad_stories_meta_line')) {
 }
 
 if (!function_exists('hw_author_dashboard_render_stories')) {
-    function hw_author_dashboard_render_stories($user_id) {
+    /**
+     * @param int $user_id
+     * @return string
+     */
+    function hw_author_dashboard_render_stories(int $user_id): string {
         $user_id = absint($user_id);
         $data = hw_ad_get_author_stories_dashboard_data($user_id);
         $stories = array_values(array_filter((array) ($data['stories'] ?? []), 'is_array'));
@@ -127,6 +137,18 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                 $care[] = ['story' => $story, 'reason' => $reason];
             }
         }
+
+        $care_visible = 0;
+        foreach ($care as $index => $item) {
+            $item_status = (string) ($item['story']['status'] ?? '');
+            $show = $initial_status !== 'draft'
+                && ($initial_status === 'all' || $item_status === $initial_status);
+            $care[$index]['show'] = $show;
+            if ($show) {
+                $care_visible++;
+            }
+        }
+        $show_ready = is_array($ready) && ($initial_status === 'all' || $initial_status === 'draft');
 
         $payload = function_exists('hw_studio_top_stories_payload')
             ? hw_studio_top_stories_payload($stories, 'wall')
@@ -275,8 +297,6 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                                 </div>
                                 <?php if ($chip['label'] !== '') : ?>
                                     <span class="<?php echo esc_attr($chip['class']); ?>"><?php echo esc_html($chip['label']); ?></span>
-                                <?php else : ?>
-                                    <span></span>
                                 <?php endif; ?>
                                 <a class="cbtn hw-stories-manage" href="<?php echo esc_url($manage); ?>"><?php esc_html_e('Manage', 'default'); ?></a>
                             </article>
@@ -286,20 +306,20 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                 <?php endif; ?>
             </section>
 
-            <?php if ($care || $ready) : ?>
-                <div class="hw-stories-split">
+            <?php if ($care || is_array($ready)) : ?>
+                <div class="hw-stories-split" data-hw-stories-split<?php echo ($care_visible === 0 && !$show_ready) ? ' hidden' : ''; ?>>
                     <?php if ($care) : ?>
-                        <section class="lib-slab hw-studio-slab" aria-label="<?php esc_attr_e('Need care', 'default'); ?>">
+                        <section class="lib-slab hw-studio-slab" data-hw-stories-care aria-label="<?php esc_attr_e('Need care', 'default'); ?>"<?php echo $care_visible === 0 ? ' hidden' : ''; ?>>
                             <header class="hw-studio-slab__head">
                                 <h2><?php esc_html_e('Need care', 'default'); ?></h2>
-                                <span class="hw-studio-count"><?php echo esc_html(number_format_i18n(count($care))); ?></span>
+                                <span class="hw-studio-count" data-hw-stories-care-count><?php echo esc_html(number_format_i18n($care_visible)); ?></span>
                             </header>
                             <div class="lib-well hw-studio-slab__well">
                                 <?php foreach ($care as $item) :
                                     $story = $item['story'];
                                     $add = (string) ($story['add_chapter_url'] ?? '');
                                     ?>
-                                    <div class="hw-studio-row hw-studio-draft">
+                                    <div class="hw-studio-row hw-studio-draft" data-hw-stories-care-row data-status="<?php echo esc_attr((string) ($story['status'] ?? '')); ?>"<?php echo empty($item['show']) ? ' hidden' : ''; ?>>
                                         <span class="hw-studio-ico" aria-hidden="true"><?php echo hw_author_dashboard_icon('warning'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                                         <div class="hw-studio-row__copy">
                                             <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
@@ -320,7 +340,7 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                         $manage = (string) ($story['manage_url'] ?? '');
                         $pct = (int) round(($done / 6) * 100);
                         ?>
-                        <section class="lib-slab hw-studio-slab" aria-label="<?php esc_attr_e('Ready to publish', 'default'); ?>">
+                        <section class="lib-slab hw-studio-slab" data-hw-stories-ready data-status="<?php echo esc_attr((string) ($story['status'] ?? 'draft')); ?>" aria-label="<?php esc_attr_e('Ready to publish', 'default'); ?>"<?php echo $show_ready ? '' : ' hidden'; ?>>
                             <header class="hw-studio-slab__head">
                                 <h2><?php esc_html_e('Ready to publish', 'default'); ?></h2>
                                 <?php if ($manage !== '') : ?>

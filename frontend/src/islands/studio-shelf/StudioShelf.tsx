@@ -25,6 +25,20 @@ export type StudioShelfStory = {
 
 type Fit = { cw: number; gap: number };
 
+/** Rail content box, minus the track's horizontal padding. That is the well the books sit in. */
+function measureRailInner(root: ParentNode): number {
+  const rail = root.querySelector<HTMLElement>(".rail");
+  if (!rail) return 0;
+  const railStyle = getComputedStyle(rail);
+  const railPad = (parseFloat(railStyle.paddingLeft) || 0) + (parseFloat(railStyle.paddingRight) || 0);
+  const track = rail.querySelector<HTMLElement>(".rail-track");
+  const trackStyle = track ? getComputedStyle(track) : null;
+  const trackPad = trackStyle
+    ? (parseFloat(trackStyle.paddingLeft) || 0) + (parseFloat(trackStyle.paddingRight) || 0)
+    : 0;
+  return Math.max(0, rail.clientWidth - railPad - trackPad);
+}
+
 function formatCount(n: number): string {
   const lang = document.documentElement.lang;
   return Math.max(0, Math.round(n)).toLocaleString(lang || undefined);
@@ -124,8 +138,7 @@ function ShelfRow({
     const shelf = shelfRef.current;
     if (!shelf) return;
     const apply = () => {
-      const books = shelf.querySelector<HTMLElement>(".books");
-      const inner = books?.clientWidth ?? 0;
+      const inner = measureRailInner(shelf);
       if (inner < 40) return;
       const next = fitStudioRow(inner, fitCount);
       setFit((prev) => (prev.cw === next.cw && prev.gap === next.gap ? prev : next));
@@ -233,8 +246,7 @@ export function StudioShelf({
     const host = hostRef.current;
     if (!host) return;
     const apply = () => {
-      const books = host.querySelector<HTMLElement>(".books");
-      const width = books?.clientWidth ?? 0;
+      const width = measureRailInner(host);
       if (width < 40) return;
       const next = Math.max(1, fitShelfGap({ trackWidth: width, coverW: STUDIO_COVER_MAX, minGap: 12 }).cols);
       setCols((prev) => (prev === next ? prev : next));

@@ -310,11 +310,33 @@ html.hw-h3-home .hw-stories .hw-studio-shelf[data-mode="wall"] .books.books--cin
   text-transform: uppercase;
 }
 
-.hw-stories-row .md-chip {
+.hw-stories-row > .hw-stories-thumb {
+  grid-column: 1;
+}
+
+.hw-stories-row > .hw-stories-row__copy {
+  grid-column: 2;
+}
+
+.hw-stories-row > .hw-stories-metric:nth-child(3) {
+  grid-column: 3;
+}
+
+.hw-stories-row > .hw-stories-metric:nth-child(4) {
+  grid-column: 4;
+}
+
+.hw-stories-row > .hw-stories-metric:nth-child(5) {
+  grid-column: 5;
+}
+
+.hw-stories-row > .md-chip {
+  grid-column: 6;
   justify-self: center;
 }
 
 .hw-stories-manage {
+  grid-column: 7;
   justify-self: end;
 }
 
@@ -325,7 +347,13 @@ html.hw-h3-home .hw-stories .hw-studio-shelf[data-mode="wall"] .books.books--cin
   align-items: start;
 }
 
-.hw-stories-split > :only-child {
+.hw-stories-split[hidden],
+.hw-stories-split [hidden] {
+  display: none;
+}
+
+.hw-stories-split > :only-child,
+.hw-stories-split:not(:has(> :not([hidden]) ~ :not([hidden]))) > :not([hidden]) {
   grid-column: 1 / -1;
 }
 
@@ -415,16 +443,27 @@ html.hw-h3-home .hw-stories .hw-studio-shelf[data-mode="wall"] .books.books--cin
     row-gap: 6px;
   }
 
-  .hw-stories-metric,
-  .hw-stories-row .md-chip {
+  .hw-stories-metric {
     display: none;
   }
 
-  .hw-stories-thumb {
+  .hw-stories-row > .hw-stories-thumb {
+    grid-column: 1;
     grid-row: 1 / span 2;
   }
 
-  .hw-stories-manage {
+  .hw-stories-row > .hw-stories-row__copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hw-stories-row > .md-chip {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .hw-stories-row > .hw-stories-manage {
     grid-column: 3;
     grid-row: 1 / span 2;
   }
