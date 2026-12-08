@@ -10,6 +10,33 @@ const themeAppDir = path.resolve(dirname, "../wp-content/themes/kadence-child/ap
 
 export default defineConfig({
   plugins: [
+    {
+      // studio-shelf imports the shared kit (shelf.tsx → story-modal → HwPackIcon,
+      // plus HwPackIcon and icons directly). Those icon modules are in the same
+      // Rollup chunk as registryAjax on every other island, because those
+      // islands import both. This entry imports the icons and not registryAjax,
+      // so Rollup splits registryAjax into its own chunk and each of those
+      // islands pays an extra import (~76 gzip bytes: collections, explore,
+      // feed, home, library). Sharing the kit outright also pulls extra shelf
+      // CSS into studio-shelf and puts that island over its own cap.
+      // A narrower import does not avoid it: Book/CoverFace live in shelf.tsx
+      // with the modal, and any share of HwPackIcon is enough to split the chunk.
+      // Query-tagging this island's relative imports (`studio-copy`) gives them
+      // private module ids so they stay out of that shared graph.
+      name: "hw-studio-shelf-isolate",
+      apply: "build",
+      enforce: "pre",
+      async resolveId(source, importer, options) {
+        if (!importer || !source.startsWith(".")) return null;
+        const mark = "studio-copy";
+        if (!importer.includes("/islands/studio-shelf/") && !importer.includes(mark)) return null;
+        const resolved = await this.resolve(source, importer.split("?")[0], { ...options, skipSelf: true });
+        if (!resolved || resolved.external) return null;
+        const id = resolved.id;
+        if (id.includes("node_modules") || id.includes("/islands/studio-shelf/") || id.includes(mark)) return null;
+        return id.includes("?") ? `${id}&${mark}` : `${id}?${mark}`;
+      },
+    },
     react(),
     {
       // Vite leaves a padded "/* empty css */" where an island imported a CSS-only
@@ -61,6 +88,7 @@ export default defineConfig({
         notifications: path.resolve(dirname, "src/islands/notifications/main.tsx"),
         library: path.resolve(dirname, "src/islands/library/main.tsx"),
         "story-manager": path.resolve(dirname, "src/islands/story-manager/main.tsx"),
+        "studio-shelf": path.resolve(dirname, "src/islands/studio-shelf/main.tsx"),
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {

@@ -467,7 +467,7 @@ if (!function_exists('hw_author_dashboard_render_community')) {
                         <?php endif; ?>
                     </p>
                 </div>
-                <div class="hw-ad-community__head-actions">
+                <div class="hw-ad-community__head-actions" data-hw-studio-actions>
                     <a class="hw-ad-community-btn hw-ad-community-btn--primary" href="<?php echo esc_url($communities_hub); ?>">
                         <?php echo esc_html__('Open Communities', 'default'); ?>
                     </a>

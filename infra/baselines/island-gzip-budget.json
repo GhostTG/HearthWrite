@@ -55,6 +55,12 @@
       "total": 99955,
       "lazy": 140195
     },
+    "studio-shelf": {
+      "js": 75292,
+      "css": 11101,
+      "total": 86393,
+      "lazy": 0
+    },
     "weekly-prompt": {
       "js": 20,
       "css": 3918,

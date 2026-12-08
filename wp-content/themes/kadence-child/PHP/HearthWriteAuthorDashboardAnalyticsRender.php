@@ -788,7 +788,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                         <?php endif; ?>
                     </p>
                 </div>
-                <div class="hw-analytics-page__header-actions">
+                <div class="hw-analytics-page__header-actions" data-hw-studio-actions>
                     <?php if (!empty($stories)) : ?>
                         <div class="hw-analytics-page__story-select">
                             <label class="screen-reader-text" for="hw-analytics-story"><?php esc_html_e('Story', 'default'); ?></label>

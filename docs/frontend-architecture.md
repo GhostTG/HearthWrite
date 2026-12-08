@@ -150,7 +150,9 @@ Bootstrap objects:
 
 Fetch with `credentials: 'include'`.
 
-Vite entries: `home`, `collections`, `explore`, `communities`, `feed`, `messages`, `notifications`, `library`, `story-manager`.
+Vite entries: `home`, `collections`, `explore`, `communities`, `feed`, `messages`, `notifications`, `library`, `story-manager`, `studio-shelf`.
+
+`studio-shelf` is the Studio face-out shelf (Overview “Your top stories”). PHP prints `{ mode, stories }` into the mount. Caption counts use `document.documentElement.lang`, which WordPress sets from the same locale as `number_format_i18n`. The island renders the shared H3 shelf kit. `mode: "top"` is one row fitted to the column. `mode: "wall"` is reserved for the Stories page. The production build copies those kit modules (`studio-copy` on the module id) so this entry does not join the shared shelf chunk — sharing it splits the icons chunk and grows the other island budgets.
 
 Story Manager is a flagged island on the existing `/studio/?hw_dashboard=manage&story_id=` screen. It is the workspace for one story (overview, chapters, outline, story map, characters, locations, world, notes, details). It does not replace the public story page, the chapter reader, or Studio Analytics. Writes stay on admin-ajax (`hw_ad_chapter_*` for the manuscript, `hw_story_manager_*` for planning records and reader-facing details).
 

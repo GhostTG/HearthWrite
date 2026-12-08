@@ -1268,7 +1268,6 @@ function hw_author_dashboard_enqueue_assets() {
         return;
     }
     $dash_deps = [];
-    $uid = get_current_user_id();
     $panel = function_exists('hw_author_dashboard_get_active_panel')
         ? hw_author_dashboard_get_active_panel()
         : (isset($_GET['hw_dashboard']) ? sanitize_key((string) $_GET['hw_dashboard']) : 'overview');
@@ -1281,18 +1280,6 @@ function hw_author_dashboard_enqueue_assets() {
             (string) filemtime($fe)
         );
         $dash_deps[] = 'kchw-hw-frontend-tokens';
-    }
-    if (function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid)) {
-        $prog_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteProgression.css';
-        if (is_readable($prog_css)) {
-            wp_enqueue_style(
-                'hw-progression',
-                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteProgression.css',
-                [],
-                (string) filemtime($prog_css)
-            );
-            $dash_deps[] = 'hw-progression';
-        }
     }
     $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboard.css';
     $js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboard.js';
@@ -1315,8 +1302,11 @@ function hw_author_dashboard_enqueue_assets() {
     }
 
     /* Panel-scoped CSS/JS — avoid shipping every studio sheet on every route.
-     * Overview Top Stories reuses Creator Library shelf markup, so load Library CSS there too. */
-    if ($panel === 'stories' || $panel === 'overview') {
+     * Overview top stories is the studio-shelf island, not the Creator Library shelf. */
+    if ($panel === 'overview' && function_exists('hw_frontend_enqueue_island')) {
+        hw_frontend_enqueue_island('studio-shelf');
+    }
+    if ($panel === 'stories') {
         $stories_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardLibrary.css';
         if (is_readable($stories_css)) {
             wp_enqueue_style(
@@ -1513,343 +1503,118 @@ add_action('wp_enqueue_scripts', 'hw_author_dashboard_enqueue_assets', 25);
    RENDER
 ============================================================ */
 
+if (!function_exists('hw_studio_shell_title')) {
+    function hw_studio_shell_title(string $panel): string {
+        $map = [
+            'stories' => __('Your Stories', 'default'),
+            'analytics' => __('Analytics', 'default'),
+            'almanac' => __('Author’s Almanac', 'default'),
+            'community' => __('Community Studio', 'default'),
+            'art' => __('Story art', 'default'),
+            'monetization' => __('Author business center', 'default'),
+            'settings' => __('Studio Settings', 'default'),
+        ];
+        return (string) ($map[$panel] ?? '');
+    }
+}
+
+if (!function_exists('hw_author_dashboard_nav_counts')) {
+    /**
+     * Rail badges. Only keys with a real count above zero are returned.
+     *
+     * @param int $user_id
+     * @return array<string,int>
+     */
+    function hw_author_dashboard_nav_counts(int $user_id): array {
+        $user_id = absint($user_id);
+        $counts = [];
+        if ($user_id <= 0) {
+            return $counts;
+        }
+        $story_ids = function_exists('hw_author_dashboard_get_author_story_ids')
+            ? hw_author_dashboard_get_author_story_ids($user_id)
+            : [];
+        if (count($story_ids) > 0) {
+            $counts['stories'] = count($story_ids);
+        }
+        if ($story_ids && function_exists('hw_community_table')) {
+            global $wpdb;
+            $reports = hw_community_table('hw_community_reports');
+            $topics = hw_community_table('hw_community_topics');
+            $replies = hw_community_table('hw_community_replies');
+            $reports_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $reports)) === $reports;
+            $topics_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics)) === $topics;
+            $replies_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies)) === $replies;
+            if ($reports_ok && $topics_ok && $replies_ok) {
+                $ids = array_values(array_map('absint', $story_ids));
+                $args = array_merge([$reports, $topics, $replies, $topics, 'open'], $ids, $ids);
+                $pending = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM %i r
+                     LEFT JOIN %i t ON r.target_type='topic' AND r.target_id=t.id
+                     LEFT JOIN %i p ON r.target_type='reply' AND r.target_id=p.id
+                     LEFT JOIN %i tp ON p.topic_id=tp.id
+                     WHERE r.status=%s
+                       AND (
+                         (t.scope_type='story' AND t.scope_id IN (" . implode(',', array_fill(0, count($ids), '%d')) . "))
+                         OR (tp.scope_type='story' AND tp.scope_id IN (" . implode(',', array_fill(0, count($ids), '%d')) . "))
+                       )",
+                    ...$args
+                ));
+                if ($pending > 0) {
+                    $counts['community'] = $pending;
+                }
+            }
+        }
+        if ($story_ids && function_exists('hw_story_art_table')) {
+            global $wpdb;
+            $art_table = hw_story_art_table('hw_art_submissions');
+            $art_ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $art_table)) === $art_table;
+            if ($art_ok) {
+                $ids = array_values(array_map('absint', $story_ids));
+                $args = array_merge([$art_table], $ids, ['pending', 'pass']);
+                $art_n = (int) $wpdb->get_var($wpdb->prepare(
+                    'SELECT COUNT(*) FROM %i WHERE story_id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ') AND status=%s AND screen_status=%s',
+                    ...$args
+                ));
+                if ($art_n > 0) {
+                    $counts['art'] = $art_n;
+                }
+            }
+        }
+        return $counts;
+    }
+}
+
 if (!function_exists('hw_author_dashboard_render_sidebar')) {
     function hw_author_dashboard_render_sidebar($active = 'overview') {
         $items = hw_author_dashboard_nav_items();
-        $studio_url = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('studio', '/studio/')
-            : home_url('/studio/');
+        $counts = hw_author_dashboard_nav_counts(get_current_user_id());
         ob_start();
         ?>
         <aside id="hw-author-dash-sidebar" class="hw-author-dash__sidebar" data-hw-author-dash-sidebar>
-            <a class="hw-author-dash__brand" href="<?php echo esc_url($studio_url); ?>">
-                <span class="hw-author-dash__brand-mark" aria-hidden="true"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
-                <span class="hw-author-dash__brand-text">
-                    <strong>Hearthwrite</strong>
-                    <small><?php esc_html_e('Studio', 'default'); ?></small>
-                </span>
-            </a>
-            <nav class="hw-author-dash__nav" aria-label="<?php esc_attr_e('Author dashboard', 'default'); ?>">
+            <nav class="hw-author-dash__nav" aria-label="<?php esc_attr_e('Writing Studio', 'default'); ?>">
                 <ul>
                     <?php foreach ($items as $item) :
-                        $is_active = ($item['slug'] === $active);
+                        $slug = (string) ($item['slug'] ?? '');
+                        $is_active = ($slug === $active);
+                        $count = (int) ($counts[$slug] ?? 0);
                         ?>
                         <li>
                             <a
                                 class="hw-author-dash__nav-link<?php echo $is_active ? ' is-active' : ''; ?>"
-                                href="<?php echo esc_url(hw_author_dashboard_panel_url((string) $item['slug'])); ?>"
+                                href="<?php echo esc_url(hw_author_dashboard_panel_url($slug)); ?>"
                                 <?php echo $is_active ? 'aria-current="page"' : ''; ?>
                             >
-                                <span class="hw-author-dash__nav-icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($item['icon']); // phpcs:ignore ?></span>
+                                <span class="hw-author-dash__nav-icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($item['icon']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                                 <span><?php echo esc_html($item['label']); ?></span>
+                                <?php if ($count > 0) : ?>
+                                    <span class="hw-author-dash__nav-count"><?php echo esc_html(number_format_i18n($count)); ?></span>
+                                <?php endif; ?>
                             </a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
             </nav>
-            <?php
-            $uid = get_current_user_id();
-            $tier_data = hw_author_dashboard_get_overview_data($uid);
-            $tier = $tier_data['tier'] ?? hw_author_dashboard_get_overview_mock()['tier'];
-            $tier = apply_filters('hw_author_dashboard_tier_card', $tier, $uid);
-            $xp_min = (int) ($tier['xp_min'] ?? 0);
-            $xp_max = (int) ($tier['xp_max'] ?? 1000);
-            $xp_now = (int) ($tier['xp'] ?? 0);
-            $span = max(1, $xp_max - $xp_min);
-            $xp_pct = min(100, round(100 * max(0, $xp_now - $xp_min) / $span));
-            $tier_defs = function_exists('hw_author_tier_definitions') ? hw_author_tier_definitions() : [];
-            $current_slug = (string) ($tier['slug'] ?? '');
-            $prog_v2 = function_exists('hw_progression_visual_v2_enabled') && hw_progression_visual_v2_enabled($uid);
-            $milestone_rows = (array) ($tier_data['milestones'] ?? []);
-            if (!$milestone_rows && function_exists('hw_author_milestones_panel_rows')) {
-                $milestone_rows = hw_author_milestones_panel_rows($uid);
-            }
-            $author_streak = (int) get_user_meta($uid, 'hw_author_streak_days', true);
-            ?>
-            <div class="hw-ad-prog<?php echo $prog_v2 ? ' hw-ad-prog--v2' : ''; ?>">
-            <button type="button" class="hw-ad-tier<?php echo $prog_v2 ? ' hw-ad-tier--seal' : ''; ?>" aria-labelledby="hw-ad-tier-title" data-hw-ad-tier-open aria-haspopup="dialog" aria-controls="hw-ad-tier-roadmap">
-                <h3 id="hw-ad-tier-title" class="hw-ad-tier__title"><?php echo $prog_v2 ? esc_html__('Emberwright', 'default') : esc_html__('Author Tier', 'default'); ?></h3>
-                <?php if ($prog_v2 && function_exists('hw_progression_render_icon')) : ?>
-                    <div class="hw-ad-tier__seal" aria-hidden="true">
-                        <div class="hw-prog-seal__ring-wrap hw-ad-tier__ring-wrap">
-                            <div class="hw-prog-seal__ring" style="--hw-prog-pct: <?php echo esc_attr((string) $xp_pct); ?>">
-                                <span class="hw-prog-seal__ring-fill"></span>
-                                <span class="hw-prog-seal__core">
-                                    <?php echo hw_progression_render_icon('quill'); // phpcs:ignore ?>
-                                </span>
-                            </div>
-                            <span class="hw-prog-seal__pct"><?php echo esc_html((string) (int) $xp_pct); ?>%</span>
-                        </div>
-                    </div>
-                <?php else : ?>
-                    <div class="hw-ad-tier__badge" aria-hidden="true">
-                        <span class="hw-ad-tier__emblem"><?php echo hw_author_dashboard_icon('quill'); // phpcs:ignore ?></span>
-                    </div>
-                <?php endif; ?>
-                <p class="hw-ad-tier__name"><?php echo esc_html((string) ($tier['name'] ?? 'Rising')); ?></p>
-                <?php if (!$prog_v2) : ?>
-                <div class="hw-ad-tier__bar" aria-hidden="true">
-                    <span class="hw-ad-tier__bar-fill" style="width:<?php echo esc_attr((string) $xp_pct); ?>%"></span>
-                </div>
-                <?php endif; ?>
-                <p class="hw-ad-tier__xp">
-                    <?php
-                    echo esc_html(
-                        sprintf(
-                            '%1$s / %2$s XP',
-                            number_format_i18n($xp_now),
-                            number_format_i18n($xp_max)
-                        )
-                    );
-                    ?>
-                </p>
-                <?php if ($prog_v2 && $author_streak > 0) : ?>
-                    <p class="hw-ad-tier__streak">
-                        <span class="hw-ad-tier__streak-icon" aria-hidden="true"><?php echo hw_progression_render_icon('fire'); // phpcs:ignore ?></span>
-                        <?php
-                        echo esc_html(sprintf(
-                            /* translators: %d: weeks */
-                            _n('%d publish week', '%d publish weeks', $author_streak, 'default'),
-                            $author_streak
-                        ));
-                        ?>
-                    </p>
-                <?php endif; ?>
-                <p class="hw-ad-tier__next">
-                    <?php
-                    echo esc_html(
-                        sprintf(
-                            /* translators: %s: next tier name */
-                            __('Next: %s', 'default'),
-                            (string) ($tier['next'] ?? 'Established')
-                        )
-                    );
-                    ?>
-                </p>
-                <p class="hw-ad-tier__encourage"><?php esc_html_e('Tap for tier roadmap', 'default'); ?></p>
-            </button>
-
-            <?php if ($prog_v2 && $milestone_rows && function_exists('hw_progression_render_badge_medal')) : ?>
-                <section class="hw-ad-milestones-panel" aria-label="<?php esc_attr_e('Emberwright badges', 'default'); ?>">
-                    <header class="hw-ad-milestones-panel__head">
-                        <h3 class="hw-ad-milestones-panel__title"><?php esc_html_e('Milestones', 'default'); ?></h3>
-                        <p class="hw-ad-milestones-panel__lede"><?php esc_html_e('Author badge families', 'default'); ?></p>
-                    </header>
-                    <div class="hw-ad-milestones-panel__wall">
-                        <?php
-                        foreach ($milestone_rows as $row) {
-                            echo hw_progression_render_badge_medal($row, true); // phpcs:ignore
-                        }
-                        ?>
-                    </div>
-                    <a class="hw-ad-milestones-panel__link" href="<?php echo esc_url(function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('profile', '/profile/') : home_url('/profile/')); ?>">
-                        <?php esc_html_e('Open Progress on profile', 'default'); ?> →
-                    </a>
-                </section>
-            <?php endif; ?>
-            </div>
-
-            <?php
-            $current_idx = 0;
-            foreach ($tier_defs as $i => $row) {
-                if ((string) ($row['slug'] ?? '') === $current_slug) {
-                    $current_idx = (int) $i;
-                    break;
-                }
-            }
-            $badge_parts = ['in_progress' => [], 'earned' => [], 'locked' => []];
-            if ($prog_v2 && $milestone_rows && function_exists('hw_progression_partition_badge_rows')) {
-                $badge_parts = hw_progression_partition_badge_rows($milestone_rows);
-            }
-            $profile_progress_url = function_exists('hw_get_page_url_by_path')
-                ? hw_get_page_url_by_path('profile', '/profile/')
-                : home_url('/profile/');
-            ?>
-            <dialog class="hw-ad-tier-roadmap" id="hw-ad-tier-roadmap" data-hw-ad-tier-roadmap>
-                <form method="dialog" class="hw-ad-tier-roadmap__panel">
-                    <header class="hw-ad-tier-roadmap__head">
-                        <div class="hw-ad-tier-roadmap__head-copy">
-                            <p class="hw-ad-tier-roadmap__kicker"><?php esc_html_e('Emberwright', 'default'); ?></p>
-                            <h2 id="hw-ad-tier-roadmap-title"><?php esc_html_e('Author tier roadmap', 'default'); ?></h2>
-                            <p class="hw-ad-tier-roadmap__meta">
-                                <?php
-                                echo esc_html(sprintf(
-                                    /* translators: 1: tier name, 2: xp */
-                                    __('You are %1$s · %2$s XP', 'default'),
-                                    (string) ($tier['name'] ?? ''),
-                                    number_format_i18n($xp_now)
-                                ));
-                                if (!empty($tier['next']) && (string) $tier['next'] !== '—') {
-                                    echo ' · ' . esc_html(sprintf(__('Next: %s', 'default'), (string) $tier['next']));
-                                }
-                                ?>
-                            </p>
-                        </div>
-                        <button type="submit" class="hw-ad-tier-roadmap__close" aria-label="<?php esc_attr_e('Close', 'default'); ?>">×</button>
-                    </header>
-
-                    <div class="hw-ad-tier-roadmap__xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) (int) $xp_pct); ?>" aria-label="<?php esc_attr_e('Progress toward next tier', 'default'); ?>">
-                        <span style="width:<?php echo esc_attr((string) (int) $xp_pct); ?>%"></span>
-                    </div>
-
-                    <ol class="hw-ad-tier-roadmap__path" aria-label="<?php esc_attr_e('Tier path', 'default'); ?>">
-                        <?php foreach ($tier_defs as $i => $row) :
-                            $slug = (string) ($row['slug'] ?? '');
-                            $is_current = $slug === $current_slug;
-                            $is_done = (int) $i < $current_idx;
-                            $state = $is_current ? 'is-current' : ($is_done ? 'is-done' : 'is-locked');
-                            $xp_label = sprintf(
-                                '%s–%s XP',
-                                number_format_i18n((int) ($row['xp_min'] ?? 0)),
-                                number_format_i18n((int) ($row['xp_max'] ?? 0))
-                            );
-                            ?>
-                            <li class="hw-ad-tier-roadmap__station <?php echo esc_attr($state); ?>">
-                                <button
-                                    type="button"
-                                    class="hw-ad-tier-roadmap__node"
-                                    data-hw-ad-tier-node
-                                    data-name="<?php echo esc_attr((string) ($row['name'] ?? '')); ?>"
-                                    data-xp="<?php echo esc_attr($xp_label); ?>"
-                                    data-blurb="<?php echo esc_attr((string) ($row['blurb'] ?? '')); ?>"
-                                    data-next="<?php echo esc_attr(!empty($row['next']) && $row['next'] !== '—' ? (string) $row['next'] : ''); ?>"
-                                    data-state="<?php echo esc_attr($state); ?>"
-                                    aria-pressed="<?php echo $is_current ? 'true' : 'false'; ?>"
-                                >
-                                    <span class="hw-ad-tier-roadmap__node-dot" aria-hidden="true"></span>
-                                    <span class="hw-ad-tier-roadmap__node-name"><?php echo esc_html((string) ($row['name'] ?? '')); ?></span>
-                                    <span class="hw-ad-tier-roadmap__node-xp"><?php echo esc_html($xp_label); ?></span>
-                                </button>
-                            </li>
-                        <?php endforeach; ?>
-                    </ol>
-
-                    <div class="hw-ad-tier-roadmap__detail" data-hw-ad-tier-detail data-state="is-current">
-                        <p class="hw-ad-tier-roadmap__detail-status" data-tier-detail-status><?php esc_html_e('You are here', 'default'); ?></p>
-                        <h3 class="hw-ad-tier-roadmap__detail-name" data-tier-detail-name><?php echo esc_html((string) ($tier['name'] ?? '')); ?></h3>
-                        <p class="hw-ad-tier-roadmap__detail-xp" data-tier-detail-xp>
-                            <?php
-                            echo esc_html(sprintf(
-                                '%s / %s XP',
-                                number_format_i18n($xp_now),
-                                number_format_i18n($xp_max)
-                            ));
-                            ?>
-                        </p>
-                        <p class="hw-ad-tier-roadmap__detail-blurb" data-tier-detail-blurb>
-                            <?php echo esc_html((string) ($tier['blurb'] ?? __('Publish, gather readers, and keep a steady cadence to climb author tiers.', 'default'))); ?>
-                        </p>
-                        <p class="hw-ad-tier-roadmap__detail-next" data-tier-detail-next>
-                            <?php
-                            if (!empty($tier['next']) && (string) $tier['next'] !== '—') {
-                                echo esc_html(sprintf(__('Leads to %s', 'default'), (string) $tier['next']));
-                            }
-                            ?>
-                        </p>
-                    </div>
-
-                    <?php if ($prog_v2 && ($badge_parts['in_progress'] || $badge_parts['earned'] || $badge_parts['locked'])) : ?>
-                        <div class="hw-ad-tier-roadmap__badges-block">
-                            <div class="hw-ad-tier-roadmap__badges-head">
-                                <h3><?php esc_html_e('Emberwright badges', 'default'); ?></h3>
-                                <p>
-                                    <?php
-                                    echo esc_html(sprintf(
-                                        /* translators: 1: in progress, 2: earned, 3: locked */
-                                        __('%1$d in progress · %2$d unlocked · %3$d locked', 'default'),
-                                        count($badge_parts['in_progress']),
-                                        count($badge_parts['earned']),
-                                        count($badge_parts['locked'])
-                                    ));
-                                    ?>
-                                </p>
-                            </div>
-                            <div class="hw-ad-tier-roadmap__lanes">
-                                <?php
-                                if (function_exists('hw_progression_render_badge_lane')) {
-                                    echo hw_progression_render_badge_lane( // phpcs:ignore
-                                        __('In progress', 'default'),
-                                        __('Families with a live threshold on this track.', 'default'),
-                                        $badge_parts['in_progress'],
-                                        'hw-prog-lane--active'
-                                    );
-                                    echo hw_progression_render_badge_lane( // phpcs:ignore
-                                        __('Unlocked', 'default'),
-                                        __('Highest metal earned so far.', 'default'),
-                                        $badge_parts['earned'],
-                                        ''
-                                    );
-                                    echo hw_progression_render_badge_lane( // phpcs:ignore
-                                        __('Still locked', 'default'),
-                                        __('Keep publishing to light these seals.', 'default'),
-                                        $badge_parts['locked'],
-                                        ''
-                                    );
-                                }
-                                ?>
-                            </div>
-                            <a class="hw-ad-tier-roadmap__profile-link" href="<?php echo esc_url($profile_progress_url); ?>">
-                                <?php esc_html_e('Open Progress on profile', 'default'); ?> →
-                            </a>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="hw-ad-tier-roadmap__how">
-                        <h3><?php esc_html_e('How to earn XP', 'default'); ?></h3>
-                        <ul>
-                            <li><?php esc_html_e('Publish chapters on a steady cadence', 'default'); ?></li>
-                            <li><?php esc_html_e('Grow unique readers and follows', 'default'); ?></li>
-                            <li><?php esc_html_e('Collect ratings and keep your community warm', 'default'); ?></li>
-                            <li><?php esc_html_e('Unlock Emberwright badge families on your profile', 'default'); ?></li>
-                        </ul>
-                    </div>
-                </form>
-            </dialog>
-            <script>
-            (function () {
-              var btn = document.querySelector('[data-hw-ad-tier-open]');
-              var dlg = document.querySelector('[data-hw-ad-tier-roadmap]');
-              if (!btn || !dlg || typeof dlg.showModal !== 'function') return;
-              var detail = dlg.querySelector('[data-hw-ad-tier-detail]');
-              var nodes = dlg.querySelectorAll('[data-hw-ad-tier-node]');
-              var statusEl = detail && detail.querySelector('[data-tier-detail-status]');
-              var nameEl = detail && detail.querySelector('[data-tier-detail-name]');
-              var xpEl = detail && detail.querySelector('[data-tier-detail-xp]');
-              var blurbEl = detail && detail.querySelector('[data-tier-detail-blurb]');
-              var nextEl = detail && detail.querySelector('[data-tier-detail-next]');
-              var statusCopy = {
-                'is-current': <?php echo wp_json_encode(__('You are here', 'default')); ?>,
-                'is-done': <?php echo wp_json_encode(__('Completed', 'default')); ?>,
-                'is-locked': <?php echo wp_json_encode(__('Still ahead', 'default')); ?>
-              };
-              function paintDetail(node) {
-                if (!detail || !node) return;
-                var state = node.getAttribute('data-state') || 'is-locked';
-                var next = node.getAttribute('data-next') || '';
-                detail.setAttribute('data-state', state);
-                if (statusEl) statusEl.textContent = statusCopy[state] || statusCopy['is-locked'];
-                if (nameEl) nameEl.textContent = node.getAttribute('data-name') || '';
-                if (xpEl) xpEl.textContent = node.getAttribute('data-xp') || '';
-                if (blurbEl) blurbEl.textContent = node.getAttribute('data-blurb') || '';
-                if (nextEl) {
-                  nextEl.textContent = next
-                    ? <?php echo wp_json_encode(__('Leads to %s', 'default')); ?>.replace('%s', next)
-                    : '';
-                }
-                nodes.forEach(function (n) {
-                  n.setAttribute('aria-pressed', n === node ? 'true' : 'false');
-                  n.classList.toggle('is-previewing', n === node);
-                });
-              }
-              btn.addEventListener('click', function () { dlg.showModal(); });
-              dlg.addEventListener('click', function (e) {
-                if (e.target === dlg) dlg.close();
-              });
-              nodes.forEach(function (node) {
-                node.addEventListener('click', function () { paintDetail(node); });
-              });
-            })();
-            </script>
         </aside>
         <?php
         return ob_get_clean();
@@ -1894,6 +1659,16 @@ if (!function_exists('hw_author_dashboard_render_metrics')) {
         <?php
         return ob_get_clean();
     }
+}
+
+$hw_dash_overview_panels = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStudioOverviewPanels.php';
+if (is_readable($hw_dash_overview_panels)) {
+    require_once $hw_dash_overview_panels;
+}
+
+$hw_dash_top_stories = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStudioTopStories.php';
+if (is_readable($hw_dash_top_stories)) {
+    require_once $hw_dash_top_stories;
 }
 
 $hw_dash_overview_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewRender.php';

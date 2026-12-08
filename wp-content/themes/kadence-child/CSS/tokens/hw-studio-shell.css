@@ -30,31 +30,24 @@ body.hw-author-dashboard-page {
 .hw-author-dash,
 .hw-author-dashboard-shell {
   color: var(--text);
+  font-family: var(--ui);
 }
 
 /* Left Studio rail — raised clay slab */
 .hw-author-dash__sidebar {
-  padding: 14px 10px;
+  padding: 12px 12px 16px;
   border-radius: var(--radius);
   border: 0;
   background: var(--surface);
   box-shadow: var(--raised);
 }
 
-.hw-author-dash__brand {
-  color: var(--text);
-  border-bottom: 1px solid var(--cline);
-}
-
-.hw-author-dash__brand-mark {
-  color: var(--cbtn);
-}
-
 .hw-author-dash__nav-link {
   color: var(--muted);
-  border-radius: calc(var(--radius) - 8px);
+  border-radius: var(--radius);
   background: transparent;
   box-shadow: none;
+  font-family: var(--ui);
 }
 .hw-author-dash__nav-link:hover,
 .hw-author-dash__nav-link:focus-visible {
@@ -64,21 +57,23 @@ body.hw-author-dashboard-page {
 .hw-author-dash__nav-link.is-active {
   color: var(--text);
   background: var(--control);
-  box-shadow: var(--raised);
+  box-shadow: var(--clay-press);
 }
 
 /* Page header ≈ lib-top */
 .hw-ad-header,
 .hw-author-dash .lib-top {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   margin: 8px 0 16px;
 }
-.hw-ad-header__title {
+.hw-ad-header__title,
+.hw-author-dash .lib-h1 {
   margin: 0;
-  font: 600 clamp(36px, 4vw, 52px)/1 var(--disp);
+  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
   letter-spacing: -0.005em;
   color: var(--text);
 }
@@ -117,7 +112,7 @@ body.hw-author-dashboard-page {
   flex-wrap: wrap;
   gap: 2px;
   padding: 5px;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: var(--well);
   box-shadow: var(--recess);
   width: fit-content;
@@ -134,7 +129,7 @@ body.hw-author-dashboard-page {
   min-height: 40px;
   padding: 0 14px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   font: 600 15px/1 var(--ui);
@@ -168,7 +163,7 @@ body.hw-author-dashboard-page {
 .hw-author-dash .md-well,
 .hw-author-dash .lib-well {
   background: var(--well);
-  border-radius: calc(var(--radius) - 6px);
+  border-radius: var(--radius);
   box-shadow: var(--recess);
 }
 
@@ -180,4 +175,96 @@ body.hw-author-dashboard-page {
   border-radius: var(--radius);
   background: var(--well);
   box-shadow: var(--recess);
+}
+
+/*
+ * Tab action clusters are moved into .lib-top-r. Their old rules were scoped
+ * to the page ancestor they leave, so selects and buttons fell back to native
+ * chrome and stacked. Style the cluster here, where it actually sits.
+ */
+.hw-author-dash .lib-top-r {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.hw-author-dash [data-hw-studio-actions] {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 699px) {
+  .hw-author-dash .lib-top-r {
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+.hw-author-dash [data-hw-studio-actions] select {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 240px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 28px 0 14px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background-color: var(--control);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 55%, calc(100% - 10px) 55%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 700 13px/1 var(--ui);
+  cursor: pointer;
+}
+.hw-author-dash [data-hw-studio-actions] :is(
+  button,
+  a.hw-ad-btn,
+  a.hw-ad-community-btn,
+  a.hw-analytics-btn,
+  a.hw-almanac__cta
+) {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  background-image: none;
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  font: 700 13px/1 var(--ui);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hw-author-dash [data-hw-studio-actions] :is(
+  a.hw-ad-btn--primary,
+  a.hw-ad-community-btn--primary,
+  a.hw-almanac__cta,
+  .cbtn.pri
+) {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  -webkit-text-fill-color: var(--pri-ink);
+}
+.hw-author-dash [data-hw-studio-actions] button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

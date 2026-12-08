@@ -683,6 +683,7 @@ if (!function_exists('hw_author_dashboard_get_overview_data')) {
                 'avg_retention' => $metrics['avg_retention'],
                 'momentum_score' => $metrics['momentum_score'],
                 'fan_score' => $metrics['fan_score'],
+                'total_follows' => $metrics['total_follows'] ?? null,
             ],
             'pulse_stats' => hw_ad_build_pulse_stats($metrics),
             'insight' => $insight,

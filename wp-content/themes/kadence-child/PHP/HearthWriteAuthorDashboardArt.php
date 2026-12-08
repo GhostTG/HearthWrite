@@ -38,7 +38,7 @@ if (!function_exists('hw_author_dashboard_render_art')) {
             <header class="hw-ad-art__head">
                 <h1><?php esc_html_e('Story art', 'default'); ?></h1>
                 <p><?php esc_html_e('Approve or decline fan artwork. Report spam or block a submitter from this story’s Art tab when needed.', 'default'); ?></p>
-                <label class="hw-ad-art__cadence">
+                <label class="hw-ad-art__cadence" data-hw-studio-actions>
                     <span><?php esc_html_e('Notify me', 'default'); ?></span>
                     <select data-hw-art-cadence>
                         <option value="immediate" <?php selected($cadence, 'immediate'); ?>><?php esc_html_e('On each submission', 'default'); ?></option>

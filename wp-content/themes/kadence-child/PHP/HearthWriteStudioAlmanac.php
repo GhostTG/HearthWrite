@@ -490,7 +490,7 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
                             <?php esc_html_e('Definitions for Studio Analytics + Desk. Guidebook covers reader how-tos.', 'default'); ?>
                         </p>
                     </div>
-                    <div class="hw-almanac__hero-actions">
+                    <div class="hw-almanac__hero-actions" data-hw-studio-actions>
                         <a class="hw-almanac__cta" href="<?php echo esc_url($analytics_url); ?>"><?php esc_html_e('Analytics', 'default'); ?></a>
                         <a class="hw-almanac__text-link" href="<?php echo esc_url($gb_home); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
                     </div>
