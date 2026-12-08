@@ -3,11 +3,6 @@
  * Colour and radius come from clay tokens only.
  */
 
-/* Let a wide monitor fill the shelf. At 1440 this is the same 48px inset as --gx. */
-body.hw-author-dashboard-page:has(.hw-author-dash[data-hw-ad-panel="stories"]) {
-  --gx: 48px;
-}
-
 .hw-stories {
   display: grid;
   gap: 20px;
