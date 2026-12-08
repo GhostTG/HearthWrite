@@ -1,0 +1,1239 @@
+[
+  {
+    "id": "home",
+    "path": "/",
+    "kind": "public",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "shiny-home/r6/shots/w1c-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "home-guest",
+    "path": "/",
+    "kind": "public",
+    "roles": [
+      "guest"
+    ],
+    "mockup": "shiny-home/r6/shots/w1c-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "explore",
+    "path": "/explore/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/explore/shots/explore-dark-full.jpg",
+    "noMockup": null,
+    "frame": "fluid",
+    "frameReason": "Explore shelf grows columns past the 1344 content band",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "collections",
+    "path": "/collections/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/collections/shots/collections-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "collection-single",
+    "path": "/collections/strongest-fans/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot. Collection singles are a rewrite, not a handoff page.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "story",
+    "path": "/story/ci-lantern/",
+    "kind": "public",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/story/shots/s5-reader-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "story-guest",
+    "path": "/story/ci-lantern/",
+    "kind": "public",
+    "roles": [
+      "guest"
+    ],
+    "mockup": "w1-pages/story/shots/s5-guest-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "chapter-reader",
+    "path": "/chapter/ci-first-light/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/reader/r2/shots/r5e-display-theme-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "library",
+    "path": "/library/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/library/shots/l1-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "feed",
+    "path": "/social/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots-v2/feed-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wallet",
+    "path": "/wallet/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/wallet-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "premium",
+    "path": "/premium/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Audit cites source/pages/w1-pages_medium2/premium-dark.html, which lives outside shots/.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "cosmetics",
+    "path": "/cosmetics/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots-v3/cosmetics-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "notifications",
+    "path": "/notifications/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium/shots-v4/notifications-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "settings",
+    "path": "/settings/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/settings-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "messages",
+    "path": "/messages/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/shots/messages-dm-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "profile-self",
+    "path": "/profile/",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium/shots-v8/p2d-reader-side-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "profile-reader-visitor",
+    "path": "/profile/?user=2",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium/shots-v8/p2d-reader-side-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "profile-author-visitor",
+    "path": "/profile/?user=3",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader"
+    ],
+    "mockup": null,
+    "noMockup": "Audit cites source/pages/w1-pages_medium/p2d-author-dark.html, which lives outside shots/.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "reader-onboarding",
+    "path": "/profile/?hw_genre_onboard=1",
+    "kind": "account",
+    "roles": [
+      "reader"
+    ],
+    "mockup": "w1-pages/medium2/shots-v2/onb-reader-1-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "communities",
+    "path": "/communities/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/shots/communities-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "communities-mine",
+    "path": "/communities/?tab=mine",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/shots/communities-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "community-room",
+    "path": "/communities/?hw_space=genre&hw_space_id=1",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/shots/community-room-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "jobs",
+    "path": "/job-board/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium/shots-v6/jobs-d2-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "jobs-detail",
+    "path": "/job-board/?calling=platform_read_chapter",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Audit cites source/pages/w1-pages_medium/jobs-detail-dark.html, which lives outside shots/.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "jobs-mine",
+    "path": "/job-board/?view=mine",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "jobs-post",
+    "path": "/job-board/?view=post",
+    "kind": "account",
+    "roles": [
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "guidebook",
+    "path": "/guidebook/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/guidebook-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "guidebook-section",
+    "path": "/guidebook/section/the-workshop/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot. The section uses the guide shell.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "guide-article",
+    "path": "/guidebook/topic/weekly-prompt/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/guide-article-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "guide-article-long",
+    "path": "/guidebook/topic/understanding-analytics/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/guide-article-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "suggestions",
+    "path": "/suggestions/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/suggestions-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "suggestions-topic",
+    "path": "/suggestions/?hw_topic=1",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/suggestions-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "weekly-prompt",
+    "path": "/writing-arena/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/weekly-prompt-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wp-archive",
+    "path": "/writing-arena/?hw_arena_view=archive",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/wp-archive-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wp-archive-prompt",
+    "path": "/writing-arena/?hw_arena_view=archive&hw_arena_prompt=1",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/wp-archive-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wp-entry",
+    "path": "/writing-arena/?hw_arena_view=entry&hw_arena_entry=1",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/wp-entry-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wp-results",
+    "path": "/writing-arena/?hw_arena_view=leaderboard",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots/wp-results-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "wp-write",
+    "path": "/writing-arena/?hw_arena_view=write",
+    "kind": "account",
+    "roles": [
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "about",
+    "path": "/about/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/about-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "guidelines",
+    "path": "/guidelines/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/guidelines-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "privacy",
+    "path": "/privacy/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/privacy-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "terms",
+    "path": "/terms/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/terms-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "originality",
+    "path": "/originality/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/originality-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "contests",
+    "path": "/contests/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "product decision pending (Tre)",
+    "frame": "standard",
+    "checks": [
+      "route-manifest"
+    ],
+    "skipVisual": "product decision pending (Tre)"
+  },
+  {
+    "id": "for-authors",
+    "path": "/for-authors/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "product decision pending (Tre)",
+    "frame": "standard",
+    "checks": [
+      "route-manifest"
+    ],
+    "skipVisual": "product decision pending (Tre)"
+  },
+  {
+    "id": "how-rankings-work",
+    "path": "/how-rankings-work/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Retired launch slug. A published page redirects to a Guidebook topic. No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "migrate-rr",
+    "path": "/migrate-from-royal-road/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Retired launch slug. A published page redirects to a Guidebook topic. No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "login",
+    "path": "/login/",
+    "kind": "account",
+    "roles": [
+      "guest"
+    ],
+    "mockup": "w1-pages/easy/shots/login-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "register",
+    "path": "/register/",
+    "kind": "account",
+    "roles": [
+      "guest"
+    ],
+    "mockup": "w1-pages/easy/shots/register-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "404",
+    "path": "/no-such-page-ci/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": "w1-pages/easy/shots/404-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ],
+    "expectedStatus": 404
+  },
+  {
+    "id": "creator-onboarding",
+    "path": "/creator-onboarding/",
+    "kind": "account",
+    "roles": [
+      "reader"
+    ],
+    "mockup": "w1-pages/medium2/shots-v2/onb-author-1-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "rankings",
+    "path": "/rankings/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Retired shell slug. A published page redirects to Collections. No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "quest-board",
+    "path": "/quest-board/",
+    "kind": "public",
+    "roles": [
+      "guest"
+    ],
+    "mockup": null,
+    "noMockup": "Legacy shell slug. The theme renames this page to job-board, so the path 404s.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ],
+    "expectedStatus": 404
+  },
+  {
+    "id": "creators",
+    "path": "/creators/",
+    "kind": "public",
+    "roles": [
+      "guest"
+    ],
+    "mockup": null,
+    "noMockup": "Shell slug only. The theme does not create this page.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ],
+    "expectedStatus": 404
+  },
+  {
+    "id": "write",
+    "path": "/studio/write/",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Story focus child of Studio. No locked shot.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-overview",
+    "path": "/studio/",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/shots-v3/studio-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-stories",
+    "path": "/studio/?hw_dashboard=stories",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-stories-shelf-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-stories-drafts",
+    "path": "/studio/?hw_dashboard=stories&hw_stories_status=draft",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-stories-list-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-analytics-overview",
+    "path": "/studio/?hw_dashboard=analytics",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v8/studio-analytics-v8-overview-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-analytics-audience",
+    "path": "/studio/?hw_dashboard=analytics&hw_analytics_tab=readers",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v8/studio-analytics-v8-audience-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-analytics-retention",
+    "path": "/studio/?hw_dashboard=analytics&hw_analytics_tab=retention",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v8/studio-analytics-v8-retention-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-analytics-chapters",
+    "path": "/studio/?hw_dashboard=analytics&hw_analytics_tab=chapters",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v8/studio-analytics-v8-chapters-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-analytics-reception",
+    "path": "/studio/?hw_dashboard=analytics&hw_analytics_tab=reception",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v8/studio-analytics-v8-reception-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-almanac",
+    "path": "/studio/?hw_dashboard=almanac",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/set-b/shots-v1/almanac-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-almanac-topic",
+    "path": "/studio/?hw_dashboard=almanac&hw_almanac_topic=momentum",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/set-b/shots-v1/almanac-topic-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-community",
+    "path": "/studio/?hw_dashboard=community",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-community-main-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-art",
+    "path": "/studio/?hw_dashboard=art",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-art-main-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-overview",
+    "path": "/studio/?hw_dashboard=monetization",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-overview-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-earnings",
+    "path": "/studio/?hw_dashboard=monetization&hw_mono_tab=earnings",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-earnings-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-payouts",
+    "path": "/studio/?hw_dashboard=monetization&hw_mono_tab=payouts",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-payouts-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-tips",
+    "path": "/studio/?hw_dashboard=monetization&hw_mono_tab=tips",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-tips-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-paid",
+    "path": "/studio/?hw_dashboard=monetization&hw_mono_tab=paid",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-paid-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-mono-promotions",
+    "path": "/studio/?hw_dashboard=monetization&hw_mono_tab=promotions",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-monetization-promotions-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-settings",
+    "path": "/studio/?hw_dashboard=settings",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/hard/studio-pages/shots-v3/studio-settings-main-dark-full.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-create-story",
+    "path": "/studio/?hw_dashboard=create-story",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots-v2/onb-author-1-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "studio-create-story-import",
+    "path": "/studio/?hw_dashboard=create-story&hw_cs_flow=import&hw_cs_step=setup",
+    "kind": "studio",
+    "roles": [
+      "creator"
+    ],
+    "mockup": "w1-pages/medium2/shots-v2/onb-author-3-import-dark-1440.jpg",
+    "noMockup": null,
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  }
+]

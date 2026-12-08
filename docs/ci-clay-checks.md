@@ -9,6 +9,13 @@ Job names, as GitHub reports them, if they are marked required later:
 | `style-lint` | `HearthWrite clay checks / style-lint` |
 | `bundle-budget` | `HearthWrite clay checks / bundle-budget` |
 | `visual-clay` | `HearthWrite clay checks / visual-clay` |
+| `route-manifest` | `HearthWrite clay checks / route-manifest` |
+| `retired-tokens` | `HearthWrite clay checks / retired-tokens` |
+| `visual-clay-routes` (matrix) | `HearthWrite clay checks / visual-clay-routes (1440)` |
+| | `HearthWrite clay checks / visual-clay-routes (1920)` |
+| | `HearthWrite clay checks / visual-clay-routes (2560)` |
+
+None of these checks are required. The workflow does not edit branch protection.
 
 ## style-lint
 
@@ -86,3 +93,72 @@ Mismatch is the fraction of 8×8 blocks whose mean per-channel delta exceeds 28,
 These three numbers are the GitHub-hosted runner's measurement of the current fixtures (Ubuntu font raster). A local run sits a few thousandths under them.
 
 About is the loose ratio: the body matches the locked shot, and the remaining blocks are type edges against the JPEG. The logo width check is not part of that ratio.
+
+## route-manifest
+
+`node infra/scripts/ci/check-route-manifest.mjs`
+
+The manifest is [`infra/baselines/route-manifest.json`](../infra/baselines/route-manifest.json). One entry per public, account, and Studio route: id, a concrete path, kind, the roles it renders for (`guest`, `reader`, `creator`), a mockup path relative to `docs/design/clay-handoff/shots` or a `noMockup` reason, and a frame (`standard` is the 1344 centred band; `fluid` names why, which today is the Explore shelf). `checks` lists `route-manifest` and either `visual-clay-routes` or `skipVisual`.
+
+The script does not boot WordPress. It reads page slugs out of the theme: `post_name` literals, the slug lists inside `hw_auth_ensure_pages`, `hw_launch_pages_catalog`, `hw_launch_retired_slug_redirects`, and `hw_legal_ensure_pages`, `$hw_page_slugs` in `functions.php`, the collections rewrite, and the `story` and `chapter` post types, plus home, explore, and 404. It fails when a source slug is missing from the manifest, a manifest slug is gone from source, an entry has neither a mockup nor a `noMockup` reason, or (when `docs/design/clay-handoff` is present) a mockup file is missing. When that directory is absent the file check is skipped and the script says so. `--list` prints the slugs it found.
+
+`node --test infra/scripts/ci/check-route-manifest.test.mjs` covers the enumerator.
+
+Contests and for-authors stay in the manifest with `noMockup` and `skipVisual` set to `product decision pending (Tre)`. The visual job does not open them.
+
+## retired-tokens
+
+`node infra/scripts/ci/lint-retired-tokens.mjs`
+
+Baseline: [`infra/baselines/retired-tokens.json`](../infra/baselines/retired-tokens.json). This is a new baseline of the tree on the day the guard was added, not a raised cap. Counts may only shrink. A file that is not listed may not introduce a count. A category that was already at zero has no row; any hit fails. `--record` rewrites the counts. Do not use it to hide a regression. `style-lint.mjs` keeps its own font ratchet and is not part of this file.
+
+Scanned: child-theme CSS, PHP, and JS except `*.min.*`, `assets/fonts`, and the gitignored Vite build in `app/`, plus `frontend/src`. `app/` is produced by `npm run build` and is already covered as source.
+
+| Category | On the day the guard was added |
+| --- | ---: |
+| `--hw-fe-*` custom properties | 585 across 51 files |
+| Playfair Display as the first family | 27 |
+| IBM Plex as the first family | 12 |
+| System font as the first family (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, `Roboto`, `Helvetica`, `Arial`, `system-ui`) | 0 (any hit fails) |
+| `hw-story-book*` | 135 |
+| `hw-stories-shelf-*` | 11 |
+| `hw-room-lamp*` | 1 |
+| `hw-lamp*` | 0 (any hit fails) |
+| `hw-room` | 283 |
+| `hw-room-root` | 6 |
+| `hw-room-owned` | 0 (any hit fails) |
+
+Only the first family of a `font-family` or `font` shorthand counts. A later fallback does not. CSS variables such as `--hw-room-lamp-*` are not classes. The class list is in the script header.
+
+## visual-clay-routes
+
+`node tests/visual/clay-routes.mjs` after `bash infra/scripts/ci/boot-clay-ci-wp.sh`.
+
+This job boots a disposable WordPress and walks every manifest route that is not `skipVisual`. It does not diff pixels against the handoff. The checks, per route, role, scheme (`dark` and `light` via `localStorage` `hw:sitePalette`), and viewport (1440×900, 1920×1080, 2560×1440, one viewport per matrix job):
+
+- HTTP status is below 400, or the manifest `expectedStatus` (the 404 route, `/quest-board/`, and `/creators/`).
+- The chapter reader paints from `hw:readerTheme`, not `hw:sitePalette` (ember, the default, is the dark scheme). The walker sets `hw-reader-theme-dark` or `hw-reader-theme-light` to match the scheme under test. Other pages still read `hw:sitePalette`.
+- The browser did not land on `/login/` or `/register/` unless that is the route.
+- No uncaught page error.
+- `document.scrollWidth` is at most the viewport width.
+- Every visible text node's first font-family is DM Sans, Cormorant Garamond, or Lora. The only exclusions are `#wpadminbar`, `.skip-link`, and the chapter reader's font-picker samples `.hw-rd-font__aa`.
+- No visible Kadence entry title (`h1.entry-title` or `.entry-header`).
+- Page ground is flat: the PNG pixel at x=2 and y in {200, 600, height−200} matches computed `--room` for that scheme, within 6 codes per channel. One code is Chromium's PNG of a flat CSS color versus `getComputedStyle`. A few more are the clay tray drop shadow (`--raised`, 40px blur), which reaches x=2 and the bottom sample on a short page. A wrong canvas (white, the old espresso body, Kadence's gray) is still tens of codes away and fails. Samples that fall inside a profile banner (`.pf-banner`, `.pf-scene`, `.pf3-banner`, `.hw-profile__banner`) are skipped. The PNG is sampled before the JPEG is written.
+- The 1344 centred frame is not asserted. `--gx` paints that band as padding on different elements per page (`.W` on Home, a padded shell on Settings and Studio). Kadence's `main.wrap` is the full viewport, Library has no 1344 box, and Story's columns sit nearer 1308. Measuring the widest direct child of `[data-hw-page]` or `main` reports the viewport, so the check is omitted rather than widened.
+
+Non-GET requests are aborted. One browser covers the viewport. Each role and scheme gets a new context, and each route gets a new page that is closed when the route finishes. A transport error (closed target, `net::ERR_*`, connection reset, navigation timeout) is retried once. A failed check is not. Screenshots are uploaded as JPEG quality 60, kept 7 days (`clay-routes-1440`, `clay-routes-1920`, `clay-routes-2560`). The job uses no repository secret. It downloads WordPress, the Kadence parent, Pods, and wp-cli from their public hosts, then runs `npm run build` so island CSS (the Weekly Prompt shell among them) is present. `app/` is gitignored and is produced on the runner.
+
+Build the frontend first (`npm run build` in `frontend/`) so `app/` exists. Local rehearsal uses the same boot script against a throwaway MariaDB, not the site database:
+
+```bash
+bash infra/scripts/ci/boot-clay-ci-wp.sh
+bash infra/scripts/ci/boot-clay-ci-wp.sh --serve
+```
+
+Set `HW_CI_DB_PORT` (3399 on a local rehearsal; the Actions service uses 3306), `HW_CI_WP_DIR`, and `HW_CI_SITE_URL=http://127.0.0.1:8080`. Outside GitHub Actions the script refuses port 3306. Then, with `HW_CI_AUTH_DIR` pointing at the directory the boot printed:
+
+```bash
+HW_CLAY_VIEWPORT=1440 node tests/visual/clay-routes.mjs
+```
+
+`HW_CLAY_VIEWPORT` is 1440, 1920, or 2560. `--serve` is a foreground `php -S` and belongs in the same shell step as the walker.

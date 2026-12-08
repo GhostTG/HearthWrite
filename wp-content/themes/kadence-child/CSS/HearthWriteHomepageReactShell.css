@@ -487,7 +487,7 @@ html:root body.hw-homepage-react,
 html:root body.hw-homepage-react-shell {
   --hw-fe-bg: #ffffff;
   --hw-cosmetic-theme-fallback: #ffffff;
-  background-color: #ffffff !important;
+  background-color: var(--room) !important;
   background-image: none !important;
 }
 html[data-hw-scheme="dark"]:root body.hw-homepage-react,
@@ -498,5 +498,5 @@ html[data-hw-theme="dark"]:root body.hw-homepage-react,
 html[data-hw-theme="dark"]:root body.hw-homepage-react-shell {
   --hw-fe-bg: #2a1710;
   --hw-cosmetic-theme-fallback: #2a1710;
-  background-color: #2a1710 !important;
+  background-color: var(--room) !important;
 }

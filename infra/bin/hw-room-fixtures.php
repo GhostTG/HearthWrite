@@ -14,6 +14,9 @@
  *   php infra/bin/hw-room-fixtures.php --yes
  *   php infra/bin/hw-room-fixtures.php --yes --dry-run
  *
+ * HW_WP_LOAD, when set, is the wp-load.php to boot (the disposable CI
+ * WordPress). Unset, the script uses the repo's wp-load.php.
+ *
  * hw_ad_demo_seed_story_meta() does not fit here. It writes invented rating
  * counts onto `_hw_is_demo_catalog` stories, which would erase the no-reviews
  * fixture. This script calls the cosmetics catalog, review store, tracking
@@ -183,7 +186,10 @@ function hw_room_fixtures_self_check() {
  * @return void
  */
 function hw_room_fixtures_run() {
-$wp_load = dirname(__DIR__, 2) . '/wp-load.php';
+$wp_load = getenv('HW_WP_LOAD');
+if (!is_string($wp_load) || $wp_load === '') {
+    $wp_load = dirname(__DIR__, 2) . '/wp-load.php';
+}
 if (!is_file($wp_load)) {
     fwrite(STDERR, "WordPress not found at {$wp_load}. Refusing to seed.\n");
     exit(1);
@@ -553,6 +559,9 @@ function hw_room_fixtures_list($reader_key, $story_a, $story_b) {
  * @return array{id:int,slug:string}
  */
 function hw_room_fixtures_community($author_id, $story_id) {
+    if (function_exists('kchw_hw_load_social_v2')) {
+        kchw_hw_load_social_v2();
+    }
     if ($story_id <= 0 || !function_exists('hw_social_ensure_story_community')) {
         fwrite(STDERR, "Community helper is missing.\n");
         exit(1);

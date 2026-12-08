@@ -1,0 +1,169 @@
+{
+  "note": "Retired-token ratchet recorded when the guard was added. This is a new baseline of that tree, not a raised cap. Per-file counts may only shrink. A file that is not listed may not introduce a count. A category with no entries is at zero, and any hit fails. Do not use --record to hide a regression. style-lint.mjs is a separate ratchet and is not updated here.",
+  "files": {
+    "frontend/src/components/StoryBook.tsx": {
+      "storyBook": 16
+    },
+    "frontend/src/components/bookshelf-row.css": {
+      "storyBook": 1
+    },
+    "frontend/src/components/room-cards.css": {
+      "hwRoom": 17
+    },
+    "frontend/src/components/social-post.css": {
+      "hwFe": 1
+    },
+    "frontend/src/components/social-side-nav.css": {
+      "hwFe": 1
+    },
+    "frontend/src/components/story-book.css": {
+      "storyBook": 36
+    },
+    "frontend/src/components/toast.css": {
+      "hwRoom": 10
+    },
+    "frontend/src/primitives/room-controls.css": {
+      "hwRoom": 44
+    },
+    "frontend/src/sections/explore/room/explore-room.css": {
+      "hwFe": 1,
+      "ibmPlex": 4
+    },
+    "frontend/src/sections/home/RoomHiddenGems.tsx": {
+      "storyBook": 1
+    },
+    "frontend/src/sections/home/RoomLamp.tsx": {
+      "roomLamp": 1
+    },
+    "frontend/src/sections/home/RoomPopularRail.tsx": {
+      "storyBook": 1
+    },
+    "frontend/src/sections/home/room-lower.css": {
+      "storyBook": 29,
+      "hwRoom": 3
+    },
+    "frontend/src/sections/home/room-wall.css": {
+      "storyBook": 4
+    },
+    "frontend/src/sections/home/room/home-room.css": {
+      "storyBook": 18,
+      "hwRoom": 4
+    },
+    "frontend/src/sections/story-manager/story-manager.css": {
+      "hwFe": 2
+    },
+    "frontend/src/theme/packs.css": {
+      "hwFe": 72
+    },
+    "frontend/src/visual/Vessel.stories.tsx": {
+      "hwRoomRoot": 1
+    },
+    "frontend/src/visual/room-states.css": {
+      "hwRoom": 20
+    },
+    "frontend/src/visual/room/GlobalNavDesktop.stories.tsx": {
+      "hwRoom": 2
+    },
+    "frontend/src/visual/room/GlobalNavPhone.stories.tsx": {
+      "hwRoom": 2
+    },
+    "frontend/src/visual/room/RoomDefs.stories.tsx": {
+      "hwRoomRoot": 1
+    },
+    "frontend/src/visual/room/RoomScene.stories.tsx": {
+      "hwRoomRoot": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardChapters.css": {
+      "hwFe": 49
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCreateStory.css": {
+      "hwRoom": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardManage.css": {
+      "hwFe": 43
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollectionsReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCommunity.css": {
+      "hwFe": 37,
+      "playfair": 13
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteControls.css": {
+      "hwFe": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCosmeticPacks.css": {
+      "hwFe": 132
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCreatorOnboarding.css": {
+      "hwRoom": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteEmbers.css": {
+      "playfair": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteExplore.css": {
+      "playfair": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteExploreReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": {
+      "hwFe": 22
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFonts.css": {
+      "playfair": 4
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css": {
+      "hwFe": 35
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": {
+      "hwFe": 33,
+      "hwRoom": 6
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css": {
+      "hwFe": 2,
+      "playfair": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": {
+      "hwFe": 14,
+      "ibmPlex": 8,
+      "hwRoom": 2,
+      "hwRoomRoot": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLegal.css": {
+      "hwFe": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css": {
+      "hwFe": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteProgression.css": {
+      "playfair": 7
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteRoom.css": {
+      "hwFe": 2,
+      "hwRoom": 169
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteSocialReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteStoryBoost.css": {
+      "hwFe": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css": {
+      "hwFe": 123
+    },
+    "wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php": {
+      "storyBook": 28,
+      "storiesShelf": 11
+    },
+    "wp-content/themes/kadence-child/PHP/HearthWriteRoom.php": {
+      "hwRoom": 2
+    },
+    "wp-content/themes/kadence-child/PHP/templates/home-react-shell.php": {
+      "hwRoomRoot": 1
+    },
+    "wp-content/themes/kadence-child/tools/hw-render-stories-panel.php": {
+      "storyBook": 1
+    }
+  }
+}
