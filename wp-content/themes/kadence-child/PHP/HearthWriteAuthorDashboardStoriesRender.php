@@ -1,150 +1,90 @@
 <?php
 /**
- * Author Dashboard — Stories panel (bookshelf library).
+ * Author Dashboard — Stories panel (clay shelf and list).
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_ad_render_story_card')) {
+if (!function_exists('hw_ad_stories_view_from_request')) {
+    function hw_ad_stories_view_from_request() {
+        $view = null !== filter_input(INPUT_GET, 'hw_stories_view')
+            ? sanitize_key((string) filter_input(INPUT_GET, 'hw_stories_view'))
+            : 'shelf';
+        return $view === 'list' ? 'list' : 'shelf';
+    }
+}
+
+if (!function_exists('hw_ad_stories_chip')) {
     /**
-     * @param array<string, mixed> $story
+     * @param array<string,mixed> $story
+     * @return array{label:string,class:string}
      */
-    function hw_ad_render_story_card(array $story) {
-        $sid = (int) ($story['id'] ?? 0);
-        $status = (string) ($story['status'] ?? 'draft');
-        $title = (string) ($story['title'] ?? '');
-        $cover_url = trim((string) ($story['cover_url'] ?? ''));
-        if ($cover_url === '' && function_exists('hw_ad_get_story_cover_url')) {
-            $cover_url = hw_ad_get_story_cover_url($sid);
+    function hw_ad_stories_chip(array $story) {
+        if ((string) ($story['status'] ?? '') === 'draft') {
+            return ['label' => __('Draft', 'default'), 'class' => 'md-chip t-quiet'];
         }
-        if (array_key_exists('has_cover_art', $story)) {
-            $has_cover = (bool) $story['has_cover_art'];
-        } else {
-            $has_cover = hw_ad_story_has_cover_art($sid, $cover_url);
+        $label = trim((string) ($story['momentum'] ?? ''));
+        $map = [
+            __('Surging', 'default') => 'md-chip ember',
+            __('Strong', 'default') => 'md-chip t-strong',
+            __('Rising', 'default') => 'md-chip t-rising',
+            __('Quiet', 'default') => 'md-chip t-quiet',
+            __('Building', 'default') => 'md-chip',
+        ];
+        if ($label !== '' && isset($map[$label])) {
+            return ['label' => $label, 'class' => $map[$label]];
         }
+        return ['label' => '', 'class' => ''];
+    }
+}
 
-        $permalink = (string) ($story['permalink'] ?? '#');
-        $manage_url = trim((string) ($story['manage_url'] ?? ''));
-        if ($manage_url === '') {
-            $manage_url = function_exists('hw_author_dashboard_panel_url')
-                ? hw_author_dashboard_panel_url('manage', ['story_id' => $sid])
-                : add_query_arg(['hw_dashboard' => 'manage', 'story_id' => $sid], home_url('/studio/'));
+if (!function_exists('hw_ad_stories_metric_text')) {
+    /**
+     * @param mixed $value
+     */
+    function hw_ad_stories_metric_text($value, $compact = false) {
+        if ($value === null || $value === '') {
+            return '—';
         }
-        $manage_url = apply_filters('hw_author_dashboard_story_manage_url', $manage_url, $sid, $story);
-        $view_url = apply_filters('hw_author_dashboard_story_view_url', $permalink, $sid, $story);
-
-        $search_blob = strtolower(
-            $title . ' '
-            . implode(' ', (array) ($story['genres'] ?? [])) . ' '
-            . implode(' ', (array) ($story['tags'] ?? []))
-        );
-
-        $rating_value = isset($story['rating']) && $story['rating'] !== null && $story['rating'] !== ''
-            ? (float) $story['rating']
-            : 0;
-
-        $views_label = (string) ($story['views_label'] ?? __('N/A', 'default'));
-        $rating_label = (string) ($story['rating_label'] ?? __('N/A', 'default'));
-        $readers_label = (string) ($story['readers_label'] ?? __('N/A', 'default'));
-        $chapter_count = (int) ($story['chapter_count'] ?? 0);
-        $attention = is_array($story['attention'] ?? null) ? $story['attention'] : [];
-        $attention_score = (int) ($attention['score'] ?? 0);
-        $health = is_array($story['health'] ?? null) ? $story['health'] : [];
-        if ($health === [] && function_exists('hw_ad_story_card_health')) {
-            $health = hw_ad_story_card_health($story);
+        if ($compact && function_exists('hw_author_dashboard_format_compact')) {
+            return hw_author_dashboard_format_compact($value);
         }
-        $health_key = sanitize_key((string) ($health['status_key'] ?? 'building'));
-        if (!in_array($health_key, ['strong', 'stable', 'at_risk', 'building'], true)) {
-            $health_key = 'building';
+        return number_format_i18n((int) $value);
+    }
+}
+
+if (!function_exists('hw_ad_stories_meta_line')) {
+    /**
+     * @param array<string,mixed> $story
+     */
+    function hw_ad_stories_meta_line(array $story) {
+        $bits = [];
+        $status = trim((string) ($story['status_label'] ?? ''));
+        if ($status !== '') {
+            $bits[] = $status;
         }
-
-        ob_start();
-        ?>
-        <article
-            class="hw-story-book hw-story-book--health-<?php echo esc_attr($health_key); ?><?php echo $attention_score > 0 ? ' is-attention' : ''; ?>"
-            data-hw-ad-story-card
-            data-story-id="<?php echo esc_attr((string) $sid); ?>"
-            data-status="<?php echo esc_attr($status); ?>"
-            data-search="<?php echo esc_attr($search_blob); ?>"
-            data-updated="<?php echo esc_attr((string) (int) ($story['last_updated_ts'] ?? 0)); ?>"
-            data-readers="<?php echo esc_attr((string) (int) ($story['readers'] ?? 0)); ?>"
-            data-views="<?php echo esc_attr((string) (int) ($story['views'] ?? 0)); ?>"
-            data-momentum="<?php echo esc_attr((string) (int) ($story['momentum_score'] ?? 0)); ?>"
-            data-rating="<?php echo esc_attr((string) $rating_value); ?>"
-            data-attention="<?php echo esc_attr((string) $attention_score); ?>"
-            data-health="<?php echo esc_attr($health_key); ?>"
-            data-chapters="<?php echo esc_attr((string) $chapter_count); ?>"
-        >
-            <div class="hw-story-book-glow" aria-hidden="true"></div>
-            <div class="hw-story-book-shadow" aria-hidden="true"></div>
-
-            <div class="hw-story-book-body">
-                <div class="hw-story-book-spine" aria-hidden="true">
-                    <span class="hw-story-book-spine__line" aria-hidden="true"></span>
-                </div>
-
-                <a class="hw-story-book-cover" href="<?php echo esc_url($manage_url); ?>">
-                    <?php if ($has_cover) : ?>
-                        <img
-                            class="hw-story-book-image"
-                            src="<?php echo esc_url($cover_url); ?>"
-                            alt=""
-                            loading="lazy"
-                            width="400"
-                            height="600"
-                        />
-                    <?php else : ?>
-                        <div class="hw-story-book-placeholder" aria-hidden="true">
-                            <span class="hw-story-book-placeholder__icon"><?php echo hw_author_dashboard_icon('fire'); // phpcs:ignore ?></span>
-                            <span class="hw-story-book-placeholder__label"><?php esc_html_e('No Cover', 'default'); ?></span>
-                        </div>
-                    <?php endif; ?>
-
-                    <span class="hw-story-book-status hw-story-book-status--<?php echo esc_attr($status); ?>">
-                        <?php echo esc_html((string) ($story['status_label'] ?? '')); ?>
-                    </span>
-                    <?php if (!empty($story['is_dummy'])) : ?>
-                        <span class="hw-story-book-status hw-story-book-status--demo"><?php esc_html_e('Demo', 'default'); ?></span>
-                    <?php endif; ?>
-
-                    <span class="hw-story-book-overlay" aria-hidden="true"></span>
-                    <span class="hw-story-book-frame" aria-hidden="true"></span>
-
-                    <div class="hw-story-book-stats">
-                        <span class="hw-story-book-stat" title="<?php esc_attr_e('Views', 'default'); ?>">
-                            <span class="hw-story-book-stat__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('eye'); // phpcs:ignore ?></span>
-                            <span class="hw-story-book-stat__value"><?php echo esc_html($views_label); ?></span>
-                        </span>
-                        <span class="hw-story-book-stat" title="<?php esc_attr_e('Rating', 'default'); ?>">
-                            <span class="hw-story-book-stat__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('star'); // phpcs:ignore ?></span>
-                            <span class="hw-story-book-stat__value"><?php echo esc_html($rating_label); ?></span>
-                        </span>
-                        <span class="hw-story-book-stat" title="<?php esc_attr_e('Readers', 'default'); ?>">
-                            <span class="hw-story-book-stat__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('users'); // phpcs:ignore ?></span>
-                            <span class="hw-story-book-stat__value"><?php echo esc_html($readers_label); ?></span>
-                        </span>
-                    </div>
-                </a>
-
-                <div class="hw-story-book-pages" aria-hidden="true"></div>
-            </div>
-
-            <nav class="hw-story-book-actions" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: story title */ __('Actions for %s', 'default'), $title)); ?>">
-                <a class="hw-story-book-actions__btn hw-story-book-actions__btn--primary" href="<?php echo esc_url($manage_url); ?>">
-                    <?php esc_html_e('Manage', 'default'); ?>
-                </a>
-                <a class="hw-story-book-actions__btn" href="<?php echo esc_url($view_url); ?>">
-                    <?php esc_html_e('View', 'default'); ?>
-                </a>
-            </nav>
-
-            <h2 class="hw-story-book-title">
-                <a href="<?php echo esc_url($manage_url); ?>"><?php echo esc_html($title); ?></a>
-            </h2>
-        </article>
-        <?php
-        return ob_get_clean();
+        $genres = array_values(array_filter((array) ($story['genres'] ?? [])));
+        if ($genres) {
+            $bits[] = (string) $genres[0];
+        }
+        $chapters = (int) ($story['chapter_count'] ?? 0);
+        $bits[] = $chapters > 0
+            ? sprintf(
+                /* translators: %s: chapter count */
+                _n('%s chapter', '%s chapters', $chapters, 'default'),
+                number_format_i18n($chapters)
+            )
+            : __('No chapters', 'default');
+        $updated = trim((string) ($story['last_updated'] ?? ''));
+        if ($updated !== '') {
+            $bits[] = sprintf(
+                /* translators: %s: relative time, e.g. "3 days ago" */
+                __('Updated %s', 'default'),
+                $updated
+            );
+        }
+        return implode(' · ', $bits);
     }
 }
 
@@ -152,131 +92,270 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
     function hw_author_dashboard_render_stories($user_id) {
         $user_id = absint($user_id);
         $data = hw_ad_get_author_stories_dashboard_data($user_id);
-        $stories = (array) ($data['stories'] ?? []);
-        $pulse = is_array($data['pulse'] ?? null) ? $data['pulse'] : [];
+        $stories = array_values(array_filter((array) ($data['stories'] ?? []), 'is_array'));
         $count = count($stories);
-
-        if (current_user_can('manage_options') && function_exists('hw_ad_log_story_cover_debug')) {
-            foreach ($stories as $story_row) {
-                $sid = (int) ($story_row['id'] ?? 0);
-                if ($sid > 0) {
-                    hw_ad_log_story_cover_debug($sid, 'stories_bookshelf');
-                }
-            }
-        }
         $new_story_url = function_exists('hw_author_dashboard_new_story_url')
             ? hw_author_dashboard_new_story_url($user_id)
             : hw_author_dashboard_panel_url('create-story');
         $initial_status = function_exists('hw_ad_get_stories_status_filter_from_request')
             ? hw_ad_get_stories_status_filter_from_request()
             : 'all';
+        $view = hw_ad_stories_view_from_request();
+        $tiles = function_exists('hw_ad_stories_kpi_tiles') ? hw_ad_stories_kpi_tiles($stories) : [];
+
+        $care = [];
+        $ready = null;
+        $ready_score = -1;
+        foreach ($stories as $story) {
+            $status = (string) ($story['status'] ?? '');
+            if ($status === 'draft' && function_exists('hw_ad_stories_publish_checks')) {
+                $checks = hw_ad_stories_publish_checks($story);
+                $done = 0;
+                foreach ($checks as $check) {
+                    if (!empty($check['done'])) {
+                        $done++;
+                    }
+                }
+                if ($done > $ready_score) {
+                    $ready_score = $done;
+                    $ready = ['story' => $story, 'checks' => $checks, 'done' => $done];
+                }
+                continue;
+            }
+            $reason = function_exists('hw_ad_stories_care_line') ? hw_ad_stories_care_line($story) : '';
+            if ($reason !== '') {
+                $care[] = ['story' => $story, 'reason' => $reason];
+            }
+        }
+
+        $payload = function_exists('hw_studio_top_stories_payload')
+            ? hw_studio_top_stories_payload($stories, 'wall')
+            : ['mode' => 'wall', 'stories' => []];
+        if ($initial_status !== 'all') {
+            $payload['status'] = $initial_status;
+        }
+        $json = wp_json_encode($payload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        if (!is_string($json)) {
+            $json = '{"mode":"wall","stories":[]}';
+        }
 
         ob_start();
         ?>
-        <div class="hw-ad-stories hw-author-dashboard-stories" data-hw-ad-stories data-hw-ad-stories-initial-status="<?php echo esc_attr($initial_status); ?>">
-            <section class="hw-stories-library" data-hw-ad-stories-library>
-                <header class="hw-stories-library-header">
-                    <div class="hw-stories-library-header__copy">
-                        <div class="hw-stories-eyebrow"><?php esc_html_e('Creator Library', 'default'); ?></div>
-                        <h1 class="hw-stories-library-header__title"><?php esc_html_e('Your Stories', 'default'); ?></h1>
-                        <p class="hw-stories-library-header__subtitle"><?php esc_html_e('Health glows on each book. Tap a cover for Manage or View — care details live in Manage.', 'default'); ?></p>
+        <div
+            class="hw-stories hw-author-dashboard-stories"
+            data-hw-ad-stories
+            data-hw-stories-view="<?php echo esc_attr($view); ?>"
+            data-hw-ad-stories-initial-status="<?php echo esc_attr($initial_status); ?>"
+        >
+            <div class="hw-stories-actions" data-hw-studio-actions>
+                <label class="hw-stories-search">
+                    <span class="hw-stories-search__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('search'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <input
+                        type="search"
+                        placeholder="<?php esc_attr_e('Search stories...', 'default'); ?>"
+                        aria-label="<?php esc_attr_e('Search stories...', 'default'); ?>"
+                        data-hw-ad-stories-search
+                        autocomplete="off"
+                    />
+                </label>
+                <a class="cbtn pri" href="<?php echo esc_url($new_story_url); ?>">+ <?php esc_html_e('Create New Story', 'default'); ?></a>
+            </div>
+
+            <?php if ($tiles) : ?>
+                <section class="lib-slab hw-studio-slab hw-stories-kpi-slab" aria-label="<?php esc_attr_e('Catalog totals', 'default'); ?>">
+                    <div class="hw-stories-kpis">
+                        <?php foreach ($tiles as $tile) : ?>
+                            <article class="hw-studio-kpi hw-stories-kpi">
+                                <span class="hw-studio-ico hw-studio-kpi__ico" aria-hidden="true"><?php echo hw_author_dashboard_icon((string) $tile['icon']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                <strong class="hw-studio-kpi__value"><?php echo esc_html((string) $tile['value']); ?></strong>
+                                <span class="hw-studio-kpi__label"><?php echo esc_html((string) $tile['label']); ?></span>
+                                <?php if (!empty($tile['delta'])) : ?>
+                                    <span class="hw-stories-delta is-<?php echo esc_attr((string) ($tile['direction'] ?? 'flat')); ?>"><?php echo esc_html((string) $tile['delta']); ?></span>
+                                <?php endif; ?>
+                            </article>
+                        <?php endforeach; ?>
                     </div>
-                    <div class="hw-stories-header-actions" data-hw-studio-actions>
+                </section>
+            <?php endif; ?>
+
+            <section class="lib-slab hw-studio-slab hw-stories-catalog" aria-label="<?php esc_attr_e('All stories', 'default'); ?>">
+                <header class="hw-studio-slab__head">
+                    <h2><?php esc_html_e('All stories', 'default'); ?></h2>
+                    <div class="hw-studio-slab__tools">
                         <?php if ($count > 0) : ?>
-                            <span class="hw-stories-count">
-                                <?php
-                                printf(
-                                    /* translators: %d: story count */
-                                    esc_html(_n('%d Story', '%d Stories', $count, 'default')),
-                                    $count
-                                );
-                                ?>
-                            </span>
+                            <span class="hw-studio-count" data-hw-stories-count><?php echo esc_html(number_format_i18n($count)); ?></span>
+                            <div class="lib-seg" role="group" aria-label="<?php esc_attr_e('View', 'default'); ?>">
+                                <button type="button" class="<?php echo $view === 'shelf' ? 'on' : ''; ?>" data-hw-stories-mode="shelf" aria-pressed="<?php echo $view === 'shelf' ? 'true' : 'false'; ?>"><?php esc_html_e('Shelf', 'default'); ?></button>
+                                <button type="button" class="<?php echo $view === 'list' ? 'on' : ''; ?>" data-hw-stories-mode="list" aria-pressed="<?php echo $view === 'list' ? 'true' : 'false'; ?>"><?php esc_html_e('List', 'default'); ?></button>
+                            </div>
+                            <label class="hw-stories-sort">
+                                <span><?php esc_html_e('Status', 'default'); ?></span>
+                                <select data-hw-ad-stories-status aria-label="<?php esc_attr_e('Status', 'default'); ?>">
+                                    <option value="all"<?php selected($initial_status, 'all'); ?>><?php esc_html_e('All Status', 'default'); ?></option>
+                                    <option value="published"<?php selected($initial_status, 'published'); ?>><?php esc_html_e('Published', 'default'); ?></option>
+                                    <option value="draft"<?php selected($initial_status, 'draft'); ?>><?php esc_html_e('Draft', 'default'); ?></option>
+                                    <option value="paused"<?php selected($initial_status, 'paused'); ?>><?php esc_html_e('Paused', 'default'); ?></option>
+                                    <option value="completed"<?php selected($initial_status, 'completed'); ?>><?php esc_html_e('Completed', 'default'); ?></option>
+                                </select>
+                            </label>
+                            <label class="hw-stories-sort">
+                                <span><?php esc_html_e('Sort', 'default'); ?></span>
+                                <select data-hw-ad-stories-sort aria-label="<?php esc_attr_e('Sort', 'default'); ?>">
+                                    <option value="updated"><?php esc_html_e('Recently Updated', 'default'); ?></option>
+                                    <option value="attention"><?php esc_html_e('Needs Care', 'default'); ?></option>
+                                    <option value="readers"><?php esc_html_e('Most Readers', 'default'); ?></option>
+                                    <option value="views"><?php esc_html_e('Most Views', 'default'); ?></option>
+                                    <option value="rating"><?php esc_html_e('Highest Rating', 'default'); ?></option>
+                                    <option value="momentum"><?php esc_html_e('Highest Momentum', 'default'); ?></option>
+                                </select>
+                            </label>
                         <?php endif; ?>
-                        <a class="hw-stories-new-button hw-ad-btn hw-ad-btn--primary hw-ad-btn--new-story" href="<?php echo esc_url($new_story_url); ?>">
-                            <span class="hw-ad-btn__plus" aria-hidden="true">+</span>
-                            <?php esc_html_e('New Story', 'default'); ?>
-                        </a>
                     </div>
                 </header>
 
-                <?php if ($count > 0) : ?>
-                    <ul class="hw-stories-pulse" aria-label="<?php esc_attr_e('Library pulse', 'default'); ?>">
-                        <li>
-                            <strong><?php echo esc_html(number_format_i18n((int) ($pulse['published'] ?? 0))); ?></strong>
-                            <span><?php esc_html_e('Live', 'default'); ?></span>
-                        </li>
-                        <li>
-                            <strong><?php echo esc_html(number_format_i18n((int) ($pulse['draft'] ?? 0))); ?></strong>
-                            <span><?php esc_html_e('Drafts', 'default'); ?></span>
-                        </li>
-                        <li<?php echo ((int) ($pulse['attention'] ?? 0) > 0) ? ' class="is-attention"' : ''; ?>>
-                            <strong><?php echo esc_html(number_format_i18n((int) ($pulse['attention'] ?? 0))); ?></strong>
-                            <span><?php esc_html_e('Need care', 'default'); ?></span>
-                        </li>
-                    </ul>
-                <?php endif; ?>
-
-                <div class="hw-stories-controls hw-ad-library-catalog" aria-label="<?php esc_attr_e('Story filters', 'default'); ?>">
-                    <div class="hw-ad-story-search">
-                        <span class="hw-ad-story-search__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon('search'); // phpcs:ignore ?></span>
-                        <input
-                            type="search"
-                            class="hw-ad-story-search__input"
-                            placeholder="<?php esc_attr_e('Search stories…', 'default'); ?>"
-                            data-hw-ad-stories-search
-                            autocomplete="off"
-                        />
-                    </div>
-                    <div class="hw-ad-select-wrap hw-ad-select-wrap--status">
-                        <label class="screen-reader-text" for="hw-ad-stories-status"><?php esc_html_e('Status', 'default'); ?></label>
-                        <select id="hw-ad-stories-status" class="hw-ad-select" data-hw-ad-stories-status>
-                            <option value="all"<?php selected($initial_status, 'all'); ?>><?php esc_html_e('All Status', 'default'); ?></option>
-                            <option value="published"<?php selected($initial_status, 'published'); ?>><?php esc_html_e('Published', 'default'); ?></option>
-                            <option value="draft"<?php selected($initial_status, 'draft'); ?>><?php esc_html_e('Draft', 'default'); ?></option>
-                            <option value="paused"<?php selected($initial_status, 'paused'); ?>><?php esc_html_e('Paused', 'default'); ?></option>
-                            <option value="completed"<?php selected($initial_status, 'completed'); ?>><?php esc_html_e('Completed', 'default'); ?></option>
-                        </select>
-                    </div>
-                    <div class="hw-ad-select-wrap hw-ad-select-wrap--sort">
-                        <label class="screen-reader-text" for="hw-ad-stories-sort"><?php esc_html_e('Sort', 'default'); ?></label>
-                        <select id="hw-ad-stories-sort" class="hw-ad-select" data-hw-ad-stories-sort>
-                            <option value="updated"><?php esc_html_e('Recently Updated', 'default'); ?></option>
-                            <option value="attention"><?php esc_html_e('Needs Care', 'default'); ?></option>
-                            <option value="readers"><?php esc_html_e('Most Readers', 'default'); ?></option>
-                            <option value="views"><?php esc_html_e('Most Views', 'default'); ?></option>
-                            <option value="rating"><?php esc_html_e('Highest Rating', 'default'); ?></option>
-                            <option value="momentum"><?php esc_html_e('Highest Momentum', 'default'); ?></option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="hw-stories-library-panel" data-hw-ad-stories-panel>
-                    <?php if ($count === 0) : ?>
-                        <div class="hw-stories-empty-state">
-                            <p class="hw-stories-empty__kicker"><?php esc_html_e('Your shelf is waiting', 'default'); ?></p>
-                            <p class="hw-stories-empty"><?php esc_html_e('Create a story with a cover, synopsis, and first chapter — then this library becomes your publishing desk.', 'default'); ?></p>
-                            <div class="hw-stories-empty__cta">
-                                <a class="hw-ad-btn hw-ad-btn--primary" href="<?php echo esc_url($new_story_url); ?>">
-                                    <?php esc_html_e('Create New Story', 'default'); ?>
-                                </a>
-                            </div>
-                        </div>
-                    <?php else : ?>
-                        <div class="hw-stories-shelves" data-hw-ad-stories-shelves aria-label="<?php esc_attr_e('Story shelves', 'default'); ?>"></div>
-                        <div class="hw-stories-card-pool" data-hw-ad-stories-card-pool hidden>
-                            <?php foreach ($stories as $story) : ?>
-                                <?php echo hw_ad_render_story_card((array) $story); // phpcs:ignore ?>
+                <?php if ($count === 0) : ?>
+                    <p class="hw-studio-empty"><?php esc_html_e('No stories yet.', 'default'); ?></p>
+                <?php else : ?>
+                    <div class="hw-studio-shelf-mount" data-hw-studio-shelf>
+                        <ul class="hw-studio-shelf-fallback">
+                            <?php foreach ($payload['stories'] as $row) : ?>
+                                <li><a href="<?php echo esc_url((string) ($row['url'] ?? '')); ?>"><?php echo esc_html((string) ($row['title'] ?? '')); ?></a></li>
                             <?php endforeach; ?>
-                        </div>
-                        <p class="hw-stories-empty-filter" data-hw-ad-stories-empty-filter hidden>
-                            <?php esc_html_e('No stories match your filters.', 'default'); ?>
-                        </p>
+                        </ul>
+                        <script type="application/json" class="hw-studio-shelf-data"><?php echo $json; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
+                    </div>
+                    <div class="hw-stories-list" data-hw-stories-list>
+                        <?php foreach ($stories as $story) :
+                            $sid = (int) ($story['id'] ?? 0);
+                            $title = (string) ($story['title'] ?? '');
+                            $manage = (string) ($story['manage_url'] ?? '');
+                            $cover = function_exists('hw_studio_top_story_cover') ? hw_studio_top_story_cover($sid) : '';
+                            $chip = hw_ad_stories_chip($story);
+                            $search = strtolower($title . ' ' . implode(' ', (array) ($story['genres'] ?? [])) . ' ' . implode(' ', (array) ($story['tags'] ?? [])));
+                            $rating_value = isset($story['rating']) && is_numeric($story['rating']) ? (float) $story['rating'] : 0;
+                            $views_value = metadata_exists('post', $sid, 'total_views')
+                                ? max(0, (int) get_post_meta($sid, 'total_views', true))
+                                : null;
+                            ?>
+                            <article
+                                class="hw-stories-row"
+                                data-hw-ad-story-row
+                                data-id="<?php echo esc_attr((string) $sid); ?>"
+                                data-status="<?php echo esc_attr((string) ($story['status'] ?? '')); ?>"
+                                data-search="<?php echo esc_attr($search); ?>"
+                                data-updated="<?php echo esc_attr((string) (int) ($story['last_updated_ts'] ?? 0)); ?>"
+                                data-readers="<?php echo esc_attr((string) (int) ($story['readers'] ?? 0)); ?>"
+                                data-views="<?php echo esc_attr((string) (int) ($views_value ?? 0)); ?>"
+                                data-rating="<?php echo esc_attr((string) $rating_value); ?>"
+                                data-momentum="<?php echo esc_attr((string) (int) ($story['momentum_score'] ?? 0)); ?>"
+                                data-attention="<?php echo esc_attr((string) (int) ($story['attention']['score'] ?? 0)); ?>"
+                            >
+                                <a class="hw-stories-thumb" href="<?php echo esc_url($manage); ?>" tabindex="-1" aria-hidden="true">
+                                    <?php if ($cover !== '') : ?>
+                                        <img src="<?php echo esc_url($cover); ?>" alt="" width="44" height="66" loading="lazy" />
+                                    <?php else : ?>
+                                        <span class="hw-stories-nocov"><?php esc_html_e('No cover', 'default'); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <div class="hw-stories-row__copy">
+                                    <h3><a href="<?php echo esc_url($manage); ?>"><?php echo esc_html($title); ?></a></h3>
+                                    <p class="hw-stories-meta"><?php echo esc_html(hw_ad_stories_meta_line($story)); ?></p>
+                                </div>
+                                <div class="hw-stories-metric">
+                                    <b><?php echo esc_html(hw_ad_stories_metric_text($story['readers'] ?? null)); ?></b>
+                                    <span><?php esc_html_e('Readers', 'default'); ?></span>
+                                </div>
+                                <div class="hw-stories-metric">
+                                    <b><?php echo esc_html(hw_ad_stories_metric_text($views_value, true)); ?></b>
+                                    <span><?php esc_html_e('Views', 'default'); ?></span>
+                                </div>
+                                <div class="hw-stories-metric">
+                                    <b><?php echo esc_html($rating_value > 0 ? number_format_i18n($rating_value, 1) : '—'); ?></b>
+                                    <span><?php esc_html_e('Rating', 'default'); ?></span>
+                                </div>
+                                <?php if ($chip['label'] !== '') : ?>
+                                    <span class="<?php echo esc_attr($chip['class']); ?>"><?php echo esc_html($chip['label']); ?></span>
+                                <?php else : ?>
+                                    <span></span>
+                                <?php endif; ?>
+                                <a class="cbtn hw-stories-manage" href="<?php echo esc_url($manage); ?>"><?php esc_html_e('Manage', 'default'); ?></a>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="hw-studio-empty" data-hw-ad-stories-empty-filter hidden><?php esc_html_e('No stories match your filters.', 'default'); ?></p>
+                <?php endif; ?>
+            </section>
+
+            <?php if ($care || $ready) : ?>
+                <div class="hw-stories-split">
+                    <?php if ($care) : ?>
+                        <section class="lib-slab hw-studio-slab" aria-label="<?php esc_attr_e('Need care', 'default'); ?>">
+                            <header class="hw-studio-slab__head">
+                                <h2><?php esc_html_e('Need care', 'default'); ?></h2>
+                                <span class="hw-studio-count"><?php echo esc_html(number_format_i18n(count($care))); ?></span>
+                            </header>
+                            <div class="lib-well hw-studio-slab__well">
+                                <?php foreach ($care as $item) :
+                                    $story = $item['story'];
+                                    $add = (string) ($story['add_chapter_url'] ?? '');
+                                    ?>
+                                    <div class="hw-studio-row hw-studio-draft">
+                                        <span class="hw-studio-ico" aria-hidden="true"><?php echo hw_author_dashboard_icon('warning'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                        <div class="hw-studio-row__copy">
+                                            <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
+                                            <p><?php echo esc_html((string) $item['reason']); ?></p>
+                                        </div>
+                                        <?php if ($add !== '') : ?>
+                                            <a class="cbtn" href="<?php echo esc_url($add); ?>"><?php esc_html_e('Add chapter', 'default'); ?></a>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+                    <?php endif; ?>
+                    <?php if (is_array($ready)) :
+                        $story = $ready['story'];
+                        $checks = $ready['checks'];
+                        $done = (int) $ready['done'];
+                        $manage = (string) ($story['manage_url'] ?? '');
+                        $pct = (int) round(($done / 6) * 100);
+                        ?>
+                        <section class="lib-slab hw-studio-slab" aria-label="<?php esc_attr_e('Ready to publish', 'default'); ?>">
+                            <header class="hw-studio-slab__head">
+                                <h2><?php esc_html_e('Ready to publish', 'default'); ?></h2>
+                                <?php if ($manage !== '') : ?>
+                                    <a class="cbtn" href="<?php echo esc_url($manage); ?>"><?php esc_html_e('Manage →', 'default'); ?></a>
+                                <?php endif; ?>
+                            </header>
+                            <div class="lib-well hw-studio-slab__well hw-stories-ready">
+                                <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
+                                <p class="hw-stories-meta">
+                                    <?php
+                                    echo esc_html(sprintf(
+                                        /* translators: %d: checks completed out of 6 */
+                                        __('Draft · %d of 6 done', 'default'),
+                                        $done
+                                    ));
+                                    ?>
+                                </p>
+                                <div class="hw-studio-bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="<?php echo esc_attr((string) $done); ?>" aria-label="<?php esc_attr_e('Publish checklist', 'default'); ?>">
+                                    <span style="width:<?php echo esc_attr((string) $pct); ?>%"></span>
+                                </div>
+                                <div class="hw-stories-checks">
+                                    <?php foreach ($checks as $check) : ?>
+                                        <p class="hw-stories-check<?php echo !empty($check['done']) ? ' is-done' : ''; ?>">
+                                            <i aria-hidden="true"></i>
+                                            <span><?php echo esc_html((string) $check['label']); ?></span>
+                                        </p>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </section>
                     <?php endif; ?>
                 </div>
-            </section>
+            <?php endif; ?>
         </div>
         <?php
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }

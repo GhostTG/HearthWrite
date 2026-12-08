@@ -26,4 +26,4 @@ if (strpos($html, 'function initStoriesPage') !== false) {
     echo "RAW JS LEAK IN OUTPUT\n";
     exit(1);
 }
-echo "OK len=" . strlen($html) . " has_library=" . (strpos($html, 'hw-stories-library') !== false ? 'yes' : 'no') . " has_book=" . (strpos($html, 'hw-story-book') !== false ? 'yes' : 'no') . "\n";
+echo "OK len=" . strlen($html) . " has_stories=" . (strpos($html, 'hw-stories') !== false ? 'yes' : 'no') . " has_book=" . (strpos($html, 'hw-story-book') !== false ? 'yes' : 'no') . "\n";

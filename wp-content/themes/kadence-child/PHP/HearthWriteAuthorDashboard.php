@@ -1302,11 +1302,14 @@ function hw_author_dashboard_enqueue_assets() {
     }
 
     /* Panel-scoped CSS/JS — avoid shipping every studio sheet on every route.
-     * Overview top stories is the studio-shelf island, not the Creator Library shelf. */
+     * Overview and Stories both mount the studio-shelf island. */
     if ($panel === 'overview' && function_exists('hw_frontend_enqueue_island')) {
         hw_frontend_enqueue_island('studio-shelf');
     }
     if ($panel === 'stories') {
+        if (function_exists('hw_frontend_enqueue_island')) {
+            hw_frontend_enqueue_island('studio-shelf');
+        }
         $stories_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardLibrary.css';
         if (is_readable($stories_css)) {
             wp_enqueue_style(

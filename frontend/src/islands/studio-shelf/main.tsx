@@ -7,17 +7,19 @@ import { StudioShelf, type StudioShelfMode, type StudioShelfStory } from "./Stud
 
 type Payload = {
   mode?: string;
+  status?: string;
   stories?: StudioShelfStory[];
 };
 
-function readPayload(root: HTMLElement): { mode: StudioShelfMode; stories: StudioShelfStory[] } | null {
+function readPayload(root: HTMLElement): { mode: StudioShelfMode; status: string; stories: StudioShelfStory[] } | null {
   const node = root.querySelector(".hw-studio-shelf-data");
   if (!node?.textContent) return null;
   try {
     const data = JSON.parse(node.textContent) as Payload;
     const mode: StudioShelfMode = data.mode === "wall" ? "wall" : "top";
     const stories = Array.isArray(data.stories) ? data.stories.filter((story) => story && story.title) : [];
-    return { mode, stories };
+    const status = typeof data.status === "string" && data.status ? data.status : "all";
+    return { mode, status, stories };
   } catch {
     return null;
   }
@@ -28,7 +30,7 @@ document.querySelectorAll<HTMLElement>("[data-hw-studio-shelf]").forEach((root) 
   if (!payload?.stories.length) return;
   createRoot(root).render(
     <StrictMode>
-      <StudioShelf stories={payload.stories} mode={payload.mode} />
+      <StudioShelf stories={payload.stories} mode={payload.mode} status={payload.status} />
     </StrictMode>,
   );
 });

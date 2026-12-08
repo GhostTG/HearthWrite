@@ -16,12 +16,16 @@
  *   readers   int|null unique readers when hw_story_unique_reader_count exists
  *   follows   int|null follow_count when that meta exists
  *   momentum  string   Surging, Strong, Rising, Building, Quiet, or empty
+ *   rating    float    present only when the source row has a rating above 0
+ *   chapters  int      present only when the source row has chapter_count
  *
  * Island payload: { mode: "top"|"wall", stories: rows }.
  * Counts use document.documentElement.lang, the same locale WordPress
  * prints on <html> (get_locale with the underscore turned into a hyphen).
- * mode "top" is one fitted row (Overview). mode "wall" is reserved for the
- * Stories page (wrapped rows, one plank each) and is not built yet.
+ * mode "top" is one fitted row (Overview). mode "wall" is the Stories page:
+ * as many fixed-size covers as fit, each row on its own plank. Wall rows may
+ * also carry rating and chapters. A status value on the payload is the
+ * initial Stories filter (for example draft).
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -108,7 +112,7 @@ if (!function_exists('hw_studio_top_stories_contract')) {
                 $url = (string) ($story['url'] ?? '');
             }
             $cover = $id > 0 ? hw_studio_top_story_cover($id) : trim((string) ($story['cover'] ?? ''));
-            $rows[] = [
+            $row = [
                 'id' => $id,
                 'title' => $title,
                 'url' => $url,
@@ -118,6 +122,13 @@ if (!function_exists('hw_studio_top_stories_contract')) {
                 'follows' => is_numeric($follows) ? (int) $follows : null,
                 'momentum' => $momentum,
             ];
+            if (isset($story['rating']) && is_numeric($story['rating']) && (float) $story['rating'] > 0) {
+                $row['rating'] = round((float) $story['rating'], 1);
+            }
+            if (array_key_exists('chapter_count', $story)) {
+                $row['chapters'] = max(0, (int) $story['chapter_count']);
+            }
+            $rows[] = $row;
         }
         return $rows;
     }
