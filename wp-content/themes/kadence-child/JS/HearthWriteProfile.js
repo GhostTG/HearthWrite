@@ -345,6 +345,22 @@
     });
   });
 
+  root.querySelectorAll('.rail-wrap').forEach(function (wrap) {
+    var scroller = wrap.querySelector('[data-rail-scroll]');
+    var prev = wrap.querySelector('.rail-arrow.is-prev');
+    var next = wrap.querySelector('.rail-arrow.is-next');
+    if (!scroller || !prev || !next) return;
+    function syncArrows() {
+      var max = scroller.scrollWidth - scroller.clientWidth;
+      var more = max > 4;
+      prev.hidden = !more || scroller.scrollLeft <= 4;
+      next.hidden = !more || scroller.scrollLeft >= max - 4;
+    }
+    scroller.addEventListener('scroll', syncArrows, { passive: true });
+    window.addEventListener('resize', syncArrows);
+    syncArrows();
+  });
+
   root.querySelectorAll('[data-hw-profile-mode]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var mode = btn.getAttribute('data-hw-profile-mode');

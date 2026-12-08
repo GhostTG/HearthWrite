@@ -1,11 +1,21 @@
 ﻿/* Profile page shell: clear Kadence chrome so the p2d clay page is the surface. */
 
-body.hw-profile-page {
+html:has(body.hw-profile-page),
+body.hw-profile-page,
+body.hw-global-nav-active.hw-profile-page,
+html body.hw-global-nav-active.hw-profile-page {
   overflow: visible;
   background: var(--room) !important;
   background-color: var(--room) !important;
   background-image: none !important;
+  background-attachment: scroll !important;
   color: var(--text);
+  min-height: 100%;
+}
+
+body.hw-profile-page.hw-global-nav-active::before {
+  content: none !important;
+  display: none !important;
 }
 
 body.hw-profile-page.hw-global-nav-active {
@@ -89,6 +99,27 @@ body.hw-profile-page .entry-content-wrap {
 
 body.hw-profile-page .entry-hero-container,
 body.hw-profile-page .entry-hero,
+body.hw-profile-page .entry-header,
+body.hw-profile-page .entry-title,
+body.hw-profile-page h1.entry-title,
 body.hw-profile-page article.page > header.entry-header {
   display: none !important;
+}
+
+body.hw-profile-page .skip-link,
+body.hw-profile-page .screen-reader-text,
+body.hw-profile-page #colophon,
+body.hw-profile-page #colophon p,
+body.hw-profile-page .site-footer,
+body.hw-profile-page .site-footer p,
+body.hw-profile-page .site-info,
+body.hw-profile-page .site-info p,
+body.hw-profile-page .foot,
+body.hw-profile-page .cfoot,
+body.hw-profile-page .cfoot .meta {
+  font-family: var(--ui) !important;
+}
+
+body.hw-profile-page .hw-prog-lane__title {
+  font-family: var(--disp) !important;
 }
