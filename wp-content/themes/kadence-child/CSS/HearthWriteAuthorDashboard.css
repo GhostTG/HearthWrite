@@ -3189,25 +3189,17 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
   text-decoration: none;
 }
 
-/* Page titles sit in the shell row. Hide the duplicate title and the caption under it. */
-.hw-author-dash[data-hw-studio-head="1"] :is(
-  .hw-analytics-page__header-copy,
-  .hw-almanac__hero-copy
-) {
+/* Page titles sit in the shell row. Hide the duplicate Analytics title and captions. */
+.hw-author-dash[data-hw-studio-head="1"] .hw-analytics-page__header-copy {
   display: none;
 }
-.hw-author-dash[data-hw-studio-head="1"] :is(
-  .hw-analytics-page__header,
-  .hw-almanac__hero-top
-):not(:has([data-hw-studio-actions])) {
+.hw-author-dash[data-hw-studio-head="1"] .hw-analytics-page__header:not(:has([data-hw-studio-actions])) {
   display: none;
 }
 .hw-author-dash :is(
-  .hw-almanac__eyebrow,
   .hw-ad-manage__kicker,
   .hw-ad-chapters__lede,
-  .hw-analytics-page__subtitle,
-  .hw-almanac__subtitle
+  .hw-analytics-page__subtitle
 ) {
   display: none;
 }

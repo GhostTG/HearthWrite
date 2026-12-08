@@ -173,7 +173,7 @@ if (!function_exists('hw_almanac_term')) {
 }
 
 if (!function_exists('hw_almanac_topic_url')) {
-    function hw_almanac_topic_url($slug) {
+    function hw_almanac_topic_url(string $slug): string {
         $slug = sanitize_title((string) $slug);
         if ($slug === '') {
             return function_exists('hw_author_dashboard_panel_url')
@@ -235,24 +235,13 @@ if (!function_exists('hw_almanac_pillar_defs')) {
     }
 }
 
-if (!function_exists('hw_almanac_asset_uri')) {
-    function hw_almanac_asset_uri($file) {
-        $file = ltrim((string) $file, '/');
-        $path = trailingslashit(get_stylesheet_directory()) . 'assets/almanac/' . $file;
-        if (!is_readable($path)) {
-            return '';
-        }
-        return trailingslashit(get_stylesheet_directory_uri()) . 'assets/almanac/' . $file;
-    }
-}
-
 if (!function_exists('hw_almanac_query_guides')) {
     /**
      * Author-audience guides for Studio Almanac only.
      *
      * @return list<WP_Post>
      */
-    function hw_almanac_query_guides($search = '') {
+    function hw_almanac_query_guides(string $search = '') {
         if (!post_type_exists(HW_GUIDE_CPT)) {
             return [];
         }
@@ -335,7 +324,7 @@ if (!function_exists('hw_almanac_get_guide_by_slug')) {
     /**
      * @return WP_Post|null
      */
-    function hw_almanac_get_guide_by_slug($slug) {
+    function hw_almanac_get_guide_by_slug(string $slug): ?WP_Post {
         $slug = sanitize_title((string) $slug);
         if ($slug === '' || !post_type_exists(HW_GUIDE_CPT)) {
             return null;
@@ -394,9 +383,11 @@ if (!function_exists('hw_almanac_group_by_pillar')) {
 
 if (!function_exists('hw_author_dashboard_render_almanac')) {
     /**
-     * Studio panel: Author's Almanac index + optional topic reader.
+     * Studio panel: Author's Almanac index and optional topic reader.
+     *
+     * @return string
      */
-    function hw_author_dashboard_render_almanac($user_id = 0) {
+    function hw_author_dashboard_render_almanac(int $user_id = 0): string {
         unset($user_id);
         $topic_slug = isset($_GET['hw_almanac_topic'])
             ? sanitize_title(wp_unslash($_GET['hw_almanac_topic']))
@@ -410,64 +401,68 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
         $analytics_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('analytics')
             : $index_url;
-        $hero_bg = hw_almanac_asset_uri('hw-almanac-hero-atmosphere.webp');
-        $crest = hw_almanac_asset_uri('hw-almanac-crest.svg');
 
         ob_start();
 
         if ($topic_slug !== '') {
             $post = hw_almanac_get_guide_by_slug($topic_slug);
-            ?>
-            <section class="hw-almanac hw-almanac--topic" data-hw-almanac="topic">
-                <header class="hw-almanac__hero hw-almanac__hero--compact"<?php echo $hero_bg !== '' ? ' style="--hw-almanac-hero:url(' . esc_url($hero_bg) . ')"' : ''; ?>>
-                    <a class="hw-almanac__back" href="<?php echo esc_url($index_url); ?>">&larr; <?php esc_html_e('Back to Almanac', 'default'); ?></a>
-                    <?php if ($post instanceof WP_Post) : ?>
-                        <?php
+            $subtitle = '';
+            if ($post instanceof WP_Post) {
                         $subtitle = (string) get_post_meta($post->ID, 'hw_guide_subtitle', true);
-                        if ($subtitle === '') {
-                            $subtitle = get_the_excerpt($post);
-                        }
-                        ?>
-                        <p class="hw-almanac__eyebrow"><?php esc_html_e('Studio Almanac', 'default'); ?></p>
-                        <h1 class="hw-almanac__title"><?php echo esc_html(get_the_title($post)); ?></h1>
-                        <?php if ($subtitle !== '') : ?>
-                            <p class="hw-almanac__subtitle"><?php echo esc_html($subtitle); ?></p>
+                if ($subtitle === '') {
+                    $subtitle = get_the_excerpt($post);
+                }
+            }
+            ?>
+            <section class="hw-almanac" data-hw-almanac="topic">
+                <section class="lib-slab">
+                    <div class="md-well hw-almanac__head">
+                        <a class="hw-almanac__back" href="<?php echo esc_url($index_url); ?>"><?php esc_html_e('← Back to Almanac', 'default'); ?></a>
+                        <?php if ($post instanceof WP_Post) : ?>
+                            <h2 class="hw-almanac__title"><?php echo esc_html(get_the_title($post)); ?></h2>
+                            <?php if ($subtitle !== '') : ?>
+                                <p class="hw-almanac__lede"><?php echo esc_html($subtitle); ?></p>
+                            <?php endif; ?>
+                        <?php else : ?>
+                            <h2 class="hw-almanac__title"><?php esc_html_e('Entry not found', 'default'); ?></h2>
+                            <p class="hw-almanac__lede"><?php esc_html_e('That Almanac topic is missing, unpublished, or belongs in the public Guidebook.', 'default'); ?></p>
                         <?php endif; ?>
-                    <?php else : ?>
-                        <h1 class="hw-almanac__title"><?php esc_html_e('Entry not found', 'default'); ?></h1>
-                        <p class="hw-almanac__subtitle"><?php esc_html_e('That Almanac topic is missing, unpublished, or belongs in the public Guidebook.', 'default'); ?></p>
-                    <?php endif; ?>
-                </header>
-                <?php if ($post instanceof WP_Post) : ?>
-                    <article class="hw-almanac__article">
-                        <div class="hw-almanac__body">
-                            <?php
-                            // Do NOT run through `the_content` on /studio/ — Studio's the_content
-                            // filter re-injects the dashboard shortcode and stack-overflows Apache.
-                            echo function_exists('hw_guidebook_format_body_html')
-                                ? hw_guidebook_format_body_html((string) $post->post_content)
-                                : wp_kses_post((string) $post->post_content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            ?>
-                        </div>
-                        <footer class="hw-almanac__footer">
-                            <?php
+                    </div>
+                </section>
+                <?php if ($post instanceof WP_Post) :
                             $feature = (string) get_post_meta($post->ID, 'hw_guide_feature_url', true);
                             $feature_label = (string) get_post_meta($post->ID, 'hw_guide_feature_label', true);
-                            if ($feature === '') {
-                                $feature = $analytics_url;
-                                $feature_label = __('Open Analytics', 'default');
-                            } elseif ($feature_label === '') {
-                                $feature_label = __('Open tool', 'default');
-                            }
-                            ?>
-                            <a class="hw-almanac__cta" href="<?php echo esc_url($feature); ?>"><?php echo esc_html($feature_label); ?></a>
-                            <a class="hw-almanac__text-link" href="<?php echo esc_url($index_url); ?>"><?php esc_html_e('All Almanac terms', 'default'); ?></a>
-                        </footer>
-                    </article>
+                    if ($feature === '') {
+                        $feature = $analytics_url;
+                        $feature_label = __('Open Analytics', 'default');
+                    } elseif ($feature_label === '') {
+                        $feature_label = __('Open tool', 'default');
+                    }
+                    ?>
+                    <section class="lib-slab">
+                        <div class="md-well">
+                            <article class="hw-almanac__body">
+                                <?php
+                                // Do NOT run through `the_content` on /studio/ — Studio's the_content
+                                // filter re-injects the dashboard shortcode and stack-overflows Apache.
+                                $almanac_body = function_exists('hw_guidebook_format_body_html')
+                                    ? hw_guidebook_format_body_html((string) $post->post_content)
+                                    : wp_kses_post((string) $post->post_content);
+                                // A paragraph that is only a short bold line is a section title.
+                                $almanac_body = (string) preg_replace('#<p>\s*<(strong|b)>([^<.?!]{1,80})</\1>\s*</p>#', '<h2>$2</h2>', $almanac_body);
+                                echo wp_kses_post($almanac_body);
+                                ?>
+                            </article>
+                            <footer class="hw-almanac__foot">
+                                <a class="cbtn pri" href="<?php echo esc_url($feature); ?>"><?php echo esc_html($feature_label); ?></a>
+                                <a class="hw-almanac__all" href="<?php echo esc_url($index_url); ?>"><?php esc_html_e('All Almanac terms', 'default'); ?><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+                            </footer>
+                        </div>
+                    </section>
                 <?php endif; ?>
             </section>
             <?php
-            return ob_get_clean();
+            return (string) ob_get_clean();
         }
 
         $posts = hw_almanac_query_guides($search);
@@ -475,62 +470,55 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
         $pillars = hw_almanac_pillar_defs();
         $is_search = $search !== '';
         ?>
-        <section class="hw-almanac hw-almanac--index" data-hw-almanac="index">
-            <header class="hw-almanac__hero hw-almanac__hero--index"<?php echo $hero_bg !== '' ? ' style="--hw-almanac-hero:url(' . esc_url($hero_bg) . ')"' : ''; ?>>
-                <div class="hw-almanac__hero-top">
-                    <div class="hw-almanac__hero-copy">
-                        <p class="hw-almanac__eyebrow"><?php esc_html_e('Writing Studio', 'default'); ?></p>
-                        <div class="hw-almanac__title-row">
-                            <?php if ($crest !== '') : ?>
-                                <img class="hw-almanac__crest" src="<?php echo esc_url($crest); ?>" alt="" width="48" height="48" loading="lazy" />
-                            <?php endif; ?>
-                            <h1 class="hw-almanac__title"><?php esc_html_e('Author’s Almanac', 'default'); ?></h1>
-                        </div>
-                        <p class="hw-almanac__subtitle">
-                            <?php esc_html_e('Definitions for Studio Analytics + Desk. Guidebook covers reader how-tos.', 'default'); ?>
-                        </p>
+        <section class="hw-almanac" data-hw-almanac="index">
+            <section class="lib-slab">
+                <div class="md-well hw-almanac__head">
+                    <h2 class="hw-almanac__title"><?php esc_html_e('Author’s Almanac', 'default'); ?></h2>
+                    <p class="hw-almanac__lede"><?php esc_html_e('Definitions for Studio Analytics + Desk. Guidebook covers reader how-tos.', 'default'); ?></p>
+                    <div class="hw-almanac__acts">
+                        <a class="cbtn pri" href="<?php echo esc_url($analytics_url); ?>"><?php esc_html_e('Analytics', 'default'); ?></a>
+                        <a class="cbtn" href="<?php echo esc_url($gb_home); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
                     </div>
-                    <div class="hw-almanac__hero-actions" data-hw-studio-actions>
-                        <a class="hw-almanac__cta" href="<?php echo esc_url($analytics_url); ?>"><?php esc_html_e('Analytics', 'default'); ?></a>
-                        <a class="hw-almanac__text-link" href="<?php echo esc_url($gb_home); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
-                    </div>
+                    <form class="hw-almanac__search" method="get" action="<?php echo esc_url($index_url); ?>">
+                        <input type="hidden" name="hw_dashboard" value="almanac" />
+                        <label class="screen-reader-text" for="hw-almanac-q"><?php esc_html_e('Search Almanac', 'default'); ?></label>
+                        <input id="hw-almanac-q" type="search" name="hw_almanac_q" value="<?php echo esc_attr($search); ?>" placeholder="<?php esc_attr_e('Filter terms…', 'default'); ?>" />
+                        <button class="cbtn pri" type="submit"><?php esc_html_e('Search', 'default'); ?></button>
+                        <?php if ($is_search) : ?>
+                            <a class="cbtn" href="<?php echo esc_url($index_url); ?>"><?php esc_html_e('Clear', 'default'); ?></a>
+                        <?php endif; ?>
+                    </form>
                 </div>
-                <form class="hw-almanac__search" method="get" action="<?php echo esc_url($index_url); ?>">
-                    <input type="hidden" name="hw_dashboard" value="almanac" />
-                    <label class="screen-reader-text" for="hw-almanac-q"><?php esc_html_e('Search Almanac', 'default'); ?></label>
-                    <input id="hw-almanac-q" type="search" name="hw_almanac_q" value="<?php echo esc_attr($search); ?>" placeholder="<?php esc_attr_e('Filter terms…', 'default'); ?>" />
-                    <button type="submit"><?php esc_html_e('Search', 'default'); ?></button>
-                    <?php if ($is_search) : ?>
-                        <a class="hw-almanac__text-link hw-almanac__search-clear" href="<?php echo esc_url($index_url); ?>"><?php esc_html_e('Clear', 'default'); ?></a>
-                    <?php endif; ?>
-                </form>
-            </header>
-
-            <?php if (empty($grouped)) : ?>
+            </section>
+            <?php if ($grouped === []) : ?>
                 <p class="hw-almanac__empty">
-                    <?php esc_html_e('No Studio Almanac entries matched. Try clearing search, or seed author guides.', 'default'); ?>
+                    <?php if ($is_search) : ?>
+                        <?php esc_html_e('No Studio Almanac entries matched. Try clearing search.', 'default'); ?>
+                    <?php else : ?>
+                        <?php esc_html_e('No Studio Almanac entries are published yet.', 'default'); ?>
+                    <?php endif; ?>
                 </p>
             <?php else : ?>
-                <div class="hw-almanac__pillars">
-                    <?php foreach ($grouped as $pillar_key => $sec_posts) :
-                        $pillar = (array) ($pillars[$pillar_key] ?? []);
-                        $count = count($sec_posts);
-                        $is_pulse = ($pillar_key === 'analytics');
-                        ?>
-                        <section class="hw-almanac__folio hw-almanac__folio--<?php echo esc_attr((string) $pillar_key); ?>">
-                            <header class="hw-almanac__section-head">
-                                <span class="hw-almanac__section-icon" aria-hidden="true"><?php echo function_exists('hw_author_dashboard_icon') ? hw_author_dashboard_icon((string) ($pillar['icon'] ?? 'book')) : ''; // phpcs:ignore ?></span>
-                                <div class="hw-almanac__section-copy">
-                                    <h2>
-                                        <?php echo esc_html((string) ($pillar['title'] ?? $pillar_key)); ?>
-                                        <em class="hw-almanac__count"><?php echo esc_html((string) $count); ?></em>
-                                    </h2>
-                                    <?php if (!empty($pillar['lede'])) : ?>
-                                        <p><?php echo esc_html((string) $pillar['lede']); ?></p>
-                                    <?php endif; ?>
-                                </div>
+                <?php foreach ($grouped as $pillar_key => $sec_posts) :
+                    $pillar = (array) ($pillars[$pillar_key] ?? []);
+                    $count = count($sec_posts);
+                    $is_pulse = ($pillar_key === 'analytics');
+                    $tone = $is_pulse ? 'info' : 'ember';
+                    $icon = function_exists('hw_author_dashboard_icon')
+                        ? hw_author_dashboard_icon((string) ($pillar['icon'] ?? 'book'))
+                        : '';
+                    ?>
+                    <section class="lib-slab">
+                        <div class="md-well">
+                            <header class="hw-almanac__fh">
+                                <span class="hw-studio-ico is-<?php echo esc_attr($tone); ?>" aria-hidden="true"><?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                <h3><?php echo esc_html((string) ($pillar['title'] ?? $pillar_key)); ?></h3>
+                                <span class="hw-studio-count"><?php echo esc_html((string) $count); ?></span>
                             </header>
-                            <ul class="hw-almanac__dir<?php echo $is_pulse ? ' hw-almanac__dir--pulse' : ' hw-almanac__dir--desk'; ?>">
+                            <?php if (!empty($pillar['lede'])) : ?>
+                                <p class="hw-almanac__lede"><?php echo esc_html((string) $pillar['lede']); ?></p>
+                            <?php endif; ?>
+                            <div class="hw-almanac__grid<?php echo $is_pulse ? '' : ' hw-almanac__grid--desk'; ?>">
                                 <?php foreach ($sec_posts as $p) :
                                     if (!$p instanceof WP_Post) {
                                         continue;
@@ -542,26 +530,27 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
                                     $sub = wp_strip_all_tags($sub);
                                     $blurb = $sub !== '' ? $sub : get_the_title($p);
                                     ?>
-                                    <li>
-                                        <a
-                                            class="hw-almanac__dir-item"
-                                            href="<?php echo esc_url(hw_almanac_topic_url($p->post_name)); ?>"
-                                            title="<?php echo esc_attr($blurb); ?>"
-                                        >
-                                            <strong><?php echo esc_html(get_the_title($p)); ?></strong>
-                                            <?php if (!$is_pulse && $sub !== '') : ?>
-                                                <span><?php echo esc_html(wp_trim_words($sub, 8, '…')); ?></span>
-                                            <?php endif; ?>
-                                        </a>
-                                    </li>
+                                    <a
+                                        class="hw-almanac__term"
+                                        href="<?php echo esc_url(hw_almanac_topic_url($p->post_name)); ?>"
+                                        <?php if ($is_pulse) : ?>
+                                            data-blurb="<?php echo esc_attr($blurb); ?>"
+                                        <?php endif; ?>
+                                        title="<?php echo esc_attr($blurb); ?>"
+                                    >
+                                        <strong><?php echo esc_html(get_the_title($p)); ?></strong>
+                                        <?php if (!$is_pulse && $sub !== '') : ?>
+                                            <small><?php echo esc_html(wp_trim_words($sub, 8, '…')); ?></small>
+                                        <?php endif; ?>
+                                    </a>
                                 <?php endforeach; ?>
-                            </ul>
-                        </section>
-                    <?php endforeach; ?>
-                </div>
+                            </div>
+                        </div>
+                    </section>
+                <?php endforeach; ?>
             <?php endif; ?>
         </section>
         <?php
-        return ob_get_clean();
+        return (string) ob_get_clean();
     }
 }

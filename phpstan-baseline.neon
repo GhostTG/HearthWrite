@@ -12421,12 +12421,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteGuidebookRender.php
 
 		-
-			message: '#^Function hw_guidebook_render_single\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteGuidebookRender.php
-
-		-
 			message: '#^Function hw_guidebook_search\(\) has parameter \$limit with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -24329,54 +24323,6 @@ parameters:
 			identifier: arrayFilter.same
 			count: 1
 			path: wp-content/themes/kadence-child/PHP/HearthWriteStructuredData.php
-
-		-
-			message: '#^Function hw_almanac_asset_uri\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_almanac_asset_uri\(\) has parameter \$file with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_almanac_get_guide_by_slug\(\) has parameter \$slug with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_almanac_query_guides\(\) has parameter \$search with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_almanac_topic_url\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_almanac_topic_url\(\) has parameter \$slug with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_almanac\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_almanac\(\) has parameter \$user_id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteStudioAlmanac.php
 
 		-
 			message: '#^Function hw_suggestions_body_class\(\) has no return type specified\.$#'

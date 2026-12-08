@@ -772,7 +772,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                                                 <?php if ($permalink !== '') : ?>
                                                     <a class="ap-link" href="<?php echo esc_url($permalink); ?>"><?php esc_html_e('View full story overview', 'default'); ?><?php echo hw_ad_analytics_link_arrow(); ?></a>
                                                 <?php endif; ?>
-                                                <?php if (is_string($almanac) && $almanac !== '') : ?>
+                                                <?php if ($almanac !== '') : ?>
                                                     <a class="ap-link" href="<?php echo esc_url($almanac); ?>"><?php esc_html_e('Author’s Almanac', 'default'); ?><?php echo hw_ad_analytics_link_arrow(); ?></a>
                                                 <?php endif; ?>
                                             </p>

@@ -1374,7 +1374,7 @@ if (!function_exists('hw_studio_shell_title')) {
         $map = [
             'stories' => __('Your Stories', 'default'),
             'analytics' => __('Analytics', 'default'),
-            'almanac' => __('Author’s Almanac', 'default'),
+            'almanac' => __('Almanac', 'default'),
             'community' => __('Community Studio', 'default'),
             'art' => __('Story art', 'default'),
             'monetization' => __('Monetization', 'default'),
