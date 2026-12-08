@@ -44,15 +44,6 @@
   width: 100%;
 }
 
-.hw-communities-app__embers.hw-ember-field {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: auto;
-  height: auto;
-  pointer-events: none;
-}
-
 .hw-communities-app__status,
 .hw-communities-app__empty {
   margin: 0;
@@ -72,36 +63,6 @@
 .hw-communities-app .hw-social-side-nav {
   position: static;
   min-height: 0;
-}
-
-.hw-communities-app__room-tabs,
-.hw-communities-app__thread-sort {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hw-space-sm);
-}
-
-.hw-communities-app__pill {
-  appearance: none;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-pill);
-  background: var(--hw-elevated);
-  color: var(--hw-muted);
-  font-family: var(--hw-font-ui);
-  font-size: var(--hw-type-sm);
-  font-weight: 650;
-  padding: 0.4rem 0.9rem;
-  cursor: pointer;
-}
-
-.hw-communities-app__pill:hover,
-.hw-communities-app__pill.is-active {
-  color: var(--hw-text);
-  border-color: color-mix(in srgb, var(--hw-accent) 45%, var(--hw-border));
-}
-
-.hw-communities-app__pill.is-active {
-  background: color-mix(in srgb, var(--hw-accent) 12%, var(--hw-elevated));
 }
 
 .hw-communities-app__hub-tabs {
@@ -190,168 +151,6 @@
   }
 }
 
-.hw-communities-app__dock {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-md);
-  min-width: 0;
-}
-
-.hw-communities-app__dock-cover {
-  display: block;
-  width: 100%;
-  max-height: 12rem;
-  object-fit: contain;
-  border-radius: var(--hw-radius-md);
-  background: var(--hw-surface);
-}
-
-.hw-communities-app__dock-row {
-  display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-  gap: var(--hw-space-md);
-  align-items: center;
-  min-width: 0;
-}
-
-.hw-communities-app__dock-icon {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: var(--hw-radius-md);
-  object-fit: cover;
-  border: 1px solid var(--hw-border);
-  box-shadow: var(--hw-shadow-sm);
-  flex-shrink: 0;
-}
-
-.hw-communities-app__dock-icon--fallback {
-  display: grid;
-  place-items: center;
-  background: var(--hw-accent);
-  color: var(--hw-accent-ink, var(--hw-text));
-  font-family: var(--hw-font-display);
-  font-weight: 700;
-  font-size: var(--hw-type-xl);
-}
-
-.hw-communities-app__dock-title {
-  font-family: var(--hw-font-display);
-  font-size: clamp(2rem, 3.4vw, 3.75rem);
-  line-height: 1;
-}
-
-.hw-communities-app__dock-copy {
-  min-width: 0;
-}
-
-.hw-communities-app__dock-title {
-  margin: 0;
-}
-
-.hw-communities-app__dock-meta {
-  margin: 0.15rem 0 0;
-}
-
-.hw-communities-app__dock-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--hw-space-sm);
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.hw-communities-app__more {
-  position: relative;
-}
-
-.hw-communities-app__more summary {
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--hw-font-ui);
-  font-size: var(--hw-type-sm);
-  font-weight: 650;
-  color: var(--hw-muted);
-  padding: 0.4rem 0.65rem;
-}
-
-.hw-communities-app__more summary::-webkit-details-marker {
-  display: none;
-}
-
-.hw-communities-app__more-menu {
-  position: absolute;
-  right: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 8.5rem;
-  padding: 0.35rem;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-md);
-  background: var(--hw-elevated);
-  box-shadow: var(--hw-shadow-md);
-}
-
-.hw-communities-app__more-menu button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  padding: 0.45rem 0.6rem;
-  border-radius: var(--hw-radius-sm);
-  font: inherit;
-  color: var(--hw-text);
-  cursor: pointer;
-}
-
-.hw-communities-app__more-menu button:hover {
-  background: color-mix(in srgb, var(--hw-accent) 10%, transparent);
-}
-
-.hw-communities-app__tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.hw-communities-app__tag-chip {
-  appearance: none;
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-pill);
-  background: var(--hw-panel-soft, var(--hw-elevated));
-  color: var(--hw-text);
-  font-size: var(--hw-type-xs);
-  padding: 0.2rem 0.55rem;
-  cursor: pointer;
-}
-
-.hw-communities-app__content-card--prompt,
-.hw-communities-app__content-card--event {
-  border-left: 3px solid color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
-}
-
-.hw-communities-app__back {
-  appearance: none;
-  align-self: flex-start;
-  border: 0;
-  background: transparent;
-  color: var(--hw-accent);
-  font-family: var(--hw-font-ui);
-  font-weight: 650;
-  cursor: pointer;
-  padding: 0;
-}
-
-.hw-communities-app__composer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-sm);
-  padding: var(--hw-space-md);
-}
-
-.hw-communities-app__composer textarea,
-.hw-communities-app__composer-tags,
 .hw-communities-app__field input,
 .hw-communities-app__field textarea,
 .hw-communities-app__field select {
@@ -367,34 +166,12 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.hw-communities-app__composer textarea:focus,
-.hw-communities-app__composer-tags:focus,
 .hw-communities-app__field input:focus,
 .hw-communities-app__field textarea:focus,
 .hw-communities-app__field select:focus {
   outline: none;
   border-color: var(--hw-accent);
   box-shadow: 0 0 0 3px var(--hw-accent-ring);
-}
-
-.hw-communities-app__composer-tags {
-  font-size: var(--hw-type-sm);
-  flex: 1 1 8rem;
-  min-width: 6rem;
-  border: 0;
-  background: transparent;
-  padding: 0.35rem 0;
-  box-shadow: none;
-}
-
-.hw-communities-app__composer-tags:focus {
-  box-shadow: none;
-  border-color: transparent;
-}
-
-.hw-communities-app__thread-sort.hw-seg {
-  align-self: flex-start;
-  margin-bottom: var(--hw-space-xs);
 }
 
 .hw-communities-app__field {
@@ -434,146 +211,6 @@
 .hw-communities-app__field-hint {
   color: var(--hw-muted);
   font-size: var(--hw-type-xs);
-}
-
-/* Room shell: main discussion + aside (members / rules) */
-
-.hw-communities-app__room {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-section-gap);
-  min-width: 0;
-}
-
-.hw-communities-app__room-shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
-  gap: var(--hw-space-xl);
-  align-items: start;
-}
-
-.hw-communities-app__room-main {
-  min-width: 0;
-}
-
-.hw-communities-app__room-aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-lg);
-  position: sticky;
-  top: calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-md));
-}
-
-.hw-communities-app__aside-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-sm);
-  padding: var(--hw-space-md) var(--hw-space-lg);
-}
-
-.hw-communities-app__aside-title {
-  margin: 0;
-  font-size: var(--hw-type-md);
-}
-
-.hw-communities-app__members {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: var(--hw-space-sm);
-}
-
-.hw-communities-app__room-aside .hw-communities-app__members {
-  grid-template-columns: 1fr;
-}
-
-.hw-communities-app__rules {
-  margin: 0;
-  padding-left: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-xs);
-  color: var(--hw-text-soft);
-}
-
-.hw-communities-app__rule {
-  line-height: 1.45;
-  font-size: var(--hw-type-sm);
-}
-
-@media (max-width: 960px) {
-  .hw-communities-app__room-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .hw-communities-app__room-aside {
-    position: static;
-  }
-}
-
-.hw-communities-app__member {
-  display: flex;
-  align-items: center;
-  gap: var(--hw-space-sm);
-  padding: var(--hw-space-sm);
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-md);
-  background: var(--hw-elevated);
-  color: var(--hw-text);
-  text-decoration: none;
-}
-
-.hw-communities-app__member:hover,
-.hw-communities-app__member:focus,
-.hw-communities-app__member:focus-visible {
-  text-decoration: none;
-}
-
-.hw-communities-app__member img {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 999px;
-  object-fit: cover;
-  display: block;
-  flex-shrink: 0;
-  background: var(--hw-card-2);
-}
-
-.hw-communities-app__member > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin: 0;
-  padding: 0.06em 0 0;
-  border-radius: 999px;
-  background: var(--hw-card-2);
-  color: var(--hw-accent);
-  font-family: var(--hw-font-display);
-  font-weight: 700;
-  font-size: 0.95rem;
-  line-height: 1;
-  letter-spacing: 0;
-  text-align: center;
-  text-decoration: none;
-  text-transform: none;
-}
-
-.hw-communities-app__member em {
-  display: block;
-  color: var(--hw-muted);
-  font-style: normal;
-  font-size: var(--hw-type-sm);
-  text-transform: capitalize;
-}
-
-.hw-communities-app__content-card {
-  padding: var(--hw-space-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-sm);
 }
 
 .hw-communities-app__manage-panel {
@@ -733,28 +370,6 @@
     /* No app-level overflow-x clip - rail owns horizontal scroll; parent clip sliced Join. */
   }
 
-  .hw-communities-app__dock-row {
-    grid-template-columns: 3rem minmax(0, 1fr);
-  }
-
-  .hw-communities-app__dock-icon {
-    width: 3rem;
-    height: 3rem;
-  }
-
-  .hw-communities-app__dock-actions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
-
-  .hw-communities-app__members {
-    grid-template-columns: 1fr;
-  }
-
-  .hw-communities-app__composer {
-    padding: var(--hw-space-sm);
-  }
-
   .hw-communities-app__media-row {
     grid-template-columns: 1fr;
   }
@@ -771,7 +386,7 @@
   }
 }
 
-/* P-SOCIALS-MOBILE: phone communities redesign — iterate C structural */
+/* Phone communities shell. Manage chips stay off the narrow bar. */
 
 @media (max-width: 720px) {
   .hw-communities-app {
@@ -779,7 +394,6 @@
     padding-top: calc(var(--hw-global-nav-h, 4.5rem) + 0.35rem);
     padding-inline: max(0.75rem, env(safe-area-inset-left));
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-    /* Do not stretch children across min-height:100vh — that opened the search→pills void */
     min-height: 0;
     justify-content: flex-start;
     overflow-x: visible;
@@ -801,103 +415,7 @@
     overflow-x: visible;
   }
 
-  .hw-communities-app__pill {
-    flex: 1 1 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 1.85rem;
-    padding: 0.2rem 0.3rem;
-    border: 0;
-    border-radius: var(--hw-radius-pill);
-    background: transparent;
-    font-size: 0.72rem;
-    font-weight: 700;
-  }
-
-  .hw-communities-app__pill.is-active,
-  .hw-communities-app__pill:hover {
-    background: color-mix(in srgb, var(--hw-accent) 14%, transparent);
-    border-color: transparent;
-    color: var(--hw-text);
-  }
-
   .hw-communities-app__chip {
-    /* desktop-only; kept inert on phone */
     display: none;
-  }
-}
-
-.hw-communities-app__room-info-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hw-space-sm);
-  width: 100%;
-  margin: 0 0 var(--hw-space-sm);
-}
-
-.hw-communities-app__room-info-controls .hw-communities-app__pill {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: center;
-}
-
-.hw-communities-app__info-panel {
-  width: min(28rem, 100%);
-  max-height: min(88vh, 40rem);
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-md);
-}
-
-.hw-communities-app__info-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hw-space-sm);
-}
-
-.hw-communities-app__info-panel-head .hw-text--title {
-  margin: 0;
-}
-
-.hw-communities-app__info-panel-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-sm);
-}
-
-.hw-communities-app__members--modal {
-  grid-template-columns: 1fr;
-  max-height: min(60vh, 28rem);
-  overflow-y: auto;
-}
-
-.hw-communities-app__room-aside--phone-hide {
-  display: none;
-}
-
-@media (max-width: 720px) {
-  .hw-communities-app__room-info-controls {
-    gap: 0.15rem;
-    margin: 0.15rem 0 0.35rem;
-    padding: 0.12rem;
-    border-radius: var(--hw-radius-pill);
-    border: 1px solid color-mix(in srgb, var(--hw-border) 70%, transparent);
-    background: color-mix(in srgb, var(--hw-bg) 88%, transparent);
-  }
-
-  .hw-communities-app__room-info-controls .hw-communities-app__pill {
-    flex: 1 1 0;
-    min-height: 1.85rem;
-    padding: 0.2rem 0.3rem;
-    border: 0;
-    font-size: 0.72rem;
-    font-weight: 700;
-  }
-
-  .hw-communities-app__room-aside--phone-hide {
-    display: none !important;
   }
 }

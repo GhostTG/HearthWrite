@@ -509,13 +509,9 @@ if (!function_exists('hw_community_render_topics_panel')) {
                             <p class="hw-community__lede"><?php echo esc_html__('Tell us what Hearthwrite should do next. The ideas you vote up are the ones we build first.', 'default'); ?></p>
 
                         <?php else : ?>
-                        <p class="hw-community__kicker"><?php
-                            if ($compact) {
-                                echo esc_html__('Community', 'default');
-                            } else {
-                                echo esc_html__('Story discussion board', 'default');
-                            }
-                        ?></p>
+                        <?php if ($compact) : ?>
+                            <p class="hw-community__kicker"><?php echo esc_html__('Community', 'default'); ?></p>
+                        <?php endif; ?>
                         <h2 class="hw-community__title"><?php echo esc_html($label); ?></h2>
                         <p class="hw-community__lede"><?php
                         if ($compact) {

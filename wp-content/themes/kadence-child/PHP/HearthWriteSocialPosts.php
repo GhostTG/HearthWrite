@@ -1084,6 +1084,54 @@ if (!function_exists('hw_social_community_room_payload')) {
         $events = function_exists('hw_social_community_events_list')
             ? hw_social_community_events_list((int) $c['id'])
             : [];
+        $cid = (int) $c['id'];
+        if (function_exists('hw_communities_browse_activity')) {
+            $activity = hw_communities_browse_activity([$cid]);
+            $dto['posts_week'] = (int) ($activity['posts_week'][$cid] ?? 0);
+            $dto['open_prompts'] = (int) ($activity['prompts_open'][$cid] ?? 0);
+        }
+        if ($viewer_id > 0 && function_exists('hw_social_table') && $members !== []) {
+            $member_ids = [];
+            foreach ($members as $card) {
+                $mid = (int) ($card['id'] ?? 0);
+                if ($mid > 0 && $mid !== $viewer_id) {
+                    $member_ids[$mid] = $mid;
+                }
+            }
+            $member_ids = array_values($member_ids);
+            $followed = [];
+            if ($member_ids !== []) {
+                $follows = hw_social_table('hw_user_follows');
+                $placeholders = implode(',', array_fill(0, count($member_ids), '%d'));
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+                $followed = $wpdb->get_col($wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    "SELECT followee_id FROM %i WHERE follower_id = %d AND followee_id IN ({$placeholders})",
+                    array_merge([$follows, $viewer_id], $member_ids)
+                ));
+            }
+            $follow_ids = [];
+            foreach ((array) $followed as $fid) {
+                $follow_ids[(int) $fid] = true;
+            }
+            foreach ($members as $i => $card) {
+                $members[$i]['following'] = !empty($follow_ids[(int) ($card['id'] ?? 0)]);
+            }
+        }
+        $posts_table = hw_social_v2_table('hw_social_posts');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $discussion_count = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM %i WHERE community_id = %d AND status = 'visible'",
+            $posts_table,
+            $cid
+        ));
+        $events_table = hw_social_v2_table('hw_community_events');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $scheduled_events = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM %i WHERE community_id = %d AND status = 'scheduled'",
+            $events_table,
+            $cid
+        ));
         return [
             'community' => $dto,
             'tabs' => ['discussion', 'prompts', 'events'],
@@ -1100,6 +1148,10 @@ if (!function_exists('hw_social_community_room_payload')) {
             'moderator_caps' => $moderator_caps,
             'prompts' => $prompts,
             'events' => $events,
+            'counts' => [
+                'discussion' => $discussion_count,
+                'events_scheduled' => $scheduled_events,
+            ],
         ];
     }
 }
