@@ -109,6 +109,8 @@
     }
     payoutForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
+      var submit = payoutForm.querySelector('button[type="submit"]');
+      if (submit && submit.disabled) return;
       showMsg("[data-hw-mono-msg]", "");
       post("hw_request_payout", { amount: amountInput ? amountInput.value : "0" })
         .then(function (json) {

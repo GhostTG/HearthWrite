@@ -2,8 +2,10 @@
 /**
  * Studio Monetization data. Clay markup is HearthWriteAuthorDashboardMonetizationRender.php.
  *
- * Ledger reads stay on the Embers table. Payout spends are entry_type spend with
+ * Ledger reads stay on the Embers table. Totals are SQL sums. The capped read
+ * is only the tip and payout lists. Payout spends are entry_type spend with
  * reason payout (hw_embers_spend). A reversed payout (key + ":reverse") is skipped.
+ * created_at is site-local (current_time('mysql')), so windows use wp_timezone().
  *
  * @package Kadence_Child
  */
@@ -46,21 +48,35 @@ if (!function_exists('hw_author_dashboard_monetization_fee_rows')) {
     }
 }
 
-if (!function_exists('hw_author_dashboard_monetization_stream_label')) {
+if (!function_exists('hw_author_dashboard_monetization_ledger_table')) {
     /**
-     * @param string $stream
+     * Ledger table name when it exists. Empty string when it does not.
+     * LIKE underscores are escaped so they stay literal.
      */
-    function hw_author_dashboard_monetization_stream_label(string $stream): string {
-        $map = [
-            'tips' => __('Tips', 'default'),
-            'jobs' => __('Jobs Board', 'default'),
-            'gifts' => __('Peer gifts', 'default'),
-            'ads' => __('Campaign refunds', 'default'),
-            'payouts' => __('Cash-outs', 'default'),
-            'other' => __('Other', 'default'),
-        ];
-        $stream = sanitize_key($stream);
-        return $map[$stream] ?? $map['other'];
+    function hw_author_dashboard_monetization_ledger_table(): string {
+        global $wpdb;
+        static $cache = false;
+        if (is_string($cache)) {
+            return $cache;
+        }
+        if (!function_exists('hw_embers_ledger_table')) {
+            $cache = '';
+            return '';
+        }
+        $table = (string) hw_embers_ledger_table();
+        if ($table === '') {
+            $cache = '';
+            return '';
+        }
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+        $cache = is_string($found) && $found === $table ? $table : '';
+        return $cache;
+    }
+}
+
+if (!function_exists('hw_author_dashboard_monetization_account')) {
+    function hw_author_dashboard_monetization_account(): string {
+        return defined('HW_EMBERS_ACCOUNT') ? (string) HW_EMBERS_ACCOUNT : 'embers';
     }
 }
 
@@ -103,11 +119,8 @@ if (!function_exists('hw_author_dashboard_monetization_ledger_rows')) {
     function hw_author_dashboard_monetization_ledger_rows(int $user_id, int $limit = 400): array {
         global $wpdb;
         $user_id = absint($user_id);
-        if ($user_id <= 0 || !function_exists('hw_embers_ledger_table')) {
-            return [];
-        }
-        $tbl = hw_embers_ledger_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl = hw_author_dashboard_monetization_ledger_table();
+        if ($user_id <= 0 || $tbl === '') {
             return [];
         }
         $limit = max(50, min(800, $limit));
@@ -120,10 +133,280 @@ if (!function_exists('hw_author_dashboard_monetization_ledger_rows')) {
              LIMIT %d",
             $tbl,
             $user_id,
-            defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers',
+            hw_author_dashboard_monetization_account(),
             $limit
         ), ARRAY_A);
         return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_author_dashboard_monetization_sql_rows')) {
+    /**
+     * @param mixed $rows
+     * @return list<array<string,mixed>>
+     */
+    function hw_author_dashboard_monetization_sql_rows(mixed $rows): array {
+        if (!is_array($rows)) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $out[] = $row;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_author_dashboard_monetization_sums')) {
+    /**
+     * Uncapped ledger sums. Credit classes follow hw_author_dashboard_monetization_classify_entry.
+     * Month keys are the site-local calendar (created_at stores current_time('mysql')).
+     *
+     * @param list<string> $month_keys
+     * @return array{
+     *   lifetime:int,
+     *   this_month:int,
+     *   prev_month:int,
+     *   prev_tips:int,
+     *   payout_total:int,
+     *   by_stream:array{tips:int,jobs:int,gifts:int,ads:int,other:int},
+     *   month_buckets:array{tips:int,jobs:int,gifts:int,remainder:array<string,int>},
+     *   month_earned:array<string,int>,
+     *   month_out:array<string,int>
+     * }
+     */
+    function hw_author_dashboard_monetization_sums(int $user_id, array $month_keys, string $range_start, string $range_end, string $this_key, string $prev_key): array {
+        global $wpdb;
+        $by_stream = ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'ads' => 0, 'other' => 0];
+        $month_earned = [];
+        $month_out = [];
+        foreach ($month_keys as $key) {
+            $month_earned[$key] = 0;
+            $month_out[$key] = 0;
+        }
+        $user_id = absint($user_id);
+        $table = hw_author_dashboard_monetization_ledger_table();
+        if ($user_id <= 0 || $table === '') {
+            return [
+                'lifetime' => 0,
+                'this_month' => 0,
+                'prev_month' => 0,
+                'prev_tips' => 0,
+                'payout_total' => 0,
+                'by_stream' => $by_stream,
+                'month_buckets' => ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'remainder' => []],
+                'month_earned' => $month_earned,
+                'month_out' => $month_out,
+            ];
+        }
+        $account = hw_author_dashboard_monetization_account();
+        $life = hw_author_dashboard_monetization_sql_rows($wpdb->get_results($wpdb->prepare(
+            "SELECT cls, COALESCE(SUM(amount_cents), 0) AS total
+             FROM (
+                SELECT amount_cents,
+                    CASE
+                        WHEN entry_type = 'tip_credit' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'tips' THEN 'tips'
+                        WHEN entry_type = 'escrow_release' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') IN ('jobs', 'callings') THEN 'jobs'
+                        WHEN entry_type = 'peer_receive' THEN 'gifts'
+                        WHEN entry_type = 'escrow_refund' AND (
+                            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'ads'
+                            OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.reason')), '') = 'campaign_cancel'
+                        ) THEN 'ads'
+                        ELSE 'other'
+                    END AS cls
+                FROM %i
+                WHERE account_id = %d
+                  AND account_type = %s
+                  AND amount_cents > 0
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+             ) AS credited
+             WHERE cls <> 'ads'
+             GROUP BY cls",
+            $table,
+            $user_id,
+            $account
+        ), ARRAY_A));
+        foreach ($life as $row) {
+            $cls = (string) ($row['cls'] ?? '');
+            if (isset($by_stream[$cls])) {
+                $by_stream[$cls] = (int) ($row['total'] ?? 0);
+            }
+        }
+        $month_rows = hw_author_dashboard_monetization_sql_rows($wpdb->get_results($wpdb->prepare(
+            "SELECT LEFT(created_at, 7) AS ym, cls, entry_type, COALESCE(SUM(amount_cents), 0) AS total
+             FROM (
+                SELECT amount_cents, created_at, entry_type,
+                    CASE
+                        WHEN entry_type = 'tip_credit' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'tips' THEN 'tips'
+                        WHEN entry_type = 'escrow_release' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') IN ('jobs', 'callings') THEN 'jobs'
+                        WHEN entry_type = 'peer_receive' THEN 'gifts'
+                        WHEN entry_type = 'escrow_refund' AND (
+                            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'ads'
+                            OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.reason')), '') = 'campaign_cancel'
+                        ) THEN 'ads'
+                        ELSE 'other'
+                    END AS cls
+                FROM %i
+                WHERE account_id = %d
+                  AND account_type = %s
+                  AND amount_cents > 0
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+             ) AS credited
+             WHERE cls <> 'ads'
+               AND created_at >= %s
+               AND created_at < %s
+             GROUP BY LEFT(created_at, 7), cls, entry_type",
+            $table,
+            $user_id,
+            $account,
+            $range_start,
+            $range_end
+        ), ARRAY_A));
+        $buckets = ['tips' => 0, 'jobs' => 0, 'gifts' => 0];
+        $remainder = [];
+        $this_month = 0;
+        $prev_month = 0;
+        $prev_tips = 0;
+        foreach ($month_rows as $row) {
+            $ym = (string) ($row['ym'] ?? '');
+            $cls = (string) ($row['cls'] ?? '');
+            $total = (int) ($row['total'] ?? 0);
+            if (!isset($month_earned[$ym])) {
+                continue;
+            }
+            $month_earned[$ym] += $total;
+            if ($ym === $this_key) {
+                $this_month += $total;
+                if (isset($buckets[$cls])) {
+                    $buckets[$cls] += $total;
+                } elseif ($cls === 'other') {
+                    $type = sanitize_key((string) ($row['entry_type'] ?? ''));
+                    $remainder[$type] = (int) ($remainder[$type] ?? 0) + $total;
+                }
+            }
+            if ($ym === $prev_key) {
+                $prev_month += $total;
+                if ($cls === 'tips') {
+                    $prev_tips += $total;
+                }
+            }
+        }
+        $payout_total = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COALESCE(SUM(p.amount_cents), 0)
+             FROM %i AS p
+             WHERE p.account_id = %d
+               AND p.account_type = %s
+               AND p.amount_cents > 0
+               AND (
+                    p.entry_type = 'payout'
+                    OR (
+                        p.entry_type = 'spend'
+                        AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.meta_json, '$.reason')), '') = 'payout'
+                    )
+               )
+               AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.meta_json, '$.stream')), '') NOT IN ('tips', 'jobs', 'callings')
+               AND (
+                    p.idempotency_key IS NULL
+                    OR p.idempotency_key = ''
+                    OR NOT EXISTS (
+                        SELECT 1 FROM %i AS rev
+                        WHERE rev.account_id = p.account_id
+                          AND rev.idempotency_key = CONCAT(p.idempotency_key, ':reverse')
+                    )
+               )",
+            $table,
+            $user_id,
+            $account,
+            $table
+        ));
+        $payout_months = hw_author_dashboard_monetization_sql_rows($wpdb->get_results($wpdb->prepare(
+            "SELECT LEFT(p.created_at, 7) AS ym, COALESCE(SUM(p.amount_cents), 0) AS total
+             FROM %i AS p
+             WHERE p.account_id = %d
+               AND p.account_type = %s
+               AND p.amount_cents > 0
+               AND p.created_at >= %s
+               AND p.created_at < %s
+               AND (
+                    p.entry_type = 'payout'
+                    OR (
+                        p.entry_type = 'spend'
+                        AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.meta_json, '$.reason')), '') = 'payout'
+                    )
+               )
+               AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.meta_json, '$.stream')), '') NOT IN ('tips', 'jobs', 'callings')
+               AND (
+                    p.idempotency_key IS NULL
+                    OR p.idempotency_key = ''
+                    OR NOT EXISTS (
+                        SELECT 1 FROM %i AS rev
+                        WHERE rev.account_id = p.account_id
+                          AND rev.idempotency_key = CONCAT(p.idempotency_key, ':reverse')
+                    )
+               )
+             GROUP BY LEFT(p.created_at, 7)",
+            $table,
+            $user_id,
+            $account,
+            $range_start,
+            $range_end,
+            $table
+        ), ARRAY_A));
+        foreach ($payout_months as $row) {
+            $ym = (string) ($row['ym'] ?? '');
+            if (isset($month_out[$ym])) {
+                $month_out[$ym] += (int) ($row['total'] ?? 0);
+            }
+        }
+        $spend_months = hw_author_dashboard_monetization_sql_rows($wpdb->get_results($wpdb->prepare(
+            "SELECT LEFT(created_at, 7) AS ym, COALESCE(SUM(amount_cents), 0) AS total
+             FROM %i
+             WHERE account_id = %d
+               AND account_type = %s
+               AND amount_cents > 0
+               AND entry_type = 'spend'
+               AND created_at >= %s
+               AND created_at < %s
+               AND (
+                    COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.reason')), '') IN ('ad_campaign', 'ad_community')
+                    OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'ads'
+               )
+               AND NOT (
+                    COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.reason')), '') = 'payout'
+                    AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') NOT IN ('tips', 'jobs', 'callings')
+               )
+             GROUP BY LEFT(created_at, 7)",
+            $table,
+            $user_id,
+            $account,
+            $range_start,
+            $range_end
+        ), ARRAY_A));
+        foreach ($spend_months as $row) {
+            $ym = (string) ($row['ym'] ?? '');
+            if (isset($month_out[$ym])) {
+                $month_out[$ym] += (int) ($row['total'] ?? 0);
+            }
+        }
+        return [
+            'lifetime' => $by_stream['tips'] + $by_stream['jobs'] + $by_stream['gifts'] + $by_stream['other'],
+            'this_month' => $this_month,
+            'prev_month' => $prev_month,
+            'prev_tips' => $prev_tips,
+            'payout_total' => $payout_total,
+            'by_stream' => $by_stream,
+            'month_buckets' => [
+                'tips' => $buckets['tips'],
+                'jobs' => $buckets['jobs'],
+                'gifts' => $buckets['gifts'],
+                'remainder' => $remainder,
+            ],
+            'month_earned' => $month_earned,
+            'month_out' => $month_out,
+        ];
     }
 }
 
@@ -133,166 +416,101 @@ if (!function_exists('hw_author_dashboard_monetization_earnings')) {
      * @return array{
      *   lifetime:int,
      *   this_month:int,
+     *   prev_month:int,
+     *   prev_tips:int,
      *   month_buckets:array{tips:int,jobs:int,gifts:int,remainder:array<string,int>},
      *   by_stream:array{tips:int,jobs:int,gifts:int,ads:int,other:int},
      *   payout_total:int,
      *   payouts:list<array{amount:int,created_at:string}>,
      *   tips:list<array{amount:int,created_at:string,story_id:int,story_title:string}>,
-     *   months:list<array{key:string,label:string,earned:int,out:int}>,
-     *   windows:array{earned:array{recent:int,previous:int},payout:array{recent:int,previous:int},tips:array{recent:int,previous:int}}
+     *   months:list<array{key:string,label:string,earned:int,out:int}>
      * }
      */
     function hw_author_dashboard_monetization_earnings(int $user_id): array {
-        $credit_types = ['tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund'];
-        $by_stream = ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'ads' => 0, 'other' => 0];
-        $payout_total = 0;
+        $tz = wp_timezone();
+        $month_start = new DateTimeImmutable('first day of this month 00:00:00', $tz);
+        $range_start = $month_start->modify('-11 months');
+        $range_end = $month_start->modify('+1 month');
+        $prev_month_start = $month_start->modify('-1 month');
+        $month_keys = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $month_keys[] = $month_start->modify('-' . $i . ' months')->format('Y-m');
+        }
+        $sums = hw_author_dashboard_monetization_sums(
+            $user_id,
+            $month_keys,
+            $range_start->format('Y-m-d H:i:s'),
+            $range_end->format('Y-m-d H:i:s'),
+            $month_start->format('Y-m'),
+            $prev_month_start->format('Y-m')
+        );
         $payout_rows = [];
         $tip_rows = [];
-        $month_in = [];
-        $month_out = [];
-        $month_tips = 0;
-        $month_jobs = 0;
-        $month_gifts = 0;
-        $month_rest = [];
-        $windows = [
-            'earned' => ['recent' => 0, 'previous' => 0],
-            'payout' => ['recent' => 0, 'previous' => 0],
-            'tips' => ['recent' => 0, 'previous' => 0],
-        ];
-        $start = new DateTimeImmutable('first day of this month', wp_timezone());
-        for ($i = 11; $i >= 0; $i--) {
-            $key = $start->modify('-' . $i . ' months')->format('Y-m');
-            $month_in[$key] = 0;
-            $month_out[$key] = 0;
-        }
-        $this_month_key = $start->format('Y-m');
-        $this_month = 0;
-        $lifetime = 0;
-        $rows = hw_author_dashboard_monetization_ledger_rows($user_id);
         $reversed = [];
+        $rows = hw_author_dashboard_monetization_ledger_rows($user_id);
         foreach ($rows as $row) {
             $key = (string) ($row['idempotency_key'] ?? '');
             if ($key !== '' && str_ends_with($key, ':reverse')) {
                 $reversed[substr($key, 0, -strlen(':reverse'))] = true;
             }
         }
-        $now = time();
-        $cut_recent = $now - (30 * DAY_IN_SECONDS);
-        $cut_prev = $now - (60 * DAY_IN_SECONDS);
-
+        $credit_types = ['tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund'];
         foreach ($rows as $row) {
             $type = sanitize_key((string) ($row['entry_type'] ?? ''));
             $amount = (int) ($row['amount_cents'] ?? 0);
+            if ($amount <= 0) {
+                continue;
+            }
             $meta = json_decode((string) ($row['meta_json'] ?? ''), true);
             $meta = is_array($meta) ? $meta : [];
             $created = (string) ($row['created_at'] ?? '');
-            $stamp = $created !== '' ? strtotime($created) : false;
-            $month = ($stamp !== false) ? gmdate('Y-m', $stamp) : '';
             $stream = hw_author_dashboard_monetization_classify_entry($type, $meta);
             $key = (string) ($row['idempotency_key'] ?? '');
-            $window = '';
-            if ($stamp !== false && $stamp >= $cut_recent) {
-                $window = 'recent';
-            } elseif ($stamp !== false && $stamp >= $cut_prev) {
-                $window = 'previous';
-            }
-            $in_window = ($window === 'recent' || $window === 'previous');
-
-            if ($stream === 'payouts' && $amount > 0) {
+            if ($stream === 'payouts') {
                 if ($key !== '' && isset($reversed[$key])) {
                     continue;
-                }
-                $payout_total += $amount;
-                if (isset($month_out[$month])) {
-                    $month_out[$month] += $amount;
-                }
-                if ($in_window) {
-                    $windows['payout'][$window] += $amount;
                 }
                 if (count($payout_rows) < 12) {
                     $payout_rows[] = ['amount' => $amount, 'created_at' => $created];
                 }
                 continue;
             }
-
-            if (in_array($type, $credit_types, true) && $amount > 0 && $stream !== 'ads') {
-                $lifetime += $amount;
-                if (isset($by_stream[$stream])) {
-                    $by_stream[$stream] += $amount;
-                } else {
-                    $by_stream['other'] += $amount;
-                }
-                if (isset($month_in[$month])) {
-                    $month_in[$month] += $amount;
-                }
-                if ($in_window) {
-                    $windows['earned'][$window] += $amount;
-                }
-                if ($month === $this_month_key) {
-                    $this_month += $amount;
-                    if ($stream === 'tips') {
-                        $month_tips += $amount;
-                    } elseif ($stream === 'jobs') {
-                        $month_jobs += $amount;
-                    } elseif ($stream === 'gifts') {
-                        $month_gifts += $amount;
-                    } else {
-                        $month_rest[$type] = (int) ($month_rest[$type] ?? 0) + $amount;
-                    }
-                }
-                if ($stream === 'tips') {
-                    if ($in_window) {
-                        $windows['tips'][$window] += $amount;
-                    }
-                    if (count($tip_rows) < 12) {
-                        $story_id = absint($meta['story_id'] ?? 0);
-                        $tip_rows[] = [
-                            'amount' => $amount,
-                            'created_at' => $created,
-                            'story_id' => $story_id,
-                            'story_title' => $story_id > 0 ? (string) get_the_title($story_id) : '',
-                        ];
-                    }
-                }
+            if (!in_array($type, $credit_types, true) || $stream !== 'tips' || count($tip_rows) >= 12) {
+                continue;
             }
-
-            if ($type === 'spend' && isset($month_out[$month])) {
-                $reason = sanitize_key((string) ($meta['reason'] ?? ''));
-                if (in_array($reason, ['ad_campaign', 'ad_community'], true) || ($meta['stream'] ?? '') === 'ads') {
-                    $month_out[$month] += $amount;
-                }
-            }
-        }
-
-        $months = [];
-        foreach ($month_in as $key => $in) {
-            $dt = DateTimeImmutable::createFromFormat('Y-m', $key);
-            $months[] = [
-                'key' => $key,
-                'label' => $dt ? $dt->format('M') : $key,
-                'earned' => (int) $in,
-                'out' => (int) ($month_out[$key] ?? 0),
+            $story_id = absint($meta['story_id'] ?? 0);
+            $tip_rows[] = [
+                'amount' => $amount,
+                'created_at' => $created,
+                'story_id' => $story_id,
+                'story_title' => $story_id > 0 ? (string) get_the_title($story_id) : '',
             ];
         }
-
+        $months = [];
+        foreach ($month_keys as $key) {
+            $label_dt = DateTimeImmutable::createFromFormat('!Y-m', $key, $tz);
+            $months[] = [
+                'key' => $key,
+                'label' => $label_dt instanceof DateTimeImmutable ? $label_dt->format('M') : $key,
+                'earned' => (int) ($sums['month_earned'][$key] ?? 0),
+                'out' => (int) ($sums['month_out'][$key] ?? 0),
+            ];
+        }
         return [
-            'lifetime' => $lifetime,
-            'this_month' => $this_month,
-            'month_buckets' => [
-                'tips' => $month_tips,
-                'jobs' => $month_jobs,
-                'gifts' => $month_gifts,
-                'remainder' => $month_rest,
-            ],
-            'by_stream' => $by_stream,
-            'payout_total' => $payout_total,
+            'lifetime' => $sums['lifetime'],
+            'this_month' => $sums['this_month'],
+            'prev_month' => $sums['prev_month'],
+            'prev_tips' => $sums['prev_tips'],
+            'month_buckets' => $sums['month_buckets'],
+            'by_stream' => $sums['by_stream'],
+            'payout_total' => $sums['payout_total'],
             'payouts' => $payout_rows,
             'tips' => $tip_rows,
             'months' => $months,
-            'windows' => $windows,
         ];
     }
 }
+
 
 if (!function_exists('hw_author_dashboard_monetization_published_stories')) {
     /**
@@ -345,11 +563,13 @@ if (!function_exists('hw_author_dashboard_monetization_impression_windows')) {
             return ['recent' => 0, 'previous' => 0];
         }
         $table = hw_marketplace_table('hw_ad_impressions');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+        if ($found !== $table) {
             return null;
         }
-        $recent = gmdate('Y-m-d H:i:s', time() - (30 * DAY_IN_SECONDS));
-        $previous = gmdate('Y-m-d H:i:s', time() - (60 * DAY_IN_SECONDS));
+        $now = new DateTimeImmutable((string) current_time('mysql', false), wp_timezone());
+        $recent = $now->modify('-30 days')->format('Y-m-d H:i:s');
+        $previous = $now->modify('-60 days')->format('Y-m-d H:i:s');
         $row = $wpdb->get_row($wpdb->prepare(
             "SELECT
                 SUM(CASE WHEN created_at >= %s THEN 1 ELSE 0 END) AS recent,

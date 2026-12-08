@@ -135,8 +135,7 @@
 .hw-mono-break { grid-template-columns: minmax(0, 1fr) auto; }
 .hw-mono-tips { grid-template-columns: 140px minmax(0, 1fr) auto; }
 .hw-mono-tips.is-short { grid-template-columns: minmax(0, 1fr) auto; }
-.hw-mono-pay { grid-template-columns: minmax(0, 1.1fr) auto auto auto; }
-.hw-mono-pay.is-short { grid-template-columns: minmax(0, 1fr) auto auto; }
+.hw-mono-pay { grid-template-columns: minmax(0, 1fr) auto auto; }
 .hw-mono-camp {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) auto auto auto auto auto;
 }
