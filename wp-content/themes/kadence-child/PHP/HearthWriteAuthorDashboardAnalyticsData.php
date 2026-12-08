@@ -6,10 +6,10 @@
  *
  * KPIs:
  * - active_readers: post meta hw_recent_unique_reader_count_{N}d (period) or hw_story_unique_reader_count (all-time) | N/A
- * - total_views: post meta total_views via hw_author_dashboard_story_reads | N/A if missing/zero
+ * - total_views: lifetime total via hw_author_dashboard_story_reads | N/A if missing/zero. No period delta.
  * - read_depth: distinct chapters per reader from hw_tracking_state (capped by chapter count) | N/A
  * - retention: hw_ad_calculate_story_reader_retention or hw_retention_chapter_* meta | N/A
- * - followers: follow_count meta; delta from hw_tracking_events follow in period
+ * - followers: lifetime follow_count when that meta exists (no period delta). Period follow events only when the total is absent.
  * - sixth KPI: hw_story_completion_rate OR period comments
  * - momentum: hero only â€” hw_ad_calculate_story_momentum_velocity (period) | N/A
  * - fan_score: Fan Intelligence panel only â€” hw_ad_resolve_fan_score
@@ -21,7 +21,7 @@
  * Growth chart: hw_tracking_events (open/follow by bucket) | low-data empty state if <2 buckets with signal
  * Recent activity: hw_ad_get_recent_author_activity | empty strip if none
  *
- * Demo: hw_author_dashboard_is_demo_mode() only â€” never hw_ad_is_low_data_mode() (that flag is for N/A banners, not fake stats).
+ * Empty states stay empty. Analytics does not invent series, deltas, or demo charts.
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -29,12 +29,7 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_ad_analytics_panel_url')) {
     function hw_ad_analytics_panel_url(array $query = []) {
-        if (!array_key_exists('hw_demo', $query)
-            && isset($_GET['hw_demo'])
-            && (string) wp_unslash($_GET['hw_demo']) === '1'
-        ) {
-            $query['hw_demo'] = '1';
-        }
+        unset($query['hw_demo']);
         return hw_author_dashboard_panel_url('analytics', $query);
     }
 }
@@ -67,10 +62,7 @@ if (!function_exists('hw_ad_analytics_trend_delta')) {
         $cur = (float) $current;
         $prev = (float) $previous;
         if ($prev == 0.0) {
-            if ($cur == 0.0) {
-                return ['value' => 0.0, 'label' => '+0' . $suffix, 'direction' => 'flat'];
-            }
-            return ['value' => null, 'label' => '+100' . $suffix, 'direction' => 'up'];
+            return ['value' => null, 'label' => '', 'direction' => 'flat'];
         }
         $delta = ($cur - $prev) / abs($prev) * 100;
         $direction = $delta > 0.5 ? 'up' : ($delta < -0.5 ? 'down' : 'flat');
@@ -403,6 +395,28 @@ if (!function_exists('hw_ad_analytics_read_depth_display')) {
     }
 }
 
+if (!function_exists('hw_ad_analytics_published_chapter_numbers')) {
+    /**
+     * Published chapter numbers. Missing chapter_number falls back to 1-based order.
+     *
+     * @return array<int,true>
+     */
+    function hw_ad_analytics_published_chapter_numbers(int $story_id): array {
+        $numbers = [];
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || !function_exists('hw_ad_get_story_chapter_ids_ordered')) {
+            return $numbers;
+        }
+        $index = 0;
+        foreach (hw_ad_get_story_chapter_ids_ordered($story_id) as $chapter_id) {
+            $index++;
+            $num = (int) get_post_meta((int) $chapter_id, 'chapter_number', true);
+            $numbers[$num > 0 ? $num : $index] = true;
+        }
+        return $numbers;
+    }
+}
+
 if (!function_exists('hw_ad_analytics_retention_value')) {
     /**
      * Multi-chapter continuation; falls back to retention meta rates when state is empty.
@@ -692,6 +706,7 @@ if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
                 $metrics_available['views'] = true;
             }
             if ($followers > 0) {
+                $has_signal = true;
                 $metrics_available['followers'] = true;
                 $metrics_historical_unavailable['followers'] = false;
             }
@@ -1015,7 +1030,10 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
         $scores = [];
         foreach ($defs as $def) {
             $meta = (string) ($def['meta'] ?? '');
-            $val = ($story_id > 0 && $meta !== '') ? (float) get_post_meta($story_id, $meta, true) : 0.0;
+            if ($story_id <= 0 || $meta === '' || !metadata_exists('post', $story_id, $meta)) {
+                continue;
+            }
+            $val = (float) get_post_meta($story_id, $meta, true);
             $scores[] = [
                 'id' => (string) ($def['id'] ?? ''),
                 'name' => (string) ($def['label'] ?? ''),
@@ -1024,7 +1042,7 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
                 'on_shelf' => false,
             ];
         }
-        if ($story_id > 0) {
+        if ($story_id > 0 && metadata_exists('post', $story_id, 'hw_consistency_score')) {
             $scores[] = [
                 'id' => 'consistency',
                 'name' => __('Consistency', 'default'),
@@ -1174,6 +1192,7 @@ if (!function_exists('hw_ad_analytics_story_health')) {
             return [
                 'status' => __('BUILDING', 'default'),
                 'status_key' => 'building',
+                'score' => null,
                 'summary' => __('Reader data is still accumulating. Keep publishing to unlock a fuller health picture.', 'default'),
                 'signals' => [__('Publish chapters to gather reader signals', 'default')],
                 'publishing_checklist' => $checklist,
@@ -1211,6 +1230,7 @@ if (!function_exists('hw_ad_analytics_story_health')) {
         return [
             'status' => $status,
             'status_key' => $key,
+            'score' => (int) round((float) $avg),
             'summary' => $summary,
             'signals' => array_slice($top_signals, 0, 3),
             'publishing_checklist' => $checklist,
@@ -1276,185 +1296,19 @@ if (!function_exists('hw_ad_analytics_build_recommendations')) {
     }
 }
 
-if (!function_exists('hw_ad_analytics_demo_overview_data')) {
-    /**
-     * Visual-only dummy data for admin demo mode â€” never persisted.
-     */
-    function hw_ad_analytics_demo_overview_data($story_id) {
-        $story_id = absint($story_id);
-        $title = $story_id > 0 ? get_the_title($story_id) : __('Demo Story', 'default');
-        $seed = 'hw_analytics_demo_' . $story_id;
-
-        $series = [];
-        for ($i = 0; $i < 14; $i++) {
-            $series[] = [
-                'date' => mysql2date('M j', gmdate('Y-m-d H:i:s', time() - ((13 - $i) * DAY_IN_SECONDS))),
-                'readers' => hw_ad_seeded_float($seed . '_r' . $i, 80, 420),
-                'views' => hw_ad_seeded_float($seed . '_v' . $i, 120, 680),
-                'followers' => hw_ad_seeded_float($seed . '_f' . $i, 2, 18),
-                // Fan score has no historical series yet in real mode; demo keeps it only for toggle preview.
-                'fan_score' => hw_ad_seeded_float($seed . '_fs' . $i, 58, 78),
-                'event' => $i === 10 ? __('New chapter released', 'default') : ($i === 6 ? __('Hidden Gems placement', 'default') : ''),
-                'event_type' => $i === 10 ? 'chapter' : ($i === 6 ? 'placement' : ''),
-            ];
-        }
-
-        return [
-            'demo' => true,
-            'health' => [
-                'status' => __('STRONG', 'default'),
-                'status_key' => 'strong',
-                'summary' => __('Demo preview &mdash; your story shows healthy momentum and reader return.', 'default'),
-                'signals' => [
-                    __('Retention is above average', 'default'),
-                    __('Fan loyalty is improving', 'default'),
-                    __('Ranking movement is positive', 'default'),
-                ],
-            ],
-            'kpis' => [
-                ['key' => 'active_readers', 'label' => __('Active Readers', 'default'), 'value' => '1,842', 'delta' => '+12.4%', 'direction' => 'up', 'period' => __('Last 30 days', 'default'), 'icon' => 'users', 'sparkline' => [12, 14, 13, 16, 18, 17, 20, 22, 21, 24, 26, 25]],
-                ['key' => 'views', 'label' => __('Total Views', 'default'), 'value' => '24.6K', 'delta' => '+8.1%', 'direction' => 'up', 'period' => __('vs prior 30 days', 'default'), 'icon' => 'eye', 'sparkline' => [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]],
-                ['key' => 'read_depth', 'label' => __('Avg Chapter Progress', 'default'), 'value' => '4.2', 'delta' => '+3.4%', 'direction' => 'up', 'period' => __('vs prior 30 days', 'default'), 'help' => __('How far readers typically progress through your story.', 'default'), 'icon' => 'book', 'sparkline' => [3, 3, 3, 4, 4, 4, 4, 5, 4, 4, 5, 5]],
-                ['key' => 'retention', 'label' => __('Retention', 'default'), 'value' => '68%', 'delta' => '+3.2%', 'direction' => 'up', 'period' => __('multi-chapter continuation', 'default'), 'icon' => 'chart', 'sparkline' => [60, 61, 62, 63, 64, 65, 66, 67, 68, 68, 69, 68]],
-                ['key' => 'followers', 'label' => __('Followers', 'default'), 'value' => '86', 'delta' => '+6.2%', 'direction' => 'up', 'period' => __('total followers', 'default'), 'icon' => 'users', 'sparkline' => [4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9]],
-                ['key' => 'comments', 'label' => __('Comments', 'default'), 'value' => '64', 'delta' => '+12.0%', 'direction' => 'up', 'period' => __('vs prior 30 days', 'default'), 'icon' => 'comment', 'sparkline' => [3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9]],
-            ],
-            'hero_momentum' => [
-                'value' => '74',
-                'period' => __('0&ndash;100 discovery velocity', 'default'),
-                'delta' => '+6.0%',
-                'direction' => 'up',
-            ],
-            'unique_readers_chart' => [
-                'series' => $series,
-                'labels' => array_column($series, 'date'),
-                'empty_message' => '',
-                'default_metric' => 'readers',
-                'metrics_available' => [
-                    'readers' => true,
-                    'views' => true,
-                    'followers' => true,
-                    'fan_score' => true,
-                ],
-                'metrics_historical_unavailable' => [
-                    'followers' => false,
-                    'fan_score' => false,
-                ],
-                'summary' => [
-                    'value' => '3,241',
-                    'delta' => '+14.8%',
-                    'direction' => 'up',
-                    'explanation' => __('Unique readers who opened your story in the last 30 days.', 'default'),
-                    'source' => __('Strongest growth from discovery placements', 'default'),
-                ],
-            ],
-            'reader_status' => [
-                'rows' => [
-                    ['key' => 'currently_reading', 'label' => __('Currently Reading', 'default'), 'count' => 412, 'percent' => 34.2],
-                    ['key' => 'want_to_read', 'label' => __('Want to Read', 'default'), 'count' => 286, 'percent' => 23.7],
-                    ['key' => 'completed', 'label' => __('Completed', 'default'), 'count' => 198, 'percent' => 16.4],
-                    ['key' => 'on_hold', 'label' => __('Paused / On Hold', 'default'), 'count' => 96, 'percent' => 8.0],
-                    ['key' => 'dropped', 'label' => __('Dropped', 'default'), 'count' => 64, 'percent' => 5.3],
-                ],
-                'total' => 1206,
-            ],
-            'engagement' => [
-                ['key' => 'reviews', 'label' => __('Reviews', 'default'), 'count' => 18, 'delta' => '+3'],
-                ['key' => 'comments', 'label' => __('Comments', 'default'), 'count' => 64, 'delta' => '+12'],
-                ['key' => 'likes', 'label' => __('Chapter Likes', 'default'), 'count' => 312, 'delta' => '+28'],
-                ['key' => 'lists', 'label' => __('List Adds', 'default'), 'count' => 48, 'delta' => '+5'],
-                ['key' => 'follows', 'label' => __('Follows', 'default'), 'count' => 86, 'delta' => '+6'],
-            ],
-            'fan' => [
-                'fan_score' => 72,
-                'fan_score_label' => __('Devoted', 'default'),
-                'fan_loyalty' => 68,
-                'fan_strength' => 71,
-                'community_engagement' => 59,
-                'strong_fans' => 42,
-                'returning_readers' => 318,
-                'active_after_updates' => 96,
-            ],
-            'rankings' => [
-                'scores' => [
-                    ['id' => 'momentum', 'name' => __('Momentum', 'default'), 'value' => 74, 'on_shelf' => false],
-                    ['id' => 'popular', 'name' => __('Popular', 'default'), 'value' => 61, 'on_shelf' => false],
-                    ['id' => 'hidden_gem', 'name' => __('Hidden Gem', 'default'), 'value' => 82, 'on_shelf' => true],
-                    ['id' => 'bingeable', 'name' => __('Bingeable', 'default'), 'value' => 69, 'on_shelf' => false],
-                    ['id' => 'acclaim', 'name' => __('Critically Acclaimed', 'default'), 'value' => 71, 'on_shelf' => false],
-                    ['id' => 'consistency', 'name' => __('Consistency', 'default'), 'value' => 66, 'on_shelf' => true],
-                ],
-                'placements' => [
-                    [
-                        'id' => 'hidden_gem',
-                        'label' => __('Hidden Gems', 'default'),
-                        'rank_cat' => 'hidden_gem',
-                        'position' => 3,
-                        'of' => 12,
-                    ],
-                    [
-                        'id' => 'consistency',
-                        'label' => __('Consistency', 'default'),
-                        'rank_cat' => 'consistency',
-                        'position' => 8,
-                        'of' => 18,
-                    ],
-                ],
-                'highlight_id' => 'hidden_gem',
-                'summary' => __('Hidden Gems · Consistency', 'default'),
-                'rankings' => [],
-            ],
-            'insights' => [
-                __('Chapter 11 has the highest drop-off rate.', 'default'),
-                __('Fan Score shows a healthy devoted core.', 'default'),
-                __('Momentum improved during this period.', 'default'),
-            ],
-            'recommendations' => [
-                __('Review pacing around Chapter 11 — that is where continuation weakens most.', 'default'),
-            ],
-            'activity' => [
-                ['text' => __('+312 Readers from Hidden Gems placement', 'default'), 'icon' => 'chart'],
-                ['text' => __('New Review', 'default'), 'icon' => 'star'],
-                ['text' => __('Ranking Up', 'default'), 'icon' => 'target'],
-                ['text' => __('New Comment', 'default'), 'icon' => 'comment'],
-                ['text' => __('Chapter Milestone', 'default'), 'icon' => 'book'],
-                ['text' => __('New Follower Peak', 'default'), 'icon' => 'users'],
-            ],
-            'story_title' => $title,
-        ];
-    }
-}
-
 if (!function_exists('hw_ad_get_analytics_overview_data')) {
     function hw_ad_get_analytics_overview_data($author_id, array $args = []) {
         $author_id = absint($author_id);
-        $timeframe = hw_ad_parse_timeframe($args);
+        $timeframe = hw_ad_studio_fixed_range(hw_ad_studio_range_raw_from_args($args));
         $active_tab = hw_ad_analytics_active_tab_slug();
         $story_ids = hw_ad_get_author_story_ids($author_id);
         $selected_id = hw_ad_analytics_selected_story_id($author_id, $story_ids);
-        $demo = hw_author_dashboard_is_demo_mode($author_id, array_merge($args, ['story_id' => $selected_id]));
         $low_data_mode = hw_ad_is_low_data_mode($author_id);
 
         $stories = [];
         if (function_exists('hw_ad_get_author_stories_dashboard_data')) {
             $stories_data = hw_ad_get_author_stories_dashboard_data($author_id);
             $stories = (array) ($stories_data['stories'] ?? []);
-        }
-
-        if ($demo && $selected_id > 0) {
-            $demo_data = hw_ad_analytics_demo_overview_data($selected_id);
-            $audience_demo = function_exists('hw_ad_analytics_demo_audience_data')
-                ? hw_ad_analytics_demo_audience_data($selected_id, $timeframe)
-                : ['has_data' => false];
-            return array_merge($demo_data, [
-                'author_id' => $author_id,
-                'story_id' => $selected_id,
-                'stories' => $stories,
-                'timeframe' => $timeframe,
-                'active_tab' => $active_tab,
-                'tabs' => hw_ad_analytics_tab_definitions($active_tab),
-                'audience' => $audience_demo,
-            ]);
         }
 
         $retention_res = ['value' => null, 'label' => null];
@@ -1476,9 +1330,6 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
         if ($views !== null && $views <= 0) {
             $views = null;
         }
-        $views_period = $selected_id > 0 ? hw_ad_analytics_views_in_range($selected_id, $range) : null;
-        $views_prev = $selected_id > 0 ? hw_ad_analytics_views_in_range($selected_id, $prev_range) : null;
-        $views_delta = hw_ad_analytics_kpi_delta($views_period, $views_prev);
 
         $read_depth_row = hw_ad_analytics_read_depth_display($selected_id);
 
@@ -1486,9 +1337,13 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
         if ($selected_id > 0 && metadata_exists('post', $selected_id, 'follow_count')) {
             $follow_total = max(0, (int) get_post_meta($selected_id, 'follow_count', true));
         }
-        $followers_period = $selected_id > 0 ? hw_ad_analytics_followers_in_range($selected_id, $range) : null;
-        $followers_prev = $selected_id > 0 ? hw_ad_analytics_followers_in_range($selected_id, $prev_range) : null;
-        $followers_delta = hw_ad_analytics_kpi_delta($followers_period, $followers_prev);
+        $followers_period = null;
+        $followers_delta = ['delta' => '', 'direction' => 'flat'];
+        if ($follow_total === null && $selected_id > 0) {
+            $followers_period = hw_ad_analytics_followers_in_range($selected_id, $range);
+            $followers_prev = hw_ad_analytics_followers_in_range($selected_id, $prev_range);
+            $followers_delta = hw_ad_analytics_kpi_delta($followers_period, $followers_prev);
+        }
 
         $completion_rate = null;
         if ($selected_id > 0 && metadata_exists('post', $selected_id, 'hw_story_completion_rate')) {
@@ -1509,7 +1364,7 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
         $reader_status = hw_ad_analytics_reader_status_snapshot($selected_id);
         $engagement = hw_ad_analytics_engagement_snapshot($selected_id, $range);
         $fan = hw_ad_analytics_fan_snapshot($selected_id);
-        $audience_range = function_exists('hw_audience_parse_range') ? hw_audience_parse_range($args) : $range;
+        $audience_range = $range;
         $audience_prev = function_exists('hw_audience_previous_range') ? hw_audience_previous_range($audience_range) : $prev_range;
         $audience = hw_ad_analytics_audience_data($selected_id, $audience_range, $audience_prev, $reader_status, $engagement, $fan);
         $rankings = hw_ad_analytics_rankings_snapshot($selected_id);
@@ -1584,9 +1439,9 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
                 'key' => 'views',
                 'label' => __('Total Views', 'default'),
                 'value' => hw_ad_format_number_or_na($views),
-                'delta' => (string) ($views_delta['delta'] ?? ''),
-                'direction' => (string) ($views_delta['direction'] ?? 'flat'),
-                'period' => $delta_period,
+                'delta' => '',
+                'direction' => 'flat',
+                'period' => '',
                 'icon' => 'eye',
                 'sparkline' => $spark_views,
             ],
@@ -1615,9 +1470,9 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
                 'key' => 'followers',
                 'label' => __('Followers', 'default'),
                 'value' => hw_ad_format_number_or_na($follow_total !== null ? $follow_total : $followers_period),
-                'delta' => (string) ($followers_delta['delta'] ?? ''),
-                'direction' => (string) ($followers_delta['direction'] ?? 'flat'),
-                'period' => $follow_total !== null ? __('total followers', 'default') : $delta_period,
+                'delta' => $follow_total !== null ? '' : (string) ($followers_delta['delta'] ?? ''),
+                'direction' => $follow_total !== null ? 'flat' : (string) ($followers_delta['direction'] ?? 'flat'),
+                'period' => $follow_total !== null ? '' : $delta_period,
                 'icon' => 'users',
                 'sparkline' => [],
             ],

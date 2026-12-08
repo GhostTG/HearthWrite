@@ -25,24 +25,107 @@ if (!function_exists('hw_ad_seeded_float')) {
     }
 }
 
+if (!function_exists('hw_ad_studio_range_days')) {
+    /**
+     * Single studio window allowlist. Overview and Audience both use this.
+     *
+     * @return list<int>
+     */
+    function hw_ad_studio_range_days() {
+        return [30, 60, 90];
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_day')) {
+    /**
+     * @param mixed $raw
+     */
+    function hw_ad_studio_range_day(mixed $raw): int {
+        if (is_string($raw)) {
+            $raw = strtolower(trim($raw));
+            if ($raw === 'all' || $raw === '0') {
+                return 30;
+            }
+        }
+        $days = absint($raw);
+        if (!in_array($days, hw_ad_studio_range_days(), true)) {
+            return 30;
+        }
+        return $days;
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_raw_from_args')) {
+    /**
+     * @param array<string,mixed> $args
+     * @return mixed
+     */
+    function hw_ad_studio_range_raw_from_args(array $args) {
+        if (array_key_exists('range_days', $args) && $args['range_days'] !== '' && $args['range_days'] !== null) {
+            return $args['range_days'];
+        }
+        if (isset($_GET['hw_range'])) {
+            $raw = wp_unslash($_GET['hw_range']);
+            return is_string($raw) ? sanitize_text_field($raw) : 30;
+        }
+        return 30;
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_payload')) {
+    /**
+     * @return array{days:int,start:int,end:int,custom:bool,label:string,query:array<string,string>,start_mysql:string,end_mysql:string,bucket:string}
+     */
+    function hw_ad_studio_range_payload(int $days, int $start_ts, int $end_ts, bool $custom): array {
+        $days = (int) $days;
+        $start_ts = (int) $start_ts;
+        $end_ts = (int) $end_ts;
+        $custom = (bool) $custom;
+        $label = mysql2date('M j', gmdate('Y-m-d H:i:s', $start_ts))
+            . ' – '
+            . mysql2date('M j, Y', gmdate('Y-m-d H:i:s', $end_ts));
+        $query = ['hw_range' => (string) $days];
+        if ($custom) {
+            $query['hw_start'] = gmdate('Y-m-d', $start_ts);
+            $query['hw_end'] = gmdate('Y-m-d', $end_ts);
+        }
+        return [
+            'days' => $days,
+            'start' => $start_ts,
+            'end' => $end_ts,
+            'custom' => $custom,
+            'label' => $label,
+            'query' => $query,
+            'start_mysql' => hw_ad_ts_to_mysql($start_ts),
+            'end_mysql' => hw_ad_ts_to_mysql($end_ts),
+            'bucket' => 'day',
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_studio_fixed_range')) {
+    /**
+     * Rolling 30/60/90 window ending now. Ignores custom hw_start / hw_end.
+     *
+     * @param mixed $raw
+     * @return array{days:int,start:int,end:int,custom:bool,label:string,query:array<string,string>,start_mysql:string,end_mysql:string,bucket:string}
+     */
+    function hw_ad_studio_fixed_range(mixed $raw = 30): array {
+        $days = hw_ad_studio_range_day($raw);
+        $end_ts = (int) current_time('timestamp');
+        $start_ts = $end_ts - ($days * DAY_IN_SECONDS);
+        return hw_ad_studio_range_payload($days, $start_ts, $end_ts, false);
+    }
+}
+
 if (!function_exists('hw_ad_parse_timeframe')) {
     /**
-     * @return array{days:int,start:int,end:int,custom:bool,label:string,query:array}
+     * @return array{days:int,start:int,end:int,custom:bool,label:string,query:array,start_mysql:string,end_mysql:string,bucket:string}
      */
     function hw_ad_parse_timeframe(array $args = []) {
-        $end_ts = current_time('timestamp');
+        $end_ts = (int) current_time('timestamp');
         $custom = false;
-        $days = 30;
-
-        if (!empty($args['range_days'])) {
-            $days = absint($args['range_days']);
-        } elseif (isset($_GET['hw_range'])) {
-            $days = absint(wp_unslash($_GET['hw_range']));
-        }
-
-        if (!in_array($days, [30, 60, 90], true)) {
-            $days = 30;
-        }
+        $days = hw_ad_studio_range_day(hw_ad_studio_range_raw_from_args($args));
 
         $start_raw = !empty($args['hw_start']) ? (string) $args['hw_start'] : (isset($_GET['hw_start']) ? sanitize_text_field(wp_unslash($_GET['hw_start'])) : '');
         $end_raw = !empty($args['hw_end']) ? (string) $args['hw_end'] : (isset($_GET['hw_end']) ? sanitize_text_field(wp_unslash($_GET['hw_end'])) : '');
@@ -71,26 +154,7 @@ if (!function_exists('hw_ad_parse_timeframe')) {
             $start_ts_final = $end_ts - ($days * DAY_IN_SECONDS);
         }
 
-        $label = mysql2date('M j', gmdate('Y-m-d H:i:s', $start_ts_final))
-            . ' – '
-            . mysql2date('M j, Y', gmdate('Y-m-d H:i:s', $end_ts));
-
-        $query = ['hw_range' => (string) $days];
-        if ($custom) {
-            $query['hw_start'] = gmdate('Y-m-d', $start_ts_final);
-            $query['hw_end'] = gmdate('Y-m-d', $end_ts);
-        }
-
-        return [
-            'days' => $days,
-            'start' => $start_ts_final,
-            'end' => $end_ts,
-            'custom' => $custom,
-            'label' => $label,
-            'query' => $query,
-            'start_mysql' => hw_ad_ts_to_mysql($start_ts_final),
-            'end_mysql' => hw_ad_ts_to_mysql($end_ts),
-        ];
+        return hw_ad_studio_range_payload($days, $start_ts_final, $end_ts, $custom);
     }
 }
 

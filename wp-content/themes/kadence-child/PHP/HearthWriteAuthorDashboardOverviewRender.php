@@ -206,7 +206,7 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
                 <h1 class="lib-h1"><?php esc_html_e('Writing Studio', 'default'); ?></h1>
                 <div class="lib-top-r">
                     <nav class="lib-seg" aria-label="<?php esc_attr_e('Range', 'default'); ?>">
-                        <?php foreach ([30, 60, 90] as $days) :
+                        <?php foreach (hw_ad_studio_range_days() as $days) :
                             $on = !$custom && $range_days === $days;
                             ?>
                             <a class="<?php echo $on ? 'on' : ''; ?>" href="<?php echo esc_url($range_url($days)); ?>" <?php echo $on ? 'aria-current="true"' : ''; ?>>

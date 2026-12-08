@@ -1436,68 +1436,6 @@ function hw_author_dashboard_enqueue_assets() {
                 (string) filemtime($analytics_css)
             );
         }
-        $analytics_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAnalytics.js';
-        if (is_readable($analytics_js)) {
-            wp_enqueue_script(
-                'kchw-hw-author-dashboard-analytics',
-                trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAnalytics.js',
-                ['kchw-hw-author-dashboard'],
-                (string) filemtime($analytics_js),
-                true
-            );
-        }
-
-        $analytics_tab = function_exists('hw_ad_analytics_active_tab_slug')
-            ? hw_ad_analytics_active_tab_slug()
-            : 'overview';
-        if (in_array($analytics_tab, ['readers', 'audience'], true)) {
-            $audience_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardAudience.css';
-            if (is_readable($audience_css)) {
-                wp_enqueue_style(
-                    'kchw-hw-author-dashboard-audience',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardAudience.css',
-                    ['kchw-hw-author-dashboard-analytics'],
-                    (string) filemtime($audience_css)
-                );
-            }
-            wp_enqueue_script(
-                'chartjs',
-                'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
-                [],
-                '4.4.1',
-                true
-            );
-            wp_enqueue_style(
-                'jsvectormap-css',
-                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
-                [],
-                '1.5.3'
-            );
-            wp_enqueue_script(
-                'jsvectormap',
-                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js',
-                [],
-                '1.5.3',
-                true
-            );
-            wp_enqueue_script(
-                'jsvectormap-world',
-                'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js',
-                ['jsvectormap'],
-                '1.5.3',
-                true
-            );
-            $audience_js = trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteAuthorDashboardAudience.js';
-            if (is_readable($audience_js)) {
-                wp_enqueue_script(
-                    'kchw-hw-author-dashboard-audience',
-                    trailingslashit(get_stylesheet_directory_uri()) . 'JS/HearthWriteAuthorDashboardAudience.js',
-                    ['chartjs', 'jsvectormap-world'],
-                    (string) filemtime($audience_js),
-                    true
-                );
-            }
-        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_author_dashboard_enqueue_assets', 25);

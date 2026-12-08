@@ -30,7 +30,7 @@ The dashboard should answer:
 
 - Overview
 - Stories
-- Analytics (Overview · Readers · Reading · Chapters · Reception)
+- Analytics (Overview · Audience · Retention · Chapters · Reception)
 - **Almanac** (Author’s Almanac — Studio score literacy over the same Guidebook CPT)
 - Community
 - Art
@@ -137,28 +137,32 @@ Analytics should be:
 
 ## Information architecture (5 tabs)
 
-| Tab | Purpose |
-|-----|---------|
-| **Overview (Pulse)** | Story Health (with Signals), Momentum, Fan Score, KPIs, unique-readers chart (chapter releases, ad campaigns, and current public rankings marked on the series), Recent Activity beside Fan Score, **Visibility** card (shelf chips + L2 score bars + public rankings link). The overview hero is three columns (`minmax(360px, 1.25fr) minmax(180px, 1fr) minmax(200px, 0.85fr)`); the story column keeps a 168px 2:3 cover and a title track of at least 9rem so the title wraps on spaces. Audience, Retention, Chapters, and Reception do not use this hero. |
-| **Readers** | Audience composition, followers, new vs returning — no Favorites KPI |
-| **Reading** (`retention` slug) | Retention curve, funnel, drop-off by weak completion, session duration / chapters-per-session, update timing, length bands when sample allows; link to full chapter ledger |
-| **Chapters** | Ordered lifetime chapter ledger (opens, completion %, drop-off, continue-to-next, avg read, comments, likes) plus top drop-off strip |
-| **Reception** | Ratings & reviews, engagement counts, Fan Score breakdown (loyalty / strength / **topic activity** / strong-fan share) |
+Clay v8 layout. The Studio shell owns the “Analytics” title. Story and range sit in the header cluster; the five tabs are one full-width bar of links (`aria-current="page"` on the active link). Charts are server-rendered SVG in `HearthWriteAuthorDashboardAnalyticsCharts.php` (no Chart.js, no map library). A missing series is one line in the well. There is no demo/sample chart mode.
 
-Legacy query params (`audience`, `retention`, `engagement`, `content-performance`, `discovery`, `ratings-reviews`) normalize onto the closest new tab via `hw_ad_analytics_normalize_tab_slug()` (`content-performance` → Chapters).
+Overview and Audience share one range allowlist, `hw_ad_studio_range_days()` (30/60/90). Values outside that list (`all`, `0`, `7`) and custom `hw_start` / `hw_end` are ignored on this panel, so the select and both payloads use the same rolling window. A delta is omitted when the previous value is 0. Total Views is the lifetime read total and does not show a period delta. Followers is lifetime `follow_count` when that meta exists, also without a period delta; the period follow count is the value only when that meta is absent. Visibility bars include a public-family score only when its meta key is stored, so the empty line shows when there is no shelf placement and no stored score. The retention curve plots a stored 0% for a milestone chapter the story has, and skips a milestone the story does not have. A followers bucket above zero is enough signal to draw the overview chart.
 
-Unfinished / noisy candidates (cohorts, Passion Index, ranking history, search A/B, NLP themes) stay **out of the DOM** — never “Coming soon” cards on default paths.
+| Tab | Slug | Purpose |
+|-----|------|---------|
+| **Overview** | `overview` | Story hero (cover, health ring from the momentum/retention/fan average when that average exists, momentum), six KPIs, unique-readers chart with chapter / campaign / ranking marks, Visibility (shelf chips + L2 bars), Recent Activity |
+| **Audience** | `readers` | Growth, Total Readers / Fans / Added to Lists, reader status, composition, new vs returning, sources, country share as ranked bars, devices, reading-time heatmap |
+| **Retention** | `retention` | Retention curve, completed-story count when chapter-1 opens exist, sessions, weekday vs weekend when both samples exist, highest drop-off, length bands |
+| **Chapters** | `chapters` | Lifetime ledger: number, title, opens, completion, continue-to-next, average read, comments, signal. No likes column |
+| **Reception** | `reception` | Public rating, star histogram, category scores, fan score meters, written reviews |
+
+Legacy query params (`audience`, `reading`, `engagement`, `content-performance`, `discovery`, `ratings-reviews`) normalize via `hw_ad_analytics_normalize_tab_slug()` (`content-performance` → Chapters, `reading` → Retention, `audience` → Audience).
+
+Unfinished / noisy candidates (cohorts, Passion Index, ranking history, search A/B, NLP themes, a world map) stay **out of the DOM**. Geography is the privacy-threshold country list, drawn as bars. Community totals are still computed for the audience payload and are not a slab on this layout.
 
 ## Key metrics (author-facing)
 
 - Fan Score (story devotion) + strong-fan share
 - Retention / drop-off / session depth
-- **Per-chapter ledger** (lifetime `hw_chapter_*` meta; low-sample gate at &lt;3 opens)
+- **Per-chapter ledger** (lifetime `hw_chapter_*` meta; low-sample gate at &lt;3 opens; comments, not a likes column)
 - Momentum and public L2 placements (real snapshot membership)
 - Return readers, follows, ratings
 - Update timing (weekday vs weekend session length)
 
-Code: `HearthWriteAuthorDashboardAnalyticsData.php`, `HearthWriteAuthorDashboardAnalyticsRender.php` (`hw_ad_analytics_chapter_ledger_rows`, `hw_ad_render_analytics_chapters_ledger`), Audience Data/Render for Readers tab. Stories: `HearthWriteAuthorDashboardStoriesData.php` / `…StoriesRender.php`.
+Code: `HearthWriteAuthorDashboardAnalyticsData.php`, `HearthWriteAuthorDashboardAnalyticsCharts.php`, `HearthWriteAuthorDashboardAnalyticsRender.php`, `HearthWriteAuthorDashboardAudienceData.php`, `HearthWriteAuthorDashboardAudienceRender.php`. Styles: `CSS/HearthWriteAuthorDashboardAnalytics.css`.
 
 ---
 

@@ -1,12 +1,9 @@
 <?php
 /**
- * Author Dashboard - analytics chart and table primitives.
+ * Studio Analytics — clay SVG charts and the chapter/session row builders.
  *
- * Split out of HearthWriteAuthorDashboardAnalyticsRender.php. Everything here
- * turns numbers into a markup fragment or a row array and holds no page state;
- * the panels that assemble them stay in the render module.
+ * Strokes and fills are CSS classes on clay tokens. No Chart.js, no map library.
  *
- * @see docs/module-split-plan-phase2.md
  * @see docs/author-dashboard.md
  */
 
@@ -14,271 +11,28 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_ad_analytics_sparkline')) {
-    function hw_ad_analytics_sparkline(array $points, $variant = 'ember') {
-        if (function_exists('hw_ad_sparkline_svg')) {
-            return hw_ad_sparkline_svg($points, $variant);
-        }
-        return '';
-    }
-}
-
-if (!function_exists('hw_ad_analytics_chart_y_ticks')) {
-    /**
-     * @return int[]
-     */
-    function hw_ad_analytics_chart_y_ticks($max_val) {
-        $max_val = max(0, (int) $max_val);
-        if ($max_val <= 0) {
-            return [0, 1];
-        }
-        if ($max_val <= 5) {
-            return range(0, $max_val);
-        }
-
-        $raw_step = $max_val / 5;
-        $mag = pow(10, floor(log10(max(1, $raw_step))));
-        $norm = $raw_step / $mag;
-        if ($norm <= 1) {
-            $nice = 1;
-        } elseif ($norm <= 2) {
-            $nice = 2;
-        } elseif ($norm <= 5) {
-            $nice = 5;
-        } else {
-            $nice = 10;
-        }
-        $step = max(1, (int) ($nice * $mag));
-        $nice_max = (int) (ceil($max_val / $step) * $step);
-        $ticks = [];
-        for ($t = 0; $t <= $nice_max; $t += $step) {
-            $ticks[] = $t;
-        }
-        if (end($ticks) < $max_val) {
-            $ticks[] = $max_val;
-        }
-
-        return array_values(array_unique($ticks));
-    }
-}
-
-if (!function_exists('hw_ad_analytics_unique_readers_chart')) {
-    /**
-     * @param array<int, array<string, mixed>> $series
-     */
-    function hw_ad_analytics_unique_readers_chart(array $series, $metric = 'readers') {
-        if (count($series) < 2) {
-            return '';
-        }
-
-        $allowed = ['readers', 'views', 'followers', 'fan_score'];
-        if (!in_array($metric, $allowed, true)) {
-            $metric = 'readers';
-        }
-
-        $w = 720;
-        $h = 200;
-        $pad_left = 44;
-        $pad_right = 12;
-        $pad_top = 14;
-        $pad_bottom = 34;
-        $plot_w = $w - $pad_left - $pad_right;
-        $plot_h = $h - $pad_top - $pad_bottom;
-
-        $values = array_map(static function ($row) use ($metric) {
-            return (float) ($row[$metric] ?? 0);
-        }, $series);
-        $max = max($values) ?: 0;
-        $y_ticks = hw_ad_analytics_chart_y_ticks((int) ceil($max));
-        $scale_max = max(1, (int) end($y_ticks));
-        $step = $plot_w / max(1, count($values) - 1);
-        $coords = [];
-        foreach ($values as $i => $val) {
-            $x = round($pad_left + $i * $step, 1);
-            $y = round($pad_top + $plot_h - ($val / $scale_max) * $plot_h, 1);
-            $coords[] = [$x, $y];
-        }
-        $poly = implode(' ', array_map(static function ($c) {
-            return $c[0] . ',' . $c[1];
-        }, $coords));
-        $area = $pad_left . ',' . ($pad_top + $plot_h) . ' ' . $poly . ' ' . ($pad_left + $plot_w) . ',' . ($pad_top + $plot_h);
-
-        $grid = '';
-        foreach ($y_ticks as $tick_val) {
-            $ratio = $scale_max > 0 ? ($tick_val / $scale_max) : 0;
-            $gy = round($pad_top + $plot_h - ($ratio * $plot_h), 1);
-            $grid .= sprintf(
-                '<line x1="%1$d" y1="%2$s" x2="%3$d" y2="%2$s" stroke="rgba(217, 168, 91,0.12)"/>',
-                $pad_left,
-                esc_attr((string) $gy),
-                $pad_left + $plot_w
-            );
-        }
-
-        $y_axis = sprintf(
-            '<line x1="%1$d" y1="%2$d" x2="%1$d" y2="%3$d" stroke="rgba(255,176,90,0.45)" stroke-width="1.25"/>',
-            $pad_left,
-            $pad_top,
-            $pad_top + $plot_h
-        );
-        $x_axis = sprintf(
-            '<line x1="%1$d" y1="%2$d" x2="%3$d" y2="%2$d" stroke="rgba(255,176,90,0.45)" stroke-width="1.25"/>',
-            $pad_left,
-            $pad_top + $plot_h,
-            $pad_left + $plot_w
-        );
-
-        $y_labels = '';
-        foreach ($y_ticks as $tick_val) {
-            $ratio = $scale_max > 0 ? ($tick_val / $scale_max) : 0;
-            $ty = round($pad_top + $plot_h - ($ratio * $plot_h), 1);
-            $y_labels .= sprintf(
-                '<text class="hw-analytics-chart__y-label" x="%1$d" y="%2$s" text-anchor="end" dominant-baseline="middle" fill="#211b16" font-size="11" font-family="system-ui,sans-serif">%3$s</text>',
-                $pad_left - 6,
-                esc_attr((string) $ty),
-                esc_html((string) number_format_i18n($tick_val, 0))
-            );
-        }
-
-        $x_labels = '';
-        $label_every = max(1, (int) floor(count($series) / 6));
-        foreach ($series as $i => $row) {
-            if ($i % $label_every !== 0 && $i !== count($series) - 1) {
-                continue;
-            }
-            if (!isset($coords[$i])) {
-                continue;
-            }
-            $x_labels .= sprintf(
-                '<text class="hw-analytics-chart__x-label" x="%1$s" y="%2$d" text-anchor="middle" fill="#211b16" font-size="11" font-family="system-ui,sans-serif">%3$s</text>',
-                esc_attr((string) $coords[$i][0]),
-                $pad_top + $plot_h + 18,
-                esc_html((string) ($row['date'] ?? ''))
-            );
-        }
-
-        $markers = '';
-        foreach ($series as $i => $row) {
-            if (empty($row['event']) || !isset($coords[$i])) {
-                continue;
-            }
-            $type = (string) ($row['event_type'] ?? 'chapter');
-            $colors = [
-                'chapter' => '#8d3f28',
-                'campaign' => '#6b5344',
-                'rank' => '#b85c3a',
-                'placement' => '#d9a85b',
-            ];
-            $color = $colors[$type] ?? '#b85c3a';
-            $markers .= sprintf(
-                '<circle class="hw-analytics-chart__event" data-hw-analytics-event="%4$d" cx="%1$s" cy="%2$s" r="5" fill="%3$s" stroke="#fffaf4" stroke-width="2"/>',
-                esc_attr((string) $coords[$i][0]),
-                esc_attr((string) $coords[$i][1]),
-                esc_attr($color),
-                (int) $i
-            );
-        }
-
-        $hit = '';
-        foreach ($coords as $i => $c) {
-            $hit .= sprintf(
-                '<circle class="hw-analytics-chart__point" cx="%1$s" cy="%2$s" r="12" fill="transparent" data-hw-analytics-point="%3$d"/>',
-                esc_attr((string) $c[0]),
-                esc_attr((string) $c[1]),
-                (int) $i
-            );
-        }
-
-        $labels = [
-            'readers' => __('Unique readers over time', 'default'),
-            'views' => __('Story views over time', 'default'),
-            'followers' => __('New followers over time', 'default'),
-            'fan_score' => __('Fan score over time', 'default'),
-        ];
-
-        $json = wp_json_encode($series);
-        $svg = sprintf(
-            '<svg class="hw-analytics-chart__svg" viewBox="0 0 %1$d %2$d" preserveAspectRatio="xMidYMid meet" role="img" aria-label="%3$s"><g class="hw-analytics-chart__grid">%4$s</g>%9$s%10$s<g class="hw-analytics-chart__axes-labels" data-hw-analytics-y-labels>%11$s%12$s</g><polygon class="hw-analytics-chart__area" points="%5$s"/><polyline class="hw-analytics-chart__line" points="%6$s" fill="none" data-hw-analytics-line/>%7$s%8$s</svg>',
-            $w,
-            $h,
-            esc_attr($labels[$metric] ?? $labels['readers']),
-            $grid,
-            esc_attr($area),
-            esc_attr($poly),
-            $markers,
-            $hit,
-            $y_axis,
-            $x_axis,
-            $y_labels,
-            $x_labels
-        );
-
-        return sprintf(
-            '<div class="hw-analytics-chart__wrap" data-hw-analytics-chart data-series="%1$s" data-default-metric="%2$s" data-scale-max="%4$d">%3$s<div class="hw-analytics-chart__tooltip" data-hw-analytics-tooltip hidden></div></div>',
-            esc_attr($json),
-            esc_attr($metric),
-            $svg,
-            $scale_max
-        );
+if (!function_exists('hw_ad_analytics_num')) {
+    function hw_ad_analytics_num(float $n): string {
+        return (string) round($n, 2);
     }
 }
 
 if (!function_exists('hw_ad_analytics_delta_class')) {
-    function hw_ad_analytics_delta_class($direction) {
+    function hw_ad_analytics_delta_class(string $direction): string {
         if ($direction === 'up') {
-            return 'is-up';
+            return 'ap-up';
         }
         if ($direction === 'down') {
-            return 'is-down';
+            return 'ap-dn';
         }
-        return 'is-flat';
-    }
-}
-
-if (!function_exists('hw_ad_analytics_section_head')) {
-    function hw_ad_analytics_section_head($icon, $title, $subtitle = '', $title_html = false) {
-        ob_start();
-        ?>
-        <header class="hw-analytics-section-head">
-            <span class="hw-analytics-section-head__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($icon); // phpcs:ignore ?></span>
-            <div class="hw-analytics-section-head__copy">
-                <h3 class="hw-analytics-section-head__title">
-                    <?php
-                    if ($title_html) {
-                        echo wp_kses(
-                            (string) $title,
-                            [
-                                'a' => [
-                                    'class' => true,
-                                    'href' => true,
-                                    'data-hw-almanac-term' => true,
-                                    'data-blurb' => true,
-                                    'title' => true,
-                                ],
-                            ]
-                        );
-                    } else {
-                        echo esc_html((string) $title);
-                    }
-                    ?>
-                </h3>
-                <?php if ($subtitle !== '') : ?>
-                    <p class="hw-analytics-section-head__subtitle"><?php echo esc_html($subtitle); ?></p>
-                <?php endif; ?>
-            </div>
-        </header>
-        <?php
-        return ob_get_clean();
+        return 'ap-flat';
     }
 }
 
 if (!function_exists('hw_ad_analytics_rankings_public_url')) {
-    /**
-     * Public rankings board URL, optionally switched to a category.
-     */
-    function hw_ad_analytics_rankings_public_url($category = '') {
+    function hw_ad_analytics_rankings_public_url(string $category = ''): string {
         if (function_exists('hw_home_rankings_url')) {
-            return hw_home_rankings_url(sanitize_key((string) $category));
+            return hw_home_rankings_url(sanitize_key($category));
         }
         return function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('collections', '/collections/')
@@ -286,300 +40,311 @@ if (!function_exists('hw_ad_analytics_rankings_public_url')) {
     }
 }
 
-if (!function_exists('hw_ad_analytics_score_almanac_key')) {
-    /**
-     * Map L2 score id → Almanac term key (empty if none).
-     */
-    function hw_ad_analytics_score_almanac_key($score_id) {
-        $map = [
-            'momentum' => 'momentum',
-            'popular' => 'popular',
-            'consistency' => 'consistency',
-            'hidden_gem' => 'hidden-gem',
-            'bingeable' => 'bingeable',
-        ];
-        $score_id = sanitize_key((string) $score_id);
-        return $map[$score_id] ?? '';
+if (!function_exists('hw_ad_analytics_link_arrow')) {
+    function hw_ad_analytics_link_arrow(): string {
+        return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     }
 }
 
-if (!function_exists('hw_ad_analytics_render_visibility_card')) {
+if (!function_exists('hw_ad_analytics_axis')) {
     /**
-     * Overview “visibility pulse”: shelf chips + L2 bars + public rankings link.
+     * @return array{lo:float,hi:float,ticks:list<float>}
+     */
+    function hw_ad_analytics_axis(float $min, float $max, bool $percent): array {
+        if ($percent) {
+            return ['lo' => 0.0, 'hi' => 100.0, 'ticks' => [0.0, 25.0, 50.0, 75.0, 100.0]];
+        }
+        if ($max < $min) {
+            $swap = $min;
+            $min = $max;
+            $max = $swap;
+        }
+        if ($max <= $min) {
+            $max = $min + 1.0;
+        }
+        $lo = ($min >= 0.0 && $min <= $max * 0.5) ? 0.0 : $min;
+        $span = max(0.001, $max - $lo);
+        $raw = $span / 3.0;
+        $mag = pow(10, floor(log10(max(0.001, $raw))));
+        $norm = $raw / $mag;
+        if ($norm <= 1) {
+            $nice = 1.0;
+        } elseif ($norm <= 2) {
+            $nice = 2.0;
+        } elseif ($norm <= 5) {
+            $nice = 5.0;
+        } else {
+            $nice = 10.0;
+        }
+        $step = $nice * $mag;
+        $start = floor($lo / $step) * $step;
+        if ($start < 0.0 && $lo >= 0.0) {
+            $start = 0.0;
+        }
+        $end = $start;
+        $ticks = [];
+        for ($i = 0; $i < 6; $i++) {
+            $ticks[] = $start + ($step * $i);
+            $end = $start + ($step * $i);
+            if ($end >= $max) {
+                break;
+            }
+        }
+        if ($end < $max) {
+            $end += $step;
+            $ticks[] = $end;
+        }
+        return ['lo' => $start, 'hi' => max($end, $start + $step), 'ticks' => $ticks];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_smooth_d')) {
+    /**
+     * @param list<float> $xs
+     * @param list<float> $ys
+     */
+    function hw_ad_analytics_smooth_d(array $xs, array $ys): string {
+        $n = count($xs);
+        if ($n === 0 || $n !== count($ys)) {
+            return '';
+        }
+        $d = 'M' . hw_ad_analytics_num($xs[0]) . ',' . hw_ad_analytics_num($ys[0]);
+        for ($i = 0; $i < $n - 1; $i++) {
+            $x0 = $xs[max(0, $i - 1)];
+            $y0 = $ys[max(0, $i - 1)];
+            $x1 = $xs[$i];
+            $y1 = $ys[$i];
+            $x2 = $xs[$i + 1];
+            $y2 = $ys[$i + 1];
+            $x3 = $xs[min($n - 1, $i + 2)];
+            $y3 = $ys[min($n - 1, $i + 2)];
+            $c1y = min(100.0, max(0.0, $y1 + (($y2 - $y0) / 6)));
+            $c2y = min(100.0, max(0.0, $y2 - (($y3 - $y1) / 6)));
+            $d .= ' C' . hw_ad_analytics_num($x1 + (($x2 - $x0) / 6))
+                . ',' . hw_ad_analytics_num($c1y)
+                . ' ' . hw_ad_analytics_num($x2 - (($x3 - $x1) / 6))
+                . ',' . hw_ad_analytics_num($c2y)
+                . ' ' . hw_ad_analytics_num($x2)
+                . ',' . hw_ad_analytics_num($y2);
+        }
+        return $d;
+    }
+}
+
+if (!function_exists('hw_ad_analytics_tick_label')) {
+    function hw_ad_analytics_tick_label(float $tick, bool $percent): string {
+        if ($percent) {
+            return number_format_i18n($tick, 0) . '%';
+        }
+        if (abs($tick) >= 10 || abs($tick - round($tick)) < 0.05) {
+            return number_format_i18n((int) round($tick));
+        }
+        return number_format_i18n($tick, 1);
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chart_empty')) {
+    function hw_ad_analytics_chart_empty(string $message): string {
+        return '<p class="hw-an-empty">' . esc_html($message) . '</p>';
+    }
+}
+
+if (!function_exists('hw_ad_analytics_area_chart')) {
+    /**
+     * Clay area/line chart. Y labels and the x row are HTML so type stays DM Sans.
      *
-     * @param array<string,mixed> $rankings From hw_ad_analytics_rankings_snapshot().
+     * @param list<array{label:string,value:float,tip?:string,mark?:string,mark_title?:string}> $points
+     * @param array{aria:string,empty:string,hue?:string,modifier?:string,percent?:bool} $opts
      */
-    function hw_ad_analytics_render_visibility_card(array $rankings, $story_id = 0) {
-        $placements = (array) ($rankings['placements'] ?? []);
-        $scores = (array) ($rankings['scores'] ?? []);
-        $highlight = sanitize_key((string) ($rankings['highlight_id'] ?? 'momentum'));
-        if ($highlight === '') {
-            $highlight = 'momentum';
-        }
-        $public_url = hw_ad_analytics_rankings_public_url($highlight);
-        $almanac_url = function_exists('hw_guidebook_topic_url')
-            ? hw_guidebook_topic_url('discovery-and-shelves')
-            : '';
-
-        // Normalize legacy string placements.
-        $chips = [];
-        foreach ($placements as $p) {
-            if (is_string($p) && $p !== '') {
-                $chips[] = [
-                    'id' => sanitize_title($p),
-                    'label' => $p,
-                    'rank_cat' => '',
-                    'position' => null,
-                    'of' => null,
-                ];
-                continue;
-            }
-            if (!is_array($p) || empty($p['label'])) {
-                continue;
-            }
-            $chips[] = [
-                'id' => (string) ($p['id'] ?? ''),
-                'label' => (string) $p['label'],
-                'rank_cat' => (string) ($p['rank_cat'] ?? ''),
-                'position' => isset($p['position']) ? (int) $p['position'] : null,
-                'of' => isset($p['of']) ? (int) $p['of'] : null,
-            ];
-        }
-
-        ob_start();
-        ?>
-        <article class="hw-analytics-panel hw-analytics-card hw-analytics-panel--visibility">
-            <?php echo hw_ad_analytics_section_head('target', __('Visibility', 'default'), __('Where this story appears — and how strong its discovery scores are.', 'default')); // phpcs:ignore ?>
-
-            <?php if (!empty($chips)) : ?>
-                <p class="hw-analytics-visibility__eyebrow"><?php esc_html_e('On shelves now', 'default'); ?></p>
-                <ul class="hw-analytics-visibility__chips">
-                    <?php foreach ($chips as $chip) :
-                        $cat = sanitize_key((string) ($chip['rank_cat'] ?? ''));
-                        $href = $cat !== '' ? hw_ad_analytics_rankings_public_url($cat) : $public_url;
-                        $pos = $chip['position'];
-                        $of = $chip['of'];
-                        $title = (string) $chip['label'];
-                        if ($pos !== null && $of !== null && $of > 0) {
-                            $title = sprintf(
-                                /* translators: 1: shelf name, 2: position, 3: shelf size */
-                                __('%1$s — #%2$d of %3$d on this shelf snapshot', 'default'),
-                                (string) $chip['label'],
-                                (int) $pos,
-                                (int) $of
-                            );
-                        }
-                        ?>
-                        <li>
-                            <a class="hw-analytics-visibility__chip" href="<?php echo esc_url($href); ?>" title="<?php echo esc_attr($title); ?>">
-                                <span class="hw-analytics-visibility__chip-label"><?php echo esc_html((string) $chip['label']); ?></span>
-                                <?php if ($pos !== null) : ?>
-                                    <span class="hw-analytics-visibility__chip-pos">#<?php echo esc_html((string) (int) $pos); ?></span>
-                                <?php endif; ?>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php else : ?>
-                <p class="hw-analytics-ws-low-data"><?php esc_html_e('Not currently featured on a public shelf.', 'default'); ?></p>
-            <?php endif; ?>
-
-            <?php if (!empty($scores)) : ?>
-                <p class="hw-analytics-visibility__eyebrow"><?php esc_html_e('Discovery scores', 'default'); ?></p>
-                <ul class="hw-analytics-visibility__scores">
-                    <?php foreach ($scores as $score_row) :
-                        $sid = sanitize_key((string) ($score_row['id'] ?? ''));
-                        $name = (string) ($score_row['name'] ?? '');
-                        $val = (float) ($score_row['value'] ?? 0);
-                        $pct = max(0, min(100, (int) round($val)));
-                        $on_shelf = !empty($score_row['on_shelf']);
-                        $term_key = hw_ad_analytics_score_almanac_key($sid);
-                        $label_html = ($term_key !== '' && function_exists('hw_almanac_term'))
-                            ? hw_almanac_term($term_key, $name)
-                            : esc_html($name);
-                        ?>
-                        <li class="hw-analytics-visibility__score<?php echo $on_shelf ? ' is-on-shelf' : ''; ?><?php echo $sid === $highlight ? ' is-highlight' : ''; ?>">
-                            <div class="hw-analytics-visibility__score-meta">
-                                <span class="hw-analytics-visibility__score-name"><?php echo $label_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                                <span class="hw-analytics-visibility__score-val"><?php echo esc_html(number_format_i18n($val, 0)); ?></span>
-                            </div>
-                            <div class="hw-analytics-visibility__bar" aria-hidden="true">
-                                <span style="width:<?php echo esc_attr((string) $pct); ?>%"></span>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-
-            <div class="hw-analytics-visibility__actions">
-                <a class="hw-analytics-link" href="<?php echo esc_url($public_url); ?>"><?php esc_html_e('View public rankings', 'default'); ?></a>
-                <?php if ($almanac_url !== '') : ?>
-                    <a class="hw-analytics-link" href="<?php echo esc_url($almanac_url); ?>"><?php esc_html_e('How shelves work', 'default'); ?></a>
-                <?php endif; ?>
-            </div>
-        </article>
-        <?php
-        unset($story_id);
-        return ob_get_clean();
-    }
-}
-
-if (!function_exists('hw_ad_analytics_metric_tile')) {
-    /**
-     * @param array<string, mixed> $row
-     */
-    function hw_ad_analytics_metric_tile(array $row, $icon = 'chart') {
-        $label = (string) ($row['label'] ?? '');
-        $count = $row['count'] ?? null;
-        $value = $count !== null ? hw_author_dashboard_format_number((int) $count) : __('N/A', 'default');
-        ob_start();
-        ?>
-        <div class="hw-analytics-metric-tile">
-            <span class="hw-analytics-metric-tile__icon" aria-hidden="true"><?php echo hw_author_dashboard_icon($icon); // phpcs:ignore ?></span>
-            <span class="hw-analytics-metric-tile__label"><?php echo esc_html($label); ?></span>
-            <strong class="hw-analytics-metric-tile__value"><?php echo esc_html($value); ?></strong>
-        </div>
-        <?php
-        return ob_get_clean();
-    }
-}
-
-if (!function_exists('hw_ad_analytics_workspace_placeholder')) {
-    function hw_ad_analytics_workspace_placeholder($title, $text) {
-        return '<article class="hw-analytics-ws-card hw-analytics-ws-card--placeholder"><h4>' . esc_html($title) . '</h4><p>' . esc_html($text) . '</p></article>';
-    }
-}
-
-if (!function_exists('hw_ad_analytics_safe_pct')) {
-    function hw_ad_analytics_safe_pct($value) {
-        $v = is_numeric($value) ? (float) $value : 0.0;
-        return max(0.0, min(100.0, $v));
-    }
-}
-
-if (!function_exists('hw_ad_analytics_svg_line_chart')) {
-    /**
-     * @param array<int, array{label:string,value:float|int}> $points
-     */
-    function hw_ad_analytics_svg_line_chart(array $points, $modifier = '') {
+    function hw_ad_analytics_area_chart(array $points, array $opts): string {
+        $empty = (string) ($opts['empty'] ?? __('Not enough data yet.', 'default'));
         if (count($points) < 2) {
-            return '<p class="hw-analytics-ws-low-data">' . esc_html__('Not enough data points yet.', 'default') . '</p>';
+            return hw_ad_analytics_chart_empty($empty);
         }
-        $w = 640;
-        $h = 220;
-        $pl = 44;
-        $pr = 16;
-        $pt = 14;
-        $pb = 30;
-        $plot_w = $w - $pl - $pr;
-        $plot_h = $h - $pt - $pb;
-
-        $values = array_map(static function ($p) {
-            return max(0.0, (float) ($p['value'] ?? 0));
-        }, $points);
-        $max = max($values);
-        $scale = $max > 0 ? $max : 1;
-        $step = $plot_w / max(1, count($values) - 1);
-
-        $poly = [];
-        $markers = [];
-        foreach ($values as $i => $val) {
-            $x = round($pl + ($i * $step), 1);
-            $y = round($pt + $plot_h - (($val / $scale) * $plot_h), 1);
-            $poly[] = $x . ',' . $y;
-            $markers[] = sprintf(
-                '<circle cx="%1$s" cy="%2$s" r="3" class="hw-analytics-viz-point"><title>%3$s: %4$s</title></circle>',
-                esc_attr((string) $x),
-                esc_attr((string) $y),
-                esc_html((string) ($points[$i]['label'] ?? '')),
-                esc_html(number_format_i18n($val, 0))
-            );
+        $values = [];
+        foreach ($points as $point) {
+            $values[] = (float) $point['value'];
         }
-
-        $area = $pl . ',' . ($pt + $plot_h) . ' ' . implode(' ', $poly) . ' ' . ($pl + $plot_w) . ',' . ($pt + $plot_h);
-        $ticks = hw_ad_analytics_chart_y_ticks((int) ceil($scale));
+        $percent = !empty($opts['percent']);
+        $axis = hw_ad_analytics_axis(min($values), max($values), $percent);
+        $span = max(0.001, $axis['hi'] - $axis['lo']);
+        $n = count($points);
+        $xs = [];
+        $ys = [];
+        foreach ($values as $i => $value) {
+            $xs[] = ($i / ($n - 1)) * 100.0;
+            $ys[] = 100.0 - ((($value - $axis['lo']) / $span) * 100.0);
+        }
+        $line = hw_ad_analytics_smooth_d($xs, $ys);
+        $fill = $line . ' L100,100 L0,100 Z';
+        $hue = sanitize_html_class((string) ($opts['hue'] ?? 'hu-gold'));
+        $mod = sanitize_html_class((string) ($opts['modifier'] ?? ''));
+        $y = '';
+        foreach ($axis['ticks'] as $tick) {
+            $top = 100.0 - ((($tick - $axis['lo']) / $span) * 100.0);
+            $y .= '<span style="top:' . esc_attr(hw_ad_analytics_num($top)) . '%">' . esc_html(hw_ad_analytics_tick_label($tick, $percent)) . '</span>';
+        }
         $grid = '';
-        $y_labels = '';
-        foreach ($ticks as $t) {
-            $y = round($pt + $plot_h - (($t / max(1, end($ticks))) * $plot_h), 1);
-            $grid .= '<line x1="' . $pl . '" y1="' . $y . '" x2="' . ($pl + $plot_w) . '" y2="' . $y . '" class="hw-analytics-viz-gridline" />';
-            $y_labels .= '<text x="' . ($pl - 6) . '" y="' . $y . '" text-anchor="end" dominant-baseline="middle" class="hw-analytics-viz-ylabel">' . esc_html(number_format_i18n($t, 0)) . '</text>';
+        foreach ($axis['ticks'] as $tick) {
+            $gy = 100.0 - ((($tick - $axis['lo']) / $span) * 100.0);
+            $grid .= '<line class="gl" x1="0" x2="100" y1="' . esc_attr(hw_ad_analytics_num($gy)) . '" y2="' . esc_attr(hw_ad_analytics_num($gy)) . '"/>';
         }
-
-        $x_labels = '';
-        $every = max(1, (int) floor(count($points) / 6));
+        $marks = '';
+        $hits = '';
         foreach ($points as $i => $point) {
-            if ($i % $every !== 0 && $i !== count($points) - 1) {
+            $left = hw_ad_analytics_num($xs[$i]);
+            $top = hw_ad_analytics_num($ys[$i]);
+            $tip = (string) ($point['tip'] ?? ((string) $point['label'] . ' · ' . hw_ad_analytics_tick_label((float) $point['value'], $percent)));
+            $hits .= '<span class="ap-hit" style="left:' . esc_attr($left) . '%;top:' . esc_attr($top) . '%"><span class="ap-tip">' . esc_html($tip) . '</span></span>';
+            $mark = (string) ($point['mark'] ?? '');
+            if ($mark !== '') {
+                $marks .= '<i class="ap-ev ' . esc_attr(sanitize_html_class($mark)) . '" style="left:' . esc_attr($left) . '%;top:' . esc_attr($top) . '%" title="' . esc_attr((string) ($point['mark_title'] ?? '')) . '"></i>';
+            }
+        }
+        $step = max(1, (int) floor($n / 6));
+        $x = '';
+        foreach ($points as $i => $point) {
+            if ($i % $step !== 0 && $i !== $n - 1) {
                 continue;
             }
-            $x = round($pl + ($i * $step), 1);
-            $x_labels .= '<text x="' . $x . '" y="' . ($pt + $plot_h + 18) . '" text-anchor="middle" class="hw-analytics-viz-xlabel">' . esc_html((string) $point['label']) . '</text>';
+            $x .= '<span style="left:' . esc_attr(hw_ad_analytics_num($xs[$i])) . '%">' . esc_html((string) $point['label']) . '</span>';
         }
-
-        return '<div class="hw-analytics-viz hw-analytics-viz--line ' . esc_attr($modifier) . '">'
-            . '<svg viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . esc_attr__('Analytics line chart', 'default') . '">'
-            . '<g>' . $grid . '</g>'
-            . '<line x1="' . $pl . '" y1="' . $pt . '" x2="' . $pl . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
-            . '<line x1="' . $pl . '" y1="' . ($pt + $plot_h) . '" x2="' . ($pl + $plot_w) . '" y2="' . ($pt + $plot_h) . '" class="hw-analytics-viz-axis"/>'
-            . $y_labels
-            . $x_labels
-            . '<polygon points="' . esc_attr($area) . '" class="hw-analytics-viz-area" />'
-            . '<polyline points="' . esc_attr(implode(' ', $poly)) . '" class="hw-analytics-viz-line" />'
-            . implode('', $markers)
-            . '</svg></div>';
+        $class = trim('ap-ch ' . $hue . ' ' . $mod);
+        return '<div class="' . esc_attr($class) . '" role="img" aria-label="' . esc_attr((string) $opts['aria']) . '">'
+            . '<div class="ap-y">' . $y . '</div>'
+            . '<div class="ap-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+            . $grid
+            . '<path class="fl" d="' . esc_attr($fill) . '"/>'
+            . '<path class="ln" d="' . esc_attr($line) . '"/>'
+            . '</svg>' . $marks . $hits . '</div>'
+            . '<div class="ap-x">' . $x . '</div></div>';
     }
 }
 
-if (!function_exists('hw_ad_analytics_svg_funnel')) {
+if (!function_exists('hw_ad_analytics_share_chart')) {
     /**
-     * @param array<int, array{label:string,value:int|float}> $stages
+     * 100% stacked split: lower band is the share, upper band is the remainder.
+     *
+     * @param list<array{label:string,share:float,tip:string}> $points
      */
-    function hw_ad_analytics_svg_funnel(array $stages) {
-        $stages = array_values(array_filter($stages, static function ($s) {
-            return isset($s['value']) && (float) $s['value'] > 0;
-        }));
-        if (count($stages) < 2) {
-            return '<p class="hw-analytics-ws-low-data">' . esc_html__('Not enough conversion stages yet.', 'default') . '</p>';
+    function hw_ad_analytics_share_chart(array $points, string $aria, string $empty): string {
+        $signal = false;
+        foreach ($points as $point) {
+            if ((float) $point['share'] > 0.0) {
+                $signal = true;
+                break;
+            }
         }
-        $max = max(array_map(static function ($s) {
-            return (float) $s['value'];
-        }, $stages));
-        $rows = '';
-        foreach ($stages as $i => $stage) {
-            $val = (float) $stage['value'];
-            $width = max(14, (int) round(($val / max(1, $max)) * 100));
-            $next = isset($stages[$i + 1]) ? (float) $stages[$i + 1]['value'] : null;
-            $conv = ($next !== null && $val > 0) ? round(($next / $val) * 100, 1) : null;
-            $rows .= '<div class="hw-analytics-viz-funnel__row"><span class="hw-analytics-viz-funnel__label">' . esc_html((string) $stage['label']) . '</span>'
-                . '<div class="hw-analytics-viz-funnel__bar"><span style="width:' . esc_attr((string) $width) . '%"></span></div>'
-                . '<span class="hw-analytics-viz-funnel__value">' . esc_html(number_format_i18n($val, 0)) . ($conv !== null ? ' <em>' . esc_html(number_format_i18n($conv, 1)) . '%</em>' : '') . '</span></div>';
+        if (!$signal || count($points) < 2) {
+            return hw_ad_analytics_chart_empty($empty);
         }
-        return '<div class="hw-analytics-viz-funnel">' . $rows . '</div>';
+        $n = count($points);
+        $xs = [];
+        $ys = [];
+        foreach ($points as $i => $point) {
+            $share = max(0.0, min(100.0, (float) $point['share']));
+            $xs[] = ($i / ($n - 1)) * 100.0;
+            $ys[] = 100.0 - $share;
+        }
+        $line = hw_ad_analytics_smooth_d($xs, $ys);
+        $lower = $line . ' L100,100 L0,100 Z';
+        $y = '';
+        foreach ([0.0, 25.0, 50.0, 75.0, 100.0] as $tick) {
+            $y .= '<span style="top:' . esc_attr(hw_ad_analytics_num(100.0 - $tick)) . '%">' . esc_html(number_format_i18n($tick, 0) . '%') . '</span>';
+        }
+        $grid = '';
+        foreach ([0.0, 25.0, 50.0, 75.0, 100.0] as $tick) {
+            $gy = 100.0 - $tick;
+            $grid .= '<line class="gl" x1="0" x2="100" y1="' . esc_attr(hw_ad_analytics_num($gy)) . '" y2="' . esc_attr(hw_ad_analytics_num($gy)) . '"/>';
+        }
+        $hits = '';
+        foreach ($points as $i => $point) {
+            $hits .= '<span class="ap-hit" style="left:' . esc_attr(hw_ad_analytics_num($xs[$i])) . '%;top:' . esc_attr(hw_ad_analytics_num($ys[$i])) . '%"><span class="ap-tip">' . esc_html((string) $point['tip']) . '</span></span>';
+        }
+        $step = max(1, (int) floor($n / 5));
+        $x = '';
+        foreach ($points as $i => $point) {
+            if ($i % $step !== 0 && $i !== $n - 1) {
+                continue;
+            }
+            $x .= '<span style="left:' . esc_attr(hw_ad_analytics_num($xs[$i])) . '%">' . esc_html((string) $point['label']) . '</span>';
+        }
+        return '<div class="ap-ch ap-ch--share" role="img" aria-label="' . esc_attr($aria) . '">'
+            . '<div class="ap-y">' . $y . '</div>'
+            . '<div class="ap-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+            . $grid
+            . '<rect class="fl fl-ret" x="0" y="0" width="100" height="100"/>'
+            . '<path class="fl fl-new" d="' . esc_attr($lower) . '"/>'
+            . '<path class="ln" d="' . esc_attr($line) . '"/>'
+            . '</svg>' . $hits . '</div>'
+            . '<div class="ap-x">' . $x . '</div></div>';
     }
 }
 
-if (!function_exists('hw_ad_analytics_heatmap_cells')) {
+if (!function_exists('hw_ad_analytics_sparkline')) {
     /**
-     * @param array<int,array{label:string,value:int|float,meta:string}> $cells
+     * @param list<int|float> $points
      */
-    function hw_ad_analytics_heatmap_cells(array $cells, $class = '') {
-        if (empty($cells)) {
-            return '<p class="hw-analytics-ws-low-data">' . esc_html__('Heatmap unlocks after chapter-level activity builds.', 'default') . '</p>';
+    function hw_ad_analytics_sparkline(array $points, string $variant = 'info'): string {
+        $vals = array_values(array_map('floatval', $points));
+        if (count($vals) < 2) {
+            return '';
         }
-        $max = max(array_map(static function ($c) {
-            return (float) ($c['value'] ?? 0);
-        }, $cells));
-        $items = '';
-        foreach ($cells as $cell) {
-            $ratio = $max > 0 ? ((float) $cell['value'] / $max) : 0;
-            $lvl = max(1, min(5, (int) ceil($ratio * 5)));
-            $items .= '<button type="button" class="hw-analytics-viz-heat__cell hw-analytics-viz-heat__cell--' . $lvl . '" disabled>'
-                . '<span>' . esc_html((string) $cell['label']) . '</span>'
-                . '<strong>' . esc_html(number_format_i18n((float) $cell['value'], 0)) . '</strong>'
-                . '<small>' . esc_html((string) $cell['meta']) . '</small>'
-                . '</button>';
+        $min = min($vals);
+        $max = max($vals);
+        if ($max <= $min) {
+            $max = $min + 1.0;
         }
-        return '<div class="hw-analytics-viz-heat ' . esc_attr($class) . '">' . $items . '</div>';
+        $n = count($vals);
+        $xs = [];
+        $ys = [];
+        foreach ($vals as $i => $value) {
+            $xs[] = ($i / ($n - 1)) * 100.0;
+            $ys[] = 90.0 - ((($value - $min) / ($max - $min)) * 80.0);
+        }
+        $hue = sanitize_html_class($variant);
+        return '<div class="ap-spark ' . esc_attr($hue) . '" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="' . esc_attr(hw_ad_analytics_smooth_d($xs, $ys)) . '"/></svg></div>';
+    }
+}
+
+if (!function_exists('hw_ad_analytics_donut')) {
+    /**
+     * @param list<array{value:float,hue:string}> $slices
+     */
+    function hw_ad_analytics_donut(array $slices): string {
+        $total = 0.0;
+        foreach ($slices as $slice) {
+            $total += max(0.0, (float) $slice['value']);
+        }
+        if ($total <= 0.0) {
+            return '';
+        }
+        $r = 32.0;
+        $c = 2 * M_PI * $r;
+        $offset = 0.0;
+        $rings = '<circle class="trk" cx="50" cy="50" r="32"/>';
+        foreach ($slices as $slice) {
+            $value = max(0.0, (float) $slice['value']);
+            if ($value <= 0.0) {
+                continue;
+            }
+            $len = ($value / $total) * $c;
+            $rings .= '<circle class="val ' . esc_attr(sanitize_html_class((string) $slice['hue'])) . '" cx="50" cy="50" r="32" stroke-dasharray="' . esc_attr(hw_ad_analytics_num($len) . ' ' . hw_ad_analytics_num($c)) . '" stroke-dashoffset="' . esc_attr(hw_ad_analytics_num(-$offset)) . '"/>';
+            $offset += $len;
+        }
+        return '<div class="ap-donut"><svg viewBox="0 0 100 100" aria-hidden="true">' . $rings . '</svg></div>';
+    }
+}
+
+if (!function_exists('hw_ad_analytics_ring')) {
+    function hw_ad_analytics_ring(?float $score, string $hue): string {
+        $c = 2 * M_PI * 38.0;
+        $val = '';
+        if ($score !== null) {
+            $len = max(0.0, min(100.0, $score)) / 100.0 * $c;
+            $val = '<circle class="val ' . esc_attr(sanitize_html_class($hue)) . '" cx="50" cy="50" r="38" stroke-dasharray="' . esc_attr(hw_ad_analytics_num($len) . ' ' . hw_ad_analytics_num($c)) . '" transform="rotate(-90 50 50)"/>';
+        }
+        return '<svg class="v7-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="38"/>' . $val . '</svg>';
     }
 }
 
