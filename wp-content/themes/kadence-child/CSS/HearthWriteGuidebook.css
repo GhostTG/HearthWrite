@@ -378,6 +378,10 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   background: var(--control);
   box-shadow: var(--clay-press);
 }
+.hw-gb-toc a:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
 .hw-gb-toc ul {
   padding: 8px;
 }
@@ -410,6 +414,27 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
 }
 .hw-gb-article__body > :first-child {
   margin-top: 0;
+}
+.hw-gb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+.hw-gb-stat {
+  padding: 14px;
+}
+.hw-gb-stat b {
+  display: block;
+  color: var(--text);
+  font: 700 32px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.hw-gb-stat span {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font: 700 12px/1.2 var(--ui);
 }
 .hw-gb-article__body p {
   margin: 0 0 14px;
@@ -616,6 +641,9 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   }
   .hw-gb-folio__chev {
     display: block;
+  }
+  .hw-gb-stats {
+    grid-template-columns: 1fr 1fr;
   }
   .hw-gb-folios {
     grid-template-columns: repeat(2, minmax(0, 1fr));

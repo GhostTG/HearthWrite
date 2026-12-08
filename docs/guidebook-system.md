@@ -9,7 +9,7 @@ User-facing knowledge base (not engineering `docs/`). Replaces the old Help dest
 | `/guidebook/` | Hub with `[hearthwrite_guidebook]` — Almanac-like dense section catalogs + Lexicon/Almanac CTAs + search (`?hw_gb_q=`) |
 | `/guidebook/section/{slug}/` | Section taxonomy archive (`hw_guide_section`) |
 | `/guidebook/topic/{slug}/` | Single guide article (`hw_guide` CPT) |
-| `/studio/?hw_dashboard=almanac` | **Author’s Almanac** — Studio-only author guides (Analytics Pulse + Studio Desk); topic reader via `hw_almanac_topic` |
+| `/studio/?hw_dashboard=almanac` | **Almanac** — Studio shell title. The panel is Author’s Almanac (Analytics Pulse + Studio Desk). Topic reader via `hw_almanac_topic` |
 | `/help/` | **301 → `/guidebook/`** |
 
 **Search:** `hw_guidebook_search` / `hw_guidebook_search_grouped` match article title/content **and** section titles/slugs/blurbs. A query like `Ledger` expands to the full **The Ledger** folio (all guides in that `hw_guide_section`), not only articles whose body mentions the word. On the hub, `JS/HearthWriteGuidebook.js` filters the catalog **as you type** (section-aware); form submit / `?hw_gb_q=` remain for no-JS and shareable URLs.
@@ -32,7 +32,7 @@ Same `hw_guide` articles — do **not** fork a second wiki. Almanac does **not**
 
 `hw_almanac_term($key)` opens `/studio/?hw_dashboard=almanac&hw_almanac_topic={key}` — **not** a comparative Lexicon roundup.
 
-Assets: `assets/almanac/` (hero atmosphere + crest).
+The Almanac panel is clay slabs (intro, then one slab per pillar). It does not paint the old atmosphere or crest. `assets/almanac/hw-almanac-hero-atmosphere.webp` is removed. `assets/almanac/hw-almanac-crest.svg` is still unused. A search with no matches says to try clearing search. When no terms are published, the empty line does not mention search.
 
 ## Glossary terms (Studio)
 
@@ -40,8 +40,8 @@ Assets: `assets/almanac/` (hero atmosphere + crest).
 
 - **Hover:** one-sentence blurb (`data-blurb`)
 - **Click:** Almanac topic for that term
-- Wired on Analytics headlines only (Fan Score, Momentum, Retention, drop-off, Story Health, loyalty/strength/share) — not every KPI
-- Index shows a **compact chip strip** of Studio pulse terms (not the full Lexicon / discovery shelf terms)
+- `hw_almanac_term()` builds the dotted link (hover blurb, click opens the topic). The hint CSS is enqueued on the Almanac and Analytics panels. Analytics headlines do not call it yet.
+- The index lists every published topic in Analytics Pulse and Studio Desk (not a short chip strip, and not the public Lexicon)
 
 ## Sections (Guidebook hub)
 
@@ -60,7 +60,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 | `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v15`) — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteGuidebookSeedDiscovery.php` | Discovery Lexicon/Almanac article bodies merged into the seed defs |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
-| `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
+| `CSS/HearthWriteStudioAlmanac.css` | Almanac clay slabs and dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |
 | `CSS/HearthWriteGuidebook.css` | Scoped `.hw-gb` styles |
 | `JS/HearthWriteGuidebook.js` | Light sidebar/search polish |
@@ -89,4 +89,4 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 
 Body class `hw-hide-entry-title` (via `functions.php` + GlobalNav CSS) removes Kadence’s white page-title banner on Guidebook and other HW nav shells.
 
-**Visual (clay, Batch 4):** hub title is "The Guidebook" with no caption; section cards are `md-slab` with ordinal, live count, and article list. A View all CTA appears only on The Almanac and The Lexicon (locked shot). Article layout is crumbs + title/search row, then Sections & topics slab (open on desktop, collapsed by JS under 860px), article slab, and an "On this page" slab built from the article's `h2`s (`hw_guidebook_toc_from_html`). Tokens only from `CSS/tokens/hw-clay.css`.
+**Visual (clay):** hub title is "The Guidebook" with no caption; section cards are `md-slab` with ordinal, live count, and article list. A View all CTA appears only on The Almanac and The Lexicon (locked shot). Article layout is crumbs + title/search row, then Sections & topics slab (open on desktop, collapsed by JS under 860px), the article slab, and a sticky "On this page" slab. `hw_guidebook_toc_from_html` lists the article's `h2`/`h3` headings. A paragraph whose whole content is one `<strong>` or `<b>` becomes an `h2` only when that text has no `.?!`, is at most 80 characters, and the paragraph is not inside `li`, `td`, `th`, or `blockquote`. Heading ids are unique, including ids already in the HTML. The current On this page link sets `aria-current="location"` and a `:focus-visible` ring on `--clink`. Stat tiles render only on Weekly Prompts (`post_name` `weekly-prompt`) from `hw_arena_config()`: “Votes per user” (`votes_per_user_per_prompt`, “Unlimited” when 0), “Max words”, and “1st place XP” (`xp_first`). Any other article renders nothing. When tiles exist they are inserted before the first top-level block; an empty body gets nothing. Tokens only from `CSS/tokens/hw-clay.css`.

@@ -740,7 +740,12 @@ if (!function_exists('hw_guidebook_render_section_archive')) {
 }
 
 if (!function_exists('hw_guidebook_render_single')) {
-    function hw_guidebook_render_single(WP_Post $post) {
+    /**
+     * Single guide: sections tray, article, and On this page when the article has headings.
+     *
+     * @return string
+     */
+    function hw_guidebook_render_single(WP_Post $post): string {
         $sections = get_the_terms($post->ID, HW_GUIDE_SECTION_TAX);
         $section = (!empty($sections) && !is_wp_error($sections)) ? $sections[0] : null;
         $section_slug = $section ? $section->slug : '';
@@ -754,6 +759,17 @@ if (!function_exists('hw_guidebook_render_single')) {
         $siblings = hw_guidebook_siblings($post->ID);
         $related = hw_guidebook_related($post->ID, 4);
         [$content, $toc] = hw_guidebook_toc_from_html(apply_filters('the_content', $post->post_content));
+        $stats = function_exists('hw_guidebook_article_stats_html') ? hw_guidebook_article_stats_html($post) : '';
+        $block = [];
+        if ($stats !== '' && preg_match(
+            '/<(?:address|article|aside|blockquote|div|dl|figure|figcaption|footer|h[1-6]|header|hr|main|nav|ol|p|pre|section|table|ul)\b/i',
+            $content,
+            $block,
+            PREG_OFFSET_CAPTURE
+        ) === 1) {
+            $at = $block[0][1];
+            $content = substr($content, 0, $at) . $stats . substr($content, $at);
+        }
         $trail = [];
         if ($section) {
             $section_url = get_term_link($section);
@@ -771,7 +787,7 @@ if (!function_exists('hw_guidebook_render_single')) {
                     <?php echo hw_guidebook_render_search_form('', 'inline'); // phpcs:ignore ?>
                 </div>
             </header>
-            <div class="hw-gb-layout<?php echo count($toc) > 1 ? ' has-toc' : ''; ?>">
+            <div class="hw-gb-layout<?php echo count($toc) > 0 ? ' has-toc' : ''; ?>">
                 <?php echo hw_guidebook_render_sidebar($section_slug, (int) $post->ID); // phpcs:ignore ?>
                 <div class="hw-gb-main">
                     <article class="hw-gb-article md-slab">
@@ -830,12 +846,12 @@ if (!function_exists('hw_guidebook_render_single')) {
                         </p>
                     </footer>
                 </div>
-                <?php if (count($toc) > 1) : ?>
+                <?php if (count($toc) > 0) : ?>
                     <aside class="hw-gb-toc md-slab" aria-label="<?php esc_attr_e('On this page', 'default'); ?>">
                         <h2><?php esc_html_e('On this page', 'default'); ?></h2>
                         <ul class="md-well" data-hw-gb-toc>
                             <?php foreach ($toc as $i => $entry) : ?>
-                                <li><a href="#<?php echo esc_attr($entry[0]); ?>"<?php echo $i === 0 ? ' class="is-active"' : ''; ?>><?php echo esc_html($entry[1]); ?></a></li>
+                                <li><a href="#<?php echo esc_attr($entry[0]); ?>"<?php if ($i === 0) : ?> class="is-active" aria-current="location"<?php endif; ?>><?php echo esc_html($entry[1]); ?></a></li>
                             <?php endforeach; ?>
                         </ul>
                     </aside>

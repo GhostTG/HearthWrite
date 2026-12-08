@@ -475,34 +475,155 @@ if (!function_exists('hw_guidebook_render_crumbs')) {
     }
 }
 
+if (!function_exists('hw_guidebook_article_stats_html')) {
+    /**
+     * Weekly Prompts tiles from arena config. Every other article renders nothing.
+     *
+     * @return string
+     */
+    function hw_guidebook_article_stats_html(WP_Post $post): string {
+        if ($post->post_name !== 'weekly-prompt' || !function_exists('hw_arena_config')) {
+            return '';
+        }
+        $cfg = hw_arena_config();
+        $votes = (int) ($cfg['votes_per_user_per_prompt'] ?? 0);
+        $max_words = (int) ($cfg['max_words'] ?? 0);
+        $first = (int) ($cfg['xp_first'] ?? 0);
+        /** @var list<array{value:string,label:string}> $tiles */
+        $tiles = [[
+            'value' => $votes > 0 ? number_format_i18n($votes) : __('Unlimited', 'default'),
+            'label' => __('Votes per user', 'default'),
+        ]];
+        if ($max_words > 0) {
+            $tiles[] = [
+                'value' => number_format_i18n($max_words),
+                'label' => __('Max words', 'default'),
+            ];
+        }
+        if ($first > 0) {
+            $tiles[] = [
+                'value' => number_format_i18n($first),
+                'label' => __('1st place XP', 'default'),
+            ];
+        }
+        $html = '<div class="hw-gb-stats">';
+        foreach ($tiles as $tile) {
+            $html .= '<div class="md-well hw-gb-stat"><b>' . esc_html($tile['value']) . '</b><span>'
+                . esc_html($tile['label']) . '</span></div>';
+        }
+        return $html . '</div>';
+    }
+}
+
+if (!function_exists('hw_guidebook_bold_title_blocked')) {
+    /**
+     * Sentences, long lines, and titles inside lists, cells, or quotes stay paragraphs.
+     *
+     * @return bool
+     */
+    function hw_guidebook_bold_title_blocked(string $html, int $offset, string $text): bool {
+        $length = function_exists('mb_strlen') ? mb_strlen($text) : strlen($text);
+        if ($length > 80 || preg_match('/[.?!]/', $text) === 1) {
+            return true;
+        }
+        $before = substr($html, 0, $offset);
+        foreach (['li', 'td', 'th', 'blockquote'] as $tag) {
+            $open = preg_match_all('/<' . $tag . '\b/i', $before);
+            $close = preg_match_all('/<\/' . $tag . '\s*>/i', $before);
+            if (is_int($open) && is_int($close) && $open > $close) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hw_guidebook_promote_bold_titles')) {
+    /**
+     * Turn a short bold-only paragraph into an h2.
+     *
+     * @return string
+     */
+    function hw_guidebook_promote_bold_titles(string $html): string {
+        $found = [];
+        $matched = preg_match_all(
+            '/<p>\s*<(strong|b)>([^<]+)<\/\1>\s*<\/p>/i',
+            $html,
+            $found,
+            PREG_OFFSET_CAPTURE
+        );
+        if (!is_int($matched) || $matched < 1) {
+            return $html;
+        }
+        for ($i = $matched - 1; $i >= 0; $i--) {
+            $fullHit = $found[0][$i];
+            $textHit = $found[2][$i];
+            $full = $fullHit[0];
+            $offset = $fullHit[1];
+            $text = trim($textHit[0]);
+            if ($text === '' || hw_guidebook_bold_title_blocked($html, $offset, $text)) {
+                continue;
+            }
+            $html = substr($html, 0, $offset) . '<h2>' . $text . '</h2>' . substr($html, $offset + strlen($full));
+        }
+        return $html;
+    }
+}
+
 if (!function_exists('hw_guidebook_toc_from_html')) {
     /**
-     * Anchor every h2 in the article body and return the "On this page" list.
+     * Anchor every heading and return the "On this page" list.
+     * A short bold-only paragraph is that article's section title.
      *
      * @return array{0:string,1:array<int,array{0:string,1:string}>} [html, [[id, label], …]]
      */
     function hw_guidebook_toc_from_html(string $html): array {
+        $html = hw_guidebook_promote_bold_titles($html);
+        /** @var array<int, array{0:string,1:string}> $items */
         $items = [];
+        /** @var array<string, true> $used */
         $used = [];
-        $html = (string) preg_replace_callback('/<h2([^>]*)>(.*?)<\/h2>/is', static function ($m) use (&$items, &$used) {
-            $label = trim(wp_strip_all_tags($m[2]));
+        $html = (string) preg_replace_callback('/<h([23])([^>]*)>(.*?)<\/h\1>/is', static function (array $m) use (&$items, &$used): string {
+            $level = (string) $m[1];
+            $label = trim(wp_strip_all_tags((string) $m[3]));
             if ($label === '') {
-                return $m[0];
+                return (string) $m[0];
             }
-            if (preg_match('/\sid=["\']([^"\']+)["\']/i', $m[1], $idm)) {
-                $id = $idm[1];
-                $attrs = $m[1];
-            } else {
-                $base = sanitize_title($label) ?: 'section';
+            $attrs = (string) $m[2];
+            $idm = [];
+            $existing = '';
+            if (preg_match('/\sid=(["\'])([^"\']*)\1/i', $attrs, $idm) === 1) {
+                $existing = $idm[2];
+            }
+            if ($existing !== '') {
+                $base = $existing;
                 $id = $base;
                 for ($n = 2; isset($used[$id]); $n++) {
                     $id = $base . '-' . $n;
                 }
-                $attrs = $m[1] . ' id="' . esc_attr($id) . '"';
+                if ($id !== $base) {
+                    $attrs = (string) preg_replace(
+                        '/\sid=(["\'])[^"\']*\1/i',
+                        ' id="' . esc_attr($id) . '"',
+                        $attrs,
+                        1
+                    );
+                }
+            } else {
+                $attrs = (string) preg_replace('/\sid=(["\'])\s*\1/i', '', $attrs, 1);
+                $base = sanitize_title($label);
+                if ($base === '') {
+                    $base = 'section';
+                }
+                $id = $base;
+                for ($n = 2; isset($used[$id]); $n++) {
+                    $id = $base . '-' . $n;
+                }
+                $attrs .= ' id="' . esc_attr($id) . '"';
             }
             $used[$id] = true;
             $items[] = [$id, $label];
-            return '<h2' . $attrs . '>' . $m[2] . '</h2>';
+            return '<h' . $level . $attrs . '>' . (string) $m[3] . '</h' . $level . '>';
         }, $html);
         return [$html, $items];
     }

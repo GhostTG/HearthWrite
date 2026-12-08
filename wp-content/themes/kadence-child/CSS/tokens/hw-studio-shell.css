@@ -229,8 +229,7 @@ body.hw-author-dashboard-page {
 .hw-author-dash [data-hw-studio-actions] :is(
   button,
   a.hw-ad-btn,
-  a.hw-analytics-btn,
-  a.hw-almanac__cta
+  a.hw-analytics-btn
 ) {
   appearance: none;
   box-sizing: border-box;
@@ -255,7 +254,6 @@ body.hw-author-dashboard-page {
 }
 .hw-author-dash [data-hw-studio-actions] :is(
   a.hw-ad-btn--primary,
-  a.hw-almanac__cta,
   .cbtn.pri
 ) {
   background: var(--pri-shine);

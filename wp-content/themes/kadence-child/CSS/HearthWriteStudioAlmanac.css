@@ -1,457 +1,289 @@
-﻿/* Author's Almanac — dense Studio catalog + dotted glossary terms */
+﻿/* Author's Almanac — clay slabs inside the Studio shell.
+   Tokens from CSS/tokens/hw-clay.css. Buttons are shared .cbtn. */
 
-.hw-almanac {
-  --hw-almanac-surface: var(--hw-ad-panel-strong, var(--hw-fe-elevated, #fcfaf7));
-  --hw-almanac-edge: var(--hw-fe-border, #e4ded4);
-  --hw-almanac-parchment: var(--hw-ad-parchment, var(--hw-fe-text, #211b16));
-  --hw-almanac-muted: var(--hw-ad-muted, var(--hw-fe-text-soft, #5c564e));
-  --hw-almanac-gold: var(--hw-ad-gold, var(--hw-fe-accent-strong, #8f4027));
-  --hw-almanac-ember: var(--hw-ad-ember-bright, var(--hw-fe-accent-light, #c9724f));
+.hw-author-dash .hw-almanac {
   display: grid;
-  gap: 1rem;
-  max-width: 1100px;
-  color: var(--hw-almanac-parchment);
-}
-
-/* —— Hero —— */
-.hw-almanac__hero {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius);
-  border: 0;
-  background: var(--surface);
-  box-shadow: var(--raised);
-}
-
-.hw-almanac__hero::before {
-  content: none;
-}
-
-.hw-almanac__hero--compact,
-.hw-almanac__hero--index {
-  gap: 0.65rem;
-}
-
-.hw-almanac__hero-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-}
-
-.hw-almanac__hero-copy {
-  display: grid;
-  gap: 0.35rem;
-  max-width: 40rem;
-}
-
-.hw-almanac__title-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.hw-almanac__crest,
-.hw-almanac__eyebrow,
-.hw-almanac__subtitle {
-  display: none;
-}
-
-.hw-almanac__title {
-  margin: 0;
-  font: 500 40px/1.05 var(--disp);
-  color: var(--text);
-}
-
-.hw-almanac__hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 0.95rem;
-}
-
-
-.hw-almanac__cta {
-  font: 600 14px/1 var(--ui);
-  text-decoration: none;
-  background: var(--pri-shine);
-  color: var(--pri-ink);
-  border: 0;
-  border-radius: var(--radius);
-  box-shadow: var(--clay-press);
-  padding: 8px 14px;
-}
-
-.hw-almanac__cta:hover {
-  filter: brightness(1.1);
-}
-
-.hw-almanac__text-link {
-  color: var(--hw-almanac-ember);
-  font-size: 0.86rem;
-  text-decoration: none;
-  border-bottom: 1px dotted rgba(var(--hw-flame-light-rgb),  0.45);
-}
-
-.hw-almanac__text-link:hover {
-  color: var(--hw-fe-accent, #b85c3a);
-  border-bottom-color: var(--hw-fe-accent, #b85c3a);
-}
-
-.hw-almanac__back {
-  display: inline-block;
-  margin-bottom: 0.25rem;
-  color: var(--hw-almanac-ember);
-  text-decoration: none;
-  font-size: 0.86rem;
-}
-
-.hw-almanac__back:hover {
-  text-decoration: underline;
-}
-
-.hw-almanac__search {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  align-items: center;
-  padding: 0.45rem;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--hw-gold-rgb),  0.18);
-  background: var(--hw-fe-elevated, #fcfaf7);
-  backdrop-filter: blur(6px);
-}
-
-.hw-almanac__search input[type="search"] {
-  flex: 1 1 12rem;
-  min-height: 2.2rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid rgba(var(--hw-gold-rgb),  0.22);
-  border-radius: 8px;
-  background: rgba(var(--hw-text-rgb),  0.06);
-  color: var(--hw-almanac-parchment);
-  font-size: 0.92rem;
-}
-
-.hw-almanac__search input[type="search"]::placeholder {
-  color: rgba(184, 156, 132, 0.75);
-}
-
-.hw-almanac__search button {
-  min-height: 2.2rem;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid rgba(var(--hw-flame-rgb),  0.4);
-  border-radius: 8px;
-  background: var(--hw-fe-accent, #b85c3a);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.hw-almanac__search button:hover {
-  background: rgba(var(--hw-flame-rgb),  0.34);
-}
-
-.hw-almanac__search-clear {
-  margin-left: 0.15rem;
-}
-
-/* —— Section heads —— */
-.hw-almanac__section-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin-bottom: 0.75rem;
-}
-
-.hw-almanac__section-copy {
+  gap: 16px;
   min-width: 0;
+  color: var(--text);
+  font-family: var(--ui);
 }
 
-.hw-almanac__section-head h2 {
-  margin: 0 0 0.15rem;
+.hw-author-dash .hw-almanac .md-well {
+  padding: 16px 18px;
+}
+
+.hw-author-dash .hw-almanac__head {
+  display: grid;
+  gap: 8px;
+}
+
+.hw-author-dash .hw-almanac__title {
+  margin: 0;
+  color: var(--text);
+  font: 500 40px/1.05 var(--disp);
+}
+
+.hw-author-dash .hw-almanac__lede {
+  margin: 0;
+  color: var(--muted);
+  font: 600 15px/1.45 var(--ui);
+}
+
+.hw-author-dash .hw-almanac__acts,
+.hw-author-dash .hw-almanac__search {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.45rem;
-  font-family: var(--disp);
-  font-size: 1.1rem;
-  font-weight: 650;
-  color: var(--hw-almanac-gold);
-  line-height: 1.25;
-}
-
-.hw-almanac__count {
-  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
-  font-style: normal;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #1a100a;
-  background: linear-gradient(180deg, #ffd89a, var(--hw-gold));
-  border-radius: 999px;
-  padding: 0.12rem 0.45rem;
-  line-height: 1.2;
-}
-
-.hw-almanac__section-head p {
-  margin: 0;
-  color: var(--hw-almanac-muted);
-  font-size: 0.84rem;
-  line-height: 1.4;
-}
-
-.hw-almanac__section-icon {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  flex: 0 0 auto;
-  border-radius: 9px;
-  border: 1px solid rgba(var(--hw-gold-rgb),  0.28);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 85%, var(--hw-fe-accent, #b85c3a) 15%), var(--hw-fe-surface, #efe8dc));
-  color: var(--hw-almanac-ember);
-  box-shadow: inset 0 1px 0 rgba(var(--hw-text-rgb),  0.08);
+  gap: 10px;
 }
 
-.hw-almanac__section-icon svg {
-  width: 1.05rem;
-  height: 1.05rem;
+.hw-author-dash .hw-almanac__search {
+  margin-top: 4px;
 }
 
-/* —— Folios + dense directory —— */
-.hw-almanac__pillars {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.hw-almanac__folio {
-  padding: 0.95rem 1rem 1.05rem;
-  border-radius: 14px;
-  border: 1px solid var(--hw-fe-border, #e4ded4);
-  background:
-    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.07), transparent 55%),
-    var(--hw-fe-elevated, #fcfaf7);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    var(--hw-fe-shadow-md, 0 12px 32px rgba(36, 33, 29, 0.08));
-}
-
-.hw-almanac__folio--analytics {
-  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 35%, var(--hw-fe-border, #e4ded4));
-  background:
-    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.1), transparent 50%),
-    var(--hw-fe-elevated, #fcfaf7);
-}
-
-.hw-almanac__folio--desk {
-  border-color: color-mix(in srgb, var(--hw-fe-accent-strong, #8f4027) 30%, var(--hw-fe-border, #e4ded4));
-  background:
-    radial-gradient(ellipse 70% 50% at 0% 100%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.06), transparent 55%),
-    var(--hw-fe-elevated, #fcfaf7);
-}
-
-.hw-almanac__dir {
-  list-style: none;
+.hw-author-dash .hw-almanac__search input[type="search"] {
+  box-sizing: border-box;
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 44px;
   margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.45rem;
-}
-
-.hw-almanac__dir--pulse {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
-}
-
-.hw-almanac__dir--desk {
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
-}
-
-.hw-almanac__dir-item {
-  display: grid;
-  place-items: center;
-  text-align: center;
-  gap: 4px;
-  min-height: 64px;
-  padding: 10px;
-  border-radius: var(--radius);
+  padding: 0 14px;
   border: 0;
+  border-radius: var(--r-tray);
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--text);
-  text-decoration: none;
-  font: 700 14px/1.25 var(--ui);
+  font: 600 14px/1 var(--ui);
 }
 
-.hw-almanac__dir--desk .hw-almanac__dir-item {
+.hw-author-dash .hw-almanac__search input[type="search"]::placeholder {
+  color: var(--muted);
+}
+
+.hw-author-dash .hw-almanac__search input[type="search"]:focus-visible,
+.hw-author-dash .hw-almanac__term:focus-visible,
+.hw-author-dash .hw-almanac__back:focus-visible,
+.hw-author-dash .hw-almanac__all:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
+
+.hw-author-dash .hw-almanac__back {
+  color: var(--clink);
+  font: 700 14px/1.2 var(--ui);
+  text-decoration: none;
+}
+
+.hw-author-dash .hw-almanac__back:hover {
+  text-decoration: underline;
+}
+
+.hw-author-dash .hw-almanac .hw-studio-ico.is-info { color: var(--info); }
+.hw-author-dash .hw-almanac .hw-studio-ico.is-ember { color: var(--ember); }
+
+.hw-author-dash .hw-almanac__fh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+
+.hw-author-dash .hw-almanac__fh h3 {
+  margin: 0;
+  color: var(--text);
+  font: 500 24px/1.1 var(--disp);
+}
+
+.hw-author-dash .hw-almanac__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hw-author-dash .hw-almanac__grid--desk {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.hw-author-dash .hw-almanac__term {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: var(--r-tray);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 700 14px/1.25 var(--ui);
+  text-align: center;
+  text-decoration: none;
+}
+
+.hw-author-dash .hw-almanac__grid--desk .hw-almanac__term {
   place-items: start;
   text-align: left;
 }
 
-.hw-almanac__dir-item:hover {
-  border-color: color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 45%, var(--hw-fe-border, #e4ded4));
-  background: color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-accent, #b85c3a) 12%);
-  box-shadow: var(--hw-fe-shadow-sm, 0 4px 14px rgba(36, 33, 29, 0.06));
-  transform: translateY(-1px);
+.hw-author-dash .hw-almanac__term strong {
+  font: inherit;
+  font-weight: 700;
 }
 
-.hw-almanac__dir-item strong {
-  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
-  font-size: 0.88rem;
-  font-weight: 650;
-  color: var(--hw-fe-text, #211b16);
-  line-height: 1.25;
+.hw-author-dash .hw-almanac__term small {
+  color: var(--muted);
+  font: 600 12px/1.35 var(--ui);
 }
 
-.hw-almanac__dir--pulse .hw-almanac__dir-item strong {
-  font-size: 0.84rem;
-  color: var(--hw-fe-text, #211b16);
+.hw-author-dash .hw-almanac__term:hover {
+  filter: brightness(1.08);
 }
 
-.hw-almanac__dir-item span {
-  color: var(--hw-fe-text-soft, #5c564e);
-  font-size: 0.76rem;
-  line-height: 1.35;
-}
-
-.hw-almanac__empty {
+.hw-author-dash .hw-almanac__empty {
   margin: 0;
-  padding: 1rem 1.1rem;
-  border-radius: 12px;
-  border: 1px dashed var(--hw-fe-border, #e4ded4);
-  background: var(--hw-fe-surface, #efe8dc);
-  color: var(--hw-almanac-muted);
-}
-
-/* —— Topic reader —— */
-.hw-almanac__article {
-  padding: 16px;
+  padding: 16px 18px;
   border-radius: var(--radius);
-  border: 0;
   background: var(--surface);
   box-shadow: var(--raised);
+  color: var(--muted);
+  font: 400 15px/1.45 var(--ui);
 }
 
-.hw-almanac__body {
-  font: 400 16px/1.7 "Lora", serif;
-  color: var(--text);
+.hw-author-dash .hw-almanac__body {
   max-width: 70ch;
+  color: var(--text);
+  font: 400 16px/1.7 var(--acc);
 }
 
-.hw-almanac__body > *:first-child {
+.hw-author-dash .hw-almanac__body > :first-child {
   margin-top: 0;
 }
 
-.hw-almanac__body h2,
-.hw-almanac__body h3 {
-  color: var(--hw-almanac-gold);
-  margin-top: 1.35rem;
-  font-family: var(--disp);
+.hw-author-dash .hw-almanac__body :is(h2, h3) {
+  margin: 1.2rem 0 0.45rem;
+  color: var(--text);
+  font: 500 28px/1.15 var(--disp);
 }
 
-.hw-almanac__body a {
-  color: var(--hw-almanac-ember);
+.hw-author-dash .hw-almanac__body a {
+  color: var(--clink);
+  font-weight: 700;
 }
 
-.hw-almanac__body ul,
-.hw-almanac__body ol {
+.hw-author-dash .hw-almanac__body :is(ul, ol) {
+  margin: 0 0 1rem;
   padding-left: 1.2rem;
 }
 
-.hw-almanac__body li + li {
+.hw-author-dash .hw-almanac__body li + li {
   margin-top: 0.35rem;
 }
 
-.hw-almanac__body .hw-gb-note,
-.hw-almanac__body .hw-gb-dl {
-  border-left: 3px solid rgba(var(--hw-flame-rgb),  0.55);
-  padding: 0.65rem 0.85rem;
-  margin: 1.1rem 0;
-  border-radius: 0 10px 10px 0;
-  background: rgba(var(--hw-flame-rgb),  0.08);
-  color: var(--hw-almanac-muted);
+.hw-author-dash .hw-almanac__body :is(.hw-gb-note, .hw-gb-dl) {
+  margin: 1rem 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--cbtn);
+  border-radius: 0 var(--r-tray) var(--r-tray) 0;
+  background: var(--well);
+  color: var(--muted);
 }
 
-.hw-almanac__footer {
+.hw-author-dash .hw-almanac__foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem 1.15rem;
-  margin-top: 1.25rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid rgba(var(--hw-gold-rgb),  0.2);
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cline);
 }
 
-/* —— Dotted glossary terms (Analytics / Studio) —— */
-a.hw-almanac-term,
-.hw-almanac-term {
+.hw-author-dash .hw-almanac__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ember);
+  font: 700 14px/1 var(--ui);
+  text-decoration: none;
+}
+
+.hw-author-dash .hw-almanac__all:hover {
+  text-decoration: underline;
+}
+
+.hw-author-dash .hw-almanac__all svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* Dotted glossary terms (Analytics headlines and inline links). */
+.hw-author-dash a.hw-almanac-term {
+  position: relative;
   color: inherit;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-decoration-color: var(--hw-fe-accent-strong, #8f4027);
+  text-decoration-color: var(--ember);
   text-underline-offset: 0.18em;
   cursor: help;
+}
+
+.hw-author-dash a.hw-almanac-term:hover,
+.hw-author-dash a.hw-almanac-term:focus-visible {
+  color: var(--ember);
+}
+
+.hw-author-dash .hw-almanac__term[data-blurb],
+.hw-author-dash a.hw-almanac-term[data-blurb] {
   position: relative;
 }
 
-a.hw-almanac-term:hover,
-.hw-almanac-term:hover {
-  color: var(--hw-fe-accent, #b85c3a);
-  text-decoration-color: var(--hw-fe-accent, #b85c3a);
-}
-
-a.hw-almanac-term[data-blurb]:hover::after,
-a.hw-almanac-term[data-blurb]:focus-visible::after {
+.hw-author-dash .hw-almanac__term[data-blurb]:hover::after,
+.hw-author-dash .hw-almanac__term[data-blurb]:focus-visible::after,
+.hw-author-dash a.hw-almanac-term[data-blurb]:hover::after,
+.hw-author-dash a.hw-almanac-term[data-blurb]:focus-visible::after {
   content: attr(data-blurb);
   position: absolute;
   left: 0;
-  bottom: calc(100% + 0.45rem);
+  bottom: calc(100% + 8px);
   z-index: 40;
   width: max(12rem, min(18rem, 70vw));
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid var(--hw-ad-border, rgba(var(--hw-flame-rgb),  0.35));
-  background: var(--hw-fe-elevated, #fcfaf7);
-  color: var(--hw-ad-parchment, var(--hw-ad-parchment, #211b16));
-  font-size: 0.78rem;
-  font-weight: 400;
-  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 400 13px/1.4 var(--ui);
+  text-align: left;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgba(36, 33, 29, 0.45);
-  pointer-events: none;
   white-space: normal;
+  pointer-events: none;
 }
 
 @media (max-width: 720px) {
-  .hw-almanac__dir--pulse {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hw-author-dash .hw-almanac__title {
+    font-size: 32px;
   }
 
-  .hw-almanac__dir--desk {
-    grid-template-columns: 1fr;
+  .hw-author-dash .hw-almanac__grid,
+  .hw-author-dash .hw-almanac__grid--desk {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .hw-almanac__crest {
-    width: 2.4rem;
-    height: 2.4rem;
-  }
-
-  a.hw-almanac-term[data-blurb]:hover::after,
-  a.hw-almanac-term[data-blurb]:focus-visible::after {
+  .hw-author-dash .hw-almanac__term[data-blurb]:hover::after,
+  .hw-author-dash .hw-almanac__term[data-blurb]:focus-visible::after,
+  .hw-author-dash a.hw-almanac-term[data-blurb]:hover::after,
+  .hw-author-dash a.hw-almanac-term[data-blurb]:focus-visible::after {
     left: 50%;
     transform: translateX(-50%);
   }
 }
 
-@media (max-width: 640px) {
-  .hw-almanac__dir--pulse {
+@media (max-width: 520px) {
+  .hw-author-dash .hw-almanac__grid,
+  .hw-author-dash .hw-almanac__grid--desk {
     grid-template-columns: 1fr;
   }
 }

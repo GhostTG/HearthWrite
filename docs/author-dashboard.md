@@ -31,7 +31,7 @@ The dashboard should answer:
 - Overview
 - Stories
 - Analytics (Overview · Audience · Retention · Chapters · Reception)
-- **Almanac** (Author’s Almanac — Studio score literacy over the same Guidebook CPT)
+- **Almanac** — shell title “Almanac”. The panel is Author’s Almanac: a clay intro slab (Analytics and Guidebook links, term search) and one slab each for Analytics Pulse and Studio Desk. A topic (`hw_almanac_topic`) is two slabs: title, then the guide body and its feature link. Same `hw_guide` CPT as the Guidebook. A search with no matches says to try clearing search. When no terms are published, the empty line does not mention search.
 - Community
 - Art
 - Monetization — clay desk titled Monetization (`?hw_dashboard=monetization`, tabs `hw_mono_tab`). See the Monetization section below and [`monetization-system.md`](monetization-system.md). Modules: `HearthWriteAuthorDashboardMonetization.php`, `HearthWriteAuthorDashboardMonetizationRender.php`, `HearthWriteAdCampaigns.php`.

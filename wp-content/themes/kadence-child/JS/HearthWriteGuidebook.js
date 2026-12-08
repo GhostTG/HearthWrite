@@ -208,7 +208,13 @@
     });
     function mark(id) {
       links.forEach(function (a) {
-        a.classList.toggle('is-active', a === map[id]);
+        var on = a === map[id];
+        a.classList.toggle('is-active', on);
+        if (on) {
+          a.setAttribute('aria-current', 'location');
+        } else {
+          a.removeAttribute('aria-current');
+        }
       });
     }
     var io = new IntersectionObserver(function (entries) {
