@@ -92,7 +92,7 @@ Default hub: **H3 clay** in `frontend/src/sections/collections/h3/CollectionsH3.
 
 | Id | JSON key | Component |
 |----|----------|-----------|
-| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — 7fr/5fr; #1 lead (`overlay={false}`, **no** hover reveal / resting drop shadow) + ranks 2–5 |
+| `collections.h3.trending` | `h3.trending` | `CollectionsTrending` — 448px tray, 756/48/540; #1 lead + bottom-right deboss; ranks 2–5 wells; Trending-scoped square plank |
 | `collections.h3.rails` | `h3.sections[]` type `rail` | `RailSection` — H3 shelf band + shared `Book wtrPin` (+/check) |
 | `collections.want_to_read` | `want_to_read` | `WantToReadShelf` — × remove; pins on rails/Trending via kit |
 | `collections.h3.leaders` | `h3.sections[]` type `leaders` | `LeadersRow` — up to four desktop columns; plank syncs to Critically Acclaimed visible kit edges |
