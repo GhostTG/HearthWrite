@@ -6,7 +6,7 @@ User-facing knowledge base (not engineering `docs/`). Replaces the old Help dest
 
 | Route | Role |
 |-------|------|
-| `/guidebook/` | Hub with `[hearthwrite_guidebook]` — Almanac-like dense section catalogs + Lexicon/Almanac CTAs + search (`?hw_gb_q=`) |
+| `/guidebook/` | Hub with `[hearthwrite_guidebook]` — section catalogs in one column count per breakpoint (3 / 2 / 1), cards at content height, plus Lexicon/Almanac CTAs and search (`?hw_gb_q=`) |
 | `/guidebook/section/{slug}/` | Section taxonomy archive (`hw_guide_section`) |
 | `/guidebook/topic/{slug}/` | Single guide article (`hw_guide` CPT) |
 | `/studio/?hw_dashboard=almanac` | **Almanac** — Studio shell title. The panel is Author’s Almanac (Analytics Pulse + Studio Desk). Topic reader via `hw_almanac_topic` |

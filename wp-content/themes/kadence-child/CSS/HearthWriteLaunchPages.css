@@ -35,6 +35,9 @@ body.hw-launch-page :is(.entry-hero, .entry-header, .entry-title) {
   color: var(--text);
   font-family: var(--ui);
 }
+body.hw-feature-promo-active .hw-launch {
+  padding-top: calc(18px + var(--hw-feature-promo-h, 52px));
+}
 
 .hw-launch__title {
   margin: 22px 0 22px;

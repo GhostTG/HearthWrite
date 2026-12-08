@@ -15,8 +15,19 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section, .page-guide
   background: transparent !important;
   box-shadow: none !important;
 }
-body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero.page-hero-section {
+body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section, .page-guidebook) {
+  font-family: var(--ui);
+}
+body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-hero, .entry-header, h1.entry-title) {
   display: none !important;
+}
+/* Wide desktops cap .hw-gb for ad rails. This page uses the centered 1344px frame. */
+@media (min-width: 1680px) {
+  body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .hw-gb {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+  }
 }
 
 .hw-gb-shell {
@@ -120,24 +131,23 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   min-height: 38px;
 }
 
-/* Hub section cards: 3 over 4 */
+/* Hub section cards: one column count per breakpoint, content height. */
 .hw-gb-folios {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 .hw-gb-folio {
   display: flex;
   flex-direction: column;
-  grid-column: span 3;
+  grid-column: auto;
+  align-self: start;
   min-width: 0;
   padding: 18px 18px 14px;
   background: var(--well);
   border-radius: var(--r-shelf);
   box-shadow: var(--recess);
-}
-.hw-gb-folio:nth-child(-n + 3) {
-  grid-column: span 4;
 }
 .hw-gb-folio__head {
   display: flex;
@@ -191,17 +201,16 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   color: inherit;
 }
 .hw-gb-folio__all {
-  margin-top: auto;
+  margin-top: 14px;
   min-height: 44px;
 }
 .hw-gb-folio__all::after {
   content: "\2192";
 }
 .hw-gb--catalog.is-filtering .hw-gb-folios {
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.hw-gb--catalog.is-filtering .hw-gb-folio,
-.hw-gb--catalog.is-filtering .hw-gb-folio:nth-child(-n + 3) {
+.hw-gb--catalog.is-filtering .hw-gb-folio {
   grid-column: auto;
 }
 .hw-gb-results.hw-gb-folios {
@@ -645,11 +654,11 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   .hw-gb-stats {
     grid-template-columns: 1fr 1fr;
   }
-  .hw-gb-folios {
+  .hw-gb-folios,
+  .hw-gb--catalog.is-filtering .hw-gb-folios {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hw-gb-folio,
-  .hw-gb-folio:nth-child(-n + 3) {
+  .hw-gb-folio {
     grid-column: auto;
   }
 }
@@ -671,7 +680,8 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) .entry-hero
   .hw-gb-search--inline {
     width: 100%;
   }
-  .hw-gb-folios {
+  .hw-gb-folios,
+  .hw-gb--catalog.is-filtering .hw-gb-folios {
     grid-template-columns: minmax(0, 1fr);
   }
   .hw-gb-article {

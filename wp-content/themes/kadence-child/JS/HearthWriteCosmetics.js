@@ -119,31 +119,20 @@
   }
 
   function renderPackPreview(item) {
-    var packId = escapeHtml(item.pack_id || item.asset_key || "");
-    var html = '<div class="hw-cosmetics__pack-preview" aria-hidden="true">';
-    if (item.theme_url) {
-      html +=
-        '<img class="hw-cosmetics__pack-scene" src="' +
-        escapeHtml(item.theme_url) +
-        '" alt="" loading="lazy" decoding="async" />';
+    var id = String(item.pack_id || item.asset_key || "");
+    var colors = (cfg.packSwatches && cfg.packSwatches[id]) || [];
+    var style = "";
+    if (colors.length >= 3) {
+      style =
+        ' style="--hw-cp-a:' +
+        escapeHtml(colors[0]) +
+        ";--hw-cp-b:" +
+        escapeHtml(colors[1]) +
+        ";--hw-cp-c:" +
+        escapeHtml(colors[2]) +
+        ';"';
     }
-    if (item.avatar_url) {
-      html +=
-        '<span class="hw-flair-avatar hw-cosmetics__pack-avatar hw-cosmetic-pack hw-cosmetic-pack--' +
-        packId +
-        '"><img class="hw-profile__avatar" src="' +
-        escapeHtml(item.avatar_url) +
-        '" alt="" width="64" height="64" loading="lazy" decoding="async" />';
-      if (item.frame_url) {
-        html +=
-          '<span class="hw-cosmetic-frame" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="' +
-          escapeHtml(item.frame_url) +
-          '" alt="" /></span>';
-      }
-      html += "</span>";
-    }
-    html += "</div>";
-    return html;
+    return '<div class="hw-cosmetics__swatch"' + style + ' aria-hidden="true"><i></i><i></i><i></i></div>';
   }
 
   var CAT_LABELS = {

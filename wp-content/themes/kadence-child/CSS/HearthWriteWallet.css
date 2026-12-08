@@ -165,9 +165,7 @@ body.hw-wallet-page article.page {
 .hw-wallet .jc-stat b small {
   margin-left: 5px;
   color: var(--clink);
-  font: 700 12px/1 var(--ui);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 14px/1 var(--ui);
 }
 .hw-wallet .jc-stat > div > span {
   display: block;
@@ -283,10 +281,8 @@ body.hw-wallet-page article.page {
 .hw-wallet .m2w-pack h3 { font: 700 30px/1 var(--disp); color: var(--text); }
 .hw-wallet .m2w-pe b { font: 700 30px/1 var(--ui); color: var(--text); margin-right: 6px; }
 .hw-wallet .m2w-pe span {
-  color: var(--clink);
-  font: 700 11px/1 var(--ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font: 600 15px/1 var(--ui);
 }
 .hw-wallet .m2w-pp { font: 700 15px/1 var(--ui); color: var(--muted); margin-bottom: 8px; }
 .hw-wallet .md-chip {
@@ -341,10 +337,8 @@ body.hw-wallet-page article.page {
 .hw-wallet .e-lbl {
   display: block;
   margin: 0 0 7px;
-  color: var(--faint);
-  font: 700 12px/1 var(--ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font: 600 14px/1.2 var(--ui);
 }
 .hw-wallet .e-in,
 .hw-wallet .hw-wallet__currency-pick {
@@ -368,7 +362,12 @@ body.hw-wallet-page article.page {
   padding: 0;
   border: 0;
 }
-.hw-wallet .hw-wallet__currency-pick legend { display: none; }
+.hw-wallet .hw-wallet__currency-pick legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  color: var(--muted);
+  font: 600 14px/1.2 var(--ui);
+}
 .hw-wallet .hw-wallet__currency-opt { display: block; }
 .hw-wallet .hw-wallet__currency-opt input { position: absolute; opacity: 0; }
 .hw-wallet .hw-wallet__currency-card {

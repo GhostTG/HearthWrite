@@ -967,7 +967,7 @@ add_filter('body_class', static function ($classes) {
 
     $hw_page_slugs = [
         'studio', 'explore', 'collections', 'library', 'notifications',
-        'communities', 'profile', 'guidebook', 'rankings', 'contests', 'writing-arena', 'quest-board', 'job-board',
+        'communities', 'profile', 'guidebook', 'rankings', 'contests', 'for-authors', 'writing-arena', 'quest-board', 'job-board',
         'creators', 'premium', 'wallet', 'creator-onboarding', 'settings', 'suggestions',
         'originality',
     ];
@@ -996,6 +996,10 @@ add_filter('body_class', static function ($classes) {
                 || has_shortcode($content, 'hearthwrite_quest_board')
                 || has_shortcode($content, 'hearthwrite_job_board')
                 || has_shortcode($content, 'hearthwrite_callings');
+
+            if ($post->post_name === 'contests' || $post->post_name === 'for-authors') {
+                $classes[] = 'hw-bare-page';
+            }
 
             if ($is_hw_shell) {
                 $unbox = true;
@@ -1438,18 +1442,10 @@ add_action('wp_enqueue_scripts', static function () {
     }
 
     if ($collection_route || $collection_archive_shortcode) {
-        if (!wp_style_is('kchw-hw-homepage', 'enqueued')) {
-            wp_enqueue_style(
-                'kchw-hw-homepage',
-                kchw_hw_child_asset_uri('CSS/HearthWriteHomepage.css'),
-                ['kchw-hw-design-tokens'],
-                kchw_hw_child_asset_ver('CSS/HearthWriteHomepage.css')
-            );
-        }
         wp_enqueue_style(
             'kchw-hw-collection-archive',
             kchw_hw_child_asset_uri('CSS/HearthWriteCollectionArchive.css'),
-            ['kchw-hw-homepage'],
+            ['kchw-hw-design-tokens'],
             kchw_hw_child_asset_ver('CSS/HearthWriteCollectionArchive.css')
         );
         wp_enqueue_script(

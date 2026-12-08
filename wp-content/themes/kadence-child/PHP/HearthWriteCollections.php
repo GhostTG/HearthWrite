@@ -510,7 +510,7 @@ function hw_collection_archive_render($slug, array $args = []) {
     $cfg_map = hw_collection_archive_config_map();
     $slug = sanitize_title((string) $slug);
     if (!isset($cfg_map[$slug])) {
-        return '<p class="hw-home-empty">' . esc_html__('Unknown collection slug.', 'default') . '</p>';
+        return '<p class="hw-ca__empty">' . esc_html__('Unknown collection slug.', 'default') . '</p>';
     }
     $cfg = $cfg_map[$slug];
     $snapshot = hw_collections_get_snapshot();
@@ -559,7 +559,7 @@ function hw_collection_archive_render($slug, array $args = []) {
             $slice = array_slice($filtered_ids, ($page - 1) * $per_page, $per_page);
             $stories = hw_home_hydrate_snapshot_ids($slice, $per_page);
         } else {
-            $args = [
+            $query_args = [
                 'post_type' => 'story',
                 'post_status' => 'publish',
                 'post__in' => $filtered_ids,
@@ -569,26 +569,26 @@ function hw_collection_archive_render($slug, array $args = []) {
                 'no_found_rows' => false,
             ];
             if ($sort === 'highest-rated') {
-                $args['meta_key'] = 'rating_weighted';
-                $args['orderby'] = 'meta_value_num';
-                $args['order'] = 'DESC';
+                $query_args['meta_key'] = 'rating_weighted';
+                $query_args['orderby'] = 'meta_value_num';
+                $query_args['order'] = 'DESC';
             } elseif ($sort === 'most-readers') {
-                $args['meta_key'] = 'hw_story_unique_reader_count';
-                $args['orderby'] = 'meta_value_num';
-                $args['order'] = 'DESC';
+                $query_args['meta_key'] = 'hw_story_unique_reader_count';
+                $query_args['orderby'] = 'meta_value_num';
+                $query_args['order'] = 'DESC';
             } elseif ($sort === 'most-views') {
-                $args['meta_key'] = 'total_views';
-                $args['orderby'] = 'meta_value_num';
-                $args['order'] = 'DESC';
+                $query_args['meta_key'] = 'total_views';
+                $query_args['orderby'] = 'meta_value_num';
+                $query_args['order'] = 'DESC';
             } elseif ($sort === 'most-followed') {
-                $args['meta_key'] = 'follow_count';
-                $args['orderby'] = 'meta_value_num';
-                $args['order'] = 'DESC';
+                $query_args['meta_key'] = 'follow_count';
+                $query_args['orderby'] = 'meta_value_num';
+                $query_args['order'] = 'DESC';
             } elseif ($sort === 'recently-updated') {
-                $args['orderby'] = 'modified';
-                $args['order'] = 'DESC';
+                $query_args['orderby'] = 'modified';
+                $query_args['order'] = 'DESC';
             }
-            $query = new WP_Query($args);
+            $query = new WP_Query($query_args);
             foreach ((array) $query->posts as $p) {
                 if ($p instanceof WP_Post) {
                     $card = hw_home_get_story_card_data((int) $p->ID);
@@ -607,19 +607,20 @@ function hw_collection_archive_render($slug, array $args = []) {
     if ($q !== '') $base_args['q'] = $q;
     if ($sort !== 'default') $base_args['sort'] = $sort;
 
+    $rank_offset = ($sort === 'default') ? (($page - 1) * $per_page) : 0;
     ob_start(); ?>
-    <section class="hw-collection-archive" data-hw-collection-archive>
-        <header class="hw-collection-archive__head">
-            <h2><?php echo esc_html((string) $cfg['title']); ?></h2>
-        </header>
+    <section class="hw-collection-archive hw-ca lib" data-hw-collection-archive>
+        <div class="lib-top hw-collection-archive__head">
+            <h1 class="lib-h1"><?php echo esc_html((string) $cfg['title']); ?></h1>
+        </div>
 
-        <form class="hw-collection-archive__toolbar" method="get" action="<?php echo esc_url($base_url); ?>">
-            <label class="hw-collection-archive__search">
-                <span><?php echo esc_html__('Search this collection', 'default'); ?></span>
-                <input type="search" name="q" value="<?php echo esc_attr($q); ?>" placeholder="<?php echo esc_attr__('Search titles…', 'default'); ?>">
+        <form class="lib-slab hw-collection-archive__toolbar hw-ca__tray" method="get" action="<?php echo esc_url($base_url); ?>">
+            <label class="hw-ca__search">
+                <span class="screen-reader-text"><?php echo esc_html__('Search this collection', 'default'); ?></span>
+                <input type="search" name="q" value="<?php echo esc_attr($q); ?>" placeholder="<?php echo esc_attr__('Search titles', 'default'); ?>">
             </label>
-            <label class="hw-collection-archive__sort">
-                <span><?php echo esc_html__('Sort', 'default'); ?></span>
+            <label class="hw-ca__sort">
+                <span class="screen-reader-text"><?php echo esc_html__('Sort', 'default'); ?></span>
                 <select name="sort">
                     <?php foreach ($sort_opts as $k => $label) : ?>
                         <option value="<?php echo esc_attr($k); ?>"<?php selected($sort, $k); ?>><?php echo esc_html($label); ?></option>
@@ -629,16 +630,45 @@ function hw_collection_archive_render($slug, array $args = []) {
         </form>
 
         <?php if (empty($stories)) : ?>
-            <p class="hw-home-empty"><?php echo esc_html__('No stories found in this collection.', 'default'); ?></p>
+            <p class="hw-ca__empty"><?php echo esc_html__('No stories found in this collection.', 'default'); ?></p>
         <?php else : ?>
-            <div class="hw-home-card-grid hw-home-card-grid--ranked hw-collection-archive__grid">
-                <?php
-                $rank_offset = ($sort === 'default') ? (($page - 1) * $per_page) : 0;
-                foreach ($stories as $i => $story) {
+            <div class="hw-ca__shelf">
+                <?php foreach ($stories as $i => $story) :
+                    if (!is_array($story)) {
+                        continue;
+                    }
                     $rank = ($sort === 'default') ? ($rank_offset + $i + 1) : 0;
-                    hw_home_render_card($story, true, '', $rank);
-                }
-                ?>
+                    $cover = (string) ($story['cover'] ?? '');
+                    $cloth = function_exists('hw_home_card_cloth_style') ? hw_home_card_cloth_style($story) : '';
+                    $title = (string) ($story['title'] ?? '');
+                    $url = (string) ($story['url'] ?? '');
+                    $author = (string) ($story['author'] ?? '');
+                    $book_name = $title !== '' ? $title : __('Story', 'default');
+                    if ($rank > 0) {
+                        $book_name = sprintf(
+                            /* translators: 1: story title, 2: snapshot rank */
+                            __('%1$s, rank %2$d', 'default'),
+                            $book_name,
+                            $rank
+                        );
+                    }
+                    ?>
+                    <article class="hw-ca__card">
+                        <a class="hw-ca__book" href="<?php echo esc_url($url); ?>" aria-label="<?php echo esc_attr($book_name); ?>">
+                            <span class="hw-ca__cover md-well<?php echo $cover === '' ? ' is-cloth' : ''; ?>"<?php echo $cloth !== '' && $cover === '' ? ' style="' . esc_attr($cloth) . '"' : ''; ?>>
+                                <?php if ($cover !== '') : ?>
+                                    <img src="<?php echo esc_url($cover); ?>" alt="" width="160" height="240" loading="lazy" decoding="async" />
+                                <?php else : ?>
+                                    <span class="hw-ca__vessel" aria-hidden="true"></span>
+                                <?php endif; ?>
+                                <?php if ($rank > 0) : ?><span class="hw-ca__rank"><?php echo esc_html((string) $rank); ?></span><?php endif; ?>
+                            </span>
+                            <span class="hw-ca__plank" aria-hidden="true"></span>
+                        </a>
+                        <h2 class="hw-ca__title"><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($title); ?></a></h2>
+                        <?php if ($author !== '') : ?><p class="hw-ca__by"><?php echo esc_html($author); ?></p><?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
 

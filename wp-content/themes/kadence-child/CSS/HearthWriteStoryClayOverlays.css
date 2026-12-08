@@ -188,8 +188,7 @@
   background: var(--control);
   box-shadow: var(--clay-press);
   color: var(--text);
-  font-size: 20px;
-  line-height: 1;
+  font: 600 20px/1 var(--ui);
 }
 
 .hw-cover-modal-panel .hw-cover-modal-close {

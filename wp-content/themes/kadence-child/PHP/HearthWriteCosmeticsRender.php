@@ -103,6 +103,7 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
                 'nonce' => wp_create_nonce('hw_story_nonce'),
                 'walletUrl' => home_url('/wallet/'),
                 'balances' => ['embers' => $embers, 'wisps' => $wisps],
+                'packSwatches' => function_exists('hw_cosmetics_pack_swatch_map') ? hw_cosmetics_pack_swatch_map() : [],
                 'i18n' => [
                     'error' => __('Something went wrong.', 'default'),
                     'bought' => __('Added to your inventory.', 'default'),
@@ -301,27 +302,78 @@ if (!function_exists('hw_cosmetics_shortcode')) {
 }
 add_shortcode('hearthwrite_cosmetics', 'hw_cosmetics_shortcode');
 
+if (!function_exists('hw_cosmetics_pack_swatch_colors')) {
+    /**
+     * Three catalog swatch colours for one pack.
+     *
+     * @return list<string>
+     */
+    function hw_cosmetics_pack_swatch_colors(string $pack_id) {
+        $pack_id = sanitize_key((string) $pack_id);
+        if ($pack_id === '' || !function_exists('hw_cosmetic_packs_catalog')) {
+            return [];
+        }
+        foreach (hw_cosmetic_packs_catalog() as $pack) {
+            if (!is_array($pack) || (string) ($pack['id'] ?? '') !== $pack_id) {
+                continue;
+            }
+            $raw = is_array($pack['swatch'] ?? null) ? $pack['swatch'] : [];
+            $sw = [];
+            for ($i = 0; $i < 3; $i++) {
+                $hex = sanitize_hex_color((string) ($raw[$i] ?? ''));
+                if (!is_string($hex) || $hex === '') {
+                    return [];
+                }
+                $sw[] = $hex;
+            }
+            return $sw;
+        }
+        return [];
+    }
+}
+
+if (!function_exists('hw_cosmetics_pack_swatch_map')) {
+    /**
+     * @return array<string, list<string>>
+     */
+    function hw_cosmetics_pack_swatch_map() {
+        $map = [];
+        if (!function_exists('hw_cosmetic_packs_catalog')) {
+            return $map;
+        }
+        foreach (hw_cosmetic_packs_catalog() as $pack) {
+            if (!is_array($pack)) {
+                continue;
+            }
+            $id = sanitize_key((string) ($pack['id'] ?? ''));
+            if ($id === '') {
+                continue;
+            }
+            $colors = hw_cosmetics_pack_swatch_colors($id);
+            if (count($colors) === 3) {
+                $map[$id] = $colors;
+            }
+        }
+        return $map;
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_pack_preview')) {
     /**
-     * Pack frame preview over the viewer's avatar.
+     * Three colour bars from the pack catalog swatch.
      *
      * @param array<string,mixed> $item
      */
     function hw_cosmetics_render_pack_preview(array $item) {
-        $pack_id = sanitize_html_class((string) ($item['pack_id'] ?? $item['asset_key'] ?? ''));
-        $frame = (string) ($item['frame_url'] ?? '');
-        $avatar = (string) ($item['avatar_url'] ?? '');
+        $pack_id = sanitize_key((string) ($item['pack_id'] ?? $item['asset_key'] ?? ''));
+        $sw = hw_cosmetics_pack_swatch_colors($pack_id);
+        $style = count($sw) === 3
+            ? '--hw-cp-a:' . $sw[0] . ';--hw-cp-b:' . $sw[1] . ';--hw-cp-c:' . $sw[2] . ';'
+            : '';
         ob_start();
         ?>
-        <div class="hw-cosmetics__pack-preview" aria-hidden="true">
-            <?php if ($avatar !== '') : ?>
-                <span class="hw-flair-avatar hw-cosmetics__pack-avatar hw-cosmetic-pack hw-cosmetic-pack--<?php echo esc_attr($pack_id); ?>">
-                    <img class="hw-profile__avatar" src="<?php echo esc_url($avatar); ?>" alt="" width="64" height="64" loading="lazy" decoding="async" />
-                    <?php if ($frame !== '') : ?>
-                        <span class="hw-cosmetic-frame" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="<?php echo esc_url($frame); ?>" alt="" /></span>
-                    <?php endif; ?>
-                </span>
-            <?php endif; ?>
+        <div class="hw-cosmetics__swatch"<?php echo $style !== '' ? ' style="' . esc_attr($style) . '"' : ''; ?> aria-hidden="true">
+            <i></i><i></i><i></i>
         </div>
         <?php
         return (string) ob_get_clean();

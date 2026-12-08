@@ -13,6 +13,7 @@ html body.hw-global-nav-active.hw-suggestions-page {
   background: var(--room) !important;
   background-image: none !important;
   color: var(--text);
+  font-family: var(--ui);
   overflow-x: clip;
 }
 
@@ -34,9 +35,17 @@ body.hw-suggestions-page :is(.entry-content-wrap, .entry-content) {
   padding-inline: 0;
 }
 
-body.hw-suggestions-page .entry-header,
-body.hw-suggestions-page .page-header {
-  display: none;
+body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
+  display: none !important;
+}
+/* Below 1680 the board already fills the viewport. Above that, the ad-rail cap
+   left the board short of the centered 1344px frame. */
+@media (min-width: 1680px) {
+  body.hw-suggestions-page .hw-suggestions.hw-suggestions--page {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+  }
 }
 
 .hw-community.hw-suggestions {
@@ -677,6 +686,12 @@ body.hw-suggestions-page .page-header {
   display: grid;
   gap: 20px;
   max-width: 56rem;
+}
+@media (min-width: 1680px) {
+  .hw-suggestions.hw-community--thread .hw-community__topic-view {
+    max-width: none;
+    width: 100%;
+  }
 }
 
 .hw-suggestions.hw-community--thread :is(.hw-community__post, .hw-community__post--op) {
