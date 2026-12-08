@@ -137,6 +137,19 @@ update_post_meta($chapter_two, 'chapter_number', 2);
 update_post_meta($hearth_chapter, 'story', $other);
 update_post_meta($hearth_chapter, 'chapter_number', 1);
 
+// The Guidebook page and its core articles are normally created on an admin
+// request (admin_init). A fresh CI install has none, so /guidebook/,
+// /collections/ and the retired-slug redirects into the Guidebook would 404.
+// Run the same steps here, once.
+if (function_exists('hw_guidebook_ensure_sections') && function_exists('hw_guidebook_ensure_page') && function_exists('hw_guidebook_load_seed')) {
+    hw_guidebook_ensure_sections();
+    hw_guidebook_ensure_page();
+    hw_guidebook_load_seed();
+    if (function_exists('hw_guidebook_seed_core_articles')) {
+        hw_guidebook_seed_core_articles(true);
+    }
+}
+
 if (post_type_exists('hw_guide')) {
     hw_ci_seed_post('hw_guide', 'weekly-prompt', 'Weekly Prompt', 'CI fixture guide for the weekly prompt.', $creator);
     $long = str_repeat('Analytics explains what the numbers are for. ', 30);
