@@ -261,7 +261,6 @@ html.hw-h3-home[data-theme] .hw-h3 {
   justify-content: start;
   column-gap: 40px;
   padding-top: 16px;
-  border-top: 1px solid var(--h3-line);
 }
 .hw-h3 .hero.cin .facts > div {
   display: flex;
@@ -286,12 +285,10 @@ html.hw-h3-home[data-theme] .hw-h3 {
   gap: 16px;
   margin: 0;
   padding-top: 16px;
-  border-top: 1px solid var(--h3-line);
   width: 100%;
 }
 /* Unread: facts already drew the hairline — streak sits under facts without a second rule */
 .hw-h3 .hero.cin .facts + .cstreak {
-  border-top: 0;
   padding-top: 0;
 }
 .hw-h3 .hero.cin .cstreak .lab {
