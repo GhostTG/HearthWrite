@@ -132,6 +132,7 @@
   box-shadow: var(--raised);
 }
 .hw-an .v7-cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hw-an .v7-cv--none { display: grid; place-items: center; color: var(--muted); box-shadow: var(--recess); }
 .hw-an .v7-copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 100%; }
 .hw-an .v6-tr { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
 .hw-an .v7-story h2 { margin: 0; font: 500 36px/1.08 var(--disp); color: var(--text); }

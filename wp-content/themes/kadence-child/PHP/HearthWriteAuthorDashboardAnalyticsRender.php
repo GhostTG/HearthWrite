@@ -739,7 +739,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                             <?php else : ?>
                                 <div class="v7-hero">
                                     <div class="v7-story">
-                                        <span class="v7-cv"><?php if ($cover !== '') : ?><img src="<?php echo esc_url($cover); ?>" alt=""><?php endif; ?></span>
+                                        <span class="v7-cv<?php echo $cover === '' ? ' v7-cv--none' : ''; ?>"><?php if ($cover !== '') : ?><img src="<?php echo esc_url($cover); ?>" alt=""><?php else : ?><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg><?php endif; ?></span>
                                         <div class="v7-copy">
                                             <div class="v6-tr">
                                                 <h2><?php echo esc_html($title); ?></h2>
