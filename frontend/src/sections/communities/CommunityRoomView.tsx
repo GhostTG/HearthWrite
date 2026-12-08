@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SocialPost } from "../../components/SocialPost";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { parseCommunityTime } from "../../lib/formatCommunityActivity";
@@ -199,13 +199,6 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
   const me = room.members.find((member) => member.id === currentUserId);
   const myMark = me ? initials(me.name) : "";
   const [follows, setFollows] = useState<Record<number, boolean>>({});
-  useEffect(() => {
-    const next: Record<number, boolean> = {};
-    for (const member of room.members) {
-      if (member.following) next[member.id] = true;
-    }
-    setFollows(next);
-  }, [room.members]);
 
   const nav = [
     { key: "activity", label: "Activity", href: boot.feedUrl || "/social/", icon: "ico-activity" },
@@ -619,7 +612,7 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
                 const you = member.id === currentUserId;
                 const role = roleWord(member.role);
                 const subtitle = [role, you ? "you" : ""].filter(Boolean).join(" · ");
-                const following = !!follows[member.id];
+                const following = follows[member.id] ?? !!member.following;
                 return (
                   <div key={member.id} className="m2f-s">
                     {member.avatar ? (

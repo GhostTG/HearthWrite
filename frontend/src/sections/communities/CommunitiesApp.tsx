@@ -9,12 +9,12 @@ import {
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { parseCommunityTime } from "../../lib/formatCommunityActivity";
 import { postAjax } from "../../lib/socialAjax";
+import { Surface } from "../../primitives/Surface";
 import { Button } from "../../primitives/Button";
 import { Cluster } from "../../primitives/Cluster";
 import { CommunityImageField } from "./community-image-field";
 import { Stack } from "../../primitives/Stack";
 import { Stage } from "../../primitives/Stage";
-import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
 import type {
   CommunitiesDiscoveryPayload,
