@@ -5611,30 +5611,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardManage.php
 
 		-
-			message: '#^Function hw_author_dashboard_monetization_classify_entry\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php
-
-		-
-			message: '#^Function hw_author_dashboard_monetization_stream_label\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_monetization\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_monetization\(\) has parameter \$user_id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php
-
-		-
 			message: '#^Function hw_ad_build_insights\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1

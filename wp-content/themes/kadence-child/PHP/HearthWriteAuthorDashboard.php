@@ -1155,19 +1155,6 @@ if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
                     __('Moderation', 'default'),
                 ],
             ],
-            'monetization' => [
-                'title' => __('Monetization', 'default'),
-                'subtitle' => __('Author business center for revenue, payouts, and promotions.', 'default'),
-                'tabs' => [
-                    __('Revenue Overview', 'default'),
-                    __('Earnings', 'default'),
-                    __('Promotions', 'default'),
-                    __('Payouts', 'default'),
-                    __('Paid Chapters', 'default'),
-                    __('Tips/Donations', 'default'),
-                    __('Internal Ad Campaigns / Boosts', 'default'),
-                ],
-            ],
             'settings' => [
                 'title' => __('Settings', 'default'),
                 'subtitle' => __('Author profile, account preferences, and platform configuration.', 'default'),
@@ -1193,7 +1180,7 @@ if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
             <h1><?php echo esc_html((string) $cfg['title']); ?></h1>
             <p><?php echo esc_html((string) $cfg['subtitle']); ?></p>
             <div class="hw-ad-coming-soon__chips" aria-label="<?php esc_attr_e('Planned workspace sections', 'default'); ?>">
-                <?php foreach ((array) ($cfg['tabs'] ?? []) as $tab) : ?>
+                <?php foreach ($cfg['tabs'] as $tab) : ?>
                     <span class="hw-ad-coming-soon__chip"><?php echo esc_html((string) $tab); ?></span>
                 <?php endforeach; ?>
             </div>
@@ -1452,7 +1439,7 @@ if (!function_exists('hw_studio_shell_title')) {
             'almanac' => __('Author’s Almanac', 'default'),
             'community' => __('Community Studio', 'default'),
             'art' => __('Story art', 'default'),
-            'monetization' => __('Author business center', 'default'),
+            'monetization' => __('Monetization', 'default'),
             'settings' => __('Studio Settings', 'default'),
         ];
         return (string) ($map[$panel] ?? '');

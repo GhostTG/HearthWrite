@@ -3267,9 +3267,6 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
   .hw-analytics-page__header-copy,
   .hw-ad-community__head > div:first-child,
   .hw-almanac__hero-copy,
-  .hw-ad-mono__eyebrow,
-  .hw-ad-mono__hero > h1,
-  .hw-ad-mono__lead,
   .hw-ad-settings__head > h1,
   .hw-ad-settings__head > p:not(.hw-ad-settings__warn),
   .hw-ad-art__head > h1,
@@ -3281,14 +3278,12 @@ body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
   .hw-analytics-page__header,
   .hw-ad-community__head,
   .hw-almanac__hero-top,
-  .hw-ad-art__head,
-  .hw-ad-mono__hero
+  .hw-ad-art__head
 ):not(:has([data-hw-studio-actions])) {
   display: none;
 }
 .hw-author-dash :is(
   .hw-almanac__eyebrow,
-  .hw-ad-mono__eyebrow,
   .hw-ad-manage__kicker,
   .hw-ad-chapters__lede,
   .hw-analytics-page__subtitle,

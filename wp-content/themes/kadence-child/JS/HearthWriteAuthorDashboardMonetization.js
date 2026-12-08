@@ -8,6 +8,8 @@
   var nonce = root.getAttribute("data-nonce") || "";
   var stripeLive = root.getAttribute("data-stripe-live") === "1";
   var payoutBps = Number(root.getAttribute("data-payout-bps") || 500);
+  var adsBps = Number(root.getAttribute("data-ads-bps") || 3000);
+  var emberCents = Number(root.getAttribute("data-ember-cents") || 1);
   var durationMult = { 7: 1, 14: 1.8, 30: 3.5 };
 
   function post(action, data) {
@@ -28,9 +30,6 @@
     el.hidden = !text;
     el.textContent = text || "";
     el.classList.toggle("is-ok", !!ok);
-    if (text && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
   }
 
   function formatNum(n) {
@@ -41,58 +40,6 @@
     }
   }
 
-  function tabUrl(slug) {
-    try {
-      var url = new URL(window.location.href);
-      url.searchParams.set("hw_dashboard", "monetization");
-      url.searchParams.set("hw_mono_tab", slug);
-      return url.toString();
-    } catch (e) {
-      return window.location.pathname + "?hw_dashboard=monetization&hw_mono_tab=" + encodeURIComponent(slug);
-    }
-  }
-
-  function activateTab(slug, push) {
-    if (!slug) return;
-    var tabs = root.querySelectorAll("[data-hw-mono-tab]");
-    var panels = root.querySelectorAll("[data-hw-mono-panel]");
-    var found = false;
-    panels.forEach(function (panel) {
-      var match = panel.getAttribute("data-hw-mono-panel") === slug;
-      if (match) found = true;
-      panel.hidden = !match;
-    });
-    if (!found) return;
-    tabs.forEach(function (tab) {
-      var on = tab.getAttribute("data-hw-mono-tab") === slug;
-      tab.classList.toggle("is-active", on);
-      tab.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    root.setAttribute("data-active-tab", slug);
-    if (push && window.history && window.history.pushState) {
-      window.history.pushState({ hwMonoTab: slug }, "", tabUrl(slug));
-    }
-  }
-
-  root.querySelectorAll("[data-hw-mono-tab]").forEach(function (tab) {
-    tab.addEventListener("click", function (ev) {
-      var slug = tab.getAttribute("data-hw-mono-tab");
-      if (!slug) return;
-      ev.preventDefault();
-      activateTab(slug, true);
-    });
-  });
-
-  window.addEventListener("popstate", function () {
-    var slug = "overview";
-    try {
-      slug = new URL(window.location.href).searchParams.get("hw_mono_tab") || "overview";
-    } catch (e) {
-      slug = root.getAttribute("data-active-tab") || "overview";
-    }
-    activateTab(slug, false);
-  });
-
   function updateFeePreview() {
     var form = root.querySelector("[data-hw-mono-payout]");
     var preview = root.querySelector("[data-hw-mono-fee-preview]");
@@ -101,109 +48,34 @@
     var fee = Math.floor((amount * payoutBps) / 10000);
     var net = Math.max(0, amount - fee);
     var pct = (payoutBps / 100).toFixed(payoutBps % 100 === 0 ? 0 : 1);
-    preview.textContent =
-      "You receive ~$" +
-      (net / 100).toFixed(2) +
-      " after the " +
-      pct +
-      "% processing fee (" +
-      formatNum(fee) +
-      " Embers).";
+    var dollars = ((net * emberCents) / 100).toFixed(2);
+    preview.textContent = "You receive ≈ $" + dollars + " after the " + pct + "% fee.";
   }
 
   function updateCampaignMin() {
     var form = root.querySelector("[data-hw-mono-campaign]");
-    var hint = root.querySelector("[data-hw-mono-campaign-min]");
-    if (!form || !hint) return;
+    if (!form) return;
     var place = form.querySelector("[data-hw-mono-placement]");
     var daysEl = form.querySelector("[data-hw-mono-days]");
     var budget = form.querySelector("[data-hw-mono-budget]");
     if (!place || !daysEl) return;
     var opt = place.options[place.selectedIndex];
     var base = Number((opt && opt.getAttribute("data-min")) || 250);
-    var days = Number(daysEl.value || 7);
+    var days = Number(daysEl.value || 14);
     var min = Math.ceil(base * (durationMult[days] || 1));
-    hint.textContent = "Minimum for this flight: " + formatNum(min) + " Embers (70% funds delivery after the platform share).";
-    var helpEl = form.querySelector("[data-hw-mono-placement-help]");
-    if (helpEl) {
-      helpEl.textContent = (opt && opt.getAttribute("data-help")) || "";
-    }
     if (budget) {
       budget.min = String(min);
       if (Number(budget.value || 0) < min) budget.value = String(min);
     }
-  }
-
-  function renderCampaigns(campaigns) {
-    var wrap = root.querySelector("[data-hw-mono-campaign-list]");
-    if (!wrap) return;
-    if (!campaigns || !campaigns.length) {
-      wrap.innerHTML =
-        '<p class="hw-ad-mono__note">No campaigns yet. Launch one above to see spend, remaining budget, and delivery here.</p>';
-      return;
-    }
-    var rows = campaigns
-      .map(function (c) {
-        var actions = "—";
-        if (c.status === "open") {
-          actions =
-            '<button type="button" class="hw-ad-btn hw-ad-btn--ghost hw-ad-btn--compact" data-hw-mono-campaign-action="pause" data-id="' +
-            c.id +
-            '">Pause</button> ' +
-            '<button type="button" class="hw-ad-btn hw-ad-btn--ghost hw-ad-btn--compact" data-hw-mono-campaign-action="cancel" data-id="' +
-            c.id +
-            '">Cancel</button>';
-        } else if (c.status === "paused") {
-          actions =
-            '<button type="button" class="hw-ad-btn hw-ad-btn--ghost hw-ad-btn--compact" data-hw-mono-campaign-action="resume" data-id="' +
-            c.id +
-            '">Resume</button> ' +
-            '<button type="button" class="hw-ad-btn hw-ad-btn--ghost hw-ad-btn--compact" data-hw-mono-campaign-action="cancel" data-id="' +
-            c.id +
-            '">Cancel</button>';
-        }
-        var ends = c.period_end ? String(c.period_end).slice(0, 10) : "—";
-        return (
-          "<tr data-campaign-id=\"" +
-          c.id +
-          "\"><td>" +
-          escapeHtml(c.story_title || "") +
-          "</td><td>" +
-          escapeHtml(c.placement_label || "") +
-          "</td><td>" +
-          escapeHtml(c.status || "") +
-          "</td><td>" +
-          formatNum(c.remaining_embers || 0) +
-          "</td><td>" +
-          formatNum(c.impressions || 0) +
-          "</td><td>" +
-          escapeHtml(ends) +
-          "</td><td>" +
-          actions +
-          "</td></tr>"
-        );
-      })
-      .join("");
-    wrap.innerHTML =
-      '<table class="hw-ad-mono__fees hw-ad-mono__campaigns"><thead><tr><th>Story</th><th>Placement</th><th>Status</th><th>Remaining</th><th>Impressions</th><th>Ends</th><th>Manage</th></tr></thead><tbody>' +
-      rows +
-      "</tbody></table>";
-  }
-
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function refreshBalances(data) {
-    var bal = data && data.balance;
-    if (typeof bal === "undefined") return;
-    root.querySelectorAll("[data-hw-mono-embers], [data-hw-mono-withdrawable]").forEach(function (n) {
-      n.textContent = formatNum(bal);
-    });
+    var gross = Number((budget && budget.value) || 0);
+    var fee = Math.floor((gross * adsBps) / 10000);
+    var pctEl = form.querySelector("[data-hw-mono-fee-pct]");
+    var feeEl = form.querySelector("[data-hw-mono-fee-amt]");
+    var deliveryEl = form.querySelector("[data-hw-mono-delivery]");
+    var pct = (adsBps / 100).toFixed(adsBps % 100 === 0 ? 0 : 1);
+    if (pctEl) pctEl.textContent = pct + "%";
+    if (feeEl) feeEl.textContent = formatNum(fee);
+    if (deliveryEl) deliveryEl.textContent = formatNum(Math.max(0, gross - fee));
   }
 
   var connectBtn = root.querySelector("[data-hw-mono-connect]");
@@ -241,8 +113,7 @@
       post("hw_request_payout", { amount: amountInput ? amountInput.value : "0" })
         .then(function (json) {
           if (json && json.success) {
-            showMsg("[data-hw-mono-msg]", "Payout submitted.", true);
-            refreshBalances(json.data || {});
+            window.location.reload();
             return;
           }
           showMsg("[data-hw-mono-msg]", (json && json.data && json.data.message) || "Payout failed.", false);
@@ -255,10 +126,22 @@
 
   var campaignForm = root.querySelector("[data-hw-mono-campaign]");
   if (campaignForm) {
+    campaignForm.querySelectorAll("[data-hw-mono-day]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var input = campaignForm.querySelector("[data-hw-mono-days]");
+        if (input) input.value = btn.getAttribute("data-hw-mono-day") || "14";
+        campaignForm.querySelectorAll("[data-hw-mono-day]").forEach(function (other) {
+          var on = other === btn;
+          other.classList.toggle("on", on);
+          other.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        updateCampaignMin();
+      });
+    });
     var place = campaignForm.querySelector("[data-hw-mono-placement]");
-    var days = campaignForm.querySelector("[data-hw-mono-days]");
+    var budget = campaignForm.querySelector("[data-hw-mono-budget]");
     if (place) place.addEventListener("change", updateCampaignMin);
-    if (days) days.addEventListener("change", updateCampaignMin);
+    if (budget) budget.addEventListener("input", updateCampaignMin);
     updateCampaignMin();
     campaignForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -268,21 +151,15 @@
       post("hw_ad_campaign_create", {
         story_id: (campaignForm.querySelector('[name="story_id"]') || {}).value || "0",
         placement: (campaignForm.querySelector('[name="placement"]') || {}).value || "",
-        days: (campaignForm.querySelector('[name="days"]') || {}).value || "7",
+        days: (campaignForm.querySelector('[name="days"]') || {}).value || "14",
         budget: (campaignForm.querySelector('[name="budget"]') || {}).value || "0",
       })
         .then(function (json) {
           if (json && json.success) {
-            showMsg("[data-hw-mono-campaign-msg]", (json.data && json.data.message) || "Campaign is live.", true);
-            refreshBalances(json.data || {});
-            renderCampaigns((json.data && json.data.campaigns) || []);
+            window.location.reload();
             return;
           }
-          showMsg(
-            "[data-hw-mono-campaign-msg]",
-            (json && json.data && json.data.message) || "Could not start campaign.",
-            false
-          );
+          showMsg("[data-hw-mono-campaign-msg]", (json && json.data && json.data.message) || "Could not start campaign.", false);
         })
         .catch(function () {
           showMsg("[data-hw-mono-campaign-msg]", "Could not start campaign.", false);
@@ -304,17 +181,14 @@
     post("hw_ad_campaign_update", { campaign_id: id, campaign_action: action })
       .then(function (json) {
         if (json && json.success) {
-          showMsg("[data-hw-mono-campaign-msg]", (json.data && json.data.message) || "Updated.", true);
-          refreshBalances(json.data || {});
-          renderCampaigns((json.data && json.data.campaigns) || []);
+          window.location.reload();
           return;
         }
         showMsg("[data-hw-mono-campaign-msg]", (json && json.data && json.data.message) || "Update failed.", false);
+        btn.disabled = false;
       })
       .catch(function () {
         showMsg("[data-hw-mono-campaign-msg]", "Update failed.", false);
-      })
-      .finally(function () {
         btn.disabled = false;
       });
   });
