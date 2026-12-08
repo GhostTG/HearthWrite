@@ -246,7 +246,7 @@ if (!function_exists('hw_ad_overview_earnings_pack')) {
             return $cache[$user_id] = null;
         }
         $pack = hw_author_dashboard_monetization_earnings($user_id);
-        return $cache[$user_id] = is_array($pack) ? $pack : null;
+        return $cache[$user_id] = $pack;
     }
 }
 
