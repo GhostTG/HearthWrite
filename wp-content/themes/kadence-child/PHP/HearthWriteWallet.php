@@ -191,7 +191,6 @@ if (!function_exists('hw_wallet_shortcode')) {
         $checkout_live = function_exists('hw_embers_checkout_available')
             ? hw_embers_checkout_available()
             : $stripe_live;
-        $test_checkout = function_exists('hw_embers_test_checkout_enabled') && hw_embers_test_checkout_enabled();
 
         ob_start();
         ?>
@@ -261,11 +260,6 @@ if (!function_exists('hw_wallet_shortcode')) {
                             <h2 class="cst"><?php esc_html_e('Buy Embers', 'default'); ?></h2>
                             <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($packs)); ?></span></div>
                         </header>
-                        <?php if ($test_checkout) : ?>
-                            <p class="hw-wallet__hint"><?php esc_html_e('Local test checkout is on — purchases credit Embers instantly with no card charge.', 'default'); ?></p>
-                        <?php elseif (!$stripe_live) : ?>
-                            <p class="hw-wallet__hint"><?php esc_html_e('Add HW_STRIPE_PUBLISHABLE_KEY and HW_STRIPE_SECRET_KEY to wp-config.php to enable live checkout.', 'default'); ?></p>
-                        <?php endif; ?>
                         <div class="m2w-packs">
                             <?php
                             $i = 0;
@@ -297,7 +291,7 @@ if (!function_exists('hw_wallet_shortcode')) {
                                     <button type="button" class="cbtn<?php echo $featured ? ' pri' : ''; ?> m2-block" data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>" <?php disabled(!$checkout_live); ?>>
                                         <?php
                                         if ($checkout_live) {
-                                            echo $test_checkout ? esc_html__('Purchase (test)', 'default') : esc_html__('Purchase', 'default');
+                                            echo esc_html__('Purchase', 'default');
                                         } else {
                                             echo esc_html__('Unavailable', 'default');
                                         }

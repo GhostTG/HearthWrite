@@ -81,66 +81,6 @@
       return document.documentElement.getAttribute('data-hw-room') === '1';
     }
 
-    function lampBounds() {
-      var node = appearanceForm.querySelector('[data-hw-settings-lamp]');
-      function hour(name, fallback) {
-        var n = node ? parseInt(node.getAttribute(name), 10) : NaN;
-        return n === n ? n : fallback;
-      }
-      return {
-        day: hour('data-hw-day', 6),
-        dusk: hour('data-hw-dusk', 17),
-        night: hour('data-hw-night', 21),
-        scene: !!(node && node.getAttribute('data-hw-scene') === '1'),
-      };
-    }
-
-    function resolveLampTime(pref, bounds) {
-      if (pref === 'day' || pref === 'dusk' || pref === 'night') return pref;
-      var hr = (new Date()).getHours();
-      if (hr >= bounds.day && hr < bounds.dusk) return 'day';
-      if ((hr >= bounds.dusk && hr < bounds.night) || (bounds.day > 0 && hr === bounds.day - 1)) return 'dusk';
-      return 'night';
-    }
-
-    function paintNavLamp(pref, scheme) {
-      var btn = document.querySelector('[data-hw-theme-mode]');
-      if (!btn || !btn.hasAttribute('data-hw-room-time')) return;
-      var names = { auto: 'Auto', day: 'Day', dusk: 'Dusk', night: 'Night' };
-      var nextName = { auto: 'Day', day: 'Dusk', dusk: 'Night', night: 'Auto' };
-      var name = names[pref] || 'Auto';
-      var label = 'Lamp: ' + name + '. Next is ' + (nextName[pref] || 'Day') + '.';
-      btn.setAttribute('data-hw-room-time', pref);
-      btn.setAttribute('data-hw-lamp-dark', scheme === 'dark' ? '1' : '0');
-      btn.setAttribute('aria-label', label);
-      var sr = btn.querySelector('[data-hw-lamp-name]');
-      if (sr) sr.textContent = name;
-      var badge = btn.querySelector('[data-hw-lamp-badge]');
-      if (badge) badge.hidden = pref !== 'auto';
-    }
-
-    function paintRoom(pack, pref) {
-      var html = document.documentElement;
-      var bounds = lampBounds();
-      var time = resolveLampTime(pref, bounds);
-      var scheme = pack === 'ember' && time === 'day' ? 'light' : 'dark';
-      html.setAttribute('data-hw-theme', pack);
-      html.setAttribute('data-hw-scheme', scheme);
-      if (bounds.scene) html.setAttribute('data-hw-time', time);
-      else html.removeAttribute('data-hw-time');
-      if (scheme === 'dark') {
-        var ivory = document.getElementById('hw-ivory-hub-canvas');
-        if (ivory && ivory.parentNode) ivory.parentNode.removeChild(ivory);
-      }
-      paintNavLamp(pref, scheme);
-      return scheme;
-    }
-
-    function selectedLamp() {
-      var el = appearanceForm.querySelector('[name="room_time"]:checked');
-      return el && el.value ? el.value : 'auto';
-    }
-
     function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
       return {
@@ -151,7 +91,7 @@
 
     function paintSite(pack, scheme) {
       var html = document.documentElement;
-      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      html.setAttribute('data-hw-theme', pack === 'cinder' && !roomOn() ? 'ember' : pack);
       if (scheme !== 'dark' && scheme !== 'light') return;
       html.setAttribute('data-hw-scheme', scheme);
       html.setAttribute('data-hw-palette', scheme);
@@ -182,11 +122,9 @@
       var choice = picked();
       var fields = { theme: choice.pack };
       var saveUrl = ajax;
+      if (choice.scheme) fields.scheme = choice.scheme;
       if (roomOn()) {
-        fields.room_time = selectedLamp();
         saveUrl += (saveUrl.indexOf('?') === -1 ? '?' : '&') + 'hw_room=1';
-      } else if (choice.scheme) {
-        fields.scheme = choice.scheme;
       }
       var navBtn = document.querySelector('[data-hw-theme-mode]');
       if (roomOn() && navBtn) navBtn.disabled = true;
@@ -202,19 +140,7 @@
           if (navBtn) navBtn.disabled = false;
           if (json && json.success) {
             var saved = (json.data && json.data.theme) || choice.pack;
-            if (roomOn()) {
-              var pref = (json.data && json.data.room_time) || fields.room_time || 'auto';
-              paintRoom(saved, pref);
-              if (window.history && window.history.replaceState && window.URL) {
-                var url = new URL(window.location.href);
-                if (url.searchParams.has('hw_room_time')) {
-                  url.searchParams.delete('hw_room_time');
-                  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-                }
-              }
-            } else {
-              paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
-            }
+            paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
             setMsg('appearance', 'Saved', true);
             return;
           }
@@ -234,10 +160,9 @@
 
     appearanceForm.addEventListener('change', function (e) {
       var t = e.target;
-      if (!t || (t.name !== 'theme' && t.name !== 'room_time')) return;
+      if (!t || t.name !== 'theme' || !t.checked) return;
       var choice = picked();
-      if (roomOn()) paintRoom(choice.pack, selectedLamp());
-      else if (t.name === 'theme' && t.checked) paintSite(choice.pack, choice.scheme);
+      paintSite(choice.pack, choice.scheme);
       saveAppearance();
     });
 

@@ -8,12 +8,17 @@ html body.hw-settings-page {
   background: var(--room) !important;
   background-attachment: scroll !important;
   color: var(--text);
+  font-family: var(--ui);
 }
-body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-container, .entry-content, .entry-content-wrap, article.page) {
+body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-container, .site-container, .content-wrap, .content-area, .site-main, #primary, main, .entry-content, .entry-content-wrap, article.page) {
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
 }
-body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title) {
+body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-title) {
   display: none !important;
 }
 

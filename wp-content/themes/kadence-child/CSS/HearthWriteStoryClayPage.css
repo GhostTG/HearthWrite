@@ -29,7 +29,7 @@ body.single-story :is(.entry-header, .entry-title, .post-thumbnail, .entry-foote
   display: none !important;
 }
 
-body.single-story :is(header, .site-header, #masthead):not(.hw-site-header):not(.hw-global-nav) {
+body.single-story :is(header, .site-header, #masthead):not(.hw-site-header):not(.hw-global-nav):not(.hw-story-hero) {
   background: transparent !important;
   box-shadow: none !important;
   border: 0 !important;
@@ -135,10 +135,10 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 .hw-story-hero {
   display: grid;
   grid-template-columns: clamp(196px, 17.4vw, 260px) minmax(0, 1fr);
-  align-items: center;
-  column-gap: clamp(24px, 4vw, 66px);
+  align-items: start;
+  column-gap: 28px;
   row-gap: 16px;
-  padding: 30px clamp(28px, 4vw, 64px);
+  padding: 22px 24px;
 }
 
 .hw-story-hero__cover {

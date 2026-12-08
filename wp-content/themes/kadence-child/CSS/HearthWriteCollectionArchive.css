@@ -1,305 +1,242 @@
-/* Archive shares body.hw-collections-page with the hub but does not load
- * HearthWriteCollections.css. Keep Kadence unbox + canvas here. */
-html:has(body.hw-collections-page),
+/* Collection single (/collections/{slug}/). Clay frame. This sheet is
+   archive-only, so body.hw-collections-page rules here do not reach the hub. */
 body.hw-collections-page {
-  --hw-collections-canvas: var(--hw-canvas-bg);
-  --hw-collections-surface: var(--hw-canvas-surface, var(--hw-bg-deep, #0a0a0a));
-  background: var(--hw-collections-canvas);
-  background-color: var(--hw-collections-surface);
-  background-attachment: fixed;
-  color: var(--hw-text, #fff4e8);
+  background: var(--room);
+  color: var(--text);
+  font-family: var(--ui);
 }
 
-body.hw-collections-page .site,
-body.hw-collections-page #wrapper,
-body.hw-collections-page .site-content,
-body.hw-collections-page #content,
-body.hw-collections-page .site-main,
-body.hw-collections-page #primary,
-body.hw-collections-page .content-area,
-body.hw-collections-page .site-container,
-body.hw-collections-page .content-container,
-body.hw-collections-page .content-bg,
-body.hw-collections-page .content-wrap,
-body.hw-collections-page #inner-wrap,
-body.hw-collections-page article.page,
-body.hw-collections-page .entry-content,
-body.hw-collections-page .entry-content-wrap,
-body.hw-collections-page .hw-collections-outer {
+body.hw-collections-page :is(
+  .site,
+  #wrapper,
+  #inner-wrap,
+  .site-content,
+  #content,
+  .content-bg,
+  .content-container,
+  .site-container,
+  .content-wrap,
+  .content-area,
+  .site-main,
+  #primary,
+  main,
+  .entry-content,
+  .entry-content-wrap,
+  .hw-homepage-outer,
+  .hw-collections-outer
+) {
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
   background: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
 }
 
-body.hw-collections-page.content-style-boxed .content-bg,
-body.hw-collections-page.content-style-unboxed .content-bg,
-body.hw-collections-page.content-style-unboxed .site {
-  background: transparent !important;
+body.hw-collections-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-title) {
+  display: none !important;
 }
 
-body.hw-collections-page .entry.single-entry,
-body.hw-collections-page .entry-content-wrap {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-body.hw-collections-page .content-area {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  padding-top: 0 !important;
-}
-
-.hw-collections-outer.hw-homepage-outer {
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 48px;
-}
-
-.hw-collection-archive{
-  width: min(1180px, calc(100% - 48px));
-  margin: 0 auto;
-  padding-top: clamp(96px, 10vw, 132px);
-  padding-bottom: 64px;
+.hw-collection-archive {
   box-sizing: border-box;
-}
-.hw-collection-archive__head{
-  margin: 0 0 18px;
-  padding: 0 2px;
-}
-.hw-collection-archive__head h2{
-  margin: 0;
-  font-size: clamp(1.35rem, 2.8vw, 2rem);
-  line-height: 1.12;
-  color: var(--hw-text-strong, #fff8ef);
-}
-.hw-collection-archive__toolbar{
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) 260px;
-  gap: 12px 14px;
-  align-items: end;
-  margin: 12px 0 18px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(var(--hw-gold-rgb), .28);
-  background: linear-gradient(180deg, rgba(33,21,14,.78), rgba(16,10,7,.7));
-  box-shadow: 0 8px 20px rgba(0,0,0,.22);
-}
-.hw-collection-archive__toolbar label{
-  display: grid;
-  gap: 5px;
-}
-.hw-collection-archive__toolbar span{
-  font-size: .68rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  font-weight: 750;
-  color: rgba(247,217,180,.84);
-}
-.hw-collection-archive__toolbar input,
-.hw-collection-archive__toolbar select{
   width: 100%;
-  min-height: 40px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid rgba(252,186,116,.42);
-  background: rgba(20,13,9,.96);
-  color: #fdf3e5;
-  font: inherit;
+  padding: 8px var(--gx, 48px) 64px;
+  color: var(--text);
+  font-family: var(--ui);
 }
-.hw-collection-archive__toolbar input::placeholder{
-  color: rgba(247,217,180,.6);
+body.hw-feature-promo-active .hw-collection-archive {
+  padding-top: calc(8px + var(--hw-feature-promo-h, 52px));
 }
-.hw-collection-archive__toolbar select,
-.hw-collection-archive__toolbar select[name="sort"]{
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23fbbf24' d='M1 1.5L6 6l5-4.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 30px;
-  color: var(--hw-text, #fff4e8);
-  background-color: rgba(20,13,9,.96);
-  border-color: rgba(252,186,116,.52);
+
+.hw-ca .lib-h1,
+.hw-ca .hw-ca__title,
+.hw-ca .hw-ca__title a {
+  font-family: var(--disp);
+  color: var(--text);
 }
-.hw-collection-archive__toolbar select option{
-  color: var(--hw-text, #fff4e8);
-  background: #1a110c;
+
+.hw-ca__tray {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 14px 16px;
 }
-.hw-collection-archive__toolbar input:hover,
-.hw-collection-archive__toolbar select:hover{
-  border-color: rgba(252,186,116,.6);
+
+.hw-ca .screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
-.hw-collection-archive__toolbar input:focus,
-.hw-collection-archive__toolbar select:focus{
-  outline: none;
-  border-color: rgba(254,215,170,.95);
-  box-shadow: 0 0 0 2px rgba(251,191,36,.22);
+
+.hw-ca__search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
-.hw-collection-archive__grid{
+
+.hw-ca__sort {
+  flex: 0 0 220px;
+}
+
+.hw-ca__search input,
+.hw-ca__sort select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 15px/1 var(--ui);
+}
+
+.hw-ca__shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 300px));
-  justify-content: start;
-  gap: 16px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px 16px;
   align-items: start;
 }
 
-/* Keep archive cards aligned with enlarged collections hub card proportions. */
-.hw-collection-archive__grid .hw-home-card{
-  width: 100%;
-  max-width: 300px;
-}
-.hw-collection-archive__grid .hw-home-card-body{
-  padding: 12px 12px 13px;
-}
-.hw-collection-archive__grid .hw-home-card-body h3{
-  font-size: .98rem;
-  line-height: 1.25;
-  min-height: 2.5em;
-  max-height: 2.5em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  white-space: normal;
-}
-.hw-collection-archive__grid .hw-home-card-cover{
-  display: block;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  position: relative;
-}
-.hw-collection-archive__grid .hw-home-card-cover img{
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Cover link must not underline cloth title/author (kit ClothFace is not a bare link). */
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-cover{
-  text-decoration: none;
-  color: inherit;
-}
-/* Shared kit cloth no-cover (matches H3 .ccov / ClothFace). Room owns imprint when body.hw-room.
- * Background uses --hw-cloth-* (inline from hw_home_h3_cloth) + white blend — same recipe as
- * H3_CLOTH_BLEND, without depending on html[data-hw-palette] for the fill. */
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint{
-  box-sizing: border-box;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.hw-ca__card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6%;
-  padding: 12% 10%;
-  text-align: center;
-  background:
-    radial-gradient(
-      120% 80% at 50% 30%,
-      color-mix(in srgb, var(--hw-cloth-bg) 80%, white 8%),
-      var(--hw-cloth-bg)
-    );
-  color: var(--hw-cloth-fg, var(--hw-rp-text, var(--hw-text)));
-  font-family: "Cormorant Garamond", "Times New Roman", serif;
-  font-size: clamp(0.85rem, 2.2vw, 1.1rem);
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.hw-ca__book {
+  display: grid;
+  color: inherit;
   text-decoration: none;
 }
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint::before{
-  content: "";
+
+.hw-ca__cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--r-shelf) var(--r-shelf) 6px 6px;
+}
+
+.hw-ca__cover.is-cloth {
+  background: var(--hw-cloth-bg, var(--well));
+}
+
+.hw-ca__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.hw-ca__vessel {
+  width: 42%;
+  height: 58%;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.hw-ca__plank {
+  display: block;
+  height: var(--ledge-height, 16px);
+  margin: -8px 10px 0;
+  border-radius: 0 0 var(--r-tray) var(--r-tray);
+  background: var(--ledge);
+  box-shadow: var(--ledge-depth);
+}
+
+.hw-ca__rank {
   position: absolute;
-  inset: 6%;
-  border: 1px solid currentColor;
-  opacity: 0.5;
-  pointer-events: none;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 700 13px/1 var(--ui);
 }
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint b{
-  position: relative;
-  font-weight: 600;
-  font-size: 1.15em;
-  line-height: 1.05;
+
+.hw-ca__title {
+  margin: 10px 0 0;
+  font: 600 18px/1.15 var(--disp);
 }
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-imprint em{
-  position: relative;
-  font-style: italic;
-  font-size: 0.62em;
-  line-height: 1.1;
-  opacity: 0.8;
-  font-weight: 500;
+
+.hw-ca__title a {
+  color: var(--text);
+  text-decoration: none;
 }
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-rank{
-  z-index: 2;
+
+.hw-ca__by,
+.hw-ca__empty {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font: 500 14px/1.35 var(--ui);
 }
-:where(body:not(.hw-room)) .hw-collection-archive__grid .hw-home-card-rank--top{
-  background: var(--hw-rp-accent, var(--hw-flame));
-  color: var(--hw-rp-on-accent, var(--hw-text-strong));
-}
-.hw-collection-archive__grid .hw-home-card-meta--icons{
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-.hw-collection-archive__grid .hw-home-card-stat{
-  display: inline-flex;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.hw-collection-archive__grid .hw-home-card-stat-value{
-  display: inline-block;
-  line-height: 1;
-}
-.hw-collection-archive__grid .hw-home-metric-svg{
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
-}
-.hw-collection-archive__pagination{
-  margin: 16px 0 0;
+
+.hw-collection-archive__pagination {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 28px;
 }
-.hw-collection-archive__page-link{
-  min-width: 34px;
-  text-align: center;
+
+.hw-collection-archive__page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 600 14px/1 var(--ui);
   text-decoration: none;
-  color: #fdecd4;
-  border-radius: 9px;
-  border: 1px solid rgba(var(--hw-gold-rgb), .34);
-  background: rgba(14,9,6,.72);
-  padding: 7px 10px;
 }
-.hw-collection-archive__page-link.is-active{
-  background: linear-gradient(165deg,var(--hw-gold-hover, #fde68a),var(--hw-gold));
-  color: var(--hw-cta-ink, #1a0f08);
-  border-color: rgba(254,243,199,.65);
+
+.hw-collection-archive__page-link.is-active {
+  background: var(--cbtn);
+  color: var(--pri-ink);
 }
-.hw-collection-archive__page-link.is-disabled{
-  opacity: .45;
+
+.hw-collection-archive__page-link.is-disabled {
+  opacity: 0.45;
   pointer-events: none;
 }
-@media (max-width: 900px){
-  .hw-collection-archive{
-    width: min(100%, calc(100% - 28px));
-    padding-top: clamp(76px, 9vw, 104px);
-    padding-bottom: 46px;
-  }
-  .hw-collection-archive__toolbar{
-    grid-template-columns: 1fr;
-  }
-  .hw-collection-archive__grid{
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+
+@media (max-width: 1100px) {
+  .hw-ca__shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 560px){
-  .hw-collection-archive__grid{
-    grid-template-columns: minmax(0, 1fr);
+
+@media (max-width: 720px) {
+  .hw-ca__tray {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hw-ca__sort {
+    flex-basis: auto;
+  }
+
+  .hw-ca__shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

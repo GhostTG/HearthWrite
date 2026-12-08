@@ -19,7 +19,7 @@ final class CollectionArchiveFixesTest extends HearthwriteUnitTestCase {
         $this->assertStringContainsString('function hw_collection_archive_config_map()', $src);
         $this->assertStringNotContainsString("'description' =>", $src);
         $this->assertStringNotContainsString('$cfg[\'description\']', $src);
-        $this->assertStringContainsString('class="hw-collection-archive__head"', $src);
+        $this->assertStringContainsString('class="lib-top hw-collection-archive__head"', $src);
         $this->assertStringContainsString('function hw_collection_archive_apply_kit_covers', $src);
         $this->assertStringContainsString('via.placeholder.com', $src);
         $this->assertStringContainsString("\$story['cover'] = ''", $src);
@@ -36,7 +36,7 @@ final class CollectionArchiveFixesTest extends HearthwriteUnitTestCase {
     public function test_archive_template_is_title_only(): void {
         $src = self::theme_file('PHP/HearthWriteCollections.php');
         $this->assertMatchesRegularExpression(
-            '/hw-collection-archive__head[\s\S]{0,200}<h2>[\s\S]{0,120}<\/h2>\s*<\/header>/',
+            '/hw-collection-archive__head[\s\S]{0,240}<h1 class="lib-h1">[\s\S]{0,160}<\/h1>/',
             $src
         );
         $this->assertStringNotContainsString(

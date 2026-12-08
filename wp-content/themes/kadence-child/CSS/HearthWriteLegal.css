@@ -79,9 +79,31 @@ body.hw-global-nav-active .site-bottom-footer-inner-wrap {
   display: none !important;
 }
 
-/* Kadence copyright row is replaced by the clay footer's own © line. */
+/* Kadence copyright row is replaced by the clay footer's own © line.
+   The hidden paragraph still computes a font; keep it on the theme stack. */
 #colophon .footer-html {
   display: none !important;
+}
+#colophon .footer-html,
+#colophon .footer-html p,
+#colophon .footer-html-inner,
+#colophon .footer-html-inner p {
+  font-family: var(--ui) !important;
+}
+
+/* Empty Kadence pages (contests, for-authors): hide the title band. */
+body.hw-bare-page {
+  background: var(--room);
+  color: var(--text);
+  font-family: var(--ui);
+}
+body.hw-bare-page :is(.entry-hero, .entry-hero-container, .entry-header, h1.entry-title, .entry-title) {
+  display: none !important;
+}
+body.hw-bare-page :is(.site, #wrapper, .content-bg, .content-area, .entry-content-wrap, .site-container, .content-container) {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--text);
 }
 
 /* Kadence wrappers must not leave padding, a max-width, or a second rule. */

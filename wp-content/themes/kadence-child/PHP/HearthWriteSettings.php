@@ -686,21 +686,6 @@ if (!function_exists('hw_settings_shortcode')) {
                 unset($theme_tiles[$tile_id]);
             }
         }
-        $lamp_pref = 'auto';
-        $lamp_bounds = ['day' => 6, 'dusk' => 17, 'night' => 21];
-        $lamp_scene = false;
-        if ($room_on) {
-            if (function_exists('hw_room_time_pref')) {
-                $lamp_pref = hw_room_time_pref();
-            }
-            if (!in_array($lamp_pref, ['auto', 'day', 'dusk', 'night'], true)) {
-                $lamp_pref = 'auto';
-            }
-            if (function_exists('hw_room_time_bounds')) {
-                $lamp_bounds = hw_room_time_bounds();
-            }
-            $lamp_scene = function_exists('hw_room_is_scene_request') && hw_room_is_scene_request();
-        }
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
         $delete_at = (int) get_user_meta($uid, 'hw_account_delete_at', true);
@@ -789,7 +774,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <?php endif; ?>
                     <a class="hw-settings__rail-link is-active" href="#appearance" data-hw-settings-nav="appearance">
                         <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                        <small><?php echo esc_html($room_on ? __('Lamp and color theme', 'default') : __('Site color theme', 'default')); ?></small>
+                        <small><?php esc_html_e('Site color theme', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#account" data-hw-settings-nav="account">
                         <strong><?php esc_html_e('Account', 'default'); ?></strong>
@@ -828,32 +813,6 @@ if (!function_exists('hw_settings_shortcode')) {
                         </div>
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
-                            <?php if ($room_on) : ?>
-                                <fieldset
-                                    class="hw-settings__fieldset"
-                                    data-hw-settings-lamp
-                                    data-hw-scene="<?php echo $lamp_scene ? '1' : '0'; ?>"
-                                    data-hw-day="<?php echo (int) $lamp_bounds['day']; ?>"
-                                    data-hw-dusk="<?php echo (int) $lamp_bounds['dusk']; ?>"
-                                    data-hw-night="<?php echo (int) $lamp_bounds['night']; ?>"
-                                >
-                                    <legend><?php esc_html_e('Lamp', 'default'); ?></legend>
-                                    <?php
-                                    $lamp_options = [
-                                        'auto' => __('Auto', 'default'),
-                                        'day' => __('Day', 'default'),
-                                        'dusk' => __('Dusk', 'default'),
-                                        'night' => __('Night', 'default'),
-                                    ];
-                                    foreach ($lamp_options as $lamp_value => $lamp_label) :
-                                        ?>
-                                        <label class="hw-settings__choice">
-                                            <input type="radio" name="room_time" value="<?php echo esc_attr($lamp_value); ?>" <?php checked($lamp_pref, $lamp_value); ?> />
-                                            <span><strong><?php echo esc_html($lamp_label); ?></strong></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </fieldset>
-                            <?php endif; ?>
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
                                 <?php foreach ($theme_tiles as $tile_id => $tile) : ?>
                                     <label class="hw-settings__theme">
