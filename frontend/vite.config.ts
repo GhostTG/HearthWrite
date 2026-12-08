@@ -30,6 +30,10 @@ export default defineConfig({
         if (!importer || !source.startsWith(".")) return null;
         const mark = "studio-copy";
         if (!importer.includes("/islands/studio-shelf/") && !importer.includes(mark)) return null;
+        if (source.includes("story-modal")) {
+          const stub = path.resolve(dirname, "src/islands/studio-shelf/storyModalStub.ts");
+          return `${stub}?${mark}`;
+        }
         const resolved = await this.resolve(source, importer.split("?")[0], { ...options, skipSelf: true });
         if (!resolved || resolved.external) return null;
         const id = resolved.id;

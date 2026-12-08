@@ -185,117 +185,352 @@ if (!function_exists('hw_ad_story_card_attention')) {
     }
 }
 
-if (!function_exists('hw_ad_story_card_health')) {
+if (!function_exists('hw_ad_stories_care_line')) {
     /**
-     * Lightweight shelf health for backlight glow (aligned with analytics keys).
+     * One short reason from the existing attention flags. Empty when the story does not need care.
      *
-     * @param array<string,mixed> $card
-     * @return array{status_key:string,label:string}
+     * @param array<string,mixed> $story
+     * @return string
      */
-    function hw_ad_story_card_health(array $card) {
-        $attention = is_array($card['attention'] ?? null) ? $card['attention'] : [];
-        $attention_score = (int) ($attention['score'] ?? 0);
-
-        // Publishing blockers trump performance signals.
-        if ($attention_score >= 30) {
-            return [
-                'status_key' => 'at_risk',
-                'label' => (string) ($attention['label'] ?? __('Needs care', 'default')),
-            ];
+    function hw_ad_stories_care_line(array $story): string {
+        $attention = is_array($story['attention'] ?? null) ? $story['attention'] : [];
+        if ((int) ($attention['score'] ?? 0) <= 0) {
+            return '';
         }
-
-        $momentum = isset($card['momentum_score']) && $card['momentum_score'] !== null
-            ? (float) $card['momentum_score']
-            : null;
-        $retention = isset($card['retention']) && $card['retention'] !== null
-            ? (float) $card['retention']
-            : null;
-
-        $signals = [];
-        if ($momentum !== null) {
-            $signals[] = min(100.0, $momentum);
+        $story_id = absint($story['id'] ?? 0);
+        $days = (int) apply_filters('hw_ad_stories_quiet_after_days', 14, $story_id);
+        if (!empty($attention['no_chapters'])) {
+            return __('Add chapter 1', 'default');
         }
-        if ($retention !== null) {
-            $signals[] = min(100.0, $retention);
+        if (!empty($attention['needs_cover'])) {
+            return __('Upload cover art', 'default');
         }
-
-        if ($signals === []) {
-            return [
-                'status_key' => 'building',
-                'label' => __('Building', 'default'),
-            ];
+        if (!empty($attention['few_chapters'])) {
+            return sprintf(
+                /* translators: %d: published chapter count */
+                __('%d chapters · aim for 5+', 'default'),
+                (int) ($story['chapter_count'] ?? 0)
+            );
         }
-
-        $avg = array_sum($signals) / count($signals);
-        if ($avg >= 70) {
-            return [
-                'status_key' => 'strong',
-                'label' => __('Strong', 'default'),
-            ];
+        if (!empty($attention['quiet'])) {
+            return sprintf(
+                /* translators: %d: days since the last update */
+                __('No updates in %d+ days', 'default'),
+                max(1, $days)
+            );
         }
-        if ($avg >= 45) {
-            return [
-                'status_key' => 'stable',
-                'label' => __('Stable', 'default'),
-            ];
-        }
-
-        return [
-            'status_key' => 'at_risk',
-            'label' => __('At risk', 'default'),
-        ];
+        return '';
     }
 }
 
-if (!function_exists('hw_ad_stories_library_pulse')) {
+if (!function_exists('hw_ad_stories_publish_checks')) {
     /**
-     * @param list<array<string,mixed>> $stories
-     * @return array{published:int,draft:int,attention:int}
+     * Six publish checks read from the story's own fields.
+     *
+     * @param array<string,mixed> $story
+     * @return list<array{label:string,done:bool}>
      */
-    function hw_ad_stories_library_pulse(array $stories) {
-        $pulse = [
-            'published' => 0,
-            'draft' => 0,
-            'attention' => 0,
+    function hw_ad_stories_publish_checks(array $story): array {
+        $story_id = absint($story['id'] ?? 0);
+        $title = trim((string) ($story['title'] ?? ''));
+        $synopsis = $story_id > 0 && function_exists('hw_story_synopsis_text')
+            ? hw_story_synopsis_text($story_id)
+            : '';
+        $hook = $story_id > 0 ? trim((string) get_post_meta($story_id, 'hw_story_subtitle', true)) : '';
+        $rating = $story_id > 0 ? sanitize_key((string) get_post_meta($story_id, 'hw_story_content_rating', true)) : '';
+        $valid_ratings = ['everyone', 'teen', 'mature', 'explicit'];
+        return [
+            [
+                'label' => __('Title & synopsis', 'default'),
+                'done' => $title !== '' && $title !== __('Auto Draft', 'default') && $synopsis !== '',
+            ],
+            [
+                'label' => __('Primary genre', 'default'),
+                'done' => !empty($story['genres']),
+            ],
+            [
+                'label' => __('Hook', 'default'),
+                'done' => $hook !== '',
+            ],
+            [
+                'label' => __('Content rating', 'default'),
+                'done' => in_array($rating, $valid_ratings, true),
+            ],
+            [
+                'label' => __('Cover art', 'default'),
+                'done' => !empty($story['has_cover_art']),
+            ],
+            [
+                'label' => __('First chapter', 'default'),
+                'done' => (int) ($story['chapter_count'] ?? 0) > 0,
+            ],
         ];
-        foreach ($stories as $story) {
-            $status = (string) ($story['status'] ?? '');
-            if ($status === 'draft') {
-                $pulse['draft']++;
-            } elseif (in_array($status, ['published', 'completed', 'paused'], true)) {
-                $pulse['published']++;
-            }
-            if ((int) ($story['attention']['score'] ?? 0) > 0) {
-                $pulse['attention']++;
-            }
-        }
-        return $pulse;
     }
 }
 
-if (!function_exists('hw_ad_seed_story_card_metrics')) {
-    function hw_ad_seed_story_card_metrics($story_id, array $range) {
-        $story_id = absint($story_id);
-        $seed = 'hw_ad_story_card_' . $story_id . '_' . ($range['days'] ?? 30);
-        $momentum_score = hw_ad_seeded_float($seed . '_mom', 35, 92, 1);
-        $dummy_rating = hw_ad_seeded_float($seed . '_rating', 35, 49, 1) / 10;
+if (!function_exists('hw_ad_stories_event_count')) {
+    /**
+     * Open events for these stories.
+     * Null when the tracking table is absent or the query fails.
+     * Omit $start and $end to count the whole table.
+     * A real COUNT of 0 is 0, not null.
+     *
+     * @param list<int> $story_ids
+     * @param string|null $start
+     * @param string|null $end
+     * @param bool $distinct
+     * @return int|null
+     */
+    function hw_ad_stories_event_count(array $story_ids, ?string $start = null, ?string $end = null, bool $distinct = false): ?int {
+        global $wpdb;
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        if ($story_ids === [] || !function_exists('hw_tracking_table') || !function_exists('hw_tracking_table_exists')) {
+            return null;
+        }
+        if (!hw_tracking_table_exists('hw_tracking_events')) {
+            return null;
+        }
+        $table = hw_tracking_table('hw_tracking_events');
+        $args = array_merge([$table], $story_ids);
+        $ranged = $start !== null && $end !== null;
+        if ($ranged) {
+            $args[] = (string) $start;
+            $args[] = (string) $end;
+        }
+        if ($distinct) {
+            $count = $ranged
+                ? $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i WHERE event_type = 'open' AND story_id IN (" . implode(',', array_fill(0, count($story_ids), '%d')) . ") AND reader_key <> '' AND created_at BETWEEN %s AND %s",
+                    ...$args
+                ))
+                : $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i WHERE event_type = 'open' AND story_id IN (" . implode(',', array_fill(0, count($story_ids), '%d')) . ") AND reader_key <> ''",
+                    ...$args
+                ));
+        } else {
+            $count = $ranged
+                ? $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM %i WHERE event_type = 'open' AND story_id IN (" . implode(',', array_fill(0, count($story_ids), '%d')) . ") AND created_at BETWEEN %s AND %s",
+                    ...$args
+                ))
+                : $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM %i WHERE event_type = 'open' AND story_id IN (" . implode(',', array_fill(0, count($story_ids), '%d')) . ")",
+                    ...$args
+                ));
+        }
+        if ($count === null) {
+            return null;
+        }
+        return max(0, (int) $count);
+    }
+}
+
+if (!function_exists('hw_ad_stories_chapters_between')) {
+    /**
+     * @param list<int> $story_ids
+     * @param string $after
+     * @param string $before
+     * @return int
+     */
+    function hw_ad_stories_chapters_between(array $story_ids, string $after, string $before): int {
+        $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+        if ($story_ids === []) {
+            return 0;
+        }
+        $query = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+            'posts_per_page' => 1,
+            'fields' => 'ids',
+            'no_found_rows' => false,
+            'date_query' => [[
+                'after' => (string) $after,
+                'before' => (string) $before,
+                'inclusive' => true,
+            ]],
+            'meta_query' => [[
+                'key' => 'story',
+                'value' => $story_ids,
+                'compare' => 'IN',
+            ]],
+        ]);
+        $count = (int) $query->found_posts;
+        wp_reset_postdata();
+        return $count;
+    }
+}
+
+if (!function_exists('hw_ad_stories_delta')) {
+    /**
+     * @param float|int|null $current
+     * @param float|int|null $previous
+     * @param int $days
+     * @param bool $absolute
+     * @return array{text:string,direction:string}|null
+     */
+    function hw_ad_stories_delta(float|int|null $current, float|int|null $previous, int $days, bool $absolute = false): ?array {
+        if ($current === null || $previous === null) {
+            return null;
+        }
+        $cur = (float) $current;
+        $prev = (float) $previous;
+        if ($cur === 0.0 && $prev === 0.0) {
+            return null;
+        }
+        $days = max(1, (int) $days);
+        $suffix = ' ' . sprintf(
+            /* translators: %d: day count of the previous window */
+            __('vs prev %dd', 'default'),
+            $days
+        );
+        if ($absolute) {
+            $diff = $cur - $prev;
+            $sign = $diff > 0 ? '+' : '';
+            return [
+                'text' => $sign . number_format_i18n($diff) . $suffix,
+                'direction' => $diff > 0.5 ? 'up' : ($diff < -0.5 ? 'down' : 'flat'),
+            ];
+        }
+        if (!function_exists('hw_ad_analytics_trend_delta')) {
+            return null;
+        }
+        $trend = hw_ad_analytics_trend_delta($cur, $prev, '%');
+        $label = (string) ($trend['label'] ?? '');
+        if ($label === '') {
+            return null;
+        }
         return [
-            'views' => hw_ad_seeded_float($seed . '_views', 1200, 98000),
-            'readers' => hw_ad_seeded_float($seed . '_readers', 120, 8200),
-            'retention' => hw_ad_seeded_float($seed . '_ret', 52, 82, 1),
-            'momentum_score' => $momentum_score,
-            'momentum' => hw_ad_momentum_label_from_score($momentum_score),
-            'rating' => round($dummy_rating, 1),
-            'is_dummy' => true,
+            'text' => $label . $suffix,
+            'direction' => (string) ($trend['direction'] ?? 'flat'),
         ];
+    }
+}
+
+if (!function_exists('hw_ad_stories_kpi_tiles')) {
+    /**
+     * Catalog tiles. A tile is omitted when its source is missing.
+     * A delta is attached only when the same metric can be counted in the current window and the one before it.
+     *
+     * @param list<array<string,mixed>> $stories
+     * @return list<array{icon:string,value:string,label:string,delta:?string,direction:string}>
+     */
+    function hw_ad_stories_kpi_tiles(array $stories): array {
+        if ($stories === []) {
+            return [];
+        }
+        $story_ids = [];
+        foreach ($stories as $story) {
+            $story_ids[] = absint($story['id'] ?? 0);
+        }
+        $story_ids = array_values(array_filter($story_ids));
+        $range = function_exists('hw_ad_parse_timeframe') ? hw_ad_parse_timeframe() : [];
+        $days = max(1, (int) ($range['days'] ?? 30));
+        $prev = function_exists('hw_ad_analytics_previous_period_range') && $range
+            ? hw_ad_analytics_previous_period_range($range)
+            : [];
+        $tiles = [];
+
+        $readers = function_exists('hw_ad_count_distinct_catalog_readers')
+            ? hw_ad_count_distinct_catalog_readers($story_ids)
+            : null;
+        if ($readers !== null) {
+            $delta = null;
+            if ($prev && isset($range['start_mysql'], $range['end_mysql'], $prev['start_mysql'], $prev['end_mysql'])) {
+                $delta = hw_ad_stories_delta(
+                    hw_ad_stories_event_count($story_ids, (string) $range['start_mysql'], (string) $range['end_mysql'], true),
+                    hw_ad_stories_event_count($story_ids, (string) $prev['start_mysql'], (string) $prev['end_mysql'], true),
+                    $days
+                );
+            }
+            $tiles[] = [
+                'icon' => 'users',
+                'value' => number_format_i18n((int) $readers),
+                'label' => __('Readers', 'default'),
+                'delta' => $delta['text'] ?? null,
+                'direction' => $delta['direction'] ?? 'flat',
+            ];
+        }
+
+        $views = null;
+        $has_views = false;
+        foreach ($story_ids as $story_id) {
+            if (metadata_exists('post', $story_id, 'total_views')) {
+                $has_views = true;
+                $views = (int) $views + max(0, (int) get_post_meta($story_id, 'total_views', true));
+            }
+        }
+        if (!$has_views) {
+            $views = hw_ad_stories_event_count($story_ids);
+        }
+        if ($views !== null) {
+            $delta = null;
+            if ($prev && isset($range['start_mysql'], $range['end_mysql'], $prev['start_mysql'], $prev['end_mysql'])) {
+                $delta = hw_ad_stories_delta(
+                    hw_ad_stories_event_count($story_ids, (string) $range['start_mysql'], (string) $range['end_mysql'], false),
+                    hw_ad_stories_event_count($story_ids, (string) $prev['start_mysql'], (string) $prev['end_mysql'], false),
+                    $days
+                );
+            }
+            $tiles[] = [
+                'icon' => 'eye',
+                'value' => function_exists('hw_author_dashboard_format_compact')
+                    ? hw_author_dashboard_format_compact($views)
+                    : number_format_i18n((int) $views),
+                'label' => __('Views', 'default'),
+                'delta' => $delta['text'] ?? null,
+                'direction' => $delta['direction'] ?? 'flat',
+            ];
+        }
+
+        $rating_sum = 0.0;
+        $rating_n = 0;
+        $chapters = 0;
+        foreach ($stories as $story) {
+            $chapters += (int) ($story['chapter_count'] ?? 0);
+            if (isset($story['rating']) && is_numeric($story['rating']) && (float) $story['rating'] > 0) {
+                $rating_sum += (float) $story['rating'];
+                $rating_n++;
+            }
+        }
+        if ($rating_n > 0) {
+            $tiles[] = [
+                'icon' => 'star',
+                'value' => number_format_i18n($rating_sum / $rating_n, 1),
+                'label' => __('Avg rating', 'default'),
+                'delta' => null,
+                'direction' => 'flat',
+            ];
+        }
+
+        $chapter_delta = null;
+        if ($prev && isset($range['start_mysql'], $range['end_mysql'], $prev['start_mysql'], $prev['end_mysql'])) {
+            $chapter_delta = hw_ad_stories_delta(
+                hw_ad_stories_chapters_between($story_ids, (string) $range['start_mysql'], (string) $range['end_mysql']),
+                hw_ad_stories_chapters_between($story_ids, (string) $prev['start_mysql'], (string) $prev['end_mysql']),
+                $days,
+                true
+            );
+        }
+        $tiles[] = [
+            'icon' => 'book',
+            'value' => number_format_i18n($chapters),
+            'label' => __('Chapters', 'default'),
+            'delta' => $chapter_delta['text'] ?? null,
+            'direction' => $chapter_delta['direction'] ?? 'flat',
+        ];
+
+        return $tiles;
     }
 }
 
 if (!function_exists('hw_ad_get_story_dashboard_card_data')) {
     /**
+     * @param int $story_id
+     * @param array<string, mixed> $range
+     * @param bool $is_low_data Accepted for call-site compatibility. Low-data mode no longer rewrites the card.
      * @return array<string, mixed>
      */
-    function hw_ad_get_story_dashboard_card_data($story_id, array $range = [], $is_low_data = false) {
+    function hw_ad_get_story_dashboard_card_data(int $story_id, array $range = [], bool $is_low_data = false): array {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
             return [];
@@ -406,28 +641,32 @@ if (!function_exists('hw_ad_get_story_dashboard_card_data')) {
         ];
 
         $card['attention'] = hw_ad_story_card_attention($story_id, $card);
-        $card['health'] = hw_ad_story_card_health($card);
 
-        // Low-data mode only surfaces N/A banners — never invent story-card metrics.
-        // Explicit demo mode (hw_author_dashboard_is_demo_mode) owns seeded previews elsewhere.
-
-        return apply_filters('hw_ad_story_dashboard_card_data', $card, $story_id, $range);
+        $filtered = apply_filters('hw_ad_story_dashboard_card_data', $card, $story_id, $range);
+        return is_array($filtered) ? $filtered : $card;
     }
 }
 
 if (!function_exists('hw_ad_get_author_stories_dashboard_data')) {
     /**
-     * @return array<string, mixed>
+     * @param int $author_id
+     * @param array<string, mixed> $args
+     * @return array{
+     *   is_low_data_mode:bool,
+     *   timeframe:array<string,mixed>,
+     *   counts:array{total:int,published:int,draft:int,chapters:int},
+     *   stories:list<array<string,mixed>>
+     * }
      */
-    function hw_ad_get_author_stories_dashboard_data($author_id, array $args = []) {
+    function hw_ad_get_author_stories_dashboard_data(int $author_id, array $args = []): array {
         $author_id = absint($author_id);
         $range = hw_ad_parse_timeframe($args);
-        $is_low_data = hw_ad_is_low_data_mode($author_id);
+        $is_low_data = (bool) hw_ad_is_low_data_mode($author_id);
         $story_ids = hw_ad_get_author_story_ids($author_id);
         $cards = [];
 
         foreach ($story_ids as $story_id) {
-            $card = hw_ad_get_story_dashboard_card_data($story_id, $range, $is_low_data);
+            $card = hw_ad_get_story_dashboard_card_data((int) $story_id, $range, (bool) $is_low_data);
             if (!empty($card)) {
                 $cards[] = $card;
             }
@@ -441,7 +680,6 @@ if (!function_exists('hw_ad_get_author_stories_dashboard_data')) {
             'is_low_data_mode' => $is_low_data,
             'timeframe' => $range,
             'counts' => hw_ad_get_author_story_counts($author_id),
-            'pulse' => hw_ad_stories_library_pulse($cards),
             'stories' => $cards,
         ];
     }

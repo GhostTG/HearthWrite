@@ -5,161 +5,142 @@
     var storiesRoot = root.querySelector("[data-hw-ad-stories]");
     if (!storiesRoot) return;
 
-    var shelvesEl = storiesRoot.querySelector("[data-hw-ad-stories-shelves]");
-    var cardPool = storiesRoot.querySelector("[data-hw-ad-stories-card-pool]");
-    if (!shelvesEl || !cardPool) return;
-
+    var listEl = storiesRoot.querySelector("[data-hw-stories-list]");
+    var mount = storiesRoot.querySelector("[data-hw-studio-shelf]");
     var searchInput = storiesRoot.querySelector("[data-hw-ad-stories-search]");
     var statusSelect = storiesRoot.querySelector("[data-hw-ad-stories-status]");
     var sortSelect = storiesRoot.querySelector("[data-hw-ad-stories-sort]");
     var emptyFilter = storiesRoot.querySelector("[data-hw-ad-stories-empty-filter]");
+    var countEl = storiesRoot.querySelector("[data-hw-stories-count]");
+    var rows = listEl ? Array.prototype.slice.call(listEl.querySelectorAll("[data-hw-ad-story-row]")) : [];
 
-    function getInitialStoriesStatus() {
-      var allowed = ["all", "published", "draft", "paused", "completed"];
+    function allowedStatus(value) {
+      return ["all", "published", "draft", "paused", "completed"].indexOf(value) !== -1;
+    }
+
+    function initialStatus() {
       var fromData = storiesRoot.getAttribute("data-hw-ad-stories-initial-status") || "";
-      if (fromData && allowed.indexOf(fromData) !== -1) {
-        return fromData;
-      }
+      if (allowedStatus(fromData)) return fromData;
       try {
-        var params = new URLSearchParams(window.location.search);
-        var fromQuery = params.get("hw_stories_status") || "";
-        if (fromQuery && allowed.indexOf(fromQuery) !== -1) {
-          return fromQuery;
-        }
+        var fromQuery = new URLSearchParams(window.location.search).get("hw_stories_status") || "";
+        if (allowedStatus(fromQuery)) return fromQuery;
       } catch (e) {}
       return "all";
     }
 
-    if (statusSelect) {
-      statusSelect.value = getInitialStoriesStatus();
+    if (statusSelect) statusSelect.value = initialStatus();
+
+    function readView() {
+      try {
+        var fromQuery = new URLSearchParams(window.location.search).get("hw_stories_view") || "";
+        if (fromQuery === "list" || fromQuery === "shelf") return fromQuery;
+      } catch (e) {}
+      try {
+        var stored = localStorage.getItem("hw_stories_view") || "";
+        if (stored === "list" || stored === "shelf") return stored;
+      } catch (e2) {}
+      return storiesRoot.getAttribute("data-hw-stories-view") === "list" ? "list" : "shelf";
     }
 
-    function collectCards() {
-      return Array.prototype.slice.call(cardPool.querySelectorAll("[data-hw-ad-story-card]"));
+    function setView(mode) {
+      storiesRoot.setAttribute("data-hw-stories-view", mode);
+      Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
+        var on = button.getAttribute("data-hw-stories-mode") === mode;
+        button.classList.toggle("on", on);
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      try {
+        localStorage.setItem("hw_stories_view", mode);
+      } catch (e) {}
+      try {
+        var url = new URL(window.location.href);
+        if (mode === "list") url.searchParams.set("hw_stories_view", "list");
+        else url.searchParams.delete("hw_stories_view");
+        window.history.replaceState(null, "", url);
+      } catch (e2) {}
     }
 
-    var masterCards = collectCards();
-
-    function getBooksPerShelf() {
-      var w = window.innerWidth || 1200;
-      // Phone: one swipeable shelf (all books in a single horizontal rail).
-      if (w < 760) return 999;
-      if (w < 1200) return 3;
-      return 4;
+    function sortValue(row, key) {
+      return Number(row.getAttribute("data-" + key)) || 0;
     }
 
-    function chunkCards(items, size) {
-      var chunks = [];
-      for (var i = 0; i < items.length; i += size) {
-        chunks.push(items.slice(i, i + size));
+    function applyStoriesPanels() {
+      var split = storiesRoot.querySelector("[data-hw-stories-split]");
+      if (!split) return;
+      var status = statusSelect ? statusSelect.value : "all";
+      if (!allowedStatus(status)) status = "all";
+      var care = split.querySelector("[data-hw-stories-care]");
+      var ready = split.querySelector("[data-hw-stories-ready]");
+      var careVisible = 0;
+      if (care) {
+        Array.prototype.forEach.call(care.querySelectorAll("[data-hw-stories-care-row]"), function (row) {
+          var rowStatus = row.getAttribute("data-status") || "";
+          var show = status !== "draft" && (status === "all" || rowStatus === status);
+          row.hidden = !show;
+          if (show) careVisible += 1;
+        });
+        care.hidden = careVisible === 0;
+        var careCount = care.querySelector("[data-hw-stories-care-count]");
+        if (careCount) careCount.textContent = String(careVisible);
       }
-      return chunks;
-    }
-
-    function getSortValue(card, key) {
-      if (key === "updated") return Number(card.getAttribute("data-updated")) || 0;
-      if (key === "readers") return Number(card.getAttribute("data-readers")) || 0;
-      if (key === "views") return Number(card.getAttribute("data-views")) || 0;
-      if (key === "momentum") return Number(card.getAttribute("data-momentum")) || 0;
-      if (key === "rating") return Number(card.getAttribute("data-rating")) || 0;
-      if (key === "attention") return Number(card.getAttribute("data-attention")) || 0;
-      return 0;
-    }
-
-    function createShelfRow(cards, shelfIndex) {
-      var section = document.createElement("section");
-      section.className = "hw-stories-shelf-row";
-      section.setAttribute("data-hw-shelf-index", String(shelfIndex));
-
-      var books = document.createElement("div");
-      books.className = "hw-stories-shelf-books";
-
-      cards.forEach(function (card) {
-        card.hidden = false;
-        books.appendChild(card);
-      });
-
-      var contact = document.createElement("div");
-      contact.className = "hw-stories-shelf-contact";
-      contact.setAttribute("aria-hidden", "true");
-
-      var top = document.createElement("div");
-      top.className = "hw-stories-shelf-top";
-      top.setAttribute("aria-hidden", "true");
-
-      var front = document.createElement("div");
-      front.className = "hw-stories-shelf-front";
-      front.setAttribute("aria-hidden", "true");
-
-      var shadow = document.createElement("div");
-      shadow.className = "hw-stories-shelf-shadow";
-      shadow.setAttribute("aria-hidden", "true");
-
-      section.appendChild(books);
-      section.appendChild(contact);
-      section.appendChild(top);
-      section.appendChild(front);
-      section.appendChild(shadow);
-      return section;
-    }
-
-    function buildStoryShelves(cards, perRow) {
-      var perShelf = perRow > 0 ? perRow : getBooksPerShelf();
-      shelvesEl.innerHTML = "";
-      chunkCards(cards, perShelf).forEach(function (chunk, shelfIndex) {
-        shelvesEl.appendChild(createShelfRow(chunk, shelfIndex));
-      });
-    }
-
-    function rebuildShelves(visible) {
-      buildStoryShelves(visible, getBooksPerShelf());
+      var readyShown = false;
+      if (ready) {
+        var readyStatus = ready.getAttribute("data-status") || "draft";
+        readyShown = status === "all" || readyStatus === status;
+        ready.hidden = !readyShown;
+      }
+      var careShown = !!(care && !care.hidden);
+      split.hidden = !careShown && !readyShown;
     }
 
     function applyStoriesFilters() {
-      if (!masterCards.length) return;
-
+      applyStoriesPanels();
+      if (!rows.length) return;
       var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
       var status = statusSelect ? statusSelect.value : "all";
       var sort = sortSelect ? sortSelect.value : "updated";
-
-      var visible = masterCards.filter(function (card) {
-        var haystack = (card.getAttribute("data-search") || "") + " " + (card.textContent || "");
+      var visible = rows.filter(function (row) {
+        var haystack = (row.getAttribute("data-search") || "") + " " + (row.textContent || "");
         var matchesSearch = !query || haystack.toLowerCase().indexOf(query) !== -1;
-        var cardStatus = card.getAttribute("data-status") || "";
-        var matchesStatus = status === "all" || cardStatus === status;
-        return matchesSearch && matchesStatus;
+        var rowStatus = row.getAttribute("data-status") || "";
+        return matchesSearch && (status === "all" || rowStatus === status);
       });
-
       visible.sort(function (a, b) {
-        return getSortValue(b, sort) - getSortValue(a, sort);
+        return sortValue(b, sort) - sortValue(a, sort);
       });
-
-      masterCards.forEach(function (card) {
-        card.hidden = true;
-        cardPool.appendChild(card);
+      rows.forEach(function (row) {
+        row.hidden = true;
       });
-
-      if (!visible.length) {
-        shelvesEl.innerHTML = "";
-        if (emptyFilter) emptyFilter.removeAttribute("hidden");
-        return;
+      visible.forEach(function (row) {
+        row.hidden = false;
+        if (listEl) listEl.appendChild(row);
+      });
+      if (countEl) countEl.textContent = String(visible.length);
+      if (emptyFilter) {
+        if (visible.length) emptyFilter.setAttribute("hidden", "");
+        else emptyFilter.removeAttribute("hidden");
       }
-
-      if (emptyFilter) emptyFilter.setAttribute("hidden", "");
-      rebuildShelves(visible);
+      storiesRoot.classList.toggle("is-filter-empty", !visible.length);
+      if (mount) {
+        var ids = visible.map(function (row) {
+          return row.getAttribute("data-id");
+        }).filter(Boolean);
+        mount.setAttribute("data-hw-stories-order", ids.join(","));
+        mount.dispatchEvent(new CustomEvent("hw-stories-filter"));
+      }
     }
 
+    Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
+      button.addEventListener("click", function () {
+        var mode = button.getAttribute("data-hw-stories-mode");
+        if (mode === "list" || mode === "shelf") setView(mode);
+      });
+    });
     if (searchInput) searchInput.addEventListener("input", applyStoriesFilters);
     if (statusSelect) statusSelect.addEventListener("change", applyStoriesFilters);
     if (sortSelect) sortSelect.addEventListener("change", applyStoriesFilters);
 
-    var resizeTimer;
-    window.addEventListener("resize", function () {
-      if (!masterCards.length) return;
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(applyStoriesFilters, 150);
-    });
-
+    setView(readView());
     applyStoriesFilters();
   }
 

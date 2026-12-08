@@ -744,35 +744,15 @@
     min-height: 4.5rem;
   }
 
-  /* Studio — story list, tools full width */
-  body.hw-author-dashboard-page .hw-stories-library,
   body.hw-author-dashboard-page .hw-ad-dash,
   body.hw-author-dashboard-page .hw-author-dashboard {
     padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
     overflow-x: clip;
   }
 
-  body.hw-author-dashboard-page .hw-stories-library-header,
-  body.hw-author-dashboard-page .hw-stories-header-actions {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.6rem;
-  }
-
-  body.hw-author-dashboard-page .hw-stories-header-actions a,
-  body.hw-author-dashboard-page .hw-stories-header-actions button {
-    min-height: 48px;
-    justify-content: center;
-  }
-
   body.hw-author-dashboard-page table {
     display: block;
     overflow-x: auto;
-  }
-
-  /* Studio — primary author actions stay thumb-sized (P-STUDIO). */
-  body.hw-author-dashboard-page .hw-story-book-actions__btn {
-    min-height: 2.75rem;
   }
 
   body.hw-author-dashboard-page .hw-ad-header__range,
