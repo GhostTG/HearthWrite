@@ -1,4 +1,5 @@
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
+import { communityShortDate, parseCommunityTime } from "../../lib/formatCommunityActivity";
 import type { CommunitiesDiscoveryPayload, CommunityDTO, PopularTopic } from "../../types/social";
 import "./communities-browse.css";
 
@@ -53,17 +54,16 @@ function genreName(name: string): string {
 }
 
 function shortStamp(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return "";
-  const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  const parsed = parseCommunityTime(iso);
+  if (!parsed) return "";
+  const mins = Math.max(0, parsed.mins);
   if (mins < 1) return "now";
   if (mins < 60) return `${mins}m`;
   const hours = Math.round(mins / 60);
   if (hours < 48) return `${hours}h`;
   const days = Math.round(hours / 24);
   if (days < 14) return `${days}d`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return communityShortDate(parsed.date);
 }
 
 function Medallion({ community, large = false }: { community: CommunityDTO; large?: boolean }) {
@@ -100,15 +100,7 @@ function JoinButton({
         else onJoin(community);
       }}
     >
-      {joined ? (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m3.5 8.5 3 3 6-7" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <path d="M8 3v10M3 8h10" />
-        </svg>
-      )}
+      <i className={joined ? "ico ico-check" : "ico ico-plus"} aria-hidden="true" />
       {busy && !joined ? "Joining…" : joined ? "Joined" : "Join"}
     </button>
   );
@@ -193,10 +185,7 @@ export function DiscoveryView({
         <h1 className="lib-h1">{title}</h1>
         <div className="lib-top-r">
           <label className="md-search h-tsearch">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.2" />
-              <path d="m10.3 10.3 3.2 3.2" />
-            </svg>
+            <i className="ico ico-search" aria-hidden="true" />
             <input
               type="search"
               placeholder="Search communities…"
@@ -207,9 +196,7 @@ export function DiscoveryView({
           </label>
           {canCreate ? (
             <button type="button" className="cbtn pri" onClick={onOpenCreate}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <path d="M8 3v10M3 8h10" />
-              </svg>
+              <i className="ico ico-plus" aria-hidden="true" />
               Create a community
             </button>
           ) : null}
@@ -490,11 +477,7 @@ export function DiscoveryView({
 }
 
 function Caret() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" />
-    </svg>
-  );
+  return <i className="ico ico-caret" aria-hidden="true" />;
 }
 
 function Stat({ label, value, icon }: { label: string; value: string; icon: "communities" | "members" | "prompts" }) {
@@ -512,39 +495,6 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: "com
 }
 
 function NavIcon({ name }: { name: "activity" | "communities" | "messages" | "profile" | "members" | "prompts" }) {
-  if (name === "activity") {
-    return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M8 1.8c.5 2.5 3.8 3.9 3.8 7.3A3.8 3.8 0 0 1 8 13a3.8 3.8 0 0 1-3.8-3.9c0-1.8 1-2.7 1.8-3.7.3 1.3.8 1.9 1.4 2.2C7.1 6 7.4 4 8 1.8z" />
-      </svg>
-    );
-  }
-  if (name === "messages") {
-    return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="2" y="3.5" width="12" height="9" rx="1.5" />
-        <path d="m2.5 4.5 5.5 4.5 5.5-4.5" />
-      </svg>
-    );
-  }
-  if (name === "profile" || name === "members") {
-    return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="8" cy="5.5" r="2.6" />
-        <path d="M3 13.5c.8-2.6 2.8-3.8 5-3.8s4.2 1.2 5 3.8" />
-      </svg>
-    );
-  }
-  if (name === "prompts") {
-    return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 13l.7-3L11 2.7 13.3 5 6 12.3z" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
-    </svg>
-  );
+  const id = name === "profile" || name === "members" ? "people" : name;
+  return <i className={`ico ico-${id}`} aria-hidden="true" />;
 }

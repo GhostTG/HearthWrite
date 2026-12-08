@@ -269,7 +269,9 @@
   }
 
   /* Thumb targets: Join/Open stay tappable; filter chrome denser than 44px. */
-  .hw-communities-app .hw-btn--small:not(.hw-communities-app__create--inline) {
+  .hw-communities-app .hw-btn--small:not(.hw-communities-app__create--inline),
+  .hw-communities-app .hw-community-card .hw-btn--ghost,
+  .hw-communities-app .hw-community-card .hw-btn--primary {
     min-height: 2.5rem;
   }
 
