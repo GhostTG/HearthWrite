@@ -946,6 +946,11 @@ if (is_readable($hw_dash_art)) {
     require_once $hw_dash_art;
 }
 
+$hw_dash_settings = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardSettings.php';
+if (is_readable($hw_dash_settings)) {
+    require_once $hw_dash_settings;
+}
+
 $hw_dash_mono = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardMonetization.php';
 if (is_readable($hw_dash_mono)) {
     require_once $hw_dash_mono;
@@ -1059,85 +1064,7 @@ if (!function_exists('hw_author_dashboard_render_panel')) {
     }
 }
 
-if (!function_exists('hw_author_dashboard_render_settings')) {
-    function hw_author_dashboard_render_settings($user_id = 0) {
-        $user_id = absint($user_id) ?: get_current_user_id();
-        $settings = home_url('/settings/');
-        $profile = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('profile', '/profile/')
-            : home_url('/profile/');
-        $notif = function_exists('hw_get_page_url_by_path')
-            ? hw_get_page_url_by_path('notifications', '/notifications/')
-            : home_url('/notifications/');
-        $email_ok = !function_exists('hw_account_email_is_verified') || hw_account_email_is_verified($user_id);
-        $links = [
-            [
-                'href' => $settings . '#account',
-                'title' => __('Account security', 'default'),
-                'blurb' => __('Password, email, and verification.', 'default'),
-            ],
-            [
-                'href' => $settings . '#privacy',
-                'title' => __('Privacy & content', 'default'),
-                'blurb' => __('Profile visibility and mature-content Explore prefs.', 'default'),
-            ],
-            [
-                'href' => $settings . '#notifications',
-                'title' => __('Notification preferences', 'default'),
-                'blurb' => __('In-app and email toggles (same as inbox settings).', 'default'),
-            ],
-            [
-                'href' => $settings . '#safety',
-                'title' => __('Pause & delete', 'default'),
-                'blurb' => __('Export data, pause discovery, or leave with story keep/unpublish choice.', 'default'),
-            ],
-            [
-                'href' => $profile . '#customize',
-                'title' => __('Author profile / Customize Hearth', 'default'),
-                'blurb' => __('Public bio, banner, cosmetics, and showcase.', 'default'),
-            ],
-            [
-                'href' => $notif,
-                'title' => __('Notification inbox', 'default'),
-                'blurb' => __('Read chapter, community, and Job Board alerts.', 'default'),
-            ],
-            [
-                'href' => $settings . '#appearance',
-                'title' => __('Site appearance', 'default'),
-                'blurb' => __('Logged-in site theme packs.', 'default'),
-            ],
-        ];
-        ob_start();
-        ?>
-        <section class="hw-ad-settings hw-ad-card">
-            <header class="hw-ad-settings__head">
-                <h1><?php esc_html_e('Studio Settings', 'default'); ?></h1>
-                <p><?php esc_html_e('Author account preferences live in the shared Settings hub. Creator payouts and fee tools live under Studio → Monetization.', 'default'); ?></p>
-                <?php if (!$email_ok) : ?>
-                    <p class="hw-ad-settings__warn">
-                        <?php esc_html_e('Your email is unverified — confirm it in Settings before importing stories or posting peer Job Board callings.', 'default'); ?>
-                        <a href="<?php echo esc_url($settings . '#account'); ?>"><?php esc_html_e('Verify email', 'default'); ?></a>
-                    </p>
-                <?php endif; ?>
-            </header>
-            <ul class="hw-ad-settings__links">
-                <?php foreach ($links as $row) : ?>
-                    <li>
-                        <a class="hw-ad-settings__link" href="<?php echo esc_url($row['href']); ?>">
-                            <strong><?php echo esc_html($row['title']); ?></strong>
-                            <span><?php echo esc_html($row['blurb']); ?></span>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <p class="hw-ad-settings__soon">
-                <?php esc_html_e('Coming later in Studio: social link editor and extra platform preference stubs. Payouts are live under Monetization.', 'default'); ?>
-            </p>
-        </section>
-        <?php
-        return (string) ob_get_clean();
-    }
-}
+
 
 if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
     function hw_author_dashboard_render_workspace_placeholder($panel) {
@@ -1324,6 +1251,17 @@ function hw_author_dashboard_enqueue_assets() {
             wp_enqueue_style(
                 'kchw-hw-author-dashboard-art',
                 trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardArt.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($path)
+            );
+        }
+    }
+    if ($panel === 'settings') {
+        $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardSettings.css';
+        if (is_readable($path)) {
+            wp_enqueue_style(
+                'kchw-hw-author-dashboard-settings',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardSettings.css',
                 ['kchw-hw-author-dashboard'],
                 (string) filemtime($path)
             );

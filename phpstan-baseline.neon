@@ -3313,18 +3313,6 @@ parameters:
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboard.php
 
 		-
-			message: '#^Function hw_author_dashboard_render_settings\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboard.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_settings\(\) has parameter \$user_id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboard.php
-
-		-
 			message: '#^Function hw_author_dashboard_render_sidebar\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -4934,18 +4922,6 @@ parameters:
 
 		-
 			message: '#^Function hw_ad_community_unanswered_topics\(\) has parameter \$limit with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCommunity.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_community\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCommunity.php
-
-		-
-			message: '#^Function hw_author_dashboard_render_community\(\) has parameter \$user_id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardCommunity.php

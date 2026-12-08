@@ -229,7 +229,6 @@ body.hw-author-dashboard-page {
 .hw-author-dash [data-hw-studio-actions] :is(
   button,
   a.hw-ad-btn,
-  a.hw-ad-community-btn,
   a.hw-analytics-btn,
   a.hw-almanac__cta
 ) {
@@ -256,7 +255,6 @@ body.hw-author-dashboard-page {
 }
 .hw-author-dash [data-hw-studio-actions] :is(
   a.hw-ad-btn--primary,
-  a.hw-ad-community-btn--primary,
   a.hw-almanac__cta,
   .cbtn.pri
 ) {
