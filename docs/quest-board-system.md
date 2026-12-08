@@ -21,7 +21,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 |--------------|------|
 | Board bootstrap | `PHP/HearthWriteQuestBoard.php` — quarantine predicate, catalog, claim/settle hooks, URLs (always loaded) |
 | Discovery ingest gate | `PHP/HearthWriteDiscoveryIngest.php` — the single chokepoint every discovery writer consults |
-| Board hub UI | `PHP/HearthWriteQuestBoardRender.php` — shortcodes, enqueue, `hw_calling_claim` (lazy on `/job-board/`) |
+| Board hub UI | `PHP/HearthWriteQuestBoardRender.php` — shortcode, enqueue, `hw_calling_claim` (lazy on `/job-board/`). Detail, My Jobs, and Post render in `HearthWriteQuestBoardDetail.php`, `HearthWriteQuestBoardMine.php`, `HearthWriteQuestBoardPost.php` |
 | Embers escrow | `PHP/HearthWriteHearthCoin.php` — pool hold, slot release/refund, cancel remaining-slot refund (15% platform cut at payout) |
 | Standing / anti-farm | `PHP/HearthWriteCallingStanding.php` — age, reciprocal settle damp, bot gate |
 | Job tables / peer CRUD | `PHP/HearthWriteCallingStore.php` — create/claim/submit/accept/reject/cancel/disputes |
@@ -41,14 +41,14 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 | URL | Design | Purpose |
 |-----|--------|---------|
-| `/job-board/` | Browse (J-d2 compact dashboard hero + labor index) | Post / My Jobs, board snapshot, Tonight’s Official, search/filter bar, open-job table |
-| `/job-board/?view=mine` | My Jobs (mockup 03) | Posted, active, review queue, history, cancel/dispute |
-| `/job-board/?view=post` | Post (mockup 04) | Dedicated peer composer + live escrow preview |
-| `/job-board/?calling={key}` | Detail (mockup 02) | Platform or `peer_{id}`: meta bar, steps, claim CTA |
+| `/job-board/` | Clay browse (J-d2). Centered 1344px frame at every desktop width | Post / My Jobs, Your board snapshot, Tonight’s Official, search and sort, open-job list |
+| `/job-board/?view=mine` | Clay My Jobs | Posted, active claims, review queue, history. Standing numbers are KPI tiles. Cancel, submit, accept, and reject stay on those rows. A rejected peer claim in History can open a dispute |
+| `/job-board/?view=post` | Clay post form | One form tray (title, template, story, reward, slots, scope) and an escrow tray. Cancel, or Hold Embers & publish |
+| `/job-board/?calling={key}` | Clay detail | Platform or `peer_{id}`: breadcrumb, hero tray (chips, KPIs, claim), brief, steps, claimants, and the poster’s other open jobs when those rows exist. A claimed official job’s filled button is the work link, with My Jobs beside it. A claimed peer job continues in My Jobs |
 
 **Product name:** Jobs Board.
 
-Atmosphere assets: `assets/quest-board/qb-explore-promo.png`, `qb-mine-hearth.png`. Ivory comps: `hw-job-board-mockup-01-browse.png` … `04-post.png`.
+The hub no longer paints the explore or My Jobs atmosphere images. Ivory comps under `tools/archive/` are historical.
 
 ---
 
