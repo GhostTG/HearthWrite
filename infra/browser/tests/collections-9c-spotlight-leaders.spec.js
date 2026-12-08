@@ -230,21 +230,21 @@ test.describe("Collections H3 spotlight and stat leaders", () => {
     });
   }
 
-  test("trending uses semantic halves (no legacy 9c/10c chart)", async ({ page }) => {
+  test("trending uses the lead tray (no legacy 9c/10c chart)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(COLLECTIONS, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await page.waitForSelector(".hw-coll-trending__split", { timeout: 60_000 });
+    await page.waitForSelector(".hct .lead", { timeout: 60_000 });
     const state = await page.evaluate(() => ({
-      hasSemantic: !!document.querySelector(".hw-coll-trending__split .hw-coll-trending__lead"),
+      hasSemantic: !!document.querySelector(".hct .lead"),
       has9c: !!document.querySelector(".tra9c .l9c, .tr8.tr8a"),
       has10c: !!document.querySelector(".tr10c, .c10-lead"),
-      ranks: document.querySelectorAll(".hw-coll-trending .bk .rk").length,
-      bigNums: document.querySelectorAll(".hw-coll-trending__rn").length,
+      ranks: document.querySelectorAll(".hct .rank").length,
+      cornerTabs: document.querySelectorAll(".hw-coll-trending .bk .rk").length,
     }));
     expect(state.hasSemantic).toBe(true);
     expect(state.has9c).toBe(false);
     expect(state.has10c).toBe(false);
-    expect(state.bigNums).toBe(0);
+    expect(state.cornerTabs).toBe(0);
     expect(state.ranks).toBeGreaterThanOrEqual(1);
     expect(state.ranks).toBeLessThanOrEqual(5);
   });
