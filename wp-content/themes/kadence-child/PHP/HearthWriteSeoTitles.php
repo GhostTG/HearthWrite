@@ -567,7 +567,7 @@ if (!function_exists('hw_seo_is_private_surface')) {
         if (!($post instanceof WP_Post)) {
             return false;
         }
-        return in_array((string) $post->post_name, ['wallet', 'settings', 'studio', 'messages', 'notifications', 'cosmetics'], true);
+        return in_array((string) $post->post_name, ['wallet', 'settings', 'studio', 'messages', 'notifications', 'cosmetics', 'contests', 'for-authors'], true);
     }
 }
 
@@ -703,3 +703,5 @@ if (!function_exists('hw_seo_client_payload')) {
         ];
     }
 }
+
+require_once __DIR__ . '/HearthWriteHoldingPages.php';

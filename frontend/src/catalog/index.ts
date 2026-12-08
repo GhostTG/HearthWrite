@@ -70,6 +70,13 @@ export const COMPONENTS = [
   { id: "FeaturedStoryStackCard", kind: "composite", path: "frontend/src/components/FeaturedStoryStackCard.tsx" },
   { id: "RankListRow", kind: "composite", path: "frontend/src/components/RankListRow.tsx" },
   { id: "SocialPost", kind: "composite", path: "frontend/src/components/SocialPost.tsx" },
+  { id: "Pane", kind: "shared", path: "frontend/src/shared/h3/Pane.tsx" },
+  { id: "Inspector", kind: "shared", path: "frontend/src/shared/h3/Inspector.tsx" },
+  { id: "TreeRow", kind: "shared", path: "frontend/src/shared/h3/TreeRow.tsx" },
+  { id: "Popover", kind: "shared", path: "frontend/src/shared/h3/Popover.tsx" },
+  { id: "CommandPalette", kind: "shared", path: "frontend/src/shared/h3/CommandPalette.tsx" },
+  { id: "FieldSet", kind: "shared", path: "frontend/src/shared/h3/FieldSet.tsx" },
+  { id: "CanvasSurface", kind: "shared", path: "frontend/src/shared/h3/CanvasSurface.tsx" },
 ] as const;
 
 export const HOME_SECTIONS = [
