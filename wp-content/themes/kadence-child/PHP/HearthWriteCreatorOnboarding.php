@@ -11,6 +11,17 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+$hw_cs_stepper = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStoryStepper.php';
+if (is_readable($hw_cs_stepper)) {
+    require_once $hw_cs_stepper;
+}
+if (!function_exists('hw_profile_banner_presets')) {
+    $hw_banner_file = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteProfileBanner.php';
+    if (is_readable($hw_banner_file)) {
+        require_once $hw_banner_file;
+    }
+}
+
 if (!function_exists('hw_creator_onboarding_is_page')) {
     function hw_creator_onboarding_is_page() {
         if (is_admin() || !is_page()) {
@@ -42,6 +53,17 @@ add_action('wp_enqueue_scripts', static function () {
         return;
     }
     $dir = get_stylesheet_directory();
+    $write_css = trailingslashit($dir) . 'CSS/HearthWriteAuthorDashboardCreateStory.css';
+    if (is_readable($write_css)) {
+        wp_enqueue_style(
+            'kchw-hw-author-dashboard-create-story',
+            trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteAuthorDashboardCreateStory.css',
+            wp_style_is('kchw-hw-frontend-tokens', 'registered') || wp_style_is('kchw-hw-frontend-tokens', 'enqueued')
+                ? ['kchw-hw-frontend-tokens']
+                : [],
+            (string) filemtime($write_css)
+        );
+    }
     $file = trailingslashit($dir) . 'CSS/HearthWriteCreatorOnboarding.css';
     if (is_readable($file)) {
         wp_enqueue_style(
@@ -198,7 +220,7 @@ add_action('template_redirect', static function () {
 }, 6);
 
 if (!function_exists('hw_creator_onboarding_shortcode')) {
-    function hw_creator_onboarding_shortcode() {
+    function hw_creator_onboarding_shortcode(): string {
         $studio = hw_creator_onboarding_studio_url();
         $login = hw_creator_onboarding_login_url();
         $logged_in = is_user_logged_in();
@@ -238,6 +260,29 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
             ? hw_profile_reader_stats($user_id)
             : ['chapters' => 0, 'finished' => 0, 'streak' => 0];
         $follower_count = $logged_in ? max(0, (int) get_user_meta($user_id, 'hw_social_follower_count', true)) : 0;
+        $prompt_streak = 0;
+        if ($logged_in && function_exists('hw_reader_milestones_gather_signals')) {
+            $reader_signals = hw_reader_milestones_gather_signals($user_id);
+            $prompt_streak = is_array($reader_signals) ? (int) ($reader_signals['prompt_streak_weeks'] ?? 0) : 0;
+        }
+        $banner_preset = '';
+        $banner_raw = function_exists('hw_profile_banner_presets') ? hw_profile_banner_presets() : [];
+        $banner_presets = is_array($banner_raw) ? $banner_raw : [];
+        if ($logged_in && function_exists('hw_profile_banner_config_get')) {
+            $banner_config = hw_profile_banner_config_get($user_id);
+            $banner_preset = is_array($banner_config) ? sanitize_key((string) ($banner_config['preset'] ?? '')) : '';
+        }
+        $initials = 'HW';
+        if ($user) {
+            $parts = preg_split('/\s+/', trim((string) $user->display_name)) ?: [];
+            $letters = '';
+            foreach (array_slice($parts, 0, 2) as $part) {
+                $letters .= function_exists('mb_substr') ? mb_substr($part, 0, 1) : substr($part, 0, 1);
+            }
+            $initials = $letters !== '' ? strtoupper($letters) : $initials;
+        }
+        $avatar_url = $logged_in && function_exists('hw_profile_avatar_url') ? hw_profile_avatar_url($user_id, 128) : '';
+        $joined = $user ? mysql2date('M Y', $user->user_registered) : '';
         $error = isset($_GET['hw_onboard_error']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_onboard_error'])) : '';
         $become_url = wp_nonce_url(
             admin_url('admin-post.php?action=hw_creator_onboarding_become'),
@@ -246,115 +291,138 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
 
         ob_start();
         ?>
-        <section class="hw-creator-onboarding" data-hw-creator-onboarding data-step="<?php echo esc_attr((string) $step); ?>">
-            <header class="hw-creator-onboarding__hero">
-                <h1 class="hw-creator-onboarding__title"><?php esc_html_e('Become a creator', 'default'); ?></h1>
-            </header>
-
-            <nav class="hw-creator-onboarding__steps" aria-label="<?php esc_attr_e('Creator onboarding progress', 'default'); ?>">
-                <ol>
-                    <?php foreach ([
-                        __('Creator', 'default'),
-                        __('Profile', 'default'),
-                        __('Story draft', 'default'),
-                        __('Draft ready', 'default'),
-                    ] as $index => $label) : ?>
-                        <li class="<?php echo $index + 1 === $step ? 'is-active' : ($index + 1 < $step ? 'is-complete' : ''); ?>"<?php echo $index + 1 === $step ? ' aria-current="step"' : ''; ?>>
-                            <span><?php echo esc_html((string) ($index + 1)); ?></span><?php echo esc_html($label); ?>
-                        </li>
-                    <?php endforeach; ?>
-                    <li class="hw-creator-onboarding__step-count"><?php echo esc_html(sprintf(__('Step %1$d of 4', 'default'), $step)); ?></li>
-                </ol>
-            </nav>
-
+        <div class="hw-write hw-creator-onboarding" data-hw-creator-onboarding data-hw-creator-continue="<?php echo esc_url($create_story_url); ?>" data-step="<?php echo esc_attr((string) $step); ?>">
+            <?php echo function_exists('hw_cs_clay_top') ? hw_cs_clay_top(home_url('/')) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <?php echo function_exists('hw_cs_render_onboarding_stepper') ? hw_cs_render_onboarding_stepper($step === 2 ? 'profile' : 'creator') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             <?php if ($error !== '') : ?>
                 <p class="hw-creator-onboarding__error" role="alert"><?php echo esc_html($error); ?></p>
             <?php endif; ?>
 
             <?php if ($step === 1) : ?>
-                <div class="hw-creator-onboarding__grid">
-                    <div class="hw-creator-onboarding__card">
-                        <h2><?php esc_html_e('Become a creator', 'default'); ?></h2>
-                        <ul class="hw-creator-onboarding__perks">
-                            <li><?php esc_html_e('Create and manage stories in Writing Studio', 'default'); ?></li>
-                            <li><?php esc_html_e('Import from certified platforms when you are ready', 'default'); ?></li>
-                            <li><?php esc_html_e('Track reads, comments, and momentum as you publish', 'default'); ?></li>
-                        </ul>
-                        <?php if (!$logged_in) : ?>
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Log in to continue', 'default'); ?></a>
-                        <?php elseif ($is_creator) : ?>
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '2', home_url('/creator-onboarding/'))); ?>"><?php esc_html_e('Continue', 'default'); ?></a>
-                        <?php else : ?>
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($become_url); ?>"><?php esc_html_e('Start writing', 'default'); ?></a>
-                        <?php endif; ?>
-                    </div>
-                    <aside class="hw-creator-onboarding__record">
-                        <h2><?php esc_html_e('Your reader record', 'default'); ?></h2>
-                        <dl>
-                            <div><dt><?php esc_html_e('Chapters read', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['chapters'] ?? 0))); ?></dd></div>
-                            <div><dt><?php esc_html_e('Stories finished', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['finished'] ?? 0))); ?></dd></div>
-                            <div><dt><?php esc_html_e('Followers', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n($follower_count)); ?></dd></div>
-                            <div><dt><?php esc_html_e('Reading streak', 'default'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) ($reader_stats['streak'] ?? 0))); ?></dd></div>
-                        </dl>
+                <div class="m2o-cols side">
+                    <section class="lib-slab m2o-main">
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Become a creator', 'default'); ?></h2></header>
+                        <div class="m2o-fts">
+                            <div class="md-well m2o-ft"><span class="jc-si"><?php echo function_exists('hw_cs_clay_icon') ? hw_cs_clay_icon('quill') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><b><?php esc_html_e('Create and manage stories in Writing Studio', 'default'); ?></b></div>
+                            <div class="md-well m2o-ft"><span class="jc-si"><?php echo function_exists('hw_cs_clay_icon') ? hw_cs_clay_icon('plus') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><b><?php esc_html_e('Import from certified platforms when you are ready', 'default'); ?></b></div>
+                            <div class="md-well m2o-ft"><span class="jc-si"><?php echo function_exists('hw_cs_clay_icon') ? hw_cs_clay_icon('chart') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><b><?php esc_html_e('Track reads, comments, and momentum as you publish', 'default'); ?></b></div>
+                        </div>
+                        <div class="m2o-bar">
+                            <?php if (!$logged_in) : ?>
+                                <a class="cbtn pri" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Log in to continue', 'default'); ?></a>
+                            <?php elseif ($is_creator) : ?>
+                                <a class="cbtn pri" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '2', home_url('/creator-onboarding/'))); ?>"><?php esc_html_e('Continue', 'default'); ?></a>
+                            <?php else : ?>
+                                <a class="cbtn pri" href="<?php echo esc_url($become_url); ?>"><?php esc_html_e('Start writing', 'default'); ?></a>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+                    <?php if ($logged_in) : ?>
+                    <aside class="lib-slab">
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Your reader record', 'default'); ?></h2></header>
+                        <div class="m2-sg2">
+                            <div class="md-well jc-stat"><b><?php echo esc_html(number_format_i18n((int) ($reader_stats['finished'] ?? 0))); ?></b><span><?php esc_html_e('Stories finished', 'default'); ?></span></div>
+                            <div class="md-well jc-stat"><b><?php echo esc_html(number_format_i18n($follower_count)); ?></b><span><?php esc_html_e('Followers', 'default'); ?></span></div>
+                            <div class="md-well jc-stat"><b><?php echo esc_html(number_format_i18n($prompt_streak)); ?></b><span><?php esc_html_e('Prompt streak', 'default'); ?></span></div>
+                        </div>
                     </aside>
+                    <?php endif; ?>
                 </div>
             <?php else : ?>
-                <div class="hw-creator-onboarding__grid">
-                    <div class="hw-creator-onboarding__card">
-                        <h2><?php esc_html_e('Author profile', 'default'); ?></h2>
+                <div class="m2o-cols side">
+                    <section class="lib-slab m2o-main">
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Author profile', 'default'); ?></h2></header>
                         <?php if ($user) : ?>
                             <form class="hw-creator-onboarding__profile-form" data-hw-creator-profile-form data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" data-digest="<?php echo esc_attr((string) get_user_meta($user_id, 'hw_email_community_digest', true)); ?>">
-                                <label for="hw-creator-profile-name"><?php esc_html_e('Display name', 'default'); ?></label>
-                                <input id="hw-creator-profile-name" name="display_name" type="text" maxlength="80" required value="<?php echo esc_attr((string) $user->display_name); ?>" data-hw-creator-profile-name />
-                                <label for="hw-creator-profile-handle"><?php esc_html_e('Handle', 'default'); ?></label>
-                                <input id="hw-creator-profile-handle" name="handle" type="text" maxlength="50" required value="<?php echo esc_attr((string) $user->user_nicename); ?>" data-hw-creator-profile-handle />
-                                <label for="hw-creator-profile-bio"><?php esc_html_e('Short bio', 'default'); ?></label>
-                                <textarea id="hw-creator-profile-bio" name="bio" maxlength="600" rows="4"><?php echo esc_textarea((string) $profile_bio); ?></textarea>
+                                <div class="m2o-form">
+                                <div class="m2o-avr">
+                                    <span class="md-ini" data-hw-creator-avatar>
+                                        <?php if ($avatar_url !== '') : ?>
+                                            <img src="<?php echo esc_url($avatar_url); ?>" alt="" />
+                                        <?php else : ?>
+                                            <?php echo esc_html($initials); ?>
+                                        <?php endif; ?>
+                                    </span>
+                                    <label class="cbtn">
+                                        <?php esc_html_e('Upload', 'default'); ?>
+                                        <input type="file" accept="image/*" data-hw-creator-avatar-input hidden />
+                                    </label>
+                                </div>
+                                <label class="m2-field" for="hw-creator-profile-name">
+                                    <span class="e-lbl"><?php esc_html_e('Pen name', 'default'); ?></span>
+                                    <input class="e-in" id="hw-creator-profile-name" name="display_name" type="text" maxlength="80" required value="<?php echo esc_attr((string) $user->display_name); ?>" data-hw-creator-profile-name />
+                                </label>
+                                <label class="m2-field" for="hw-creator-profile-handle">
+                                    <span class="e-lbl"><?php esc_html_e('Handle', 'default'); ?></span>
+                                    <input class="e-in" id="hw-creator-profile-handle" name="handle" type="text" maxlength="50" required value="<?php echo esc_attr((string) $user->user_nicename); ?>" data-hw-creator-profile-handle />
+                                </label>
+                                <label class="m2-field wide" for="hw-creator-profile-bio">
+                                    <span class="e-lbl"><?php esc_html_e('Short bio', 'default'); ?></span>
+                                    <textarea class="e-in e-ta" id="hw-creator-profile-bio" name="bio" maxlength="600" rows="4"><?php echo esc_textarea((string) $profile_bio); ?></textarea>
+                                </label>
                                 <?php if ($genre_options) : ?>
-                                    <fieldset class="hw-creator-onboarding__genres-field">
-                                        <legend><?php esc_html_e('Genres you write', 'default'); ?></legend>
+                                    <fieldset class="hw-creator-onboarding__genres-field m2-field wide">
+                                        <legend class="e-lbl"><?php esc_html_e('Genres you write', 'default'); ?></legend>
+                                        <div class="m2-chips">
                                         <?php foreach ($genre_options as $genre) : ?>
                                             <?php $genre_selected = in_array((string) $genre->name, $selected_author_genres, true); ?>
-                                            <label>
+                                            <label class="md-chip<?php echo $genre_selected ? ' ember' : ''; ?>">
                                                 <input type="checkbox" name="author_genres[]" value="<?php echo esc_attr((string) (int) $genre->term_id); ?>" <?php checked($genre_selected); ?> />
                                                 <span><?php echo esc_html((string) $genre->name); ?></span>
                                             </label>
                                         <?php endforeach; ?>
-                                        <small><?php esc_html_e('Choose up to three.', 'default'); ?></small>
+                                        </div>
                                     </fieldset>
                                 <?php endif; ?>
+                                <?php if ($banner_presets) : ?>
+                                    <div class="m2-field wide">
+                                        <span class="e-lbl"><?php esc_html_e('Banner', 'default'); ?></span>
+                                        <div class="m2o-ban">
+                                            <?php foreach ($banner_presets as $preset_id => $preset) :
+                                                $preset_label = is_array($preset) ? (string) ($preset['label'] ?? $preset_id) : (string) $preset_id;
+                                                $preset_on = $banner_preset === (string) $preset_id;
+                                                ?>
+                                                <button type="button" class="m2o-bn<?php echo $preset_on ? ' on' : ''; ?>" data-hw-banner-preset="<?php echo esc_attr((string) $preset_id); ?>" aria-pressed="<?php echo $preset_on ? 'true' : 'false'; ?>"><?php echo esc_html($preset_label); ?></button>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <p class="hw-creator-onboarding__profile-status" data-hw-creator-profile-status aria-live="polite"></p>
-                                <button type="submit" class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost"><?php esc_html_e('Save profile', 'default'); ?></button>
+                                <div class="m2o-bar">
+                                    <a class="cbtn" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '1', home_url('/creator-onboarding/'))); ?>"><?php echo function_exists('hw_cs_clay_icon') ? hw_cs_clay_icon('arrow-left') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Back', 'default'); ?></a>
+                                    <button type="submit" class="cbtn pri"><?php echo function_exists('hw_cs_clay_icon') ? hw_cs_clay_icon('arrow-right') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Continue', 'default'); ?></button>
+                                </div>
+                                </div>
                             </form>
                         <?php endif; ?>
-                        <div class="hw-creator-onboarding__actions">
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url(add_query_arg('hw_onboard_step', '1', home_url('/creator-onboarding/'))); ?>"><?php esc_html_e('Back', 'default'); ?></a>
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--primary" href="<?php echo esc_url($create_story_url); ?>"><?php esc_html_e('Continue to story draft', 'default'); ?></a>
-                        </div>
-                    </div>
-                    <aside class="hw-creator-onboarding__record">
-                        <h2><?php esc_html_e('Live preview', 'default'); ?></h2>
-                        <?php if ($user) : ?>
-                            <div class="hw-creator-onboarding__profile-preview">
-                                <?php echo get_avatar($user_id, 48, '', $user->display_name); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                <div>
-                                    <strong data-hw-creator-profile-preview-name><?php echo esc_html($user->display_name); ?></strong>
-                                    <span>@<span data-hw-creator-profile-preview-handle><?php echo esc_html($user->user_nicename); ?></span> · <?php echo esc_html(sprintf(__('Joined %s', 'default'), mysql2date('M Y', $user->user_registered))); ?></span>
-                                    <p data-hw-creator-profile-preview-bio><?php echo esc_html((string) $profile_bio); ?></p>
-                                    <ul class="hw-creator-onboarding__genres" aria-label="<?php esc_attr_e('Genres you write', 'default'); ?>" data-hw-creator-profile-preview-genres>
-                                        <?php foreach ($selected_author_genres as $genre) : ?>
-                                            <li><?php echo esc_html((string) $genre); ?></li>
-                                        <?php endforeach; ?>
-                                    </ul>
+                    </section>
+                    <?php if ($user) : ?>
+                    <aside class="lib-slab">
+                        <header class="csh"><h2 class="cst"><?php esc_html_e('Live preview', 'default'); ?></h2></header>
+                        <div class="md-well m2o-pv">
+                            <span class="md-ini" data-hw-creator-avatar>
+                                <?php if ($avatar_url !== '') : ?>
+                                    <img src="<?php echo esc_url($avatar_url); ?>" alt="" />
+                                <?php else : ?>
+                                    <?php echo esc_html($initials); ?>
+                                <?php endif; ?>
+                            </span>
+                            <div>
+                                <strong data-hw-creator-profile-preview-name><?php echo esc_html($user->display_name); ?></strong>
+                                <span>@<span data-hw-creator-profile-preview-handle><?php echo esc_html($user->user_nicename); ?></span><?php echo $joined !== '' ? ' · ' . esc_html(sprintf(__('Joined %s', 'default'), $joined)) : ''; ?></span>
+                                <p data-hw-creator-profile-preview-bio><?php echo esc_html((string) $profile_bio); ?></p>
+                                <div class="m2o-tgc" aria-label="<?php esc_attr_e('Genres you write', 'default'); ?>" data-hw-creator-profile-preview-genres>
+                                    <?php foreach ($selected_author_genres as $genre) : ?>
+                                        <span class="md-chip"><?php echo esc_html((string) $genre); ?></span>
+                                    <?php endforeach; ?>
                                 </div>
                             </div>
-                            <a class="hw-creator-onboarding__btn hw-creator-onboarding__btn--ghost" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('Preview profile', 'default'); ?></a>
-                        <?php endif; ?>
+                        </div>
                     </aside>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
-            <a class="hw-creator-onboarding__skip" href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Skip for now', 'default'); ?></a>
-        </section>
+        </div>
         <?php
         return (string) ob_get_clean();
     }

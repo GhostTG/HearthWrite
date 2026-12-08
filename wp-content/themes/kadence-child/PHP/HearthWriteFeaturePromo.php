@@ -280,6 +280,9 @@ if (!function_exists('hw_feature_promo_is_editorial_shell')) {
         if (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
             return true;
         }
+        if (function_exists('hw_creator_onboarding_is_page') && hw_creator_onboarding_is_page()) {
+            return true;
+        }
 
         $slug = hw_feature_promo_current_slug();
         $editorial = [
@@ -299,6 +302,7 @@ if (!function_exists('hw_feature_promo_is_editorial_shell')) {
             'messages',
             'notifications',
             'feed',
+            'creator-onboarding',
         ];
         return $slug !== '' && in_array($slug, $editorial, true);
     }

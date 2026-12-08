@@ -33,10 +33,16 @@
     genreInputs.forEach(function (genre) {
       genre.disabled = selected.length >= 3 && !genre.checked;
     });
+    genreInputs.forEach(function (genre) {
+      if (genre.parentNode && genre.parentNode.classList) {
+        genre.parentNode.classList.toggle('ember', genre.checked);
+      }
+    });
     if (previewGenres) {
       previewGenres.textContent = '';
       selected.forEach(function (genre) {
-        var item = document.createElement('li');
+        var item = document.createElement('span');
+        item.className = 'md-chip';
         item.textContent = genre.parentNode.querySelector('span').textContent;
         previewGenres.appendChild(item);
       });
@@ -76,6 +82,11 @@
           }
           status.textContent = 'Profile saved.';
           updateGenres();
+          var host = form.closest('[data-hw-creator-continue]');
+          var next = host ? host.getAttribute('data-hw-creator-continue') : '';
+          if (next) {
+            window.location.assign(next);
+          }
         });
       })
       .catch(function (error) {
@@ -84,5 +95,50 @@
       .finally(function () {
         submit.disabled = false;
       });
+  });
+
+  var avatarInput = document.querySelector('[data-hw-creator-avatar-input]');
+  var avatarSlots = document.querySelectorAll('[data-hw-creator-avatar]');
+  if (avatarInput && avatarSlots.length) {
+    avatarInput.addEventListener('change', function () {
+      if (!avatarInput.files || !avatarInput.files[0]) return;
+      var body = new FormData();
+      body.append('action', 'hw_profile_upload_avatar');
+      body.append('nonce', form.getAttribute('data-nonce') || '');
+      body.append('avatar', avatarInput.files[0]);
+      fetch(form.getAttribute('data-ajax-url') || '', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: body
+      })
+        .then(function (response) {
+          return response.json().then(function (payload) {
+            if (!response.ok || !payload || !payload.success || !payload.data || !payload.data.url) {
+              throw new Error(payload && payload.data && payload.data.message ? payload.data.message : 'Portrait could not be uploaded.');
+            }
+            Array.prototype.forEach.call(avatarSlots, function (avatarSlot) {
+              avatarSlot.textContent = '';
+              var img = document.createElement('img');
+              img.alt = '';
+              img.src = payload.data.url;
+              avatarSlot.appendChild(img);
+            });
+          });
+        })
+        .catch(function (error) {
+          status.textContent = error.message || 'Portrait could not be uploaded.';
+        });
+    });
+  }
+
+  var bannerButtons = Array.prototype.slice.call(document.querySelectorAll("[data-hw-banner-preset]"));
+  bannerButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      bannerButtons.forEach(function (other) {
+        var on = other === button;
+        other.classList.toggle("on", on);
+        other.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
   });
 })();
