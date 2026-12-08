@@ -1,15 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CommunityCard } from "../../components/CommunityCard";
-import { SocialSideNav } from "../../components/SocialSideNav";
-import { formatCommunityActivity } from "../../lib/formatCommunityActivity";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
-import { usePhone } from "../../phone";
-import { Button } from "../../primitives/Button";
-import { Cluster } from "../../primitives/Cluster";
-import { Stack } from "../../primitives/Stack";
-import { Surface } from "../../primitives/Surface";
-import { Text } from "../../primitives/Text";
-import type { CommunitiesDiscoveryPayload, CommunityDTO } from "../../types/social";
+import type { CommunitiesDiscoveryPayload, CommunityDTO, PopularTopic } from "../../types/social";
+import "./communities-browse.css";
 
 type HubTab = "discover" | "mine";
 
@@ -29,9 +20,121 @@ type DiscoveryViewProps = {
   onOpen: (c: CommunityDTO) => void;
   onInviteRespond: (id: number, accept: boolean) => void;
   onOpenCreate: () => void;
-  busyId: number | null;
+  busyId: string | null;
   canCreate: boolean;
 };
+
+function compactCount(n: number): string {
+  return new Intl.NumberFormat(undefined, {
+    notation: n >= 1000 ? "compact" : "standard",
+    maximumFractionDigits: n >= 1000 ? 1 : 0,
+  }).format(n);
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0] ?? "";
+  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
+  const second = parts[1] ?? "";
+  return `${first.slice(0, 1)}${second.slice(0, 1)}`.toUpperCase();
+}
+
+function lastPostLabel(iso?: string): string {
+  const stamp = shortStamp(iso);
+  if (!stamp) return "";
+  if (stamp === "now") return "Last post just now";
+  return `Last post ${stamp}`;
+}
+
+function genreName(name: string): string {
+  const stripped = name.replace(/^#+/, "").trim();
+  return stripped || name;
+}
+
+function shortStamp(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
+  if (Number.isNaN(d.getTime())) return "";
+  const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.round(mins / 60);
+  if (hours < 48) return `${hours}h`;
+  const days = Math.round(hours / 24);
+  if (days < 14) return `${days}d`;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function Medallion({ community, large = false }: { community: CommunityDTO; large?: boolean }) {
+  const mark = initials(community.name);
+  return (
+    <span className={large ? "h-cmed lg" : "h-cmed"}>
+      {community.icon ? <img src={community.icon} alt="" /> : mark}
+    </span>
+  );
+}
+
+function JoinButton({
+  community,
+  busy,
+  onJoin,
+  onOpen,
+}: {
+  community: CommunityDTO;
+  busy: boolean;
+  onJoin: (c: CommunityDTO) => void;
+  onOpen: (c: CommunityDTO) => void;
+}) {
+  const joined = community.joined;
+  return (
+    <button
+      type="button"
+      className={joined ? "cbtn sm on" : "cbtn pri sm"}
+      disabled={busy}
+      aria-label={
+        busy && !joined ? `Joining ${community.name}` : `${joined ? "Open" : "Join"} ${community.name}`
+      }
+      onClick={() => {
+        if (joined) onOpen(community);
+        else onJoin(community);
+      }}
+    >
+      {joined ? (
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m3.5 8.5 3 3 6-7" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+      )}
+      {busy && !joined ? "Joining…" : joined ? "Joined" : "Join"}
+    </button>
+  );
+}
+
+function TopicRow({ topic }: { topic: PopularTopic }) {
+  const label = genreName(topic.name);
+  const count = topic.count.toLocaleString();
+  const unit = topic.count === 1 ? "story" : "stories";
+  const body = (
+    <>
+      <span>{label}</span>
+      <span className="h-topic-n">
+        <b>{count}</b> {unit}
+      </span>
+    </>
+  );
+  if (topic.url) {
+    return (
+      <a className="m2f-cm" href={topic.url}>
+        {body}
+      </a>
+    );
+  }
+  return <div className="m2f-cm">{body}</div>;
+}
 
 export function DiscoveryView({
   boot,
@@ -52,253 +155,263 @@ export function DiscoveryView({
   busyId,
   canCreate,
 }: DiscoveryViewProps) {
-  // Browse grid must stay populated when featured ≡ catalog (do not strip featured ids).
-  const secondary = communities;
-  const inviteCount = discovery.pending_invites.length;
-  const isPhone = usePhone();
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterRef = useRef<HTMLDivElement>(null);
-  const activeCategoryLabel =
-    discovery.categories.find((c) => c.key === category)?.label ?? "Filter";
-  const hero = discovery.hero ?? { title: "Communities", subtitle: "", blurb: "" };
+  const stats = discovery.stats;
   const categoryLabelFor = (c: CommunityDTO) =>
     discovery.categories.find((cat) => cat.key === c.category_key)?.label ?? "";
-  const mostActive = useMemo(() => {
-    const stamp = (c: CommunityDTO) => {
-      const raw = c.last_active_at || "";
-      const t = Date.parse(raw.includes("T") ? raw : raw.replace(" ", "T"));
-      return Number.isNaN(t) ? 0 : t;
-    };
-    return [...discovery.communities]
-      .filter((c) => stamp(c) > 0)
-      .sort((a, b) => stamp(b) - stamp(a))
-      .slice(0, 5);
-  }, [discovery.communities]);
-
-  useEffect(() => {
-    if (!filterOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setFilterOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFilterOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [filterOpen]);
+  const directoryLoaded = discovery.communities.length;
+  const siteTotal = stats?.communities ?? directoryLoaded;
+  const directoryCapped = directoryLoaded < siteTotal;
+  const allBadge = directoryCapped
+    ? `${directoryLoaded.toLocaleString()} of ${siteTotal.toLocaleString()}`
+    : compactCount(siteTotal);
+  const mineCount = discovery.my_communities.length;
+  const listFiltered = category !== "all" || search.trim() !== "";
+  const shownOf =
+    hubTab === "mine" ? mineCount : listFiltered ? directoryLoaded : directoryCapped ? siteTotal : directoryLoaded;
+  const emptyCopy = (() => {
+    const q = search.trim();
+    if (hubTab === "mine") {
+      if (mineCount === 0) return "You have not joined a community yet.";
+      return "None of your communities match that filter.";
+    }
+    if (q) return "No communities match that search.";
+    if (category !== "all") return "No communities in that category.";
+    return "No communities yet.";
+  })();
+  const unread = discovery.messages_unread ?? 0;
+  const title = discovery.hero?.title || "Communities";
+  const nav = [
+    { key: "activity", label: "Activity", href: boot.feedUrl || "/social/" },
+    { key: "communities", label: "Communities", href: boot.communitiesUrl || "/communities/" },
+    { key: "messages", label: "Messages", href: boot.messagesUrl || "/messages/" },
+    { key: "profile", label: "Profile", href: boot.profileUrl || "/profile/" },
+  ] as const;
 
   return (
-    <div className="hw-communities-app__shell" data-hw-section="communities.discovery">
-      <aside className="hw-communities-app__discovery-sidebar">
-        <SocialSideNav
-          boot={boot}
-          active="communities"
-          myCommunities={discovery.my_communities}
-          onOpenCommunity={onOpen}
-        />
-        {hubTab === "discover" && inviteCount > 0 ? (
-          <Surface tone="soft" className="hw-communities-app__discovery-rail">
-            <div className="hw-communities-app__discovery-rail-head">
-              <Text variant="title" as="h2">
-                Invites
-              </Text>
-              <span className="hw-communities-app__pill-badge">{inviteCount}</span>
-            </div>
-            <Stack gap="sm">
-              {discovery.pending_invites.map((inv) => (
-                <div key={inv.id} className="hw-communities-app__discovery-invite">
-                  <Text variant="body" as="strong">
-                    {inv.community.name}
-                  </Text>
-                  <Text variant="meta" as="span">
-                    from {inv.inviter?.name || "a member"}
-                  </Text>
-                  <Cluster gap="xs">
-                    <Button
-                      variant="primary"
-                      size="small"
-                      disabled={busyId === inv.id}
-                      onClick={() => onInviteRespond(inv.id, true)}
-                    >
-                      Accept
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      disabled={busyId === inv.id}
-                      onClick={() => onInviteRespond(inv.id, false)}
-                    >
-                      Decline
-                    </Button>
-                  </Cluster>
+    <div className="hw-communities-browse" data-hw-section="communities.discovery">
+      <div className="lib-top">
+        <h1 className="lib-h1">{title}</h1>
+        <div className="lib-top-r">
+          <label className="md-search h-tsearch">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.2" />
+              <path d="m10.3 10.3 3.2 3.2" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search communities…"
+              aria-label="Search communities"
+              value={search}
+              onChange={(e) => onSearch(e.target.value)}
+            />
+          </label>
+          {canCreate ? (
+            <button type="button" className="cbtn pri" onClick={onOpenCreate}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+              Create a community
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="h-cols">
+        <aside className="m2-rail h-left">
+          <section className="lib-slab">
+            <nav className="m2f-nav" aria-label="Social">
+              {nav.map((item) => (
+                <a
+                  key={item.key}
+                  className={item.key === "communities" ? "m2f-nv on" : "m2f-nv"}
+                  href={item.href}
+                  aria-current={item.key === "communities" ? "page" : undefined}
+                >
+                  <NavIcon name={item.key} />
+                  {item.label}
+                  {item.key === "messages" && unread > 0 ? (
+                    <b className="h-nb">{unread > 99 ? "99+" : unread}</b>
+                  ) : null}
+                </a>
+              ))}
+            </nav>
+          </section>
+
+          {discovery.pending_invites.length > 0 ? (
+            <section className="lib-slab" aria-label="Invites">
+              <header className="csh">
+                <h2 className="cst">Invites</h2>
+                <div className="cshr">
+                  <span className="clay-pill lib-count" aria-label={`${discovery.pending_invites.length} pending`}>
+                    {discovery.pending_invites.length}
+                  </span>
                 </div>
-              ))}
-            </Stack>
-          </Surface>
-        ) : null}
-        {hubTab === "discover" && discovery.popular_topics.length > 0 ? (
-          <Surface tone="soft" className="hw-communities-app__discovery-rail">
-            <Text variant="title" as="h2">
-              Topics
-            </Text>
-            <ul className="hw-communities-app__topic-list">
-              {discovery.popular_topics.map((topic) => (
-                <li key={topic.id}>
-                  <span>#{topic.name}</span>
-                  <span>{topic.count.toLocaleString()}</span>
-                </li>
-              ))}
-            </ul>
-          </Surface>
-        ) : null}
-      </aside>
-      <div className="hw-communities-app__layout">
-        <header className="hw-communities-app__hall">
-          <div className="hw-communities-app__hall-top">
-            <div className="hw-communities-app__hero-copy">
-              <Text variant="title" as="h1" className="hw-communities-app__hero-title">
-                {hero.title}
-              </Text>
-            </div>
-          </div>
-
-          <div className="hw-communities-app__hall-controls">
-            <div className="hw-communities-app__search-row">
-              <div className="hw-communities-app__searchbar">
-                <svg
-                  className="hw-communities-app__searchbar-icon"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    d="M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M16.4 16.4 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <input
-                  type="search"
-                  placeholder="Search communities…"
-                  aria-label="Search communities"
-                  value={search}
-                  onChange={(e) => onSearch(e.target.value)}
-                />
+              </header>
+              <div className="md-well h-invs">
+                {discovery.pending_invites.map((inv) => {
+                  const who = inv.inviter?.name || "a member";
+                  const when = shortStamp(inv.created_at);
+                  return (
+                    <div key={inv.id} className="h-inv">
+                      <span className="md-ini sm" aria-hidden="true">
+                        {initials(who)}
+                      </span>
+                      <div>
+                        <b>{inv.community.name}</b>
+                        <span>{when ? `from ${who} · ${when}` : `from ${who}`}</span>
+                      </div>
+                      <div className="h-ia">
+                        <button
+                          type="button"
+                          className="cbtn pri sm"
+                          disabled={busyId === `invite:${inv.id}`}
+                          aria-label={`Accept invite to ${inv.community.name}`}
+                          onClick={() => onInviteRespond(inv.id, true)}
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          className="cbtn sm"
+                          disabled={busyId === `invite:${inv.id}`}
+                          aria-label={`Decline invite to ${inv.community.name}`}
+                          onClick={() => onInviteRespond(inv.id, false)}
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              {canCreate ? (
-                <Button
-                  variant="primary"
-                  size="small"
-                  className="hw-communities-app__create"
-                  onClick={onOpenCreate}
-                >
-                  Create community
-                </Button>
-              ) : null}
-            </div>
+            </section>
+          ) : null}
 
-            <div
-              className="hw-communities-app__control-band"
-              role="group"
-              aria-label="Community filters"
-            >
-              <div className="hw-communities-app__seg" role="tablist" aria-label="Community views">
+          {discovery.popular_topics.length > 0 ? (
+            <section className="lib-slab" aria-label="Genres">
+              <header className="csh">
+                <h2 className="cst">Genres</h2>
+              </header>
+              <div className="md-well m2f-cms">
+                {discovery.popular_topics.map((topic) => (
+                  <TopicRow key={topic.id} topic={topic} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </aside>
+
+        <div className="h-mid">
+          <section className="lib-slab h-hero" aria-label="Communities">
+            <div className="h-hstats">
+              <Stat
+                label="Communities"
+                value={compactCount(siteTotal)}
+                icon="communities"
+              />
+              <Stat label="People" value={compactCount(stats?.members ?? 0)} icon="members" />
+              <Stat
+                label="Open prompts"
+                value={compactCount(stats?.open_prompts ?? 0)}
+                icon="prompts"
+              />
+            </div>
+            {discovery.featured.length > 0 ? (
+              <div className="h-feats">
+                {discovery.featured.slice(0, 3).map((community) => {
+                  const lastLabel = lastPostLabel(community.last_active_at);
+                  const blurb = community.description.trim();
+                  return (
+                    <article key={community.id} className="md-well h-feat">
+                      <div className="h-fh">
+                        <Medallion community={community} large />
+                        <div>
+                          <h3>
+                            <a
+                              href={community.url}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onOpen(community);
+                              }}
+                            >
+                              {community.name}
+                            </a>
+                          </h3>
+                        </div>
+                      </div>
+                      {blurb ? <p>{blurb}</p> : null}
+                      <div className="h-fs">
+                        <span>
+                          <b>{compactCount(community.member_count)}</b> members
+                        </span>
+                        <span>
+                          <b>{compactCount(community.posts_week ?? 0)}</b> posts / wk
+                        </span>
+                        <span>
+                          <b>{compactCount(community.open_prompts ?? 0)}</b> open prompts
+                        </span>
+                      </div>
+                      <div className="h-ff">
+                        {lastLabel ? <span className="h-last">{lastLabel}</span> : <span />}
+                        <JoinButton
+                          community={community}
+                          busy={busyId === `community:${community.id}`}
+                          onJoin={onJoin}
+                          onOpen={onOpen}
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="lib-slab" aria-label={hubTab === "mine" ? "Your communities" : "All communities"}>
+            <div className="h-dirh">
+              <div className="lib-tabs" aria-label="Community views">
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={hubTab === "discover"}
-                  className={`hw-communities-app__pill${hubTab === "discover" ? " is-active" : ""}`}
+                  className={hubTab === "discover" ? "lib-tab on" : "lib-tab"}
+                  aria-pressed={hubTab === "discover"}
                   onClick={() => onHubTab("discover")}
                 >
-                  All
+                  <span className="lt">All</span>
+                  <b className="ln">{allBadge}</b>
                 </button>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={hubTab === "mine"}
-                  className={`hw-communities-app__pill${hubTab === "mine" ? " is-active" : ""}`}
+                  className={hubTab === "mine" ? "lib-tab on" : "lib-tab"}
+                  aria-pressed={hubTab === "mine"}
                   onClick={() => onHubTab("mine")}
                 >
-                  Mine
-                  {inviteCount ? (
-                    <span className="hw-communities-app__pill-badge">{inviteCount}</span>
-                  ) : null}
+                  <span className="lt">Mine</span>
+                  <b className="ln">{mineCount}</b>
                 </button>
               </div>
-
-              {hubTab === "discover" ? (
-                <div className="hw-communities-app__filter" ref={filterRef}>
-                  <button
-                    type="button"
-                    className={`hw-communities-app__filter-btn${category !== "all" ? " is-active" : ""}`}
-                    aria-haspopup="menu"
-                    aria-expanded={filterOpen}
-                    aria-controls="hw-communities-filter-menu"
-                    onClick={() => setFilterOpen((v) => !v)}
-                  >
-                    <svg
-                      className="hw-communities-app__filter-icon"
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path
-                        d="M4 5h16l-6.2 7.2V19l-3.6 1.8v-8.6L4 5z"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span className="hw-communities-app__filter-label">
-                      {category !== "all" ? activeCategoryLabel : "Filter"}
-                    </span>
-                  </button>
-                  {filterOpen ? (
-                    <div
-                      id="hw-communities-filter-menu"
-                      className="hw-communities-app__filter-menu"
-                      role="menu"
-                      aria-label="Categories"
-                    >
-                      {discovery.categories.map((cat) => (
-                        <button
-                          key={cat.key}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={category === cat.key}
-                          className={`hw-communities-app__filter-item${category === cat.key ? " is-active" : ""}`}
-                          onClick={() => {
-                            onCategory(cat.key);
-                            setFilterOpen(false);
-                          }}
-                        >
-                          {cat.label}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {hubTab === "discover" ? (
-                <label className="hw-communities-app__sort">
-                  <span className="hw-communities-app__sr-only">Sort communities</span>
+              <div className="md-tools">
+                <label className="lib-sort">
+                  <span>Category</span>
                   <select
+                    aria-label="Category"
+                    value={category}
+                    onChange={(e) => onCategory(e.target.value)}
+                  >
+                    <option value="all">All categories</option>
+                    {discovery.categories
+                      .filter((cat) => cat.key !== "all")
+                      .map((cat) => (
+                        <option key={cat.key} value={cat.key}>
+                          {cat.label}
+                        </option>
+                      ))}
+                  </select>
+                  <Caret />
+                </label>
+                <label className="lib-sort">
+                  <span>Sort</span>
+                  <select
+                    aria-label="Sort"
                     value={sortBy}
                     onChange={(e) => onSortBy(e.target.value as "active" | "members" | "name")}
                   >
@@ -306,232 +419,132 @@ export function DiscoveryView({
                     <option value="members">Most members</option>
                     <option value="name">Name</option>
                   </select>
+                  <Caret />
                 </label>
-              ) : null}
+              </div>
             </div>
 
-            {/* Desktop category chips (≥721). Phone uses Filter dropdown above. */}
-            {hubTab === "discover" && !isPhone ? (
-              <div className="hw-communities-app__categories" role="group" aria-label="Categories">
-                {discovery.categories.map((cat) => (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    className={`hw-communities-app__chip hw-communities-app__chip--soft${category === cat.key ? " is-active" : ""}`}
-                    onClick={() => onCategory(cat.key)}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </header>
-
-        {hubTab === "discover" && discovery.featured.length ? (
-          <section
-            className="hw-communities-app__section hw-communities-app__featured-hero"
-            id="hw-communities-featured"
-          >
-            {discovery.featured.slice(0, 3).map((community) => (
-              <CommunityCard
-                key={community.id}
-                community={community}
-                categoryLabel={categoryLabelFor(community)}
-                onJoin={community.joined ? undefined : onJoin}
-                onOpen={onOpen}
-                joining={busyId === community.id}
-              />
-            ))}
-          </section>
-        ) : null}
-
-        <div className="hw-communities-app__grid-wrap">
-          <div className="hw-communities-app__main">
-
-            {hubTab === "mine" && inviteCount ? (
-              <section className="hw-communities-app__section">
-                <Text variant="title" as="h2">
-                  Pending invites
-                </Text>
-                <Stack gap="sm">
-                  {discovery.pending_invites.map((inv) => (
-                    <Surface key={inv.id} tone="soft" className="hw-communities-app__invite">
-                      <Text variant="title" as="h3">
-                        {inv.community.name}
-                      </Text>
-                      <Text variant="meta" as="p">
-                        Invited by {inv.inviter?.name || "a member"}
-                      </Text>
-                      <Cluster gap="sm">
-                        <Button
-                          variant="primary"
-                          size="small"
-                          disabled={busyId === inv.id}
-                          onClick={() => onInviteRespond(inv.id, true)}
-                        >
-                          Accept
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          disabled={busyId === inv.id}
-                          onClick={() => onInviteRespond(inv.id, false)}
-                        >
-                          Decline
-                        </Button>
-                      </Cluster>
-                    </Surface>
-                  ))}
-                </Stack>
-              </section>
-            ) : null}
-
-            <section className="hw-communities-app__section" id="hw-communities-all">
-              <div className="hw-communities-app__section-head">
-                <Text variant="title" as="h2">
-                  {hubTab === "mine" ? "Your communities" : "All communities"}
-                </Text>
-              </div>
-              {secondary.length === 0 ? (
-                <div className="hw-communities-app__empty-vessel">
-                  <span className="hw-communities-app__empty-mark" aria-hidden="true" />
-                  <p className="hw-communities-app__empty">
-                    {hubTab === "mine"
-                      ? "You have not joined a circle yet."
-                      : "No communities match that search."}
-                  </p>
-                  {hubTab === "mine" ? (
-                    <Button variant="primary" size="small" onClick={() => onHubTab("discover")}>
-                      Discover communities
-                    </Button>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="hw-communities-app__cards hw-communities-app__cards--compact">
-                  {secondary.map((c) => (
-                    <CommunityCard
-                      key={c.id}
-                      community={c}
-                      categoryLabel={categoryLabelFor(c)}
-                      onJoin={c.joined ? undefined : onJoin}
-                      onOpen={onOpen}
-                      joining={busyId === c.id}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          <aside className="hw-communities-app__rails">
-            <Surface
-              tone="soft"
-              className="hw-communities-app__rail hw-communities-app__rail--active"
-            >
-              <div className="hw-communities-app__section-head">
-                <Text variant="title" as="h2">
-                  Most active now
-                </Text>
-              </div>
-              <div className="hw-communities-app__active-list">
-                {mostActive.map((c) => {
-                  const active = formatCommunityActivity(c.last_active_at);
+            {communities.length === 0 ? (
+              <p className="hw-communities-browse__empty">{emptyCopy}</p>
+            ) : (
+              <ul className="md-well h-rows">
+                {communities.map((community) => {
+                  const chip = categoryLabelFor(community);
+                  const blurb = community.description.trim();
+                  const last = shortStamp(community.last_active_at);
                   return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="hw-communities-app__active-item"
-                      onClick={() => onOpen(c)}
-                    >
-                      {c.icon ? (
-                        <img
-                          className="hw-communities-app__active-icon"
-                          src={c.icon}
-                          alt=""
-                        />
-                      ) : (
-                        <span className="hw-communities-app__active-icon" aria-hidden="true">
-                          {c.name.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                      <span className="hw-communities-app__active-copy">
-                        <Text
-                          variant="body"
-                          as="span"
-                          className="hw-communities-app__active-name"
-                        >
-                          {c.name}
-                        </Text>
-                        <Text
-                          variant="meta"
-                          as="span"
-                          className="hw-communities-app__active-meta"
-                        >
-                          {c.member_count === 1
-                            ? "1 member"
-                            : `${c.member_count.toLocaleString()} members`}
-                        </Text>
-                      </span>
-                      {active ? (
-                        <span className="hw-communities-app__active-live">
-                          <i aria-hidden="true" />
-                          {active}
-                        </span>
-                      ) : null}
-                    </button>
+                    <li key={community.id} className="h-crow">
+                      <Medallion community={community} />
+                      <div className="h-ct">
+                        <h3>
+                          <a
+                            href={community.url}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpen(community);
+                            }}
+                          >
+                            {community.name}
+                          </a>
+                        </h3>
+                        {blurb ? <p>{blurb}</p> : null}
+                      </div>
+                      <div className="h-cm">{chip ? <span className="md-chip">{chip}</span> : null}</div>
+                      <div className="h-cn">
+                        <b>{compactCount(community.member_count)}</b>
+                        <span>members</span>
+                      </div>
+                      <div className="h-cn">
+                        <b>{compactCount(community.posts_week ?? 0)}</b>
+                        <span>posts / wk</span>
+                      </div>
+                      <div className="h-cn">
+                        <b>{compactCount(community.open_prompts ?? 0)}</b>
+                        <span>prompts</span>
+                      </div>
+                      <div className="h-cn act">
+                        {last ? <b>{last}</b> : null}
+                        {last ? <span>last post</span> : null}
+                      </div>
+                      <JoinButton
+                        community={community}
+                        busy={busyId === `community:${community.id}`}
+                        onJoin={onJoin}
+                        onOpen={onOpen}
+                      />
+                    </li>
                   );
                 })}
-                {mostActive.length === 0 ? (
-                  <Text variant="meta" as="p">
-                    Activity will appear here.
-                  </Text>
-                ) : null}
-              </div>
-            </Surface>
-
-            <Surface tone="soft" className="hw-communities-app__rail hw-communities-app__rail--recommended">
-              <Text variant="title" as="h2">
-                Recommended
-              </Text>
-              <Stack gap="sm">
-                {discovery.recommended.map((c) => (
-                  <div key={c.id} className="hw-communities-app__rec-card">
-                    <a
-                      className="hw-communities-app__rec"
-                      href={c.url}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpen(c);
-                      }}
-                    >
-                      <strong>{c.name}</strong>
-                      <span>{c.member_count.toLocaleString()} members</span>
-                    </a>
-                    {!c.joined ? (
-                      <div className="hw-communities-app__rec-actions">
-                        <Button
-                          variant="primary"
-                          size="small"
-                          disabled={busyId === c.id}
-                          onClick={() => onJoin(c)}
-                        >
-                          Join
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-                {discovery.recommended.length === 0 ? (
-                  <Text variant="meta" as="p">
-                    Join a few communities to unlock recommendations.
-                  </Text>
-                ) : null}
-              </Stack>
-            </Surface>
-          </aside>
+              </ul>
+            )}
+            <div className="m2c-pager">
+              <span className="m2c-shown">
+                Showing <b>{communities.length}</b> of <b>{shownOf}</b>
+              </span>
+            </div>
+          </section>
         </div>
       </div>
     </div>
+  );
+}
+
+function Caret() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  );
+}
+
+function Stat({ label, value, icon }: { label: string; value: string; icon: "communities" | "members" | "prompts" }) {
+  return (
+    <div className="jc-stat">
+      <span className="jc-si">
+        <NavIcon name={icon} />
+      </span>
+      <div>
+        <b>{value}</b>
+        <span>{label}</span>
+      </div>
+    </div>
+  );
+}
+
+function NavIcon({ name }: { name: "activity" | "communities" | "messages" | "profile" | "members" | "prompts" }) {
+  if (name === "activity") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M8 1.8c.5 2.5 3.8 3.9 3.8 7.3A3.8 3.8 0 0 1 8 13a3.8 3.8 0 0 1-3.8-3.9c0-1.8 1-2.7 1.8-3.7.3 1.3.8 1.9 1.4 2.2C7.1 6 7.4 4 8 1.8z" />
+      </svg>
+    );
+  }
+  if (name === "messages") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="3.5" width="12" height="9" rx="1.5" />
+        <path d="m2.5 4.5 5.5 4.5 5.5-4.5" />
+      </svg>
+    );
+  }
+  if (name === "profile" || name === "members") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="8" cy="5.5" r="2.6" />
+        <path d="M3 13.5c.8-2.6 2.8-3.8 5-3.8s4.2 1.2 5 3.8" />
+      </svg>
+    );
+  }
+  if (name === "prompts") {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 13l.7-3L11 2.7 13.3 5 6 12.3z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+    </svg>
   );
 }

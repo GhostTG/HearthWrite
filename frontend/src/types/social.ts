@@ -50,6 +50,10 @@ export type CommunityDTO = {
   rules?: string[];
   /** ISO / MySQL datetime of last visible post, else community updated_at. */
   last_active_at?: string;
+  /** Public visible posts in the last 7 days, for this loaded community. */
+  posts_week?: number;
+  /** Prompts with status open. */
+  open_prompts?: number;
 };
 
 export type CommunityPromptDTO = {
@@ -92,6 +96,17 @@ export type PopularTopic = {
   name: string;
   slug: string;
   count: number;
+  /** Community room when a community stores this genre term id. */
+  url?: string;
+};
+
+export type CommunitiesBrowseStats = {
+  /** Active communities. The directory itself is capped at 100. */
+  communities: number;
+  /** Distinct people with an active membership in an active community. */
+  members: number;
+  /** Open prompts in active communities. */
+  open_prompts: number;
 };
 
 export type CommunityInvite = {
@@ -125,6 +140,8 @@ export type CommunitiesDiscoveryPayload = {
   pending_invites: CommunityInvite[];
   popular_topics: PopularTopic[];
   recommended: CommunityDTO[];
+  stats?: CommunitiesBrowseStats;
+  messages_unread?: number;
   flags: CommunitiesFlags;
 };
 

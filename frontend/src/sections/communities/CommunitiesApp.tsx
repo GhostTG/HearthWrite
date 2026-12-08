@@ -121,7 +121,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const [createCover, setCreateCover] = useState<File | null>(null);
   const [createIcon, setCreateIcon] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [composer, setComposer] = useState("");
   const [composerTags, setComposerTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
@@ -199,7 +199,8 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
       if (tab === "prompts" || tab === "events") setRoomTab(tab);
       else setRoomTab("discussion");
       const hub = params.get("tab");
-      if (hub === "mine" || hub === "invites") setHubTab("mine");
+      if (hub === "mine" || hub === "invites" || window.location.hash.replace(/^#/, "").toLowerCase() === "joined") setHubTab("mine");
+      else setHubTab("discover");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -260,13 +261,22 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     syncCommunityUrl("", undefined, "push", 0);
   }, []);
 
+  const selectHubTab = useCallback((tab: HubTab) => {
+    setHubTab(tab);
+    const url = new URL(window.location.href);
+    if (tab === "mine") url.searchParams.set("tab", "mine");
+    else url.searchParams.delete("tab");
+    const hash = tab === "mine" || url.hash.replace(/^#/, "").toLowerCase() !== "joined" ? url.hash : "";
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
+  }, []);
+
   const filteredCommunities = useMemo(() => {
     if (!discovery) return [];
     let list =
       hubTab === "mine"
         ? discovery.my_communities
         : discovery.communities;
-    if (category !== "all" && hubTab === "discover") {
+    if (category !== "all") {
       list = list.filter((c) => c.category_key === category);
     }
     const q = search.trim().toLowerCase();
@@ -300,7 +310,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
         if (boot.loginUrl) window.location.href = boot.loginUrl;
         return;
       }
-      setBusyId(community.id);
+      setBusyId(`community:${community.id}`);
       const result = await postAjax<{ joined?: boolean; community?: CommunityDTO }>(
         "hw_social_community_join",
         { community_id: community.id, leave: leave ? 1 : undefined },
@@ -320,7 +330,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
 
   const respondInvite = useCallback(
     async (inviteId: number, accept: boolean) => {
-      setBusyId(inviteId);
+      setBusyId(`invite:${inviteId}`);
       const result = await postAjax("hw_social_community_invite_respond", {
         invite_id: inviteId,
         accept: accept ? 1 : 0,
@@ -390,7 +400,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const votePost = useCallback(
     async (post: PostDTO, vote: 1 | -1) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{
         mine: -1 | 0 | 1;
         score: number;
@@ -432,7 +442,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const voteComment = useCallback(
     async (post: PostDTO, comment: PostCommentDTO, vote: 1 | -1) => {
       if (requireLogin()) return;
-      setBusyId(comment.id);
+      setBusyId(`comment:${comment.id}`);
       const result = await postAjax<{
         mine: -1 | 0 | 1;
         score: number;
@@ -491,7 +501,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const replyToPost = useCallback(
     async (post: PostDTO, body: string, parentId?: number) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{ comment_id: number; comment: PostCommentDTO }>(
         "hw_social_post_comment",
         { post_id: post.id, body, parent_id: parentId },
@@ -534,7 +544,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const deletePost = useCallback(
     async (post: PostDTO, mode: "delete" | "archive") => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax<{ ok: boolean; status: string }>(
         "hw_social_post_delete",
         { post_id: post.id, mode },
@@ -565,7 +575,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
   const deleteComment = useCallback(
     async (post: PostDTO, comment: PostCommentDTO) => {
       if (requireLogin()) return;
-      setBusyId(post.id);
+      setBusyId(`post:${post.id}`);
       const result = await postAjax("hw_social_comment_delete", {
         comment_id: comment.id,
       }, boot);
@@ -634,7 +644,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
 
   const respondToPrompt = useCallback(async () => {
     if (!room || !promptRespondId || !promptRespondBody.trim()) return;
-    setBusyId(promptRespondId);
+    setBusyId(`prompt:${promptRespondId}`);
     const result = await postAjax<{
       post?: PostDTO;
       prompts?: CommunityPromptDTO[];
@@ -655,9 +665,11 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
     await reloadRoom(room.community.slug);
   }, [boot, patchRoom, promptRespondBody, promptRespondId, reloadRoom, room, showToast]);
 
+  const browseHall = postId <= 0 && roomSlug === "";
+
   return (
     <div
-      className="hw-communities-app hw-atmosphere-canvas hw-stage--ad-aware"
+      className={`hw-communities-app hw-stage--ad-aware${browseHall ? " hw-communities-app--browse" : " hw-atmosphere-canvas"}`}
       data-hw-communities="react"
     >
       <Stage density="wide" adAware pad={false} className="hw-communities-app__stage">
@@ -687,7 +699,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             onOpenCommunity={openCommunity}
             currentUserId={Number(boot.userId || 0)}
             loggedIn={!!boot.loggedIn}
-            busyId={busyId}
+            busyId={busyId?.startsWith("post:") ? Number(busyId.slice(5)) : null}
             onVote={votePost}
             onVoteComment={voteComment}
             onReply={replyToPost}
@@ -760,7 +772,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             communities={filteredCommunities}
             search={search}
             sortBy={sortBy}
-            onHubTab={setHubTab}
+            onHubTab={selectHubTab}
             onCategory={setCategory}
             onSearch={setSearch}
             onSortBy={setSortBy}
@@ -906,7 +918,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
                   </Button>
                   <Button
                     variant="primary"
-                    disabled={busyId === leaveTarget.id}
+                    disabled={busyId === `community:${leaveTarget.id}`}
                     onClick={() => {
                       const target = leaveTarget;
                       setLeaveTarget(null);
@@ -938,7 +950,7 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
           )
         : null}
 
-      <EmberField density="sparse" className="hw-communities-app__embers" />
+      {browseHall ? null : <EmberField density="sparse" className="hw-communities-app__embers" />}
       <ToastSlot />
     </div>
   );
@@ -1006,7 +1018,7 @@ function CommunityRoomView({
   onPromptRespondId: (id: number | null) => void;
   onPromptRespondBody: (v: string) => void;
   onSubmitPromptResponse: () => void;
-  busyId: number | null;
+  busyId: string | null;
   loggedIn: boolean;
   loginUrl?: string;
   onBack: () => void;
@@ -1064,7 +1076,7 @@ function CommunityRoomView({
           </div>
           <div className="hw-communities-app__dock-actions">
             {c.joined ? null : (
-              <Button variant="primary" disabled={busyId === c.id} onClick={() => onJoin(c)}>
+              <Button variant="primary" disabled={busyId === `community:${c.id}`} onClick={() => onJoin(c)}>
                 Join
               </Button>
             )}
@@ -1214,8 +1226,8 @@ function CommunityRoomView({
                     onDeleteComment={onDeleteComment}
                     currentUserId={currentUserId}
                     onOpenPost={onOpenPost}
-                    voting={busyId === post.id}
-                    commenting={busyId === post.id}
+                    voting={busyId === `post:${post.id}`}
+                    commenting={busyId === `post:${post.id}`}
                   />
                 ))
               )}
@@ -1259,7 +1271,7 @@ function CommunityRoomView({
                             <Button
                               variant="primary"
                               size="small"
-                              disabled={!promptRespondBody.trim() || busyId === prompt.id}
+                              disabled={!promptRespondBody.trim() || busyId === `prompt:${prompt.id}`}
                               onClick={onSubmitPromptResponse}
                             >
                               Submit response
