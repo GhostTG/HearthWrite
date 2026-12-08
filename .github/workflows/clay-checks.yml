@@ -72,3 +72,125 @@ jobs:
 
       - name: Compare clay fixtures to reference shots
         run: node tests/visual/compare-clay.mjs
+
+  route-manifest:
+    name: route-manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Route manifest
+        run: node infra/scripts/ci/check-route-manifest.mjs
+
+  retired-tokens:
+    name: retired-tokens
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Retired tokens
+        run: node infra/scripts/ci/lint-retired-tokens.mjs
+
+  visual-clay-routes:
+    name: visual-clay-routes (${{ matrix.viewport }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - viewport: 1440
+            height: 900
+          - viewport: 1920
+            height: 1080
+          - viewport: 2560
+            height: 1440
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: hearthwrite_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      HW_CI_DB_HOST: 127.0.0.1
+      HW_CI_DB_PORT: "3306"
+      HW_CI_DB_USER: root
+      HW_CI_DB_PASSWORD: ""
+      HW_CI_DB_NAME: hearthwrite_ci
+      HW_CI_WP_DIR: ${{ github.workspace }}
+      HW_CI_SITE_URL: http://127.0.0.1:8080
+      HW_CI_AUTH_DIR: ${{ github.workspace }}/.ci-auth
+      HW_CLAY_VIEWPORT: ${{ matrix.viewport }}
+      HW_CLAY_HEIGHT: ${{ matrix.height }}
+      HW_CLAY_OUT: ${{ github.workspace }}/tests/visual/out/clay-routes
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mysqli, mbstring, zip, dom, xml, gd
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Playwright
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build frontend islands
+        working-directory: frontend
+        run: npm run build
+
+      - name: Boot disposable WordPress and walk routes
+        run: |
+          set -euo pipefail
+          bash infra/scripts/ci/boot-clay-ci-wp.sh
+          bash infra/scripts/ci/boot-clay-ci-wp.sh --serve > "$HW_CI_WP_DIR/.ci-server.log" 2>&1 &
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -sf -o /dev/null --max-time 2 "$HW_CI_SITE_URL/"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "PHP server did not answer $HW_CI_SITE_URL" >&2
+            cat "$HW_CI_WP_DIR/.ci-server.log" >&2 || true
+            exit 1
+          fi
+          node tests/visual/clay-routes.mjs
+
+      - name: Upload route screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-routes-${{ matrix.viewport }}
+          path: tests/visual/out/clay-routes/**/*.jpg
+          if-no-files-found: ignore
+          retention-days: 7
