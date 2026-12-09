@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
-import { roundAxis, type AxisTick, type LinkTarget, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
+import { markerFromEntity, roundAxis, type AxisTick, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
 
@@ -29,13 +29,13 @@ type StoryMapViewProps = {
   listFocusToken?: number;
   onMode: (mode: "relations" | "timeline") => void;
   onOpen: (kind: string, id: number) => void;
-  onSaveMarker: (marker: MarkerDraft) => void | Promise<void>;
-  onLinkMarker: (markerId: number, target: LinkTarget, role?: string) => void | Promise<void>;
-  onUnlink: (linkId: number) => void | Promise<void>;
+  onSaveMarker: (marker: MarkerDraft, focus?: boolean) => void | Promise<void>;
   onMigrateMarkers?: (markers: MarkerDraft[]) => void | Promise<void>;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
   /** Desk Timeline mode: the canvas only, no section header or relations toggle. */
   canvasOnly?: boolean;
+  selectedId?: number | null;
+  onSelect?: (id: number) => void;
 };
 
 
@@ -44,7 +44,6 @@ const AXIS_SCALE_KIND = "axis_scale";
 
 const AXIS_MIN = 0;
 const AXIS_MAX = 100;
-const LINK_ROLES = new Set(["timeline", "timeline_flow", "flow", "placed", "related", "appears"]);
 
 export function StoryMapView({
   chapters,
@@ -57,11 +56,11 @@ export function StoryMapView({
   onMode,
   onOpen,
   onSaveMarker,
-  onLinkMarker,
-  onUnlink,
   onMigrateMarkers,
   onSaveAxisTicks,
   canvasOnly = false,
+  selectedId: selectedMarkerId = null,
+  onSelect,
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -132,16 +131,12 @@ export function StoryMapView({
       {mode === "timeline" || canvasOnly ? (
         <TimelineCanvas
           markers={markers}
-          entities={entities}
-          notes={notes}
-          chapters={chapters}
           links={links}
           axisTicks={axisTicks}
           axisScaleId={scaleEntity?.id}
-          onOpen={onOpen}
+          selectedId={selectedMarkerId}
+          onSelect={onSelect}
           onSaveMarker={onSaveMarker}
-          onLinkMarker={onLinkMarker}
-          onUnlink={onUnlink}
           onSaveAxisTicks={onSaveAxisTicks}
         />
       ) : (
@@ -198,36 +193,26 @@ export function StoryMapView({
 
 function TimelineCanvas({
   markers,
-  entities,
-  notes,
-  chapters,
   links,
   axisTicks,
   axisScaleId,
-  onOpen,
   onSaveMarker,
-  onLinkMarker,
-  onUnlink,
+  onSelect,
+  selectedId = null,
   onSaveAxisTicks,
 }: {
   markers: MarkerDraft[];
-  entities: EntityRow[];
-  notes: NoteRow[];
-  chapters: ChapterRow[];
   links: StoryLink[];
   axisTicks: AxisTick[];
   axisScaleId?: number;
-  onOpen: (kind: string, id: number) => void;
-  onSaveMarker: (marker: MarkerDraft) => void | Promise<void>;
-  onLinkMarker: (markerId: number, target: LinkTarget, role?: string) => void | Promise<void>;
-  onUnlink: (linkId: number) => void | Promise<void>;
+  onSaveMarker: (marker: MarkerDraft, focus?: boolean) => void | Promise<void>;
+  onSelect?: (id: number) => void;
+  selectedId?: number | null;
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState(0);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [composer, setComposer] = useState<null | { kind: MarkerKind }>(null);
   const [axisEditorOpen, setAxisEditorOpen] = useState(false);
   const [draftTicks, setDraftTicks] = useState<AxisTick[] | null>(null);
@@ -307,40 +292,6 @@ function TimelineCanvas({
     const maxRank = Math.max(0, ...Object.values(merged).map((p) => p.rank));
     return { byId: merged, max: Math.max(assigned.max, maxRank) };
   }, [display, laneFreeze]);
-
-  const selected = display.find((row) => row.id === selectedId) || null;
-  const selectedLinks = selected?.id
-    ? links.filter(
-        (link) =>
-          LINK_ROLES.has(link.link_role) &&
-          ((link.from_kind === "entity" && link.from_id === selected.id) || (link.to_kind === "entity" && link.to_id === selected.id)),
-      )
-    : [];
-
-  const linkTargets = useMemo(() => {
-    const used = new Set(
-      selectedLinks.map((link) => {
-        if (link.from_kind === "entity" && link.from_id === selected?.id) return `${link.to_kind}:${link.to_id}`;
-        return `${link.from_kind}:${link.from_id}`;
-      }),
-    );
-    const rows: LinkTarget[] = [];
-    notes.forEach((note) => {
-      const key = `note:${note.id}`;
-      if (!used.has(key)) rows.push({ kind: "note", id: note.id, title: noteTitle(note), label: "Note" });
-    });
-    chapters.forEach((chapter) => {
-      const key = `chapter:${chapter.id}`;
-      if (!used.has(key)) rows.push({ kind: "chapter", id: chapter.id, title: chapter.title || "Untitled chapter", label: "Chapter" });
-    });
-    entities
-      .filter((row) => row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage")
-      .forEach((row) => {
-        const key = `entity:${row.id}`;
-        if (!used.has(key)) rows.push({ kind: "entity", id: row.id, title: row.name, label: kindLabel(row.entity_type) });
-      });
-    return rows;
-  }, [chapters, entities, notes, selected?.id, selectedLinks]);
 
   const ticks = useMemo(
     () => buildTicks(display, view.start, view.end, axisTicks),
@@ -428,7 +379,7 @@ function TimelineCanvas({
     }
     if (marker?.id) {
       setDraggingId(marker.id);
-      setSelectedId(marker.id);
+      onSelect?.(marker.id);
       setLaneFreeze(freeze);
     }
   }
@@ -441,7 +392,7 @@ function TimelineCanvas({
   }
 
   function onPointerDownRail(event: ReactPointerEvent) {
-    if ((event.target as HTMLElement).closest(".hw-sm-tl-marker, .hw-sm-tl-sheet, .hw-sm-tl-toolbar, .hw-sm-tl-axis-editor, button, a, input, textarea, select, label")) return;
+    if ((event.target as HTMLElement).closest(".hw-sm-tl-marker, .hw-sm-tl-toolbar, .hw-sm-tl-axis-editor, button, a, input, textarea, select, label")) return;
     event.preventDefault();
     beginDrag(event, "pan");
   }
@@ -529,16 +480,6 @@ function TimelineCanvas({
     persist(next);
   }
 
-  function nudge(marker: MarkerDraft, delta: number) {
-    if (!marker.id) return;
-    if (marker.kind === "span") {
-      const width = Math.max(1, marker.axis_end - marker.axis_start);
-      const nextStart = clamp(marker.axis_start + delta, AXIS_MIN, AXIS_MAX - width);
-      persist({ ...marker, axis_start: roundAxis(nextStart), axis_end: roundAxis(nextStart + width) });
-    } else {
-      persist({ ...marker, axis_start: roundAxis(clamp(marker.axis_start + delta, AXIS_MIN, AXIS_MAX)) });
-    }
-  }
 
   function createMarker(kind: MarkerKind, draft: { name: string; label: string; label_end: string; summary: string }) {
     const mid = (view.start + view.end) / 2;
@@ -556,7 +497,7 @@ function TimelineCanvas({
       side: -1,
       color: "",
       sort_order: markers.length + 1,
-    });
+    }, true);
     setComposer(null);
   }
 
@@ -739,11 +680,7 @@ function TimelineCanvas({
                       }
                 }
                 onPointerDown={(event) => onPointerDownMarker(event, marker, "move")}
-                onClick={() => {
-                  setSelectedId(marker.id!);
-                  setSheetOpen(true);
-                }}
-                onDoubleClick={() => onOpen("timeline_event", marker.id!)}
+                onClick={() => onSelect?.(marker.id!)}
               >
                 <span className="hw-sm-tl-stem" aria-hidden="true" />
                 {marker.kind === "span" ? (
@@ -777,27 +714,7 @@ function TimelineCanvas({
         </div>
       </div>
 
-      {selected ? (
-        <MarkerSheet
-          marker={selected}
-          open={sheetOpen}
-          links={selectedLinks}
-          entities={entities}
-          notes={notes}
-          chapters={chapters}
-          targets={linkTargets}
-          markers={display}
-          onClose={() => setSheetOpen(false)}
-          onOpenRecord={() => onOpen("timeline_event", selected.id!)}
-          onSave={(draft) => persist({ ...selected, ...draft })}
-          onNudge={(delta) => nudge(selected, delta)}
-          onLink={(target, role) => selected.id && void onLinkMarker(selected.id, target, role)}
-          onUnlink={(linkId) => void onUnlink(linkId)}
-          onOpenLinked={(kind, id) => onOpen(kind, id)}
-        />
-      ) : (
-        <p className="hw-sm-meta hw-sm-tl-hint">Drag the canvas to pan. Drag a marker to move it; drag span edges to resize. Label the axis or each point/span. On phone, tap a marker to edit in the sheet.</p>
-      )}
+      <p className="hw-sm-meta hw-sm-tl-hint">Drag the canvas to pan. Drag a marker to move it. The inspector edits the selected marker.</p>
     </div>
   );
 }
@@ -824,7 +741,7 @@ function MarkerComposer({
         onSubmit({ name: name.trim(), label: label.trim(), label_end: labelEnd.trim(), summary: summary.trim() });
       }}
     >
-      <p className="hw-sm-kicker">{kind === "span" ? "New span" : "New point"}</p>
+      <h3>{kind === "span" ? "New span" : "New point"}</h3>
       <label>
         <span>{kind === "span" ? "Start time label" : "Time label"}</span>
         <input value={label} placeholder={kind === "span" ? "Act II · begins" : "Day 1, midwinter"} onChange={(event) => setLabel(event.target.value)} />
@@ -851,221 +768,8 @@ function MarkerComposer({
   );
 }
 
-function MarkerSheet({
-  marker,
-  open,
-  links,
-  entities,
-  notes,
-  chapters,
-  targets,
-  markers = [],
-  onClose,
-  onOpenRecord,
-  onSave,
-  onNudge,
-  onLink,
-  onUnlink,
-  onOpenLinked,
-}: {
-  marker: MarkerDraft;
-  open: boolean;
-  links: StoryLink[];
-  entities: EntityRow[];
-  notes: NoteRow[];
-  chapters: ChapterRow[];
-  targets: LinkTarget[];
-  onClose: () => void;
-  onOpenRecord: () => void;
-  onSave: (draft: Partial<MarkerDraft>) => void;
-  onNudge: (delta: number) => void;
-  onLink: (target: LinkTarget, role?: string) => void;
-  onUnlink: (linkId: number) => void;
-  onOpenLinked: (kind: string, id: number) => void;
-  markers?: MarkerDraft[];
-}) {
-  const [name, setName] = useState(marker.name);
-  const [label, setLabel] = useState(marker.label);
-  const [labelEnd, setLabelEnd] = useState(marker.label_end);
-  const [summary, setSummary] = useState(marker.summary);
-  const [kind, setKind] = useState<MarkerKind>(marker.kind);
-  const [linkId, setLinkId] = useState("");
-
-  useEffect(() => {
-    setName(marker.name);
-    setLabel(marker.label);
-    setLabelEnd(marker.label_end);
-    setSummary(marker.summary);
-    setKind(marker.kind);
-  }, [marker]);
-
-  void open;
-
-  return (
-    <aside className="hw-sm-tl-sheet is-open" aria-label="Marker details">
-      <div className="hw-sm-tl-sheet__head">
-        <div>
-          <p className="hw-sm-kicker">{kind === "span" ? "Span" : "Point"}</p>
-          <h3>{marker.name}</h3>
-        </div>
-        <button type="button" className="hw-sm-btn hw-sm-tl-sheet__close" onClick={onClose}>Close</button>
-      </div>
-      <form
-        className="hw-sm-tl-sheet__form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSave({
-            name: name.trim() || marker.name,
-            label: label.trim(),
-            label_end: labelEnd.trim(),
-            summary: summary.trim(),
-            kind,
-            axis_end: kind === "span" ? Math.max(marker.axis_end, marker.axis_start + 1) : marker.axis_start,
-          });
-        }}
-      >
-        <label>
-          <span>Kind</span>
-          <select value={kind} onChange={(event) => setKind(event.target.value as MarkerKind)}>
-            <option value="point">Point</option>
-            <option value="span">Span</option>
-          </select>
-        </label>
-        <label>
-          <span>{kind === "span" ? "Start time label" : "Time label"}</span>
-          <input value={label} placeholder="Day 1 / Year 3 / Act II" onChange={(event) => setLabel(event.target.value)} />
-        </label>
-        {kind === "span" ? (
-          <label>
-            <span>End time label</span>
-            <input value={labelEnd} placeholder="When this span ends" onChange={(event) => setLabelEnd(event.target.value)} />
-          </label>
-        ) : null}
-        <label>
-          <span>Name</span>
-          <input value={name} required onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          <span>Summary</span>
-          <textarea rows={3} value={summary} onChange={(event) => setSummary(event.target.value)} />
-        </label>
-        <div className="hw-sm-inline">
-          <button type="button" className="hw-sm-btn" aria-label="Nudge earlier" onClick={() => onNudge(-1)}>Nudge earlier</button>
-          <button type="button" className="hw-sm-btn" aria-label="Nudge later" onClick={() => onNudge(1)}>Nudge later</button>
-        </div>
-        <p className="hw-sm-meta">Axis {formatAxis(marker.axis_start)}{kind === "span" ? ` → ${formatAxis(marker.axis_end)}` : ""} (story-relative)</p>
-        <div className="hw-sm-inline">
-          <button type="submit" className="hw-sm-btn hw-sm-btn--primary">Save marker</button>
-          <button type="button" className="hw-sm-btn" onClick={onOpenRecord}>Open record</button>
-        </div>
-      </form>
-
-      <div className="hw-sm-tl-links">
-        <h4>Flow</h4>
-        <p className="hw-sm-meta">Draw a connection line to another marker to organize eventful stretches.</p>
-        <div className="hw-sm-inline">
-          <select
-            defaultValue=""
-            aria-label="Connect flow to marker"
-            onChange={(event) => {
-              const id = Number(event.target.value);
-              if (!id) return;
-              const other = markers.find((row) => row.id === id);
-              if (!other || !other.id) return;
-              onLink({ kind: "entity", id: other.id, title: other.name, label: "Timeline" }, "timeline_flow");
-              event.currentTarget.value = "";
-            }}
-          >
-            <option value="">Connect flow to…</option>
-            {markers
-              .filter((row) => row.id && row.id !== marker.id)
-              .map((row) => (
-                <option key={row.id} value={row.id}>{row.name}</option>
-              ))}
-          </select>
-        </div>
-        <h4>Links</h4>
-        <p className="hw-sm-meta">Optional. Unlinking does not remove the marker or its place in time.</p>
-        {links.length === 0 ? <p className="hw-sm-meta">No notes, chapters, or entities linked yet.</p> : null}
-        <ul>
-          {links.map((link) => {
-            const otherKind = link.from_kind === "entity" && link.from_id === marker.id ? link.to_kind : link.from_kind;
-            const otherId = link.from_kind === "entity" && link.from_id === marker.id ? link.to_id : link.from_id;
-            const title = resolveTitle(otherKind, otherId, notes, chapters, entities);
-            return (
-              <li key={link.id}>
-                <button type="button" className="hw-sm-text-btn" onClick={() => onOpenLinked(otherKind === "entity" ? entityTypeOf(otherId, entities) : otherKind, otherId)}>
-                  {title}
-                </button>
-                <button type="button" className="hw-sm-text-btn" onClick={() => onUnlink(link.id)}>Unlink</button>
-              </li>
-            );
-          })}
-        </ul>
-        {targets.length ? (
-          <div className="hw-sm-inline">
-            <select value={linkId} onChange={(event) => setLinkId(event.target.value)} aria-label="Link target">
-              <option value="">Link a note, chapter, or entity…</option>
-              {targets.slice(0, 80).map((target) => (
-                <option key={`${target.kind}-${target.id}`} value={`${target.kind}:${target.id}`}>
-                  {target.label}: {target.title}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="hw-sm-btn"
-              disabled={!linkId}
-              onClick={() => {
-                const target = targets.find((row) => `${row.kind}:${row.id}` === linkId);
-                if (!target) return;
-                onLink(target);
-                setLinkId("");
-              }}
-            >
-              Link
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </aside>
-  );
-}
-
 export function normalizeMarker(entity: EntityRow, index: number, total: number): MarkerDraft {
-  const kind: MarkerKind = entity.attrs.kind === "span" ? "span" : "point";
-  const parsedStart = Number.parseFloat(entity.attrs.axis_start || "");
-  const parsedEnd = Number.parseFloat(entity.attrs.axis_end || "");
-  const fallback = total <= 1 ? 20 : roundAxis((index / Math.max(total - 1, 1)) * 80 + 10);
-  const axis_start = Number.isFinite(parsedStart) ? clamp(parsedStart, AXIS_MIN, AXIS_MAX) : fallback;
-  const axis_end =
-    kind === "span"
-      ? Number.isFinite(parsedEnd)
-        ? clamp(parsedEnd, axis_start + 1, AXIS_MAX)
-        : clamp(axis_start + 12, axis_start + 1, AXIS_MAX)
-      : axis_start;
-  const label = entity.attrs.label || entity.attrs.when || "";
-  const label_end = entity.attrs.label_end || "";
-  const track = Number.parseInt(entity.attrs.track || "0", 10) || 0;
-  const sideRaw = String(entity.attrs.side || "").toLowerCase();
-  const side: -1 | 1 = sideRaw === "below" || sideRaw === "1" || sideRaw === "under" ? 1 : -1;
-  return {
-    id: entity.id,
-    name: entity.name,
-    summary: entity.summary || plain(entity.body),
-    kind,
-    axis_start,
-    axis_end,
-    label,
-    label_end,
-    track,
-    side,
-    color: entity.attrs.color || "",
-    sort_order: entity.sort_order,
-    updated_at: entity.updated_at,
-    attrs: entity.attrs,
-    body: entity.body,
-  };
+  return markerFromEntity(entity, index, total);
 }
 
 
@@ -1260,15 +964,6 @@ function AxisScaleEditor({
   );
 }
 
-function resolveTitle(kind: string, id: number, notes: NoteRow[], chapters: ChapterRow[], entities: EntityRow[]) {
-  if (kind === "note") { const row = notes.find((item) => item.id === id); return row ? noteTitle(row) : `Note #${id}`; }
-  if (kind === "chapter") return chapters.find((row) => row.id === id)?.title || `Chapter #${id}`;
-  return entities.find((row) => row.id === id)?.name || `Entity #${id}`;
-}
-
-function entityTypeOf(id: number, entities: EntityRow[]) {
-  return entities.find((row) => row.id === id)?.entity_type || "entity";
-}
 
 function formatAxis(value: number) {
   return `Axis ${roundAxis(value)}`;
@@ -1277,10 +972,6 @@ function formatAxis(value: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
-}
-
-function plain(value: string) {
-  return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function collect(chapters: ChapterRow[], entities: EntityRow[], notes: NoteRow[]): MapObject[] {

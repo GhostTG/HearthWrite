@@ -1,35 +1,48 @@
 import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
-import { chapterNoteIds, noteChapterId, noteTitle, relativeTime } from "./format";
-import type { ChapterRow, NoteRow, StoryLink } from "./types";
+import { chapterNoteIds, noteChapterId, noteTitle, relativeTime } from "../format";
+import type { ChapterRow, NoteRow, StoryLink } from "../types";
 
-/** Notes hold up to this many before a filter field earns its place. */
 const FILTER_AFTER = 8;
 
-type NotesSheetProps = {
+type ChapterNotesProps = {
   chapter: ChapterRow | null;
   chapters: ChapterRow[];
   notes: NoteRow[];
   links: StoryLink[];
-  /** Bumped by every Add note press; opens a blank note with the caret in it. */
   addToken: number;
-  /** A note to bring into view (e.g. opened from the map). */
   focusNoteId: number | null;
   onSave: (note: Partial<NoteRow> & { title: string; body: string }, chapterId: number) => Promise<NoteRow | undefined>;
   onDelete: (note: NoteRow) => void;
   onJump: (chapterId: number, noteId: number) => void;
-  onClose: () => void;
 };
 
-function NoteEditor({ note, autoFocus, focused = false, onSave, onDelete, onCancelBlank }: { note: NoteRow | null; autoFocus: boolean; focused?: boolean; onSave: (title: string, body: string) => Promise<void>; onDelete?: () => void; onCancelBlank?: () => void }) {
+function NoteEditor({
+  note,
+  autoFocus,
+  focused = false,
+  onSave,
+  onDelete,
+  onCancelBlank,
+}: {
+  note: NoteRow | null;
+  autoFocus: boolean;
+  focused?: boolean;
+  onSave: (title: string, body: string) => Promise<void>;
+  onDelete?: () => void;
+  onCancelBlank?: () => void;
+}) {
   const [title, setTitle] = useState(note?.title || "");
   const [body, setBody] = useState(note?.body || "");
   const [state, setState] = useState<"" | "saving" | "failed">("");
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const rowRef = useRef<HTMLLIElement | null>(null);
-  useEffect(() => {
+  const stamp = `${note?.id ?? 0}:${note?.updated_at ?? ""}`;
+  const [seen, setSeen] = useState(stamp);
+  if (stamp !== seen) {
+    setSeen(stamp);
     setTitle(note?.title || "");
     setBody(note?.body || "");
-  }, [note?.id, note?.updated_at]);
+  }
   useEffect(() => {
     if (autoFocus) bodyRef.current?.focus();
   }, [autoFocus]);
@@ -40,10 +53,9 @@ function NoteEditor({ note, autoFocus, focused = false, onSave, onDelete, onCanc
     el.style.height = `${el.scrollHeight}px`;
   }, [body]);
 
-  const dirty = (title !== (note?.title || "")) || (body !== (note?.body || ""));
+  const dirty = title !== (note?.title || "") || body !== (note?.body || "");
 
   function commit(event: FocusEvent) {
-    // Moving between the title and the body of the same note is not a save.
     if (rowRef.current && event.relatedTarget instanceof Node && rowRef.current.contains(event.relatedTarget)) return;
     if (!note && !title.trim() && !body.trim()) {
       onCancelBlank?.();
@@ -52,9 +64,7 @@ function NoteEditor({ note, autoFocus, focused = false, onSave, onDelete, onCanc
     if (!dirty || state === "saving") return;
     if (!title.trim() && !body.trim()) return;
     setState("saving");
-    void onSave(title.trim(), body)
-      .then(() => setState(""))
-      .catch(() => setState("failed"));
+    void onSave(title.trim(), body).then(() => setState("")).catch(() => setState("failed"));
   }
 
   return (
@@ -95,28 +105,26 @@ function NoteEditor({ note, autoFocus, focused = false, onSave, onDelete, onCanc
   );
 }
 
-export function NotesSheet({ chapter, chapters, notes, links, addToken, focusNoteId, onSave, onDelete, onJump, onClose }: NotesSheetProps) {
-  const [all, setAll] = useState(false);
+export function ChapterNotes({ chapter, chapters, notes, links, addToken, focusNoteId, onSave, onDelete, onJump }: ChapterNotesProps) {
+  const [all, setAll] = useState(!chapter);
   const [blank, setBlank] = useState(false);
   const [filter, setFilter] = useState("");
-  const lastToken = useRef(0);
-
-  useEffect(() => {
-    if (addToken && addToken !== lastToken.current) {
-      lastToken.current = addToken;
+  const [seenToken, setSeenToken] = useState(addToken);
+  const chapterId = chapter?.id ?? 0;
+  const [seenChapter, setSeenChapter] = useState(chapterId);
+  if (addToken !== seenToken) {
+    setSeenToken(addToken);
+    if (addToken) {
       setAll(false);
       setBlank(true);
     }
-  }, [addToken]);
-
-  const lastChapter = useRef(chapter?.id ?? 0);
-  useEffect(() => {
-    const id = chapter?.id ?? 0;
-    if (id === lastChapter.current) return;
-    lastChapter.current = id;
+  }
+  if (chapterId !== seenChapter) {
+    setSeenChapter(chapterId);
     setBlank(false);
     setFilter("");
-  }, [chapter?.id]);
+    setAll(!chapterId);
+  }
 
   const mine = useMemo(() => {
     if (!chapter) return [];
@@ -126,52 +134,38 @@ export function NotesSheet({ chapter, chapters, notes, links, addToken, focusNot
 
   const list = all ? notes.slice().sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || "")) : mine;
   const needle = filter.trim().toLowerCase();
-  const shown = needle
-    ? list.filter((row) => `${row.title} ${row.body}`.toLowerCase().includes(needle))
-    : list;
+  const shown = needle ? list.filter((row) => `${row.title} ${row.body}`.toLowerCase().includes(needle)) : list;
+
+  if (focusNoteId && chapter && !all && !mine.some((row) => row.id === focusNoteId)) setAll(true);
 
   useEffect(() => {
     if (!focusNoteId) return;
-    if (!mine.some((row) => row.id === focusNoteId)) setAll(true);
     window.setTimeout(() => {
       document.getElementById(`hw-sm-note-${focusNoteId}`)?.scrollIntoView({ block: "nearest" });
     }, 60);
-  }, [focusNoteId]);
-
-  const chapterName = chapter ? chapter.title || "Untitled chapter" : "";
+  }, [focusNoteId, chapter, mine]);
 
   return (
-    <aside className="hw-sm-sheet hw-sm-sheet--notes" aria-label="Notes">
-      <div className="hw-sm-sheet-head">
-        <span className="hw-sm-sheet-title">{all ? "All notes" : "Notes"}</span>
-        <button
-          type="button"
-          className="hw-sm-textbtn"
-          aria-pressed={all}
-          onClick={() => {
-            setAll((value) => !value);
-            setBlank(false);
-          }}
-        >
-          {all ? "This chapter" : "All notes"}
-        </button>
-        <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close notes" onClick={onClose} />
-      </div>
+    <div className="hw-sm-chapter-notes">
+      <button
+        type="button"
+        className="hw-sm-textbtn"
+        aria-pressed={all}
+        onClick={() => {
+          setAll((value) => !value);
+          setBlank(false);
+        }}
+      >
+        {all ? "This chapter" : "All notes"}
+      </button>
       {list.length > FILTER_AFTER ? (
-        <input
-          className="hw-sm-sheet-filter"
-          type="search"
-          value={filter}
-          placeholder="Find a note"
-          aria-label="Find a note"
-          onChange={(event) => setFilter(event.target.value)}
-        />
+        <label className="field">
+          <span>Find</span>
+          <input type="search" value={filter} aria-label="Find a note" onChange={(event) => setFilter(event.target.value)} />
+        </label>
       ) : null}
-
       {all ? (
-        list.length === 0 ? (
-          <p className="hw-sm-sheet-empty">No notes in this story yet.</p>
-        ) : (
+        list.length === 0 ? <p className="empty-note">No notes in this story yet.</p> : (
           <ul className="hw-sm-notes-all">
             {shown.map((row) => {
               const home = noteChapterId(links, row.id);
@@ -181,10 +175,9 @@ export function NotesSheet({ chapter, chapters, notes, links, addToken, focusNot
                   <button
                     type="button"
                     onClick={() => {
-                      if (home) {
-                        setAll(false);
-                        onJump(home, row.id);
-                      }
+                      if (!home) return;
+                      setAll(false);
+                      onJump(home, row.id);
                     }}
                     disabled={!home}
                   >
@@ -197,16 +190,13 @@ export function NotesSheet({ chapter, chapters, notes, links, addToken, focusNot
           </ul>
         )
       ) : !chapter ? (
-        <p className="hw-sm-sheet-empty">Open a chapter to keep notes on it.</p>
+        <p className="empty-note">Open a chapter to keep notes on it.</p>
       ) : (
         <>
           {mine.length === 0 && !blank ? (
-            <div className="hw-sm-sheet-empty">
-              <p>No notes on this chapter.</p>
-              <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setBlank(true)}>Add note</button>
-            </div>
+            <p className="empty-note">No notes on this chapter.</p>
           ) : null}
-          <ul className="hw-sm-notes" aria-label={`Notes on ${chapterName}`}>
+          <ul className="hw-sm-notes" aria-label={`Notes on ${chapter.title || "Untitled chapter"}`}>
             {blank ? (
               <NoteEditor
                 key={`blank-${addToken}`}
@@ -232,11 +222,11 @@ export function NotesSheet({ chapter, chapters, notes, links, addToken, focusNot
               />
             ))}
           </ul>
-          {mine.length > 0 && !blank ? (
-            <button type="button" className="hw-sm-tree-add hw-sm-sheet-add" onClick={() => setBlank(true)}>Add note</button>
+          {!blank ? (
+            <button type="button" className="hw-sm-textbtn" onClick={() => setBlank(true)}>Add note</button>
           ) : null}
         </>
       )}
-    </aside>
+    </div>
   );
 }

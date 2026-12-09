@@ -1,7 +1,4 @@
 <?php
-/**
- * Chapter studio AJAX + queries.
- */
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -129,6 +126,15 @@ function hw_ad_ajax_chapter_save() {
 
     $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
     $title_only = isset($_POST['title_only']) && sanitize_text_field(wp_unslash((string) $_POST['title_only'])) === '1';
+    $meta_only = isset($_POST['meta_only']) && sanitize_text_field(wp_unslash((string) $_POST['meta_only'])) === '1';
+    if ($chapter_id > 0 && $meta_only) {
+        $existing = get_post($chapter_id);
+        if (!$existing || $existing->post_type !== 'chapter' || !hw_ad_chapter_user_can_edit_story((int) get_post_meta($chapter_id, 'story', true))) {
+            wp_send_json_error(['message' => 'Invalid chapter.'], 403);
+        }
+        $autosave = true; $status = (string) $existing->post_status; $content = (string) $existing->post_content;
+        goto hw_ad_chapter_save_meta;
+    }
     if ($chapter_id > 0 && $title_only) {
         $existing = get_post($chapter_id);
         if (!$existing || $existing->post_type !== 'chapter' || !hw_ad_chapter_user_can_edit_story((int) get_post_meta($chapter_id, 'story', true))) {
@@ -242,12 +248,14 @@ function hw_ad_ajax_chapter_save() {
         }
     }
 
+    hw_ad_chapter_save_meta:
     if (array_key_exists('summary', $_POST)) {
         update_post_meta($chapter_id, 'hw_chapter_summary', sanitize_textarea_field(wp_unslash((string) $_POST['summary'])));
     }
     if (array_key_exists('purpose', $_POST)) {
         update_post_meta($chapter_id, 'hw_chapter_purpose', sanitize_textarea_field(wp_unslash((string) $_POST['purpose'])));
     }
+    if ($meta_only) { goto hw_ad_chapter_save_done; }
     if (!empty($GLOBALS['hw_sm_skip_catalog'])) {
         unset($GLOBALS['hw_sm_skip_catalog']);
     }
@@ -296,6 +304,7 @@ function hw_ad_ajax_chapter_save() {
         hw_story_trust_update_chapter_fingerprint($chapter_id);
     }
 
+    hw_ad_chapter_save_done:
     $saved = get_post($chapter_id);
     wp_send_json_success([
         'chapter_id' => $chapter_id,
@@ -458,9 +467,6 @@ function hw_ad_ajax_chapter_delete() {
     wp_send_json_success(['chapters' => hw_ad_chapter_list_for_story($story_id)]);
 }
 
-/**
- * Clone a chapter into a new draft placed immediately after the source.
- */
 function hw_ad_ajax_chapter_duplicate() {
     hw_ad_chapter_require_author();
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
@@ -520,9 +526,6 @@ function hw_ad_ajax_chapter_duplicate() {
     ]);
 }
 
-/**
- * Parse paste/file into chapter candidates for an existing story (does not write yet).
- */
 function hw_ad_ajax_chapter_import_parse() {
     hw_ad_chapter_require_author();
     if (function_exists('hw_account_email_is_verified') && !hw_account_email_is_verified(get_current_user_id())) {
@@ -621,9 +624,6 @@ function hw_ad_ajax_chapter_import_parse() {
     ]);
 }
 
-/**
- * Commit parsed chapters onto the current story as drafts.
- */
 function hw_ad_ajax_chapter_import_fetch_chunk() {
     hw_ad_chapter_require_author();
     if (function_exists('hw_rate_limit_fail_json')) {

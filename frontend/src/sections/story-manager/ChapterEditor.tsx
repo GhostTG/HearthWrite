@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -44,22 +44,41 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   const timer = useRef<number | null>(null);
   const saveGen = useRef(0);
   const [title, setTitle] = useState(chapter.title || "");
-  const [summary, setSummary] = useState(chapter.summary || "");
-  const [purpose, setPurpose] = useState(chapter.purpose || "");
   const titleRef = useRef(title);
-  const summaryRef = useRef(summary);
-  const purposeRef = useRef(purpose);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [selection, setSelection] = useState<{ text: string; top: number; left: number } | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [href, setHref] = useState("https://");
   /** Load finished and editor shows server (or recovered) body. */
   const ready = useRef(false);
-  /** User changed title/body/summary/purpose since the last successful load or save. */
+  /** User changed title or body since the last successful load or save. */
   const dirty = useRef(false);
   /** Non-empty body present when this chapter finished loading; blocks empty overwrites. */
   const loadedHadBody = useRef(false);
   const chapterIdRef = useRef(chapter.id);
   titleRef.current = title;
-  summaryRef.current = summary;
-  purposeRef.current = purpose;
   chapterIdRef.current = chapter.id;
+  const syncRef = useRef<(ed: Editor) => void>(() => undefined);
+  syncRef.current = (ed) => {
+    if (ed.isDestroyed) return;
+    const { from, to } = ed.state.selection;
+    if (from === to) {
+      setSelection(null);
+      return;
+    }
+    const text = ed.state.doc.textBetween(from, to, " ").trim();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!text || !box) {
+      setSelection(null);
+      return;
+    }
+    const coords = ed.view.coordsAtPos(to);
+    setSelection({
+      text,
+      top: coords.bottom - box.top + 8,
+      left: Math.max(8, Math.min(coords.left - box.left, box.width - 220)),
+    });
+  };
   const [, setTick] = useState(0);
 
   const editor = useEditor({
@@ -77,7 +96,10 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
     editorProps: {
       attributes: { class: "hw-sm-prose", "aria-label": "Chapter manuscript" },
     },
-    onSelectionUpdate: () => setTick((n) => n + 1),
+    onSelectionUpdate: ({ editor: ed }) => {
+      setTick((n) => n + 1);
+      syncRef.current(ed);
+    },
     onTransaction: () => setTick((n) => n + 1),
     onUpdate: () => {
       if (!ready.current) return;
@@ -92,8 +114,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
 
   useEffect(() => {
     setTitle(chapter.title || "");
-    setSummary(chapter.summary || "");
-    setPurpose(chapter.purpose || "");
     modified.current = chapter.modified_gmt || "";
   }, [chapter.id]);
 
@@ -181,8 +201,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
         html,
         base: modified.current,
         title: named,
-        summary: summaryRef.current,
-        purpose: purposeRef.current,
       }),
     );
     onState("saving");
@@ -194,8 +212,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
           chapter_id: String(savingId),
           title: named,
           content: html,
-          summary: summaryRef.current,
-          purpose: purposeRef.current,
           status: mode === "publish" ? "publish" : chapter.status || "draft",
           autosave: mode === "autosave" ? "1" : "0",
           base_modified_gmt: modified.current,
@@ -231,27 +247,27 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
     onState("unsaved");
   }
 
-  function capture(type: "character" | "location") {
-    const text = editor?.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
-    const name = (text || "").trim();
-    if (name) onCapture(name, type);
+  function applyLink(address: string) {
+    const next = address.trim();
+    if (!next) {
+      editor?.chain().focus().unsetLink().run();
+    } else {
+      editor?.chain().focus().setLink({ href: next }).run();
+    }
+    setLinkOpen(false);
   }
 
   function setLink() {
     const previous = editor?.getAttributes("link").href as string | undefined;
-    const href = window.prompt("Link address", previous || "https://");
-    if (href === null) return;
-    if (href.trim() === "") {
-      editor?.chain().focus().unsetLink().run();
-      return;
-    }
-    editor?.chain().focus().setLink({ href: href.trim() }).run();
+    setHref(previous || "https://");
+    setLinkOpen(true);
   }
 
   const published = chapter.status === "publish";
 
   return (
     <div
+      ref={rootRef}
       className="hw-sm-editor hw-sm-page-editor"
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
@@ -282,48 +298,44 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       />
       <FormatBar editor={editor} onLink={setLink} />
       <EditorContent editor={editor} />
-      <div className="hw-sm-page-foot">
-        <details className="hw-sm-page-details">
-          <summary>Summary and purpose</summary>
-          <div className="hw-sm-intent">
-            <label className="hw-sm-field">
-              <span>Summary</span>
-              <textarea
-                value={summary}
-                placeholder="What happens in this chapter"
-                onChange={(event) => {
-                  setSummary(event.target.value);
-                  markDirty();
-                }}
-                onBlur={() => {
-                  if (dirty.current) void save("autosave");
-                }}
-                rows={3}
-              />
-            </label>
-            <label className="hw-sm-field">
-              <span>Purpose</span>
-              <textarea
-                value={purpose}
-                placeholder="Why this chapter is in the story"
-                onChange={(event) => {
-                  setPurpose(event.target.value);
-                  markDirty();
-                }}
-                onBlur={() => {
-                  if (dirty.current) void save("autosave");
-                }}
-                rows={3}
-              />
-            </label>
+      {selection ? (
+        <div className="pop anchor" role="dialog" aria-label="Add to codex" style={{ top: selection.top, left: selection.left }}>
+          <h3>Add to codex</h3>
+          <div className="row">
+            <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "character")}>Character</button>
+            <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "location")}>Place</button>
+            <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={setLink}>Link</button>
           </div>
-        </details>
+          {linkOpen ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyLink(href);
+              }}
+            >
+              <label className="field">
+                <span>Address</span>
+                <input aria-label="Link address" value={href} onChange={(event) => setHref(event.target.value)} />
+              </label>
+              <button type="submit" className="btn">Apply</button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="hw-sm-page-foot">
         <div className="hw-sm-page-actions">
-          <span className="hw-sm-page-capture">
-            Selection to
-            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("character")}>character</button>
-            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("location")}>location</button>
-          </span>
+          {linkOpen && !selection ? (
+            <form
+              className="hw-sm-inline"
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyLink(href);
+              }}
+            >
+              <input aria-label="Link address" value={href} onChange={(event) => setHref(event.target.value)} />
+              <button type="submit" className="hw-sm-btn">Apply</button>
+            </form>
+          ) : null}
           <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
           {published ? null : (
             <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish</button>

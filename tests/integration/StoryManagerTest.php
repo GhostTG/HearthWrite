@@ -14,6 +14,9 @@ final class StoryManagerTest extends HearthwriteTestCase {
         if (!function_exists('hw_story_manager_install')) {
             require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteStoryManager.php';
         }
+        if (!function_exists('hw_user_is_creator')) {
+            require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php';
+        }
         delete_option('hw_story_manager_db_v');
         hw_story_manager_install();
     }
@@ -57,6 +60,57 @@ final class StoryManagerTest extends HearthwriteTestCase {
 
         $this->assertTrue(hw_story_manager_endpoint_belongs($story_a, 'entity', $id));
         $this->assertFalse(hw_story_manager_endpoint_belongs($story_b, 'entity', $id));
+    }
+
+    public function test_chapter_meta_write_leaves_the_manuscript(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story = $this->make_story(['post_author' => $author]);
+        $chapter = $this->make_chapter($story, [
+            'post_author' => $author,
+            'post_content' => 'Keep this sentence.',
+        ]);
+        update_post_meta($chapter, 'story', $story);
+        $before = (string) get_post_field('post_modified_gmt', $chapter);
+
+        $_POST['nonce'] = wp_create_nonce('hw_ad_chapters');
+        $_REQUEST['nonce'] = $_POST['nonce'];
+        $_POST['story_id'] = $story;
+        $_POST['chapter_id'] = $chapter;
+        $_POST['meta_only'] = '1';
+        $_POST['summary'] = 'A lamp.';
+        $_POST['purpose'] = 'Open the harbour.';
+        $throw = static function () {
+            return static function ($message) {
+                throw new WPDieException((string) $message);
+            };
+        };
+        add_filter('wp_doing_ajax', '__return_true');
+        add_filter('wp_die_ajax_handler', $throw);
+        ob_start();
+        try {
+            hw_ad_ajax_chapter_save();
+        } catch (WPDieException $e) {
+            // JSON response is discarded; the assertions read the stored chapter.
+        } finally {
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            remove_filter('wp_die_ajax_handler', $throw);
+            remove_filter('wp_doing_ajax', '__return_true');
+            unset($_POST['nonce'], $_POST['story_id'], $_POST['chapter_id'], $_POST['meta_only'], $_POST['summary'], $_POST['purpose'], $_REQUEST['nonce']);
+        }
+
+        $this->assertSame('Keep this sentence.', (string) get_post_field('post_content', $chapter));
+        $this->assertSame($before, (string) get_post_field('post_modified_gmt', $chapter));
+        $saved = null;
+        foreach (hw_ad_chapter_list_for_story($story) as $row) {
+            if ((int) ($row['id'] ?? 0) === $chapter) {
+                $saved = $row;
+            }
+        }
+        $this->assertSame('A lamp.', (string) ($saved['summary'] ?? ''));
+        $this->assertSame('Open the harbour.', (string) ($saved['purpose'] ?? ''));
     }
 
     public function test_autosave_conflict_when_base_is_stale() {

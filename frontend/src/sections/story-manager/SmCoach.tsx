@@ -13,11 +13,11 @@ const TIPS = [
   },
   {
     title: "Write",
-    body: "The page is a calm paper sheet. Autosave is quiet. Notes still open from the edge of the page.",
+    body: "The page is a calm paper sheet. Autosave is quiet. Summary, purpose, and notes stay in the inspector.",
   },
   {
     title: "Inspector",
-    body: "The inspector follows the chapter or entry you have open. Summary, purpose, and links show when this story has them.",
+    body: "Summary, purpose, notes, links, and a selected entry or marker are edited here, in every mode.",
   },
   {
     title: "Timeline and Map",

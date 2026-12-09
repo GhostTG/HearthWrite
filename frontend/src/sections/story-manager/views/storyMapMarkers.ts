@@ -29,6 +29,52 @@ export function roundAxis(value: number) {
   return Math.round(value * 10) / 10;
 }
 
+function clampAxis(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function plainText(value: string) {
+  return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** One marker draft from a timeline entity. Index and total only fill a missing axis. */
+export function markerFromEntity(
+  entity: { id?: number; name: string; summary?: string; body?: string; sort_order?: number; updated_at?: string; attrs?: Record<string, string> },
+  index = 0,
+  total = 1,
+): MarkerDraft {
+  const attrs = entity.attrs || {};
+  const kind: MarkerKind = attrs.kind === "span" ? "span" : "point";
+  const parsedStart = Number.parseFloat(attrs.axis_start || "");
+  const parsedEnd = Number.parseFloat(attrs.axis_end || "");
+  const fallback = total <= 1 ? 20 : roundAxis((index / Math.max(total - 1, 1)) * 80 + 10);
+  const axis_start = Number.isFinite(parsedStart) ? clampAxis(parsedStart, 0, 100) : fallback;
+  const axis_end = kind === "span"
+    ? Number.isFinite(parsedEnd)
+      ? clampAxis(parsedEnd, axis_start + 1, 100)
+      : clampAxis(axis_start + 12, axis_start + 1, 100)
+    : axis_start;
+  const sideRaw = String(attrs.side || "").toLowerCase();
+  const side: -1 | 1 = sideRaw === "below" || sideRaw === "1" || sideRaw === "under" ? 1 : -1;
+  return {
+    id: entity.id,
+    name: entity.name,
+    summary: entity.summary || plainText(entity.body || ""),
+    kind,
+    axis_start,
+    axis_end,
+    label: attrs.label || attrs.when || "",
+    label_end: attrs.label_end || "",
+    track: Number.parseInt(attrs.track || "0", 10) || 0,
+    side,
+    color: attrs.color || "",
+    sort_order: entity.sort_order || 0,
+    updated_at: entity.updated_at,
+    attrs,
+    body: entity.body,
+  };
+}
+
 export function markerAttrs(marker: MarkerDraft): Record<string, string> {
   const attrs: Record<string, string> = {
     ...(marker.attrs || {}),

@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState } from "react";
+import { Inspector } from "../../../shared/h3/Inspector";
+import { TextAreaField } from "../../../shared/h3/FieldSet";
+import { chapterStatusLabel, formatWords, kindLabel, linkedTo } from "../format";
+import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import { ChapterNotes } from "./ChapterNotes";
+import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
+
+type SaveNote = (note: Partial<NoteRow> & { title: string; body: string }, chapterId: number) => Promise<NoteRow | undefined>;
+
+export type ChapterInspectorProps = {
+  storyTitle: string;
+  storyBadge?: string;
+  chapter: ChapterRow | null;
+  chapters: ChapterRow[];
+  entities: EntityRow[];
+  notes: NoteRow[];
+  links: StoryLink[];
+  addToken: number;
+  focusNoteId: number | null;
+  onSaveMeta: (id: number, summary: string, purpose: string) => void;
+  onSaveNote: SaveNote;
+  onDeleteNote: (note: NoteRow) => void;
+  onJump: (chapterId: number, noteId: number) => void;
+  onOpen: (kind: string, id: number) => void;
+  onLink: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => void;
+  onUnlink: (id: number) => void;
+};
+
+function placeKind(kind: string) {
+  if (kind === "location") return "Place";
+  return kindLabel(kind);
+}
+
+function whenLabel(entity: EntityRow | undefined) {
+  if (!entity) return "";
+  const start = entity.attrs.label || entity.attrs.axis_start || "";
+  const end = entity.attrs.label_end || entity.attrs.axis_end || "";
+  if (entity.attrs.kind === "span" && start && end && start !== end) return `${start}–${end}`;
+  return start;
+}
+
+function MetaArea({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (next: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const [echo, setEcho] = useState(value);
+  const timer = useRef(0);
+  if (text === echo && value !== echo) {
+    setEcho(value);
+    setText(value);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function edit(next: string) {
+    setText(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setEcho(next);
+      onCommit(next);
+    }, 700);
+  }
+  return <TextAreaField bare label={label} value={text} onChange={edit} />;
+}
+
+export function ChapterInspector({
+  storyTitle,
+  storyBadge,
+  chapter,
+  chapters,
+  entities,
+  notes,
+  links,
+  addToken,
+  focusNoteId,
+  onSaveMeta,
+  onSaveNote,
+  onDeleteNote,
+  onJump,
+  onOpen,
+  onLink,
+  onUnlink,
+}: ChapterInspectorProps) {
+  const pair = useRef({ summary: chapter?.summary || "", purpose: chapter?.purpose || "" });
+  useEffect(() => {
+    pair.current = { summary: chapter?.summary || "", purpose: chapter?.purpose || "" };
+  }, [chapter?.id, chapter?.summary, chapter?.purpose]);
+
+  function commit(which: "summary" | "purpose", next: string) {
+    if (!chapter) return;
+    pair.current = { ...pair.current, [which]: next };
+    onSaveMeta(chapter.id, pair.current.summary, pair.current.purpose);
+  }
+
+  const refs = chapter ? linkedTo(links, "chapter", chapter.id, chapters, entities, notes) : [];
+  const codex = refs.filter((ref) => ref.kind !== "note" && ref.kind !== "timeline_event" && ref.kind !== "chapter");
+  const events = refs.filter((ref) => ref.kind === "timeline_event");
+  const linkedIds = new Set(refs.map((ref) => `${ref.kind}:${ref.id}`));
+
+  const codexRows: LinkRow[] = codex.map((ref) => ({
+    key: `${ref.kind}-${ref.id}-${ref.role || ""}`,
+    label: ref.title,
+    kind: placeKind(ref.kind),
+    openKind: ref.kind,
+    openId: ref.id,
+    linkKind: "entity",
+  }));
+  const eventRows: LinkRow[] = events.map((ref) => ({
+    key: `event-${ref.id}`,
+    label: ref.title,
+    kind: whenLabel(entities.find((row) => row.id === ref.id)),
+    openKind: "timeline_event",
+    openId: ref.id,
+    linkKind: "entity",
+  }));
+
+  const entryOptions = entities
+    .filter((row) => row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage" && row.attrs?.kind !== "axis_scale")
+    .filter((row) => !linkedIds.has(`${row.entity_type}:${row.id}`))
+    .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
+  const eventOptions = entities
+    .filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== "axis_scale")
+    .filter((row) => !linkedIds.has(`timeline_event:${row.id}`))
+    .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
+
+  const notesBlock = (
+    <ChapterNotes
+      chapter={chapter}
+      chapters={chapters}
+      notes={notes}
+      links={links}
+      addToken={addToken}
+      focusNoteId={focusNoteId}
+      onSave={onSaveNote}
+      onDelete={onDeleteNote}
+      onJump={onJump}
+    />
+  );
+
+  if (!chapter) {
+    return (
+      <Inspector title={storyTitle} badge={storyBadge || undefined} sections={[{ id: "notes", title: "Notes", children: notesBlock }]} />
+    );
+  }
+
+  return (
+    <Inspector
+      title={chapter.title || "Untitled chapter"}
+      badge={chapterStatusLabel(chapter.status)}
+      sections={[
+        { id: "summary", title: "Summary", children: <MetaArea key={`${chapter.id}-summary`} label="Summary" value={chapter.summary || ""} onCommit={(next) => commit("summary", next)} /> },
+        { id: "purpose", title: "Purpose", children: <MetaArea key={`${chapter.id}-purpose`} label="Purpose" value={chapter.purpose || ""} onCommit={(next) => commit("purpose", next)} /> },
+        { id: "notes", title: "Notes", children: notesBlock },
+        {
+          id: "links",
+          title: "Links",
+          children: (
+            <>
+              <LinkRows ownerKind="chapter" ownerId={chapter.id} items={codexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
+              <LinkPicker
+                label="Link an entry"
+                options={entryOptions}
+                onPick={(id) => onLink("chapter", chapter.id, "entity", Number(id), "related")}
+              />
+            </>
+          ),
+        },
+        {
+          id: "events",
+          title: "Timeline events",
+          children: (
+            <>
+              <LinkRows ownerKind="chapter" ownerId={chapter.id} items={eventRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
+              <LinkPicker
+                label="Link an event"
+                options={eventOptions}
+                onPick={(id) => onLink("chapter", chapter.id, "entity", Number(id), "timeline")}
+              />
+            </>
+          ),
+        },
+      ]}
+    >
+      {typeof chapter.word_count === "number" ? (
+        <div className="stat">
+          <b>{formatWords(chapter.word_count)}</b>
+          <span>Words</span>
+        </div>
+      ) : null}
+    </Inspector>
+  );
+}

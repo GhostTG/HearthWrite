@@ -23,7 +23,6 @@ export type DeskState = {
   inspectorCollapsed: boolean;
   railWidth: number;
   inspectorWidth: number;
-  notesOpen: boolean;
   notesAddToken: number;
   notesFocusId: number | null;
   zen: boolean;
@@ -83,7 +82,6 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     mode,
     utility: null,
     ...panes,
-    notesOpen: false,
     notesAddToken: 0,
     notesFocusId: null,
     zen: false,
@@ -155,8 +153,9 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return {
         ...state,
         notesFocusId: null,
+        entityId: null,
         notesAddToken: state.notesAddToken + 1,
-        notesOpen: true,
+        inspectorCollapsed: false,
         railCollapsed: action.phone ? true : state.railCollapsed,
       };
     default:

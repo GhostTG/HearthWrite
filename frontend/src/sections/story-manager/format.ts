@@ -123,6 +123,14 @@ export function formatWords(count: number) {
 
 export type NamedRef = { kind: string; id: number; title: string; role?: string };
 
+/** The link row that joins these two ends, in either direction. */
+export function linkBetween(links: StoryLink[], aKind: string, aId: number, bKind: string, bId: number): StoryLink | undefined {
+  return links.find((link) => (
+    (link.from_kind === aKind && link.from_id === aId && link.to_kind === bKind && link.to_id === bId)
+    || (link.to_kind === aKind && link.to_id === aId && link.from_kind === bKind && link.from_id === bId)
+  ));
+}
+
 export function linkedTo(
   links: StoryLink[],
   kind: string,
