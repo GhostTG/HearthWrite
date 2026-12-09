@@ -29,6 +29,10 @@ export type DeskApi = {
   changeWorldCategory: (name: string, op: "add" | "delete") => Promise<void>;
   addPlotForCharacter: (name: string) => Promise<void>;
   saveChapterNote: (next: Partial<NoteRow> & { title: string; body: string }, onChapterId: number) => Promise<NoteRow | undefined>;
+  saveChapterMeta: (id: number, summary: string, purpose: string) => Promise<void>;
+  linkPair: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => Promise<void>;
+  unlink: (id: number) => Promise<void>;
+  captureSelection: (name: string, type: "character" | "location") => Promise<void>;
   deleteNote: (row: NoteRow) => void;
   addNote: () => void;
   release: (body: Record<string, string>) => void;
@@ -131,7 +135,6 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
         creating: null,
         entityId: null,
         previewHtml: "",
-        ...(next !== "write" ? { notesOpen: false } : {}),
         ...(getLive().phone ? { railCollapsed: true } : {}),
       },
     });
@@ -267,29 +270,25 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
   function openRecord(kind: string, id: number, known?: EntityRow) {
     const snap = getLive().state;
     if (kind === "chapter") {
-      void openChapter(id).catch(fail);
+      dispatch({ type: "patch", patch: { entityId: null, inspectorCollapsed: false } });
+      void openChapter(id, { keepMode: true }).catch(fail);
       return;
     }
     if (kind === "note") {
       const home = noteChapterId(snap.payload.links, id);
-      if (home) void openChapter(home).catch(fail);
-      else dispatch({ type: "patch", patch: { mode: "write" } });
-      dispatch({ type: "patch", patch: { notesFocusId: id, notesOpen: true } });
+      if (home) void openChapter(home, { keepMode: true }).catch(fail);
+      dispatch({ type: "patch", patch: { notesFocusId: id, entityId: null, inspectorCollapsed: false } });
       return;
     }
     const row = known || snap.payload.entities.find((item) => item.id === id);
-    if (row?.entity_type === "timeline_event" || kind === "timeline_event") {
-      dispatch({ type: "patch", patch: { mode: "timeline", utility: null, creating: null, entityId: id } });
-      return;
-    }
     dispatch({
       type: "patch",
       patch: {
-        mode: "records",
         utility: null,
         creating: null,
         recordsTab: tabFor(row),
         entityId: id,
+        inspectorCollapsed: false,
       },
     });
   }
@@ -425,6 +424,46 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     }
   }
 
+  async function saveChapterMeta(id: number, summary: string, purpose: string) {
+    const previous = flattenChapters(getLive().state.payload.tree).find((row) => row.id === id);
+    dispatch({ type: "chapter", id, patch: { summary, purpose } });
+    try {
+      await postManager(getLive().boot, "hw_ad_chapter_save", {
+        chapter_id: String(id),
+        meta_only: "1",
+        summary,
+        purpose,
+      }, "chapters");
+    } catch (err) {
+      if (previous) dispatch({ type: "chapter", id, patch: { summary: previous.summary || "", purpose: previous.purpose || "" } });
+      await refreshAfterConflict(err);
+      throw err;
+    }
+  }
+
+  async function linkPair(fromKind: string, fromId: number, toKind: string, toId: number, role: string) {
+    const data = await postManager(getLive().boot, "hw_story_manager_link_set", {
+      from_kind: fromKind,
+      from_id: String(fromId),
+      to_kind: toKind,
+      to_id: String(toId),
+      link_role: role,
+    });
+    takeLinks(data);
+  }
+
+  async function unlink(id: number) {
+    const data = await postManager(getLive().boot, "hw_story_manager_link_unset", { id: String(id) });
+    takeLinks(data);
+  }
+
+  async function captureSelection(name: string, type: "character" | "location") {
+    const saved = await saveEntity({ entity_type: type, name, summary: "" }, true);
+    const chapterId = getLive().state.chapterId;
+    if (!saved?.id || !chapterId) return;
+    await linkPair("chapter", chapterId, "entity", saved.id, "appears");
+  }
+
   function deleteNote(row: NoteRow) {
     if (!window.confirm(`Delete “${noteTitle(row)}”?`)) return;
     void postManager(getLive().boot, "hw_story_manager_note_delete", { id: String(row.id) })
@@ -482,6 +521,10 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     changeWorldCategory,
     addPlotForCharacter,
     saveChapterNote,
+    saveChapterMeta,
+    linkPair,
+    unlink,
+    captureSelection,
     deleteNote,
     addNote,
     release,

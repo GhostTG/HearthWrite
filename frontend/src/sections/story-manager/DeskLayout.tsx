@@ -1,16 +1,15 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Inspector, InspectorLinks } from "../../shared/h3/Inspector";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon } from "../../shared/h3/desk-icons";
-import { NotesSheet } from "./NotesSheet";
 import { SmCoach } from "./SmCoach";
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
-import { ChapterEditor, CreatePanel, DetailsView, EntityDetail, ImportPanel, StoryMapView, WorldIndex } from "./deskViews";
-import { chapterNoteIds, chapterStatusLabel, flattenChapters, kindLabel, storyStatusLabel } from "./format";
+import { ChapterEditor, CreatePanel, DetailsView, ImportPanel, StoryMapView, WorldIndex } from "./deskViews";
+import { flattenChapters, storyStatusLabel } from "./format";
+import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type CreateKind, type EntityRow, type SaveState } from "./types";
-import { markerAttrs, type AxisTick, type LinkTarget, type MarkerDraft } from "./views/storyMapMarkers";
+import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
 function saveLabel(state: SaveState) {
@@ -78,7 +77,7 @@ export function DeskLayout() {
   const desk = useDesk();
   const {
     boot, phone, payload, categories, mode, utility, railCollapsed, inspectorCollapsed, railWidth, inspectorWidth,
-    notesOpen, notesAddToken, notesFocusId, zen, chapterId, chapterHtml, loadedChapter, saveState, saveError,
+    notesAddToken, notesFocusId, zen, chapterId, chapterHtml, loadedChapter, saveState, saveError,
     notice, previewHtml, recordsTab, entityId, creating, worldCategory,
   } = desk;
   const storyMenu = useRef<HTMLDetailsElement | null>(null);
@@ -102,7 +101,6 @@ export function DeskLayout() {
   const chapter = chapters.find((row) => row.id === chapterId) || null;
   const entity = payload.entities.find((row) => row.id === entityId) || null;
   const storyTitle = payload.story.title || "Untitled story";
-  const chapterNoteCount = chapter ? chapterNoteIds(payload.links, chapter.id).size : 0;
   const noChapters = chapters.length === 0;
 
   function closeStoryMenu() {
@@ -125,7 +123,7 @@ export function DeskLayout() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (notesOpen) desk.patch({ notesOpen: false });
+      if (phone && !inspectorCollapsed) desk.patch({ inspectorCollapsed: true });
       else if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
@@ -133,7 +131,7 @@ export function DeskLayout() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, notesOpen, phone, railCollapsed, zen]);
+  }, [desk, inspectorCollapsed, phone, railCollapsed, zen]);
 
   const writeSurface = noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
@@ -161,7 +159,7 @@ export function DeskLayout() {
         desk.patch({ chapterHtml: html });
         desk.patchChapterRow(id, { title, modified_gmt: modifiedGmt, word_count: wordCount });
       }}
-      onCapture={(name, type) => void desk.saveEntity({ entity_type: type, name }).catch(desk.fail)}
+      onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
       onPreview={() => {
         void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
           .then((data) => desk.patch({ previewHtml: String(data.html || "") }))
@@ -196,7 +194,9 @@ export function DeskLayout() {
       mode="timeline"
       onMode={() => undefined}
       onOpen={desk.openRecord}
-      onSaveMarker={(marker: MarkerDraft) => {
+      selectedId={entity?.entity_type === "timeline_event" ? entity.id : null}
+      onSelect={(id) => desk.openRecord("timeline_event", id)}
+      onSaveMarker={(marker: MarkerDraft, focus = false) => {
         void desk.saveEntity({
           id: marker.id,
           entity_type: "timeline_event",
@@ -206,21 +206,7 @@ export function DeskLayout() {
           sort_order: marker.sort_order,
           updated_at: marker.updated_at,
           attrs: markerAttrs(marker),
-        }, false).catch(desk.fail);
-      }}
-      onLinkMarker={(markerId: number, target: LinkTarget, role = "timeline") => {
-        void postManager(boot, "hw_story_manager_link_set", {
-          from_kind: "entity",
-          from_id: String(markerId),
-          to_kind: target.kind === "entity" ? "entity" : target.kind,
-          to_id: String(target.id),
-          link_role: role,
-        }).then((data) => desk.setLinks(data)).catch(desk.fail);
-      }}
-      onUnlink={(linkId: number) => {
-        void postManager(boot, "hw_story_manager_link_unset", { id: String(linkId) })
-          .then((data) => desk.setLinks(data))
-          .catch(desk.fail);
+        }, focus).catch(desk.fail);
       }}
       onMigrateMarkers={(markers: MarkerDraft[]) => {
         void (async () => {
@@ -273,70 +259,10 @@ export function DeskLayout() {
       categories={worldCategory ? [worldCategory, ...categories.filter((name) => name !== worldCategory)] : categories}
       onCancel={() => desk.patch({ creating: null })}
       onChapter={(title) => void desk.addChapter(title, null).catch(desk.fail)}
-      onEntity={(fields) => void desk.saveEntity(fields).then(() => desk.patch({ creating: null })).catch(desk.fail)}
+      onEntity={(fields) => void desk.saveEntity(fields, true).then(() => desk.patch({ creating: null })).catch(desk.fail)}
       onNote={(title, body) => {
         if (!chapter) return;
         void desk.saveChapterNote({ title, body }, chapter.id).then(() => desk.patch({ creating: null })).catch(desk.fail);
-      }}
-    />
-  ) : entity ? (
-    <EntityDetail
-      entity={entity}
-      chapters={chapters}
-      entities={payload.entities}
-      notes={payload.notes}
-      links={payload.links}
-      stages={stages}
-      onBack={() => desk.patch({ entityId: null })}
-      onOpen={desk.openRecord}
-      onSave={(next) => void desk.saveEntity(next).catch(desk.fail)}
-      onDelete={() => {
-        if (!window.confirm(`Delete “${entity.name}”?`)) return;
-        void desk.deleteEntity(entity.id).catch(desk.fail);
-      }}
-      onLink={(toKind, toId, role) => {
-        const fromIsChapter = toKind === "chapter";
-        void postManager(boot, "hw_story_manager_link_set", {
-          from_kind: fromIsChapter ? "chapter" : "entity",
-          from_id: String(fromIsChapter ? toId : entity.id),
-          to_kind: fromIsChapter ? "entity" : toKind,
-          to_id: String(fromIsChapter ? entity.id : toId),
-          link_role: role,
-        }).then((data) => desk.setLinks(data)).catch(desk.fail);
-      }}
-      onUnlink={(id) => {
-        void postManager(boot, "hw_story_manager_link_unset", { id: String(id) })
-          .then((data) => desk.setLinks(data))
-          .catch(desk.fail);
-      }}
-      onUpload={(file) => {
-        void postManager(boot, "hw_story_manager_media_upload", { file })
-          .then((data) => desk.saveEntity({ ...entity, media_id: Number(data.media_id || 0) }))
-          .catch(desk.fail);
-      }}
-      onAddPlot={(name) => void desk.addPlotForCharacter(name).catch(desk.fail)}
-      onConvert={() => {
-        void (async () => {
-          const data = await postManager(boot, "hw_ad_chapter_save", {
-            chapter_id: "0",
-            title: entity.name,
-            content: entity.summary ? `<p>${entity.summary.replace(/[<>]/g, "")}</p>` : "<p></p>",
-            status: "draft",
-            autosave: "1",
-          }, "chapters");
-          const id = Number(data.chapter_id || 0);
-          if (!id) return;
-          const linked = await postManager(boot, "hw_story_manager_link_set", {
-            from_kind: "entity",
-            from_id: String(entity.id),
-            to_kind: "chapter",
-            to_id: String(id),
-            link_role: "drafted",
-          });
-          desk.setLinks(linked);
-          desk.rememberChapter({ id, title: entity.name, status: "draft" });
-          await desk.openChapter(id);
-        })().catch(desk.fail);
       }}
     />
   ) : (
@@ -377,7 +303,7 @@ export function DeskLayout() {
           <ul className="hw-sm-records-list">
             {activeTab.rows.map((row) => (
               <li key={row.id}>
-                <button type="button" onClick={() => desk.patch({ entityId: row.id })}>
+                <button type="button" aria-current={entity?.id === row.id ? "true" : undefined} onClick={() => desk.openRecord(row.entity_type, row.id, row)}>
                   <strong>{row.name || "Untitled"}</strong>
                   <span>{row.summary || row.attrs?.role || row.attrs?.kind || row.status || ""}</span>
                 </button>
@@ -474,33 +400,67 @@ export function DeskLayout() {
             : mode === "map" ? mapSurface
               : writeSurface;
 
+  const inspectorNode = (
+    <DeskInspector
+      storyTitle={storyTitle}
+      storyBadge={storyStatusLabel(payload.story.story_status)}
+      chapter={chapter || null}
+      chapters={chapters}
+      entities={payload.entities}
+      notes={payload.notes}
+      links={payload.links}
+      addToken={notesAddToken}
+      focusNoteId={notesFocusId}
+      entity={entity}
+      stages={stages}
+      onSaveMeta={(id, summary, purpose) => void desk.saveChapterMeta(id, summary, purpose).catch(desk.fail)}
+      onSaveNote={desk.saveChapterNote}
+      onDeleteNote={desk.deleteNote}
+      onJump={(id, noteId) => {
+        desk.patch({ notesFocusId: noteId, entityId: null, inspectorCollapsed: false });
+        void desk.openChapter(id, { keepMode: true }).catch(desk.fail);
+      }}
+      onOpen={desk.openRecord}
+      onLink={(fromKind, fromId, toKind, toId, role) => {
+        void desk.linkPair(fromKind, fromId, toKind, toId, role).catch(desk.fail);
+      }}
+      onUnlink={(id) => void desk.unlink(id).catch(desk.fail)}
+      onSaveEntity={(next) => void desk.saveEntity(next, false).catch(desk.fail)}
+      onDeleteEntity={() => {
+        if (!entity) return;
+        if (!window.confirm(`Delete “${entity.name}”?`)) return;
+        void desk.deleteEntity(entity.id).catch(desk.fail);
+      }}
+      onShowChapter={() => desk.patch({ entityId: null, inspectorCollapsed: false })}
+      onUpload={(file) => {
+        if (!entity) return;
+        void postManager(boot, "hw_story_manager_media_upload", { file })
+          .then((data) => desk.saveEntity({ ...entity, media_id: Number(data.media_id || 0) }, false))
+          .catch(desk.fail);
+      }}
+      onAddPlot={(name) => void desk.addPlotForCharacter(name).catch(desk.fail)}
+      onConvert={() => {
+        if (!entity) return;
+        void (async () => {
+          const data = await postManager(boot, "hw_ad_chapter_save", {
+            chapter_id: "0",
+            title: entity.name,
+            content: entity.summary ? `<p>${entity.summary.replace(/[<>]/g, "")}</p>` : "<p></p>",
+            status: "draft",
+            autosave: "1",
+          }, "chapters");
+          const id = Number(data.chapter_id || 0);
+          if (!id) return;
+          await desk.linkPair("entity", entity.id, "chapter", id, "drafted");
+          desk.rememberChapter({ id, title: entity.name, status: "draft" });
+          await desk.openChapter(id);
+        })().catch(desk.fail);
+      }}
+    />
+  );
+
   const writing = mode === "write" && !utility;
   const chipError = saveError || (saveState === "failed" ? "The last save did not reach the server. Your text is kept on this device." : "") || notice;
-  const inspectorSections = !entity && chapter ? [
-    chapter.summary ? { id: "summary", title: "Summary", children: <p>{chapter.summary}</p> } : null,
-    chapter.purpose ? { id: "purpose", title: "Purpose", children: <p>{chapter.purpose}</p> } : null,
-    chapter.links?.some((link) => link.name) ? {
-      id: "links",
-      title: "Links",
-      children: (
-        <InspectorLinks
-          items={chapter.links.filter((link) => link.name).map((link) => ({
-            id: `${link.kind}-${link.id}`,
-            label: link.name,
-            kind: kindLabel(link.kind),
-          }))}
-        />
-      ),
-    } : null,
-  ].filter((section) => section != null) : entity?.summary ? [
-    { id: "summary", title: "Summary", children: <p>{entity.summary}</p> },
-  ] : undefined;
-  const inspectorTitle = entity ? (entity.name || "Untitled") : chapter ? (chapter.title || "Untitled chapter") : storyTitle;
-  const inspectorBadge = entity
-    ? kindLabel(entity.entity_type)
-    : chapter
-      ? chapterStatusLabel(chapter.status)
-      : storyStatusLabel(payload.story.story_status);
 
   const chip = (
     <div className="hw-sm-chip-wrap">
@@ -532,7 +492,6 @@ export function DeskLayout() {
     `hw-sm--${shell}`,
     `hw-sm-desk--${utility ? "utility" : mode}`,
     railCollapsed ? "no-binder" : "has-binder",
-    notesOpen ? "has-notes" : "",
     zen ? "is-zen" : "",
     phone ? "is-phone" : "",
   ].filter(Boolean).join(" ");
@@ -586,7 +545,7 @@ export function DeskLayout() {
             <button
               type="button"
               className="btn"
-              onClick={() => desk.patch({ zen: true, notesOpen: false, ...(phone ? { railCollapsed: true } : {}) })}
+              onClick={() => desk.patch({ zen: true, ...(phone ? { railCollapsed: true, inspectorCollapsed: true } : {}) })}
             >
               Focus
             </button>
@@ -647,14 +606,9 @@ export function DeskLayout() {
           <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !utility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
-          {writing && chapter && loadedChapter === chapter.id && !previewHtml ? (
+          {phone && writing && chapter && loadedChapter === chapter.id && !previewHtml ? (
             <div className="hw-sm-paper-edge">
-              <button type="button" className="hw-sm-btn" onClick={() => desk.addNote()}>Add note</button>
-              {chapterNoteCount > 0 && !notesOpen ? (
-                <button type="button" className="hw-sm-textbtn" onClick={() => desk.patch({ notesFocusId: null, notesOpen: true })}>
-                  {chapterNoteCount} {chapterNoteCount === 1 ? "note" : "notes"}
-                </button>
-              ) : null}
+              <button type="button" className="hw-sm-btn" onClick={() => desk.patch({ inspectorCollapsed: false, entityId: null })}>Notes</button>
             </div>
           ) : null}
         </main>
@@ -667,30 +621,16 @@ export function DeskLayout() {
             onCollapsedChange={(next) => desk.patch({ inspectorCollapsed: next })}
             onWidthChange={(next) => desk.patch({ inspectorWidth: next })}
           >
-            <Inspector title={inspectorTitle} badge={inspectorBadge || undefined} sections={inspectorSections}>
-              {!entity && chapter && typeof chapter.word_count === "number" ? <p>{chapter.word_count} words</p> : null}
-            </Inspector>
+            {inspectorNode}
           </Pane>
         )}
-        {notesOpen && phone ? (
-          <button type="button" className="hw-sm-sheet-scrim hw-sm-sheet-scrim--right" aria-label="Close notes" onClick={() => desk.patch({ notesOpen: false })} />
+        {phone && !zen && !inspectorCollapsed ? (
+          <button type="button" className="hw-sm-sheet-scrim hw-sm-sheet-scrim--right" aria-label="Close inspector" onClick={() => desk.patch({ inspectorCollapsed: true })} />
         ) : null}
-        {notesOpen ? (
-          <NotesSheet
-            chapter={chapter}
-            chapters={chapters}
-            notes={payload.notes}
-            links={payload.links}
-            addToken={notesAddToken}
-            focusNoteId={notesFocusId}
-            onSave={desk.saveChapterNote}
-            onDelete={desk.deleteNote}
-            onJump={(id, noteId) => {
-              desk.patch({ notesFocusId: noteId });
-              void desk.openChapter(id).catch(desk.fail);
-            }}
-            onClose={() => desk.patch({ notesOpen: false })}
-          />
+        {phone && !zen && !inspectorCollapsed ? (
+          <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
+            {inspectorNode}
+          </aside>
         ) : null}
       </div>
     </div>

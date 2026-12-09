@@ -50,11 +50,13 @@ function InspectorBlock({ section }: { section: InspectorSection }) {
 export function Inspector({
   title,
   badge,
+  before,
   sections,
   children,
 }: {
   title: string;
   badge?: string;
+  before?: ReactNode;
   sections?: InspectorSection[];
   children?: ReactNode;
 }) {
@@ -69,6 +71,7 @@ export function Inspector({
           </span>
         ) : null}
       </div>
+      {before}
       {sections?.map((section) => (
         <InspectorBlock key={section.id} section={section} />
       ))}

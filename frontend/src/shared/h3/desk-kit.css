@@ -326,6 +326,37 @@
   background: var(--desk-card);
 }
 .hw-desk .links .kind { color: var(--desk-muted); font-size: 11px; font-weight: 700; margin-left: auto; }
+.hw-desk .links button.link {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+}
+.hw-desk .links button.unlink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--desk-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.hw-desk .stat {
+  padding: 8px 10px;
+  border-radius: var(--desk-bar);
+  background: var(--desk-well);
+  box-shadow: var(--desk-recess);
+}
+.hw-desk .stat b {
+  display: block;
+  font-family: var(--desk-display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.hw-desk .stat span { color: var(--desk-muted); font-size: 12px; font-weight: 700; }
 
 .hw-desk .tree { list-style: none; margin: 0; padding: 0; }
 .hw-desk .part {

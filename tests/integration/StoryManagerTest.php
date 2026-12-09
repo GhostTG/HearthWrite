@@ -59,6 +59,27 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertFalse(hw_story_manager_endpoint_belongs($story_b, 'entity', $id));
     }
 
+    public function test_chapter_meta_write_leaves_the_manuscript() {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $story = $this->make_story(['post_author' => $author]);
+        $chapter = $this->make_chapter($story, [
+            'post_author' => $author,
+            'post_content' => 'Keep this sentence.',
+        ]);
+        update_post_meta($chapter, 'story', $story);
+        $before = (string) get_post_field('post_modified_gmt', $chapter);
+
+        hw_ad_chapter_write_meta($chapter, [
+            'summary' => 'A lamp.',
+            'purpose' => 'Open the harbour.',
+        ]);
+
+        $this->assertSame('Keep this sentence.', (string) get_post_field('post_content', $chapter));
+        $this->assertSame($before, (string) get_post_field('post_modified_gmt', $chapter));
+        $this->assertSame('A lamp.', (string) get_post_meta($chapter, 'hw_chapter_summary', true));
+        $this->assertSame('Open the harbour.', (string) get_post_meta($chapter, 'hw_chapter_purpose', true));
+    }
+
     public function test_autosave_conflict_when_base_is_stale() {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $story = $this->make_story(['post_author' => $author]);
