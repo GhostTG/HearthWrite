@@ -11,7 +11,7 @@ import { flattenChapters } from "./format";
 import { parseDeskLocation, readPanes } from "./deskUrl";
 import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryBrief, StoryLink, StoryManagerPayload, StoryTree } from "./types";
 
-export type Utility = "details" | "publishing" | "import" | null;
+export type Utility = "details" | "publishing" | "import" | "library" | null;
 export type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
 export type RailTab = "manuscript" | "codex" | "boards";
 
@@ -97,14 +97,16 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
   if (!embedded && !loc.modeExplicit && mode === "overview" && !loc.utility) mode = "write";
   let chapterId = chapterOk ? loc.chapterId : null;
   if (!embedded && mode === "write" && !chapterId) chapterId = pickChapterId(initial, storyId);
+  const noteParam = typeof window === "undefined" ? 0 : Number(new URLSearchParams(window.location.search).get("note") || 0);
+  const noteId = initial.notes.some((row) => row.id === noteParam) ? noteParam : null;
   return {
     payload: initial,
     categories: initial.world_categories || [],
     mode,
     utility: loc.utility,
     ...panes,
+    inspectorCollapsed: noteId ? false : panes.inspectorCollapsed,
     notesAddToken: 0,
-    notesFocusId: null,
     zen: false,
     chapterId,
     chapterHtml: "",
@@ -113,9 +115,10 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     saveError: "",
     notice: "",
     previewHtml: "",
-    railTab: loc.openCodex || mode === "map" || mode === "timeline" ? "codex" : "manuscript",
+    railTab: loc.openCodex || mode === "map" || mode === "timeline" || noteId ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
+    notesFocusId: noteId,
     creating: null,
     worldCategory: "",
   };

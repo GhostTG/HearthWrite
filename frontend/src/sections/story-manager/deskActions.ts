@@ -549,8 +549,9 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
   }
 
   function release(body: Record<string, string>) {
-    void postManager(getLive().boot, "hw_ad_chapter_release", body, "chapters").then(async (data) => {
+    void postManager(getLive().boot, "hw_ad_chapter_release", body, "chapters").then((data) => {
       if (body.op === "cadence") {
+        const count = Number(data.scheduled || 0);
         dispatch({
           type: "release",
           release: {
@@ -558,7 +559,11 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
             time: String(data.time || body.time || ""),
           },
         });
-        await refresh();
+        dispatch({ type: "tree", tree: applyChapterFields(getLive().state.payload.tree, data.chapters) });
+        dispatch({
+          type: "patch",
+          patch: { notice: count > 0 ? `Scheduled ${count}.` : "None to schedule." },
+        });
         return;
       }
       const id = Number(body.chapter_id || data.chapter_id || 0);

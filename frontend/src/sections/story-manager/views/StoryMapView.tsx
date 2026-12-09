@@ -38,6 +38,7 @@ type StoryMapViewProps = {
   canvasOnly?: boolean;
   selectedId?: number | null;
   onSelect?: (id: number) => void;
+  categories?: string[];
 };
 
 
@@ -63,6 +64,7 @@ export function StoryMapView({
   canvasOnly = false,
   selectedId: selectedMarkerId = null,
   onSelect,
+  categories = [],
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -134,10 +136,14 @@ export function StoryMapView({
         <TimelineBoard
           chapters={chapters}
           entities={entities}
+          notes={notes}
           links={links}
+          categories={categories}
           markers={markers}
           selectedId={selectedMarkerId}
           onSelect={onSelect}
+          onCommit={(marker) => void onSaveMarker(marker, false)}
+          onCreate={(marker) => void onSaveMarker(marker, true)}
         />
       ) : mode === "timeline" ? (
         <TimelineCanvas

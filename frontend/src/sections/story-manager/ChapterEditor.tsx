@@ -23,7 +23,7 @@ type ChapterEditorProps = {
   onCapture: (name: string, type: "character" | "location") => void;
   onOpenEntry: (kind: string, id: number) => void;
   onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
-  onPreview: () => void;
+  onPreview: (html: string) => void;
   /** One quiet line under the save chip; never a modal. */
   onError?: (message: string) => void;
 };
@@ -490,7 +490,7 @@ export function ChapterEditor({
               <button type="submit" className="hw-sm-btn">Apply</button>
             </form>
           ) : null}
-          <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
+          <button type="button" className="hw-sm-btn" onClick={() => onPreview(editor?.getHTML() || content || "")}>Preview</button>
           {published ? null : (
             <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish</button>
           )}

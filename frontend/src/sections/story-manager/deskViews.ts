@@ -8,3 +8,4 @@ export const DetailsView = lazy(() => import("./views/DetailsView").then((m) => 
 export const ImportPanel = lazy(() => import("./views/ImportPanel").then((m) => ({ default: m.ImportPanel })));
 export const DeskRail = lazy(() => import("./DeskRail").then((m) => ({ default: m.DeskRail })));
 export const DeskSearch = lazy(() => import("./DeskSearch").then((m) => ({ default: m.DeskSearch })));
+export const StoryPieces = lazy(() => import("./views/StoryPieces").then((m) => ({ default: m.StoryPieces })));

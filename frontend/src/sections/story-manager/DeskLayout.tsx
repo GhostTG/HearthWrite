@@ -7,7 +7,7 @@ import { postManager } from "./api";
 import { useDesk } from "./deskContext";
 import { deskShellExit, focusDeskHref } from "./deskUrl";
 import { ShortcutsSheet } from "./ShortcutsSheet";
-import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView } from "./deskViews";
+import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
@@ -27,7 +27,7 @@ function rememberSitePalette() {
 
 function saveLabel(state: SaveState) {
   if (state === "saving") return "Saving…";
-  if (state === "unsaved") return "Editing";
+  if (state === "unsaved") return "Unsaved changes";
   if (state === "failed") return "Not saved";
   return "Saved";
 }
@@ -108,6 +108,7 @@ export function DeskLayout() {
   const noChapters = chapters.length === 0;
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys({
     toggleShortcuts: () => setShortcutsOpen((open) => !open),
     shortcutsOpen,
@@ -167,8 +168,8 @@ export function DeskLayout() {
       onOpenEntry={desk.openRecord}
       onCreateEntry={(name, type) => desk.saveEntity({ entity_type: type, name, summary: "" }, false)}
       onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
-      onPreview={() => {
-        void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
+      onPreview={(html) => {
+        void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id), content: html })
           .then((data) => desk.patch({ previewHtml: String(data.html || "") }))
           .catch(desk.fail);
       }}
@@ -188,6 +189,10 @@ export function DeskLayout() {
       onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
       onAddArc={(volumeId, title) => desk.addArc(volumeId, title).catch(desk.fail)}
       onRename={(kind, id, title) => desk.renameGroup(kind, id, title).catch(desk.fail)}
+      scheduleEditId={scheduleEditId}
+      onEditSchedule={(id) => setScheduleEditId((current) => (current === id ? null : id))}
+      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
+      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
     />
   );
   const outlineSurface = (
@@ -206,6 +211,7 @@ export function DeskLayout() {
       entities={payload.entities}
       notes={payload.notes}
       links={payload.links}
+      categories={payload.world_categories}
       mode="timeline"
       onMode={() => undefined}
       onOpen={desk.openRecord}
@@ -277,6 +283,8 @@ export function DeskLayout() {
           .catch(desk.fail);
       }}
     />
+  ) : utility === "library" ? (
+    <StoryPieces />
   ) : utility === "import" ? (
     <ImportPanel
       boot={boot}
@@ -317,13 +325,19 @@ export function DeskLayout() {
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
+      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
+      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
+      onPieces={() => desk.patch({ utility: "library", zen: false })}
+      onDetails={() => desk.patch({ utility: "details", zen: false })}
+      onImport={() => desk.patch({ utility: "import", zen: false })}
+      notice={notice}
       search={(
-        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters, codex, commands" aria-label="Search chapters, codex, commands" readOnly /></div>}>
+        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
           <DeskSearch
             quiet
             onOpenShortcuts={() => setShortcutsOpen(true)}
-            label="Search chapters, codex, commands"
-            placeholder="Search chapters, codex, commands"
+            label="Search chapters and codex"
+            placeholder="Search chapters and codex"
           />
         </Suspense>
       )}
@@ -404,7 +418,7 @@ export function DeskLayout() {
 
   const chip = (
     <div className="hw-sm-chip-wrap">
-      <p className={`hw-sm-chip${saveState === "failed" ? " is-failed" : ""}`} role="status" aria-live="polite">
+      <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
         <span className="hw-sm-chip-state">{saveLabel(saveState)}</span>
       </p>
       {chipError ? <p className="hw-sm-chip-error" role="alert">{chipError}</p> : null}
@@ -492,8 +506,12 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search" aria-label="Search chapters, codex, and commands" readOnly /></div>}>
-            <DeskSearch onOpenShortcuts={() => setShortcutsOpen(true)} />
+          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
+            <DeskSearch
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              label="Search chapters and codex"
+              placeholder="Search chapters and codex"
+            />
           </Suspense>
           <span className="sp" />
           {chip}

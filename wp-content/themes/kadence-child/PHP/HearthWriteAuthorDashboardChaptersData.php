@@ -410,6 +410,7 @@ function hw_ad_ajax_chapter_release() {
             'every_days' => $days,
             'time' => $time,
             'scheduled' => $scheduled,
+            'chapters' => hw_ad_chapter_list_for_story($story_id),
         ]);
     }
 

@@ -1,5 +1,56 @@
-.hw-desk .map-surface { flex: 1; min-height: 32rem; }
+.hw-sm-desk--map .hw-sm-paper2,
+.hw-sm-desk--map .hw-sm-paper2-col.is-wide,
+.hw-sm-desk--timeline .hw-sm-paper2,
+.hw-sm-desk--timeline .hw-sm-paper2-col.is-wide {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.hw-sm-desk--map .hw-sm-map,
+.hw-sm-desk--timeline .hw-sm-map,
+.hw-sm-desk--timeline .hw-sm-tl,
+.hw-desk .map-surface {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+.hw-desk .map-surface { display: flex; flex-direction: column; }
+.hw-desk .map-surface.is-dragging .canvas-world { transition: none; }
+.hw-desk .map-surface .canvas-bar .field,
+.hw-desk .map-surface .canvas-bar .seg,
+.hw-desk .map-surface .canvas-bar .author-only,
+.hw-desk .map-surface .canvas-bar select,
+.hw-desk .map-surface .canvas-bar strong {
+  flex: 0 0 auto;
+  min-width: max-content;
+  width: auto;
+  white-space: nowrap;
+}
 .hw-desk .map-surface .canvas-bar .field { flex-direction: row; align-items: center; margin: 0; }
+.hw-desk .pin {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+}
+.hw-desk .pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.hw-desk .region { cursor: grab; }
+.hw-desk .map-surface.is-dragging .region,
+.hw-desk .map-surface.is-dragging .pin { cursor: grabbing; }
+.hw-desk .map-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 28rem;
+}
+.hw-desk .map-empty p { margin: 0; }
 .hw-desk .map-surface .canvas-bar .field-label {
   position: absolute;
   width: 1px;

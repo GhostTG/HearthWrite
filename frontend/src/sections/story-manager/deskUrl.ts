@@ -2,7 +2,7 @@ import type { DeskMode } from "./types";
 
 const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map"];
 
-export type DeskUtility = "details" | "import" | null;
+export type DeskUtility = "details" | "import" | "library" | null;
 
 export type DeskLocation = {
   mode: DeskMode;
@@ -31,7 +31,7 @@ export function parseDeskLocation(search: string): DeskLocation {
   const chapterId = positive(params.get("chapter_id") || params.get("chapter"));
   const entryId = positive(params.get("entry"));
   const namedUtility = params.get("utility");
-  const utility: DeskUtility = namedUtility === "details" || namedUtility === "import" ? namedUtility : null;
+  const utility: DeskUtility = namedUtility === "details" || namedUtility === "import" || namedUtility === "library" ? namedUtility : null;
   if (chapterId && !modeExplicit) mode = "write";
   return { mode, chapterId, entryId, utility, modeExplicit, openCodex };
 }
@@ -82,7 +82,7 @@ export function deskShellExit(input: {
   utility: string | null;
 }): string {
   const embedded = input.shell !== "focus";
-  const utility: DeskUtility = input.utility === "details" || input.utility === "import" ? input.utility : null;
+  const utility: DeskUtility = input.utility === "details" || input.utility === "import" || input.utility === "library" ? input.utility : null;
   if (embedded && input.focusEnabled && input.focusUrl && (input.mode !== "overview" || utility)) {
     return focusDeskHref(input.focusUrl, {
       mode: input.mode,
