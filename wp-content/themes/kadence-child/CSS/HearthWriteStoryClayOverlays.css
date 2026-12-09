@@ -144,16 +144,20 @@
 }
 
 .hw-cover-modal-panel {
-  padding: 14px;
+  width: min(420px, calc(100vw - 48px));
+  padding: 16px;
 }
 
 .hw-cover-modal-panel img,
 .hw-story-art__lightbox-image {
   display: block;
-  max-width: 100%;
-  max-height: calc(100vh - 100px);
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 120px);
   margin: 0 auto;
+  object-fit: contain;
   border-radius: var(--jacket);
+  background: var(--control);
 }
 
 .hw-review-modal-panel {

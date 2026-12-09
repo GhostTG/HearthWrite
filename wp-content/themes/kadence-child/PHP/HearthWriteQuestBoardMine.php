@@ -72,7 +72,7 @@ if (!function_exists('hw_quest_board_render_mine')) {
                     <div class="jc-stat"><div><b><?php echo esc_html((string) (int) ($standing['max_concurrent_claims'] ?? 0)); ?></b><span><?php echo esc_html__('Claim capacity', 'default'); ?></span></div></div>
                 <?php endif; ?>
                 <?php if ($wallet && !empty($wallet['enabled'])) : ?>
-                    <div class="jc-stat"><div><b><?php echo esc_html(number_format_i18n($balance)); ?><small><?php echo esc_html($unit); ?></small></b><span><?php echo esc_html__('Balance', 'default'); ?></span></div></div>
+                    <div class="jc-stat"><div><b><?php echo esc_html(number_format_i18n($balance)); ?></b><span><?php echo esc_html($unit); ?></span></div></div>
                 <?php endif; ?>
             </div>
         <?php endif; ?>

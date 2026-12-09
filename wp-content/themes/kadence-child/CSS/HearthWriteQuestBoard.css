@@ -366,6 +366,7 @@ body.hw-job-board-page :is(
   margin-bottom: 12px;
 }
 .hw-qb.md-jobs .jc-stat { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.hw-qb.md-jobs .jc-stat > div { min-width: 0; overflow: hidden; }
 .hw-qb.md-jobs .jd5-stats .jc-stat {
   padding: 12px 16px;
   border-radius: var(--r-shelf);
@@ -386,7 +387,7 @@ body.hw-job-board-page :is(
 .hw-qb.md-jobs .jd5-stats .jc-stat.big .jc-si { width: 48px; height: 48px; }
 .hw-qb.md-jobs .jc-si .hw-icon { width: 22px; height: 22px; }
 .hw-qb.md-jobs .jc-stat b { display: block; font: 700 24px/1 var(--ui); color: var(--text); }
-.hw-qb.md-jobs .jd5-stats .jc-stat.big b { font-size: 34px; }
+.hw-qb.md-jobs .jd5-stats .jc-stat.big b { font-size: clamp(22px, 1.5vw, 30px); }
 .hw-qb.md-jobs .jc-stat b small {
   margin-left: 5px;
   color: var(--clink);
@@ -396,10 +397,13 @@ body.hw-job-board-page :is(
 }
 .hw-qb.md-jobs .jc-stat > div > span {
   display: block;
+  max-width: 100%;
   margin-top: 5px;
+  overflow: hidden;
   color: var(--muted);
   font: 700 12px/1.2 var(--ui);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .hw-qb.md-jobs .jc-stat b,
 .hw-qb.md-jobs .jc-stat b small {

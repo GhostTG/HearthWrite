@@ -66,11 +66,17 @@ function shortStamp(iso?: string): string {
   return communityShortDate(parsed.date);
 }
 
+function isCoverArt(url: string) {
+  return url !== "" && !/\/hw-icons\/|\.svg(?:$|\?)/i.test(url);
+}
+
 function Medallion({ community, large = false }: { community: CommunityDTO; large?: boolean }) {
   const mark = initials(community.name);
+  const src = isCoverArt(community.cover) ? community.cover : community.icon;
+  const book = isCoverArt(src);
   return (
-    <span className={large ? "h-cmed lg" : "h-cmed"}>
-      {community.icon ? <img src={community.icon} alt="" /> : mark}
+    <span className={`${large ? "h-cmed lg" : "h-cmed"}${book ? " is-cover" : ""}`}>
+      {src ? <img src={src} alt="" /> : mark}
     </span>
   );
 }

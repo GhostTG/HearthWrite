@@ -308,3 +308,108 @@ a.clink:hover {
     margin: 14px 0 10px;
   }
 }
+
+/* Story card cover: book ratio. Island rule stays 210×315; this wins on shape. */
+.hw-sm .hw-sm-well-inner {
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--jacket);
+}
+.hw-sm .hw-sm-well-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+/* Messages: clay slabs. Kept here so the messages island gzip stays inside its budget. */
+.hw-messages-app.hw-messages-app {
+  align-items: stretch;
+  margin-inline: 0;
+  padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--gx, 48px) 34px;
+  color: var(--text);
+  font: 500 14px/1.45 var(--ui);
+  min-height: 0;
+  --hw-section-gap: 16px;
+  --hw-text: var(--text);
+  --hw-muted: var(--muted);
+  --hw-border: var(--cline);
+  --hw-border-soft: var(--cline);
+  --hw-border-subtle: var(--cline);
+  --hw-panel: var(--surface);
+  --hw-panel-soft: var(--surface);
+  --hw-panel-solid: var(--surface);
+  --hw-surface-2: var(--well);
+  --hw-elevated: var(--surface);
+  --hw-accent: var(--cbtn);
+  --hw-accent-ink: var(--pri-ink);
+  --hw-accent-tint: color-mix(in srgb, var(--cbtn) 16%, var(--surface));
+  --hw-bg-soft: var(--well);
+  --hw-card-2: var(--control);
+  --hw-font-display: var(--disp);
+  --hw-font-ui: var(--ui);
+  --hw-radius-lg: var(--radius);
+  --hw-radius-control: var(--radius);
+  --hw-radius-md: var(--radius);
+  --hw-shadow-md: var(--raised);
+  --hw-shadow-sm: var(--raised);
+  --hw-cta-ink: var(--pri-ink);
+}
+.hw-messages-app .hw-messages-app__stage,
+.hw-messages-app .hw-messages-app__main {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  gap: 16px;
+}
+.hw-messages-app .hw-messages-app__shell {
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+}
+.hw-messages-app .hw-messages-app__hero h1 {
+  color: var(--text);
+  font-family: var(--disp);
+  font-size: clamp(44px, 5vw, 62px);
+  font-weight: 600;
+  line-height: 1;
+}
+.hw-messages-app .hw-messages-app__layout {
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  min-height: min(40rem, calc(100vh - 11rem));
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.hw-messages-app .hw-social-side-nav {
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 64px) + 16px);
+  align-self: start;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+.hw-messages-app .hw-social-side-nav__link {
+  min-height: 44px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font: 700 14px/1 var(--ui);
+  box-shadow: none;
+}
+.hw-messages-app .hw-social-side-nav__link.is-active {
+  color: var(--text);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+}
+.hw-messages-app .hw-messages-app__threads,
+.hw-messages-app .hw-messages-app__pane {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  min-height: min(40rem, calc(100vh - 11rem));
+  max-height: min(40rem, calc(100vh - 11rem));
+}

@@ -85,10 +85,8 @@ export function DeskLayout() {
     notesAddToken, notesFocusId, zen, chapterHtml, loadedChapter, saveState, saveError,
     notice, previewHtml,
   } = desk;
-  const storyMenu = useRef<HTMLDetailsElement | null>(null);
   const railSheet = useRef<HTMLElement | null>(null);
   const shell = boot.shell || "embedded";
-  const isFocusShell = shell === "focus";
   const focusEnabled = boot.focusEnabled !== false;
   const storyId = boot.storyId || payload.story?.id || 0;
   const focusUrl = boot.focusUrl || payload.exits.focus || (focusEnabled && storyId > 0 ? `/studio/write/?story_id=${storyId}` : "");
@@ -109,22 +107,9 @@ export function DeskLayout() {
     closeShortcuts: () => setShortcutsOpen(false),
   });
 
-  function closeStoryMenu() {
-    if (storyMenu.current) storyMenu.current.open = false;
-  }
-
   function closePhoneRail() {
     if (phone) desk.patch({ railCollapsed: true });
   }
-
-  useEffect(() => {
-    const onDown = (event: PointerEvent) => {
-      const menu = storyMenu.current;
-      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, []);
 
   useEffect(() => {
     if (!phone || railCollapsed || zen) return;
@@ -516,15 +501,6 @@ export function DeskLayout() {
             >
               Focus
             </button>
-            <details className="hw-sm-storymenu" ref={storyMenu}>
-              <summary>Story</summary>
-              <div className="hw-sm-storymenu-list" onClick={closeStoryMenu}>
-                {payload.exits.public ? <a href={payload.exits.public}>View story</a> : null}
-                {!isFocusShell && focusEnabled && focusUrl ? <a href={focusUrl}>Full-screen desk</a> : null}
-                {isFocusShell && manageUrl ? <a href={manageUrl}>Exit to Studio</a> : null}
-                {payload.exits.stories ? <a href={payload.exits.stories}>My stories</a> : null}
-              </div>
-            </details>
           </div>
         </header>
       )}
