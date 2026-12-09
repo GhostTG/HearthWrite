@@ -3,6 +3,7 @@ import { useCanvasFrame } from "../../../shared/h3/useCanvasFrame";
 import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { markerFromEntity, roundAxis, type AxisTick, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
+import { TimelineBoard } from "./TimelineBoard";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
 
@@ -129,7 +130,16 @@ export function StoryMapView({
           <button type="button" className={`hw-sm-btn${mode === "timeline" ? " is-active" : ""}`} onClick={() => onMode("timeline")}>Timeline</button>
         </div>
       </div>}
-      {mode === "timeline" || canvasOnly ? (
+      {canvasOnly ? (
+        <TimelineBoard
+          chapters={chapters}
+          entities={entities}
+          links={links}
+          markers={markers}
+          selectedId={selectedMarkerId}
+          onSelect={onSelect}
+        />
+      ) : mode === "timeline" ? (
         <TimelineCanvas
           markers={markers}
           links={links}

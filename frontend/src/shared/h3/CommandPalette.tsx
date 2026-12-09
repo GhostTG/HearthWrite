@@ -15,6 +15,7 @@ export function CommandPalette({
   onPick,
   onQuery,
   trailing,
+  quiet = false,
 }: {
   label?: string;
   placeholder?: string;
@@ -22,6 +23,8 @@ export function CommandPalette({
   onPick?: (item: CommandItem) => void;
   onQuery?: (query: string) => void;
   trailing?: ReactNode;
+  /** Home search stays a field until the writer types. The desk bar still opens on focus. */
+  quiet?: boolean;
 }) {
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -67,10 +70,10 @@ export function CommandPalette({
         value={query}
         onChange={(event) => {
           changeQuery(event.target.value);
-          setOpen(true);
+          setOpen(quiet ? event.target.value.trim().length > 0 : true);
           setActive(0);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => { if (!quiet) setOpen(true); }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();

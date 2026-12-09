@@ -43,10 +43,12 @@ export function DeskSearch({
   onOpenShortcuts,
   placeholder = "Search",
   label = "Search chapters, codex, and commands",
+  quiet = false,
 }: {
   onOpenShortcuts: () => void;
   placeholder?: string;
   label?: string;
+  quiet?: boolean;
 }) {
   const desk = useDesk();
   const [query, setQuery] = useState("");
@@ -203,6 +205,7 @@ export function DeskSearch({
 
   return (
     <CommandPalette
+      quiet={quiet}
       label={label}
       placeholder={placeholder}
       items={items}

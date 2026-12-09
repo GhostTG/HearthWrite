@@ -3098,6 +3098,7 @@ body.admin-bar .hw-sm--focus {
   height: 100dvh;
   min-height: 0;
   max-height: none;
+  gap: 0;
   overflow: hidden;
 }
 
@@ -3433,8 +3434,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .back { min-width: 0; white-space: nowrap; }
 
 .hw-sm-desk:not(.hw-sm-desk--overview) .hw-sm-paper2 {
-  background: var(--surface);
-  border-radius: var(--r-tray);
+  background: var(--hw-rp-card1, var(--surface));
+  border-radius: var(--radius);
   box-shadow: var(--raised);
 }
 
@@ -4589,8 +4590,9 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   margin-bottom: 8px;
 }
 .hw-sm-desk .hw-sm-home-ch-head h2 { margin: 0; }
-.hw-sm-desk .hw-sm-home-search { flex: 0 1 360px; width: 360px; min-width: 0; }
-.hw-sm-desk .hw-sm-home-search .cmd { width: 100%; }
+.hw-sm-desk .hw-sm-home-search { position: relative; flex: 0 1 360px; width: 360px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.hw-sm-desk .hw-sm-home-search .cmd { width: 100%; height: 30px; min-height: 30px; padding: 0 8px 0 10px; background: var(--hw-rp-card1, var(--surface)); box-shadow: var(--recess); border-radius: var(--hw-r-pop, 14px); }
+.hw-sm-desk .hw-sm-home-search .cmd input { height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 600; }
 .hw-sm-desk .hw-sm-home-chapters h2,
 .hw-sm-desk .hw-sm-home-check h2,
 .hw-sm-desk .hw-sm-home-rhythm h2 {
@@ -4607,22 +4609,15 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-height: 0;
+  gap: 2px;
 }
 .hw-sm-desk .hw-sm-home-list li {
   display: grid;
-  grid-template-columns: 14px 20px minmax(0, 1fr) auto;
-  grid-template-areas:
-    "grip no title status"
-    "grip no lead count";
-  column-gap: 8px;
-  row-gap: 1px;
+  grid-template-columns: 14px 20px minmax(0, 1fr) auto auto;
   align-items: center;
-  flex: 1 1 auto;
-  min-height: 46px;
-  padding: 5px 8px;
+  column-gap: 8px;
+  height: 28px;
+  padding: 0 6px;
   border-radius: var(--hw-r-bar, var(--r-bar));
   color: var(--hw-rp-text, var(--text));
 }
@@ -4631,20 +4626,17 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   box-shadow: var(--press, var(--clay-press));
 }
 .hw-sm-desk .hw-sm-home-grip {
-  grid-area: grip;
   color: var(--faint);
   font-size: 11px;
   letter-spacing: -0.12em;
   cursor: grab;
 }
 .hw-sm-desk .hw-sm-home-no {
-  grid-area: no;
   font-family: var(--disp);
   font-weight: 600;
   color: var(--clink);
 }
 .hw-sm-desk .hw-sm-home-title {
-  grid-area: title;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -4659,7 +4651,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   cursor: pointer;
 }
 .hw-sm-desk .hw-sm-home-status {
-  grid-area: status;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -4668,19 +4659,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   color: var(--hw-rp-muted, var(--muted));
   white-space: nowrap;
 }
-.hw-sm-desk .hw-sm-home-lead {
-  grid-area: lead;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--hw-rp-muted, var(--muted));
-}
 .hw-sm-desk .hw-sm-home-count {
-  grid-area: count;
   justify-self: end;
   font-size: 12px;
   font-weight: 700;
@@ -4827,7 +4806,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   .hw-sm-desk .hw-sm-home-lower { grid-template-columns: 1fr; }
   .hw-sm-desk .hw-sm-home-search { width: 100%; flex-basis: 100%; }
   .hw-sm-desk .hw-sm-home-ch-head { flex-wrap: wrap; }
-  .hw-sm-desk .hw-sm-home-lead { display: none; }
   .hw-sm-desk .hw-sm-home-list li,
   .hw-sm-desk .hw-sm-home-check li { flex: none; }
 }
@@ -4835,21 +4813,21 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 /* -- Write: calm desk canvas + soft paper sheet (Docs/Word feel) -- */
 
 .hw-sm-desk.hw-sm-desk--write .hw-sm-desk-body {
-  background: var(--hw-sm-bar-bg);
+  background: transparent;
 }
 
 .hw-sm-desk.hw-sm-desk--write .hw-sm-paper2 {
   background: transparent;
-  padding: clamp(1.25rem, 3.5vw, 2.75rem) clamp(0.85rem, 3vw, 2.5rem) 5rem;
+  padding: 0;
 }
 
 .hw-sm-desk.hw-sm-desk--write .hw-sm-paper2-col.is-page {
   max-width: none;
   margin: 0;
   padding: 0 0 8px;
-  background: var(--surface);
+  background: var(--hw-rp-card1, var(--surface));
   border: 0;
-  border-radius: var(--r-tray);
+  border-radius: var(--radius, 22px);
   box-shadow: var(--raised);
   overflow: hidden;
 }

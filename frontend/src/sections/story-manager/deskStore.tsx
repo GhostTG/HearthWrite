@@ -3,7 +3,7 @@ import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
 import { bindDesk, createDeskApi } from "./deskActions";
 import { DeskContext } from "./deskContext";
 import { deskReducer, initDeskState } from "./deskState";
-import { paneKey, readPanes, writeDeskLocation } from "./deskUrl";
+import { deskShellExit, paneKey, readPanes, writeDeskLocation } from "./deskUrl";
 import type { StoryManagerPayload } from "./types";
 
 const PHONE_QUERY = "(max-width: 720px)";
@@ -51,20 +51,38 @@ export function DeskProvider({
     return () => window.clearTimeout(timer);
   }, [state.notice]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
+    const focusUrl = boot.focusUrl || state.payload.exits.focus || "";
+    const manageUrl = boot.manageUrl || state.payload.exits.manage || "";
+    const exit = deskShellExit({
+      shell: boot.shell || "embedded",
+      focusEnabled: boot.focusEnabled !== false,
+      focusUrl,
+      manageUrl,
+      mode: state.mode,
+      chapterId: state.chapterId,
+      entryId: state.entityId,
+      utility: state.utility,
+    });
+    if (exit) {
+      window.location.replace(exit);
+      return;
+    }
+    const utility = state.utility === "details" || state.utility === "import" ? state.utility : null;
     const qs = writeDeskLocation(window.location.search, {
       mode: state.mode,
       chapterId: state.chapterId,
       entryId: state.entityId,
+      utility,
     });
     const next = `${window.location.pathname}?${qs}${window.location.hash}`;
     const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (next !== current) window.history.replaceState(window.history.state, "", next);
-  }, [state.mode, state.chapterId, state.entityId]);
+  }, [boot, state.mode, state.chapterId, state.entityId, state.utility, state.payload.exits.focus, state.payload.exits.manage]);
 
   useEffect(() => {
-    if (phone || typeof window === "undefined") return;
+    if (phone || embedded || typeof window === "undefined") return;
     const storyId = state.payload.story?.id || 0;
     if (!storyId) return;
     try {
@@ -77,7 +95,7 @@ export function DeskProvider({
     } catch {
       /* private mode keeps the widths for this visit */
     }
-  }, [phone, state.payload.story?.id, state.railCollapsed, state.inspectorCollapsed, state.railWidth, state.inspectorWidth]);
+  }, [phone, embedded, state.payload.story?.id, state.railCollapsed, state.inspectorCollapsed, state.railWidth, state.inspectorWidth]);
 
   useEffect(() => {
     if (phone && !wasPhone.current) dispatch({ type: "patch", patch: { railCollapsed: true } });

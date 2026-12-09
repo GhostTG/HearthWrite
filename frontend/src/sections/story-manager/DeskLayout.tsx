@@ -1,10 +1,11 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 import { SmCoach } from "./SmCoach";
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
+import { deskShellExit, focusDeskHref } from "./deskUrl";
 import { ShortcutsSheet } from "./ShortcutsSheet";
 import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
@@ -13,6 +14,8 @@ import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type SaveState } from "./types";
 import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
+
+const DeskZoom = lazy(() => import("./DeskZoom").then((mod) => ({ default: mod.DeskZoom })));
 
 function saveLabel(state: SaveState) {
   if (state === "saving") return "Saving…";
@@ -78,9 +81,9 @@ function DeskEmpty({
 export function DeskLayout() {
   const desk = useDesk();
   const {
-    boot, phone, payload, mode, utility, railCollapsed, inspectorCollapsed, railWidth, inspectorWidth,
-    notesAddToken, notesFocusId, zen, chapterId, chapterHtml, loadedChapter, saveState, saveError,
-    notice, previewHtml, entityId,
+    boot, phone, payload, mode, utility, chapterId, entityId, railCollapsed, inspectorCollapsed, railWidth, inspectorWidth,
+    notesAddToken, notesFocusId, zen, chapterHtml, loadedChapter, saveState, saveError,
+    notice, previewHtml,
   } = desk;
   const storyMenu = useRef<HTMLDetailsElement | null>(null);
   const railSheet = useRef<HTMLElement | null>(null);
@@ -99,6 +102,7 @@ export function DeskLayout() {
   const noChapters = chapters.length === 0;
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [zoomUrl, setZoomUrl] = useState("");
   useDeskHotkeys({
     toggleShortcuts: () => setShortcutsOpen((open) => !open),
     shortcutsOpen,
@@ -305,6 +309,11 @@ export function DeskLayout() {
       lastChapterId={lastChapterId}
       release={payload.release}
       onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
+      onOpenEditor={(id) => {
+        const href = focusDeskHref(focusUrl, { mode: "write", chapterId: id, entryId: null, utility: null });
+        if (href) setZoomUrl(href);
+        else void desk.openChapter(id).catch(desk.fail);
+      }}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
@@ -312,6 +321,7 @@ export function DeskLayout() {
       search={(
         <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters, codex, commands" aria-label="Search chapters, codex, commands" readOnly /></div>}>
           <DeskSearch
+            quiet
             onOpenShortcuts={() => setShortcutsOpen(true)}
             label="Search chapters, codex, commands"
             placeholder="Search chapters, codex, commands"
@@ -433,12 +443,24 @@ export function DeskLayout() {
     `hw-sm--${shell}`,
     `hw-sm-desk--${activeUtility ? "utility" : mode}`,
     homeOnly ? "is-studio-home" : "",
+    zoomUrl ? "is-opening" : "",
     railCollapsed ? "no-binder" : "has-binder",
     zen ? "is-zen" : "",
     phone ? "is-phone" : "",
   ].filter(Boolean).join(" ");
 
   const modeBack = mode === "write" ? "the page" : mode === "overview" ? "home" : (DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase() || "the desk");
+  const shellExit = deskShellExit({
+    shell,
+    focusEnabled,
+    focusUrl,
+    manageUrl,
+    mode,
+    chapterId,
+    entryId: entityId,
+    utility,
+  });
+  if (shellExit) return null;
 
   return (
     <div className={rootClass}>
@@ -592,6 +614,7 @@ export function DeskLayout() {
           ))}
         </nav>
       ) : null}
+      {zoomUrl ? <Suspense fallback={null}><DeskZoom url={zoomUrl} /></Suspense> : null}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );

@@ -22,6 +22,7 @@ type OverviewProps = {
   lastChapterId: number | null;
   release?: { every_days: number; time: string };
   onOpenChapter: (id: number) => void;
+  onOpenEditor?: (id: number) => void;
   onAddChapter: (title: string, slot: Slot | null) => Promise<void>;
   onMode: (mode: "outline") => void;
   onMove: (id: number, target: MoveTarget) => void;
@@ -73,6 +74,7 @@ export function Overview({
   lastChapterId,
   release,
   onOpenChapter,
+  onOpenEditor,
   onAddChapter,
   onMode,
   onMove,
@@ -167,7 +169,12 @@ export function Overview({
         ) : null}
         <div className="hw-sm-home-id-actions">
           {continueRow ? (
-            <button type="button" className="btn pri" onClick={() => onOpenChapter(continueRow.id)}>
+            <button
+              type="button"
+              className="btn pri"
+              data-open-editor=""
+              onClick={() => (onOpenEditor ? onOpenEditor(continueRow.id) : onOpenChapter(continueRow.id))}
+            >
               <ExpandIcon />
               Open in editor
             </button>
@@ -200,7 +207,6 @@ export function Overview({
             <ul className="hw-sm-home-list">
               {chapters.map((row, index) => {
                 const when = rowWhen(row);
-                const count = typeof row.word_count === "number" ? String(row.word_count) : "";
                 return (
                   <li
                     key={row.id}
@@ -225,8 +231,7 @@ export function Overview({
                       <i className={row.status === "publish" ? "sdot" : "sdot draft"} />
                       {chapterStatusLabel(row.status)}
                     </span>
-                    {row.excerpt ? <span className="hw-sm-home-lead">{row.excerpt}</span> : <span className="hw-sm-home-lead" />}
-                    <span className="hw-sm-home-count">{[count, when].filter(Boolean).join(" · ")}</span>
+                    <span className="hw-sm-home-count">{when}</span>
                   </li>
                 );
               })}

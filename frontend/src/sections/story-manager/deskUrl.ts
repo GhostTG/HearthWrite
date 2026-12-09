@@ -2,10 +2,13 @@ import type { DeskMode } from "./types";
 
 const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map"];
 
+export type DeskUtility = "details" | "import" | null;
+
 export type DeskLocation = {
   mode: DeskMode;
   chapterId: number | null;
   entryId: number | null;
+  utility: DeskUtility;
   /** True when the URL named a mode. A bare chapter_id still opens Write. */
   modeExplicit: boolean;
   /** Old Records links open the codex rail instead of a center mode. */
@@ -27,14 +30,16 @@ export function parseDeskLocation(search: string): DeskLocation {
   else if ((MODES as string[]).includes(raw)) mode = raw as DeskMode;
   const chapterId = positive(params.get("chapter_id") || params.get("chapter"));
   const entryId = positive(params.get("entry"));
+  const namedUtility = params.get("utility");
+  const utility: DeskUtility = namedUtility === "details" || namedUtility === "import" ? namedUtility : null;
   if (chapterId && !modeExplicit) mode = "write";
-  return { mode, chapterId, entryId, modeExplicit, openCodex };
+  return { mode, chapterId, entryId, utility, modeExplicit, openCodex };
 }
 
 /** Keep every other query param (story_id, hw_dashboard). */
 export function writeDeskLocation(
   search: string,
-  loc: { mode: DeskMode; chapterId: number | null; entryId: number | null },
+  loc: { mode: DeskMode; chapterId: number | null; entryId: number | null; utility?: DeskUtility },
 ): string {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   params.set("mode", loc.mode === "overview" ? "home" : loc.mode);
@@ -43,7 +48,51 @@ export function writeDeskLocation(
   params.delete("chapter");
   if (loc.entryId) params.set("entry", String(loc.entryId));
   else params.delete("entry");
+  if (loc.utility) params.set("utility", loc.utility);
+  else params.delete("utility");
   return params.toString();
+}
+
+/** Full-screen desk URL. Home stays on the Studio overview, so this never targets it. */
+export function focusDeskHref(
+  focusUrl: string,
+  loc: { mode: DeskMode; chapterId: number | null; entryId: number | null; utility: DeskUtility },
+): string {
+  if (!focusUrl || typeof window === "undefined") return "";
+  let url: URL;
+  try {
+    url = new URL(focusUrl, window.location.origin);
+  } catch {
+    return "";
+  }
+  const mode = loc.mode === "overview" ? "write" : loc.mode;
+  const qs = writeDeskLocation(url.search, { ...loc, mode });
+  return `${url.pathname}?${qs}${url.hash}`;
+}
+
+/** Where this shell should leave. Empty means stay and render. */
+export function deskShellExit(input: {
+  shell: string;
+  focusEnabled: boolean;
+  focusUrl: string;
+  manageUrl: string;
+  mode: DeskMode;
+  chapterId: number | null;
+  entryId: number | null;
+  utility: string | null;
+}): string {
+  const embedded = input.shell !== "focus";
+  const utility: DeskUtility = input.utility === "details" || input.utility === "import" ? input.utility : null;
+  if (embedded && input.focusEnabled && input.focusUrl && (input.mode !== "overview" || utility)) {
+    return focusDeskHref(input.focusUrl, {
+      mode: input.mode,
+      chapterId: input.chapterId,
+      entryId: input.entryId,
+      utility,
+    });
+  }
+  if (!embedded && input.mode === "overview" && !utility && input.manageUrl) return input.manageUrl;
+  return "";
 }
 
 export type PanePrefs = {
@@ -54,7 +103,7 @@ export type PanePrefs = {
 };
 
 export function paneKey(storyId: number) {
-  return `hw-sm-panes-${storyId}`;
+  return `hw-sm-panes-desk-${storyId}`;
 }
 
 function clampPane(value: unknown, fallback: number) {
@@ -66,10 +115,12 @@ function clampPane(value: unknown, fallback: number) {
 export function readPanes(storyId: number, phone: boolean, embedded = false): PanePrefs {
   const fallback: PanePrefs = {
     railCollapsed: phone,
-    inspectorCollapsed: phone || embedded,
+    inspectorCollapsed: phone,
     railWidth: 276,
     inspectorWidth: 300,
   };
+  // Home does not show the desk panes, so it must not read or become their saved widths.
+  if (embedded) return { ...fallback, railCollapsed: true, inspectorCollapsed: true };
   if (phone || storyId <= 0 || typeof window === "undefined") return fallback;
   try {
     const raw = JSON.parse(window.localStorage.getItem(paneKey(storyId)) || "");

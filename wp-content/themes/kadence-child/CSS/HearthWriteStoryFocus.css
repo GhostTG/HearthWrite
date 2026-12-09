@@ -177,18 +177,24 @@ body.hw-story-focus-page .hw-sm--focus .hw-sm-overview {
   background: transparent;
 }
 
-/* Locked focus frame: 12px pad, binder 240, notes 280, cards on the room. */
+/* Full-screen desk: the bar is flush, the panes sit in an 8px frame. */
 body.hw-story-focus-page .hw-sm.hw-sm-desk.hw-sm--focus {
   height: 100dvh;
   max-height: 100dvh;
-  padding: 12px 16px;
-  gap: 12px;
-  background: transparent;
+  padding: 0;
+  gap: 0;
+  background: var(--hw-rp-bg, var(--room));
   overflow: hidden;
 }
 
+body.hw-story-focus-page .hw-sm--focus .hw-sm-bar {
+  border-radius: 0;
+  background: var(--hw-rp-card2, var(--well));
+}
+
 body.hw-story-focus-page .hw-sm--focus .hw-sm-desk-body {
-  gap: 12px;
+  gap: 8px;
+  padding: 8px;
   min-height: 0;
 }
 
