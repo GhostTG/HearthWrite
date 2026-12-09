@@ -3351,69 +3351,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   text-overflow: ellipsis;
 }
 
-/* -- Story menu -- */
-
-.hw-sm-desk .hw-sm-storymenu { position: relative; }
-
-.hw-sm-desk .hw-sm-storymenu > summary {
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.55rem;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--hw-sm-muted);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.hw-sm-desk .hw-sm-storymenu > summary::-webkit-details-marker { display: none; }
-
-.hw-sm-desk .hw-sm-storymenu > summary::after {
-  content: "";
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-left: 0.4rem;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-}
-
-.hw-sm-desk .hw-sm-storymenu[open] > summary,
-.hw-sm-desk .hw-sm-storymenu > summary:hover { color: var(--hw-sm-ink); }
-
-.hw-sm-desk .hw-sm-storymenu-list {
-  position: absolute;
-  right: 0;
-  top: 34px;
-  z-index: 20;
-  display: grid;
-  width: 190px;
-  min-width: 0;
-  padding: 6px;
-  background: var(--surface);
-  border: 0;
-  border-radius: var(--r-tray);
-  box-shadow: var(--raised);
-}
-
-.hw-sm-desk .hw-sm-storymenu-list :is(a, button) {
-  display: block;
-  padding: 0.55rem 0.7rem;
-  font: inherit;
-  font-size: 0.86rem;
-  color: var(--hw-sm-ink);
-  text-align: left;
-  text-decoration: none;
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.hw-sm-desk .hw-sm-storymenu-list :is(a, button):hover { background: var(--well); }
-
 /* -- Body: binder | paper | notes sheet -- */
 
 .hw-sm-desk .hw-sm-desk-body {
@@ -4527,10 +4464,14 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-home-id-head { grid-area: head; min-width: 0; }
 .hw-sm-desk .hw-sm-home-identity h2 {
   margin: 0;
+  max-width: 100%;
   font-family: var(--disp);
-  font-size: 34px;
+  font-size: clamp(22px, 1.6vw, 32px);
   font-weight: 600;
   line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hw-sm-desk .hw-sm-home-by {
   margin: 4px 0 8px;

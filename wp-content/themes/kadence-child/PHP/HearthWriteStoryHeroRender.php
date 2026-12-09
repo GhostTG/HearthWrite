@@ -121,7 +121,6 @@ function hw_story_hero_shortcode_html($atts = []) {
     }
     $estimated_minutes = max(1, ceil($story_words_for_time / 225));
     $minutes_left = max(0, ceil($estimated_minutes * (100 - $progress_percent) / 100));
-    $achievement_badges = hw_hero_build_achievements($story_id);
 
     $update_frequency = hw_hero_update_frequency_days($story_id);
     $update_frequency_label = hw_hero_update_frequency_label($story_id, $update_frequency);
@@ -177,19 +176,33 @@ function hw_story_hero_shortcode_html($atts = []) {
         ? hw_story_clay_liked_chapter_ids(wp_list_pluck($chapter_rows, 'id'))
         : [];
 
+    $icon_base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/';
+    $icon_dir = trailingslashit(get_stylesheet_directory()) . 'assets/hw-icons/';
     $genre_chips = '';
     $genre_objects = get_the_terms($story_id, 'genre');
     if (!empty($genre_objects) && !is_wp_error($genre_objects)) {
         foreach ($genre_objects as $genre_object) {
-            $genre_chips .= '<a class="md-chip ember hw-story-genre" href="' . esc_url(get_term_link($genre_object)) . '">' . esc_html($genre_object->name) . '</a>';
+            $bucket = function_exists('hw_collections_genre_bucket_key')
+                ? hw_collections_genre_bucket_key((string) $genre_object->slug)
+                : '';
+            $icon_name = function_exists('hw_collections_genre_icon_name')
+                ? hw_collections_genre_icon_name($bucket !== '' ? $bucket : sanitize_title((string) $genre_object->slug))
+                : 'genre-fantasy';
+            $icon_html = '';
+            if (is_readable($icon_dir . $icon_name . '.svg')) {
+                $icon_html = '<img class="hw-story-genre__icon hw-pack-icon" src="' . esc_url($icon_base . $icon_name . '.svg') . '" alt="" width="16" height="16">';
+            }
+            $genre_chips .= '<a class="md-chip ember hw-story-genre" href="' . esc_url(get_term_link($genre_object)) . '">' . $icon_html . esc_html($genre_object->name) . '</a>';
         }
     }
     $story_type_label = get_post_meta($story_id, 'hw_story_is_short_story', true) ? __('Short story', 'default') : __('Novel', 'default');
     $status_line = $story_status_label !== '' ? $story_status_label . ' · ' . $story_type_label : $story_type_label;
 
-    $badge_icons = ['Hidden Gem' => 'diamond', 'Rising Flame' => 'fire', 'Binge Worthy' => 'book', 'Reader Magnet' => 'top-fans', 'Crowd Favorite' => 'star', 'Fresh Momentum' => 'fire'];
-    $badges_shown = array_slice($achievement_badges, 0, 4);
-    $badges_extra = max(0, count($achievement_badges) - count($badges_shown));
+    $pack_badges = function_exists('hw_home_pack_badge_keys')
+        ? hw_home_pack_badge_keys($story_id, $chapter_count)
+        : [];
+    $badges_shown = array_slice($pack_badges, 0, 4);
+    $badges_extra = max(0, count($pack_badges) - count($badges_shown));
 
     $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000;
     $tip_author_pct = (int) round((10000 - max(0, min(10000, $tip_bps))) / 100);
@@ -247,10 +260,17 @@ function hw_story_hero_shortcode_html($atts = []) {
 
             <?php if (!empty($badges_shown)) : ?>
                 <ul class="hw-story-badges" aria-label="<?php echo esc_attr__('Story badges', 'default'); ?>">
-                    <?php foreach ($badges_shown as $badge) : ?>
-                        <li class="hw-story-badge" title="<?php echo esc_attr($badge['title'] . ' — ' . $badge['subtitle']); ?>">
-                            <span class="hw-story-badge__icon" aria-hidden="true"><?php echo hw_story_hero_safe_icon($badge_icons[$badge['title']] ?? 'trophy'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                            <span class="screen-reader-text"><?php echo esc_html($badge['title']); ?></span>
+                    <?php foreach ($badges_shown as $badge_key) :
+                        $badge_key = sanitize_key((string) $badge_key);
+                        if ($badge_key === '' || !is_readable($icon_dir . $badge_key . '.svg')) {
+                            continue;
+                        }
+                        $badge_label = ucwords(str_replace('-', ' ', (string) preg_replace('/^badge-/', '', $badge_key)));
+                        $badge_tall = str_starts_with($badge_key, 'badge-chapter-') || str_starts_with($badge_key, 'badge-streak-');
+                        ?>
+                        <li>
+                            <img class="hw-story-badge<?php echo $badge_tall ? ' is-num' : ''; ?>" src="<?php echo esc_url($icon_base . $badge_key . '.svg'); ?>" alt="" width="<?php echo $badge_tall ? '28' : '32'; ?>" height="32" title="<?php echo esc_attr($badge_label); ?>">
+                            <span class="screen-reader-text"><?php echo esc_html($badge_label); ?></span>
                         </li>
                     <?php endforeach; ?>
                     <?php if ($badges_extra > 0) : ?>

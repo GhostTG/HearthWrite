@@ -37,7 +37,7 @@ Related docs: [`interaction-system.md`](interaction-system.md), [`tracking-syste
 The story page is the clay **S5** remount. It replaces both Quiet Stage and the Room story composition; the two sections below are historical and describe markup that no longer renders. Room story assets (`HearthWriteRoomStory.css/.js`, `HearthWriteRoomStoryBand.css/.js`) are deleted, and the `hw_room_story_*` enqueue hooks are permanent no-ops (no soft-disable flag).
 
 - **Render:** `hw_story_hero_shortcode_html()` in `HearthWriteStoryHeroRender.php` emits `.hw-story-page.hw-story-page--clay`. The shortcode, `data-hw-story-root`, `data-story-id`, `hw_story_nonce` and all `data-hw-action` hooks are unchanged. About, Stats and Reviews panels render from `HearthWriteStoryClayTabs.php`; the genre-based Related rail from `HearthWriteStoryRelated.php` (`hw_story_related_ids()`, 15 min transient, no fake stats).
-- **Hero:** one raised `.lib-slab`. Cover sits in a recessed `.md-well` with CapStats (rating, views, chapters) underneath. Right column: title, author, genre/status, badges, blurb, CTAs, links row. Guest: `Start reading` + `+ Want to Read`, text links Share / Add to list / Report. An empty reader status and `none` are unset, so the secondary CTA is `+ Want to Read` (same label as the story modal). Saved statuses keep their own labels. Reader (has progress): `Continue · Ch. N`, Follow (`.cfol`, bookmark), `Chapter X of Y` progress bar.
+- **Hero:** one raised `.lib-slab`. Cover sits in a recessed `.md-well` with CapStats (rating, views, chapters) underneath. Right column: title (one line, ellipsis only if it still overflows), author, genre chips with the pack genre icon, status, pack badge images from `hw_home_pack_badge_keys()` when the story has earned any, blurb, CTAs, links row. Guest: `Start reading` + `+ Want to Read`, text links Share / Add to list / Report. An empty reader status and `none` are unset, so the secondary CTA is `+ Want to Read` (same label as the story modal). Saved statuses keep their own labels. Reader (has progress): `Continue · Ch. N`, Follow (`.cfol`, bookmark), `Chapter X of Y` progress bar.
 - **Tabs (order):** Contents, Reviews, About, Stats, Art, Community. Contents shows at most 20 rows per page (pager in `JS/HearthWriteStoryClay.js`), PART groups, date, reading time and chapter likes (`toggle-chapter-like`). About is the Author's Note plus a Details rail (no synopsis, no schedule block). Community is the clay S5 thread list (`HearthWriteStoryClayCommunity.php`) over live `hw_community_list_topics` data — Active/New/Top sorts client-side; “From the author” is omitted (no live field). Reviews prefer a 5→1 histogram from `hw_review_store_star_counts()` when overall ratings exist; otherwise category bars.
 - **CSS:** `CSS/HearthWriteStoryPageCSS.css` (handle `kchw-hw-story-page`) is only an `@import` list of `HearthWriteStoryClayPage.css`, `...Overlays.css`, `...Contents.css`, `...About.css` (About, Stats, Art, Community paint) and `...Reviews.css`. Clay tokens only; no hex outside `CSS/tokens/`. The hero (`header.hw-story-hero.lib-slab`) is a raised tray: the Kadence header reset excludes `.hw-story-hero`, and the cover sits at the start of the tray with a 28px column gap.
 - **JS:** `HearthWriteStoryFrontendJS.js` still owns tabs, sorting, menus, reviews and likes. `HearthWriteStoryClay.js` adds the contents pager, Share, Tip popover, and Community Active/New/Top reorder. `hwApplyCoverDye` is skipped on clay pages.
@@ -61,7 +61,7 @@ Two paints exist. Only one runs for a given request.
 - **Progress:** percent + time-left estimate from `hw_story_word_count_cached` ÷ 225 wpm.
 - **Ledger (`.hw-story-ledger`):** Views, followers, reviews (`rating_count`), chapters, words, avg words/chapter, updated date.
 - **Stage (`.hw-story-stage`):** Full content-width tab column (Chapters default). About is notes + tags/achievements. Art submit is a CTA bar that opens a modal (`data-hw-art-submit-modal`).
-- **Achievement strip:** `hw_hero_build_achievements()` uses story meta + **`hw_discovery_benchmarks`** transient for threshold badges (momentum, hidden gem, retention, etc.).
+- **Hero badges:** the visible strip is pack artwork from `hw_home_pack_badge_keys()` (real story meta only). Chapter like hearts in Contents are filled only when the current user has liked that chapter.
 - **Featured reviews carousel** (when data exists): lives in the Reviews tab.
 
 ### Story polish CSS
@@ -164,7 +164,7 @@ AJAX (`hw_story_nonce`): `hw_story_art_submit`, `hw_story_art_review`, `hw_story
 ## Stats system
 
 - **Stats tab** renders from **story post meta** populated by tracking + metrics + snapshot-adjacent systems: unique readers, follow/favorite counts, completion, bounce, return rates, fan scores, momentum/hidden gem/bingeability, etc.
-- **Benchmark context:** `hw_hero_build_achievements` and some stats copy read **`get_transient('hw_discovery_benchmarks')`** for site-relative callouts.
+- **Benchmark context:** `hw_hero_build_achievements()` still reads **`get_transient('hw_discovery_benchmarks')`** when called. The clay hero does not call it.
 - **No live aggregate SQL** on story page view for the tab—numbers are **denormalized meta** (see [`discovery-ranking.md`](discovery-ranking.md)).
 
 ---
@@ -309,7 +309,7 @@ flowchart TB
 | `hw_hero_get_story_id` | Resolves story id from atts / global post. |
 | `hw_hero_get_chapters` / `hw_hero_get_reviews` | Queries backing lists. |
 | `hw_hero_reader_completed_chapters_for_story` | Progress count (marks + fallback). |
-| `hw_hero_build_achievements` | Badge strip from meta + benchmarks. |
+| `hw_hero_build_achievements` | Still defined. The clay hero strip does not call it; that strip is pack artwork from `hw_home_pack_badge_keys()`. |
 | `hw_find_interaction` / `hw_create_interaction` / `hw_db_upsert_interaction` | Reader state + scalability (Core Systems). |
 | `hw_get_continue_reading_url` / `hw_get_last_read_chapter_id` | Progress deep links (Tracking1). |
 | `hw_story_art_render_tab` / `hw_story_art_submit` handlers | Art tab gallery, queue, license submit, screening. |

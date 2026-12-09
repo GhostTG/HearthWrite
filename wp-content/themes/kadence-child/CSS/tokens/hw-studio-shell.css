@@ -292,7 +292,7 @@ html[data-hw-palette="sepia"] body.hw-story-focus-page {
  * logo, links, search, Write, and the account mark. Glue locks the clay
  * fill with !important, so these few declarations match that lock.
  */
-body:has(.hw-story-manager-mount) .wnav.wnav--c.hw-site-header {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav.wnav--c.hw-site-header {
   --wnav-face: 56px;
   --wnav-top: 6px;
   --hw-global-nav-h: 62px;
@@ -302,15 +302,15 @@ body:has(.hw-story-manager-mount) .wnav.wnav--c.hw-site-header {
   box-shadow: none !important;
   color: var(--text);
 }
-body:has(.hw-story-manager-mount) .wnav-bar {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-bar {
   position: relative;
 }
-body:has(.hw-story-manager-mount) .wnav-top {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-top {
   display: block;
   height: 6px;
   background: linear-gradient(180deg, var(--hw-rp-w2), var(--hw-rp-w3));
 }
-body:has(.hw-story-manager-mount) .wnav-face {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-face {
   display: block;
   position: absolute;
   z-index: 0;
@@ -321,7 +321,7 @@ body:has(.hw-story-manager-mount) .wnav-face {
   background: linear-gradient(180deg, var(--hw-rp-wtop), var(--hw-rp-w1) 42%, var(--hw-rp-w2));
   box-shadow: var(--raised);
 }
-body:has(.hw-story-manager-mount) .wnav-inner {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-inner {
   z-index: 1;
   height: 56px;
   min-height: 56px;
@@ -329,53 +329,53 @@ body:has(.hw-story-manager-mount) .wnav-inner {
   gap: 18px;
   padding: 0 28px;
 }
-body:has(.hw-story-manager-mount) .wnav-logo {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-logo {
   font-size: 22px;
   gap: 8px;
 }
-body:has(.hw-story-manager-mount) .wnav-logo svg {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-logo svg {
   width: 18px;
   height: 18px;
 }
-body:has(.hw-story-manager-mount) .wnav-nav {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-nav {
   flex: 0 1 auto;
   justify-content: flex-start;
   margin-inline: 0;
   gap: 16px;
   font-size: 13px;
 }
-body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a,
-body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a.on,
-body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a:is(:hover, .is-hover) {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-nav a,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-nav a.on,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-nav a:is(:hover, .is-hover) {
   padding: 0;
   background: transparent;
   box-shadow: none;
   color: var(--text);
   font-weight: 600;
 }
-body:has(.hw-story-manager-mount) .wnav-switch,
-body:has(.hw-story-manager-mount) .wnav-notif {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-switch,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-notif {
   display: none;
 }
-body:has(.hw-story-manager-mount) .wnav--c .wnav-q {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-q {
   width: 180px;
   height: 30px;
   border-radius: var(--hw-radius-pill);
   background: color-mix(in srgb, rgb(var(--hw-rp-shade-rgb)) 28%, transparent);
   box-shadow: none;
 }
-html[data-hw-scheme="light"] body:has(.hw-story-manager-mount) .wnav--c .wnav-q {
+html[data-hw-scheme="light"] body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-q {
   background: color-mix(in srgb, var(--paper) 28%, transparent);
 }
-body:has(.hw-story-manager-mount) .wnav--c .wnav-q input::placeholder {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav--c .wnav-q input::placeholder {
   color: var(--text);
 }
-body:has(.hw-story-manager-mount) .wnav .btn.write,
-body:has(.hw-story-manager-mount) .wnav-av {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav .btn.write,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-av {
   height: 32px;
   border-radius: var(--hw-radius-pill);
 }
-body:has(.hw-story-manager-mount) .wnav-av {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-av {
   width: 30px;
   height: 30px;
 }
@@ -385,7 +385,7 @@ body:has(.hw-story-manager-mount) .wnav-av {
  * Scoped to this page so the rest of the site keeps its clay aliases.
  * Cards are --hw-rp-card1, the desk bar is --hw-rp-card2, panes are --hw-rp-well.
  */
-html[data-hw-palette="dark"] body:has(.hw-story-manager-mount) {
+html[data-hw-palette="dark"] body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) {
   --hw-rp-bg: #1f140f;
   --hw-rp-text: #fff4e8;
   --hw-rp-muted: #c5bab0;
@@ -398,7 +398,7 @@ html[data-hw-palette="dark"] body:has(.hw-story-manager-mount) {
   --hw-rp-well: #241913;
   --hw-rp-line: color-mix(in srgb, #fff4e8 14%, transparent);
 }
-html[data-hw-palette="ember"] body:has(.hw-story-manager-mount) {
+html[data-hw-palette="ember"] body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) {
   --hw-rp-bg: #372016;
   --hw-rp-text: #fae7d9;
   --hw-rp-muted: #c7b3a6;
@@ -411,7 +411,7 @@ html[data-hw-palette="ember"] body:has(.hw-story-manager-mount) {
   --hw-rp-well: #3c241a;
   --hw-rp-line: color-mix(in srgb, #fae7d9 14%, transparent);
 }
-html[data-hw-palette="light"] body:has(.hw-story-manager-mount) {
+html[data-hw-palette="light"] body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) {
   --hw-rp-bg: #f6f0e2;
   --hw-rp-text: #1a2a2b;
   --hw-rp-muted: #535d5b;
@@ -424,7 +424,7 @@ html[data-hw-palette="light"] body:has(.hw-story-manager-mount) {
   --hw-rp-well: #efe6d3;
   --hw-rp-line: color-mix(in srgb, #1a2a2b 16%, transparent);
 }
-html[data-hw-palette="sepia"] body:has(.hw-story-manager-mount) {
+html[data-hw-palette="sepia"] body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) {
   --hw-rp-bg: #f8e9cd;
   --hw-rp-text: #3f312a;
   --hw-rp-muted: #594b41;
@@ -467,8 +467,8 @@ html[data-hw-palette] body.hw-author-dashboard-page:has(.hw-story-manager-mount)
   background-color: var(--room);
   color: var(--text);
 }
-body:has(.hw-story-manager-mount) .hw-sm.hw-sm-desk,
-body:has(.hw-story-manager-mount) .hw-desk {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm.hw-sm-desk,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-desk {
   --desk-card: var(--hw-rp-card1);
   --desk-well: var(--hw-rp-well);
   --desk-control: var(--hw-rp-control);
@@ -487,18 +487,18 @@ body:has(.hw-story-manager-mount) .hw-desk {
   color: var(--hw-rp-text);
   background: var(--hw-rp-bg);
 }
-body:has(.hw-story-manager-mount) .hw-author-dash__sidebar,
-body:has(.hw-story-manager-mount) .hw-sm-coach-card,
-body:has(.hw-story-manager-mount) .hw-sm-home-identity,
-body:has(.hw-story-manager-mount) .hw-sm-home-chapters,
-body:has(.hw-story-manager-mount) .hw-sm-home-check,
-body:has(.hw-story-manager-mount) .hw-sm-home-rhythm {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-author-dash__sidebar,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm-coach-card,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm-home-identity,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm-home-chapters,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm-home-check,
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-sm-home-rhythm {
   background: var(--hw-rp-card1);
   color: var(--hw-rp-text);
   box-shadow: var(--raised);
 }
 body.hw-story-focus-page .hw-sm--focus .hw-sm-bar,
-body:has(.hw-story-manager-mount) .hw-desk .topbar {
+body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .hw-desk .topbar {
   background: var(--hw-rp-card2);
   border-radius: 0;
 }
@@ -524,11 +524,11 @@ body:has(.hw-sm-zoom) :is(.site-footer, footer#colophon) { display: none; }
 body:has(.hw-sm-zoom) [data-open-editor] { position: relative; z-index: 30; }
 .hw-sm-desk.is-opening .hw-sm-home-id-actions { align-self: end; }
 @media (max-width: 767px) {
-  body:has(.hw-story-manager-mount) .wnav-nav,
-  body:has(.hw-story-manager-mount) .wnav-q {
+  body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-nav,
+  body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-q {
     display: none;
   }
-  body:has(.hw-story-manager-mount) .wnav-inner {
+  body:is(.hw-author-dashboard-page, :has(.hw-story-manager-mount)) .wnav-inner {
     padding-inline: 16px;
   }
 }

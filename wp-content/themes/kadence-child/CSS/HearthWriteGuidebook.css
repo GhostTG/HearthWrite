@@ -31,7 +31,7 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
 }
 
 .hw-gb-shell {
-  min-height: 70vh;
+  min-height: 0;
 }
 .hw-gb {
   box-sizing: border-box;
@@ -134,10 +134,14 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
 /* Hub section cards: one column count per breakpoint, content height. */
 .hw-gb-folios {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
 }
+.hw-gb-folio:nth-child(-n+3) { grid-column: span 4; }
+.hw-gb-folio:nth-child(n+4) { grid-column: span 3; }
+.hw-gb-dir li:nth-child(n+7) { display: none; }
+.hw-gb--catalog.is-filtering .hw-gb-dir li { display: list-item; }
 .hw-gb-folio {
   display: flex;
   flex-direction: column;
@@ -208,10 +212,7 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
   content: "\2192";
 }
 .hw-gb--catalog.is-filtering .hw-gb-folios {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.hw-gb--catalog.is-filtering .hw-gb-folio {
-  grid-column: auto;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 .hw-gb-results.hw-gb-folios {
   margin-bottom: 16px;

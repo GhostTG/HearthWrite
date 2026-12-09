@@ -25,6 +25,10 @@ const TAB_LABELS: Record<RoomTab, string> = {
   events: "Events",
 };
 
+function isCoverArt(url: string) {
+  return url !== "" && !/\/hw-icons\/|\.svg(?:$|\?)/i.test(url);
+}
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -262,8 +266,12 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
 
       <section className="lib-slab h-rhero">
         <div className="h-rid">
-          <span className="h-cmed xl">
-            {c.icon ? <img src={c.icon} alt="" /> : initials(c.name)}
+          <span className={`h-cmed xl${isCoverArt(c.cover) ? " is-cover" : ""}`}>
+            {isCoverArt(c.cover) || c.icon ? (
+              <img src={isCoverArt(c.cover) ? c.cover : c.icon} alt="" />
+            ) : (
+              initials(c.name)
+            )}
           </span>
           <div>
             {badges.length ? (

@@ -274,7 +274,34 @@
 
 .hw-story-art {
   display: grid;
-  gap: 18px;
+  gap: 16px;
+  color: var(--text);
+}
+
+.hw-story-art :is(h2, h3, p, label, span, li) {
+  color: var(--text);
+}
+
+.hw-story-art h3 {
+  margin: 0;
+  font: 600 22px/1.15 var(--disp);
+}
+
+.hw-story-art__lede,
+.hw-story-art .hw-empty {
+  color: var(--muted);
+}
+
+.hw-story-page .hw-story-art select {
+  appearance: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 600 13px/1 var(--ui);
 }
 
 .hw-story-art__head {
@@ -289,18 +316,12 @@
 .hw-story-art__bans {
   display: grid;
   gap: 14px;
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-
-.hw-story-art__queue,
-.hw-story-art__bans {
   padding: 18px 20px;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--well);
-  box-shadow: var(--recess);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
 }
 
 .hw-story-art__grid {

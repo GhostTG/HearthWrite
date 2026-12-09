@@ -206,7 +206,13 @@
 .hw-chapter-heart-count .hw-story-ico {
   width: 13px;
   height: 13px;
-  color: var(--cbtn);
+  color: var(--muted);
+}
+
+.hw-chapter-heart-count:not(.is-active) .hw-story-ico--heart path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
 .hw-chapter-heart-count:hover,
