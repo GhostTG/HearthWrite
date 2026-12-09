@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { chapterStatusLabel, storyStatusLabel } from "../format";
-import type { AttentionItem, ChapterRow, RecentItem, StoryBrief, StoryProgress, PublishStrip } from "../types";
+import type { ChapterRow, StoryProgress, PublishStrip } from "../types";
 import type { MoveTarget } from "../StructureTree";
 import type { Slot } from "../treeOps";
 
@@ -14,9 +14,6 @@ type OverviewProps = {
   formatLabel: string;
   progress: StoryProgress;
   strip: PublishStrip;
-  brief: StoryBrief;
-  attention: AttentionItem[];
-  recent: RecentItem[];
   chapters: ChapterRow[];
   continueChapter: ChapterRow | null;
   lastChapterId: number | null;
@@ -28,9 +25,6 @@ type OverviewProps = {
   onMove: (id: number, target: MoveTarget) => void;
   onCadence: (everyDays: number, time: string) => void;
   search: ReactNode;
-  onBrief: (brief: StoryBrief) => void;
-  onAttention: (item: AttentionItem) => void;
-  onOpenRecent: (item: RecentItem) => void;
 };
 
 function shortDate(value: string) {
@@ -66,9 +60,6 @@ export function Overview({
   formatLabel,
   progress,
   strip,
-  brief,
-  attention,
-  recent,
   chapters,
   continueChapter,
   lastChapterId,
@@ -80,9 +71,6 @@ export function Overview({
   onMove,
   onCadence,
   search,
-  onBrief,
-  onAttention,
-  onOpenRecent,
 }: OverviewProps) {
   const continueRow =
     (lastChapterId ? chapters.find((row) => row.id === lastChapterId) : null) ||
@@ -95,16 +83,6 @@ export function Overview({
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
   const [dragId, setDragId] = useState<number | null>(null);
-  const [briefDraft, setBriefDraft] = useState(brief);
-  const briefTimer = useRef(0);
-
-  useEffect(() => () => window.clearTimeout(briefTimer.current), []);
-
-  function editBrief(next: StoryBrief) {
-    setBriefDraft(next);
-    window.clearTimeout(briefTimer.current);
-    briefTimer.current = window.setTimeout(() => onBrief(next), 700);
-  }
 
   function submitAdd(event: FormEvent) {
     event.preventDefault();
@@ -129,9 +107,6 @@ export function Overview({
   const blockers = (strip.blockers || []).filter((line) => line && !checklistLabels.has(line));
   const warnings = (strip.warnings || []).filter((line) => line && !checklistLabels.has(line));
   const showChecklist = checks.length > 0 || blockers.length > 0 || warnings.length > 0;
-  const showBrief = [briefDraft.premise, briefDraft.promise, briefDraft.ending].some((line) => line.trim() !== "");
-  const recentRows = recent.filter((item) => item.kind !== "chapter" && item.title);
-  const attentionRows = attention.filter((item) => item.id !== "synopsis" && item.id !== "cover");
 
   function dropOn(id: number, event: DragEvent) {
     event.preventDefault();
@@ -239,69 +214,6 @@ export function Overview({
           )}
         </section>
         <div className="hw-sm-home-tools">
-            {showChecklist ? (
-              <section className="hw-sm-home-check" aria-label="Publish checklist">
-                <div className="hw-sm-home-check-head">
-                  <h2>Publish checklist</h2>
-                  {strip.checklist_total > 0 ? <b>{strip.checklist_done} of {strip.checklist_total}</b> : null}
-                </div>
-                {checks.length ? (
-                  <ul>
-                    {checks.map((item) => (
-                      <li key={item.label} className={item.done ? "is-done" : ""}>
-                        <i aria-hidden="true">{item.done ? "✓" : ""}</i>
-                        {item.label}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {blockers.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
-                {warnings.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
-              </section>
-            ) : null}
-            {attentionRows.length ? (
-              <section className="hw-sm-home-check" aria-label="Needs attention">
-                <h2>Needs attention</h2>
-                <ul>
-                  {attentionRows.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" className="hw-sm-textbtn" onClick={() => onAttention(item)}>
-                        {item.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {showBrief ? (
-              <section className="hw-sm-home-check" aria-label="Story brief">
-                <h2>Story brief</h2>
-                <label className="field">
-                  <span>Premise</span>
-                  <textarea aria-label="Premise" value={briefDraft.premise} onChange={(event) => editBrief({ ...briefDraft, premise: event.target.value })} />
-                </label>
-                <label className="field">
-                  <span>Promise</span>
-                  <textarea aria-label="Promise" value={briefDraft.promise} onChange={(event) => editBrief({ ...briefDraft, promise: event.target.value })} />
-                </label>
-                <label className="field">
-                  <span>Ending</span>
-                  <textarea aria-label="Ending" value={briefDraft.ending} onChange={(event) => editBrief({ ...briefDraft, ending: event.target.value })} />
-                </label>
-              </section>
-            ) : null}
-            {recentRows.length ? (
-              <section className="hw-sm-home-check" aria-label="Recent">
-                <h2>Recent</h2>
-                <ul>
-                  {recentRows.map((item) => (
-                    <li key={`${item.kind}-${item.id}`}>
-                      <button type="button" className="hw-sm-textbtn" onClick={() => onOpenRecent(item)}>{item.title}</button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
             <section className="hw-sm-home-rhythm" aria-label="Release rhythm">
               <h2>Release rhythm</h2>
               <form
@@ -333,6 +245,26 @@ export function Overview({
                 <button type="submit" className="btn">Apply to unpublished</button>
               </form>
             </section>
+            {showChecklist ? (
+              <section className="hw-sm-home-check" aria-label="Publish checklist">
+                <div className="hw-sm-home-check-head">
+                  <h2>Publish checklist</h2>
+                  {strip.checklist_total > 0 ? <b>{strip.checklist_done} of {strip.checklist_total}</b> : null}
+                </div>
+                {checks.length ? (
+                  <ul>
+                    {checks.map((item) => (
+                      <li key={item.label} className={item.done ? "is-done" : ""}>
+                        <i aria-hidden="true">{item.done ? "✓" : ""}</i>
+                        {item.label}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {blockers.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
+                {warnings.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
+              </section>
+            ) : null}
         </div>
       </div>
     </div>

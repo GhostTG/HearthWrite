@@ -74,15 +74,15 @@ body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
   }
 }
 
-/* Clay tokens when the Studio dashboard sheet is not on this route. */
+/* Same theme tokens as the rest of the site. No desk-only palette. */
 body.hw-story-focus-page .hw-sm {
-  --hw-sm-ink: var(--text);
-  --hw-sm-muted: var(--muted);
+  --hw-sm-ink: var(--hw-rp-text);
+  --hw-sm-muted: var(--hw-rp-muted);
   --hw-sm-line: var(--cline);
-  --hw-sm-ember: var(--ember);
-  --hw-sm-ember-deep: var(--clink);
+  --hw-sm-ember: var(--hw-rp-accent);
+  --hw-sm-ember-deep: var(--hw-rp-accent);
   background: transparent;
-  color: var(--text);
+  color: var(--hw-rp-text);
 }
 
 .hw-sm-focus-empty {
@@ -183,13 +183,13 @@ body.hw-story-focus-page .hw-sm.hw-sm-desk.hw-sm--focus {
   max-height: 100dvh;
   padding: 0;
   gap: 0;
-  background: var(--hw-rp-bg, var(--room));
+  background: var(--hw-rp-bg);
   overflow: hidden;
 }
 
 body.hw-story-focus-page .hw-sm--focus .hw-sm-bar {
   border-radius: 0;
-  background: var(--hw-rp-card2, var(--well));
+  background: var(--well);
 }
 
 body.hw-story-focus-page .hw-sm--focus .hw-sm-desk-body {
