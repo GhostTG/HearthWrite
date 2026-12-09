@@ -210,4 +210,101 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertArrayNotHasKey('readers', $payload['strip']);
         $this->assertArrayNotHasKey('follows', $payload['strip']);
     }
+
+    public function test_chapter_kses_keeps_mention_spans_and_drops_scripts(): void {
+        $html = '<p><span class="mention" data-hw-mention="12" data-hw-kind="location">Harbor</span> still shone.</p><script>alert(1)</script>';
+        $clean = hw_story_manager_kses_chapter($html);
+        $this->assertStringContainsString('data-hw-mention="12"', $clean);
+        $this->assertStringContainsString('Harbor', $clean);
+        $this->assertStringNotContainsString('<script', $clean);
+        $this->assertStringNotContainsString('alert', $clean);
+    }
+
+    public function test_mention_plain_text_uses_the_current_entry_name(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $story = $this->make_story(['post_author' => $author]);
+        global $wpdb;
+        $table = hw_story_manager_table('hw_story_manager_entities');
+        $now = current_time('mysql');
+        $wpdb->insert($table, [
+            'story_id' => $story,
+            'entity_type' => 'location',
+            'parent_id' => 0,
+            'name' => 'Quay',
+            'summary' => '',
+            'body' => '',
+            'media_id' => 0,
+            'status' => '',
+            'sort_order' => 0,
+            'attrs' => '{}',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $id = (int) $wpdb->insert_id;
+        $html = '<p><span class="mention" data-hw-mention="' . $id . '" data-hw-kind="location">Harbor</span> still shone.</p>';
+        $plain = hw_story_manager_mentions_to_text($html, $story);
+        $this->assertStringNotContainsString('data-hw-mention', $plain);
+        $this->assertStringNotContainsString('Harbor', $plain);
+        $this->assertStringContainsString('Quay', $plain);
+        $this->assertStringContainsString('still shone', $plain);
+    }
+
+    public function test_mention_sync_links_the_chapter_and_drops_a_removed_mention(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story = $this->make_story(['post_author' => $author]);
+        $chapter = $this->make_chapter($story, ['post_author' => $author, 'post_content' => 'Keep this.']);
+        update_post_meta($chapter, 'story', $story);
+        global $wpdb;
+        $table = hw_story_manager_table('hw_story_manager_entities');
+        $now = current_time('mysql');
+        $wpdb->insert($table, [
+            'story_id' => $story,
+            'entity_type' => 'location',
+            'parent_id' => 0,
+            'name' => 'Harbor',
+            'summary' => '',
+            'body' => '',
+            'media_id' => 0,
+            'status' => '',
+            'sort_order' => 0,
+            'attrs' => '{}',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $kept = (int) $wpdb->insert_id;
+        $wpdb->insert($table, [
+            'story_id' => $story,
+            'entity_type' => 'character',
+            'parent_id' => 0,
+            'name' => 'Edith',
+            'summary' => '',
+            'body' => '',
+            'media_id' => 0,
+            'status' => '',
+            'sort_order' => 0,
+            'attrs' => '{}',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $dropped = (int) $wpdb->insert_id;
+        $links = hw_story_manager_table('hw_story_manager_links');
+        $wpdb->insert($links, [
+            'story_id' => $story,
+            'from_kind' => 'chapter',
+            'from_id' => $chapter,
+            'to_kind' => 'entity',
+            'to_id' => $dropped,
+            'link_role' => 'appears',
+        ]);
+        $html = '<p><span data-hw-mention="' . $kept . '">Harbor</span></p>';
+        hw_story_manager_sync_chapter_mentions($story, $chapter, $html);
+        $rows = hw_story_manager_links_for_story($story);
+        $appears = array_values(array_filter($rows, static function ($row) {
+            return ($row['link_role'] ?? '') === 'appears';
+        }));
+        $this->assertCount(1, $appears);
+        $this->assertSame($kept, (int) $appears[0]['to_id']);
+        $this->assertSame($chapter, (int) $appears[0]['from_id']);
+    }
 }

@@ -14,6 +14,11 @@ if (is_readable($hw_story_manager_workspace)) {
     require_once $hw_story_manager_workspace;
 }
 
+$hw_story_manager_mentions = __DIR__ . '/HearthWriteStoryManagerMentions.php';
+if (is_readable($hw_story_manager_mentions)) {
+    require_once $hw_story_manager_mentions;
+}
+
 if (!defined('HW_STORY_MANAGER_DB_VERSION')) {
     define('HW_STORY_MANAGER_DB_VERSION', '1');
 }
@@ -409,36 +414,6 @@ if (!function_exists('hw_story_manager_read_brief')) {
     }
 }
 
-if (!function_exists('hw_story_manager_publish_strip')) {
-    function hw_story_manager_publish_strip($story_id) {
-        $story_id = (int) $story_id;
-        $post = get_post($story_id);
-        $checklist = function_exists('hw_ad_manage_launch_checklist') ? hw_ad_manage_launch_checklist($story_id) : [];
-        $done = 0;
-        foreach ($checklist as $item) {
-            if (!empty($item['done'])) {
-                $done++;
-            }
-        }
-        $health = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
-        $attention = function_exists('hw_ad_story_card_attention') ? hw_ad_story_card_attention($story_id) : null;
-        $reasons = (is_array($attention) && !empty($attention['reasons']) && is_array($attention['reasons']))
-            ? array_values(array_filter(array_map('strval', $attention['reasons'])))
-            : [];
-        $import = function_exists('hw_story_is_import') && hw_story_is_import($story_id);
-        return [
-            'status' => $post ? (string) $post->post_status : '',
-            'checklist_done' => $done,
-            'checklist_total' => count($checklist),
-            'blockers' => (is_array($health) && !empty($health['blockers'])) ? array_values(array_map('strval', $health['blockers'])) : [],
-            'warnings' => (is_array($health) && !empty($health['warnings'])) ? array_values(array_map('strval', $health['warnings'])) : [],
-            'care' => $reasons,
-            'is_import' => $import,
-            'support_url' => function_exists('hw_story_support_url') ? (string) hw_story_support_url($story_id) : '',
-        ];
-    }
-}
-
 if (!function_exists('hw_story_manager_attach_link_names')) {
     /**
      * Cap linked names onto each chapter row inside the structure tree.
@@ -585,6 +560,8 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
                 'story_id' => $story_id,
             ])
             : '';
+        $format_key = 'hw_story_is_short_story';
+        $format_short = get_post_meta($story_id, $format_key, true);
         return [
             'story' => [
                 'id' => $story_id,
@@ -599,6 +576,7 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
                 'synopsis' => (string) (($workspace['details']['synopsis'] ?? '') !== ''
                     ? $workspace['details']['synopsis']
                     : ($post ? wp_trim_words(wp_strip_all_tags((string) (has_excerpt($story_id) ? get_the_excerpt($story_id) : $post->post_content)), 40) : '')),
+                'format_label' => $format_short ? __('Short story', 'default') : __('Novel', 'default'),
             ],
             'brief' => hw_story_manager_read_brief($story_id),
             'strip' => hw_story_manager_publish_strip($story_id),
@@ -675,6 +653,7 @@ if (!function_exists('hw_ad_chapter_modified_conflict')) {
 if (!function_exists('hw_story_manager_preview_html')) {
     /**
      * Public chapter HTML only. Omits brief, summary, and purpose.
+     * Mentions are the entry name as plain text, the same as the reader.
      */
     function hw_story_manager_preview_html($chapter_id, $story_id) {
         $chapter_id = (int) $chapter_id;
@@ -686,7 +665,8 @@ if (!function_exists('hw_story_manager_preview_html')) {
         if (!$post) {
             return new WP_Error('invalid_chapter', __('Invalid chapter.', 'default'));
         }
-        $html = apply_filters('the_content', $post->post_content);
+        $html = hw_story_manager_mentions_to_text((string) $post->post_content, $story_id);
+        $html = apply_filters('the_content', $html);
         return [
             'title' => get_the_title($post),
             'story_title' => get_the_title($story_id),

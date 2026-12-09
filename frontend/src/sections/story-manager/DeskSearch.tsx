@@ -38,7 +38,15 @@ function named(query: string, label: string, fallback: string) {
   return { label: name ? `${label} ${name}` : label, name: name || fallback };
 }
 
-export function DeskSearch({ onOpenShortcuts }: { onOpenShortcuts: () => void }) {
+export function DeskSearch({
+  onOpenShortcuts,
+  placeholder = "Search",
+  label = "Search chapters, codex, and commands",
+}: {
+  onOpenShortcuts: () => void;
+  placeholder?: string;
+  label?: string;
+}) {
   const desk = useDesk();
   const [query, setQuery] = useState("");
   const [remote, setRemote] = useState<SearchHit[]>([]);
@@ -162,7 +170,8 @@ export function DeskSearch({ onOpenShortcuts }: { onOpenShortcuts: () => void })
       return;
     }
     if (item.id === "cmd-publishing") {
-      desk.patch({ utility: "publishing", zen: false });
+      desk.goMode("overview");
+      window.setTimeout(() => document.getElementById("hw-sm-release-days")?.focus(), 0);
       return;
     }
     if (item.id === "cmd-import") {
@@ -191,8 +200,8 @@ export function DeskSearch({ onOpenShortcuts }: { onOpenShortcuts: () => void })
 
   return (
     <CommandPalette
-      label="Search chapters, codex, and commands"
-      placeholder="Search"
+      label={label}
+      placeholder={placeholder}
       items={items}
       onQuery={(next) => {
         setQuery(next);

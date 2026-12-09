@@ -5,6 +5,7 @@ export type LinkRow = {
   key: string;
   label: string;
   kind?: string;
+  mention?: boolean;
   openKind: string;
   openId: number;
   /** Kind stored on the link row: chapter, note, or entity. */
@@ -33,7 +34,9 @@ export function LinkRows({
         const row = linkBetween(links, ownerKind, ownerId, item.linkKind, item.openId);
         return (
           <li key={item.key}>
-            <button type="button" className="link" onClick={() => onOpen(item.openKind, item.openId)}>{item.label}</button>
+            <button type="button" className="link" onClick={() => onOpen(item.openKind, item.openId)}>
+              {item.mention ? <span className="mention">@{item.label}</span> : item.label}
+            </button>
             {item.kind ? <span className="kind">{item.kind}</span> : null}
             {row ? (
               <button type="button" className="unlink" onClick={() => onUnlink(row.id)}>Unlink</button>

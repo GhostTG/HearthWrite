@@ -425,6 +425,9 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             $chapter_number = (string) $chapter_index;
         }
         $raw_content = (string) get_post_field('post_content', $chapter_id);
+        if (function_exists('hw_chapter_mentions_plain')) {
+            $raw_content = hw_chapter_mentions_plain($raw_content, $story_id);
+        }
         $chapter_html = wp_kses_post((string) apply_filters('the_content', $raw_content));
         $word_count = function_exists('hw_chapter_word_count')
             ? hw_chapter_word_count($chapter_id, $raw_content)

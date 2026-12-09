@@ -1046,7 +1046,7 @@ if (!function_exists('hw_chapter_layout_v1_filter_content')) {
 }
 
 add_filter('the_content', 'hw_chapter_layout_v1_filter_content', 21);
-
+require_once __DIR__ . '/HearthWriteStoryManagerMentions.php';
 if (!function_exists('hw_chapter_reader_register_rest_routes')) {
     function hw_chapter_reader_register_rest_routes() {
         register_rest_route('hearthwrite/v1', '/chapter-reader/(?P<chapter_id>\d+)', [

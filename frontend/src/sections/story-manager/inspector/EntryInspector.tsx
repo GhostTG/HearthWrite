@@ -180,7 +180,7 @@ export function EntryInspector({
               <LinkPicker
                 label="Link a chapter"
                 options={chapterOptions}
-                onPick={(id) => onLink("chapter", Number(id), "entity", entity.id, "appears")}
+                onPick={(id) => onLink("chapter", Number(id), "entity", entity.id, "related")}
               />
             </>
           ),

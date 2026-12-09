@@ -154,12 +154,16 @@ export function DeskLayout() {
       boot={boot}
       chapter={chapter}
       content={chapterHtml}
+      entities={payload.entities}
       onState={(next) => desk.patch({ saveState: next })}
       onError={(message) => desk.patch({ saveError: message })}
       onSaved={(id, modifiedGmt, wordCount, title, html) => {
         desk.patch({ chapterHtml: html });
         desk.patchChapterRow(id, { title, modified_gmt: modifiedGmt, word_count: wordCount });
       }}
+      onLinks={(links) => desk.setLinks({ links })}
+      onOpenEntry={desk.openRecord}
+      onCreateEntry={(name, type) => desk.saveEntity({ entity_type: type, name, summary: "" }, false)}
       onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
       onPreview={() => {
         void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
@@ -276,12 +280,6 @@ export function DeskLayout() {
         desk.patch({ utility: null });
       }}
     />
-  ) : utility === "publishing" ? (
-    <PublishingCadence
-      release={payload.release}
-      onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
-      onBackToOverview={() => desk.goMode("overview")}
-    />
   ) : null;
 
   const lastChapterId = readLastChapter(storyId);
@@ -289,9 +287,17 @@ export function DeskLayout() {
   const overviewSurface = (
     <Overview
       storyTitle={storyTitle}
+      author={payload.story.author || ""}
       coverUrl={payload.story.cover_url || payload.details.cover_url || ""}
       synopsis={payload.story.synopsis || payload.details.synopsis || ""}
-      tree={payload.tree}
+      genres={payload.story.genres || []}
+      storyStatus={payload.story.story_status || payload.details.story_status || ""}
+      formatLabel={payload.story.format_label || ""}
+      progress={payload.progress}
+      strip={payload.strip}
+      brief={payload.brief}
+      attention={payload.attention || []}
+      recent={payload.recent || []}
       chapters={chapters}
       continueChapter={payload.continue_chapter}
       lastChapterId={lastChapterId}
@@ -299,14 +305,26 @@ export function DeskLayout() {
       onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
-      onCodex={() => desk.patch({ railTab: "codex", railCollapsed: false })}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
-      onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
-      onAddArc={(volumeId, title) => desk.addArc(volumeId, title).catch(desk.fail)}
-      onRename={(kind, id, title) => desk.renameGroup(kind, id, title).catch(desk.fail)}
-      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
-      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
+      search={(
+        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters, codex, commands" aria-label="Search chapters, codex, commands" readOnly /></div>}>
+          <DeskSearch
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+            label="Search chapters, codex, commands"
+            placeholder="Search chapters, codex, commands"
+          />
+        </Suspense>
+      )}
+      onBrief={(next) => desk.saveBrief(next)}
+      onAttention={(item) => {
+        if (item.target === "chapter" && item.target_id) void desk.openChapter(item.target_id).catch(desk.fail);
+        else desk.patch({ utility: "details" });
+      }}
+      onOpenRecent={(item) => {
+        if (item.kind === "chapter") void desk.openChapter(item.id).catch(desk.fail);
+        else desk.openRecord(item.kind, item.id);
+      }}
     />
   );
 
@@ -316,7 +334,8 @@ export function DeskLayout() {
     </section>
   );
 
-  const center = utility ? utilitySurface
+  const activeUtility = utility === "publishing" ? null : utility;
+  const center = activeUtility ? utilitySurface
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
         : mode === "timeline" ? timelineSurface
@@ -382,7 +401,7 @@ export function DeskLayout() {
     />
   );
 
-  const writing = mode === "write" && !utility;
+  const writing = mode === "write" && !activeUtility;
   const chipError = saveError || (saveState === "failed" ? "The last save did not reach the server. Your text is kept on this device." : "") || notice;
 
   const chip = (
@@ -408,12 +427,14 @@ export function DeskLayout() {
     />
   );
 
+  const homeOnly = !zen && mode === "overview" && !activeUtility;
   const rootClass = [
     "hw-sm",
     "hw-sm-desk",
     "hw-desk",
     `hw-sm--${shell}`,
-    `hw-sm-desk--${utility ? "utility" : mode}`,
+    `hw-sm-desk--${activeUtility ? "utility" : mode}`,
+    homeOnly ? "is-studio-home" : "",
     railCollapsed ? "no-binder" : "has-binder",
     zen ? "is-zen" : "",
     phone ? "is-phone" : "",
@@ -430,7 +451,7 @@ export function DeskLayout() {
           </button>
           <div className="hw-sm-zen-chip">{chip}</div>
         </>
-      ) : (
+      ) : homeOnly ? null : (
         <header className="hw-sm-bar topbar" aria-label="Story Manager">
           {phone ? (
             <button
@@ -454,8 +475,8 @@ export function DeskLayout() {
                 key={item.id}
                 type="button"
                 role="tab"
-                className={mode === item.id && !utility ? "on" : ""}
-                aria-selected={mode === item.id && !utility}
+                className={mode === item.id && !activeUtility ? "on" : ""}
+                aria-selected={mode === item.id && !activeUtility}
                 onClick={() => desk.goMode(item.id)}
               >
                 {item.label}
@@ -478,10 +499,6 @@ export function DeskLayout() {
             <details className="hw-sm-storymenu" ref={storyMenu}>
               <summary>Story</summary>
               <div className="hw-sm-storymenu-list" onClick={closeStoryMenu}>
-                <button type="button" onClick={() => desk.patch({ utility: "details" })}>Story details</button>
-                <button type="button" onClick={() => desk.patch({ utility: "publishing" })}>Release rhythm</button>
-                <button type="button" onClick={() => desk.patch({ utility: "import" })}>Import chapters</button>
-                <button type="button" onClick={() => setShortcutsOpen(true)}>Shortcuts</button>
                 {payload.exits.public ? <a href={payload.exits.public}>View story</a> : null}
                 {!isFocusShell && focusEnabled && focusUrl ? <a href={focusUrl}>Full-screen desk</a> : null}
                 {isFocusShell && manageUrl ? <a href={manageUrl}>Exit to Studio</a> : null}
@@ -491,6 +508,13 @@ export function DeskLayout() {
           </div>
         </header>
       )}
+      {homeOnly ? (
+        <div className="hw-sm-home-stage">
+          <SmCoach />
+          <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
+        </div>
+      ) : null}
+      {homeOnly ? null : (
       <div className="hw-sm-desk-body desk-body">
         {zen || phone ? null : (
           <Pane
@@ -526,12 +550,12 @@ export function DeskLayout() {
         ) : null}
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
           <SmCoach />
-          {utility ? (
+          {activeUtility ? (
             <button type="button" className="hw-sm-textbtn hw-sm-paper2-back" onClick={() => desk.patch({ utility: null })}>
               Back to {modeBack}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !utility ? " is-wide" : ""}`}>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !activeUtility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
           {phone && writing && chapter && loadedChapter === chapter.id && !previewHtml ? (
@@ -561,66 +585,8 @@ export function DeskLayout() {
           </aside>
         ) : null}
       </div>
+      )}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
-  );
-}
-
-function PublishingCadence({
-  release,
-  onCadence,
-  onBackToOverview,
-}: {
-  release?: { every_days: number; time: string };
-  onCadence: (everyDays: number, time: string) => void;
-  onBackToOverview: () => void;
-}) {
-  const [everyDays, setEveryDays] = useState(release?.every_days || 7);
-  const [releaseTime, setReleaseTime] = useState(release?.time || "09:00");
-  return (
-    <section className="hw-sm-home-publish" aria-label="Release rhythm">
-      <div className="hw-sm-home-structure-head">
-        <h3>Release rhythm</h3>
-        <p className="hw-sm-home-structure-hint">
-          Apply a repeating cadence to unpublished chapters. Per-chapter dates are edited on Home. Click Released, Slated, or Unscheduled on a row.
-        </p>
-      </div>
-      <form
-        className="hw-sm-home-cadence"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onCadence(everyDays, releaseTime);
-        }}
-      >
-        <p className="hw-sm-home-cadence-line">
-          <span className="hw-sm-home-cadence-text">Every</span>
-          <input
-            className="hw-sm-home-cadence-days"
-            type="number"
-            min={1}
-            max={90}
-            value={everyDays}
-            aria-label="Days between releases"
-            onChange={(event) => setEveryDays(Number(event.target.value))}
-          />
-          <span className="hw-sm-home-cadence-text">days at</span>
-          <input
-            className="hw-sm-home-cadence-time"
-            type="time"
-            value={releaseTime}
-            aria-label="Release time"
-            onChange={(event) => setReleaseTime(event.target.value)}
-          />
-          <button type="submit" className="hw-sm-btn hw-sm-home-cadence-apply">
-            Apply to unpublished
-          </button>
-        </p>
-      </form>
-      <p className="hw-sm-home-structure-hint">
-        <button type="button" className="hw-sm-textbtn" onClick={onBackToOverview}>
-          Back to Home
-        </button>
-      </p>
-    </section>
   );
 }

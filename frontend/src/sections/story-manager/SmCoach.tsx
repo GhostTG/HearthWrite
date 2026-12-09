@@ -5,11 +5,11 @@ const COACH_KEY = "hw-sm-coach-dismissed-v1";
 const TIPS = [
   {
     title: "Home",
-    body: "Opening a story lands on Home. The manuscript stays in the rail, and the open chapter stays in the inspector.",
+    body: "Opening a story lands on Home. The story, its chapters, the publish checklist, and the release rhythm are on this page.",
   },
   {
     title: "Manuscript",
-    body: "Drag the grip to reorder chapters. Click a title to write. The rail stays while you move between Home, Write, Outline, Timeline, and Map.",
+    body: "On Write, Outline, Timeline, and Map, drag the grip to reorder chapters. Click a title to write.",
   },
   {
     title: "Write",
@@ -17,7 +17,7 @@ const TIPS = [
   },
   {
     title: "Inspector",
-    body: "Summary, purpose, notes, links, and a selected entry or marker are edited here, in every mode.",
+    body: "On the desk, summary, purpose, notes, links, and a selected entry or marker are edited here.",
   },
   {
     title: "Timeline and Map",

@@ -8,15 +8,21 @@ import { mergeAttributes } from "@tiptap/core";
 import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
 import { ManagerRequestError, postManager } from "./api";
 import { FormatBar } from "./FormatBar";
-import type { ChapterRow, SaveState } from "./types";
+import { CodexMention, mentionChoices, mentionRange, type MentionChoice } from "./mention";
+import { MentionCard, MentionMenu } from "./mention-ui";
+import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
 
 type ChapterEditorProps = {
   boot: StoryManagerBoot;
   chapter: ChapterRow;
   content: string;
+  entities: EntityRow[];
   onSaved: (chapterId: number, modifiedGmt: string, wordCount: number, title: string, html: string) => void;
+  onLinks?: (links: StoryLink[]) => void;
   onState: (state: SaveState) => void;
   onCapture: (name: string, type: "character" | "location") => void;
+  onOpenEntry: (kind: string, id: number) => void;
+  onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
   onPreview: () => void;
   /** One quiet line under the save chip; never a modal. */
   onError?: (message: string) => void;
@@ -39,7 +45,20 @@ export function isEffectivelyEmptyHtml(html: string) {
   return text === "";
 }
 
-export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapture, onPreview, onError }: ChapterEditorProps) {
+export function ChapterEditor({
+  boot,
+  chapter,
+  content,
+  entities,
+  onSaved,
+  onLinks,
+  onState,
+  onCapture,
+  onOpenEntry,
+  onCreateEntry,
+  onPreview,
+  onError,
+}: ChapterEditorProps) {
   const modified = useRef(chapter.modified_gmt || "");
   const timer = useRef<number | null>(null);
   const saveGen = useRef(0);
@@ -56,30 +75,15 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   /** Non-empty body present when this chapter finished loading; blocks empty overwrites. */
   const loadedHadBody = useRef(false);
   const chapterIdRef = useRef(chapter.id);
-  titleRef.current = title;
-  chapterIdRef.current = chapter.id;
   const syncRef = useRef<(ed: Editor) => void>(() => undefined);
-  syncRef.current = (ed) => {
-    if (ed.isDestroyed) return;
-    const { from, to } = ed.state.selection;
-    if (from === to) {
-      setSelection(null);
-      return;
-    }
-    const text = ed.state.doc.textBetween(from, to, " ").trim();
-    const box = rootRef.current?.getBoundingClientRect();
-    if (!text || !box) {
-      setSelection(null);
-      return;
-    }
-    const coords = ed.view.coordsAtPos(to);
-    setSelection({
-      text,
-      top: coords.bottom - box.top + 8,
-      left: Math.max(8, Math.min(coords.left - box.left, box.width - 220)),
-    });
-  };
+  const saveRef = useRef<(mode: "autosave" | "publish") => void>(() => undefined);
   const [, setTick] = useState(0);
+  const quiet = useRef(false);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  const [card, setCard] = useState<{ entity: EntityRow; rect: DOMRect } | null>(null);
+  const cardTimer = useRef(0);
+  const onEditorKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
 
   const editor = useEditor({
     extensions: [
@@ -91,23 +95,25 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       }),
       Underline,
       Link.configure({ openOnClick: false }),
+      CodexMention,
     ],
-    content: content || "<p></p>",
     editorProps: {
       attributes: { class: "hw-sm-prose", "aria-label": "Chapter manuscript" },
+      handleKeyDown: (_view, event) => onEditorKey.current(event),
     },
+    content: content || "<p></p>",
     onSelectionUpdate: ({ editor: ed }) => {
       setTick((n) => n + 1);
       syncRef.current(ed);
     },
     onTransaction: () => setTick((n) => n + 1),
     onUpdate: () => {
-      if (!ready.current) return;
+      if (!ready.current || quiet.current) return;
       dirty.current = true;
       onState("unsaved");
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
-        void save("autosave");
+        saveRef.current("autosave");
       }, 1500);
     },
   });
@@ -160,7 +166,7 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       if (!dirty.current || !ready.current) return;
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = null;
-      void save("autosave");
+      saveRef.current("autosave");
     };
     window.addEventListener("visibilitychange", onHide);
     return () => {
@@ -175,6 +181,31 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, chapter.id]);
+
+  useEffect(() => {
+    titleRef.current = title;
+    chapterIdRef.current = chapter.id;
+    syncRef.current = (ed) => {
+      if (ed.isDestroyed) return;
+      const { from, to } = ed.state.selection;
+      if (from === to) {
+        setSelection(null);
+        return;
+      }
+      const text = ed.state.doc.textBetween(from, to, " ").trim();
+      const box = rootRef.current?.getBoundingClientRect();
+      if (!text || !box) {
+        setSelection(null);
+        return;
+      }
+      const coords = ed.view.coordsAtPos(to);
+      setSelection({
+        text,
+        top: coords.bottom - box.top + 8,
+        left: Math.max(8, Math.min(coords.left - box.left, box.width - 220)),
+      });
+    };
+  });
 
   async function save(mode: "autosave" | "publish") {
     if (!editor || editor.isDestroyed || !ready.current) return;
@@ -225,6 +256,7 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       dirty.current = false;
       if (!emptyNow) loadedHadBody.current = true;
       onSaved(savingId, modified.current, Number(data.word_count || 0), named, html);
+      if (Array.isArray(data.links)) onLinks?.(data.links as StoryLink[]);
       onState("saved");
       onError?.("");
     } catch (err) {
@@ -240,6 +272,12 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       }
     }
   }
+
+  useEffect(() => {
+    saveRef.current = (mode) => {
+      void save(mode);
+    };
+  });
 
   function markDirty() {
     if (!ready.current) return;
@@ -263,6 +301,103 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
     setLinkOpen(true);
   }
 
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const tr = editor.state.tr;
+    let changed = false;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "mention") return;
+      const live = entities.find((row) => row.id === Number(node.attrs.id));
+      if (!live?.name || live.name === node.attrs.label) return;
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, label: live.name, kind: live.entity_type });
+      changed = true;
+    });
+    if (!changed) return;
+    quiet.current = true;
+    editor.view.dispatch(tr.setMeta("addToHistory", false));
+    quiet.current = false;
+  }, [editor, entities]);
+
+  useEffect(() => () => window.clearTimeout(cardTimer.current), []);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const extension = editor.extensionManager.extensions.find((item) => item.name === "mention");
+    if (!extension) return;
+    extension.options.entities = () => entities;
+    extension.options.onOpen = (kind: string, id: number) => onOpenEntry(kind, id);
+    extension.options.onPreview = (entity: EntityRow | null, rect: DOMRect | null) => {
+      window.clearTimeout(cardTimer.current);
+      if (entity && rect) {
+        setCard({ entity, rect });
+        return;
+      }
+      cardTimer.current = window.setTimeout(() => setCard(null), 140);
+    };
+  }, [editor, entities, onOpenEntry]);
+
+  const range = mentionRange(editor);
+  const choices = range ? mentionChoices(entities, range.query) : [];
+  const menuOpen = !!range && dismissedAt !== range.from && choices.length > 0;
+  const activeIndex = choices.length ? Math.min(Math.max(mentionIndex, 0), choices.length - 1) : 0;
+
+  function mentionBox() {
+    if (!editor || editor.isDestroyed || !range) return null;
+    const coords = editor.view.coordsAtPos(range.to);
+    return {
+      top: coords.bottom + 8,
+      left: Math.max(8, Math.min(coords.left, window.innerWidth - 248)),
+    };
+  }
+
+  function insertMention(entity: EntityRow) {
+    if (!editor || !range) return;
+    editor.chain().focus().insertContentAt({ from: range.from, to: range.to }, [
+      { type: "mention", attrs: { id: String(entity.id), label: entity.name, kind: entity.entity_type } },
+      { type: "text", text: " " },
+    ]).run();
+    setMentionIndex(0);
+  }
+
+  async function pickMention(item: MentionChoice) {
+    if (item.create) {
+      const saved = await onCreateEntry(item.label, item.create);
+      if (saved) insertMention(saved);
+      return;
+    }
+    const entity = entities.find((row) => row.id === item.entityId);
+    if (entity) insertMention(entity);
+  }
+
+  useEffect(() => {
+    onEditorKey.current = (event) => {
+      if (!menuOpen || !choices.length) return false;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setMentionIndex((index) => (index + 1) % choices.length);
+        return true;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setMentionIndex((index) => (index - 1 + choices.length) % choices.length);
+        return true;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        const item = choices[activeIndex] || choices[0];
+        if (item) void pickMention(item);
+        return true;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDismissedAt(range?.from ?? null);
+        return true;
+      }
+      return false;
+    };
+  });
+
+  const menuAt = menuOpen ? mentionBox() : null;
   const published = chapter.status === "publish";
 
   return (
@@ -298,7 +433,26 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       />
       <FormatBar editor={editor} onLink={setLink} />
       <EditorContent editor={editor} />
-      {selection ? (
+      {menuAt ? (
+        <MentionMenu
+          items={choices}
+          index={activeIndex}
+          top={menuAt.top}
+          left={menuAt.left}
+          onHover={setMentionIndex}
+          onPick={(item) => void pickMention(item)}
+        />
+      ) : null}
+      {card ? (
+        <MentionCard
+          entity={card.entity}
+          rect={card.rect}
+          onEnter={() => window.clearTimeout(cardTimer.current)}
+          onLeave={() => setCard(null)}
+          onOpen={() => onOpenEntry(card.entity.entity_type, card.entity.id)}
+        />
+      ) : null}
+      {selection && !menuOpen ? (
         <div className="pop anchor" role="dialog" aria-label="Add to codex" style={{ top: selection.top, left: selection.left }}>
           <h3>Add to codex</h3>
           <div className="row">
