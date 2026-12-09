@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 import { SmCoach } from "./SmCoach";
@@ -14,8 +14,6 @@ import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type SaveState } from "./types";
 import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
-
-const DeskZoom = lazy(() => import("./DeskZoom").then((mod) => ({ default: mod.DeskZoom })));
 
 function saveLabel(state: SaveState) {
   if (state === "saving") return "Saving…";
@@ -100,7 +98,6 @@ export function DeskLayout() {
   const noChapters = chapters.length === 0;
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [zoomUrl, setZoomUrl] = useState("");
   useDeskHotkeys({
     toggleShortcuts: () => setShortcutsOpen((open) => !open),
     shortcutsOpen,
@@ -168,7 +165,7 @@ export function DeskLayout() {
     />
   );
 
-  const outlineSurface = noChapters && !(payload.tree.volumes || []).length ? (
+  const outlineBody = noChapters && !(payload.tree.volumes || []).length ? (
     <DeskEmpty sentence="Outline shows the volumes, arcs, and chapters of this story." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
   ) : (
     <StructureTree
@@ -182,6 +179,14 @@ export function DeskLayout() {
       onAddArc={(volumeId, title) => desk.addArc(volumeId, title).catch(desk.fail)}
       onRename={(kind, id, title) => desk.renameGroup(kind, id, title).catch(desk.fail)}
     />
+  );
+  const outlineSurface = (
+    <section className="hw-sm-outline-board" aria-label="Outline">
+      <header className="hw-sm-outline-head">
+        <h2>Outline</h2>
+      </header>
+      {outlineBody}
+    </section>
   );
 
   const timelineSurface = (
@@ -286,9 +291,6 @@ export function DeskLayout() {
       formatLabel={payload.story.format_label || ""}
       progress={payload.progress}
       strip={payload.strip}
-      brief={payload.brief}
-      attention={payload.attention || []}
-      recent={payload.recent || []}
       chapters={chapters}
       continueChapter={payload.continue_chapter}
       lastChapterId={lastChapterId}
@@ -296,7 +298,7 @@ export function DeskLayout() {
       onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
       onOpenEditor={(id) => {
         const href = focusDeskHref(focusUrl, { mode: "write", chapterId: id, entryId: null, utility: null });
-        if (href) setZoomUrl(href);
+        if (href) window.location.assign(href);
         else void desk.openChapter(id).catch(desk.fail);
       }}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
@@ -313,15 +315,6 @@ export function DeskLayout() {
           />
         </Suspense>
       )}
-      onBrief={(next) => desk.saveBrief(next)}
-      onAttention={(item) => {
-        if (item.target === "chapter" && item.target_id) void desk.openChapter(item.target_id).catch(desk.fail);
-        else desk.patch({ utility: "details" });
-      }}
-      onOpenRecent={(item) => {
-        if (item.kind === "chapter") void desk.openChapter(item.id).catch(desk.fail);
-        else desk.openRecord(item.kind, item.id);
-      }}
     />
   );
 
@@ -428,7 +421,6 @@ export function DeskLayout() {
     `hw-sm--${shell}`,
     `hw-sm-desk--${activeUtility ? "utility" : mode}`,
     homeOnly ? "is-studio-home" : "",
-    zoomUrl ? "is-opening" : "",
     railCollapsed ? "no-binder" : "has-binder",
     zen ? "is-zen" : "",
     phone ? "is-phone" : "",
@@ -590,7 +582,6 @@ export function DeskLayout() {
           ))}
         </nav>
       ) : null}
-      {zoomUrl ? <Suspense fallback={null}><DeskZoom url={zoomUrl} /></Suspense> : null}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );

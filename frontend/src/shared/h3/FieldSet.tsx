@@ -40,7 +40,7 @@ export function TextAreaField({
   bare?: boolean;
 }) {
   const area = <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />;
-  return bare ? area : <Field label={label}>{area}</Field>;
+  return bare ? <div className="field">{area}</div> : <Field label={label}>{area}</Field>;
 }
 
 export function SelectField({

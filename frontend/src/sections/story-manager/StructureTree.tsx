@@ -305,9 +305,10 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           <span
             className="hw-sm-tree-grip"
             aria-hidden="true"
-            title="Drag to move"
             onPointerDown={(event) => startDrag(event, row.id)}
-          />
+          >
+            ⋮⋮
+          </span>
           <button
             type="button"
             className="hw-sm-tree-open"
@@ -318,8 +319,11 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           >
             <span className="hw-sm-tree-num">{number}</span>
             <span className="hw-sm-tree-title">{row.title || "Untitled chapter"}</span>
-            {!outline && row.status !== "publish" ? (
-              <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
+            {!outline ? (
+              <span className="hw-sm-tree-meta">
+                <i className={row.status === "publish" ? "sdot" : "sdot draft"} aria-hidden="true" />
+                {row.word_count ? row.word_count.toLocaleString() : chapterStatusLabel(row.status)}
+              </span>
             ) : null}
           </button>
           {outline ? (
@@ -347,7 +351,6 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
             </div>
           ) : null}
         </div>
-        {outline && row.summary ? <p className="hw-sm-tree-summary">{row.summary}</p> : null}
         {showSchedule && scheduleEditId === row.id && onSchedule && onClearSchedule ? (
           <ChapterSchedulePanel row={row} onSchedule={onSchedule} onClearSchedule={onClearSchedule} onClose={() => onEditSchedule?.(row.id)} />
         ) : null}
