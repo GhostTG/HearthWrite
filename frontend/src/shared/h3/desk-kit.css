@@ -634,12 +634,8 @@
   padding: 0 6px;
   border-radius: var(--hw-btn-radius);
   background: color-mix(in srgb, var(--desk-accent) 16%, var(--desk-card));
-  color: var(--desk-acct);
-  font-family: var(--ui);
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 700;
-  vertical-align: 1px;
+  color: var(--desk-acct); font-family: var(--ui); font-style: normal;
+  font-size: 13px; font-weight: 700; vertical-align: 1px;
 }
 .hw-desk .sel {
   background: color-mix(in srgb, var(--desk-accent) 28%, transparent);

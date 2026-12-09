@@ -1046,52 +1046,7 @@ if (!function_exists('hw_chapter_layout_v1_filter_content')) {
 }
 
 add_filter('the_content', 'hw_chapter_layout_v1_filter_content', 21);
-
-if (!function_exists('hw_chapter_mentions_plain')) {
-    /**
-     * Codex mention chips become the entry's current name. Readers never see the chip.
-     *
-     * @param mixed $html
-     */
-    function hw_chapter_mentions_plain($html, $story_id = 0) {
-        $html = (string) $html;
-        if ($html === '' || strpos($html, 'data-hw-mention') === false) {
-            return $html;
-        }
-        if (!function_exists('hw_story_manager_mentions_to_text')) {
-            $path = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryManager.php';
-            if (is_readable($path)) {
-                require_once $path;
-            }
-        }
-        if (function_exists('hw_story_manager_mentions_to_text')) {
-            return hw_story_manager_mentions_to_text($html, (int) $story_id);
-        }
-        $plain = preg_replace('/<span\b[^>]*\bdata-hw-mention="\d+"[^>]*>(.*?)<\/span>/is', '$1', $html);
-        return is_string($plain) ? $plain : $html;
-    }
-}
-
-if (!function_exists('hw_chapter_mentions_plain_filter')) {
-    /**
-     * @param mixed $content
-     * @return mixed
-     */
-    function hw_chapter_mentions_plain_filter($content) {
-        if (!is_string($content) || strpos($content, 'data-hw-mention') === false || is_admin()) {
-            return $content;
-        }
-        $post = get_post();
-        if (!$post || $post->post_type !== 'chapter') {
-            return $content;
-        }
-        $story_id = (int) get_post_meta($post->ID, 'story', true);
-        return hw_chapter_mentions_plain($content, $story_id);
-    }
-}
-
-add_filter('the_content', 'hw_chapter_mentions_plain_filter', 8);
-
+require_once __DIR__ . '/HearthWriteStoryManagerMentions.php';
 if (!function_exists('hw_chapter_reader_register_rest_routes')) {
     function hw_chapter_reader_register_rest_routes() {
         register_rest_route('hearthwrite/v1', '/chapter-reader/(?P<chapter_id>\d+)', [

@@ -625,3 +625,52 @@ if (!function_exists('hw_story_manager_ajax_media_upload')) {
         ]);
     }
 }
+
+if (!function_exists('hw_story_manager_publish_strip')) {
+    /**
+     * @return array<string,mixed>
+     */
+    function hw_story_manager_publish_strip(int $story_id): array {
+        $story_id = (int) $story_id;
+        $post = get_post($story_id);
+        $checklist = function_exists('hw_ad_manage_launch_checklist') ? hw_ad_manage_launch_checklist($story_id) : [];
+        $done = 0;
+        foreach ($checklist as $item) {
+            if (!empty($item['done'])) {
+                $done++;
+            }
+        }
+        $health = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
+        $attention = function_exists('hw_ad_story_card_attention') ? hw_ad_story_card_attention($story_id) : null;
+        $reasons = (is_array($attention) && !empty($attention['reasons']) && is_array($attention['reasons']))
+            ? array_values(array_filter(array_map('strval', $attention['reasons'])))
+            : [];
+        $import = function_exists('hw_story_is_import') && hw_story_is_import($story_id);
+        $items = [];
+        foreach ($checklist as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $label = trim((string) ($item['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            $items[] = [
+                'label' => $label,
+                'done' => !empty($item['done']),
+            ];
+        }
+        return [
+            'status' => $post ? (string) $post->post_status : '',
+            'checklist_done' => $done,
+            'checklist_total' => count($checklist),
+            'items' => $items,
+            'blockers' => (is_array($health) && !empty($health['blockers'])) ? array_values(array_map('strval', $health['blockers'])) : [],
+            'warnings' => (is_array($health) && !empty($health['warnings'])) ? array_values(array_map('strval', $health['warnings'])) : [],
+            'care' => $reasons,
+            'is_import' => $import,
+            'support_url' => function_exists('hw_story_support_url') ? (string) hw_story_support_url($story_id) : '',
+        ];
+    }
+}
+

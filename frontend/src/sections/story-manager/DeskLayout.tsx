@@ -306,9 +306,16 @@ export function DeskLayout() {
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
-      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
-      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
+      search={(
+        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters, codex, commands" aria-label="Search chapters, codex, commands" readOnly /></div>}>
+          <DeskSearch
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+            label="Search chapters, codex, commands"
+            placeholder="Search chapters, codex, commands"
+          />
+        </Suspense>
+      )}
       onBrief={(next) => desk.saveBrief(next)}
       onAttention={(item) => {
         if (item.target === "chapter" && item.target_id) void desk.openChapter(item.target_id).catch(desk.fail);
@@ -420,12 +427,14 @@ export function DeskLayout() {
     />
   );
 
+  const homeOnly = !zen && mode === "overview" && !activeUtility;
   const rootClass = [
     "hw-sm",
     "hw-sm-desk",
     "hw-desk",
     `hw-sm--${shell}`,
     `hw-sm-desk--${activeUtility ? "utility" : mode}`,
+    homeOnly ? "is-studio-home" : "",
     railCollapsed ? "no-binder" : "has-binder",
     zen ? "is-zen" : "",
     phone ? "is-phone" : "",
@@ -442,7 +451,7 @@ export function DeskLayout() {
           </button>
           <div className="hw-sm-zen-chip">{chip}</div>
         </>
-      ) : (
+      ) : homeOnly ? null : (
         <header className="hw-sm-bar topbar" aria-label="Story Manager">
           {phone ? (
             <button
@@ -499,6 +508,13 @@ export function DeskLayout() {
           </div>
         </header>
       )}
+      {homeOnly ? (
+        <div className="hw-sm-home-stage">
+          <SmCoach />
+          <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
+        </div>
+      ) : null}
+      {homeOnly ? null : (
       <div className="hw-sm-desk-body desk-body">
         {zen || phone ? null : (
           <Pane
@@ -569,6 +585,7 @@ export function DeskLayout() {
           </aside>
         ) : null}
       </div>
+      )}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );

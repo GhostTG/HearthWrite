@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { chapterStatusLabel, storyStatusLabel } from "../format";
 import type { AttentionItem, ChapterRow, RecentItem, StoryBrief, StoryProgress, PublishStrip } from "../types";
 import type { MoveTarget } from "../StructureTree";
@@ -25,9 +25,8 @@ type OverviewProps = {
   onAddChapter: (title: string, slot: Slot | null) => Promise<void>;
   onMode: (mode: "outline") => void;
   onMove: (id: number, target: MoveTarget) => void;
-  onSchedule: (id: number, when: string) => void;
-  onClearSchedule: (id: number) => void;
   onCadence: (everyDays: number, time: string) => void;
+  search: ReactNode;
   onBrief: (brief: StoryBrief) => void;
   onAttention: (item: AttentionItem) => void;
   onOpenRecent: (item: RecentItem) => void;
@@ -77,9 +76,8 @@ export function Overview({
   onAddChapter,
   onMode,
   onMove,
-  onSchedule,
-  onClearSchedule,
   onCadence,
+  search,
   onBrief,
   onAttention,
   onOpenRecent,
@@ -95,7 +93,6 @@ export function Overview({
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
   const [dragId, setDragId] = useState<number | null>(null);
-  const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   const [briefDraft, setBriefDraft] = useState(brief);
   const briefTimer = useRef(0);
 
@@ -178,30 +175,32 @@ export function Overview({
         </div>
       </section>
 
-      <div className={chapters.length ? "hw-sm-home-lower" : "hw-sm-home-lower is-empty"}>
-        {!chapters.length ? (
-          <div className="hw-sm-desk-empty">
-            <p>This story has no chapters yet.</p>
-            {open ? (
-              <form className="hw-sm-tree-addform" onSubmit={submitAdd}>
-                <input autoFocus value={value} placeholder="Chapter title" aria-label="Chapter title" onChange={(event) => setValue(event.target.value)} />
-                <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>Add chapter</button>
-              </form>
-            ) : (
-              <div className="hw-sm-home-actions">
-                <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setOpen(true)}>Add chapter</button>
-                <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>Open Outline</button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <section className="hw-sm-home-chapters" aria-label="Chapters">
+      <div className="hw-sm-home-lower">
+        <section className="hw-sm-home-chapters" aria-label="Chapters">
+          <div className="hw-sm-home-ch-head">
             <h2>Chapters</h2>
+            <div className="hw-sm-home-search">{search}</div>
+          </div>
+          {!chapters.length ? (
+            <div className="hw-sm-desk-empty">
+              <p>This story has no chapters yet.</p>
+              {open ? (
+                <form className="hw-sm-tree-addform" onSubmit={submitAdd}>
+                  <input autoFocus value={value} placeholder="Chapter title" aria-label="Chapter title" onChange={(event) => setValue(event.target.value)} />
+                  <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>Add chapter</button>
+                </form>
+              ) : (
+                <div className="hw-sm-home-actions">
+                  <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setOpen(true)}>Add chapter</button>
+                  <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>Open Outline</button>
+                </div>
+              )}
+            </div>
+          ) : (
             <ul className="hw-sm-home-list">
               {chapters.map((row, index) => {
                 const when = rowWhen(row);
                 const count = typeof row.word_count === "number" ? String(row.word_count) : "";
-                const editing = scheduleEditId === row.id;
                 return (
                   <li
                     key={row.id}
@@ -227,53 +226,13 @@ export function Overview({
                       {chapterStatusLabel(row.status)}
                     </span>
                     {row.excerpt ? <span className="hw-sm-home-lead">{row.excerpt}</span> : <span className="hw-sm-home-lead" />}
-                    <span className="hw-sm-home-count">
-                      {count || when ? (
-                        <span>{[count, when].filter(Boolean).join(" · ")}</span>
-                      ) : null}
-                      {row.status !== "publish" ? (
-                        <button
-                          type="button"
-                          className="hw-sm-textbtn"
-                          onClick={() => setScheduleEditId((curr) => (curr === row.id ? null : row.id))}
-                        >
-                          {row.scheduled ? "Change date" : "Set date"}
-                        </button>
-                      ) : null}
-                    </span>
-                    {editing ? (
-                      <form
-                        className="hw-sm-home-date"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const data = new FormData(event.currentTarget);
-                          const whenValue = String(data.get("when") || "");
-                          if (whenValue) onSchedule(row.id, whenValue);
-                          setScheduleEditId(null);
-                        }}
-                      >
-                        <input type="datetime-local" name="when" aria-label="Release date" defaultValue={row.scheduled ? row.scheduled.slice(0, 16) : ""} />
-                        <button type="submit" className="btn">Save date</button>
-                        {row.scheduled ? (
-                          <button
-                            type="button"
-                            className="hw-sm-textbtn"
-                            onClick={() => {
-                              onClearSchedule(row.id);
-                              setScheduleEditId(null);
-                            }}
-                          >
-                            Clear date
-                          </button>
-                        ) : null}
-                      </form>
-                    ) : null}
+                    <span className="hw-sm-home-count">{[count, when].filter(Boolean).join(" · ")}</span>
                   </li>
                 );
               })}
             </ul>
-          </section>
-        )}
+          )}
+        </section>
         <div className="hw-sm-home-tools">
             {showChecklist ? (
               <section className="hw-sm-home-check" aria-label="Publish checklist">

@@ -211,7 +211,7 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertArrayNotHasKey('follows', $payload['strip']);
     }
 
-    public function test_chapter_kses_keeps_mention_spans_and_drops_scripts() {
+    public function test_chapter_kses_keeps_mention_spans_and_drops_scripts(): void {
         $html = '<p><span class="mention" data-hw-mention="12" data-hw-kind="location">Harbor</span> still shone.</p><script>alert(1)</script>';
         $clean = hw_story_manager_kses_chapter($html);
         $this->assertStringContainsString('data-hw-mention="12"', $clean);
@@ -220,7 +220,7 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertStringNotContainsString('alert', $clean);
     }
 
-    public function test_mention_plain_text_uses_the_current_entry_name() {
+    public function test_mention_plain_text_uses_the_current_entry_name(): void {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $story = $this->make_story(['post_author' => $author]);
         global $wpdb;
@@ -249,7 +249,7 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertStringContainsString('still shone', $plain);
     }
 
-    public function test_mention_sync_links_the_chapter_and_drops_a_removed_mention() {
+    public function test_mention_sync_links_the_chapter_and_drops_a_removed_mention(): void {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $this->become_user($author);
         $story = $this->make_story(['post_author' => $author]);
