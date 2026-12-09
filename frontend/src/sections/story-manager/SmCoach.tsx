@@ -67,9 +67,6 @@ export function SmCoach() {
       onClick={(event) => event.stopPropagation()}
     >
       <div className="hw-sm-coach-card">
-        <p className="hw-sm-coach-kicker">
-          Tip {step + 1} of {TIPS.length}
-        </p>
         <h3>{tip.title}</h3>
         <p>{tip.body}</p>
         <div className="hw-sm-coach-actions">
