@@ -4329,69 +4329,123 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   .hw-sm-desk .hw-sm-bar-story { display: none; }
 }
 
-/* -- Phone: the page is still the page; binder and notes are sheets -- */
+/* -- Phone: page on top, inspector sheet, mode bar. Rail is a sheet. -- */
 
 @media (max-width: 720px) {
-  .hw-sm.hw-sm-desk { --hw-sm-bar-h: 2.75rem; }
+  .hw-sm.hw-sm-desk.is-phone {
+    --hw-sm-bar-h: 2.75rem;
+    height: calc(100dvh - 8rem); overflow: hidden;
+  }
 
-  .hw-sm-desk .hw-sm-bar {
+  .hw-sm.hw-sm-desk.hw-sm--focus.is-phone { height: 100dvh; min-height: 0; }
+
+  .hw-sm-desk.is-phone .hw-sm-bar {
     flex-wrap: wrap;
     gap: 0.25rem 0.4rem;
     height: auto;
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
+    padding: 0.35rem 0.7rem;
   }
 
-  .hw-sm-desk .hw-sm-iconbtn,
-  .hw-sm-desk .hw-sm-btn { min-height: 2.5rem; }
+  .hw-sm-desk.is-phone .hw-sm-modes,
+  .hw-sm-desk.is-phone .cmd,
+  .hw-sm-desk.is-phone .hw-sm-bar-end,
+  .hw-sm-desk.is-phone .hw-sm-iconbtn--binder { display: none; }
 
-  .hw-sm-desk .hw-sm-iconbtn { width: 2.5rem; height: 2.5rem; }
+  .hw-sm-desk.is-phone .hw-sm-bar-story { display: block; flex: 1 0 100%; font-size: 1.25rem; }
 
-  .hw-sm-desk .hw-sm-chip-wrap { order: 2; flex: 1 1 0; display: flex; justify-content: flex-end; }
+  .hw-sm-desk.is-phone .hw-sm-chip-wrap { margin-left: auto; }
 
-  .hw-sm-desk .hw-sm-bar-end { order: 3; margin-left: 0; }
+  .hw-sm-desk.is-phone .hw-sm-iconbtn,
+  .hw-sm-desk.is-phone .hw-sm-btn { min-height: 2.5rem; }
 
-  .hw-sm-desk .hw-sm-modes {
-    order: 4;
-    flex: 1 0 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -0.25rem;
-    padding: 0 0.1rem;
+  .hw-sm-desk.is-phone .hw-sm-chip-error { white-space: normal; }
+
+  .hw-sm-desk.is-phone .hw-sm-desk-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
   }
 
-  .hw-sm-desk .hw-sm-modes::-webkit-scrollbar { display: none; }
+  .hw-sm-desk.is-phone .hw-sm-paper2 {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 1rem 0.75rem;
+  }
 
-  .hw-sm-desk .hw-sm-modes button { min-height: 2.5rem; flex: 0 0 auto; }
+  .hw-sm-desk.is-phone .hw-sm-binder2.is-closed { display: none; }
 
-  .hw-sm-desk .hw-sm-chip-error { white-space: normal; }
-
-  .hw-sm-desk .hw-sm-binder2.is-closed { display: none; }
-
-  .hw-sm-desk .hw-sm-binder2.is-open {
+  .hw-sm-desk.is-phone .hw-sm-binder2.is-open {
     position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 5;
+    inset: 0 auto 0 0;
+    z-index: 6;
     width: min(19rem, 86vw);
-    max-height: none;
-    box-shadow: 14px 0 28px -22px color-mix(in srgb, var(--hw-sm-ink) 30%, transparent);
+    background: var(--surface);
+    box-shadow: var(--raised);
     animation: hw-sm-sheet-in-left var(--hw-sm-ease) both;
   }
 
-  .hw-sm-desk .hw-sm-sheet--inspector { width: min(22rem, 92vw); }
+  .hw-sm-desk.is-phone .hw-sm-sheet--inspector {
+    position: relative; flex: 0 0 auto;
+    inset: auto;
+    z-index: 2;
+    width: 100%;
+    max-height: 46vh;
+    border-radius: var(--hw-r-pop) var(--hw-r-pop) 0 0;
+    overflow: auto;
+  }
 
-  .hw-sm-desk .hw-sm-tree-open { min-height: 2.75rem; }
+  .hw-sm-desk.is-phone.hw-sm-desk--write .hw-sm-sheet--inspector { max-height: 42vh; }
+  .hw-sm-desk.is-phone.hw-sm-desk--map .hw-sm-sheet--inspector { max-height: 38vh; }
+  .hw-sm-desk.is-phone.hw-sm-desk--timeline .hw-sm-sheet--inspector { max-height: 52vh; }
 
-  .hw-sm-desk .hw-sm-paper2 { padding: 1.25rem 1.1rem 6rem; }
+  .hw-sm-sheet-handle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 16px;
+    flex: 0 0 auto;
+  }
 
-  .hw-sm-desk .hw-sm-page-title { font-size: 1.6rem; }
+  .hw-sm-sheet-handle i {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--hw-radius-pill);
+    background: var(--muted);
+  }
 
-  .hw-sm-desk .hw-sm-page-editor .ProseMirror { font-size: 1.08rem; }
+  .hw-sm-modebar {
+    display: flex; flex: 0 0 auto;
+    gap: 2px;
+    padding: 4px;
+    background: var(--hw-rp-card2, var(--well));
+    box-shadow: var(--raised);
+  }
 
+  .hw-sm-modebar button {
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-radius: var(--hw-radius-pill);
+    background: transparent;
+    color: var(--text);
+    font: 700 11px/1 var(--ui);
+  }
 
-  .hw-sm-desk .hw-sm-paper2-back { position: static; margin-bottom: 0.5rem; }
+  .hw-sm-modebar button.on { background: var(--control); box-shadow: var(--clay-press); }
+
+  .hw-sm-modebar button:focus-visible,
+  .hw-sm-desk.is-phone .hw-sm-sheet--inspector :focus-visible,
+  .hw-sm-desk.is-phone .hw-sm-binder2 :focus-visible {
+    outline: 2px solid var(--clink);
+    outline-offset: 2px;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-tree-open { min-height: 2.75rem; }
+  .hw-sm-desk.is-phone .hw-sm-page-title { font-size: 1.6rem; }
+  .hw-sm-desk.is-phone .hw-sm-page-editor .ProseMirror { font-size: 1.08rem; }
+  .hw-sm-desk.is-phone .hw-sm-paper2-back { position: static; margin-bottom: 0.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4978,32 +5032,24 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-coach-card {
   pointer-events: auto;
   padding: 1rem 1.05rem 0.9rem;
-  border-radius: 14px;
-  border: 1px solid var(--hw-sm-hair, rgba(33, 27, 22, 0.12));
-  background: color-mix(in srgb, var(--hw-sm-paper, #f7f3ed) 92%, white);
-  box-shadow: 0 16px 40px color-mix(in srgb, var(--hw-sm-ink, #211b16) 18%, transparent);
-}
-
-.hw-sm-coach-kicker {
-  margin: 0 0 0.25rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--hw-sm-ember, #b85c3a);
+  border-radius: var(--hw-r-pop);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
 }
 
 .hw-sm-coach-card h3 {
   margin: 0 0 0.35rem;
   font-size: 1.05rem;
-  color: var(--hw-sm-ink, #211b16);
+  color: var(--text);
 }
 
 .hw-sm-coach-card p {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.45;
-  color: var(--hw-sm-muted, #6b635b);
+  color: var(--text);
 }
 
 .hw-sm-coach-actions {
@@ -5028,13 +5074,28 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   touch-action: manipulation;
 }
 
+.hw-sm-desk.is-studio-home .hw-sm-coach {
+  position: static;
+  width: min(22rem, 100%);
+  max-width: 100%;
+  margin: 12px 0 0 auto;
+}
+
 @media (max-width: 720px) {
   .hw-sm-coach {
-    left: max(0.75rem, env(safe-area-inset-left, 0px));
-    right: max(0.75rem, env(safe-area-inset-right, 0px));
-    bottom: max(5.25rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
-    width: auto;
+    position: static;
+    inset: auto;
+    width: 100%;
     max-width: none;
+    margin: 0 0 0.75rem;
+  }
+
+  .hw-sm-desk.is-studio-home .hw-sm-coach {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
   }
 
   .hw-sm-coach-card {

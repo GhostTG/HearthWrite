@@ -264,3 +264,127 @@ body.hw-author-dashboard-page {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Ember and sepia: the studio canvas follows the reader palette. Dark and light stay walnut clay. */
+html[data-hw-palette="ember"] body.hw-author-dashboard-page,
+html[data-hw-palette="ember"] body.hw-story-focus-page {
+  --room: color-mix(in srgb, var(--hw-rp-pg-bg) 84%, var(--hw-rp-pg-accent));
+  --surface: var(--hw-rp-card1);
+  --well: var(--hw-rp-card2);
+  --hw-studio-canvas: var(--room);
+  --hw-ad-bg: var(--room);
+  background: var(--room);
+  background-color: var(--room);
+}
+html[data-hw-palette="sepia"] body.hw-author-dashboard-page,
+html[data-hw-palette="sepia"] body.hw-story-focus-page {
+  --room: color-mix(in srgb, var(--hw-rp-pg-bg) 80%, var(--hw-rp-pg-tint));
+  --surface: var(--hw-rp-card1);
+  --well: var(--hw-rp-card2);
+  --hw-studio-canvas: var(--room);
+  --hw-ad-bg: var(--room);
+  background: var(--room);
+  background-color: var(--room);
+}
+
+/*
+ * Story Manager keeps the mockup header: a short wood bar (lip + face),
+ * logo, links, search, Write, and the account mark. Glue locks the clay
+ * fill with !important, so these few declarations match that lock.
+ */
+body:has(.hw-story-manager-mount) .wnav.wnav--c.hw-site-header {
+  --wnav-face: 56px;
+  --wnav-top: 6px;
+  --hw-global-nav-h: 62px;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--text);
+}
+body:has(.hw-story-manager-mount) .wnav-bar {
+  position: relative;
+}
+body:has(.hw-story-manager-mount) .wnav-top {
+  display: block;
+  height: 6px;
+  background: linear-gradient(180deg, var(--hw-rp-w2), var(--hw-rp-w3));
+}
+body:has(.hw-story-manager-mount) .wnav-face {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  top: 6px;
+  bottom: 0;
+  background: linear-gradient(180deg, var(--hw-rp-wtop), var(--hw-rp-w1) 42%, var(--hw-rp-w2));
+  box-shadow: var(--raised);
+}
+body:has(.hw-story-manager-mount) .wnav-inner {
+  z-index: 1;
+  height: 56px;
+  min-height: 56px;
+  display: flex;
+  gap: 18px;
+  padding: 0 28px;
+}
+body:has(.hw-story-manager-mount) .wnav-logo {
+  font-size: 22px;
+  gap: 8px;
+}
+body:has(.hw-story-manager-mount) .wnav-logo svg {
+  width: 18px;
+  height: 18px;
+}
+body:has(.hw-story-manager-mount) .wnav-nav {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  margin-inline: 0;
+  gap: 16px;
+  font-size: 13px;
+}
+body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a,
+body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a.on,
+body:has(.hw-story-manager-mount) .wnav--c .wnav-nav a:is(:hover, .is-hover) {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 600;
+}
+body:has(.hw-story-manager-mount) .wnav-switch,
+body:has(.hw-story-manager-mount) .wnav-notif {
+  display: none;
+}
+body:has(.hw-story-manager-mount) .wnav--c .wnav-q {
+  width: 180px;
+  height: 30px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, rgb(var(--hw-rp-shade-rgb)) 28%, transparent);
+  box-shadow: none;
+}
+html[data-hw-scheme="light"] body:has(.hw-story-manager-mount) .wnav--c .wnav-q {
+  background: color-mix(in srgb, var(--paper) 28%, transparent);
+}
+body:has(.hw-story-manager-mount) .wnav--c .wnav-q input::placeholder {
+  color: var(--text);
+}
+body:has(.hw-story-manager-mount) .wnav .btn.write,
+body:has(.hw-story-manager-mount) .wnav-av {
+  height: 32px;
+  border-radius: var(--hw-radius-pill);
+}
+body:has(.hw-story-manager-mount) .wnav-av {
+  width: 30px;
+  height: 30px;
+}
+@media (max-width: 767px) {
+  body:has(.hw-story-manager-mount) .wnav-nav,
+  body:has(.hw-story-manager-mount) .wnav-q {
+    display: none;
+  }
+  body:has(.hw-story-manager-mount) .wnav-inner {
+    padding-inline: 16px;
+  }
+}

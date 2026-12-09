@@ -83,6 +83,7 @@ export function DeskLayout() {
     notice, previewHtml, entityId,
   } = desk;
   const storyMenu = useRef<HTMLDetailsElement | null>(null);
+  const railSheet = useRef<HTMLElement | null>(null);
   const shell = boot.shell || "embedded";
   const isFocusShell = shell === "focus";
   const focusEnabled = boot.focusEnabled !== false;
@@ -122,17 +123,22 @@ export function DeskLayout() {
   }, []);
 
   useEffect(() => {
+    if (!phone || railCollapsed || zen) return;
+    const close = railSheet.current?.querySelector<HTMLElement>(".hw-sm-iconbtn--close");
+    close?.focus();
+  }, [phone, railCollapsed, zen]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (phone && !inspectorCollapsed) desk.patch({ inspectorCollapsed: true });
-      else if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
+      if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, inspectorCollapsed, phone, railCollapsed, zen]);
+  }, [desk, phone, railCollapsed, zen]);
 
   const writeSurface = noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
@@ -502,8 +508,8 @@ export function DeskLayout() {
       )}
       {homeOnly ? (
         <div className="hw-sm-home-stage">
-          <SmCoach />
           <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
+          <SmCoach />
         </div>
       ) : null}
       {homeOnly ? null : (
@@ -523,7 +529,7 @@ export function DeskLayout() {
           </Pane>
         )}
         {phone && !zen ? (
-          <aside className={`hw-sm-binder2${railCollapsed ? " is-closed" : " is-open"}`} aria-label="Rail">
+          <aside ref={railSheet} className={`hw-sm-binder2${railCollapsed ? " is-closed" : " is-open"}`} aria-label="Rail">
             {railCollapsed ? null : (
               <>
                 <div className="hw-sm-binder2-head">
@@ -550,11 +556,6 @@ export function DeskLayout() {
           <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map") && !activeUtility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
-          {phone && writing && chapter && loadedChapter === chapter.id && !previewHtml ? (
-            <div className="hw-sm-paper-edge">
-              <button type="button" className="hw-sm-btn" onClick={() => desk.patch({ inspectorCollapsed: false, entityId: null })}>Notes</button>
-            </div>
-          ) : null}
         </main>
         {zen || phone ? null : (
           <Pane
@@ -568,16 +569,29 @@ export function DeskLayout() {
             {inspectorNode}
           </Pane>
         )}
-        {phone && !zen && !inspectorCollapsed ? (
-          <button type="button" className="hw-sm-sheet-scrim hw-sm-sheet-scrim--right" aria-label="Close inspector" onClick={() => desk.patch({ inspectorCollapsed: true })} />
-        ) : null}
-        {phone && !zen && !inspectorCollapsed ? (
+        {phone && !zen ? (
           <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
+            <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
             {inspectorNode}
           </aside>
         ) : null}
       </div>
       )}
+      {phone && !zen && !homeOnly ? (
+        <nav className="hw-sm-modebar" aria-label="Modes">
+          {DESK_MODES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={mode === item.id && !activeUtility ? "on" : ""}
+              aria-current={mode === item.id && !activeUtility ? "page" : undefined}
+              onClick={() => desk.goMode(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );
