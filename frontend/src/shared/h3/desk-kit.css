@@ -494,36 +494,12 @@
   padding: 6px 8px;
   font-weight: 500;
 }
-.hw-desk .field textarea {
-  min-height: 68px;
-  resize: vertical;
-  font-family: var(--desk-serif);
-  font-style: italic;
-  font-size: 13px;
-  line-height: 1.45;
-}
+.hw-desk .field textarea { min-height: 68px; resize: vertical; font-family: var(--desk-serif); font-style: italic; font-size: 13px; line-height: 1.45; }
 .hw-desk .field :is(textarea, input, select):focus,
-.hw-desk .hw-sm-note :is(textarea, input):focus {
-  outline: none;
-  border: 0;
-}
+.hw-desk .hw-sm-note :is(textarea, input):focus { outline: none; border: 0; }
 .hw-desk .inspector select,
-.hw-desk .field select {
-  appearance: none;
-  min-height: 36px;
-  font-family: var(--hw-rp-ui, var(--ui));
-  font-style: normal;
-  font-weight: 600;
-}
-.hw-desk .hw-sm-note :is(input, textarea) {
-  width: 100%;
-  border: 0;
-  border-radius: var(--desk-bar);
-  background: var(--desk-well);
-  box-shadow: var(--desk-recess);
-  color: inherit;
-  padding: 6px 8px;
-}
+.hw-desk .field select { appearance: none; min-height: 36px; font-family: var(--hw-rp-ui, var(--ui)); font-style: normal; font-weight: 600; }
+.hw-desk .hw-sm-note :is(input, textarea) { width: 100%; border: 0; border-radius: var(--desk-bar); background: var(--desk-well); box-shadow: var(--desk-recess); color: inherit; padding: 6px 8px; }
 .hw-desk .field input { height: var(--desk-row); }
 .hw-desk .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .hw-desk .when-axes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
