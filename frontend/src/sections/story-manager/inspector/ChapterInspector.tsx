@@ -106,10 +106,34 @@ export function ChapterInspector({
     key: `${ref.kind}-${ref.id}-${ref.role || ""}`,
     label: ref.title,
     kind: placeKind(ref.kind),
+    mention: ref.role === "appears",
     openKind: ref.kind,
     openId: ref.id,
     linkKind: "entity",
   }));
+  const mentioned = codex.filter((ref) => ref.role === "appears");
+  const appearanceRows: LinkRow[] = [];
+  const seenChapters = new Set<number>();
+  for (const ref of mentioned) {
+    for (const row of chapters) {
+      const linked = links.some((link) => {
+        if (link.link_role !== "appears") return false;
+        const chapterId = link.from_kind === "chapter" ? link.from_id : link.to_kind === "chapter" ? link.to_id : 0;
+        const entityId = link.from_kind === "entity" ? link.from_id : link.to_kind === "entity" ? link.to_id : 0;
+        return chapterId === row.id && entityId === ref.id;
+      });
+      if (!linked || seenChapters.has(row.id)) continue;
+      seenChapters.add(row.id);
+      appearanceRows.push({
+        key: `app-${row.id}`,
+        label: row.title || "Untitled chapter",
+        kind: chapter && row.id === chapter.id ? "This chapter" : ref.title,
+        openKind: "chapter",
+        openId: row.id,
+        linkKind: "chapter",
+      });
+    }
+  }
   const eventRows: LinkRow[] = events.map((ref) => ({
     key: `event-${ref.id}`,
     label: ref.title,
@@ -170,6 +194,14 @@ export function ChapterInspector({
             </>
           ),
         },
+        ...(appearanceRows.length ? [{
+          id: "appearances",
+          title: "Appearances",
+          count: appearanceRows.length,
+          children: (
+            <LinkRows ownerKind="chapter" ownerId={chapter.id} items={appearanceRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
+          ),
+        }] : []),
         {
           id: "events",
           title: "Timeline events",

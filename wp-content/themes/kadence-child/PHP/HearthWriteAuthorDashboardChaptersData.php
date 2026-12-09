@@ -154,7 +154,10 @@ function hw_ad_ajax_chapter_save() {
             'status' => $saved ? (string) $saved->post_status : 'draft',
         ]);
     }
-    $content = isset($_POST['content']) ? wp_kses_post(wp_unslash((string) $_POST['content'])) : '';
+    $raw_content = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : '';
+    $content = function_exists('hw_story_manager_kses_chapter')
+        ? hw_story_manager_kses_chapter($raw_content)
+        : wp_kses_post($raw_content);
     $autosave = isset($_POST['autosave']) && sanitize_text_field(wp_unslash((string) $_POST['autosave'])) === '1';
     $status = isset($_POST['status']) ? sanitize_key((string) $_POST['status']) : 'draft';
     if (!in_array($status, ['draft', 'publish', 'future'], true)) {
@@ -306,7 +309,7 @@ function hw_ad_ajax_chapter_save() {
 
     hw_ad_chapter_save_done:
     $saved = get_post($chapter_id);
-    wp_send_json_success([
+    $response = [
         'chapter_id' => $chapter_id,
         'modified_gmt' => $saved ? (string) $saved->post_modified_gmt : '',
         'word_count' => str_word_count(wp_strip_all_tags((string) ($saved ? $saved->post_content : $content))),
@@ -314,7 +317,15 @@ function hw_ad_ajax_chapter_save() {
         'chapters' => hw_ad_chapter_list_for_story($story_id),
         'gate' => function_exists('hw_publish_gate_chapter') ? hw_publish_gate_chapter($chapter_id) : null,
         'ownership_gate' => function_exists('hw_publish_gate_import_ownership') ? hw_publish_gate_import_ownership($story_id) : null,
-    ]);
+    ];
+    if (!$meta_only && function_exists('hw_story_manager_sync_chapter_mentions')) {
+        $response['links'] = hw_story_manager_sync_chapter_mentions(
+            $story_id,
+            $chapter_id,
+            (string) ($saved ? $saved->post_content : $content)
+        );
+    }
+    wp_send_json_success($response);
 }
 
 function hw_ad_ajax_chapter_reorder() {

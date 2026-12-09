@@ -6,7 +6,7 @@ import type { DeskAction, DeskFlags, DeskState } from "./deskState";
 import { tabFor } from "./deskState";
 import { CHAPTER_NOTE_ROLE, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
-import type { ChapterRow, DeskMode, EntityRow, NoteRow } from "./types";
+import type { ChapterRow, DeskMode, EntityRow, NoteRow, StoryBrief } from "./types";
 import type { MoveTarget } from "./StructureTree";
 
 export type OpenChapterOptions = { keepMode?: boolean };
@@ -36,6 +36,7 @@ export type DeskApi = {
   deleteNote: (row: NoteRow) => void;
   addNote: () => void;
   release: (body: Record<string, string>) => void;
+  saveBrief: (brief: StoryBrief) => void;
   replacePayload: (data: Record<string, unknown>) => void;
   setLinks: (data: Record<string, unknown>) => void;
   rememberChapter: (row: ChapterRow) => void;
@@ -479,6 +480,25 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     dispatch({ type: "addNote", phone: getLive().phone });
   }
 
+  function saveBrief(brief: { premise: string; promise: string; ending: string }) {
+    void postManager(getLive().boot, "hw_story_manager_brief_save", brief)
+      .then((data) => {
+        const next = data.brief;
+        if (next && typeof next === "object") {
+          const row = next as { premise?: string; promise?: string; ending?: string };
+          dispatch({
+            type: "brief",
+            brief: {
+              premise: String(row.premise || ""),
+              promise: String(row.promise || ""),
+              ending: String(row.ending || ""),
+            },
+          });
+        }
+      })
+      .catch(fail);
+  }
+
   function release(body: Record<string, string>) {
     void postManager(getLive().boot, "hw_ad_chapter_release", body, "chapters").then(async (data) => {
       if (body.op === "cadence") {
@@ -531,6 +551,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     deleteNote,
     addNote,
     release,
+    saveBrief,
     replacePayload,
     setLinks: takeLinks,
     rememberChapter: (row) => dispatch({ type: "seedChapter", row }),

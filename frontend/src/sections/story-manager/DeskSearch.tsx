@@ -162,7 +162,8 @@ export function DeskSearch({ onOpenShortcuts }: { onOpenShortcuts: () => void })
       return;
     }
     if (item.id === "cmd-publishing") {
-      desk.patch({ utility: "publishing", zen: false });
+      desk.goMode("overview");
+      window.setTimeout(() => document.getElementById("hw-sm-release-days")?.focus(), 0);
       return;
     }
     if (item.id === "cmd-import") {

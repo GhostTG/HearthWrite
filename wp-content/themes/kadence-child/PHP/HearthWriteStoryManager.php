@@ -426,10 +426,25 @@ if (!function_exists('hw_story_manager_publish_strip')) {
             ? array_values(array_filter(array_map('strval', $attention['reasons'])))
             : [];
         $import = function_exists('hw_story_is_import') && hw_story_is_import($story_id);
+        $items = [];
+        foreach ($checklist as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $label = trim((string) ($item['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            $items[] = [
+                'label' => $label,
+                'done' => !empty($item['done']),
+            ];
+        }
         return [
             'status' => $post ? (string) $post->post_status : '',
             'checklist_done' => $done,
             'checklist_total' => count($checklist),
+            'items' => $items,
             'blockers' => (is_array($health) && !empty($health['blockers'])) ? array_values(array_map('strval', $health['blockers'])) : [],
             'warnings' => (is_array($health) && !empty($health['warnings'])) ? array_values(array_map('strval', $health['warnings'])) : [],
             'care' => $reasons,
@@ -599,6 +614,9 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
                 'synopsis' => (string) (($workspace['details']['synopsis'] ?? '') !== ''
                     ? $workspace['details']['synopsis']
                     : ($post ? wp_trim_words(wp_strip_all_tags((string) (has_excerpt($story_id) ? get_the_excerpt($story_id) : $post->post_content)), 40) : '')),
+                'format_label' => get_post_meta($story_id, 'hw_story_is_short_story', true)
+                    ? __('Short story', 'default')
+                    : __('Novel', 'default'),
             ],
             'brief' => hw_story_manager_read_brief($story_id),
             'strip' => hw_story_manager_publish_strip($story_id),
@@ -672,9 +690,137 @@ if (!function_exists('hw_ad_chapter_modified_conflict')) {
     }
 }
 
+if (!function_exists('hw_story_manager_mention_allowed_html')) {
+    /**
+     * Chapter HTML plus the codex mention span. The id is the entity row.
+     *
+     * @return array<string,mixed>
+     */
+    function hw_story_manager_mention_allowed_html() {
+        $allowed = wp_kses_allowed_html('post');
+        if (!isset($allowed['span']) || !is_array($allowed['span'])) {
+            $allowed['span'] = [];
+        }
+        $allowed['span']['class'] = true;
+        $allowed['span']['data-hw-mention'] = true;
+        $allowed['span']['data-hw-kind'] = true;
+        return $allowed;
+    }
+}
+
+if (!function_exists('hw_story_manager_kses_chapter')) {
+    /**
+     * Keep mention spans. Everything else follows post kses.
+     */
+    function hw_story_manager_kses_chapter($html) {
+        return wp_kses((string) $html, hw_story_manager_mention_allowed_html());
+    }
+}
+
+if (!function_exists('hw_story_manager_mention_ids')) {
+    /**
+     * @return list<int>
+     */
+    function hw_story_manager_mention_ids($html) {
+        $ids = [];
+        if (preg_match_all('/data-hw-mention="(\d+)"/', (string) $html, $matches)) {
+            foreach ($matches[1] as $id) {
+                $ids[(int) $id] = (int) $id;
+            }
+        }
+        return array_values($ids);
+    }
+}
+
+if (!function_exists('hw_story_manager_mentions_to_text')) {
+    /**
+     * Public reading text. The chip becomes the entry's current name.
+     */
+    function hw_story_manager_mentions_to_text($html, $story_id = 0) {
+        $html = (string) $html;
+        if ($html === '' || strpos($html, 'data-hw-mention') === false) {
+            return $html;
+        }
+        $names = [];
+        $story_id = (int) $story_id;
+        if ($story_id > 0) {
+            foreach (hw_story_manager_entities_for_story($story_id) as $entity) {
+                $id = (int) ($entity['id'] ?? 0);
+                $name = trim((string) ($entity['name'] ?? ''));
+                if ($id > 0 && $name !== '') {
+                    $names[$id] = $name;
+                }
+            }
+        }
+        $plain = preg_replace_callback(
+            '/<span\b[^>]*\bdata-hw-mention="(\d+)"[^>]*>(.*?)<\/span>/is',
+            static function ($match) use ($names) {
+                $id = (int) $match[1];
+                $stored = trim(html_entity_decode(wp_strip_all_tags((string) $match[2]), ENT_QUOTES));
+                $stored = ltrim($stored, '@');
+                $name = $names[$id] ?? $stored;
+                return esc_html($name !== '' ? $name : $stored);
+            },
+            $html
+        );
+        return is_string($plain) ? $plain : $html;
+    }
+}
+
+if (!function_exists('hw_story_manager_sync_chapter_mentions')) {
+    /**
+     * Appears links for this chapter match the mention ids in the saved HTML.
+     *
+     * @return list<array<string,mixed>>
+     */
+    function hw_story_manager_sync_chapter_mentions($story_id, $chapter_id, $html) {
+        $story_id = (int) $story_id;
+        $chapter_id = (int) $chapter_id;
+        $wanted = [];
+        foreach (hw_story_manager_mention_ids($html) as $id) {
+            if (hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
+                $wanted[$id] = $id;
+            }
+        }
+        global $wpdb;
+        $table = hw_story_manager_table('hw_story_manager_links');
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, from_kind, from_id, to_kind, to_id FROM %i WHERE story_id = %d AND link_role = %s AND ((from_kind = 'chapter' AND from_id = %d AND to_kind = 'entity') OR (to_kind = 'chapter' AND to_id = %d AND from_kind = 'entity'))",
+            $table,
+            $story_id,
+            'appears',
+            $chapter_id,
+            $chapter_id
+        ), ARRAY_A);
+        $have = [];
+        foreach ($rows ?: [] as $row) {
+            $entity_id = ((string) ($row['from_kind'] ?? '')) === 'entity' ? (int) $row['from_id'] : (int) $row['to_id'];
+            if (!isset($wanted[$entity_id])) {
+                $wpdb->delete($table, ['id' => (int) $row['id']]);
+                continue;
+            }
+            $have[$entity_id] = true;
+        }
+        foreach ($wanted as $entity_id) {
+            if (!empty($have[$entity_id])) {
+                continue;
+            }
+            $wpdb->query($wpdb->prepare(
+                "INSERT IGNORE INTO %i (story_id, from_kind, from_id, to_kind, to_id, link_role) VALUES (%d, 'chapter', %d, 'entity', %d, 'appears')",
+                $table,
+                $story_id,
+                $chapter_id,
+                $entity_id
+            ));
+        }
+        return hw_story_manager_links_for_story($story_id);
+    }
+}
+
 if (!function_exists('hw_story_manager_preview_html')) {
     /**
      * Public chapter HTML only. Omits brief, summary, and purpose.
+     * Mentions are the entry name as plain text, the same as the reader.
      */
     function hw_story_manager_preview_html($chapter_id, $story_id) {
         $chapter_id = (int) $chapter_id;
@@ -686,7 +832,8 @@ if (!function_exists('hw_story_manager_preview_html')) {
         if (!$post) {
             return new WP_Error('invalid_chapter', __('Invalid chapter.', 'default'));
         }
-        $html = apply_filters('the_content', $post->post_content);
+        $html = hw_story_manager_mentions_to_text((string) $post->post_content, $story_id);
+        $html = apply_filters('the_content', $html);
         return [
             'title' => get_the_title($post),
             'story_title' => get_the_title($story_id),

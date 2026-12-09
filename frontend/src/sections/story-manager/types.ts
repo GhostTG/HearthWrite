@@ -16,6 +16,8 @@ export type ChapterRow = {
   /** ISO / parseable date when a published chapter went live. */
   released_at?: string;
   links?: LinkName[];
+  excerpt?: string;
+  created?: string;
 };
 
 export type ArcNode = {
@@ -95,6 +97,7 @@ export type PublishStrip = {
   status: string;
   checklist_done: number;
   checklist_total: number;
+  items?: { label: string; done: boolean }[];
   blockers: string[];
   warnings: string[];
   care: string[];
@@ -162,6 +165,7 @@ export type StoryManagerPayload = {
     cover_url: string;
     permalink: string;
     synopsis: string;
+    format_label?: string;
   };
   brief: StoryBrief;
   strip: PublishStrip;

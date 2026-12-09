@@ -9,7 +9,7 @@ import {
 } from "./deskPatch";
 import { flattenChapters } from "./format";
 import { parseDeskLocation, readPanes } from "./deskUrl";
-import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryLink, StoryManagerPayload, StoryTree } from "./types";
+import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryBrief, StoryLink, StoryManagerPayload, StoryTree } from "./types";
 
 export type Utility = "details" | "publishing" | "import" | null;
 export type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
@@ -58,6 +58,7 @@ export type DeskAction =
   | { type: "categories"; categories: string[]; worldCategory: string }
   | { type: "clearCategory"; name: string }
   | { type: "release"; release: { every_days: number; time: string } }
+  | { type: "brief"; brief: StoryBrief }
   | { type: "addNote"; phone: boolean };
 
 export function tabFor(row: EntityRow | undefined): RecordsTab {
@@ -152,6 +153,8 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return { ...state, payload: { ...state.payload, entities: clearWorldCategory(state.payload.entities, action.name) } };
     case "release":
       return { ...state, payload: { ...state.payload, release: action.release } };
+    case "brief":
+      return { ...state, payload: { ...state.payload, brief: action.brief } };
     case "addNote":
       return {
         ...state,
