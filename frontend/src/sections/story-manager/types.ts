@@ -216,13 +216,13 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-/** Desk modes swap the center only. Overview is the story home; Write opens a chapter. */
-export type DeskMode = "overview" | "write" | "outline" | "timeline" | "records";
+/** Desk modes swap the center only. Home is the story overview; Write opens a chapter. Records stays a surface until the codex rail. */
+export type DeskMode = "overview" | "write" | "outline" | "timeline" | "map" | "records";
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
-  { id: "overview", label: "Overview" },
+  { id: "overview", label: "Home" },
   { id: "write", label: "Write" },
   { id: "outline", label: "Outline" },
   { id: "timeline", label: "Timeline" },
-  { id: "records", label: "Records" },
+  { id: "map", label: "Map" },
 ];
