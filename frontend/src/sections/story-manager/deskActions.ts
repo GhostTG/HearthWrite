@@ -3,7 +3,7 @@ import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
 import { ManagerRequestError, postManager } from "./api";
 import { applyChapterFields, asEntity, asLinks, asNote, asPayload, asTree } from "./deskPatch";
 import type { DeskAction, DeskFlags, DeskState } from "./deskState";
-import { tabFor } from "./deskState";
+import { pickChapterId, tabFor } from "./deskState";
 import { CHAPTER_NOTE_ROLE, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
 import type { ChapterRow, DeskMode, EntityRow, NoteRow, StoryBrief } from "./types";
@@ -129,6 +129,8 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
   }
 
   function goMode(next: DeskMode, extra?: Partial<Pick<DeskState, "entityId" | "railTab">>) {
+    const live = getLive();
+    const chapterId = next === "write" ? (live.state.chapterId || pickChapterId(live.state.payload, live.boot.storyId)) : live.state.chapterId;
     dispatch({
       type: "patch",
       patch: {
@@ -137,15 +139,28 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
         creating: null,
         entityId: null,
         previewHtml: "",
-        ...(next === "map" ? { railTab: "codex" as const } : {}),
+        ...(next === "write" ? { chapterId } : {}),
+        ...(next === "map" || next === "timeline" ? { railTab: "codex" as const } : {}),
         ...extra,
-        ...(getLive().phone ? { railCollapsed: true } : {}),
+        ...(live.phone ? { railCollapsed: true } : {}),
       },
     });
+    if ((live.boot.shell || "embedded") === "focus" && next === "write" && chapterId && live.state.loadedChapter !== chapterId) {
+      void openChapter(chapterId, { keepMode: true });
+    }
   }
 
   async function openChapter(id: number, opts: OpenChapterOptions = {}) {
-    const snap = getLive().state;
+    const live = getLive();
+    const embedded = (live.boot.shell || "embedded") !== "focus";
+    if (embedded && !opts.keepMode && live.boot.focusEnabled !== false && (live.boot.focusUrl || live.state.payload.exits.focus)) {
+      dispatch({
+        type: "patch",
+        patch: { mode: "write", chapterId: id, utility: null, creating: null, entityId: null, previewHtml: "" },
+      });
+      return;
+    }
+    const snap = live.state;
     dispatch({
       type: "patch",
       patch: {

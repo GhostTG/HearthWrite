@@ -251,7 +251,7 @@ export function MapView() {
         <ChipSet
           label="Map base"
           value={map?.attrs.base === "image" ? "image" : "sketch"}
-          options={[{ id: "image", label: "Image" }, { id: "sketch", label: "Sketch" }]}
+          options={[{ id: "image", label: "Image · max 5 MB" }, { id: "sketch", label: "Sketch" }]}
           onChange={(next) => void setBase(next).catch(desk.fail)}
         />
         <ChipSet
@@ -269,7 +269,7 @@ export function MapView() {
         {draft.length >= 3 ? <button type="button" className="btn sm" onClick={() => void closeRegion().catch(desk.fail)}>Close region</button> : null}
         {draft.length > 0 ? <button type="button" className="btn sm" onClick={() => setDraft([])}>Cancel region</button> : null}
         <span className="sp" />
-        <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "List"}</button>
+        {desk.phone ? <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "List"}</button> : null}
         <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
         <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
         <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>

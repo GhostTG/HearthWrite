@@ -1168,6 +1168,9 @@ if (!function_exists('hw_story_manager_enqueue_focus_chrome')) {
         if (!function_exists('hw_story_manager_is_write_page') || !hw_story_manager_is_write_page()) {
             return;
         }
+        if (function_exists('hw_enqueue_design_tokens')) {
+            hw_enqueue_design_tokens();
+        }
         $css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStoryFocus.css';
         if (is_readable($css)) {
             $uri = trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStoryFocus.css';

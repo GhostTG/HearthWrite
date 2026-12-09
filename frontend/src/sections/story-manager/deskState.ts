@@ -69,33 +69,51 @@ export function tabFor(row: EntityRow | undefined): RecordsTab {
   return "characters";
 }
 
+export function pickChapterId(payload: StoryManagerPayload, storyId: number): number | null {
+  const chapters = flattenChapters(payload.tree);
+  if (typeof window !== "undefined" && storyId > 0) {
+    try {
+      const saved = Number(window.localStorage.getItem(`hw-sm-last-chapter-${storyId}`) || 0);
+      if (chapters.some((row) => row.id === saved)) return saved;
+    } catch {
+      /* private mode keeps the visit on the first chapter */
+    }
+  }
+  const cont = payload.continue_chapter?.id || 0;
+  if (cont && chapters.some((row) => row.id === cont)) return cont;
+  return chapters[0]?.id ?? null;
+}
+
 export function initDeskState(initial: StoryManagerPayload, phone: boolean, embedded = false): DeskState {
   const storyId = initial.story?.id || 0;
   const panes = readPanes(storyId, phone, embedded);
   const loc = typeof window === "undefined"
-    ? { mode: "overview" as DeskMode, chapterId: null, entryId: null, modeExplicit: false, openCodex: false }
+    ? { mode: "overview" as DeskMode, chapterId: null, entryId: null, utility: null, modeExplicit: false, openCodex: false }
     : parseDeskLocation(window.location.search);
   const chapters = flattenChapters(initial.tree);
   const chapterOk = loc.chapterId != null && chapters.some((row) => row.id === loc.chapterId);
   const entry = loc.entryId != null ? initial.entities.find((row) => row.id === loc.entryId) : undefined;
-  const mode = !loc.modeExplicit && !chapterOk ? "overview" : loc.mode;
+  let mode = !loc.modeExplicit && !chapterOk ? "overview" : loc.mode;
+  if (!embedded && !loc.modeExplicit && mode === "overview" && !loc.utility) mode = "write";
+  let chapterId = chapterOk ? loc.chapterId : null;
+  if (!embedded && mode === "write" && !chapterId) chapterId = pickChapterId(initial, storyId);
   return {
     payload: initial,
     categories: initial.world_categories || [],
     mode,
-    utility: null,
+    utility: loc.utility,
     ...panes,
     notesAddToken: 0,
     notesFocusId: null,
     zen: false,
-    chapterId: chapterOk ? loc.chapterId : null,
+    chapterId,
     chapterHtml: "",
     loadedChapter: null,
     saveState: "saved",
     saveError: "",
     notice: "",
     previewHtml: "",
-    railTab: loc.openCodex || mode === "map" ? "codex" : "manuscript",
+    railTab: loc.openCodex || mode === "map" || mode === "timeline" ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
     creating: null,
