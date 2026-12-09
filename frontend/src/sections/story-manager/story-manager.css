@@ -3894,6 +3894,9 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  color: var(--text);
+  font-weight: 650;
+  transition: none;
 }
 
 /* current chapter: recessed well, ember inset */
@@ -3961,16 +3964,18 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--raised);
-  padding: 16px 18px 20px;
+  margin-top: 12px;
+  padding: 22px 22px 28px;
 }
-.hw-sm-desk .hw-sm-outline-board { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hw-sm-desk .hw-sm-outline-board { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .hw-sm-desk .hw-sm-outline-head h2 {
-  margin: 0;
+  margin: 0 0 4px;
   font-family: var(--disp);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
+  color: var(--text);
 }
-.hw-sm-desk .hw-sm-tree--outline { padding-top: 4px; }
+.hw-sm-desk .hw-sm-tree--outline { padding-top: 8px; }
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-head { min-height: 42px; margin-top: 8px; }
 
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-group--volume > .hw-sm-tree-head .hw-sm-tree-label {
@@ -4568,8 +4573,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 .hw-sm-desk .hw-sm-home-ch-head h2 { margin: 0; }
 .hw-sm-desk .hw-sm-home-search { position: relative; flex: 0 1 360px; width: 360px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.hw-sm-desk .hw-sm-home-search .cmd { width: 100%; height: 30px; min-height: 30px; padding: 0 8px 0 10px; background: var(--well); box-shadow: var(--recess); border-radius: var(--hw-r-pop, 14px); }
-.hw-sm-desk .hw-sm-home-search .cmd input { height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 600; }
+.hw-sm-desk .hw-sm-home-search .cmd { width: 100%; height: 30px; min-height: 30px; padding: 0 8px 0 10px; background: var(--well); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent); border-radius: var(--hw-r-pop, 14px); }
+.hw-sm .cmd input, .hw-desk .cmd input { width: auto; flex: 1; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; font-size: 12px; font-weight: 600; }
 .hw-sm-desk .hw-sm-home-chapters h2,
 .hw-sm-desk .hw-sm-home-check h2,
 .hw-sm-desk .hw-sm-home-rhythm h2 {
@@ -4625,7 +4630,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   text-overflow: ellipsis;
   white-space: nowrap;
   font: 700 13px/1.2 var(--ui);
-  color: inherit;
+  color: var(--text);
+  transition: none;
   cursor: pointer;
 }
 .hw-sm-desk .hw-sm-home-status {

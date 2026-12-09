@@ -284,8 +284,9 @@
    Primary CTAs keep flame fills; hover chrome is no longer orange glow.
 ------------------------------------------------------------------ */
 body a:not(#wpadminbar a) {
+  /* Colour is omitted on purpose. Palette swaps change --text through a
+     variable; interpolating `color` paints links an unreadable mid-brown. */
   transition:
-    color 0.18s ease,
     opacity 0.18s ease,
     border-color 0.18s ease,
     background-color 0.18s ease,
@@ -304,7 +305,6 @@ body a:not(#wpadminbar a) {
   .kb-button
 ):not(:disabled):not(#wpadminbar button) {
   transition:
-    color 0.18s ease,
     background-color 0.18s ease,
     border-color 0.18s ease,
     box-shadow 0.22s ease,

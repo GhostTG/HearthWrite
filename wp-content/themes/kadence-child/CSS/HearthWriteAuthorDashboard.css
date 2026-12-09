@@ -128,21 +128,8 @@ body.hw-author-dashboard-page main.site-main > header {
   max-width: 1px !important;
 }
 
-/* Global nav: transparent — body --hw-studio-canvas shows through (no chrome seam) */
-body.hw-author-dashboard-page.hw-global-nav-active .hw-site-header,
-body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-body.hw-author-dashboard-page.hw-global-nav-active .hw-site-header__inner,
-body.hw-author-dashboard-page.hw-global-nav-active .hw-global-nav__inner {
-  background: transparent !important;
-  background-image: none !important;
-}
+/* Site header keeps the public clay bar (surface, shadow, text). A transparent
+   bar on Studio read as a second, washed header next to Home. */
 
 .hw-author-dash,
 .hw-author-dashboard-shell {

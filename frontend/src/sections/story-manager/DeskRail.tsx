@@ -168,6 +168,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
       <div className="pane-b">
         {railTab === "manuscript" ? (
           <>
+            <h3 className="section-label">{payload.story?.title || "Manuscript"}</h3>
             {manuscript}
             <h3 className="section-label">Codex</h3>
             {shownGroups.length === 0 ? (

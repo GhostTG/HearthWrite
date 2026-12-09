@@ -15,6 +15,16 @@ import { DESK_MODES, type SaveState } from "./types";
 import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
+function rememberSitePalette() {
+  const raw = document.documentElement.getAttribute("data-hw-palette") || "";
+  const site = raw === "light" || raw === "sepia" ? "light" : "dark";
+  try {
+    window.localStorage.setItem("hw:sitePalette", site);
+  } catch {
+    /* storage blocked */
+  }
+}
+
 function saveLabel(state: SaveState) {
   if (state === "saving") return "Saving…";
   if (state === "unsaved") return "Editing";
@@ -298,8 +308,10 @@ export function DeskLayout() {
       onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
       onOpenEditor={(id) => {
         const href = focusDeskHref(focusUrl, { mode: "write", chapterId: id, entryId: null, utility: null });
-        if (href) window.location.assign(href);
-        else void desk.openChapter(id).catch(desk.fail);
+        if (href) {
+          rememberSitePalette();
+          window.location.assign(href);
+        } else void desk.openChapter(id).catch(desk.fail);
       }}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}

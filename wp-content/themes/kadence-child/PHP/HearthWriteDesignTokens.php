@@ -78,7 +78,12 @@ if (!function_exists('hw_reader_palette_boot')) {
             . ($allow_query_theme ? '}' : '')
             . $class_js
             . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",t);'
-            . 'h.setAttribute("data-theme",t);})();';
+            . 'h.setAttribute("data-theme",t);'
+            . 'h.style.backgroundColor=t==="light"?"#efdbc5":"#3c261e";'
+            . 'if(/\\/studio\\/write\\/?/.test(location.pathname)){var s=document.createElement("style");'
+            . 's.textContent="#wpadminbar{display:none!important}html{margin-top:0!important}";'
+            . '(document.head||h).appendChild(s);}'
+            . '})();';
         echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 }

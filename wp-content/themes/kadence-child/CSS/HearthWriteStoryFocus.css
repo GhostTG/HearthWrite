@@ -7,6 +7,11 @@ body.hw-story-focus-page {
   overflow-x: clip;
 }
 
+/* The desk is full-screen. The toolbar is not part of it. */
+body.hw-story-focus-page #wpadminbar { display: none !important; }
+html:has(body.hw-story-focus-page),
+body.hw-story-focus-page.admin-bar { margin-top: 0 !important; }
+
 /* HW chrome + Kadence fallback header (nav filter turns off HW nav, Kadence masthead can remain). */
 body.hw-story-focus-page .hw-site-header,
 body.hw-story-focus-page .hw-global-nav,

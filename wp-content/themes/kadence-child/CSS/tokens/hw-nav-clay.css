@@ -107,7 +107,7 @@
   box-shadow: none;
   cursor: pointer;
   font: inherit;
-  transition: color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  transition: background 140ms ease, box-shadow 140ms ease;
 }
 .wnav-nav a svg.caret {
   width: 13px;
