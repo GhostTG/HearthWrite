@@ -14,7 +14,8 @@ type OverviewProps = {
   release?: { every_days: number; time: string };
   onOpenChapter: (id: number) => void;
   onAddChapter: (title: string, slot: Slot | null) => Promise<void>;
-  onMode: (mode: "outline" | "timeline" | "records") => void;
+  onMode: (mode: "outline" | "timeline") => void;
+  onCodex: () => void;
   onMove: (id: number, target: MoveTarget) => void;
   onAddVolume: (title: string) => Promise<void>;
   onAddArc: (volumeId: number, title: string) => Promise<void>;
@@ -36,6 +37,7 @@ export function Overview({
   onOpenChapter,
   onAddChapter,
   onMode,
+  onCodex,
   onMove,
   onAddVolume,
   onAddArc,
@@ -181,8 +183,8 @@ export function Overview({
         <button type="button" className="hw-sm-textbtn" onClick={() => onMode("timeline")}>
           Timeline
         </button>
-        <button type="button" className="hw-sm-textbtn" onClick={() => onMode("records")}>
-          Records
+        <button type="button" className="hw-sm-textbtn" onClick={onCodex}>
+          Codex
         </button>
       </section>
 

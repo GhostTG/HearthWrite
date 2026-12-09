@@ -13,6 +13,7 @@ import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, S
 
 export type Utility = "details" | "publishing" | "import" | null;
 export type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
+export type RailTab = "manuscript" | "codex" | "boards";
 
 export type DeskState = {
   payload: StoryManagerPayload;
@@ -33,6 +34,7 @@ export type DeskState = {
   saveError: string;
   notice: string;
   previewHtml: string;
+  railTab: RailTab;
   recordsTab: RecordsTab;
   entityId: number | null;
   creating: CreateKind | null;
@@ -70,7 +72,7 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
   const storyId = initial.story?.id || 0;
   const panes = readPanes(storyId, phone, embedded);
   const loc = typeof window === "undefined"
-    ? { mode: "overview" as DeskMode, chapterId: null, entryId: null, modeExplicit: false }
+    ? { mode: "overview" as DeskMode, chapterId: null, entryId: null, modeExplicit: false, openCodex: false }
     : parseDeskLocation(window.location.search);
   const chapters = flattenChapters(initial.tree);
   const chapterOk = loc.chapterId != null && chapters.some((row) => row.id === loc.chapterId);
@@ -92,6 +94,7 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     saveError: "",
     notice: "",
     previewHtml: "",
+    railTab: loc.openCodex ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
     creating: null,
