@@ -95,6 +95,8 @@ export function kindLabel(kind: string) {
     outline_item: "Outline",
     world_entry: "World",
     timeline_event: "Timeline",
+    map: "Map",
+    map_marker: "Pin",
     note: "Note",
     entity: "Record",
   };

@@ -51,6 +51,8 @@ export type EntityType =
   | "outline_item"
   | "world_entry"
   | "timeline_event"
+  | "map"
+  | "map_marker"
   | string;
 
 export type EntityRow = {

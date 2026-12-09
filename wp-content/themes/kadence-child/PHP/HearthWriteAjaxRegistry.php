@@ -93,6 +93,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_manager_details_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_media_upload' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_brief_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_entity_batch_save' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_entity_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_entity_get' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_entity_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],

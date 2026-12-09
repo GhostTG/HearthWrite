@@ -95,7 +95,7 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     saveError: "",
     notice: "",
     previewHtml: "",
-    railTab: loc.openCodex ? "codex" : "manuscript",
+    railTab: loc.openCodex || mode === "map" ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
     creating: null,

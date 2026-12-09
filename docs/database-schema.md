@@ -741,7 +741,7 @@ Installed by `hw_story_manager_install` ([`HearthWriteStoryManager.php`](../wp-c
 
 | Table | Role |
 |-------|------|
-| `hw_story_manager_entities` | Planning objects for one story: `character`, `location`, `plot_thread`, `outline_stage`, `outline_item`, `world_entry`, `timeline_event` (`status`, `parent_id`, `sort_order`, `attrs` JSON) |
+| `hw_story_manager_entities` | Planning objects for one story: `character`, `location`, `plot_thread`, `outline_stage`, `outline_item`, `world_entry`, `timeline_event`, `map`, `map_marker` (`status`, `parent_id`, `sort_order`, `attrs` JSON). A `map_marker` parent is a `map` in the same story. Pin and region coordinates are 0–100. Deleting a map deletes its markers and their links. |
 | `hw_story_manager_notes` | Note cards with `category` and `note_state` (`open`, `used`, `discarded`) |
 | `hw_story_manager_links` | Associations between chapter, volume, arc, entity, and note ids. Kind is part of the key so ids cannot collide |
 

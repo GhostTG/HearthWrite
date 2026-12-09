@@ -619,6 +619,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_manager_bootstrap` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_bootstrap` |
 | `hw_story_manager_brief_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_brief_save` |
 | `hw_story_manager_details_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_details_save` |
+| `hw_story_manager_entity_batch_save` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_batch_save` |
 | `hw_story_manager_entity_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_delete` |
 | `hw_story_manager_entity_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_get` |
 | `hw_story_manager_entity_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_list` |

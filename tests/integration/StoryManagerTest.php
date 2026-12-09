@@ -307,4 +307,197 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertSame($kept, (int) $appears[0]['to_id']);
         $this->assertSame($chapter, (int) $appears[0]['from_id']);
     }
+
+    public function test_link_role_allowlist_accepts_map_roles_and_relationship_labels(): void {
+        $this->assertTrue(hw_story_manager_link_role_allowed('pin_of'));
+        $this->assertTrue(hw_story_manager_link_role_allowed('placed'));
+        $this->assertTrue(hw_story_manager_link_role_allowed('chapter_note'));
+        $this->assertTrue(hw_story_manager_link_role_allowed('Brother'));
+        $this->assertFalse(hw_story_manager_link_role_allowed('a/b'));
+        $this->assertFalse(hw_story_manager_link_role_allowed('place<script>'));
+    }
+
+    public function test_map_marker_stays_on_its_story_and_requires_a_map_parent(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story_a = $this->make_story(['post_author' => $author]);
+        $story_b = $this->make_story(['post_author' => $author]);
+        $map = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story_a, [
+            'entity_type' => 'map',
+            'name' => 'Coast',
+            'attrs' => ['base' => 'sketch'],
+        ]));
+        $this->assertIsArray($map);
+        $map_id = (int) $map['id'];
+
+        $foreign = hw_story_manager_prepare_entity($story_b, [
+            'entity_type' => 'map_marker',
+            'name' => 'Pin',
+            'parent_id' => $map_id,
+            'attrs' => ['kind' => 'pin', 'x' => 10, 'y' => 20],
+        ]);
+        $this->assertInstanceOf(WP_Error::class, $foreign);
+
+        $character = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story_a, [
+            'entity_type' => 'character',
+            'name' => 'Mara',
+        ]));
+        $this->assertIsArray($character);
+        $wrong_parent = hw_story_manager_prepare_entity($story_a, [
+            'entity_type' => 'map_marker',
+            'name' => 'Pin',
+            'parent_id' => (int) $character['id'],
+            'attrs' => ['kind' => 'pin'],
+        ]);
+        $this->assertInstanceOf(WP_Error::class, $wrong_parent);
+
+        $points = [];
+        for ($i = 0; $i < 201; $i++) {
+            $points[] = [$i, 140];
+        }
+        $marker = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story_a, [
+            'entity_type' => 'map_marker',
+            'name' => 'Pin',
+            'parent_id' => $map_id,
+            'attrs' => ['kind' => 'region', 'x' => 140, 'y' => -4, 'points' => $points, 'swatch' => 'not-a-colour'],
+        ]));
+        $this->assertIsArray($marker);
+        $this->assertSame($story_a, (int) $marker['story_id']);
+        $this->assertSame($map_id, (int) $marker['parent_id']);
+        $this->assertTrue(hw_story_manager_endpoint_belongs($story_a, 'entity', (int) $marker['id']));
+        $this->assertFalse(hw_story_manager_endpoint_belongs($story_b, 'entity', (int) $marker['id']));
+        $this->assertSame('100', (string) $marker['attrs']['x']);
+        $this->assertSame('0', (string) $marker['attrs']['y']);
+        $this->assertSame('accent', (string) $marker['attrs']['swatch']);
+        $stored = json_decode((string) $marker['attrs']['points'], true);
+        $this->assertIsArray($stored);
+        $this->assertCount(200, $stored);
+    }
+
+    public function test_deleting_a_map_deletes_its_markers_and_their_links(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story = $this->make_story(['post_author' => $author]);
+        $map = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'map',
+            'name' => 'Coast',
+        ]));
+        $other = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'map',
+            'name' => 'Inland',
+        ]));
+        $place = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'location',
+            'name' => 'Quay',
+        ]));
+        $this->assertIsArray($map);
+        $this->assertIsArray($other);
+        $this->assertIsArray($place);
+        $marker = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'map_marker',
+            'name' => 'Pin',
+            'parent_id' => (int) $map['id'],
+            'attrs' => ['kind' => 'pin', 'x' => 12, 'y' => 40],
+        ]));
+        $kept = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'map_marker',
+            'name' => 'Other pin',
+            'parent_id' => (int) $other['id'],
+            'attrs' => ['kind' => 'pin', 'x' => 8, 'y' => 8],
+        ]));
+        $this->assertIsArray($marker);
+        $this->assertIsArray($kept);
+        global $wpdb;
+        $links = hw_story_manager_table('hw_story_manager_links');
+        $wpdb->insert($links, [
+            'story_id' => $story,
+            'from_kind' => 'entity',
+            'from_id' => (int) $marker['id'],
+            'to_kind' => 'entity',
+            'to_id' => (int) $place['id'],
+            'link_role' => 'pin_of',
+        ]);
+        $result = hw_story_manager_delete_entity($story, (int) $map['id']);
+        $this->assertIsArray($result);
+        $this->assertContains((int) $marker['id'], $result['deleted_ids']);
+        $table = hw_story_manager_table('hw_story_manager_entities');
+        $this->assertSame(0, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE id = %d', $table, (int) $marker['id'])));
+        $this->assertSame(0, (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM %i WHERE from_id = %d AND link_role = %s",
+            $links,
+            (int) $marker['id'],
+            'pin_of'
+        )));
+        $this->assertSame(1, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE id = %d', $table, (int) $kept['id'])));
+        $this->assertSame(1, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE id = %d', $table, (int) $place['id'])));
+    }
+
+    public function test_entity_conflict_is_409_and_a_batch_does_not_partially_write(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story = $this->make_story(['post_author' => $author]);
+        $saved = hw_story_manager_commit_entity(hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'character',
+            'name' => 'Mara',
+        ]));
+        $this->assertIsArray($saved);
+        global $wpdb;
+        $table = hw_story_manager_table('hw_story_manager_entities');
+        $wpdb->update($table, ['updated_at' => '2020-01-01 00:00:00'], ['id' => (int) $saved['id']]);
+        $stale = hw_story_manager_prepare_entity($story, [
+            'id' => (int) $saved['id'],
+            'entity_type' => 'character',
+            'name' => 'Changed',
+            'base_updated_at' => '2019-01-01 00:00:00',
+        ]);
+        $this->assertInstanceOf(WP_Error::class, $stale);
+        $this->assertSame('conflict', $stale->get_error_code());
+        $data = $stale->get_error_data();
+        $this->assertIsArray($data);
+        $this->assertSame(409, (int) ($data['status'] ?? 0));
+        $this->assertSame('Mara', (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM %i WHERE id = %d', $table, (int) $saved['id'])));
+
+        $fresh = hw_story_manager_prepare_entity($story, [
+            'id' => (int) $saved['id'],
+            'entity_type' => 'character',
+            'name' => 'Mara',
+            'base_updated_at' => '2020-01-01 00:00:00',
+        ]);
+        $second = hw_story_manager_prepare_entity($story, [
+            'entity_type' => 'location',
+            'name' => 'Quay',
+        ]);
+        $this->assertIsArray($fresh);
+        $this->assertIsArray($second);
+        $committed = hw_story_manager_commit_entity($second);
+        $this->assertIsArray($committed);
+        $wpdb->update($table, ['updated_at' => '2020-01-01 00:00:00'], ['id' => (int) $committed['id']]);
+        $batch = hw_story_manager_commit_batch($story, [
+            [
+                'id' => (int) $saved['id'],
+                'entity_type' => 'character',
+                'name' => 'Mara renamed',
+                'base_updated_at' => '2020-01-01 00:00:00',
+            ],
+            [
+                'id' => (int) $committed['id'],
+                'entity_type' => 'location',
+                'name' => 'Should not stick',
+                'base_updated_at' => '1999-01-01 00:00:00',
+            ],
+        ]);
+        $this->assertInstanceOf(WP_Error::class, $batch);
+        $this->assertSame('conflict', $batch->get_error_code());
+        $this->assertSame('Mara', (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM %i WHERE id = %d', $table, (int) $saved['id'])));
+        $this->assertSame('Quay', (string) $wpdb->get_var($wpdb->prepare('SELECT name FROM %i WHERE id = %d', $table, (int) $committed['id'])));
+
+        $too_many = [];
+        for ($i = 0; $i < 51; $i++) {
+            $too_many[] = ['entity_type' => 'note', 'name' => 'Row'];
+        }
+        $too_many[0]['entity_type'] = 'character';
+        $overflow = hw_story_manager_commit_batch($story, $too_many);
+        $this->assertInstanceOf(WP_Error::class, $overflow);
+        $this->assertSame('batch', $overflow->get_error_code());
+    }
 }

@@ -19,6 +19,11 @@ if (is_readable($hw_story_manager_mentions)) {
     require_once $hw_story_manager_mentions;
 }
 
+$hw_story_manager_maps = __DIR__ . '/HearthWriteStoryManagerMaps.php';
+if (is_readable($hw_story_manager_maps)) {
+    require_once $hw_story_manager_maps;
+}
+
 if (!defined('HW_STORY_MANAGER_DB_VERSION')) {
     define('HW_STORY_MANAGER_DB_VERSION', '1');
 }
@@ -200,7 +205,7 @@ if (!function_exists('hw_story_manager_kinds')) {
 
 if (!function_exists('hw_story_manager_entity_types')) {
     function hw_story_manager_entity_types() {
-        return ['character', 'location', 'plot_thread', 'outline_stage', 'outline_item', 'world_entry', 'timeline_event'];
+        return ['character', 'location', 'plot_thread', 'outline_stage', 'outline_item', 'world_entry', 'timeline_event', 'map', 'map_marker'];
     }
 }
 
@@ -271,10 +276,8 @@ if (!function_exists('hw_story_manager_format_entity')) {
             }
         }
         $media_id = (int) $row['media_id'];
-        $media_url = '';
-        if ($media_id > 0) {
-            $media_url = (string) wp_get_attachment_image_url($media_id, 'medium');
-        }
+        $media_size = (string) ($row['entity_type'] ?? '') === 'map' ? 'large' : 'medium';
+        $media_url = $media_id > 0 ? (string) wp_get_attachment_image_url($media_id, $media_size) : '';
         return [
             'id' => (int) $row['id'],
             'story_id' => (int) $row['story_id'],
@@ -724,81 +727,12 @@ if (!function_exists('hw_story_manager_ajax_entity_get')) {
 if (!function_exists('hw_story_manager_ajax_entity_save')) {
     function hw_story_manager_ajax_entity_save() {
         hw_story_manager_require_author();
-        $story_id = hw_story_manager_story_id();
-        global $wpdb;
-        $table = hw_story_manager_table('hw_story_manager_entities');
-        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $type = isset($_POST['entity_type']) ? sanitize_key((string) $_POST['entity_type']) : '';
-        if (!in_array($type, hw_story_manager_entity_types(), true)) {
-            wp_send_json_error(['message' => 'Invalid entity type.']);
+        $prepared = hw_story_manager_prepare_entity(hw_story_manager_story_id(), hw_story_manager_entity_input_from_post());
+        if (is_wp_error($prepared)) {
+            hw_story_manager_send_entity_error($prepared);
         }
-        $status = isset($_POST['status']) ? sanitize_key((string) $_POST['status']) : '';
-        if ($type === 'plot_thread') {
-            if (!in_array($status, hw_story_manager_thread_statuses(), true)) {
-                $status = 'open';
-            }
-        } elseif ($type === 'outline_item') {
-            $allowed = function_exists('hw_story_manager_outline_statuses') ? hw_story_manager_outline_statuses() : ['planned', 'drafting', 'complete'];
-            if (!in_array($status, $allowed, true)) {
-                $status = 'planned';
-            }
-        } else {
-            $status = $status !== '' ? substr($status, 0, 32) : '';
-        }
-        $parent_id = isset($_POST['parent_id']) ? absint($_POST['parent_id']) : 0;
-        if ($parent_id > 0 && !hw_story_manager_endpoint_belongs($story_id, 'entity', $parent_id)) {
-            wp_send_json_error(['message' => 'Invalid parent.'], 403);
-        }
-        $attrs = [];
-        if (isset($_POST['attrs'])) {
-            $decoded = json_decode(sanitize_textarea_field(wp_unslash((string) $_POST['attrs'])), true);
-            if (is_array($decoded)) {
-                foreach ($decoded as $key => $value) {
-                    $key = sanitize_key((string) $key);
-                    if ($key === '') {
-                        continue;
-                    }
-                    $attrs[$key] = is_scalar($value) ? sanitize_text_field((string) $value) : '';
-                }
-            }
-        }
-        $now = current_time('mysql');
-        $data = [
-            'story_id' => $story_id,
-            'entity_type' => $type,
-            'parent_id' => $parent_id,
-            'name' => isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '',
-            'summary' => isset($_POST['summary']) ? sanitize_textarea_field(wp_unslash((string) $_POST['summary'])) : '',
-            'body' => isset($_POST['body']) ? wp_kses_post(wp_unslash((string) $_POST['body'])) : '',
-            'media_id' => isset($_POST['media_id']) ? absint($_POST['media_id']) : 0,
-            'status' => $status,
-            'sort_order' => isset($_POST['sort_order']) ? (int) $_POST['sort_order'] : 0,
-            'attrs' => wp_json_encode($attrs),
-            'updated_at' => $now,
-        ];
-        if ($data['name'] === '') {
-            wp_send_json_error(['message' => 'Name is required.']);
-        }
-        if ($id > 0) {
-            if (!hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
-                wp_send_json_error(['message' => 'Invalid entity.'], 403);
-            }
-            $existing = $wpdb->get_row($wpdb->prepare("SELECT updated_at, entity_type FROM %i WHERE id = %d", $table, $id), ARRAY_A);
-            if (isset($_POST['base_updated_at'])) {
-                $check = hw_story_manager_conflict(sanitize_text_field(wp_unslash((string) $_POST['base_updated_at'])), (string) ($existing['updated_at'] ?? ''));
-                if (is_wp_error($check)) {
-                    wp_send_json_error(['message' => $check->get_error_message(), 'code' => 'conflict', 'updated_at' => (string) ($existing['updated_at'] ?? '')], 409);
-                }
-            }
-            $data['entity_type'] = (string) ($existing['entity_type'] ?? $type);
-            $wpdb->update($table, $data, ['id' => $id]);
-        } else {
-            $data['created_at'] = $now;
-            $wpdb->insert($table, $data);
-            $id = (int) $wpdb->insert_id;
-        }
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table, $id), ARRAY_A);
-        wp_send_json_success(['entity' => hw_story_manager_format_entity($row)]);
+        /** @var array{id:int,data:array<string,mixed>} $prepared */
+        wp_send_json_success(['entity' => hw_story_manager_commit_entity($prepared)]);
     }
 }
 
@@ -807,20 +741,11 @@ if (!function_exists('hw_story_manager_ajax_entity_delete')) {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        if (!hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
-            wp_send_json_error(['message' => 'Invalid entity.'], 403);
+        $result = hw_story_manager_delete_entity($story_id, $id);
+        if (is_wp_error($result)) {
+            hw_story_manager_send_entity_error($result);
         }
-        global $wpdb;
-        $wpdb->delete(hw_story_manager_table('hw_story_manager_entities'), ['id' => $id]);
-        $links = hw_story_manager_table('hw_story_manager_links');
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM %i WHERE story_id = %d AND ((from_kind = 'entity' AND from_id = %d) OR (to_kind = 'entity' AND to_id = %d))",
-            $links,
-            $story_id,
-            $id,
-            $id
-        ));
-        wp_send_json_success(['deleted' => $id]);
+        wp_send_json_success($result);
     }
 }
 
@@ -932,6 +857,9 @@ if (!function_exists('hw_story_manager_ajax_link_set')) {
         $role = substr($role, 0, 32);
         if ($role === '') {
             $role = 'related';
+        }
+        if (!hw_story_manager_link_role_allowed($role)) {
+            wp_send_json_error(['message' => 'That link is not available.']);
         }
         if (!hw_story_manager_endpoint_belongs($story_id, $from_kind, $from_id) || !hw_story_manager_endpoint_belongs($story_id, $to_kind, $to_id)) {
             wp_send_json_error(['message' => 'Those records do not belong to this story.'], 403);

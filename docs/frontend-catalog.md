@@ -134,7 +134,7 @@ Authoring island on Manage story (`?hw_dashboard=manage&story_id=`, `shell=embed
 | `storyManager.chapters` | chapter rows and release rhythm on Home; import is a search command | `Overview`, `ImportPanel` |
 | `storyManager.manuscript` | chapter HTML via `hw_ad_chapter_*`; document formatting bar | `ChapterEditor`, `FormatBar` |
 | `storyManager.outline` | `outline_stage` / `outline_item` entities | `OutlineView` |
-| `storyManager.map` | links between chapters, entities, and notes; timeline axis where beats, notes, and outline items are placed in story time | `StoryMapView` |
+| `storyManager.map` | Map mode: several maps per story, image or sketch base, pins and regions on a 0–100 frame. A pin links to a location with role `pin_of`. A timeline event links to a location with role `placed`. The timeline canvas is still `StoryMapView`. | `MapView`, `StoryMapView` |
 | `storyManager.codex` | characters, places, threads, lore, notes, world categories | `DeskRail` |
 | `storyManager.details` | reader-facing title, synopsis, cover, genres, searchable tags, rating, publication | `DetailsView` |
 | `storyManager.focus` | Same desk as embedded: Home, Write, Outline, Timeline, Map; manuscript rail and inspector stay mounted; Exit to Studio stays in the Story menu | `StoryManagerApp` (focus shell) |
