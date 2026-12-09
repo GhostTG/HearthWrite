@@ -33,6 +33,8 @@ if (!function_exists('hw_enqueue_design_tokens')) {
 if (!function_exists('hw_reader_palette_boot')) {
     /**
      * Inline script: set data-hw-palette before first paint.
+     * The canvas follows color-scheme, then background-color: var(--room)
+     * from the clay token. No second hex.
      *
      * A saved hw:sitePalette of light|dark is applied and not written again.
      * localStorage is written only when migrating hw:readerTheme or when no
@@ -78,7 +80,13 @@ if (!function_exists('hw_reader_palette_boot')) {
             . ($allow_query_theme ? '}' : '')
             . $class_js
             . 'h.setAttribute("data-hw-palette",t);h.setAttribute("data-hw-scheme",t);'
-            . 'h.setAttribute("data-theme",t);})();';
+            . 'h.setAttribute("data-theme",t);'
+            . 'h.style.colorScheme=t==="light"?"light":"dark";'
+            . 'h.style.setProperty("background-color","var(--room)");'
+            . 'if(/\\/studio\\/write\\/?/.test(location.pathname)){var s=document.createElement("style");'
+            . 's.textContent="#wpadminbar{display:none!important}html{margin-top:0!important}";'
+            . '(document.head||h).appendChild(s);}'
+            . '})();';
         echo '<script id="' . esc_attr($script_id) . '">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 }
