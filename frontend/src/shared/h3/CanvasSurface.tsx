@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useCanvasFrame } from "./useCanvasFrame";
 
 export function CanvasSurface({
   label,
@@ -11,51 +12,20 @@ export function CanvasSurface({
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  const [scale, setScale] = useState(1);
-  const [origin, setOrigin] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
-
-  function nudge(dx: number, dy: number) {
-    setOrigin((current) => ({ x: current.x + dx, y: current.y + dy }));
-  }
-
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    drag.current = { x: event.clientX, y: event.clientY, ox: origin.x, oy: origin.y };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    setOrigin({
-      x: drag.current.ox + event.clientX - drag.current.x,
-      y: drag.current.oy + event.clientY - drag.current.y,
-    });
-  }
-
-  function onPointerUp() {
-    drag.current = null;
-  }
+  const frame = useCanvasFrame();
 
   return (
     <section className="canvas" aria-label={label}>
       <div className="canvas-bar">
         {toolbar}
         <span className="sp" />
-        <button
-          type="button"
-          className="btn sm"
-          onClick={() => {
-            setScale(1);
-            setOrigin({ x: 0, y: 0 });
-          }}
-        >
+        <button type="button" className="btn sm" onClick={frame.fit}>
           Fit
         </button>
-        <button type="button" className="ico" aria-label="Zoom out" onClick={() => setScale((current) => Math.max(0.5, Math.round((current - 0.1) * 10) / 10))}>
+        <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>
           −
         </button>
-        <button type="button" className="ico" aria-label="Zoom in" onClick={() => setScale((current) => Math.min(2.5, Math.round((current + 0.1) * 10) / 10))}>
+        <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>
           +
         </button>
       </div>
@@ -63,27 +33,12 @@ export function CanvasSurface({
         className="canvas-view"
         tabIndex={0}
         aria-label={`${label} surface`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onKeyDown={(event) => {
-          const step = event.shiftKey ? 24 : 12;
-          if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            nudge(-step, 0);
-          } else if (event.key === "ArrowRight") {
-            event.preventDefault();
-            nudge(step, 0);
-          } else if (event.key === "ArrowUp") {
-            event.preventDefault();
-            nudge(0, -step);
-          } else if (event.key === "ArrowDown") {
-            event.preventDefault();
-            nudge(0, step);
-          }
-        }}
+        onPointerDown={frame.onPointerDown}
+        onPointerMove={frame.onPointerMove}
+        onPointerUp={frame.onPointerUp}
+        onKeyDown={frame.onKeyDown}
       >
-        <div className="canvas-world" style={{ transform: `translate(${origin.x}px, ${origin.y}px) scale(${scale})` }}>
+        <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
           {children}
         </div>
       </div>

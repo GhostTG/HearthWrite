@@ -1,0 +1,45 @@
+.hw-desk .map-surface { flex: 1; min-height: 32rem; }
+.hw-desk .map-surface .canvas-bar .field { flex-direction: row; align-items: center; margin: 0; }
+.hw-desk .map-surface .canvas-bar .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.hw-desk .map-surface .canvas-bar input { height: var(--desk-row); width: 8rem; }
+.hw-desk .map-empty { position: relative; z-index: 1; margin: 12px; }
+.hw-desk .map-stage .base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.hw-desk .map-stage .marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hw-desk .map-stage .marks .region { pointer-events: auto; }
+.hw-desk .region.sw-accent { stroke: var(--cbtn); fill: color-mix(in srgb, var(--cbtn) 28%, transparent); }
+.hw-desk .region.sw-ok { stroke: var(--ok); fill: color-mix(in srgb, var(--ok) 28%, transparent); }
+.hw-desk .region.sw-gold { stroke: var(--gold); fill: color-mix(in srgb, var(--gold) 28%, transparent); }
+.hw-desk .region.sw-info { stroke: var(--info); fill: color-mix(in srgb, var(--info) 28%, transparent); }
+.hw-desk .region.on { stroke-width: 2.5; }
+.hw-desk .region.draft { fill: none; }
+.hw-desk .pin.sw-accent { background: var(--cbtn); }
+.hw-desk .pin.sw-ok { background: var(--ok); }
+.hw-desk .pin.sw-gold { background: var(--gold); }
+.hw-desk .pin.sw-info { background: var(--info); }
+.hw-desk .pinlab.flip { transform: translate(calc(-100% - 12px), -50%); }
+.hw-desk .map-pin-list { list-style: none; margin: 0; padding: 8px; overflow: auto; }
+.hw-desk .map-pin-list button { width: 100%; text-align: left; }
+.hw-desk .tl-strip .ev {
+  position: absolute;
+  top: 4px;
+  height: 10px;
+  border: 0;
+  border-radius: var(--hw-btn-radius);
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  font-size: 0;
+}
+.hw-desk .tl-strip .ev.pt { width: 10px; margin-left: -5px; }
+.hw-desk .tl-strip .ev.sw-accent { background: var(--cbtn); }
+.hw-desk .tl-strip .ev.sw-info { background: var(--info); }
+.hw-desk .tl-strip .ev.hot { box-shadow: 0 0 0 2px var(--hw-rp-text, var(--text)); }
+.hw-desk .tl-nums { display: flex; justify-content: space-between; margin: 0; font-size: 11px; font-weight: 700; color: var(--desk-muted); }
+.hw-desk .map-place { display: flex; align-items: center; gap: 6px; }
+.hw-desk .map-place .tr { width: 100%; }

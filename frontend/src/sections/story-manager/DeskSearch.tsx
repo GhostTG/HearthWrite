@@ -29,6 +29,7 @@ function sectionFor(kind: string) {
   if (kind === "world_entry") return "Lore";
   if (kind === "note") return "Notes";
   if (kind === "timeline_event") return "Timeline";
+  if (kind === "map" || kind === "map_marker") return "Maps";
   if (kind === "outline_item" || kind === "outline_stage") return "Outline";
   return "Codex";
 }
@@ -194,6 +195,8 @@ export function DeskSearch({
       else if (kind === "timeline_event") {
         desk.openRecord(kind, id);
         desk.patch({ mode: "timeline", utility: null, zen: false });
+      } else if (kind === "map" || kind === "map_marker") {
+        desk.goMode("map", { entityId: id, railTab: "codex" });
       } else desk.openRecord(kind, id);
     }
   }

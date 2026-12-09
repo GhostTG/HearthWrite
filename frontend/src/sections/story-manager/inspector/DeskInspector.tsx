@@ -1,7 +1,11 @@
+import { lazy, Suspense } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, EntityRow } from "../types";
+
+const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
+const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
   entity: EntityRow | null;
@@ -26,6 +30,12 @@ export function DeskInspector({
   ...chapterProps
 }: DeskInspectorProps) {
   const chapter: ChapterRow | null = chapterProps.chapter;
+  if (entity?.entity_type === "map") {
+    return <Suspense fallback={null}><MapInspector key={entity.id} entity={entity} /></Suspense>;
+  }
+  if (entity?.entity_type === "map_marker") {
+    return <Suspense fallback={null}><PinInspector entity={entity} /></Suspense>;
+  }
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
     return (
       <MarkerInspector

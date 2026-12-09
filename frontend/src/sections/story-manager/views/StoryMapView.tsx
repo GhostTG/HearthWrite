@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCanvasFrame } from "../../../shared/h3/useCanvasFrame";
 import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { markerFromEntity, roundAxis, type AxisTick, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
@@ -211,8 +212,13 @@ function TimelineCanvas({
   onSaveAxisTicks?: (ticks: AxisTick[], existingId?: number) => void | Promise<void>;
 }) {
   const railRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState(0);
+  const frame = useCanvasFrame({ min: 0.75, max: 4, step: 0.25 });
+  const zoom = frame.scale;
+  const pan = frame.origin.x;
+  const setZoom = frame.setScale;
+  const setPan = (next: number | ((value: number) => number)) => {
+    frame.setOrigin((current) => ({ x: typeof next === "function" ? next(current.x) : next, y: 0 }));
+  };
   const [composer, setComposer] = useState<null | { kind: MarkerKind }>(null);
   const [axisEditorOpen, setAxisEditorOpen] = useState(false);
   const [draftTicks, setDraftTicks] = useState<AxisTick[] | null>(null);

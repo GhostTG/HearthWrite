@@ -4,6 +4,7 @@ import { useDesk } from "./deskContext";
 import type { RailTab } from "./deskState";
 import type { DeskMode, EntityRow } from "./types";
 import { WorldIndex } from "./views/Records";
+import { MapIndex } from "./views/MapIndex";
 
 const TABS: { id: RailTab; label: string }[] = [
   { id: "manuscript", label: "Manuscript" },
@@ -194,7 +195,8 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
             )}
           </>
         ) : null}
-        {railTab === "codex" ? (
+        {mode === "map" && railTab !== "manuscript" ? <MapIndex places /> : null}
+        {railTab === "codex" && mode !== "map" ? (
           <>
             <label className="field">
               <span className="field-label">Filter</span>
@@ -295,7 +297,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
             )}
           </>
         ) : null}
-        {railTab === "boards" ? (
+        {railTab === "boards" && mode !== "map" ? (
           <>
             <h3 className="section-label">Boards</h3>
             <Tree label="Boards">
@@ -310,8 +312,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
                 />
               ))}
             </Tree>
-            <h3 className="section-label">Maps</h3>
-            <p className="empty-note">No maps yet.</p>
+            <MapIndex places={false} />
           </>
         ) : null}
       </div>

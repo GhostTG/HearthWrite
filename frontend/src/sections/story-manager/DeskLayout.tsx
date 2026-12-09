@@ -6,7 +6,7 @@ import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
 import { ShortcutsSheet } from "./ShortcutsSheet";
-import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, StoryMapView } from "./deskViews";
+import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
@@ -214,20 +214,16 @@ export function DeskLayout() {
         }, focus).catch(desk.fail);
       }}
       onMigrateMarkers={(markers: MarkerDraft[]) => {
-        void (async () => {
-          for (const marker of markers) {
-            await desk.saveEntity({
-              id: marker.id,
-              entity_type: "timeline_event",
-              name: marker.name,
-              summary: marker.summary,
-              body: marker.body || "",
-              sort_order: marker.sort_order,
-              updated_at: marker.updated_at,
-              attrs: markerAttrs(marker),
-            }, false);
-          }
-        })().catch(desk.fail);
+        void desk.saveEntities(markers.map((marker) => ({
+          id: marker.id,
+          entity_type: "timeline_event",
+          name: marker.name,
+          summary: marker.summary,
+          body: marker.body || "",
+          sort_order: marker.sort_order,
+          updated_at: marker.updated_at,
+          attrs: markerAttrs(marker),
+        }))).catch(desk.fail);
       }}
       onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
         const existing = payload.entities.find((row) => row.id === existingId);
@@ -328,11 +324,7 @@ export function DeskLayout() {
     />
   );
 
-  const mapSurface = (
-    <section className="hw-sm-desk-empty" aria-label="Map">
-      <p>No maps on this story yet.</p>
-    </section>
-  );
+  const mapSurface = <MapView />;
 
   const activeUtility = utility === "publishing" ? null : utility;
   const center = activeUtility ? utilitySurface
@@ -555,7 +547,7 @@ export function DeskLayout() {
               Back to {modeBack}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${mode === "timeline" && !activeUtility ? " is-wide" : ""}`}>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map") && !activeUtility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
           {phone && writing && chapter && loadedChapter === chapter.id && !previewHtml ? (

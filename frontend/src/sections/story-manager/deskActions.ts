@@ -14,7 +14,7 @@ export type OpenChapterOptions = { keepMode?: boolean };
 export type DeskApi = {
   fail: (err: unknown) => void;
   refresh: () => Promise<void>;
-  goMode: (next: DeskMode) => void;
+  goMode: (next: DeskMode, extra?: Partial<Pick<DeskState, "entityId" | "railTab">>) => void;
   openChapter: (id: number, opts?: OpenChapterOptions) => Promise<void>;
   openInitialChapter: () => Promise<void>;
   moveChapterTo: (id: number, target: MoveTarget) => Promise<void>;
@@ -24,6 +24,7 @@ export type DeskApi = {
   renameGroup: (kind: "volume" | "arc", id: number, title: string) => Promise<void>;
   openRecord: (kind: string, id: number, known?: EntityRow) => void;
   saveEntity: (next: Partial<EntityRow> & { entity_type: string; name: string }, focus?: boolean) => Promise<EntityRow | undefined>;
+  saveEntities: (rows: Array<Partial<EntityRow> & { entity_type: string; name: string }>) => Promise<EntityRow[]>;
   deleteEntity: (id: number) => Promise<void>;
   deleteWorldEntries: (name: string) => Promise<void>;
   changeWorldCategory: (name: string, op: "add" | "delete") => Promise<void>;
@@ -127,7 +128,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     }, "chapters");
   }
 
-  function goMode(next: DeskMode) {
+  function goMode(next: DeskMode, extra?: Partial<Pick<DeskState, "entityId" | "railTab">>) {
     dispatch({
       type: "patch",
       patch: {
@@ -136,6 +137,8 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
         creating: null,
         entityId: null,
         previewHtml: "",
+        ...(next === "map" ? { railTab: "codex" as const } : {}),
+        ...extra,
         ...(getLive().phone ? { railCollapsed: true } : {}),
       },
     });
@@ -323,9 +326,40 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     }
   }
 
+  async function saveEntities(rows: Array<Partial<EntityRow> & { entity_type: string; name: string }>) {
+    try {
+      const data = await postManager(getLive().boot, "hw_story_manager_entity_batch_save", {
+        entities: JSON.stringify(rows.map((row) => ({
+          id: row.id || 0,
+          entity_type: row.entity_type,
+          name: row.name,
+          summary: row.summary || "",
+          body: row.body || "",
+          status: row.status || "",
+          parent_id: row.parent_id || 0,
+          media_id: row.media_id || 0,
+          sort_order: row.sort_order || 0,
+          attrs: row.attrs || {},
+          ...(row.updated_at ? { base_updated_at: row.updated_at } : {}),
+        }))),
+      });
+      const list = Array.isArray(data.entities) ? data.entities as EntityRow[] : [];
+      list.forEach((entity) => {
+        if (entity && typeof entity.id === "number" && entity.id > 0) dispatch({ type: "entity", entity });
+      });
+      return list;
+    } catch (err) {
+      await refreshAfterConflict(err);
+      throw err;
+    }
+  }
+
   async function deleteEntity(id: number) {
-    await postManager(getLive().boot, "hw_story_manager_entity_delete", { id: String(id) });
-    dispatch({ type: "dropEntity", id });
+    const data = await postManager(getLive().boot, "hw_story_manager_entity_delete", { id: String(id) });
+    const ids = Array.isArray(data.deleted_ids)
+      ? data.deleted_ids.map((item) => Number(item)).filter((item) => item > 0)
+      : [id];
+    (ids.length ? ids : [id]).forEach((item) => dispatch({ type: "dropEntity", id: item }));
   }
 
   async function deleteWorldEntries(name: string) {
@@ -539,6 +573,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     renameGroup,
     openRecord,
     saveEntity,
+    saveEntities,
     deleteEntity,
     deleteWorldEntries,
     changeWorldCategory,

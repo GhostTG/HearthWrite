@@ -619,10 +619,17 @@ if (!function_exists('hw_story_manager_ajax_media_upload')) {
         if (is_wp_error($attachment_id)) {
             wp_send_json_error(['message' => $attachment_id->get_error_message()]);
         }
-        wp_send_json_success([
+        $size = (isset($_POST['size']) && sanitize_key(wp_unslash((string) $_POST['size'])) === 'large') ? 'large' : 'medium';
+        $src = wp_get_attachment_image_src((int) $attachment_id, $size);
+        $payload = [
             'media_id' => (int) $attachment_id,
-            'media_url' => (string) wp_get_attachment_image_url((int) $attachment_id, 'medium'),
-        ]);
+            'media_url' => is_array($src) ? (string) $src[0] : (string) wp_get_attachment_image_url((int) $attachment_id, $size),
+        ];
+        if ($size === 'large' && is_array($src)) {
+            $payload['width'] = (int) $src[1];
+            $payload['height'] = (int) $src[2];
+        }
+        wp_send_json_success($payload);
     }
 }
 

@@ -4,6 +4,10 @@ import { SelectField, TextAreaField, TextField } from "../../../shared/h3/FieldS
 import { kindLabel, linkedTo } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
+import { lazy, Suspense } from "react";
+
+const LocationPins = lazy(() => import("./LocationWhere").then((m) => ({ default: m.LocationPins })));
+const LocationEvents = lazy(() => import("./LocationWhere").then((m) => ({ default: m.LocationEvents })));
 
 type EntryInspectorProps = {
   entity: EntityRow;
@@ -100,7 +104,7 @@ export function EntryInspector({
     .filter((row) => !refs.some((ref) => ref.kind === "chapter" && ref.id === row.id))
     .map((row) => ({ id: String(row.id), label: row.title || "Untitled chapter" }));
   const entryOptions = entities
-    .filter((row) => row.id !== entity.id && row.entity_type !== "outline_stage")
+    .filter((row) => row.id !== entity.id && row.entity_type !== "outline_stage" && row.entity_type !== "map" && row.entity_type !== "map_marker")
     .filter((row) => !used.has(`${row.entity_type}:${row.id}:related`))
     .map((row) => ({ id: `${row.entity_type}:${row.id}`, label: row.name || "Untitled" }));
 
@@ -202,6 +206,26 @@ export function EntryInspector({
             </>
           ),
         },
+        ...(entity.entity_type === "location" ? [
+          {
+            id: "pins",
+            title: "Pins",
+            children: (
+              <Suspense fallback={null}>
+                <LocationPins entityId={entity.id} links={links} entities={entities} />
+              </Suspense>
+            ),
+          },
+          {
+            id: "events",
+            title: "Events",
+            children: (
+              <Suspense fallback={null}>
+                <LocationEvents entityId={entity.id} links={links} entities={entities} onLink={onLink} />
+              </Suspense>
+            ),
+          },
+        ] : []),
         ...(entity.entity_type === "character" ? [
           {
             id: "plots",

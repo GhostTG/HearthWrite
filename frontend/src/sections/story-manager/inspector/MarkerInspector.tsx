@@ -4,7 +4,10 @@ import { Inspector } from "../../../shared/h3/Inspector";
 import { kindLabel, linkedTo } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { markerAttrs, markerFromEntity, roundAxis, type MarkerDraft } from "../views/storyMapMarkers";
+import { lazy, Suspense } from "react";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
+
+const ShowOnMap = lazy(() => import("./ShowOnMap").then((m) => ({ default: m.ShowOnMap })));
 
 type MarkerInspectorProps = {
   entity: EntityRow;
@@ -119,7 +122,7 @@ export function MarkerInspector({
     .filter((row) => !used.has(`chapter:${row.id}`))
     .map((row) => ({ id: String(row.id), label: row.title || "Untitled chapter" }));
   const entryOptions = entities
-    .filter((row) => row.id !== entity.id && row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage")
+    .filter((row) => row.id !== entity.id && row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage" && row.entity_type !== "map" && row.entity_type !== "map_marker")
     .filter((row) => !used.has(`${row.entity_type}:${row.id}`))
     .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
   const flowOptions = entities
@@ -186,7 +189,10 @@ export function MarkerInspector({
           children: (
             <>
               <LinkRows ownerKind="entity" ownerId={entity.id} items={codexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
-              <LinkPicker label="Link an entry" options={entryOptions} onPick={(id) => link("entity", id, "timeline")} />
+              <LinkPicker label="Link an entry" options={entryOptions} onPick={(id) => {
+                const row = entities.find((item) => item.id === Number(id));
+                link("entity", id, row?.entity_type === "location" ? "placed" : "timeline");
+              }} />
             </>
           ),
         },
@@ -213,6 +219,16 @@ export function MarkerInspector({
           ),
         },
       ]}
-    />
+    >
+      <Suspense fallback={null}>
+        <ShowOnMap
+          entity={entity}
+          links={links}
+          entities={entities}
+          locationIds={refs.filter((ref) => ref.kind === "location").map((ref) => ref.id)}
+          onLink={onLink}
+        />
+      </Suspense>
+    </Inspector>
   );
 }
