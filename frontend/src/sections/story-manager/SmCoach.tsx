@@ -4,24 +4,24 @@ const COACH_KEY = "hw-sm-coach-dismissed-v1";
 
 const TIPS = [
   {
-    title: "Overview",
-    body: "Opening a story lands on Overview — cover, synopsis, publishing, and the full structure before you write.",
+    title: "Home",
+    body: "Opening a story lands on Home. The manuscript stays in the rail, and the open chapter stays in the inspector.",
   },
   {
-    title: "Structure",
-    body: "Drag the grip to reorder chapters. Click a title to write. Click the date (or Unscheduled) to set a release.",
+    title: "Manuscript",
+    body: "Drag the grip to reorder chapters. Click a title to write. The rail stays while you move between Home, Write, Outline, Timeline, and Map.",
   },
   {
     title: "Write",
-    body: "The page is a calm paper sheet. Autosave is quiet; notes open from the paper edge.",
+    body: "The page is a calm paper sheet. Autosave is quiet. Notes still open from the edge of the page.",
   },
   {
-    title: "Timeline",
-    body: "Place story beats on a centered axis — above or below. Points mark a moment; spans mark a stretch.",
+    title: "Inspector",
+    body: "The inspector follows the chapter or entry you have open. Summary, purpose, and links show when this story has them.",
   },
   {
-    title: "Records",
-    body: "Characters, places, threads, and world notes live here, separate from the manuscript.",
+    title: "Timeline and Map",
+    body: "Timeline keeps this story's beats. Map stays empty until the story has a map.",
   },
 ] as const;
 

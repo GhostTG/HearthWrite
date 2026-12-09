@@ -90,7 +90,6 @@ export function Overview({
         {coverUrl ? <img src={coverUrl} alt="" /> : <span>No cover yet</span>}
       </div>
       <div className="hw-sm-home-identity-copy">
-        <p className="hw-sm-home-kicker">Story home</p>
         <h2>{storyTitle || "Untitled story"}</h2>
         {synopsis ? <p className="hw-sm-home-synopsis">{synopsis}</p> : <p className="hw-sm-home-synopsis is-empty">No synopsis yet. Add one in Story details.</p>}
       </div>

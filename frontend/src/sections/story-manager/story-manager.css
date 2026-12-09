@@ -3136,7 +3136,7 @@ body.admin-bar .hw-sm--focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   padding: 0;
   min-height: 0;
   background: transparent;
@@ -3160,6 +3160,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 .hw-sm.hw-sm-desk.hw-sm--embedded {
+  height: auto;
   min-height: min(52rem, calc(100dvh - 6rem));
   border-top: 0;
 }
@@ -3304,7 +3305,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   outline-offset: 2px;
 }
 
-/* -- Manager bar: same surface as the site header -- */
+/* -- Manager bar: well strip, modes from the shared seg -- */
 
 .hw-sm-desk .hw-sm-bar {
   position: relative;
@@ -3316,7 +3317,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   height: 48px;
   min-height: 48px;
   padding: 0 12px;
-  background: var(--surface);
+  background: var(--well);
   border: 0;
   border-radius: var(--r-tray);
   box-shadow: var(--raised);
@@ -3334,42 +3335,12 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   color: var(--text);
 }
 
-.hw-sm-desk .hw-sm-modes {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  flex: 0 0 auto;
-}
-
-.hw-sm-desk .hw-sm-modes button {
-  position: relative;
-  height: 32px;
-  min-height: 32px;
-  padding: 0 14px;
-  font: 700 13px/1 var(--ui);
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: var(--hw-radius-pill);
-  cursor: pointer;
-}
-
-.hw-sm-desk .hw-sm-modes button:hover { color: var(--text); }
-
-.hw-sm-desk .hw-sm-modes button.is-active {
-  color: var(--text);
-  background: var(--control);
-  box-shadow: var(--raised);
-}
-
-.hw-sm-desk .hw-sm-modes button.is-active::after { content: none; }
-
 .hw-sm-desk .hw-sm-bar-end {
   display: flex;
   align-items: center;
   gap: 0.35rem;
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 /* -- Quiet chip -- */
@@ -3378,7 +3349,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   position: relative;
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .hw-sm-desk .hw-sm-chip {
@@ -3387,13 +3358,14 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   gap: 6px;
   max-width: 100%;
   margin: 0;
-  padding: 0;
+  height: 24px;
+  padding: 0 8px;
   font: 600 12px/1 var(--ui);
   letter-spacing: 0;
   text-transform: none;
   color: var(--muted);
-  background: none;
-  border-radius: 0;
+  background: var(--hw-btn-on-fill);
+  border-radius: var(--hw-btn-radius);
 }
 .hw-sm-desk .hw-sm-chip::before { content: ""; width: 7px; height: 7px; border-radius: var(--hw-radius-pill); background: var(--ok); flex: none; }
 
@@ -3406,11 +3378,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 .hw-sm-desk .hw-sm-chip-state { flex: 0 0 auto; }
-
-.hw-sm-desk .hw-sm-chip-state::before {
-  content: "·";
-  margin-right: 0.4rem;
-}
 
 .hw-sm-desk .hw-sm-chip.is-failed .hw-sm-chip-state { color: var(--hw-sm-ember-deep); }
 
@@ -3500,9 +3467,23 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
   align-items: stretch;
+}
+
+.hw-sm-desk.is-phone .hw-sm-desk-body,
+.hw-sm-desk.is-zen .hw-sm-desk-body { grid-template-columns: minmax(0, 1fr); }
+
+.hw-sm-desk .pane.side-start .pane-b { padding-top: 40px; }
+
+.hw-sm-desk .back { min-width: 0; white-space: nowrap; }
+
+.hw-sm-desk:not(.hw-sm-desk--overview) .hw-sm-paper2 {
+  background: var(--surface);
+  border-radius: var(--r-tray);
+  box-shadow: var(--raised);
 }
 
 .hw-sm-desk .hw-sm-binder2 {
@@ -4109,7 +4090,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-insert { padding-left: 1.1rem; }
 
-/* -- Notes sheet: over the right edge of the paper, or a margin on wide screens -- */
+/* -- Notes sheet: over the right edge, so it does not take a grid column -- */
 
 .hw-sm-desk .hw-sm-sheet {
   display: flex;
@@ -4130,15 +4111,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   width: min(var(--hw-sm-sheet-w), 100%);
   border-left: 0;
   overflow-y: auto;
-}
-
-@media (min-width: 1280px) {
-  .hw-sm-desk:not(.is-phone) .hw-sm-sheet--notes {
-    position: relative;
-    flex: 0 0 var(--hw-sm-sheet-w);
-    box-shadow: none;
-    animation: none;
-  }
 }
 
 @keyframes hw-sm-sheet-in-right {
@@ -4525,14 +4497,6 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-
-.hw-sm-desk .hw-sm-home-kicker {
-  margin: 0;
-  font: 500 20px/1 var(--disp);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text);
 }
 
 .hw-sm-desk .hw-sm-home-head h2 {
