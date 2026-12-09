@@ -210,10 +210,7 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-row, html[data-hw-them
 html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-pill, html[data-hw-theme="cinder"] .hw-sm-pill,
 html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-menu summary, html[data-hw-theme="cinder"] .hw-sm-menu summary,
 html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm-prose, html[data-hw-theme="cinder"] .hw-sm-prose,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm .ProseMirror, html[data-hw-theme="cinder"] .hw-sm .ProseMirror,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm textarea, html[data-hw-theme="cinder"] .hw-sm textarea,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm select, html[data-hw-theme="cinder"] .hw-sm select,
-html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), html[data-hw-theme="cinder"] .hw-sm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+html[data-hw-theme="ember"][data-hw-scheme="dark"] .hw-sm .ProseMirror, html[data-hw-theme="cinder"] .hw-sm .ProseMirror {
   background-color: var(--hw-elevated);
   color: var(--hw-text);
 }

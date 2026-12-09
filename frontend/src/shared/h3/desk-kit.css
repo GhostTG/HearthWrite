@@ -488,7 +488,7 @@
   width: 100%;
   border: 0;
   border-radius: var(--desk-bar);
-  background: var(--desk-well);
+  background-color: var(--well);
   box-shadow: var(--desk-recess);
   color: inherit;
   padding: 6px 8px;
