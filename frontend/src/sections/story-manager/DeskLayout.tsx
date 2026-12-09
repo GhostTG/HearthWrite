@@ -1,14 +1,16 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Pane } from "../../shared/h3/Pane";
-import { BackIcon } from "../../shared/h3/desk-icons";
+import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 import { SmCoach } from "./SmCoach";
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
-import { ChapterEditor, CreatePanel, DetailsView, ImportPanel, StoryMapView, WorldIndex } from "./deskViews";
+import { ShortcutsSheet } from "./ShortcutsSheet";
+import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, StoryMapView } from "./deskViews";
+import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
-import { DESK_MODES, type CreateKind, type EntityRow, type SaveState } from "./types";
+import { DESK_MODES, type SaveState } from "./types";
 import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
@@ -76,9 +78,9 @@ function DeskEmpty({
 export function DeskLayout() {
   const desk = useDesk();
   const {
-    boot, phone, payload, categories, mode, utility, railCollapsed, inspectorCollapsed, railWidth, inspectorWidth,
+    boot, phone, payload, mode, utility, railCollapsed, inspectorCollapsed, railWidth, inspectorWidth,
     notesAddToken, notesFocusId, zen, chapterId, chapterHtml, loadedChapter, saveState, saveError,
-    notice, previewHtml, recordsTab, entityId, creating, worldCategory,
+    notice, previewHtml, entityId,
   } = desk;
   const storyMenu = useRef<HTMLDetailsElement | null>(null);
   const shell = boot.shell || "embedded";
@@ -89,19 +91,18 @@ export function DeskLayout() {
   const manageUrl = boot.manageUrl || payload.exits.manage || "";
 
   const chapters = useMemo(() => flattenChapters(payload.tree), [payload.tree]);
-  const characters = payload.entities.filter((row) => row.entity_type === "character");
-  const locations = payload.entities.filter((row) => row.entity_type === "location");
-  const threads = payload.entities.filter((row) => row.entity_type === "plot_thread");
   const stages = payload.entities.filter((row) => row.entity_type === "outline_stage");
-  const outlineItems = payload.entities
-    .filter((row) => row.entity_type === "outline_item" || row.entity_type === "outline_stage")
-    .slice()
-    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
-  const worldEntries = payload.entities.filter((row) => row.entity_type === "world_entry");
   const chapter = chapters.find((row) => row.id === chapterId) || null;
   const entity = payload.entities.find((row) => row.id === entityId) || null;
   const storyTitle = payload.story.title || "Untitled story";
   const noChapters = chapters.length === 0;
+
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useDeskHotkeys({
+    toggleShortcuts: () => setShortcutsOpen((open) => !open),
+    shortcutsOpen,
+    closeShortcuts: () => setShortcutsOpen(false),
+  });
 
   function closeStoryMenu() {
     if (storyMenu.current) storyMenu.current.open = false;
@@ -240,84 +241,6 @@ export function DeskLayout() {
     />
   );
 
-  const recordTabs: { id: typeof recordsTab; label: string; rows: EntityRow[]; create: CreateKind; noun: string; empty: string }[] = [
-    { id: "characters", label: "Characters", rows: characters, create: "character", noun: "character", empty: "No characters yet." },
-    { id: "locations", label: "Locations", rows: locations, create: "location", noun: "location", empty: "No locations yet." },
-    { id: "threads", label: "Threads", rows: threads, create: "plot_thread", noun: "thread", empty: "No plot threads yet." },
-    { id: "world", label: "World", rows: worldEntries, create: "world_entry", noun: "world entry", empty: "No world entries yet." },
-  ];
-  if (outlineItems.length) {
-    recordTabs.push({ id: "outline", label: "Outline notes", rows: outlineItems, create: "outline_item", noun: "outline note", empty: "No outline notes." });
-  }
-  const activeTab = recordTabs.find((tab) => tab.id === recordsTab) || recordTabs[0];
-
-  const recordsSurface = creating ? (
-    <CreatePanel
-      kind={creating}
-      chapters={chapters}
-      stages={stages}
-      categories={worldCategory ? [worldCategory, ...categories.filter((name) => name !== worldCategory)] : categories}
-      onCancel={() => desk.patch({ creating: null })}
-      onChapter={(title) => void desk.addChapter(title, null).catch(desk.fail)}
-      onEntity={(fields) => void desk.saveEntity(fields, true).then(() => desk.patch({ creating: null })).catch(desk.fail)}
-      onNote={(title, body) => {
-        if (!chapter) return;
-        void desk.saveChapterNote({ title, body }, chapter.id).then(() => desk.patch({ creating: null })).catch(desk.fail);
-      }}
-    />
-  ) : (
-    <section className="hw-sm-desk-records" aria-label="Records">
-      <div className="hw-sm-records-tabs" role="tablist" aria-label="Record type">
-        {recordTabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab.id === tab.id}
-            className={activeTab.id === tab.id ? "is-active" : ""}
-            onClick={() => desk.patch({ recordsTab: tab.id })}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      {activeTab.id === "world" ? (
-        <WorldIndex
-          categories={categories}
-          entries={worldEntries}
-          category={worldCategory}
-          onCategory={(name) => desk.patch({ worldCategory: name })}
-          onOpen={(id) => desk.openRecord("world_entry", id)}
-          onCreate={() => desk.patch({ creating: "world_entry" })}
-          onCustom={(name) => void desk.changeWorldCategory(name, "add").catch(desk.fail)}
-          onDelete={(name) => void desk.changeWorldCategory(name, "delete").catch(desk.fail)}
-          onDeleteEntries={(name) => void desk.deleteWorldEntries(name).catch(desk.fail)}
-        />
-      ) : activeTab.rows.length === 0 ? (
-        <div className="hw-sm-desk-empty">
-          <p>{activeTab.empty}</p>
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => desk.patch({ creating: activeTab.create })}>Add {activeTab.noun}</button>
-        </div>
-      ) : (
-        <>
-          <ul className="hw-sm-records-list">
-            {activeTab.rows.map((row) => (
-              <li key={row.id}>
-                <button type="button" aria-current={entity?.id === row.id ? "true" : undefined} onClick={() => desk.openRecord(row.entity_type, row.id, row)}>
-                  <strong>{row.name || "Untitled"}</strong>
-                  <span>{row.summary || row.attrs?.role || row.attrs?.kind || row.status || ""}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary hw-sm-records-add" onClick={() => desk.patch({ creating: activeTab.create })}>
-            Add {activeTab.noun}
-          </button>
-        </>
-      )}
-    </section>
-  );
-
   const utilitySurface = utility === "details" ? (
     <DetailsView
       details={payload.details}
@@ -376,6 +299,7 @@ export function DeskLayout() {
       onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
+      onCodex={() => desk.patch({ railTab: "codex", railCollapsed: false })}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
       onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
       onAddArc={(volumeId, title) => desk.addArc(volumeId, title).catch(desk.fail)}
@@ -396,9 +320,8 @@ export function DeskLayout() {
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
         : mode === "timeline" ? timelineSurface
-          : mode === "records" ? recordsSurface
-            : mode === "map" ? mapSurface
-              : writeSurface;
+          : mode === "map" ? mapSurface
+            : writeSurface;
 
   const inspectorNode = (
     <DeskInspector
@@ -496,13 +419,13 @@ export function DeskLayout() {
     phone ? "is-phone" : "",
   ].filter(Boolean).join(" ");
 
-  const modeBack = mode === "write" ? "the page" : mode === "overview" ? "home" : mode === "records" ? "records" : (DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase() || "the desk");
+  const modeBack = mode === "write" ? "the page" : mode === "overview" ? "home" : (DESK_MODES.find((item) => item.id === mode)?.label.toLowerCase() || "the desk");
 
   return (
     <div className={rootClass}>
       {zen ? (
         <>
-          <button type="button" className="hw-sm-zen-edge" onClick={() => desk.patch({ zen: false })} aria-label="Show manuscript and modes">
+          <button type="button" className="hw-sm-zen-edge" onClick={() => desk.patch({ zen: false })} aria-label="Show the rail and modes">
             Show tools
           </button>
           <div className="hw-sm-zen-chip">{chip}</div>
@@ -513,9 +436,9 @@ export function DeskLayout() {
             <button
               type="button"
               className="hw-sm-iconbtn hw-sm-iconbtn--binder"
-              aria-label={railCollapsed ? "Open manuscript" : "Close manuscript"}
+              aria-label={railCollapsed ? "Open rail" : "Close rail"}
               aria-expanded={!railCollapsed}
-              onClick={() => desk.patch({ railCollapsed: !railCollapsed })}
+              onClick={() => desk.patch({ railCollapsed: !railCollapsed, ...(railCollapsed ? { inspectorCollapsed: true } : {}) })}
             />
           ) : null}
           {mode !== "overview" ? (
@@ -539,6 +462,9 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
+          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search" aria-label="Search chapters, codex, and commands" readOnly /></div>}>
+            <DeskSearch onOpenShortcuts={() => setShortcutsOpen(true)} />
+          </Suspense>
           <span className="sp" />
           {chip}
           <div className="hw-sm-bar-end">
@@ -555,6 +481,7 @@ export function DeskLayout() {
                 <button type="button" onClick={() => desk.patch({ utility: "details" })}>Story details</button>
                 <button type="button" onClick={() => desk.patch({ utility: "publishing" })}>Release rhythm</button>
                 <button type="button" onClick={() => desk.patch({ utility: "import" })}>Import chapters</button>
+                <button type="button" onClick={() => setShortcutsOpen(true)}>Shortcuts</button>
                 {payload.exits.public ? <a href={payload.exits.public}>View story</a> : null}
                 {!isFocusShell && focusEnabled && focusUrl ? <a href={focusUrl}>Full-screen desk</a> : null}
                 {isFocusShell && manageUrl ? <a href={manageUrl}>Exit to Studio</a> : null}
@@ -567,34 +494,35 @@ export function DeskLayout() {
       <div className="hw-sm-desk-body desk-body">
         {zen || phone ? null : (
           <Pane
-            label="Manuscript"
+            label="Rail"
             side="start"
             width={railWidth}
             collapsed={railCollapsed}
             onCollapsedChange={(next) => desk.patch({ railCollapsed: next })}
             onWidthChange={(next) => desk.patch({ railWidth: next })}
           >
-            <div className="pane-b">
-              <h2 className="section-label">Manuscript</h2>
-              {manuscript}
-            </div>
+            <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+              <DeskRail manuscript={manuscript} />
+            </Suspense>
           </Pane>
         )}
         {phone && !zen ? (
-          <aside className={`hw-sm-binder2${railCollapsed ? " is-closed" : " is-open"}`} aria-label="Manuscript">
+          <aside className={`hw-sm-binder2${railCollapsed ? " is-closed" : " is-open"}`} aria-label="Rail">
             {railCollapsed ? null : (
               <>
                 <div className="hw-sm-binder2-head">
-                  <span>Manuscript</span>
-                  <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close manuscript" onClick={() => desk.patch({ railCollapsed: true })} />
+                  <span>Rail</span>
+                  <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
                 </div>
-                {manuscript}
+                <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+                  <DeskRail manuscript={manuscript} />
+                </Suspense>
               </>
             )}
           </aside>
         ) : null}
         {phone && !railCollapsed && !zen ? (
-          <button type="button" className="hw-sm-sheet-scrim" aria-label="Close manuscript" onClick={() => desk.patch({ railCollapsed: true })} />
+          <button type="button" className="hw-sm-sheet-scrim" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
         ) : null}
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
           <SmCoach />
@@ -633,6 +561,7 @@ export function DeskLayout() {
           </aside>
         ) : null}
       </div>
+      {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );
 }

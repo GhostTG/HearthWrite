@@ -1,6 +1,6 @@
 import type { DeskMode } from "./types";
 
-const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map", "records"];
+const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map"];
 
 export type DeskLocation = {
   mode: DeskMode;
@@ -8,6 +8,8 @@ export type DeskLocation = {
   entryId: number | null;
   /** True when the URL named a mode. A bare chapter_id still opens Write. */
   modeExplicit: boolean;
+  /** Old Records links open the codex rail instead of a center mode. */
+  openCodex: boolean;
 };
 
 function positive(value: string | null): number | null {
@@ -18,14 +20,15 @@ function positive(value: string | null): number | null {
 export function parseDeskLocation(search: string): DeskLocation {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const raw = (params.get("mode") || "").toLowerCase();
-  const modeExplicit = raw !== "";
+  const modeExplicit = raw !== "" && raw !== "records";
   let mode: DeskMode = "overview";
-  if (raw === "home" || raw === "overview") mode = "overview";
+  const openCodex = raw === "records";
+  if (raw === "home" || raw === "overview" || raw === "records") mode = "overview";
   else if ((MODES as string[]).includes(raw)) mode = raw as DeskMode;
   const chapterId = positive(params.get("chapter_id") || params.get("chapter"));
   const entryId = positive(params.get("entry"));
   if (chapterId && !modeExplicit) mode = "write";
-  return { mode, chapterId, entryId, modeExplicit };
+  return { mode, chapterId, entryId, modeExplicit, openCodex };
 }
 
 /** Keep every other query param (story_id, hw_dashboard). */

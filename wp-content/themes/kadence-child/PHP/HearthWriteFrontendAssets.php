@@ -132,9 +132,11 @@ if (!function_exists('hw_frontend_enqueue_island')) {
         $deps = (wp_script_is($boot_handle, 'registered') || wp_script_is($boot_handle, 'enqueued'))
             ? [$boot_handle]
             : [];
-        $ver = kchw_hw_child_asset_ver('app/' . ltrim((string) $entry['file'], '/'));
+        // Filename is already content-hashed. A ?ver= query makes the browser
+        // treat the entry and the lazy chunks' import of that entry as two
+        // modules, so the desk store (and any other entry context) is missing.
         $js_uri = trailingslashit(hw_frontend_app_uri()) . ltrim((string) $entry['file'], '/');
-        wp_register_script($handle, $js_uri, $deps, $ver, true);
+        wp_register_script($handle, $js_uri, $deps, null, true);
         wp_enqueue_script($handle);
 
         $css_files = function_exists('hw_frontend_manifest_css_for_entry')

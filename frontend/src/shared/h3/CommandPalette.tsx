@@ -5,6 +5,7 @@ export type CommandItem = {
   id: string;
   label: string;
   section: string;
+  keywords?: string;
 };
 
 export function CommandPalette({
@@ -12,12 +13,14 @@ export function CommandPalette({
   placeholder = "Search",
   items,
   onPick,
+  onQuery,
   trailing,
 }: {
   label?: string;
   placeholder?: string;
   items: CommandItem[];
   onPick?: (item: CommandItem) => void;
+  onQuery?: (query: string) => void;
   trailing?: ReactNode;
 }) {
   const listId = useId();
@@ -27,9 +30,23 @@ export function CommandPalette({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
-    return items.filter((item) => item.label.toLowerCase().includes(q) || item.section.toLowerCase().includes(q));
+    return items.filter((item) => {
+      const hay = `${item.label} ${item.section} ${item.keywords || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
   }, [items, query]);
   const sections = [...new Set(filtered.map((item) => item.section))];
+
+  function changeQuery(next: string) {
+    setQuery(next);
+    onQuery?.(next);
+  }
+
+  function choose(item: CommandItem) {
+    onPick?.(item);
+    changeQuery("");
+    setOpen(false);
+  }
 
   function move(delta: number) {
     if (filtered.length === 0) return;
@@ -49,7 +66,7 @@ export function CommandPalette({
         placeholder={placeholder}
         value={query}
         onChange={(event) => {
-          setQuery(event.target.value);
+          changeQuery(event.target.value);
           setOpen(true);
           setActive(0);
         }}
@@ -65,8 +82,7 @@ export function CommandPalette({
             move(-1);
           } else if (event.key === "Enter" && open && filtered[active]) {
             event.preventDefault();
-            onPick?.(filtered[active]);
-            setOpen(false);
+            choose(filtered[active]);
           } else if (event.key === "Escape") {
             event.preventDefault();
             setOpen(false);
@@ -91,10 +107,7 @@ export function CommandPalette({
                     aria-selected={index === active}
                     className={index === active ? "on" : undefined}
                     onMouseEnter={() => setActive(index)}
-                    onClick={() => {
-                      onPick?.(item);
-                      setOpen(false);
-                    }}
+                    onClick={() => choose(item)}
                   >
                     {item.label}
                   </button>

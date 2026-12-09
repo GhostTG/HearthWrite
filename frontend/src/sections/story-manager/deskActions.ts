@@ -269,15 +269,16 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
 
   function openRecord(kind: string, id: number, known?: EntityRow) {
     const snap = getLive().state;
+    const phoneRail = getLive().phone ? { railCollapsed: true } : {};
     if (kind === "chapter") {
-      dispatch({ type: "patch", patch: { entityId: null, inspectorCollapsed: false } });
+      dispatch({ type: "patch", patch: { entityId: null, inspectorCollapsed: false, ...phoneRail } });
       void openChapter(id, { keepMode: true }).catch(fail);
       return;
     }
     if (kind === "note") {
       const home = noteChapterId(snap.payload.links, id);
       if (home) void openChapter(home, { keepMode: true }).catch(fail);
-      dispatch({ type: "patch", patch: { notesFocusId: id, entityId: null, inspectorCollapsed: false } });
+      dispatch({ type: "patch", patch: { notesFocusId: id, entityId: null, inspectorCollapsed: false, railTab: "codex", ...phoneRail } });
       return;
     }
     const row = known || snap.payload.entities.find((item) => item.id === id);
@@ -287,8 +288,10 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
         utility: null,
         creating: null,
         recordsTab: tabFor(row),
+        railTab: "codex",
         entityId: id,
         inspectorCollapsed: false,
+        ...phoneRail,
       },
     });
   }
