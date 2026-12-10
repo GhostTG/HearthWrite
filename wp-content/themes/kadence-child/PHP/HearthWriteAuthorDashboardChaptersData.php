@@ -64,9 +64,10 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
                 'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
                 'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
-                'word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content)),
+                'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
                 'modified_gmt' => (string) $p->post_modified_gmt,
             ];
+            $out[array_key_last($out)]['word_count'] = str_word_count(wp_strip_all_tags((string) $p->post_content));
         }
         return $out;
     }
@@ -83,7 +84,7 @@ function hw_ad_ajax_chapter_get() {
     if (!$p || $p->post_type !== 'chapter') {
         wp_send_json_error(['message' => 'Invalid chapter.']);
     }
-    wp_send_json_success([
+    wp_send_json_success(array_merge([
         'id' => (int) $p->ID,
         'title' => get_the_title($p),
         'content' => (string) $p->post_content,
@@ -94,9 +95,9 @@ function hw_ad_ajax_chapter_get() {
         'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
         'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
         'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
-        'word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content)),
+        'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
         'modified_gmt' => (string) $p->post_modified_gmt,
-    ]);
+    ], ['word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content))]));
 }
 
 function hw_ad_ajax_chapter_list() {
