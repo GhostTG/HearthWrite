@@ -181,6 +181,41 @@ if (!function_exists('hw_story_clay_content_warnings')) {
     }
 }
 
+if (!function_exists('hw_story_clay_achievements_html')) {
+    /**
+     * Pack achievements earned from real story meta. Empty when none are earned.
+     *
+     * @param int      $story_id
+     * @param int|null $chapter_count
+     * @return string
+     */
+    function hw_story_clay_achievements_html($story_id, $chapter_count = null) {
+        if (!function_exists('hw_home_pack_badge_keys')) {
+            return '';
+        }
+        $keys = hw_home_pack_badge_keys((int) $story_id, $chapter_count);
+        if (empty($keys)) {
+            return '';
+        }
+        $icon_base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/';
+        $icon_dir = trailingslashit(get_stylesheet_directory()) . 'assets/hw-icons/';
+        $items = '';
+        foreach ($keys as $badge_key) {
+            $badge_key = sanitize_key((string) $badge_key);
+            if ($badge_key === '' || !is_readable($icon_dir . $badge_key . '.svg')) {
+                continue;
+            }
+            $badge_label = ucwords(str_replace('-', ' ', (string) preg_replace('/^badge-/', '', $badge_key)));
+            $badge_tall = str_starts_with($badge_key, 'badge-chapter-') || str_starts_with($badge_key, 'badge-streak-');
+            $items .= '<li><img class="hw-story-badge' . ($badge_tall ? ' is-num' : '') . '" src="' . esc_url($icon_base . $badge_key . '.svg') . '" alt="" width="' . ($badge_tall ? '28' : '32') . '" height="32"><span class="hw-story-badge__name">' . esc_html($badge_label) . '</span></li>';
+        }
+        if ($items === '') {
+            return '';
+        }
+        return '<div class="hw-story-achievements"><h3 class="hw-story-about__sub">' . esc_html__('Achievements', 'default') . '</h3><ul class="hw-story-badges" aria-label="' . esc_attr__('Achievements', 'default') . '">' . $items . '</ul></div>';
+    }
+}
+
 if (!function_exists('hw_story_clay_about_panel')) {
     /**
      * About: Author's Note (dominant, left) + Details rail (right).
@@ -228,6 +263,7 @@ if (!function_exists('hw_story_clay_about_panel')) {
                 <?php else : ?>
                     <p class="hw-empty"><?php esc_html_e('The author has not added a note yet.', 'default'); ?></p>
                 <?php endif; ?>
+                <?php echo hw_story_clay_achievements_html((int) $story_id, isset($m['chapter_count']) ? (int) $m['chapter_count'] : null); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if (!empty($warnings)) : ?>
                     <h3 class="hw-story-about__sub"><?php esc_html_e('Content warnings', 'default'); ?></h3>
                     <div class="hw-story-about__chips">

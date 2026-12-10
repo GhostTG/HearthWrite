@@ -58,24 +58,33 @@ if (!function_exists('hw_story_clay_compact_count')) {
 if (!function_exists('hw_story_clay_capstats_html')) {
     /**
      * CapStats row: star rating, views, chapter count. Zero values are skipped
-     * so a brand-new story never shows fake numbers.
+     * so a brand-new story never shows fake numbers. The hero variant always
+     * shows views, chapters, then a one-decimal rating (0.0 when unrated).
      *
-     * @param float $rating
-     * @param int   $views
-     * @param int   $chapters
+     * @param float  $rating
+     * @param int    $views
+     * @param int    $chapters
      * @param string $class
+     * @param string $variant '' or 'hero'.
      * @return string
      */
-    function hw_story_clay_capstats_html($rating, $views, $chapters, $class = 'hw-story-capstats') {
-        $items = [];
-        if ((float) $rating > 0) {
-            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--rating">' . hw_story_clay_icon('star') . '<span>' . esc_html(number_format_i18n((float) $rating, 1)) . '</span></li>';
-        }
-        if ((int) $views > 0) {
-            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--views">' . hw_story_clay_icon('eye') . '<span>' . esc_html(hw_story_clay_compact_count($views)) . '</span></li>';
-        }
-        if ((int) $chapters > 0) {
-            $items[] = '<li class="hw-story-capstats__item hw-story-capstats__item--chapters">' . hw_story_clay_icon('chapters') . '<span>' . esc_html(number_format_i18n((int) $chapters)) . '</span></li>';
+    function hw_story_clay_capstats_html($rating, $views, $chapters, $class = 'hw-story-capstats', $variant = '') {
+        $rating_html = '<li class="hw-story-capstats__item hw-story-capstats__item--rating">' . hw_story_clay_icon('star') . '<span>' . esc_html(number_format_i18n((float) $rating, 1)) . '</span></li>';
+        $views_html = '<li class="hw-story-capstats__item hw-story-capstats__item--views">' . hw_story_clay_icon('eye') . '<span>' . esc_html(hw_story_clay_compact_count($views)) . '</span></li>';
+        $chapters_html = '<li class="hw-story-capstats__item hw-story-capstats__item--chapters">' . hw_story_clay_icon('chapters') . '<span>' . esc_html(number_format_i18n((int) $chapters)) . '</span></li>';
+        if ($variant === 'hero') {
+            $items = [$views_html, $chapters_html, $rating_html];
+        } else {
+            $items = [];
+            if ((float) $rating > 0) {
+                $items[] = $rating_html;
+            }
+            if ((int) $views > 0) {
+                $items[] = $views_html;
+            }
+            if ((int) $chapters > 0) {
+                $items[] = $chapters_html;
+            }
         }
         if (empty($items)) {
             return '';

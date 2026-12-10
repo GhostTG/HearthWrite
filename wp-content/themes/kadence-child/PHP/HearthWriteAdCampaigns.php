@@ -1095,8 +1095,8 @@ if (!function_exists('hw_ad_campaign_boost_panel_html')) {
             data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
             data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
         >
-            <summary class="hw-action-btn">
-                <span class="hw-action-label"><?php esc_html_e('Boost', 'default'); ?></span>
+            <summary class="hw-action-btn hw-story-support__sum">
+                <span class="hw-action-label"><?php esc_html_e('Boost', 'default'); ?></span><span class="hw-story-support__blurb"><?php esc_html_e('Raise this story with community Embers.', 'default'); ?></span>
             </summary>
             <div class="hw-story-boost__panel">
                 <p class="hw-story-boost__lead">

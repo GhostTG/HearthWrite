@@ -1,10 +1,11 @@
 /**
  * Story-page community boost control.
+ * The card chrome lives on .hw-story-support. This file only keeps the
+ * control usable if the panel is opened, using clay tokens.
  */
 
 .hw-story-page .hw-story-boost {
   position: relative;
-  z-index: 40;
 }
 
 .hw-story-page .hw-story-boost > summary {
@@ -16,80 +17,74 @@
   display: none;
 }
 
-.hw-story-page .hw-story-boost__panel {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 0.45rem);
-  left: 0;
-  min-width: min(18.5rem, 80vw);
-  padding: 0.9rem 1rem;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--hw-gold, #c9a882) 28%, transparent);
-  background: color-mix(in srgb, var(--hw-card, #1a1210) 92%, var(--hw-bg-deep, #070303));
-  color: var(--hw-text, #fff4e8);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+.hw-story-page .hw-story-support .hw-story-boost__panel {
+  position: static;
+  z-index: 1;
+  top: auto;
+  left: auto;
+  min-width: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
 }
 
 .hw-story-page .hw-story-boost__lead,
 .hw-story-page .hw-story-boost__pool,
 .hw-story-page .hw-story-boost__hint {
-  margin: 0 0 0.65rem;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: var(--hw-text-soft, #ead6c2);
+  margin: 0 0 10px;
+  font: 400 14px/1.45 var(--ui);
+  color: var(--muted);
 }
 
 .hw-story-page .hw-story-boost__form {
   display: grid;
-  gap: 0.55rem;
+  gap: 10px;
 }
 
 .hw-story-page .hw-story-boost__form label {
   display: grid;
-  gap: 0.25rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  gap: 4px;
+  color: var(--muted);
+  font: 600 13px/1.3 var(--ui);
 }
 
 .hw-story-page .hw-story-boost__form input {
-  padding: 0.45rem 0.6rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--hw-text, #fff4e8) 18%, transparent);
-  font: inherit;
-  color: var(--hw-text, #fff4e8);
-  background: color-mix(in srgb, var(--hw-bg-deep, #070303) 70%, var(--hw-card, #1a1210));
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  font: 600 14px/1.3 var(--ui);
+  color: var(--text);
+  background: var(--well);
+  box-shadow: var(--recess);
 }
 
 .hw-story-page .hw-story-boost__submit {
+  justify-self: start;
   border: 0;
-  border-radius: 999px;
-  padding: 0.55rem 0.9rem;
-  background: linear-gradient(135deg, var(--hw-flame, #c45a22), var(--hw-flame-deep, #8f4027));
-  color: var(--hw-text, #fff4e8);
-  font-weight: 700;
+  border-radius: var(--radius);
+  padding: 0 16px;
+  min-height: 36px;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 13px/1 var(--ui);
+  box-shadow: var(--clay-press);
   cursor: pointer;
 }
 
 .hw-story-page .hw-story-boost__hint a {
-  color: var(--hw-flame-light, #ff8a1f);
+  color: var(--clink);
   font-weight: 700;
 }
 
-html[data-hw-theme="cinder"] .hw-story-page .hw-story-boost__form input {
-  background: var(--hw-fe-elevated);
-  color: var(--hw-fe-text);
-}
-
-html[data-hw-theme="cinder"] .hw-story-page .hw-story-boost__hint a {
-  color: var(--hw-accent-strong);
-}
-
 .hw-story-page .hw-story-boost__msg {
-  margin: 0.55rem 0 0;
-  font-size: 0.82rem;
-  color: #8f4027;
+  margin: 8px 0 0;
+  font: 600 13px/1.4 var(--ui);
+  color: var(--bad);
 }
 
 .hw-story-page .hw-story-boost__msg.is-ok {
-  color: #2f6b46;
+  color: var(--ok);
 }
