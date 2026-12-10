@@ -241,7 +241,7 @@ export function MapView() {
     frame.onKeyDown(event);
   }
 
-  const sketch = map && map.attrs.base !== "image" ? parseSketch(map.attrs.sketch) : [];
+  const sketchLabels = map ? parseSketch(map.attrs.sketch).flatMap((shape) => (shape.type === "label" ? [shape] : [])) : [];
   const selectedPlace = markers.find((row) => row.id === desk.entityId);
   const place = selectedPlace ? locationForPin(links, entities, selectedPlace.id) : null;
   const stripEvents = storyEvents(entities);
@@ -250,6 +250,7 @@ export function MapView() {
   return (
     <section className={`canvas map-surface${dragging ? " is-dragging" : ""}`} aria-label="Map">
       <div className="canvas-bar map-tools">
+        <div className="map-tools-main">
         {maps.length > 0 ? (
           <SelectField
             label="Map"
@@ -262,7 +263,7 @@ export function MapView() {
         <ChipSet
           label="Map base"
           value={map?.attrs.base === "image" ? "image" : "sketch"}
-          options={[{ id: "image", label: "Image · max 5 MB" }, { id: "sketch", label: "Sketch" }]}
+          options={[{ id: "image", label: "Image" }, { id: "sketch", label: "Sketch" }]}
           onChange={(next) => void setBase(next).catch(desk.fail)}
         />
         <ChipSet
@@ -276,14 +277,16 @@ export function MapView() {
           ]}
           onChange={setTool}
         />
-        {tool === "label" ? <input aria-label="Label" value={labelText} placeholder="Label" onChange={(event) => setLabelText(event.target.value)} /> : null}
-        {draft.length >= 3 ? <button type="button" className="btn sm" onClick={() => void closeRegion().catch(desk.fail)}>Close region</button> : null}
-        {draft.length > 0 ? <button type="button" className="btn sm" onClick={() => setDraft([])}>Cancel region</button> : null}
-        <span className="sp" />
-        {desk.phone ? <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "List"}</button> : null}
-        <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
-        <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
-        <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
+        {tool === "label" ? <input aria-label="Label text" value={labelText} placeholder="Text" onChange={(event) => setLabelText(event.target.value)} /> : null}
+        {draft.length >= 3 ? <button type="button" className="btn sm" onClick={() => void closeRegion().catch(desk.fail)}>Close</button> : null}
+        {draft.length > 0 ? <button type="button" className="btn sm" onClick={() => setDraft([])}>Cancel</button> : null}
+        </div>
+        <div className="map-zoom">
+          {desk.phone ? <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "List"}</button> : null}
+          <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
+          <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
+          <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -343,7 +346,7 @@ export function MapView() {
               ) : null}
               {map && map.attrs.base === "image" && map.media_url ? <img className="base" alt="" src={map.media_url} /> : null}
               {map && map.attrs.base === "image" && !map.media_url ? (
-                <p className="empty-note map-empty">No base image. <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>Upload image</button></p>
+                <p className="empty-note map-empty">No base image yet. JPG, PNG, or WebP, up to 5 MB. <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>Upload image</button></p>
               ) : null}
               {map && map.attrs.base !== "image" ? (
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Sketch base">
@@ -373,11 +376,15 @@ export function MapView() {
                     />
                   );
                 })}
-                {draft.length > 0 ? <polyline className="region draft" points={draft.map((point) => point.join(",")).join(" ")} /> : null}
+                {draft.length >= 3 ? (
+                  <path className="region draft sw-accent" d={`M ${draft.map((point) => point.join(" ")).join(" L ")} Z`} />
+                ) : draft.length > 0 ? (
+                  <polyline className="region draft open sw-accent" points={draft.map((point) => point.join(",")).join(" ")} />
+                ) : null}
               </svg>
-              {sketch.map((shape, index) => shape.type === "label" ? (
+              {sketchLabels.map((shape, index) => (
                 <span key={`label-${index}`} className={`pinlab sw-${shape.swatch}${shape.x > 72 ? " flip" : ""}`} style={{ left: `${shape.x}%`, top: `${shape.y}%` }}>{shape.text}</span>
-              ) : null)}
+              ))}
               {markers.map((marker) => {
                 const shape = geometry(marker);
                 const name = locationForPin(links, entities, marker.id)?.name || marker.attrs.label || marker.name || "Pin";

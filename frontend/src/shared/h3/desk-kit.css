@@ -594,7 +594,10 @@
 .hw-desk .region {
   fill: color-mix(in srgb, var(--desk-accent) 28%, transparent);
   stroke: var(--desk-accent);
-  stroke-dasharray: 4 3;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 .hw-desk .grid line {
   stroke: color-mix(in srgb, var(--desk-acct) 70%, var(--hw-rp-text, var(--text)));

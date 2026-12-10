@@ -3,7 +3,6 @@ import { Tree, TreePart, TreeRow } from "../../shared/h3/TreeRow";
 import { useDesk } from "./deskContext";
 import type { RailTab } from "./deskState";
 import type { DeskMode, EntityRow } from "./types";
-import { WorldIndex } from "./views/Records";
 import { MapIndex } from "./views/MapIndex";
 
 const TABS: { id: RailTab; label: string }[] = [
@@ -75,11 +74,12 @@ function InlineAdd({
 
 export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
   const desk = useDesk();
-  const { payload, categories, worldCategory, railTab, mode, entityId, notesFocusId, chapterId } = desk;
+  const { payload, categories, railTab, mode, entityId, notesFocusId, chapterId } = desk;
   const [filter, setFilter] = useState("");
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]["id"]>("all");
   const [addKind, setAddKind] = useState<Exclude<CodexKind, "world_entry">>("character");
-  const [worldAdd, setWorldAdd] = useState(false);
+  const [loreCategory, setLoreCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
 
   const entities = payload.entities.filter((row) => row.attrs?.kind !== "axis_scale" && row.entity_type !== "timeline_event" && row.entity_type !== "map" && row.entity_type !== "map_marker");
   const notes = payload.notes;
@@ -199,7 +199,9 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
         {mode === "map" && railTab !== "manuscript" ? <MapIndex places /> : null}
         {railTab === "codex" && mode !== "map" ? (
           <>
-            <button type="button" className="hw-sm-textbtn" onClick={() => desk.goMode("pieces")}>Pieces</button>
+            {mode === "pieces" ? null : (
+              <button type="button" className="hw-sm-textbtn" onClick={() => desk.goMode("pieces")}>Pieces</button>
+            )}
             <label className="field">
               <span className="field-label">Filter</span>
               <input
@@ -221,29 +223,49 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
             </label>
             {activeKind === "world_entry" ? (
               <>
-                <WorldIndex
-                  categories={categories}
-                  entries={entities.filter((row) => row.entity_type === "world_entry" && matches(row.name || "", filter))}
-                  category={worldCategory}
-                  onCategory={(name) => desk.patch({ worldCategory: name })}
-                  onOpen={(id) => desk.openRecord("world_entry", id)}
-                  onCreate={() => setWorldAdd(true)}
-                  onCustom={(name) => void desk.changeWorldCategory(name, "add").catch(desk.fail)}
-                  onDelete={(name) => void desk.changeWorldCategory(name, "delete").catch(desk.fail)}
-                  onDeleteEntries={(name) => void desk.deleteWorldEntries(name).catch(desk.fail)}
-                />
-                {worldAdd && worldCategory ? (
-                  <InlineAdd
-                    label="New lore entry"
-                    placeholder="Entry name"
-                    onAdd={(name) => desk.saveEntity({
+                {(() => {
+                  const group = groups.find((item) => item.id === "world_entry");
+                  const rows = group ? visible(group) : [];
+                  if (!group || rows.length === 0) return <p className="empty-note">No lore yet.</p>;
+                  return list(rows, "world_entry");
+                })()}
+                <label className="field">
+                  <span className="field-label">Category</span>
+                  <select
+                    aria-label="Lore category"
+                    value={categories.includes(loreCategory) ? loreCategory : (categories[0] || "")}
+                    onChange={(event) => setLoreCategory(event.target.value)}
+                  >
+                    {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </label>
+                <InlineAdd
+                  label="New lore entry"
+                  placeholder="Entry name"
+                  onAdd={(name) => {
+                    const category = categories.includes(loreCategory) ? loreCategory : (categories[0] || "Lore");
+                    return desk.saveEntity({
                       entity_type: "world_entry",
                       name,
                       summary: "",
-                      attrs: { category: worldCategory },
-                    }, true).then(() => setWorldAdd(false)).catch(desk.fail)}
-                  />
-                ) : null}
+                      attrs: { category },
+                    }, true).then(() => undefined);
+                  }}
+                />
+                <form
+                  className="hw-sm-tree-addform"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const name = customCategory.trim();
+                    if (!name) return;
+                    setLoreCategory(name);
+                    setCustomCategory("");
+                    void desk.changeWorldCategory(name, "add").catch(desk.fail);
+                  }}
+                >
+                  <input aria-label="New category" placeholder="New category" value={customCategory} onChange={(event) => setCustomCategory(event.target.value)} />
+                  <button type="submit" className="hw-sm-btn" disabled={!customCategory.trim()}>Add</button>
+                </form>
               </>
             ) : (
               <>

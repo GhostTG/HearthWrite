@@ -553,8 +553,7 @@
   .hw-sm-intent,
   .hw-sm-top,
   .hw-sm-identity,
-  .hw-sm-facts,
-  .hw-sm-cards {
+  .hw-sm-facts {
     grid-template-columns: 1fr;
   }
   .hw-sm-card--wide { grid-column: auto; }
@@ -842,19 +841,10 @@
   cursor: pointer;
 }
 
-.hw-sm-category-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.45rem;
-}
-
 .hw-sm-attention ul,
 .hw-sm-recent,
 .hw-sm-plan,
 .hw-sm-manuscript,
-.hw-sm-cards,
-.hw-sm-categories,
 .hw-sm-map-list,
 .hw-sm-timeline ol {
   list-style: none;
@@ -1030,124 +1020,6 @@
 .hw-sm-status.is-publish { border-bottom: 2px solid var(--hw-sm-ember); }
 .hw-sm-status.is-private { font-style: italic; }
 
-.hw-sm-menu { position: relative; }
-.hw-sm-menu summary {
-  display: inline-flex;
-  align-items: center;
-  list-style: none;
-  cursor: pointer;
-  font-family: var(--hw-font-ui, "DM Sans", sans-serif);
-  font-size: 0.84rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--hw-sm-ink);
-  background: var(--hw-sm-control);
-  border: 1px solid var(--hw-sm-line);
-  border-radius: 8px;
-  padding: 0.45rem 0.7rem;
-}
-.hw-sm-menu summary::-webkit-details-marker { display: none; }
-.hw-sm-menu summary:hover { border-color: var(--hw-sm-ember); color: var(--hw-sm-ember-deep); }
-.hw-sm-menu > div,
-.hw-sm-menu label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-.hw-sm-menu > div {
-  position: absolute;
-  z-index: 24;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  min-width: 12rem;
-  margin: 0;
-  padding: 0.35rem;
-  background: var(--hw-elevated, #fffaf4);
-  border: 1px solid var(--hw-sm-line);
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(33, 27, 22, 0.12);
-}
-.hw-sm-menu button,
-.hw-sm-menu a {
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  padding: 0.45rem 0.55rem;
-  width: 100%;
-  text-align: left;
-  color: inherit;
-  font: 600 0.84rem/1.3 var(--hw-font-ui, "DM Sans", sans-serif);
-  cursor: pointer;
-  text-decoration: none;
-}
-.hw-sm-menu button:hover,
-.hw-sm-menu a:hover {
-  background: rgba(184, 92, 58, 0.08);
-  color: var(--hw-sm-ember-deep);
-}
-
-.hw-sm-menu form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.35rem 0.15rem 0.15rem;
-}
-
-.hw-sm-menu form input,
-.hw-sm-menu form select {
-  width: 100%;
-}
-
-.hw-sm-card-menu {
-  position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  z-index: 2;
-}
-
-.hw-sm-card-menu summary {
-  padding: 0.28rem 0.5rem;
-  font-size: 0.75rem;
-  background: var(--hw-elevated, #fffaf4);
-}
-
-.hw-sm-card-menu > div {
-  left: auto;
-  right: 0;
-}
-
-.hw-sm-shelf {
-  position: relative;
-  min-width: 0;
-}
-
-.hw-sm-shelf:has(.hw-sm-card-menu[open]) {
-  z-index: 4;
-}
-
-.hw-sm-shelf .hw-sm-category {
-  min-height: 6.5rem;
-  height: auto;
-  padding-right: 5.2rem;
-}
-
-.hw-sm-shelf-open {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.4rem 0 0.8rem;
-}
-
-.hw-sm-shelf-open h3 {
-  flex: 1;
-}
-
-.hw-sm-shelf-open .hw-sm-card-menu {
-  position: relative;
-  top: auto;
-  right: auto;
-}
-
 .hw-sm-release {
   display: flex;
   flex-wrap: wrap;
@@ -1240,77 +1112,6 @@
 .hw-sm-part-arc { margin-left: 0.4rem; }
 .hw-sm-part-arc h3 { margin-top: 0.8rem; }
 
-.hw-sm-cards,
-.hw-sm-categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.85rem;
-}
-
-.hw-sm-cards li,
-.hw-sm-categories li {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.hw-sm-object,
-.hw-sm-category {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  width: 100%;
-  min-height: 100%;
-  padding: 0.9rem 1rem 1rem;
-  background: var(--hw-elevated, #fffaf4);
-  border: 1px solid var(--hw-sm-line);
-  border-radius: 12px;
-  text-align: left;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.hw-sm-object:hover,
-.hw-sm-category:hover,
-.hw-sm-object:focus-visible,
-.hw-sm-category:focus-visible {
-  border-color: var(--hw-sm-ember);
-}
-
-.hw-sm-object strong,
-.hw-sm-category strong {
-  font-family: var(--disp);
-  font-size: 1.2rem;
-  font-weight: 560;
-  line-height: 1.2;
-}
-
-.hw-sm-role,
-.hw-sm-category small,
-.hw-sm-object small {
-  color: var(--hw-sm-muted);
-  font-size: 0.82rem;
-  line-height: 1.35;
-}
-
-.hw-sm-role {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--hw-sm-ember-deep);
-}
-
-.hw-sm-object p {
-  margin: 0.15rem 0 0.1rem;
-  color: var(--hw-sm-muted);
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.hw-sm-cards p,
 .hw-sm-plan p { margin: 0.3rem 0; color: var(--hw-sm-muted); }
 
 .hw-sm-portrait {
@@ -3961,13 +3762,13 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   transition: none;
 }
 
-/* current chapter: recessed well, ember inset */
+/* current chapter: same rounded well on Home and the manuscript rail */
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-open,
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
   color: var(--text);
   background: var(--well);
-  box-shadow: var(--recess), inset 2px 0 0 var(--ember);
-  border-radius: var(--r-card);
+  box-shadow: inset 2px 0 0 var(--ember);
+  border-radius: 6px;
   font-weight: 600;
 }
 
@@ -4020,7 +3821,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   box-shadow: var(--recess);
 }
 
-.hw-sm-desk .hw-sm-tree-foot { padding: 0.35rem 0.25rem 0; border-top: 1px solid var(--hw-sm-hair); margin-top: 0.5rem; }
+.hw-sm-desk .hw-sm-tree-foot { padding: 0.35rem 0.25rem 0; border-top: 0; margin-top: 0; }
 
 .hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2 {
   background: var(--surface);
@@ -5082,10 +4883,15 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-shortcuts dt { font-weight: 700; }
 .hw-sm-desk .hw-sm-shortcuts dd { margin: 0; color: var(--desk-muted, var(--hw-rp-muted)); }
 
-/* Home chapters use the manuscript binder row. Kill any rule between rows; the selected well comes from the shared binder rule. */
-.hw-sm-desk .hw-sm-home-chapters .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging),
-.hw-sm-desk .hw-sm-home-chapters .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging) + .hw-sm-tree-chapter {
+/* Home and the manuscript rail share one binder row: 42px, 6px well, no rules between rows. */
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging),
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging) + .hw-sm-tree-chapter {
   margin: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
+}
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter-main {
+  min-height: 42px;
+  height: 42px;
 }
