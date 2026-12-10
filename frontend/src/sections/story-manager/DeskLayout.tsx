@@ -287,8 +287,6 @@ export function DeskLayout() {
           .catch(desk.fail);
       }}
     />
-  ) : utility === "library" ? (
-    <StoryPieces />
   ) : utility === "import" ? (
     <ImportPanel
       boot={boot}
@@ -331,7 +329,7 @@ export function DeskLayout() {
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
       onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
       onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
-      onPieces={() => desk.patch({ utility: "library", zen: false })}
+      onPieces={() => desk.goMode("pieces")}
       onDetails={() => desk.patch({ utility: "details", zen: false })}
       onImport={() => desk.patch({ utility: "import", zen: false })}
       notice={notice}
@@ -349,6 +347,7 @@ export function DeskLayout() {
   );
 
   const mapSurface = <MapView />;
+  const piecesSurface = <StoryPieces />;
 
   const activeUtility = utility === "publishing" ? null : utility;
   const center = activeUtility ? utilitySurface
@@ -356,7 +355,8 @@ export function DeskLayout() {
       : mode === "outline" ? outlineSurface
         : mode === "timeline" ? timelineSurface
           : mode === "map" ? mapSurface
-            : writeSurface;
+            : mode === "pieces" ? piecesSurface
+              : writeSurface;
 
   const inspectorNode = (
     <DeskInspector
@@ -576,7 +576,7 @@ export function DeskLayout() {
               Back to {modeBack}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map") && !activeUtility ? " is-wide" : ""}`}>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map" || mode === "pieces") && !activeUtility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
         </main>

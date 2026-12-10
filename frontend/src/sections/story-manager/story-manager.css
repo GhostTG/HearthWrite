@@ -5081,3 +5081,11 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-shortcuts dl { margin: 0; display: grid; gap: 0.35rem; }
 .hw-sm-desk .hw-sm-shortcuts dt { font-weight: 700; }
 .hw-sm-desk .hw-sm-shortcuts dd { margin: 0; color: var(--desk-muted, var(--hw-rp-muted)); }
+
+/* Home chapters use the manuscript binder row. Kill any rule between rows; the selected well comes from the shared binder rule. */
+.hw-sm-desk .hw-sm-home-chapters .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging),
+.hw-sm-desk .hw-sm-home-chapters .hw-sm-tree--binder .hw-sm-tree-chapter:not(.is-dragging) + .hw-sm-tree-chapter {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}

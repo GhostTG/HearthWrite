@@ -199,7 +199,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
         {mode === "map" && railTab !== "manuscript" ? <MapIndex places /> : null}
         {railTab === "codex" && mode !== "map" ? (
           <>
-            <button type="button" className="hw-sm-textbtn" onClick={() => desk.patch({ utility: "library", zen: false })}>Notes and pieces</button>
+            <button type="button" className="hw-sm-textbtn" onClick={() => desk.goMode("pieces")}>Pieces</button>
             <label className="field">
               <span className="field-label">Filter</span>
               <input

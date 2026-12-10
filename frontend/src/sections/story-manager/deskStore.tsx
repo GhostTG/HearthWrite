@@ -69,7 +69,7 @@ export function DeskProvider({
       window.location.replace(exit);
       return;
     }
-    const utility = state.utility === "details" || state.utility === "import" || state.utility === "library" ? state.utility : null;
+    const utility = state.utility === "details" || state.utility === "import" ? state.utility : null;
     const qs = writeDeskLocation(window.location.search, {
       mode: state.mode,
       chapterId: state.chapterId,

@@ -268,7 +268,7 @@ export function TimelineBoard({
           return (
           <div className={`hw-sm-tl-lane${drag?.lane === lane.key ? " is-hot" : ""}`} key={lane.key} data-lane={lane.key}>
             <div className="hw-sm-tl-name" title={lane.label}>{lane.label}</div>
-            <div className="hw-sm-tl-track" style={{ minHeight: `${Math.max(64, 16 + packed.rows * 36)}px` }}>
+            <div className="hw-sm-tl-track" style={{ minHeight: `${Math.max(40, 4 + packed.rows * 24)}px` }}>
               {mine.map((marker) => {
                 const span = marker.kind === "span";
                 const axis = axisOf(marker);
@@ -300,7 +300,7 @@ export function TimelineBoard({
           );
         })}
       </div>
-      {notes.length === 0 ? null : <p className="hw-sm-tl-foot">{notes.length === 1 ? "1 note is in the codex." : `${notes.length} notes are in the codex.`} Open Notes and pieces to read them.</p>}
+      {notes.length === 0 ? null : <p className="hw-sm-tl-foot">{notes.length === 1 ? "1 note is in the codex." : `${notes.length} notes are in the codex.`} Open Pieces to read them.</p>}
     </div>
   );
 }

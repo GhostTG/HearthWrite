@@ -220,7 +220,7 @@ export function Overview({
               <p className="hw-sm-home-note">Sets dates on unpublished chapters.</p>
               {notice ? <p className="hw-sm-home-note">{notice}</p> : null}
               <div className="hw-sm-home-links">
-                <button type="button" className="hw-sm-textbtn" onClick={onPieces}>Notes and pieces</button>
+                <button type="button" className="hw-sm-textbtn" onClick={onPieces}>Pieces</button>
                 <button type="button" className="hw-sm-textbtn" onClick={onDetails}>Story details</button>
                 <button type="button" className="hw-sm-textbtn" onClick={onImport}>Import</button>
               </div>

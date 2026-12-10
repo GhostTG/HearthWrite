@@ -55,14 +55,14 @@
 .hw-sm-tl-lanes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
 }
 .hw-sm-tl-lane {
   flex: 0 0 auto;
-  min-height: 64px;
+  min-height: 40px;
 }
 .hw-sm-tl-name {
   display: flex;
@@ -120,7 +120,7 @@
 .hw-sm-tl-track {
   position: relative;
   height: 100%;
-  min-height: 64px;
+  min-height: 40px;
   border-radius: var(--hw-r-bar, 8px);
   background: color-mix(in srgb, var(--hw-rp-text) 4%, transparent);
   overflow: hidden;
@@ -133,7 +133,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 22px;
+  top: 15px;
   height: 2px;
   margin-top: 0;
   background: var(--hw-rp-line);
@@ -145,8 +145,8 @@
 .hw-sm-tl-ev {
   position: absolute;
   z-index: 1;
-  top: calc(8px + (var(--row, 0) * 36px));
-  height: 28px;
+  top: calc(4px + (var(--row, 0) * 24px));
+  height: 22px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -171,7 +171,7 @@
 .hw-sm-tl-ev.is-point i {
   position: absolute;
   left: 14px;
-  top: 14px;
+  top: 11px;
   width: 12px;
   height: 12px;
   transform: translate(-50%, -50%);
@@ -194,8 +194,8 @@
 .hw-sm-tl-ev.is-span {
   display: flex;
   align-items: center;
-  top: calc(11px + (var(--row, 0) * 36px));
-  height: 22px;
+  top: calc(6px + (var(--row, 0) * 24px));
+  height: 18px;
   border-radius: 999px;
   background: var(--ev, var(--hw-rp-accent));
   color: var(--hw-rp-bg);
@@ -209,13 +209,13 @@
   text-overflow: ellipsis;
   font-size: 12px;
   font-weight: 700;
-  line-height: 22px;
+  line-height: 18px;
   white-space: nowrap;
 }
 .hw-sm-tl-resize {
   flex: 0 0 12px;
   width: 12px;
-  height: 22px;
+  height: 18px;
   padding: 0;
   border: 0;
   background: transparent;
