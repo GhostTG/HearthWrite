@@ -4,7 +4,7 @@ import { ManagerRequestError, postManager } from "./api";
 import { applyChapterFields, asEntity, asLinks, asNote, asPayload, asTree } from "./deskPatch";
 import type { DeskAction, DeskFlags, DeskState } from "./deskState";
 import { pickChapterId, tabFor } from "./deskState";
-import { CHAPTER_NOTE_ROLE, flattenChapters, noteChapterId, noteTitle } from "./format";
+import { CHAPTER_NOTE_ROLE, countWords, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
 import type { ChapterRow, DeskMode, EntityRow, NoteRow, StoryBrief } from "./types";
 import type { MoveTarget } from "./StructureTree";
@@ -179,10 +179,12 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     dispatch({ type: "patch", patch: { chapterHtml: "", loadedChapter: null } });
     const data = await postManager(getLive().boot, "hw_ad_chapter_get", { chapter_id: String(id) }, "chapters");
     if (getLive().state.chapterId !== id) return;
+    const html = String(data.content || "");
     dispatch({
       type: "patch",
-      patch: { chapterHtml: String(data.content || ""), loadedChapter: id },
+      patch: { chapterHtml: html, loadedChapter: id },
     });
+    dispatch({ type: "chapter", id, patch: { word_count: countWords(html) } });
   }
 
   async function openInitialChapter() {
@@ -549,8 +551,9 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
   }
 
   function release(body: Record<string, string>) {
-    void postManager(getLive().boot, "hw_ad_chapter_release", body, "chapters").then(async (data) => {
+    void postManager(getLive().boot, "hw_ad_chapter_release", body, "chapters").then((data) => {
       if (body.op === "cadence") {
+        const count = Number(data.scheduled || 0);
         dispatch({
           type: "release",
           release: {
@@ -558,7 +561,11 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
             time: String(data.time || body.time || ""),
           },
         });
-        await refresh();
+        dispatch({ type: "tree", tree: applyChapterFields(getLive().state.payload.tree, data.chapters) });
+        dispatch({
+          type: "patch",
+          patch: { notice: count > 0 ? `Scheduled ${count}.` : "None to schedule." },
+        });
         return;
       }
       const id = Number(body.chapter_id || data.chapter_id || 0);

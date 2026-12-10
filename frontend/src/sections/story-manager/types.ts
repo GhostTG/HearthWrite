@@ -222,8 +222,8 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-/** Desk modes swap the center only. Home is the story overview; Write opens a chapter. Codex lives in the rail. */
-export type DeskMode = "overview" | "write" | "outline" | "timeline" | "map";
+/** Desk modes swap the center only. Home is the story overview; Write opens a chapter. Pieces is the whole codex. */
+export type DeskMode = "overview" | "write" | "outline" | "timeline" | "map" | "pieces";
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
   { id: "overview", label: "Home" },
@@ -231,4 +231,5 @@ export const DESK_MODES: { id: DeskMode; label: string }[] = [
   { id: "outline", label: "Outline" },
   { id: "timeline", label: "Timeline" },
   { id: "map", label: "Map" },
+  { id: "pieces", label: "Pieces" },
 ];

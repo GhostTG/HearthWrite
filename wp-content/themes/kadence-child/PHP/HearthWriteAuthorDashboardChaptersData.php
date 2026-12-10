@@ -67,6 +67,7 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
                 'modified_gmt' => (string) $p->post_modified_gmt,
             ];
+            $out[array_key_last($out)]['word_count'] = str_word_count(wp_strip_all_tags((string) $p->post_content));
         }
         return $out;
     }
@@ -83,7 +84,7 @@ function hw_ad_ajax_chapter_get() {
     if (!$p || $p->post_type !== 'chapter') {
         wp_send_json_error(['message' => 'Invalid chapter.']);
     }
-    wp_send_json_success([
+    wp_send_json_success(array_merge([
         'id' => (int) $p->ID,
         'title' => get_the_title($p),
         'content' => (string) $p->post_content,
@@ -96,7 +97,7 @@ function hw_ad_ajax_chapter_get() {
         'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
         'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
         'modified_gmt' => (string) $p->post_modified_gmt,
-    ]);
+    ], ['word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content))]));
 }
 
 function hw_ad_ajax_chapter_list() {
@@ -367,9 +368,6 @@ function hw_ad_ajax_chapter_release() {
         $now = new DateTimeImmutable('now', $zone);
         $cursor = $now;
         foreach (hw_ad_chapter_list_for_story($story_id) as $chapter) {
-            if (!is_array($chapter)) {
-                continue;
-            }
             $status = (string) ($chapter['status'] ?? '');
             if ($status !== 'publish' && $status !== 'future') {
                 continue;
@@ -388,7 +386,7 @@ function hw_ad_ajax_chapter_release() {
         }
         $scheduled = 0;
         foreach (hw_ad_chapter_list_for_story($story_id) as $chapter) {
-            if (!is_array($chapter) || (string) ($chapter['status'] ?? '') === 'publish') {
+            if ((string) ($chapter['status'] ?? '') === 'publish') {
                 continue;
             }
             $cursor = $cursor->modify('+' . $days . ' days')->setTime($hour, $minute, 0);
@@ -410,6 +408,7 @@ function hw_ad_ajax_chapter_release() {
             'every_days' => $days,
             'time' => $time,
             'scheduled' => $scheduled,
+            'chapters' => hw_ad_chapter_list_for_story($story_id),
         ]);
     }
 

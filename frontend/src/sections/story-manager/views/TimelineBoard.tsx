@@ -1,106 +1,306 @@
-import { useMemo } from "react";
-import type { ChapterRow, EntityRow, StoryLink } from "../types";
-import type { MarkerDraft } from "./storyMapMarkers";
+import { useMemo, useRef, useState } from "react";
+import type { EntityRow, NoteRow, StoryLink } from "../types";
+import type { MarkerDraft, MarkerKind } from "./storyMapMarkers";
 import "./timeline-board.css";
 
-const LANE_TYPES = new Set(["character", "location"]);
+type Shelf = { key: string; label: string };
 
-type Lane = { id: number; name: string };
+const BASE: Shelf[] = [
+  { key: "character", label: "Characters" },
+  { key: "location", label: "Places" },
+  { key: "plot_thread", label: "Threads" },
+  { key: "note", label: "Notes" },
+];
 
-function laneFor(markerId: number, lanes: Lane[], links: StoryLink[]): number | null {
-  const ids = new Set(lanes.map((lane) => lane.id));
-  for (const link of links) {
-    const hit = link.from_kind === "entity" && link.from_id === markerId
-      ? link.to_id
-      : link.to_kind === "entity" && link.to_id === markerId
-        ? link.from_id
-        : 0;
-    if (hit && ids.has(hit)) return hit;
+type Drag = { id: number; axis: number; end: number; lane: string; mode: "move" | "start" | "end" };
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Stack items that share a lane and overlap in time onto separate rows. */
+function packRows(items: { id: number; start: number; end: number }[]) {
+  const sorted = [...items].sort((a, b) => a.start - b.start || a.end - b.end);
+  const ends: number[] = [];
+  const rowOf = new Map<number, number>();
+  for (const item of sorted) {
+    let row = ends.findIndex((end) => end <= item.start + 0.05);
+    if (row < 0) {
+      row = ends.length;
+      ends.push(item.end);
+    } else {
+      ends[row] = item.end;
+    }
+    rowOf.set(item.id, row);
   }
-  return null;
+  return { rowOf, rows: Math.max(ends.length, 1) };
+}
+
+function shelves(entities: EntityRow[], categories: string[]): Shelf[] {
+  const names = new Set<string>();
+  categories.forEach((name) => {
+    const trimmed = name.trim();
+    if (trimmed) names.add(trimmed);
+  });
+  entities.forEach((row) => {
+    if (row.entity_type !== "world_entry") return;
+    const name = (row.attrs?.category || "").trim();
+    if (name) names.add(name);
+  });
+  const rows = [...BASE];
+  names.forEach((name) => rows.push({ key: `world:${name}`, label: name }));
+  if (entities.some((row) => row.entity_type === "outline_item" || row.entity_type === "outline_stage")) {
+    rows.push({ key: "outline", label: "Outline" });
+  }
+  return rows;
+}
+
+function linkedEntity(markerId: number, links: StoryLink[]): number {
+  for (const link of links) {
+    if (link.from_kind === "entity" && link.from_id === markerId && link.to_kind === "entity") return link.to_id;
+    if (link.to_kind === "entity" && link.to_id === markerId && link.from_kind === "entity") return link.from_id;
+  }
+  return 0;
+}
+
+function laneOf(marker: MarkerDraft, links: StoryLink[], entities: EntityRow[], known: Set<string>): string {
+  const saved = (marker.attrs?.lane || "").trim();
+  if (saved && (saved === "unassigned" || known.has(saved))) return saved;
+  const other = marker.id ? linkedEntity(marker.id, links) : 0;
+  const entity = entities.find((row) => row.id === other);
+  if (!entity) return "unassigned";
+  if (entity.entity_type === "world_entry") {
+    const name = (entity.attrs?.category || "").trim();
+    const key = name ? `world:${name}` : "unassigned";
+    return known.has(key) ? key : "unassigned";
+  }
+  if (entity.entity_type === "outline_item" || entity.entity_type === "outline_stage") return known.has("outline") ? "outline" : "unassigned";
+  return known.has(entity.entity_type) ? entity.entity_type : "unassigned";
 }
 
 export function TimelineBoard({
   chapters,
   entities,
+  notes,
   links,
+  categories,
   markers,
   selectedId,
   onSelect,
+  onCommit,
+  onCreate,
 }: {
-  chapters: ChapterRow[];
+  chapters: { id: number; title: string }[];
   entities: EntityRow[];
+  notes: NoteRow[];
   links: StoryLink[];
+  categories: string[];
   markers: MarkerDraft[];
   selectedId?: number | null;
   onSelect?: (id: number) => void;
+  onCommit?: (marker: MarkerDraft) => void;
+  onCreate?: (marker: MarkerDraft) => void;
 }) {
-  const lanes = useMemo<Lane[]>(() => {
-    const named = entities
-      .filter((row) => LANE_TYPES.has(row.entity_type) && row.name.trim())
-      .map((row) => ({ id: row.id, name: row.name }));
-    const linked = new Set(named.map((lane) => lane.id));
-    const loose = markers.some((marker) => marker.id && laneFor(marker.id, named, links) == null);
-    return loose ? [...named, { id: 0, name: "Unassigned" }] : named.filter((lane) => linked.has(lane.id));
-  }, [entities, links, markers]);
+  const rows = useMemo(() => shelves(entities, categories), [categories, entities]);
+  const known = useMemo(() => new Set(rows.map((row) => row.key)), [rows]);
+  const placed = useMemo(() => markers.filter((marker) => marker.id), [markers]);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const [composer, setComposer] = useState<MarkerKind | null>(null);
+  const [name, setName] = useState("");
+
+  function laneFor(marker: MarkerDraft) {
+    if (drag && marker.id === drag.id) return drag.lane;
+    return laneOf(marker, links, entities, known);
+  }
+
+  const lanes = useMemo(() => {
+    const extra = placed.some((marker) => laneFor(marker) === "unassigned");
+    return extra ? [...rows, { key: "unassigned", label: "Unassigned" }] : rows;
+    // laneFor reads drag, which must retrigger the unassigned row.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placed, rows, drag, links, entities, known]);
+
+  function axisOf(marker: MarkerDraft) {
+    if (drag && marker.id === drag.id) return { start: drag.axis, end: drag.end };
+    return { start: marker.axis_start, end: marker.axis_end };
+  }
+
+  function begin(event: React.PointerEvent, marker: MarkerDraft, mode: Drag["mode"]) {
+    if (!marker.id || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const track = (event.currentTarget as HTMLElement).closest(".hw-sm-tl-track");
+    if (!(track instanceof HTMLElement)) return;
+    const origin = event.clientX;
+    const width = track.getBoundingClientRect().width || 1;
+    const start = marker.axis_start;
+    const end = marker.kind === "span" ? marker.axis_end : marker.axis_start;
+    const lane = laneOf(marker, links, entities, known);
+    const next: Drag = { id: marker.id, axis: start, end, lane, mode };
+    dragRef.current = next;
+    setDrag(next);
+    const move = (ev: PointerEvent) => {
+      const dx = ((ev.clientX - origin) / width) * 100;
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-lane]");
+      const laneKey = hit?.getAttribute("data-lane") || lane;
+      let axis = start;
+      let edge = end;
+      if (mode === "start") axis = clamp(start + dx, 0, end - 1);
+      else if (mode === "end") edge = clamp(end + dx, start + 1, 100);
+      else if (marker.kind === "span") {
+        const span = Math.max(1, end - start);
+        axis = clamp(start + dx, 0, 100 - span);
+        edge = axis + span;
+      } else {
+        axis = clamp(start + dx, 0, 100);
+        edge = axis;
+      }
+      const live: Drag = { id: marker.id!, axis, end: edge, lane: laneKey, mode };
+      dragRef.current = live;
+      setDrag(live);
+    };
+    const finish = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      const live = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      if (!live) return;
+      const moved = Math.abs(live.axis - start) > 0.2 || Math.abs(live.end - end) > 0.2 || live.lane !== lane;
+      if (!moved) {
+        onSelect?.(marker.id!);
+        return;
+      }
+      onCommit?.({
+        ...marker,
+        axis_start: live.axis,
+        axis_end: marker.kind === "span" ? live.end : live.axis,
+        attrs: { ...(marker.attrs || {}), lane: live.lane },
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  }
+
+  function place(kind: MarkerKind) {
+    const title = name.trim();
+    if (!title || !onCreate) return;
+    const span = kind === "span";
+    onCreate({
+      name: title,
+      summary: "",
+      kind,
+      axis_start: span ? 18 : 30,
+      axis_end: span ? 36 : 30,
+      label: "",
+      label_end: "",
+      track: 0,
+      side: -1,
+      color: "",
+      sort_order: placed.length,
+      attrs: { lane: rows[0]?.key || "character" },
+    });
+    setName("");
+    setComposer(null);
+  }
 
   const width = Math.max(chapters.length, 1);
+  const empty = placed.length === 0;
   return (
-    <div className="hw-sm-tl">
+    <div className={`hw-sm-tl${drag ? " is-dragging" : ""}`}>
+      <div className="hw-sm-tl-tools">
+        <p>{empty ? "Start on a row. A point is one moment. A span covers a stretch. Drag either one to place it." : "Drag a point or a span. Drop it on another row to move it."}</p>
+        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setComposer("point")}>Add point</button>
+        <button type="button" className="hw-sm-btn" onClick={() => setComposer("span")}>Add span</button>
+      </div>
+      {composer ? (
+        <form
+          className="hw-sm-tl-compose"
+          onSubmit={(event) => {
+            event.preventDefault();
+            place(composer);
+          }}
+        >
+          <label>
+            <span>{composer === "span" ? "Span name" : "Point name"}</span>
+            <input autoFocus value={name} placeholder={composer === "span" ? "Name the stretch" : "Name the moment"} aria-label={composer === "span" ? "Span name" : "Point name"} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!name.trim()}>Place on timeline</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setComposer(null)}>Cancel</button>
+        </form>
+      ) : null}
       <div className="hw-sm-tl-axis">
-        <div />
+        <div className="hw-sm-tl-name">Codex</div>
         <div className="hw-sm-tl-scale">
           {chapters.length ? (
             <div className="hw-sm-tl-chapters">
               {chapters.map((chapter, index) => (
-                <span
-                  className="hw-sm-tl-ch"
-                  key={chapter.id}
-                  style={{ left: `${(index / width) * 100}%`, width: `${100 / width}%` }}
-                >
+                <span className="hw-sm-tl-ch" key={chapter.id} style={{ left: `${(index / width) * 100}%`, width: `${100 / width}%` }}>
                   <b>{chapter.title}</b>
                 </span>
               ))}
             </div>
-          ) : null}
+          ) : (
+            <p className="hw-sm-tl-scale-note">Chapters appear here once this story has any.</p>
+          )}
           <div className="hw-sm-tl-ruler" aria-hidden="true">
             <i className="is-start" style={{ left: "0%" }}>0</i>
-            <i style={{ left: "25%" }}>25</i>
             <i style={{ left: "50%" }}>50</i>
-            <i style={{ left: "75%" }}>75</i>
             <i className="is-end" style={{ left: "100%" }}>100</i>
           </div>
         </div>
       </div>
-      {lanes.length === 0 && markers.length === 0 ? (
-        <p className="hw-sm-tl-empty">Nothing is on the timeline yet.</p>
-      ) : (
-        <div className="hw-sm-tl-lanes">
-          {lanes.map((lane) => (
-            <div className="hw-sm-tl-lane" key={lane.id}>
-              <div className="hw-sm-tl-name">{lane.name}</div>
-              <div className="hw-sm-tl-track">
-                {markers.filter((marker) => marker.id && (lane.id === 0 ? laneFor(marker.id, lanes.filter((row) => row.id !== 0), links) == null : laneFor(marker.id, lanes, links) === lane.id)).map((marker) => {
-                  const span = marker.kind === "span";
-                  const tone = marker.color ? { ["--ev" as string]: marker.color } : undefined;
-                  return (
-                    <button
-                      key={marker.id}
-                      type="button"
-                      className={`hw-sm-tl-ev${span ? " is-span" : " is-point"}${marker.id === selectedId ? " is-on" : ""}`}
-                      style={{ left: `${marker.axis_start}%`, width: span ? `${Math.max(marker.axis_end - marker.axis_start, 2)}%` : undefined, ...tone }}
-                      onClick={() => marker.id && onSelect?.(marker.id)}
-                    >
-                      {span ? null : <i />}
-                      <b>{marker.name}</b>
-                    </button>
-                  );
-                })}
-              </div>
+      <div className="hw-sm-tl-lanes">
+        {lanes.map((lane) => {
+          const mine = placed.filter((marker) => laneFor(marker) === lane.key);
+          const packed = packRows(mine.map((marker) => {
+            const axis = axisOf(marker);
+            const span = marker.kind === "span";
+            return {
+              id: marker.id || 0,
+              start: axis.start,
+              end: span ? Math.max(axis.end, axis.start + 2) : axis.start + 14,
+            };
+          }));
+          return (
+          <div className={`hw-sm-tl-lane${drag?.lane === lane.key ? " is-hot" : ""}`} key={lane.key} data-lane={lane.key}>
+            <div className="hw-sm-tl-name" title={lane.label}>{lane.label}</div>
+            <div className="hw-sm-tl-track" style={{ minHeight: `${Math.max(40, 4 + packed.rows * 24)}px` }}>
+              {mine.map((marker) => {
+                const span = marker.kind === "span";
+                const axis = axisOf(marker);
+                const tone = marker.color ? { ["--ev" as string]: marker.color } : undefined;
+                return (
+                  <div
+                    key={marker.id}
+                    className={`hw-sm-tl-ev${span ? " is-span" : " is-point"}${marker.id === selectedId ? " is-on" : ""}${drag?.id === marker.id ? " is-dragging" : ""}`}
+                    style={{
+                      left: `${axis.start}%`,
+                      width: span ? `${Math.max(axis.end - axis.start, 2)}%` : undefined,
+                      ["--row" as string]: packed.rowOf.get(marker.id || 0) || 0,
+                      ...tone,
+                    }}
+                    onPointerDown={(event) => begin(event, marker, "move")}
+                  >
+                    {span ? (
+                      <button type="button" className="hw-sm-tl-resize is-start" aria-label={`Resize start of ${marker.name}`} onPointerDown={(event) => begin(event, marker, "start")} />
+                    ) : <i />}
+                    <b>{marker.name}</b>
+                    {span ? (
+                      <button type="button" className="hw-sm-tl-resize is-end" aria-label={`Resize end of ${marker.name}`} onPointerDown={(event) => begin(event, marker, "end")} />
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+          );
+        })}
+      </div>
+      {notes.length === 0 ? null : <p className="hw-sm-tl-foot">{notes.length === 1 ? "1 note is in the codex." : `${notes.length} notes are in the codex.`} Open Pieces to read them.</p>}
     </div>
   );
 }

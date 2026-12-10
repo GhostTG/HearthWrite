@@ -26,6 +26,7 @@ export function MapView() {
   const [draft, setDraft] = useState<MapPoint[]>([]);
   const [labelText, setLabelText] = useState("");
   const [live, setLive] = useState<Live | null>(null);
+  const [dragging, setDragging] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const panDrag = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -152,19 +153,6 @@ export function MapView() {
       frame.setOrigin({ x: pan.ox + dx, y: pan.oy + dy });
       return;
     }
-    const dragging = pinDrag.current;
-    if (!dragging || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const dx = ((event.clientX - dragging.x) / Math.max(rect.width, 1)) * 100;
-    const dy = ((event.clientY - dragging.y) / Math.max(rect.height, 1)) * 100;
-    const next = {
-      id: dragging.id,
-      x: roundCoord(dragging.origin.x + dx),
-      y: roundCoord(dragging.origin.y + dy),
-      points: shiftPoints(dragging.origin.points, dx, dy),
-    };
-    dragging.latest = next;
-    setLive(next);
   }
 
   function onStageUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -172,13 +160,6 @@ export function MapView() {
     panDrag.current = null;
     if (pan) {
       if (!pan.moved && desk.entityId && markers.some((row) => row.id === desk.entityId)) desk.patch({ entityId: null });
-      return;
-    }
-    const dragging = pinDrag.current;
-    if (dragging) {
-      pinDrag.current = null;
-      const marker = markers.find((row) => row.id === dragging.id);
-      if (marker && dragging.latest) persist(marker, dragging.latest);
       return;
     }
     const start = click.current;
@@ -190,14 +171,44 @@ export function MapView() {
     else if (tool === "label") void placeLabel(point.x, point.y).catch(desk.fail);
   }
 
-  function onPinDown(event: ReactPointerEvent<HTMLButtonElement>, marker: EntityRow) {
+  function beginDrag(event: ReactPointerEvent, marker: EntityRow) {
     event.stopPropagation();
+    event.preventDefault();
     desk.openRecord("map_marker", marker.id);
-    if (tool !== "select") return;
     const origin = geometry(marker);
-    pinDrag.current = { id: marker.id, x: event.clientX, y: event.clientY, origin, latest: null };
-    const view = event.currentTarget.closest(".canvas-view");
-    if (view instanceof HTMLElement) view.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startY = event.clientY;
+    pinDrag.current = { id: marker.id, x: startX, y: startY, origin, latest: { ...origin } };
+    setDragging(true);
+    const move = (ev: PointerEvent) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const dx = ((ev.clientX - startX) / Math.max(rect.width, 1)) * 100;
+      const dy = ((ev.clientY - startY) / Math.max(rect.height, 1)) * 100;
+      const next = {
+        id: marker.id,
+        x: roundCoord(origin.x + dx),
+        y: roundCoord(origin.y + dy),
+        points: shiftPoints(origin.points, dx, dy),
+      };
+      if (pinDrag.current) pinDrag.current.latest = next;
+      setLive(next);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      const latest = pinDrag.current?.latest;
+      pinDrag.current = null;
+      setDragging(false);
+      if (!latest) return;
+      const moved = latest.x !== origin.x || latest.y !== origin.y || latest.points.join() !== origin.points.join();
+      if (moved) persist(marker, latest);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
@@ -237,7 +248,7 @@ export function MapView() {
   const hot = new Set(place && selectedPlace && markerPoint(selectedPlace).onTimeline ? eventsAtLocation(links, entities, place.id).map((row) => row.id) : []);
 
   return (
-    <section className="canvas map-surface" aria-label="Map">
+    <section className={`canvas map-surface${dragging ? " is-dragging" : ""}`} aria-label="Map">
       <div className="canvas-bar map-tools">
         {maps.length > 0 ? (
           <SelectField
@@ -314,7 +325,22 @@ export function MapView() {
         >
           <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
             <div className="map-stage" ref={stageRef}>
-              {!map ? <p className="empty-note map-empty">Add a map to place pins.</p> : null}
+              {!map ? (
+                <div className="empty-note map-empty">
+                  <p>This story has no map yet. Add one, then place pins and regions on it.</p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      void desk.saveEntity({ entity_type: "map", name: "Map", summary: "", attrs: { base: "sketch" } }, true)
+                        .then((saved) => { if (saved) desk.goMode("map", { entityId: saved.id }); })
+                        .catch(desk.fail);
+                    }}
+                  >
+                    Add map
+                  </button>
+                </div>
+              ) : null}
               {map && map.attrs.base === "image" && map.media_url ? <img className="base" alt="" src={map.media_url} /> : null}
               {map && map.attrs.base === "image" && !map.media_url ? (
                 <p className="empty-note map-empty">No base image. <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>Upload image</button></p>
@@ -338,7 +364,14 @@ export function MapView() {
                   const shape = geometry(marker);
                   if (shape.points.length < 3) return null;
                   const d = `M ${shape.points.map((point) => point.join(" ")).join(" L ")} Z`;
-                  return <path key={marker.id} className={`region sw-${markerPoint(marker).swatch}${marker.id === desk.entityId ? " on" : ""}`} d={d} onClick={() => desk.openRecord("map_marker", marker.id)} />;
+                  return (
+                    <path
+                      key={marker.id}
+                      className={`region sw-${markerPoint(marker).swatch}${marker.id === desk.entityId ? " on" : ""}${live?.id === marker.id ? " is-live" : ""}`}
+                      d={d}
+                      onPointerDown={(event) => beginDrag(event, marker)}
+                    />
+                  );
                 })}
                 {draft.length > 0 ? <polyline className="region draft" points={draft.map((point) => point.join(",")).join(" ")} /> : null}
               </svg>
@@ -359,7 +392,7 @@ export function MapView() {
                       className={`pin sw-${swatch}${marker.id === desk.entityId ? " on" : ""}`}
                       style={{ left: `${shape.x}%`, top: `${shape.y}%` }}
                       aria-label={name}
-                      onPointerDown={(event) => onPinDown(event, marker)}
+                      onPointerDown={(event) => beginDrag(event, marker)}
                     />
                     <span className={`pinlab${shape.x > 72 ? " flip" : ""}`} style={{ left: `${shape.x}%`, top: `${shape.y}%` }}>{name}</span>
                   </span>

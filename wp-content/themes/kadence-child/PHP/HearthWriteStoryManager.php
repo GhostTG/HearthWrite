@@ -658,7 +658,7 @@ if (!function_exists('hw_story_manager_preview_html')) {
      * Public chapter HTML only. Omits brief, summary, and purpose.
      * Mentions are the entry name as plain text, the same as the reader.
      */
-    function hw_story_manager_preview_html($chapter_id, $story_id) {
+    function hw_story_manager_preview_html($chapter_id, $story_id, ?string $content = null) {
         $chapter_id = (int) $chapter_id;
         $story_id = (int) $story_id;
         if (!hw_story_manager_endpoint_belongs($story_id, 'chapter', $chapter_id)) {
@@ -668,7 +668,8 @@ if (!function_exists('hw_story_manager_preview_html')) {
         if (!$post) {
             return new WP_Error('invalid_chapter', __('Invalid chapter.', 'default'));
         }
-        $html = hw_story_manager_mentions_to_text((string) $post->post_content, $story_id);
+        $source = is_string($content) && $content !== '' ? $content : (string) $post->post_content;
+        $html = hw_story_manager_mentions_to_text($source, $story_id);
         $html = apply_filters('the_content', $html);
         return [
             'title' => get_the_title($post),
@@ -1004,7 +1005,8 @@ if (!function_exists('hw_story_manager_ajax_preview')) {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
-        $preview = hw_story_manager_preview_html($chapter_id, $story_id);
+        $content = isset($_POST['content']) ? (string) wp_unslash($_POST['content']) : '';
+        $preview = hw_story_manager_preview_html($chapter_id, $story_id, $content);
         if (is_wp_error($preview)) {
             wp_send_json_error(['message' => $preview->get_error_message()], 403);
         }

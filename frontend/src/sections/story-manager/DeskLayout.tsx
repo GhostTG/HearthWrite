@@ -1,13 +1,13 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
-import { SmCoach } from "./SmCoach";
+const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
 import { deskShellExit, focusDeskHref } from "./deskUrl";
 import { ShortcutsSheet } from "./ShortcutsSheet";
-import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView } from "./deskViews";
+import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
@@ -27,7 +27,7 @@ function rememberSitePalette() {
 
 function saveLabel(state: SaveState) {
   if (state === "saving") return "Saving…";
-  if (state === "unsaved") return "Editing";
+  if (state === "unsaved") return "Unsaved changes";
   if (state === "failed") return "Not saved";
   return "Saved";
 }
@@ -108,6 +108,7 @@ export function DeskLayout() {
   const noChapters = chapters.length === 0;
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys({
     toggleShortcuts: () => setShortcutsOpen((open) => !open),
     shortcutsOpen,
@@ -148,6 +149,7 @@ export function DeskLayout() {
   ) : previewHtml ? (
     <div className="hw-sm-page-preview">
       <button type="button" className="hw-sm-textbtn" onClick={() => desk.patch({ previewHtml: "" })}>Back to editing</button>
+      <h1 className="hw-sm-page-title">{chapter?.title || "Untitled chapter"}</h1>
       <article className="hw-sm-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
     </div>
   ) : (
@@ -167,8 +169,11 @@ export function DeskLayout() {
       onOpenEntry={desk.openRecord}
       onCreateEntry={(name, type) => desk.saveEntity({ entity_type: type, name, summary: "" }, false)}
       onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
-      onPreview={() => {
-        void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id) })
+      onWords={(count) => desk.patchChapterRow(chapter.id, { word_count: count })}
+      onPreview={(html, title) => {
+        const named = title.trim() || chapter.title || "Untitled chapter";
+        if (named !== chapter.title) desk.patchChapterRow(chapter.id, { title: named });
+        void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id), content: html })
           .then((data) => desk.patch({ previewHtml: String(data.html || "") }))
           .catch(desk.fail);
       }}
@@ -188,6 +193,10 @@ export function DeskLayout() {
       onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
       onAddArc={(volumeId, title) => desk.addArc(volumeId, title).catch(desk.fail)}
       onRename={(kind, id, title) => desk.renameGroup(kind, id, title).catch(desk.fail)}
+      scheduleEditId={scheduleEditId}
+      onEditSchedule={(id) => setScheduleEditId((current) => (current === id ? null : id))}
+      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
+      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
     />
   );
   const outlineSurface = (
@@ -206,6 +215,7 @@ export function DeskLayout() {
       entities={payload.entities}
       notes={payload.notes}
       links={payload.links}
+      categories={payload.world_categories}
       mode="timeline"
       onMode={() => undefined}
       onOpen={desk.openRecord}
@@ -317,13 +327,19 @@ export function DeskLayout() {
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
+      onSchedule={(id, when) => desk.release({ op: "set", chapter_id: String(id), schedule: when })}
+      onClearSchedule={(id) => desk.release({ op: "clear", chapter_id: String(id) })}
+      onPieces={() => desk.goMode("pieces")}
+      onDetails={() => desk.patch({ utility: "details", zen: false })}
+      onImport={() => desk.patch({ utility: "import", zen: false })}
+      notice={notice}
       search={(
-        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters, codex, commands" aria-label="Search chapters, codex, commands" readOnly /></div>}>
+        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
           <DeskSearch
             quiet
             onOpenShortcuts={() => setShortcutsOpen(true)}
-            label="Search chapters, codex, commands"
-            placeholder="Search chapters, codex, commands"
+            label="Search chapters and codex"
+            placeholder="Search chapters and codex"
           />
         </Suspense>
       )}
@@ -331,6 +347,7 @@ export function DeskLayout() {
   );
 
   const mapSurface = <MapView />;
+  const piecesSurface = <StoryPieces />;
 
   const activeUtility = utility === "publishing" ? null : utility;
   const center = activeUtility ? utilitySurface
@@ -338,7 +355,8 @@ export function DeskLayout() {
       : mode === "outline" ? outlineSurface
         : mode === "timeline" ? timelineSurface
           : mode === "map" ? mapSurface
-            : writeSurface;
+            : mode === "pieces" ? piecesSurface
+              : writeSurface;
 
   const inspectorNode = (
     <DeskInspector
@@ -404,7 +422,7 @@ export function DeskLayout() {
 
   const chip = (
     <div className="hw-sm-chip-wrap">
-      <p className={`hw-sm-chip${saveState === "failed" ? " is-failed" : ""}`} role="status" aria-live="polite">
+      <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
         <span className="hw-sm-chip-state">{saveLabel(saveState)}</span>
       </p>
       {chipError ? <p className="hw-sm-chip-error" role="alert">{chipError}</p> : null}
@@ -492,8 +510,12 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search" aria-label="Search chapters, codex, and commands" readOnly /></div>}>
-            <DeskSearch onOpenShortcuts={() => setShortcutsOpen(true)} />
+          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
+            <DeskSearch
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              label="Search chapters and codex"
+              placeholder="Search chapters and codex"
+            />
           </Suspense>
           <span className="sp" />
           {chip}
@@ -510,8 +532,8 @@ export function DeskLayout() {
       )}
       {homeOnly ? (
         <div className="hw-sm-home-stage">
+          <Suspense fallback={null}><SmCoach /></Suspense>
           <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
-          <SmCoach />
         </div>
       ) : null}
       {homeOnly ? null : (
@@ -549,13 +571,12 @@ export function DeskLayout() {
           <button type="button" className="hw-sm-sheet-scrim" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
         ) : null}
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
-          <SmCoach />
           {activeUtility ? (
             <button type="button" className="hw-sm-textbtn hw-sm-paper2-back" onClick={() => desk.patch({ utility: null })}>
               Back to {modeBack}
             </button>
           ) : null}
-          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map") && !activeUtility ? " is-wide" : ""}`}>
+          <div className={`hw-sm-paper2-col${writing ? " is-page" : ""}${(mode === "timeline" || mode === "map" || mode === "pieces") && !activeUtility ? " is-wide" : ""}`}>
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
         </main>

@@ -123,6 +123,16 @@ export function formatWords(count: number) {
   return new Intl.NumberFormat().format(count);
 }
 
+/** Matches PHP str_word_count: a word starts with a letter and may hold ' or - inside it. */
+export function countWords(html: string) {
+  const text = (html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#\d+;/g, " ")
+    .replace(/&[a-z]+;/gi, " ");
+  return text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length ?? 0;
+}
+
 export type NamedRef = { kind: string; id: number; title: string; role?: string };
 
 /** The link row that joins these two ends, in either direction. */

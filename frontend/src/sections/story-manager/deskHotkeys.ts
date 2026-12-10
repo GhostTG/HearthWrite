@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useDesk } from "./deskContext";
 import type { DeskMode } from "./types";
 
-const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map"];
+const MODES: DeskMode[] = ["overview", "write", "outline", "timeline", "map", "pieces"];
 
 function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -65,7 +65,7 @@ export function useDeskHotkeys({
         });
         return;
       }
-      if (event.altKey && !chord && !event.shiftKey && /^[1-5]$/.test(event.key)) {
+      if (event.altKey && !chord && !event.shiftKey && /^[1-6]$/.test(event.key)) {
         event.preventDefault();
         event.stopPropagation();
         if (desk.zen) desk.patch({ zen: false });

@@ -1,7 +1,7 @@
-import { useState, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { chapterStatusLabel, storyStatusLabel } from "../format";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { storyStatusLabel } from "../format";
+import { StructureTree, type MoveTarget } from "../StructureTree";
 import type { ChapterRow, StoryProgress, PublishStrip } from "../types";
-import type { MoveTarget } from "../StructureTree";
 import type { Slot } from "../treeOps";
 
 type OverviewProps = {
@@ -24,22 +24,14 @@ type OverviewProps = {
   onMode: (mode: "outline") => void;
   onMove: (id: number, target: MoveTarget) => void;
   onCadence: (everyDays: number, time: string) => void;
+  onSchedule: (id: number, when: string) => void;
+  onClearSchedule: (id: number) => void;
+  onPieces: () => void;
+  onDetails: () => void;
+  onImport: () => void;
+  notice?: string;
   search: ReactNode;
 };
-
-function shortDate(value: string) {
-  if (!value) return "";
-  if (!value.includes("T") && !value.includes("-")) return value;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function rowWhen(row: ChapterRow) {
-  if (row.status === "publish") return shortDate(row.released_at || row.created || "");
-  if (row.scheduled) return shortDate(row.scheduled);
-  return row.created || "";
-}
 
 function ExpandIcon() {
   return (
@@ -70,6 +62,12 @@ export function Overview({
   onMode,
   onMove,
   onCadence,
+  onSchedule,
+  onClearSchedule,
+  onPieces,
+  onDetails,
+  onImport,
+  notice = "",
   search,
 }: OverviewProps) {
   const continueRow =
@@ -82,7 +80,7 @@ export function Overview({
   const [busy, setBusy] = useState(false);
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
-  const [dragId, setDragId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
 
   function submitAdd(event: FormEvent) {
     event.preventDefault();
@@ -107,12 +105,6 @@ export function Overview({
   const blockers = (strip.blockers || []).filter((line) => line && !checklistLabels.has(line));
   const warnings = (strip.warnings || []).filter((line) => line && !checklistLabels.has(line));
   const showChecklist = checks.length > 0 || blockers.length > 0 || warnings.length > 0;
-
-  function dropOn(id: number, event: DragEvent) {
-    event.preventDefault();
-    if (dragId && dragId !== id) onMove(dragId, { beforeId: id });
-    setDragId(null);
-  }
 
   return (
     <div className="hw-sm-home">
@@ -179,38 +171,19 @@ export function Overview({
               )}
             </div>
           ) : (
-            <ul className="hw-sm-home-list">
-              {chapters.map((row, index) => {
-                const when = rowWhen(row);
-                return (
-                  <li
-                    key={row.id}
-                    className={continueRow?.id === row.id ? "is-current" : ""}
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => dropOn(row.id, event)}
-                  >
-                    <span
-                      className="hw-sm-home-grip"
-                      draggable
-                      aria-hidden="true"
-                      onDragStart={() => setDragId(row.id)}
-                      onDragEnd={() => setDragId(null)}
-                    >
-                      ⋮⋮
-                    </span>
-                    <span className="hw-sm-home-no">{row.chapter_number || index + 1}</span>
-                    <button type="button" className="hw-sm-home-title" onClick={() => onOpenChapter(row.id)}>
-                      {row.title || "Untitled chapter"}
-                    </button>
-                    <span className="hw-sm-home-status">
-                      <i className={row.status === "publish" ? "sdot" : "sdot draft"} />
-                      {chapterStatusLabel(row.status)}
-                    </span>
-                    <span className="hw-sm-home-count">{when}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <StructureTree
+              tree={{ volumes: [], ungrouped: chapters }}
+              variant="binder"
+              showRelease
+              currentId={continueRow?.id ?? null}
+              onOpen={onOpenChapter}
+              onMove={onMove}
+              onAddChapter={(title) => onAddChapter(title, null)}
+              scheduleEditId={editId}
+              onEditSchedule={(id) => setEditId((current) => (current === id ? null : id))}
+              onSchedule={(id, when) => { onSchedule(id, when); setEditId(null); }}
+              onClearSchedule={(id) => { onClearSchedule(id); setEditId(null); }}
+            />
           )}
         </section>
         <div className="hw-sm-home-tools">
@@ -244,6 +217,13 @@ export function Overview({
                 />
                 <button type="submit" className="btn">Apply to unpublished</button>
               </form>
+              <p className="hw-sm-home-note">Sets dates on unpublished chapters.</p>
+              {notice ? <p className="hw-sm-home-note">{notice}</p> : null}
+              <div className="hw-sm-home-links">
+                <button type="button" className="hw-sm-textbtn" onClick={onPieces}>Pieces</button>
+                <button type="button" className="hw-sm-textbtn" onClick={onDetails}>Story details</button>
+                <button type="button" className="hw-sm-textbtn" onClick={onImport}>Import</button>
+              </div>
             </section>
             {showChecklist ? (
               <section className="hw-sm-home-check" aria-label="Publish checklist">

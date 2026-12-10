@@ -110,6 +110,7 @@ export function CommandPalette({
                     aria-selected={index === active}
                     className={index === active ? "on" : undefined}
                     onMouseEnter={() => setActive(index)}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => choose(item)}
                   >
                     {item.label}

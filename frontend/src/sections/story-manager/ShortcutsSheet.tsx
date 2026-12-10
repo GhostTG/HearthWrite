@@ -10,6 +10,7 @@ const SHORTCUTS: { key: string; does: string }[] = [
   { key: "Alt 3", does: "Outline" },
   { key: "Alt 4", does: "Timeline" },
   { key: "Alt 5", does: "Map" },
+  { key: "Alt 6", does: "Pieces" },
   { key: "Escape", does: "Close the top layer" },
   { key: "Alt up or Alt down", does: "Move a chapter in the manuscript" },
   { key: "Question mark", does: "Shortcuts" },

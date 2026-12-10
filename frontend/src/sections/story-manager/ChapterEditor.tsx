@@ -10,6 +10,7 @@ import { ManagerRequestError, postManager } from "./api";
 import { FormatBar } from "./FormatBar";
 import { CodexMention, mentionChoices, mentionRange, type MentionChoice } from "./mention";
 import { MentionCard, MentionMenu } from "./mention-ui";
+import { countWords } from "./format";
 import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
 
 type ChapterEditorProps = {
@@ -23,7 +24,9 @@ type ChapterEditorProps = {
   onCapture: (name: string, type: "character" | "location") => void;
   onOpenEntry: (kind: string, id: number) => void;
   onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
-  onPreview: () => void;
+  onPreview: (html: string, title: string) => void;
+  /** Live count of the text in the editor, same rules as the chapter list. */
+  onWords?: (count: number) => void;
   /** One quiet line under the save chip; never a modal. */
   onError?: (message: string) => void;
 };
@@ -57,6 +60,7 @@ export function ChapterEditor({
   onOpenEntry,
   onCreateEntry,
   onPreview,
+  onWords,
   onError,
 }: ChapterEditorProps) {
   const modified = useRef(chapter.modified_gmt || "");
@@ -84,6 +88,11 @@ export function ChapterEditor({
   const [card, setCard] = useState<{ entity: EntityRow; rect: DOMRect } | null>(null);
   const cardTimer = useRef(0);
   const onEditorKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  const reportedWords = useRef<number | null>(null);
+  const onWordsRef = useRef(onWords);
+  useEffect(() => {
+    onWordsRef.current = onWords;
+  }, [onWords]);
 
   const editor = useEditor({
     extensions: [
@@ -107,8 +116,13 @@ export function ChapterEditor({
       syncRef.current(ed);
     },
     onTransaction: () => setTick((n) => n + 1),
-    onUpdate: () => {
+    onUpdate: ({ editor: ed }) => {
       if (!ready.current || quiet.current) return;
+      const count = countWords(ed.getHTML());
+      if (reportedWords.current !== count) {
+        reportedWords.current = count;
+        onWordsRef.current?.(count);
+      }
       dirty.current = true;
       onState("unsaved");
       if (timer.current) window.clearTimeout(timer.current);
@@ -157,6 +171,11 @@ export function ChapterEditor({
     loadedHadBody.current = !isEffectivelyEmptyHtml(server) || !isEffectivelyEmptyHtml(html);
     editor.commands.setContent(html, { emitUpdate: false });
     ready.current = true;
+    const counted = countWords(html);
+    if (reportedWords.current !== counted) {
+      reportedWords.current = counted;
+      onWordsRef.current?.(counted);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only rehydrate on chapter/content identity
   }, [chapter.id, content, editor]);
 
@@ -255,7 +274,9 @@ export function ChapterEditor({
       window.localStorage.removeItem(draftKey(savingId));
       dirty.current = false;
       if (!emptyNow) loadedHadBody.current = true;
-      onSaved(savingId, modified.current, Number(data.word_count || 0), named, html);
+      const counted = countWords(html);
+      reportedWords.current = counted;
+      onSaved(savingId, modified.current, counted, named, html);
       if (Array.isArray(data.links)) onLinks?.(data.links as StoryLink[]);
       onState("saved");
       onError?.("");
@@ -412,6 +433,7 @@ export function ChapterEditor({
         }
       }}
     >
+      <FormatBar editor={editor} onLink={setLink} />
       <input
         className="hw-sm-page-title"
         value={title}
@@ -431,8 +453,7 @@ export function ChapterEditor({
           if (dirty.current) void save("autosave");
         }}
       />
-      <FormatBar editor={editor} onLink={setLink} />
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} className="hw-sm-prose-wrap" />
       {menuAt ? (
         <MentionMenu
           items={choices}
@@ -490,7 +511,7 @@ export function ChapterEditor({
               <button type="submit" className="hw-sm-btn">Apply</button>
             </form>
           ) : null}
-          <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
+          <button type="button" className="hw-sm-btn" onClick={() => onPreview(editor?.getHTML() || content || "", titleRef.current)}>Preview</button>
           {published ? null : (
             <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish</button>
           )}
