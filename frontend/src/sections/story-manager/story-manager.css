@@ -3275,6 +3275,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   flex: 0 0 auto;
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
   height: 48px;
   min-height: 48px;
@@ -3481,9 +3482,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-paper2-col.is-wide { max-width: none; }
 
 .hw-sm-desk .hw-sm-paper2-back {
-  position: absolute;
-  top: 0.6rem;
-  left: clamp(0.5rem, 2vw, 1.25rem);
+  position: static;
+  margin: 0.35rem 0 0.15rem clamp(0.5rem, 2vw, 1.25rem);
 }
 
 /* -- The page: no card, no well, no second container -- */
@@ -3506,8 +3506,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   display: block;
   width: min(680px, 100%);
   margin: 0 auto;
-  padding: 28px 28px 10px;
-  font: 600 40px/1.1 var(--disp);
+  padding: 18px 28px 6px;
+  font: 600 2.75rem/1.12 var(--disp);
   letter-spacing: 0;
   color: var(--text);
   background: transparent;
@@ -3522,24 +3522,25 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-page-title::placeholder { color: color-mix(in srgb, var(--hw-sm-ink) 32%, transparent); }
 
 .hw-sm-desk .hw-sm-page-editor .hw-sm-toolbar {
-  position: sticky;
-  top: 0;
+  position: static;
   z-index: 2;
   flex: 0 0 auto;
-  margin: 0;
-  padding: 6px 10px;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  padding: 14px 28px 0;
   height: auto;
-  min-height: 40px;
-  gap: 6px;
-  flex-wrap: wrap;
-  background: none;
+  min-height: 0;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: visible;
+  background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--cline);
   border-radius: 0;
   box-shadow: none;
 }
 .hw-sm-desk .hw-sm-page-editor .hw-sm-tool,
-.hw-sm-desk .hw-sm-page-editor .hw-sm-tool-group { flex: 0 0 auto; white-space: nowrap; }
+.hw-sm-desk .hw-sm-page-editor .hw-sm-tool-group { flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; border-right: 0; }
+.hw-sm-desk .hw-sm-page-editor .hw-sm-style > button { min-width: 0; height: 28px; padding: 0 8px; font-size: 13px; }
 
 /* Manage scrolls with the page under the site header: no sticky toolbar there. */
 .hw-sm-desk.hw-sm--embedded .hw-sm-page-editor .hw-sm-toolbar { position: static; }
@@ -3551,15 +3552,23 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-page-editor .hw-sm-tool:hover,
 .hw-sm-desk .hw-sm-page-editor .hw-sm-tool.is-active { color: var(--text); border-color: transparent; background: var(--well); box-shadow: var(--recess); border-radius: var(--r-card); }
 
+.hw-sm-desk .hw-sm-page-editor .hw-sm-prose-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: min(680px, 100%);
+  margin: 0 auto;
+}
 .hw-sm-desk .hw-sm-page-editor .ProseMirror,
 .hw-sm-desk .hw-sm-page-editor .hw-sm-prose {
   max-width: 680px;
   width: 100%;
   margin: 0 auto;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 12rem;
   overflow: auto;
-  padding: 8px 28px 24px;
+  padding: 12px 28px 28px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -3576,8 +3585,9 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin: 0;
-  padding: 10px 16px 12px;
+  width: min(680px, 100%);
+  margin: auto auto 0;
+  padding: 10px 28px 16px;
   border-top: 1px solid var(--hw-sm-hair);
 }
 .hw-sm-desk .hw-sm-page-preview {
@@ -4589,7 +4599,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   gap: 12px;
   align-items: stretch;
 }
-.hw-sm-desk .hw-sm-home-chapters { display: flex; flex-direction: column; min-height: 100%; }
+.hw-sm-desk .hw-sm-home-chapters { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 100%; }
 .hw-sm-desk .hw-sm-home-ch-head {
   display: flex;
   align-items: center;
@@ -4600,6 +4610,13 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-home-ch-head h2 { margin: 0; }
 .hw-sm-desk .hw-sm-home-search { position: relative; z-index: 8; flex: 0 1 360px; width: 360px; min-width: 12rem; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .hw-sm-desk .hw-sm-home-search .cmd { width: 100%; height: 30px; min-height: 30px; padding: 0 8px 0 10px; background: var(--well); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent); border-radius: var(--hw-r-pop, 14px); }
+.hw-sm-desk .hw-sm-home-search .cmd-shell {
+  left: 0;
+  width: 100%;
+  z-index: 6;
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
 .hw-sm .cmd input, .hw-desk .cmd input { width: auto; flex: 1; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; font-size: 12px; font-weight: 600; }
 .hw-sm-desk .hw-sm-home-chapters h2,
 .hw-sm-desk .hw-sm-home-check h2,
@@ -4632,13 +4649,16 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   cursor: grab;
   touch-action: none;
 }
+.hw-sm-desk .hw-sm-home-list.is-dragging { user-select: none; }
 .hw-sm-desk .hw-sm-home-list li.is-dragging {
   position: relative;
-  z-index: 4; pointer-events: none;
-  background: var(--hw-btn-on-fill);
+  z-index: 3;
+  margin: 16px 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--hw-rp-accent) 14%, var(--surface));
   box-shadow: var(--raised);
+  outline: 2px solid var(--hw-rp-accent);
 }
-.hw-sm-desk .hw-sm-home-list li.is-insert { box-shadow: inset 0 3px 0 var(--hw-rp-accent); }
 .hw-sm-desk .hw-sm-home-schedule {
   grid-column: 1 / -1;
   display: flex;
@@ -4877,36 +4897,17 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 .hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .hw-sm-toolbar {
-  background: var(--hw-sm-paper);
+  background: transparent;
   box-shadow: none;
 }
 
-/* Write: typing surface has zero chrome — paper sheet alone frames the page */
-.hw-sm-desk .hw-sm-page-editor .ProseMirror,
-.hw-sm-desk .hw-sm-page-editor .hw-sm-prose,
-.hw-sm-desk .hw-sm-page-editor .tiptap,
-.hw-sm-desk .hw-sm-page-editor [contenteditable="true"],
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .ProseMirror,
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .hw-sm-prose,
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .tiptap,
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor [contenteditable="true"] {
+.hw-sm-desk .hw-sm-page-editor :is(.ProseMirror, .hw-sm-prose, .tiptap, [contenteditable="true"]),
+.hw-sm-desk .hw-sm-page-editor :is(.ProseMirror, .hw-sm-prose, .tiptap, [contenteditable="true"]):is(:hover, :focus, :focus-visible, :focus-within) {
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
   background: transparent !important;
   border-radius: 0 !important;
-}
-
-.hw-sm-desk .hw-sm-page-editor .ProseMirror:is(:hover, :focus, :focus-visible, :focus-within),
-.hw-sm-desk .hw-sm-page-editor .hw-sm-prose:is(:hover, :focus, :focus-visible, :focus-within),
-.hw-sm-desk .hw-sm-page-editor .tiptap:is(:hover, :focus, :focus-visible, :focus-within),
-.hw-sm-desk .hw-sm-page-editor [contenteditable="true"]:is(:hover, :focus, :focus-visible),
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .ProseMirror:is(:hover, :focus, :focus-visible, :focus-within),
-.hw-sm-desk.hw-sm-desk--write .hw-sm-page-editor .hw-sm-prose:is(:hover, :focus, :focus-visible, :focus-within) {
-  border: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
 }
 
 .hw-sm-desk .hw-sm-page-editor:focus-within {
@@ -5011,112 +5012,24 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 }
 
 
-/* First-visit coach. Fixed in the corner; utility desks keep it in the paper flow. */
+/* First-visit coach stays in the page flow. Dismissal is localStorage only, so a new browser still shows it. */
 .hw-sm-coach {
-  position: fixed;
-  right: max(1rem, env(safe-area-inset-right, 0px));
-  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-  left: auto;
-  z-index: 10050;
-  width: min(22rem, calc(100vw - 2rem));
-  max-width: calc(100vw - 2rem);
-  pointer-events: auto;
-  isolation: isolate;
+  position: relative;
+  z-index: 1;
+  width: min(36rem, 100%);
+  margin: 0 0 12px;
 }
-.hw-sm-desk.hw-sm-desk--utility .hw-sm-coach {
-  position: relative; inset: auto; z-index: 1;
-  width: min(22rem, 100%); max-width: 100%;
-  margin: 0 0 1rem auto;
-}
-
 .hw-sm-coach-card {
-  pointer-events: auto;
-  padding: 1rem 1.05rem 0.9rem;
+  padding: 12px 14px;
   border-radius: var(--hw-r-pop);
   border: 1px solid var(--cline);
   background: var(--surface);
   box-shadow: var(--raised);
   color: var(--text);
 }
-
-.hw-sm-coach-card h3 {
-  margin: 0 0 0.35rem;
-  font-size: 1.05rem;
-  color: var(--text);
-}
-
-.hw-sm-coach-card p {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  color: var(--text);
-}
-
-.hw-sm-coach-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.65rem;
-  margin-top: 0.85rem;
-  position: relative;
-  z-index: 1;
-  pointer-events: auto;
-}
-
-.hw-sm-coach-actions .hw-sm-coach-skip,
-.hw-sm-coach-actions .hw-sm-coach-next {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto;
-  min-height: 2.75rem;
-  padding-left: 0.9rem;
-  padding-right: 0.9rem;
-  touch-action: manipulation;
-}
-
-.hw-sm-desk.is-studio-home .hw-sm-coach {
-  position: static;
-  width: min(22rem, 100%);
-  max-width: 100%;
-  margin: 12px 0 0 auto;
-}
-
-@media (max-width: 720px) {
-  .hw-sm-coach {
-    position: static;
-    inset: auto;
-    width: 100%;
-    max-width: none;
-    margin: 0 0 0.75rem;
-  }
-
-  .hw-sm-desk.is-studio-home .hw-sm-coach {
-    position: static;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-  }
-
-  .hw-sm-coach-card {
-    padding: 1.05rem 1.1rem 1rem;
-  }
-
-  .hw-sm-coach-actions {
-    gap: 0.75rem;
-    margin-top: 1rem;
-  }
-
-  .hw-sm-coach-actions .hw-sm-coach-skip,
-  .hw-sm-coach-actions .hw-sm-coach-next {
-    min-height: 3rem;
-    flex: 1 1 auto;
-  }
-
-  .hw-sm-coach-actions .hw-sm-coach-next {
-    flex: 1.2 1 auto;
-  }
-}
+.hw-sm-coach-card h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--text); }
+.hw-sm-coach-card p { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--text); }
+.hw-sm-coach-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
 
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter.is-current {
   background: var(--well);
@@ -5214,7 +5127,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   flex: 1 1 auto;
 }
 
-.hw-sm-desk .hw-sm-bar .cmd { width: 15rem; flex: 0 0 auto; }
+.hw-sm-desk.hw-desk .hw-sm-bar.topbar .cmd { width: 19.5rem; min-width: 19.5rem; flex: 0 0 19.5rem; }
 .hw-sm-desk .rail-tabs button { white-space: nowrap; }
 
 .hw-sm-desk .hw-sm-shortcuts {

@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
-import { SmCoach } from "./SmCoach";
+const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
@@ -528,8 +528,8 @@ export function DeskLayout() {
       )}
       {homeOnly ? (
         <div className="hw-sm-home-stage">
+          <Suspense fallback={null}><SmCoach /></Suspense>
           <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
-          <SmCoach />
         </div>
       ) : null}
       {homeOnly ? null : (
@@ -567,7 +567,6 @@ export function DeskLayout() {
           <button type="button" className="hw-sm-sheet-scrim" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
         ) : null}
         <main className="hw-sm-paper2" aria-label={writing ? "Chapter page" : "Story"}>
-          <SmCoach />
           {activeUtility ? (
             <button type="button" className="hw-sm-textbtn hw-sm-paper2-back" onClick={() => desk.patch({ utility: null })}>
               Back to {modeBack}

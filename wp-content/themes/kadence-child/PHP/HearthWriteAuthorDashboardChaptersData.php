@@ -367,9 +367,6 @@ function hw_ad_ajax_chapter_release() {
         $now = new DateTimeImmutable('now', $zone);
         $cursor = $now;
         foreach (hw_ad_chapter_list_for_story($story_id) as $chapter) {
-            if (!is_array($chapter)) {
-                continue;
-            }
             $status = (string) ($chapter['status'] ?? '');
             if ($status !== 'publish' && $status !== 'future') {
                 continue;
@@ -388,7 +385,7 @@ function hw_ad_ajax_chapter_release() {
         }
         $scheduled = 0;
         foreach (hw_ad_chapter_list_for_story($story_id) as $chapter) {
-            if (!is_array($chapter) || (string) ($chapter['status'] ?? '') === 'publish') {
+            if ((string) ($chapter['status'] ?? '') === 'publish') {
                 continue;
             }
             $cursor = $cursor->modify('+' . $days . ' days')->setTime($hour, $minute, 0);

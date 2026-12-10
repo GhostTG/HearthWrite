@@ -658,7 +658,7 @@ if (!function_exists('hw_story_manager_preview_html')) {
      * Public chapter HTML only. Omits brief, summary, and purpose.
      * Mentions are the entry name as plain text, the same as the reader.
      */
-    function hw_story_manager_preview_html($chapter_id, $story_id, $content = null) {
+    function hw_story_manager_preview_html($chapter_id, $story_id, ?string $content = null) {
         $chapter_id = (int) $chapter_id;
         $story_id = (int) $story_id;
         if (!hw_story_manager_endpoint_belongs($story_id, 'chapter', $chapter_id)) {

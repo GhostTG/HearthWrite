@@ -51,6 +51,7 @@
   max-width: 28rem;
 }
 .hw-desk .map-empty p { margin: 0; }
+.hw-desk .map-surface .canvas-bar .field > span,
 .hw-desk .map-surface .canvas-bar .field-label {
   position: absolute;
   width: 1px;

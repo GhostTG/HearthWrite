@@ -81,11 +81,10 @@ export function Overview({
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
   const [dragId, setDragId] = useState<number | null>(null);
-  const [shift, setShift] = useState(0);
-  const [overId, setOverId] = useState<number | null>(null);
+  const [insertAt, setInsertAt] = useState(0);
+  const insertRef = useRef(0);
   const [editId, setEditId] = useState<number | null>(null);
   const [when, setWhen] = useState("");
-  const overRef = useRef<number | null>(null);
 
   function submitAdd(event: FormEvent) {
     event.preventDefault();
@@ -112,37 +111,45 @@ export function Overview({
   const showChecklist = checks.length > 0 || blockers.length > 0 || warnings.length > 0;
 
   function startDrag(event: ReactPointerEvent<HTMLLIElement>, id: number) {
-    if (event.button !== 0) return;
-    if ((event.target as HTMLElement).closest("button, input, a, form")) return;
-    event.preventDefault();
-    const origin = event.clientY;
-    overRef.current = null;
-    setDragId(id);
-    setShift(0);
-    setOverId(null);
+    if (event.button !== 0 || (event.target as HTMLElement).closest("input, form, .hw-sm-home-count, .hw-sm-home-schedule")) return;
+    const list = event.currentTarget.parentElement;
+    if (!list) return;
+    const y0 = event.clientY;
+    let mids: number[] | null = null;
     const move = (ev: PointerEvent) => {
-      setShift(ev.clientY - origin);
-      const row = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-chapter]");
-      const next = Number(row?.getAttribute("data-chapter") || 0);
-      const target = next && next !== id ? next : null;
-      overRef.current = target;
-      setOverId(target);
+      if (!mids) {
+        if (Math.abs(ev.clientY - y0) < 5) return;
+        mids = [...list.querySelectorAll<HTMLElement>("li[data-chapter]")].flatMap((row) => {
+          if (Number(row.dataset.chapter) === id) return [];
+          const rect = row.getBoundingClientRect();
+          return [rect.top + rect.height / 2];
+        });
+        window.addEventListener("click", (click) => { click.preventDefault(); click.stopPropagation(); }, { capture: true, once: true });
+      }
+      let index = 0;
+      for (const mid of mids) if (ev.clientY > mid) index += 1;
+      insertRef.current = index;
+      setDragId(id);
+      setInsertAt(index);
     };
     const end = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
-      const target = overRef.current;
+      if (!mids) return;
+      const from = chapters.findIndex((row) => row.id === id);
+      const rest = chapters.filter((row) => row.id !== id);
+      const index = Math.min(insertRef.current, rest.length);
       setDragId(null);
-      setShift(0);
-      setOverId(null);
-      overRef.current = null;
-      if (target) onMove(id, { beforeId: target });
+      if (index === from || !rest.length) return;
+      onMove(id, index >= rest.length ? { afterId: rest[rest.length - 1].id } : { beforeId: rest[index].id });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
   }
+
+  const shown = dragId == null ? chapters : chapters.flatMap((row) => row.id === dragId ? [] : [row]).toSpliced(Math.min(insertAt, chapters.length - 1), 0, chapters.find((row) => row.id === dragId)!);
 
   return (
     <div className="hw-sm-home">
@@ -209,8 +216,8 @@ export function Overview({
               )}
             </div>
           ) : (
-            <ul className="hw-sm-home-list">
-              {chapters.map((row, index) => {
+            <ul className={`hw-sm-home-list${dragId ? " is-dragging" : ""}`}>
+              {shown.map((row, index) => {
                 const release = chapterReleaseLabel(row);
                 const editing = editId === row.id;
                 return (
@@ -220,9 +227,7 @@ export function Overview({
                     className={[
                       continueRow?.id === row.id ? "is-current" : "",
                       dragId === row.id ? "is-dragging" : "",
-                      overId === row.id ? "is-insert" : "",
                     ].filter(Boolean).join(" ")}
-                    style={dragId === row.id ? { transform: `translateY(${shift}px)` } : undefined}
                     onPointerDown={(event) => startDrag(event, row.id)}
                   >
                     <span className="hw-sm-home-grip" aria-hidden="true">⋮⋮</span>

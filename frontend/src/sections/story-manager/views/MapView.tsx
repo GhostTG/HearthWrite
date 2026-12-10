@@ -175,7 +175,6 @@ export function MapView() {
     event.stopPropagation();
     event.preventDefault();
     desk.openRecord("map_marker", marker.id);
-    if (tool !== "select") return;
     const origin = geometry(marker);
     const startX = event.clientX;
     const startY = event.clientY;

@@ -412,6 +412,7 @@ export function ChapterEditor({
         }
       }}
     >
+      <FormatBar editor={editor} onLink={setLink} />
       <input
         className="hw-sm-page-title"
         value={title}
@@ -431,8 +432,7 @@ export function ChapterEditor({
           if (dirty.current) void save("autosave");
         }}
       />
-      <FormatBar editor={editor} onLink={setLink} />
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} className="hw-sm-prose-wrap" />
       {menuAt ? (
         <MentionMenu
           items={choices}

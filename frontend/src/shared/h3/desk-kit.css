@@ -175,7 +175,7 @@
   text-overflow: ellipsis;
   max-width: 220px;
 }
-.hw-desk .topbar .cmd { width: 168px; flex: 0 0 auto; }
+.hw-desk .topbar .cmd { width: 19.5rem; min-width: 19.5rem; flex: 0 0 19.5rem; }
 .hw-desk .topbar .sp { margin-left: auto; }
 .hw-desk .desk-body {
   min-height: 0;
