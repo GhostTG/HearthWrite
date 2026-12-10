@@ -192,17 +192,27 @@ function hw_story_hero_shortcode_html($atts = []) {
             if (is_readable($icon_dir . $icon_name . '.svg')) {
                 $icon_html = '<img class="hw-story-genre__icon hw-pack-icon" src="' . esc_url($icon_base . $icon_name . '.svg') . '" alt="" width="16" height="16">';
             }
-            $genre_chips .= '<a class="md-chip ember hw-story-genre" href="' . esc_url(get_term_link($genre_object)) . '">' . $icon_html . esc_html($genre_object->name) . '</a>';
+            $genre_chips .= '<a class="hw-story-genre" href="' . esc_url(get_term_link($genre_object)) . '">' . $icon_html . esc_html($genre_object->name) . '</a>';
         }
     }
     $story_type_label = get_post_meta($story_id, 'hw_story_is_short_story', true) ? __('Short story', 'default') : __('Novel', 'default');
-    $status_line = $story_status_label !== '' ? $story_status_label . ' · ' . $story_type_label : $story_type_label;
-
-    $pack_badges = function_exists('hw_home_pack_badge_keys')
-        ? hw_home_pack_badge_keys($story_id, $chapter_count)
-        : [];
-    $badges_shown = array_slice($pack_badges, 0, 4);
-    $badges_extra = max(0, count($pack_badges) - count($badges_shown));
+    $hw_sentence = static function ($text) {
+        $text = trim((string) $text);
+        if ($text === '') {
+            return '';
+        }
+        $letters = preg_replace('/[^\p{L}]+/u', '', $text);
+        if (!is_string($letters) || $letters === '' || mb_strtoupper($letters, 'UTF-8') !== $letters) {
+            return $text;
+        }
+        $lower = mb_strtolower($text, 'UTF-8');
+        return mb_strtoupper(mb_substr($lower, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($lower, 1, null, 'UTF-8');
+    };
+    $status_bits = array_values(array_filter([
+        $hw_sentence($story_status_label),
+        $hw_sentence($story_type_label),
+    ]));
+    $status_line = implode(' · ', $status_bits);
 
     $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000;
     $tip_author_pct = (int) round((10000 - max(0, min(10000, $tip_bps))) / 100);
@@ -232,52 +242,36 @@ function hw_story_hero_shortcode_html($atts = []) {
     data-hw-story-root
 >
     <header class="hw-story-hero lib-slab">
-        <div class="hw-story-hero__cover md-well">
-            <button
-                type="button"
-                class="hw-cover-wrap hw-cover-zoom-trigger"
-                data-hw-action="open-cover-modal"
-                aria-label="<?php echo esc_attr(sprintf(__('Enlarge cover of %s', 'default'), $title)); ?>"
-            >
-                <img
-                    class="hw-cover"
-                    src="<?php echo esc_url($cover_url); ?>"
-                    alt="<?php echo esc_attr($title); ?> cover"
+        <div class="hw-story-hero__side">
+            <div class="hw-story-hero__cover md-well">
+                <button
+                    type="button"
+                    class="hw-cover-wrap hw-cover-zoom-trigger"
+                    data-hw-action="open-cover-modal"
+                    aria-label="<?php echo esc_attr(sprintf(__('Enlarge cover of %s', 'default'), $title)); ?>"
                 >
-            </button>
-            <?php echo hw_story_clay_capstats_html($rating_weighted, (int) $clay_m['total_views'], $chapter_count, 'hw-story-capstats hw-story-hero__stats'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <img
+                        class="hw-cover"
+                        src="<?php echo esc_url($cover_url); ?>"
+                        alt="<?php echo esc_attr($title); ?> cover"
+                    >
+                </button>
+            </div>
+            <?php echo hw_story_clay_capstats_html($rating_weighted, (int) $clay_m['total_views'], $chapter_count, 'hw-story-capstats hw-story-hero__stats', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
         <div class="hw-story-hero__main">
-            <h1 class="hw-story-title"><?php echo esc_html($title); ?></h1>
-
-            <p class="hw-story-author"><a href="<?php echo esc_url($author_url); ?>"><?php echo esc_html($author_name); ?></a></p>
+            <div class="hw-story-hero__id">
+                <h1 class="hw-story-title"><?php echo esc_html($title); ?></h1>
+                <p class="hw-story-author"><a href="<?php echo esc_url($author_url); ?>"><?php echo esc_html($author_name); ?></a></p>
+            </div>
 
             <div class="hw-story-hero__meta">
                 <?php echo $genre_chips; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <span class="hw-story-status-pill"><?php echo esc_html($status_line); ?></span>
+                <?php if ($status_line !== '') : ?>
+                    <span class="hw-story-status"><?php echo esc_html($status_line); ?></span>
+                <?php endif; ?>
             </div>
-
-            <?php if (!empty($badges_shown)) : ?>
-                <ul class="hw-story-badges" aria-label="<?php echo esc_attr__('Story badges', 'default'); ?>">
-                    <?php foreach ($badges_shown as $badge_key) :
-                        $badge_key = sanitize_key((string) $badge_key);
-                        if ($badge_key === '' || !is_readable($icon_dir . $badge_key . '.svg')) {
-                            continue;
-                        }
-                        $badge_label = ucwords(str_replace('-', ' ', (string) preg_replace('/^badge-/', '', $badge_key)));
-                        $badge_tall = str_starts_with($badge_key, 'badge-chapter-') || str_starts_with($badge_key, 'badge-streak-');
-                        ?>
-                        <li>
-                            <img class="hw-story-badge<?php echo $badge_tall ? ' is-num' : ''; ?>" src="<?php echo esc_url($icon_base . $badge_key . '.svg'); ?>" alt="" width="<?php echo $badge_tall ? '28' : '32'; ?>" height="32" title="<?php echo esc_attr($badge_label); ?>">
-                            <span class="screen-reader-text"><?php echo esc_html($badge_label); ?></span>
-                        </li>
-                    <?php endforeach; ?>
-                    <?php if ($badges_extra > 0) : ?>
-                        <li class="md-chip hw-story-badges__more">+<?php echo esc_html((string) $badges_extra); ?></li>
-                    <?php endif; ?>
-                </ul>
-            <?php endif; ?>
 
             <?php if ($summary_full !== '') : ?>
                 <p class="hw-story-summary"><?php echo esc_html($summary_full); ?></p>
@@ -355,7 +349,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <?php endif; ?>
             </div>
 
-            <div class="hw-story-hero__links hw-action-row" aria-label="<?php echo esc_attr__('Story actions', 'default'); ?>">
+            <div class="hw-story-hero__links lib-seg hw-action-row" aria-label="<?php echo esc_attr__('Story actions', 'default'); ?>">
                 <button type="button" class="hw-story-link" data-hw-story-share data-share-title="<?php echo esc_attr($title); ?>"><?php esc_html_e('Share', 'default'); ?></button>
                     <div class="hw-list-dropdown" data-hw-custom-lists>
 
@@ -484,30 +478,64 @@ function hw_story_hero_shortcode_html($atts = []) {
                 if ($hw_support_html !== '') {
                     echo $hw_support_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
                 }
-                if (function_exists('hw_ad_campaign_boost_panel_html')) {
-                    echo hw_ad_campaign_boost_panel_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
-                }
                 ?>
-                <details class="hw-story-tip" data-hw-story-tip>
-                    <summary class="hw-story-link"><?php esc_html_e('Tip', 'default'); ?></summary>
-                    <div class="hw-story-tip__panel">
-                        <p class="hw-story-tip__lead"><?php echo esc_html(sprintf(__('Tip %1$s · %2$d%% goes to the author', 'default'), $author_name !== '' ? $author_name : __('the author', 'default'), $tip_author_pct)); ?></p>
-                        <?php if (is_user_logged_in()) : ?>
-                            <form class="hw-story-tip__form" data-hw-story-tip-form data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
-                                <label><span><?php esc_html_e('Embers', 'default'); ?></span><input type="number" name="amount" min="1" step="1" value="25" required></label>
-                                <label><span><?php esc_html_e('Note (optional)', 'default'); ?></span><textarea name="note" rows="2" maxlength="280"></textarea></label>
-                                <button type="submit" class="cbtn pri"><?php esc_html_e('Send Embers', 'default'); ?></button>
-                                <p class="hw-story-tip__msg" data-hw-story-tip-msg hidden></p>
-                            </form>
-                        <?php else : ?>
-                            <p class="hw-story-tip__hint"><a href="<?php echo esc_url(wp_login_url(is_string($story_permalink) ? $story_permalink : home_url('/'))); ?>"><?php esc_html_e('Log in to send Embers.', 'default'); ?></a></p>
-                        <?php endif; ?>
-                        <p class="hw-story-tip__hint"><a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a></p>
-                    </div>
-                </details>
             </div>
         </div>
     </header>
+
+    <section class="hw-story-support" aria-label="<?php echo esc_attr__('Support this story', 'default'); ?>">
+        <?php
+        $hw_boost_html = function_exists('hw_ad_campaign_boost_panel_html')
+            ? hw_ad_campaign_boost_panel_html((int) $story_id)
+            : '';
+        if ($hw_boost_html !== '') :
+            ?>
+            <div class="hw-story-support__card">
+                <button type="button" class="hw-story-support__open" data-hw-action="open-boost-modal">
+                    <span class="hw-story-support__mark" aria-hidden="true"><?php echo hw_story_clay_icon('rise'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <span class="hw-story-support__copy">
+                        <span class="hw-action-label"><?php esc_html_e('Boost', 'default'); ?></span>
+                        <span class="hw-story-support__blurb"><?php esc_html_e('Raise this story with community Embers.', 'default'); ?></span>
+                    </span>
+                    <span class="hw-story-support__cta"><?php esc_html_e('Contribute', 'default'); ?></span>
+                </button>
+            </div>
+            <?php echo $hw_boost_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
+        <?php endif; ?>
+        <div class="hw-story-support__card">
+            <button type="button" class="hw-story-support__open" data-hw-action="open-tip-modal">
+                <span class="hw-story-support__mark" aria-hidden="true"><?php echo hw_story_clay_icon('heart'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                <span class="hw-story-support__copy">
+                    <span class="hw-action-label"><?php esc_html_e('Tip', 'default'); ?></span>
+                    <span class="hw-story-support__blurb"><?php esc_html_e('Send Embers directly to the author.', 'default'); ?></span>
+                </span>
+                <span class="hw-story-support__cta"><?php esc_html_e('Send tip', 'default'); ?></span>
+            </button>
+        </div>
+        <div class="hw-review-modal hw-story-tip" data-hw-tip-modal data-hw-story-tip aria-hidden="true">
+            <div class="hw-review-modal-backdrop" data-hw-action="close-tip-modal"></div>
+            <div class="hw-review-modal-panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-tip-title">
+                <div class="hw-review-modal-head">
+                    <h2 id="hw-story-tip-title"><?php esc_html_e('Tip', 'default'); ?></h2>
+                    <button type="button" data-hw-action="close-tip-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo function_exists('hw_story_hero_safe_icon') ? hw_story_hero_safe_icon('close') : '×'; ?></button>
+                </div>
+                <div class="hw-story-tip__panel">
+                    <p class="hw-story-tip__lead"><?php echo esc_html(sprintf(__('Tip %1$s · %2$d%% goes to the author', 'default'), $author_name !== '' ? $author_name : __('the author', 'default'), $tip_author_pct)); ?></p>
+                    <?php if (is_user_logged_in()) : ?>
+                        <form class="hw-story-tip__form" data-hw-story-tip-form data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
+                            <label><span><?php esc_html_e('Embers', 'default'); ?></span><input type="number" name="amount" min="1" step="1" value="25" required></label>
+                            <label><span><?php esc_html_e('Note (optional)', 'default'); ?></span><textarea name="note" rows="2" maxlength="280"></textarea></label>
+                            <button type="submit" class="cbtn pri"><?php esc_html_e('Send Embers', 'default'); ?></button>
+                            <p class="hw-story-tip__msg" data-hw-story-tip-msg hidden></p>
+                        </form>
+                    <?php else : ?>
+                        <p class="hw-story-tip__hint"><a href="<?php echo esc_url(wp_login_url(is_string($story_permalink) ? $story_permalink : home_url('/'))); ?>"><?php esc_html_e('Log in to send Embers.', 'default'); ?></a></p>
+                    <?php endif; ?>
+                    <p class="hw-story-tip__hint"><a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a></p>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <div class="hw-cover-modal" data-hw-cover-modal aria-hidden="true">
         <div class="hw-cover-modal-backdrop" data-hw-action="close-cover-modal"></div>

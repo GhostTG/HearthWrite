@@ -295,6 +295,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const storyId = root.dataset.storyId;
   let chapterSortValue = "asc";
   let activeDropdown = null;
+  let modalOpener = null;
 
   const labels = {
     none: "+ Want to Read",
@@ -323,7 +324,15 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(res => res.json());
   }
 
-  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox], [data-hw-art-submit-modal]";
+  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox], [data-hw-art-submit-modal], [data-hw-boost-modal], [data-hw-tip-modal]";
+
+  function storyModalOpenSelector() {
+    return STORY_MODAL_SELECTOR.split(",").map(part => part.trim() + ".is-open").join(",");
+  }
+
+  function modalFocusables(modal) {
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length > 0);
+  }
 
   function isInsideStorySystem(el) {
     return (
@@ -334,7 +343,9 @@ document.addEventListener("DOMContentLoaded", function () {
       el.closest("[data-hw-description-modal]") ||
       el.closest("[data-hw-rating-modal]") ||
       el.closest("[data-hw-art-lightbox]") ||
-      el.closest("[data-hw-art-submit-modal]")
+      el.closest("[data-hw-art-submit-modal]") ||
+      el.closest("[data-hw-boost-modal]") ||
+      el.closest("[data-hw-tip-modal]")
     );
   }
 
@@ -397,18 +408,41 @@ document.addEventListener("DOMContentLoaded", function () {
     const modal = document.querySelector(selector);
     if (!modal) return;
 
+    if (!document.querySelector(storyModalOpenSelector())) {
+      modalOpener = document.activeElement;
+    }
+
+    document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(other => {
+      if (other === modal) return;
+      other.classList.remove("is-open");
+      other.setAttribute("aria-hidden", "true");
+    });
+
     modal.classList.add("is-open");
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("hw-modal-open");
+
+    const panel = modal.querySelector("[role='dialog']") || modal;
+    const field = panel.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+    const closer = panel.querySelector("[data-hw-action^='close-']");
+    const focus = field || closer;
+    if (focus) focus.focus();
   }
 
   function closeModals() {
+    const opener = modalOpener;
+    let wasOpen = false;
     document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(modal => {
+      if (modal.classList.contains("is-open")) wasOpen = true;
       modal.classList.remove("is-open");
       modal.setAttribute("aria-hidden", "true");
     });
 
     document.body.classList.remove("hw-modal-open");
+    modalOpener = null;
+    if (wasOpen && opener && typeof opener.focus === "function") {
+      opener.focus();
+    }
   }
 
   function setStars(slider, value) {
@@ -1076,6 +1110,32 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    if (action === "open-boost-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-boost-modal]");
+      return;
+    }
+
+    if (action === "close-boost-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
+    if (action === "open-tip-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-tip-modal]");
+      return;
+    }
+
+    if (action === "close-tip-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
     if (action === "art-close-lightbox") {
       e.preventDefault();
       closeModals();
@@ -1123,6 +1183,23 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      const modal = document.querySelector(storyModalOpenSelector());
+      if (!modal) return;
+      const items = modalFocusables(modal);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = modal.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if (e.key === "Escape") {
       closeDropdowns();
       closeModals();

@@ -1088,17 +1088,14 @@ if (!function_exists('hw_ad_campaign_boost_panel_html')) {
         $min = (int) apply_filters('hw_ad_campaign_contribute_min', 25);
         ob_start();
         ?>
-        <details
-            class="hw-story-boost"
-            data-hw-story-boost
-            data-story-id="<?php echo esc_attr((string) $story_id); ?>"
-            data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
-            data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
-        >
-            <summary class="hw-action-btn">
-                <span class="hw-action-label"><?php esc_html_e('Boost', 'default'); ?></span>
-            </summary>
-            <div class="hw-story-boost__panel">
+        <div class="hw-review-modal hw-story-boost" data-hw-boost-modal data-hw-story-boost data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" aria-hidden="true">
+            <div class="hw-review-modal-backdrop" data-hw-action="close-boost-modal"></div>
+            <div class="hw-review-modal-panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-boost-title">
+                <div class="hw-review-modal-head">
+                    <h2 id="hw-story-boost-title"><?php esc_html_e('Boost', 'default'); ?></h2>
+                    <button type="button" data-hw-action="close-boost-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo function_exists('hw_story_hero_safe_icon') ? hw_story_hero_safe_icon('close') : '×'; ?></button>
+                </div>
+                <div class="hw-story-boost__panel">
                 <p class="hw-story-boost__lead">
                     <?php esc_html_e('Contribute Embers to raise this story in discovery. Paid placement never buys rankings, Trust, or Arena votes.', 'default'); ?>
                 </p>
@@ -1131,8 +1128,9 @@ if (!function_exists('hw_ad_campaign_boost_panel_html')) {
                         <a href="<?php echo esc_url(wp_login_url(get_permalink($story_id))); ?>"><?php esc_html_e('Log in to contribute Embers.', 'default'); ?></a>
                     </p>
                 <?php endif; ?>
+                </div>
             </div>
-        </details>
+        </div>
         <?php
         return (string) ob_get_clean();
     }

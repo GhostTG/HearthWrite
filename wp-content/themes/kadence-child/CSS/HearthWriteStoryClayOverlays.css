@@ -1,37 +1,16 @@
-/* Story page (clay S5): popovers (Boost, Tip, Report) and body-level overlays
-   (cover modal, review/art modals, lightbox, portaled dropdowns). */
+/* Story page (clay S5): Report popover and body-level overlays
+   (cover modal, Boost and Tip dialogs, review/art modals, lightbox, portaled dropdowns). */
 
-/* Popover panels (Boost, Tip, Report) */
-.hw-story-hero__links :is(.hw-story-boost__panel, .hw-story-tip__panel) {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 10px);
-  left: 0;
+.hw-story-tip__panel {
   display: grid;
   gap: 10px;
-  width: min(320px, calc(100vw - 48px));
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--raised);
-  color: var(--text);
-  font: 500 13px/1.45 var(--ui);
 }
 
-.hw-story-hero__links :is(.hw-story-boost__panel, .hw-story-tip__panel) :is(p, label, span) {
+.hw-story-tip__lead,
+.hw-story-tip__hint {
   margin: 0;
   color: var(--muted);
-}
-
-.hw-story-hero__links :is(.hw-story-boost__panel, .hw-story-tip__panel) :is(input, textarea) {
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--well);
-  box-shadow: var(--recess);
-  color: var(--text);
-  font: 600 14px/1.3 var(--ui);
+  font: 400 14px/1.45 var(--ui);
 }
 
 .hw-story-tip__form {
@@ -42,9 +21,23 @@
 .hw-story-tip__form label {
   display: grid;
   gap: 4px;
+  color: var(--muted);
+  font: 600 13px/1.3 var(--ui);
 }
 
-.hw-story-hero__links .hw-story-boost__submit {
+.hw-story-tip__form :is(input, textarea) {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 600 14px/1.3 var(--ui);
+}
+
+.hw-story-tip__form .cbtn {
+  justify-self: start;
   min-height: 36px;
   padding: 0 16px;
   border: 0;
@@ -55,9 +48,20 @@
   box-shadow: var(--clay-press);
 }
 
-.hw-story-hero__links :is(.hw-story-boost__hint a, .hw-story-tip__hint a) {
+.hw-story-tip__hint a {
   color: var(--clink);
+  font-weight: 700;
   text-decoration: underline;
+}
+
+.hw-story-tip__msg {
+  margin: 0;
+  font: 600 13px/1.4 var(--ui);
+  color: var(--text);
+}
+
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-review-modal-panel {
+  width: min(440px, calc(100vw - 48px));
 }
 
 .hw-story-hero__links .hw-trust-report > .hw-trust-report-panel {

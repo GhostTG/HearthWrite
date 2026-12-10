@@ -42,6 +42,10 @@
   text-decoration: underline;
 }
 
+.hw-story-achievements {
+  margin-top: 6px;
+}
+
 .hw-story-about__chips {
   display: flex;
   flex-wrap: wrap;
