@@ -207,7 +207,7 @@ if (!function_exists('hw_story_clay_achievements_html')) {
             }
             $badge_label = ucwords(str_replace('-', ' ', (string) preg_replace('/^badge-/', '', $badge_key)));
             $badge_tall = str_starts_with($badge_key, 'badge-chapter-') || str_starts_with($badge_key, 'badge-streak-');
-            $items .= '<li><img class="hw-story-badge' . ($badge_tall ? ' is-num' : '') . '" src="' . esc_url($icon_base . $badge_key . '.svg') . '" alt="" width="' . ($badge_tall ? '28' : '32') . '" height="32"><span class="hw-story-badge__name">' . esc_html($badge_label) . '</span></li>';
+            $items .= '<li><span class="hw-story-badge__token" tabindex="0"><img class="hw-story-badge' . ($badge_tall ? ' is-num' : '') . '" src="' . esc_url($icon_base . $badge_key . '.svg') . '" alt="" width="' . ($badge_tall ? '28' : '32') . '" height="32"><span class="screen-reader-text">' . esc_html($badge_label) . '</span><span class="hw-story-badge__name" aria-hidden="true">' . esc_html($badge_label) . '</span></span></li>';
         }
         if ($items === '') {
             return '';

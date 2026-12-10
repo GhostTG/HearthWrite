@@ -16,7 +16,7 @@ if (!function_exists('hw_story_clay_icon')) {
     /**
      * Small inline icon set for the story page (stroke icons inherit currentColor).
      *
-     * @param string $name star|eye|chapters|book|bookmark|search|heart.
+     * @param string $name star|eye|chapters|book|bookmark|search|heart|rise.
      * @return string
      */
     function hw_story_clay_icon($name) {
@@ -28,6 +28,7 @@ if (!function_exists('hw_story_clay_icon')) {
             'bookmark' => '<path d="M6.5 3.5h11v17L12 16.8 6.5 20.5z"/>',
             'search' => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
             'heart' => '<path d="M12 20.5S3.5 15 3.5 9a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11.5-8.5 11.5z" fill="currentColor" stroke="none"/>',
+            'rise' => '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
         ];
         if (!isset($paths[$name])) {
             return '';

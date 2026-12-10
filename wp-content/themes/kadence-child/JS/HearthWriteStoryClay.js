@@ -178,18 +178,6 @@
     });
   }
 
-  function closePopovers(except) {
-    root.querySelectorAll(".hw-story-tip[open], .hw-story-boost[open]").forEach(function (el) {
-      if (el !== except) el.removeAttribute("open");
-    });
-  }
-  document.addEventListener("click", function (ev) {
-    closePopovers(ev.target.closest(".hw-story-tip, .hw-story-boost"));
-  });
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape") closePopovers(null);
-  });
-
   /* Community tab: Active / New / Top reorders the existing topic rows. */
   var community = root.querySelector("[data-hw-story-community]");
   if (community) {
