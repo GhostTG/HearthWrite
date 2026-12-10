@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { chapterReleaseLabel, chapterStatusLabel, storyStatusLabel } from "../format";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { storyStatusLabel } from "../format";
+import { StructureTree, type MoveTarget } from "../StructureTree";
 import type { ChapterRow, StoryProgress, PublishStrip } from "../types";
-import type { MoveTarget } from "../StructureTree";
 import type { Slot } from "../treeOps";
 
 type OverviewProps = {
@@ -80,11 +80,7 @@ export function Overview({
   const [busy, setBusy] = useState(false);
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
-  const [dragId, setDragId] = useState<number | null>(null);
-  const [insertAt, setInsertAt] = useState(0);
-  const insertRef = useRef(0);
   const [editId, setEditId] = useState<number | null>(null);
-  const [when, setWhen] = useState("");
 
   function submitAdd(event: FormEvent) {
     event.preventDefault();
@@ -109,47 +105,6 @@ export function Overview({
   const blockers = (strip.blockers || []).filter((line) => line && !checklistLabels.has(line));
   const warnings = (strip.warnings || []).filter((line) => line && !checklistLabels.has(line));
   const showChecklist = checks.length > 0 || blockers.length > 0 || warnings.length > 0;
-
-  function startDrag(event: ReactPointerEvent<HTMLLIElement>, id: number) {
-    if (event.button !== 0 || (event.target as HTMLElement).closest("input, form, .hw-sm-home-count, .hw-sm-home-schedule")) return;
-    const list = event.currentTarget.parentElement;
-    if (!list) return;
-    const y0 = event.clientY;
-    let mids: number[] | null = null;
-    const move = (ev: PointerEvent) => {
-      if (!mids) {
-        if (Math.abs(ev.clientY - y0) < 5) return;
-        mids = [...list.querySelectorAll<HTMLElement>("li[data-chapter]")].flatMap((row) => {
-          if (Number(row.dataset.chapter) === id) return [];
-          const rect = row.getBoundingClientRect();
-          return [rect.top + rect.height / 2];
-        });
-        window.addEventListener("click", (click) => { click.preventDefault(); click.stopPropagation(); }, { capture: true, once: true });
-      }
-      let index = 0;
-      for (const mid of mids) if (ev.clientY > mid) index += 1;
-      insertRef.current = index;
-      setDragId(id);
-      setInsertAt(index);
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      if (!mids) return;
-      const from = chapters.findIndex((row) => row.id === id);
-      const rest = chapters.filter((row) => row.id !== id);
-      const index = Math.min(insertRef.current, rest.length);
-      setDragId(null);
-      if (index === from || !rest.length) return;
-      onMove(id, index >= rest.length ? { afterId: rest[rest.length - 1].id } : { beforeId: rest[index].id });
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-  }
-
-  const shown = dragId == null ? chapters : chapters.flatMap((row) => row.id === dragId ? [] : [row]).toSpliced(Math.min(insertAt, chapters.length - 1), 0, chapters.find((row) => row.id === dragId)!);
 
   return (
     <div className="hw-sm-home">
@@ -216,65 +171,19 @@ export function Overview({
               )}
             </div>
           ) : (
-            <ul className={`hw-sm-home-list${dragId ? " is-dragging" : ""}`}>
-              {shown.map((row, index) => {
-                const release = chapterReleaseLabel(row);
-                const editing = editId === row.id;
-                return (
-                  <li
-                    key={row.id}
-                    data-chapter={row.id}
-                    className={[
-                      continueRow?.id === row.id ? "is-current" : "",
-                      dragId === row.id ? "is-dragging" : "",
-                    ].filter(Boolean).join(" ")}
-                    onPointerDown={(event) => startDrag(event, row.id)}
-                  >
-                    <span className="hw-sm-home-grip" aria-hidden="true">⋮⋮</span>
-                    <span className="hw-sm-home-no">{row.chapter_number || index + 1}</span>
-                    <button type="button" className="hw-sm-home-title" onClick={() => onOpenChapter(row.id)}>
-                      {row.title || "Untitled chapter"}
-                    </button>
-                    <span className="hw-sm-home-status">
-                      <i className={row.status === "publish" ? "sdot" : "sdot draft"} />
-                      {chapterStatusLabel(row.status)}
-                    </span>
-                    {row.status === "publish" ? (
-                      <span className="hw-sm-home-count">{release}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="hw-sm-home-count"
-                        aria-expanded={editing}
-                        onClick={() => {
-                          setEditId(editing ? null : row.id);
-                          setWhen(row.scheduled ? row.scheduled.slice(0, 16) : "");
-                        }}
-                      >
-                        {release}
-                      </button>
-                    )}
-                    {editing && row.status !== "publish" ? (
-                      <form
-                        className="hw-sm-home-schedule"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          if (!when) return;
-                          onSchedule(row.id, when);
-                          setEditId(null);
-                        }}
-                      >
-                        <input type="datetime-local" aria-label="Release time" value={when} onChange={(event) => setWhen(event.target.value)} />
-                        <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!when}>Schedule</button>
-                        {row.scheduled || row.status === "future" ? (
-                          <button type="button" className="hw-sm-textbtn" onClick={() => { onClearSchedule(row.id); setEditId(null); }}>Clear</button>
-                        ) : null}
-                      </form>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+            <StructureTree
+              tree={{ volumes: [], ungrouped: chapters }}
+              variant="binder"
+              showRelease
+              currentId={continueRow?.id ?? null}
+              onOpen={onOpenChapter}
+              onMove={onMove}
+              onAddChapter={(title) => onAddChapter(title, null)}
+              scheduleEditId={editId}
+              onEditSchedule={(id) => setEditId((current) => (current === id ? null : id))}
+              onSchedule={(id, when) => { onSchedule(id, when); setEditId(null); }}
+              onClearSchedule={(id) => { onClearSchedule(id); setEditId(null); }}
+            />
           )}
         </section>
         <div className="hw-sm-home-tools">

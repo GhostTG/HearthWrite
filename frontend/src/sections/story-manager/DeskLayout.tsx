@@ -149,6 +149,7 @@ export function DeskLayout() {
   ) : previewHtml ? (
     <div className="hw-sm-page-preview">
       <button type="button" className="hw-sm-textbtn" onClick={() => desk.patch({ previewHtml: "" })}>Back to editing</button>
+      <h1 className="hw-sm-page-title">{chapter?.title || "Untitled chapter"}</h1>
       <article className="hw-sm-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
     </div>
   ) : (
@@ -168,7 +169,10 @@ export function DeskLayout() {
       onOpenEntry={desk.openRecord}
       onCreateEntry={(name, type) => desk.saveEntity({ entity_type: type, name, summary: "" }, false)}
       onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
-      onPreview={(html) => {
+      onWords={(count) => desk.patchChapterRow(chapter.id, { word_count: count })}
+      onPreview={(html, title) => {
+        const named = title.trim() || chapter.title || "Untitled chapter";
+        if (named !== chapter.title) desk.patchChapterRow(chapter.id, { title: named });
         void postManager(boot, "hw_story_manager_preview", { chapter_id: String(chapter.id), content: html })
           .then((data) => desk.patch({ previewHtml: String(data.html || "") }))
           .catch(desk.fail);

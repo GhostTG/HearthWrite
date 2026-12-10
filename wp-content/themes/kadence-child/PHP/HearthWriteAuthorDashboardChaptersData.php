@@ -64,7 +64,7 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
                 'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
                 'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
-                'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
+                'word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content)),
                 'modified_gmt' => (string) $p->post_modified_gmt,
             ];
         }
@@ -94,7 +94,7 @@ function hw_ad_ajax_chapter_get() {
         'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
         'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
         'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
-        'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
+        'word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content)),
         'modified_gmt' => (string) $p->post_modified_gmt,
     ]);
 }

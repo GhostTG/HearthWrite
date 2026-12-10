@@ -18,6 +18,24 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Stack items that share a lane and overlap in time onto separate rows. */
+function packRows(items: { id: number; start: number; end: number }[]) {
+  const sorted = [...items].sort((a, b) => a.start - b.start || a.end - b.end);
+  const ends: number[] = [];
+  const rowOf = new Map<number, number>();
+  for (const item of sorted) {
+    let row = ends.findIndex((end) => end <= item.start + 0.05);
+    if (row < 0) {
+      row = ends.length;
+      ends.push(item.end);
+    } else {
+      ends[row] = item.end;
+    }
+    rowOf.set(item.id, row);
+  }
+  return { rowOf, rows: Math.max(ends.length, 1) };
+}
+
 function shelves(entities: EntityRow[], categories: string[]): Shelf[] {
   const names = new Set<string>();
   categories.forEach((name) => {
@@ -236,11 +254,22 @@ export function TimelineBoard({
         </div>
       </div>
       <div className="hw-sm-tl-lanes">
-        {lanes.map((lane) => (
+        {lanes.map((lane) => {
+          const mine = placed.filter((marker) => laneFor(marker) === lane.key);
+          const packed = packRows(mine.map((marker) => {
+            const axis = axisOf(marker);
+            const span = marker.kind === "span";
+            return {
+              id: marker.id || 0,
+              start: axis.start,
+              end: span ? Math.max(axis.end, axis.start + 2) : axis.start + 14,
+            };
+          }));
+          return (
           <div className={`hw-sm-tl-lane${drag?.lane === lane.key ? " is-hot" : ""}`} key={lane.key} data-lane={lane.key}>
             <div className="hw-sm-tl-name" title={lane.label}>{lane.label}</div>
-            <div className="hw-sm-tl-track">
-              {placed.filter((marker) => laneFor(marker) === lane.key).map((marker) => {
+            <div className="hw-sm-tl-track" style={{ minHeight: `${Math.max(64, 16 + packed.rows * 36)}px` }}>
+              {mine.map((marker) => {
                 const span = marker.kind === "span";
                 const axis = axisOf(marker);
                 const tone = marker.color ? { ["--ev" as string]: marker.color } : undefined;
@@ -251,6 +280,7 @@ export function TimelineBoard({
                     style={{
                       left: `${axis.start}%`,
                       width: span ? `${Math.max(axis.end - axis.start, 2)}%` : undefined,
+                      ["--row" as string]: packed.rowOf.get(marker.id || 0) || 0,
                       ...tone,
                     }}
                     onPointerDown={(event) => begin(event, marker, "move")}
@@ -267,7 +297,8 @@ export function TimelineBoard({
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
       {notes.length === 0 ? null : <p className="hw-sm-tl-foot">{notes.length === 1 ? "1 note is in the codex." : `${notes.length} notes are in the codex.`} Open Notes and pieces to read them.</p>}
     </div>

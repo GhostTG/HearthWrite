@@ -61,7 +61,7 @@
   overflow: auto;
 }
 .hw-sm-tl-lane {
-  flex: 1 0 64px;
+  flex: 0 0 auto;
   min-height: 64px;
 }
 .hw-sm-tl-name {
@@ -133,9 +133,9 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 50%;
+  top: 22px;
   height: 2px;
-  margin-top: -1px;
+  margin-top: 0;
   background: var(--hw-rp-line);
 }
 .hw-desk .hw-sm-tl-lane,
@@ -145,14 +145,14 @@
 .hw-sm-tl-ev {
   position: absolute;
   z-index: 1;
-  top: 50%;
+  top: calc(8px + (var(--row, 0) * 36px));
   height: 28px;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--hw-rp-text);
-  transform: translateY(-50%);
+  transform: none;
   transition: none;
   cursor: grab;
   touch-action: none;
@@ -160,8 +160,7 @@
 .hw-desk .hw-sm-tl-ev:hover,
 .hw-desk .hw-sm-tl-ev:focus,
 .hw-desk .hw-sm-tl-ev:active {
-  top: 50%;
-  transform: translateY(-50%);
+  transform: none;
   transition: none;
 }
 .hw-sm-tl.is-dragging .hw-sm-tl-ev { cursor: grabbing; }
@@ -195,6 +194,7 @@
 .hw-sm-tl-ev.is-span {
   display: flex;
   align-items: center;
+  top: calc(11px + (var(--row, 0) * 36px));
   height: 22px;
   border-radius: 999px;
   background: var(--ev, var(--hw-rp-accent));
