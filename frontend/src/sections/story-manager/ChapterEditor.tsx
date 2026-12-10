@@ -90,7 +90,9 @@ export function ChapterEditor({
   const onEditorKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
   const reportedWords = useRef<number | null>(null);
   const onWordsRef = useRef(onWords);
-  onWordsRef.current = onWords;
+  useEffect(() => {
+    onWordsRef.current = onWords;
+  }, [onWords]);
 
   const editor = useEditor({
     extensions: [
