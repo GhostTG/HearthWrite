@@ -18,6 +18,27 @@
   height: 100%;
 }
 .hw-desk .map-surface { display: flex; flex-direction: column; }
+.hw-desk .map-surface .canvas-bar {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.hw-desk .map-surface .map-tools-main {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hw-desk .map-surface .map-tools-main::-webkit-scrollbar { display: none; }
+.hw-desk .map-surface .map-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  flex: 0 0 auto;
+}
 .hw-desk .map-surface.is-dragging .canvas-world { transition: none; }
 .hw-desk .map-surface .canvas-bar .field,
 .hw-desk .map-surface .canvas-bar .seg,
@@ -68,8 +89,8 @@
 .hw-desk .region.sw-ok { stroke: var(--ok); fill: color-mix(in srgb, var(--ok) 28%, transparent); }
 .hw-desk .region.sw-gold { stroke: var(--gold); fill: color-mix(in srgb, var(--gold) 28%, transparent); }
 .hw-desk .region.sw-info { stroke: var(--info); fill: color-mix(in srgb, var(--info) 28%, transparent); }
-.hw-desk .region.on { stroke-width: 2.5; }
-.hw-desk .region.draft { fill: none; }
+.hw-desk .region.on { stroke-width: 2.5px; }
+.hw-desk .region.draft.open { fill: none; }
 .hw-desk .pin.sw-accent { background: var(--cbtn); }
 .hw-desk .pin.sw-ok { background: var(--ok); }
 .hw-desk .pin.sw-gold { background: var(--gold); }
