@@ -5227,3 +5227,28 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter-main {
   min-height: 3.5rem;
 }
+.hw-sm-character-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.hw-sm-character-fields legend {
+  margin-bottom: 0.75rem;
+}
+
+.hw-sm-desk .hw-sm-index-category-list li {
+  display: flex;
+  align-items: center;
+}
+
+.hw-sm-desk .hw-sm-index-category-list li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-index-category-list li > button:last-child {
+  width: auto;
+  flex: 0 0 auto;
+}

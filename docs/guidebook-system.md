@@ -57,7 +57,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 |------|------|
 | `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
 | `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v13`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeed.php` | Seed definitions and guarded v14 migration — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac hero / chips / folios + dotted term tooltips |
 | `PHP/templates/guidebook-shell.php` | Singular + section template |
@@ -74,8 +74,10 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Seed refresh is versioned by the `hw_guidebook_seeded_v13` option. On an admin request, a missing v13 flag triggers a **force refresh** of existing seeded slugs, replacing their body and metadata. The CLI command `php infra/bin/hw-guidebook-seed.php` also force-refreshes them.
-- Updating seed definitions alone does not refresh articles on an installation already marked v13. Preserve local editorial changes: review and update affected articles individually rather than resetting the version flag or running the force-refresh command.
+- On a `manage_options` admin request, a missing `hw_guidebook_seeded_v13` flag now creates missing seed articles without refreshing existing ones. The v14 migration then runs once, recording `hw_guidebook_seeded_v14` after it completes. Existing v13 installations get the same migration; no flag reset or CLI command is needed.
+- V14 targets only `lexicon-how-to-read-scores`, `how-discovery-decides`, `what-is-momentum`, `hidden-gem-bingeable-acclaim`, `popular-vs-rising`, `confidence-and-snapshots`, `momentum`, `popular`, `hidden-gem`, `confidence`, `discovery-and-shelves`, `using-explore`, `using-rankings`, `creating-a-story`, `importing-a-story`, `creating-and-scheduling-chapters`, `managing-a-story`, `author-dashboard`, and `understanding-analytics`. Missing articles are not created by the migration itself.
+- Each candidate must match a frozen SHA-256 fingerprint of the complete previous shipped v13 seed definition, including title, body, subtitle/excerpt, order, audience, section, and feature link/label. The site root in URLs is normalized before hashing; a URL or permalink that cannot match the original seed shape is skipped. The eleven previously revised discovery articles also accept the exact local v13 variant. Only published, unparented, unpassworded articles with the expected single section, no tags, and no extra post metadata (apart from WordPress edit locks) qualify. Any difference, including an edited title, draft status, thumbnail, or metadata, leaves the entire article untouched. Successful matches update body and, when needed, subtitle/excerpt; other metadata and terms are not rewritten.
+- Missing, already changed, or otherwise unmatched articles are skipped permanently for this migration and need editorial review if they should receive the new copy. Database write or taxonomy errors leave the v14 flag unset for another admin request; a partially written article may no longer match and must then be reviewed manually. The explicit CLI command `php infra/bin/hw-guidebook-seed.php` still **force-refreshes** seeded slugs and can overwrite edits; do not use it to apply this migration.
 
 ## Voice anti-patterns (do not ship)
 

@@ -97,6 +97,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_manager_entity_get' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_entity_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_entity_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_index_category' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_link_set' => ['nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_link_unset' => ['nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_note_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],

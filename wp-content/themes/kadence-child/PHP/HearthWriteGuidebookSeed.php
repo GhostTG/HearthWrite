@@ -665,13 +665,13 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
                 'body' => '<p>Start with a genre or tag if you have a craving. Add length or status if you want something short, ongoing, or complete.</p>
-<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Momentum, Consistency, Popular, Hidden Gem, Bingeable, Critically Acclaimed, and similar. Leaving the lane empty falls back to that lane’s natural order.</p>
+<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Trending, Consistency, Popular, Hidden Gems, Bingeable, Critically Acclaimed, and similar. Leave Sort by empty to keep the active lane’s ranking order.</p>
 <p><strong>Sort by</strong> is separate: catalog sorts like title, word count, or chapter count, with an ascending/descending toggle. Lane and Sort by can combine — mood first, then tidy the list.</p>
 <p>Mood cheat sheet:</p>
 <ul>
-<li>Want something lively right now → Momentum</li>
+<li>Want something lively right now → Trending (Momentum)</li>
 <li>Want a steady updater → Consistency</li>
-<li>Want a quiet standout → Hidden Gem</li>
+<li>Want a quiet standout → Hidden Gems</li>
 <li>Want something easy to sink into → Bingeable</li>
 <li>Want praise and recommendations → Critically Acclaimed / Acclaim</li>
 <li>Want broad reach that still holds up → Popular</li>
@@ -710,7 +710,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
                 'body' => '<p>Ranked shelves on Collections answer one question at a time — Momentum, Popular, Hidden Gem, Consistency, and the rest.</p>
-<p>They use the same snapshot scores as Explore lanes. Browse moods on Collections; filter precisely on Explore. Scores stay quiet early on purpose (<a href="' . $topic('confidence') . '">Confidence</a>), and shelves rebuild on a clock (<a href="' . $topic('snapshots') . '">Snapshots</a>).</p>
+<p>Collections shelves are rebuilt on a schedule; Explore filters stored scores and can be fresher. Some ranked lists also compare scores across the catalog, so their order need not match Explore. Some scores are reduced when readership is small (<a href="' . $topic('confidence') . '">Confidence</a>); see <a href="' . $topic('snapshots') . '">Snapshots</a> for shelf refreshes.</p>
 <p>Deep dive: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>. Short public page: <a href="' . esc_url($how_rankings) . '">How Rankings Work</a>.</p>',
             ],
             [
@@ -1036,9 +1036,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $create,
                 'feature_label' => 'Create a story',
-                'body' => '<p>Create Story walks you through the basics: title, synopsis, genres, tags, cover, and content warnings.</p>
-<p>Publishing health will nudge you if something important is missing before you push hard for discovery.</p>
-<p>Do not wait for impressive scores on day one. Write the next chapter; scores follow readers, and readers follow a story worth returning to.</p>',
+                'body' => '<p>In Writing Studio, choose Create Story and fill in the title, synopsis, genres, tags, cover, and content warnings.</p>
+<p>A title and synopsis are needed for story readiness. For discovery, the story also needs a cover, a content rating, and at least one live chapter with a body. Open the story from Stories to write and publish a chapter.</p>',
             ],
             [
                 'slug' => 'importing-a-story',
@@ -1051,8 +1050,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Open Create Story',
                 'body' => '<p>Import helps you move a serial you already wrote elsewhere into HearthWrite.</p>
 <p>URL import has dedicated adapters for Royal Road, Scribble Hub, Archive of Our Own, Wattpad, Inkitt, Tapas novels, FanFiction.net, WebNovel, SpaceBattles, and Sufficient Velocity. Patreon and locked “Read more” pages usually need export or paste — HearthWrite will say so instead of silently importing a teaser.</p>
-<p>Afterward, check chapter order, titles, and draft versus published status. Confirm your email in Settings first — imports need a verified address.</p>
-<p>Ownership checks exist so readers can trust that imported work belongs here. Follow the prompts if the site asks you to verify.</p>',
+<p>Review the imported chapter titles, order, and text before committing. You must attest that you have the rights to the work. Confirm your email in Settings first — imports need a verified address.</p>
+<p>Imported chapters are drafts. Complete any ownership verification prompted by the site before publishing them; a successful import alone does not publish them.</p>',
             ],
             [
                 'slug' => 'originality',
@@ -1080,9 +1079,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Writing Studio',
-                'body' => '<p>Chapters live under each story — open Stories, then manage chapters for that serial.</p>
-<p>Draft when you are still shaping. Publish when ready. Schedule if you want a release to land later. Reorder if the sequence needs a fix.</p>
-<p>Steady updates keep Momentum healthier than long silences with a giant backlog.</p>',
+                'body' => '<p>In Studio → Stories, open Manage on the story. Choose Add chapter, enter a title, and write in the chapter editor. Changes save as you work; check the save indicator.</p>
+<p>Use Publish when the chapter is ready. To schedule, open Story → Release rhythm for a repeating cadence, or set a date on a chapter in Overview’s structure. Drag chapters in the binder to reorder them.</p>
+<p>A chapter needs a title and body to publish. Scheduling and a steady cadence do not by themselves guarantee Momentum: that score follows recent reader activity.</p>',
             ],
             [
                 'slug' => 'managing-a-story',
@@ -1093,8 +1092,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 40,
                 'feature_url' => $studio,
                 'feature_label' => 'Go to Stories',
-                'body' => '<p>Manage is the hub for a single story: cover and status at a glance, publishing health, and doors into Chapters, Analytics, and Community.</p>
-<p>Start here when you are unsure where a tool lives — it beats hunting disconnected screens.</p>',
+                'body' => '<p>In Studio → Stories, choose Manage on a story to open its desk. Overview shows its structure; select a chapter in the binder to write, or use Add chapter to start one.</p>
+<p>Use Story → Story details to edit the story, Release rhythm to manage recurring releases, or Import chapters to add existing work. Analytics and Community are separate Studio sections.</p>',
             ],
 
             /* ========== LEDGER ========== */
@@ -1107,7 +1106,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Studio',
-                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own. Analytics goes deep on one story. Community and Manage stay story-scoped.</p>
+                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own; choose Manage on a story to open its desk. Analytics goes deep on one story, and Community connects authors with communities and story discussion boards.</p>
 <p>Emberwright tiers reward healthy publishing habits. They are separate from public shelves, but they celebrate the same good instincts: cadence, readers, and conversation.</p>
 <p>N/A means “not enough calibrated data yet.” Demo stories are for layout preview only.</p>',
             ],
@@ -1116,18 +1115,19 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Studio Analytics',
                 'section' => 'the-ledger',
                 'audience' => 'author',
-                'subtitle' => 'Overview, Readers, Retention, Reception.',
+                'subtitle' => 'Overview, Readers, Reading, Chapters, Reception.',
                 'menu_order' => 20,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p>Four tabs, four jobs:</p>
+                'body' => '<p>Choose a story in Analytics, then use its five tabs:</p>
 <ul>
 <li><strong>Overview</strong> — Story Health, Momentum, Fan Score, a few key numbers, one chart, one suggested next step.</li>
 <li><strong>Readers</strong> — who is here (followers, new versus returning).</li>
-<li><strong>Retention</strong> — do people keep reading, and where do they leave?</li>
+<li><strong>Reading</strong> — retention, drop-off, and reading sessions.</li>
+<li><strong>Chapters</strong> — chapter-by-chapter opens, completion, drop-off, and engagement.</li>
 <li><strong>Reception</strong> — ratings, reviews, engagement, Fan Score breakdown.</li>
 </ul>
-<p>Hover dotted terms to open Almanac definitions. Empty cards stay hidden when there is nothing real to show.</p>',
+<p>Hover a dotted term for a short explanation; click it for its Almanac definition. Small samples can limit what the charts show.</p>',
             ],
             [
                 'slug' => 'supporting-authors',
@@ -1282,6 +1282,122 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <p>Authors can also manage story-community reports from Studio → Community.</p>',
             ],
         ];
+    }
+}
+
+if (!function_exists('hw_guidebook_migrate_v14')) {
+    /**
+     * Update only exact, unedited v13 seed definitions. False requests a retry
+     * after a WordPress write error; missing and edited articles are skipped.
+     */
+    function hw_guidebook_migrate_v14() {
+        // SHA-256 of the complete v13 definitions, with the site root replaced
+        // by https://hw-seed.invalid/. The second hash is the local v13 variant.
+        $baselines = [
+            'lexicon-how-to-read-scores' => ['e2aa86facab3f85aede3fdc2a9cdd307d561f3f7e5cc6111a2d5a64a059611a2', 'da2059cfa906c6829e563de886b9c8684359321cbabb7f72db8424a6908d1faf'],
+            'how-discovery-decides' => ['4f7952bb027b8c6ce54a7bf63dde2d665fef2fd5911ba4a2343d5ca1560eb5b6', 'c473f73d55d378bf798a1dd6fb33cc263281924ebb9ab8cb52d76550eb55a6e2'],
+            'what-is-momentum' => ['5b0de0c593a854157df83ba6b6bba33d198c978b43beda06800de1e62c46fef0', '73489b343a9dfa5ae9a7546ee209c8671d93998ebed7676090739a042d7ce696'],
+            'hidden-gem-bingeable-acclaim' => ['1fe383bbf674bded261f17240c53215da74096c42ba81374dfa9092d4849a360', '0579730fb773099c06a69982ea5d63fbcab1a87705e199b7824ebf3274a34290'],
+            'popular-vs-rising' => ['6a760bf826354e107f2b70e41e880f8ebeff6ec59f74fa7e069279ec8c74ca40', 'b595aadee82c1bc0b136170d4f1eb3bb56adc6ada3c8ffcb57840e170b2e22c7'],
+            'confidence-and-snapshots' => ['2190e7a1d7a942b25b40e98123c8b9c10841f3c091073d2681dcbb6673b8cb3d', '79d255b3b1d11f1a25ad60405a9dec808097e127cdfda392befed885c7518928'],
+            'using-explore' => ['797fe06ef1540b718b6eba1605cf0bebd270343ddd19a2ffdf278cf4221375f7'],
+            'using-rankings' => ['04218a39dc30e7996109cb3cfbb9ff9dc922eb999002ce9f50b7203d088e60cf'],
+            'momentum' => ['06da3e93c02758bc9b20e9ae5ccb36468fbb14fea5262bdaef00800bacc4dae3', '537ab0ec55dce2c04b53157fe9b6c8129f3be4e820a925e69fbba558925ff30b'],
+            'popular' => ['f86c85204c42500cbada2a5a597b8e66d166e3c635a1bef7157d6a29c26b66c8', '8fb9338a4b2089d1046f0991601e6d2db396d5d18d6dab3ee374cca197cffcfd'],
+            'hidden-gem' => ['e996535fc155e1a24909a2dfd14ed0d7fa128a8498c06cbd6c8eda31f2ee8f70', '9aaf3dd0d1e15e277b0709e5bffd7014ebc1f4e4151104bcfacd0d92f791ab57'],
+            'confidence' => ['a7fab947b79dafd5aa41376867b008e1eb14888b02aa7391d6bdb5348721a7f8', 'b836dec1d1ab0d81dfafa1b5b459c5e635e0d9550a60d5ec5bf523925dbfbaca'],
+            'discovery-and-shelves' => ['c9a4ebbcb072799797f4ee9a9a116a7b3c3fd1c70605f0ea823d755a58226685', '16eb09f7eb0aa84222e95b306520d9de2b88c6441e57dc91c5d423e21981dccc'],
+            'creating-a-story' => ['87ba65d07ad7e626faaf93b97c549630cf6384185ed72553b6a55ffbeeda6f34'],
+            'importing-a-story' => ['bcf93375fdec50a8cea12cd99ae9e51b9755960dae0f70d687df9f847b1c8cd1'],
+            'creating-and-scheduling-chapters' => ['d10c6bd033bd1f6108663edbdae4a0cdc0fcc2da07b7e9cdcfc101ec7dc6ef64'],
+            'managing-a-story' => ['ba3f86c53ee1876ecf01fd3b9305a4c4d6e7d9bd5780dffa1d07674aa4310cf2'],
+            'author-dashboard' => ['cb05742cca8d0ebc13091a40ff66bd4a410472a892abcd9cdd01e9821eeab171'],
+            'understanding-analytics' => ['2282bf967010f803d3d594773e31a22c3c61ec6c90487542368c523be2ef3da5'],
+        ];
+        if (!taxonomy_exists(HW_GUIDE_SECTION_TAX) || !taxonomy_exists(HW_GUIDE_TAG_TAX) || !post_type_exists(HW_GUIDE_CPT)) {
+            return false;
+        }
+        $root = home_url('/');
+        $marker = 'https://hw-seed.invalid/';
+        if (!$root || $root === $marker) {
+            return false;
+        }
+        $ok = true;
+        foreach (hw_guidebook_seed_defs() as $def) {
+            $slug = (string) $def['slug'];
+            if (!isset($baselines[$slug])) {
+                continue;
+            }
+            $post = get_page_by_path($slug, OBJECT, HW_GUIDE_CPT);
+            if (!$post instanceof WP_Post || $post->post_status !== 'publish' || $post->post_name !== $slug || (int) $post->post_parent !== 0 || $post->post_password !== '') {
+                continue;
+            }
+            $sections = wp_get_object_terms($post->ID, HW_GUIDE_SECTION_TAX, ['fields' => 'slugs']);
+            $tags = wp_get_object_terms($post->ID, HW_GUIDE_TAG_TAX, ['fields' => 'ids']);
+            if (is_wp_error($sections) || is_wp_error($tags)) {
+                $ok = false;
+                continue;
+            }
+            if (count($sections) !== 1 || $tags) {
+                continue;
+            }
+            $meta = get_post_meta($post->ID);
+            $allowed = ['_edit_lock', '_edit_last', 'hw_guide_audience', 'hw_guide_subtitle', 'hw_guide_feature_url', 'hw_guide_feature_label'];
+            if (array_diff(array_keys($meta), $allowed)
+                || !isset($meta['hw_guide_audience'], $meta['hw_guide_subtitle'])
+                || count($meta['hw_guide_audience']) !== 1 || count($meta['hw_guide_subtitle']) !== 1
+                || (isset($meta['hw_guide_feature_url']) && count($meta['hw_guide_feature_url']) !== 1)
+                || (isset($meta['hw_guide_feature_label']) && count($meta['hw_guide_feature_label']) !== 1)) {
+                continue;
+            }
+            $stored = [
+                'slug' => $post->post_name,
+                'title' => $post->post_title,
+                'section' => $sections[0],
+                'audience' => $meta['hw_guide_audience'][0],
+                'subtitle' => $meta['hw_guide_subtitle'][0],
+                'menu_order' => (int) $post->menu_order,
+            ];
+            // The seeded excerpt and subtitle are identical; compare both.
+            if ($post->post_excerpt !== $stored['subtitle']) {
+                continue;
+            }
+            if (isset($meta['hw_guide_feature_url'])) {
+                $stored['feature_url'] = $meta['hw_guide_feature_url'][0];
+            }
+            if (isset($meta['hw_guide_feature_label'])) {
+                $stored['feature_label'] = $meta['hw_guide_feature_label'][0];
+            }
+            $stored['body'] = $post->post_content;
+            $json = json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($json === false || strpos($json, $marker) !== false) {
+                continue;
+            }
+            $fingerprint = hash('sha256', str_replace($root, $marker, $json));
+            if (!in_array($fingerprint, $baselines[$slug], true)) {
+                continue;
+            }
+            $subtitle = sanitize_text_field((string) ($def['subtitle'] ?? ''));
+            if ($post->post_content === (string) $def['body'] && $post->post_excerpt === $subtitle) {
+                continue;
+            }
+            $result = wp_update_post(wp_slash([
+                'ID' => $post->ID,
+                'post_content' => (string) $def['body'],
+                'post_excerpt' => (string) ($def['subtitle'] ?? ''),
+            ]), true);
+            if (is_wp_error($result) || !$result) {
+                $ok = false;
+                continue;
+            }
+            if ($stored['subtitle'] !== $subtitle) {
+                update_post_meta($post->ID, 'hw_guide_subtitle', wp_slash($subtitle));
+                if (get_post_meta($post->ID, 'hw_guide_subtitle', true) !== $subtitle) {
+                    $ok = false;
+                }
+            }
+        }
+        return $ok;
     }
 }
 

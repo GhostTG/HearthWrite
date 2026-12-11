@@ -7,7 +7,7 @@ import { postManager } from "./api";
 import "./story-manager.css";
 import { CHAPTER_NOTE_ROLE, chapterNoteIds, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
-import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryManagerPayload } from "./types";
+import type { ChapterRow, CreateKind, DeskMode, EntityRow, IndexCategory, NoteRow, SaveState, StoryManagerPayload } from "./types";
 import { DESK_MODES } from "./types";
 import { Overview } from "./views/Overview";
 import { SmCoach } from "./SmCoach";
@@ -15,6 +15,7 @@ import { CreatePanel } from "./views/CreatePanel";
 import { DetailsView } from "./views/DetailsView";
 import { ImportPanel } from "./views/ImportPanel";
 import { EntityDetail, NoteDetail, WorldIndex } from "./views/Records";
+import { IndexCategoryContents, IndexCategoryForm } from "./views/IndexCategories";
 import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/StoryMapView";
 
 type StoryManagerAppProps = {
@@ -117,6 +118,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const [notice, setNotice] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("characters");
+  const [indexCategoryId, setIndexCategoryId] = useState<string | null>(null);
   const [entityId, setEntityId] = useState<number | null>(null);
   const [recordNoteId, setRecordNoteId] = useState<number | null>(null);
   const [creating, setCreating] = useState<CreateKind | null>(null);
@@ -175,6 +177,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setCreating(null);
     setEntityId(null);
     setRecordNoteId(null);
+    setIndexCategoryId(null);
     setPreviewHtml("");
     if (next !== "write") setNotesOpen(false);
     if (phone) setBinderOpen(false);
@@ -375,6 +378,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setUtility(null);
     setCreating(null);
     setRecordNoteId(null);
+    setIndexCategoryId(null);
     if (row) {
       setRecordsTab(
         row.entity_type === "location" ? "locations"
@@ -437,8 +441,21 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       setCategories((current) => (current.includes(trimmed) ? current : [...current, trimmed]));
       setWorldCategory(trimmed);
     }
+
     await postManager(boot, "hw_story_manager_world_category", { name: trimmed, op });
     await refresh();
+  }
+
+  async function changeIndexCategory(fields: Record<string, string>) {
+    try {
+      const data = await postManager(boot, "hw_story_manager_index_category", fields);
+      const next = data.categories as IndexCategory[];
+      setPayload((current) => ({ ...current, index_categories: next }));
+      return next;
+    } catch (error) {
+      fail(error);
+      throw error;
+    }
   }
 
   async function addPlotForCharacter(name: string) {
@@ -646,6 +663,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     recordTabs.push({ id: "outline", label: "Outline notes", rows: outlineItems, create: "outline_item", noun: "outline note", empty: "No outline notes." });
   }
   const activeTab = recordTabs.find((tab) => tab.id === recordsTab) || recordTabs[0];
+  const indexCategories = payload.index_categories || [];
+  const activeCategory = indexCategories.find((category) => category.id === indexCategoryId);
 
   const recordsSurface = creating ? (
     <CreatePanel
@@ -655,9 +674,24 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       categories={worldCategory ? [worldCategory, ...categories.filter((name) => name !== worldCategory)] : categories}
       onCancel={() => setCreating(null)}
       onChapter={(title) => void addChapter(title, null).catch(fail)}
-      onEntity={(fields) => void saveEntity(fields).then(() => setCreating(null)).catch(fail)}
+      onEntity={(fields) => void (async () => {
+        const category = activeCategory?.feature_type === fields.entity_type ? activeCategory : undefined;
+        const saved = await saveEntity(fields, !category);
+        setCreating(null);
+        if (saved && category) {
+          await changeIndexCategory({ op: "include", category_id: category.id, item_id: String(saved.id) });
+          setEntityId(saved.id);
+        }
+      })().catch(fail)}
       onNote={(title, body) => {
-        void saveChapterNote({ title, body }, null).then(() => setCreating(null)).catch(fail);
+        void (async () => {
+          const saved = await saveChapterNote({ title, body }, null);
+          setCreating(null);
+          if (saved && activeCategory?.feature_type === "note") {
+            await changeIndexCategory({ op: "include", category_id: activeCategory.id, item_id: String(saved.id) });
+            setRecordNoteId(saved.id);
+          }
+        })().catch(fail);
       }}
     />
   ) : recordNote ? (
@@ -691,7 +725,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       stages={stages}
       onBack={() => setEntityId(null)}
       onOpen={openRecord}
-      onSave={(next) => void saveEntity(next).catch(fail)}
+      onSave={(next) => void saveEntity(next, !activeCategory).catch(fail)}
       onDelete={() => {
         if (!window.confirm(`Delete “${entity.name}”?`)) return;
         void postManager(boot, "hw_story_manager_entity_delete", { id: String(entity.id) })
@@ -712,9 +746,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       onUnlink={(id) => {
         void postManager(boot, "hw_story_manager_link_unset", { id: String(id) }).then(() => refresh()).catch(fail);
       }}
-      onUpload={(file) => {
+      onUpload={(file, draft) => {
         void postManager(boot, "hw_story_manager_media_upload", { file })
-          .then((data) => saveEntity({ ...entity, media_id: Number(data.media_id || 0) }))
+          .then((data) => saveEntity({ ...draft, media_id: Number(data.media_id || 0) }, !activeCategory))
           .catch(fail);
       }}
       onAddPlot={(name) => void addPlotForCharacter(name).catch(fail)}
@@ -750,15 +784,43 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
             key={tab.id}
             type="button"
             role="tab"
-            aria-selected={activeTab.id === tab.id}
-            className={activeTab.id === tab.id ? "is-active" : ""}
-            onClick={() => setRecordsTab(tab.id)}
+            aria-selected={!activeCategory && activeTab.id === tab.id}
+            className={!activeCategory && activeTab.id === tab.id ? "is-active" : ""}
+            onClick={() => { setIndexCategoryId(null); setRecordsTab(tab.id); }}
           >
             {tab.label}
           </button>
         ))}
+        {indexCategories.map((category) => (
+          <button key={category.id} type="button" role="tab" aria-selected={activeCategory?.id === category.id}
+            className={activeCategory?.id === category.id ? "is-active" : ""} onClick={() => setIndexCategoryId(category.id)}>
+            {category.name}
+          </button>
+        ))}
       </div>
-      {activeTab.id === "world" ? (
+      <IndexCategoryForm onAdd={async (name, type) => {
+        const next = await changeIndexCategory({ op: "add", name, feature_type: type });
+        setIndexCategoryId(next[next.length - 1].id);
+      }} />
+      {activeCategory ? (
+        <IndexCategoryContents
+          key={activeCategory.id}
+          category={activeCategory}
+          items={activeCategory.feature_type === "note"
+            ? payload.notes.map((row) => ({ id: row.id, title: noteTitle(row), description: notePreview(row.body) }))
+            : payload.entities.filter((row) => row.entity_type === activeCategory.feature_type)
+              .map((row) => ({ id: row.id, title: row.name || "Untitled", description: row.summary }))}
+          onOpen={(id) => activeCategory.feature_type === "note" ? setRecordNoteId(id) : setEntityId(id)}
+          onCreate={() => setCreating(activeCategory.feature_type)}
+          onMembership={async (id, include) => {
+            await changeIndexCategory({ op: include ? "include" : "exclude", category_id: activeCategory.id, item_id: String(id) });
+          }}
+          onDelete={async () => {
+            await changeIndexCategory({ op: "delete", category_id: activeCategory.id });
+            setIndexCategoryId(null);
+          }}
+        />
+      ) : activeTab.id === "world" ? (
         <WorldIndex
           categories={categories}
           entries={worldEntries}

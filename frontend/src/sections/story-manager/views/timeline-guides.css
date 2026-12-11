@@ -1,0 +1,15 @@
+.hw-sm-tl-marker--span .hw-sm-tl-endpoint-guide {
+  position: absolute;
+  left: 0;
+  height: var(--hw-sm-tl-stem, 3.55rem);
+  border-left: 1px dashed color-mix(in srgb, var(--hw-sm-tl-ember-deep) 45%, transparent);
+  pointer-events: none;
+}
+
+.hw-sm-tl-marker--above .hw-sm-tl-endpoint-guide {
+  bottom: 0;
+}
+
+.hw-sm-tl-marker--below .hw-sm-tl-endpoint-guide {
+  top: 0;
+}

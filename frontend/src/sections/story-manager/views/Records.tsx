@@ -2,6 +2,7 @@
 import { kindLabel, linkedTo, relativeTime } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { NOTE_CATEGORIES } from "../types";
+import { CharacterFields } from "./CharacterFields";
 
 type Open = (kind: string, id: number) => void;
 
@@ -240,7 +241,7 @@ export function EntityDetail({
   onDelete: () => void;
   onLink: (toKind: string, toId: number, role: string) => void;
   onUnlink: (id: number) => void;
-  onUpload: (file: File) => void;
+  onUpload: (file: File, draft: EntityRow) => void;
   onConvert: () => void;
   onAddPlot: (name: string) => void;
 }) {
@@ -273,7 +274,7 @@ export function EntityDetail({
             accept="image/jpeg,image/png,image/webp"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) onUpload(file);
+              if (file) onUpload(file, draft);
             }}
           />
         </label>
@@ -283,10 +284,7 @@ export function EntityDetail({
         <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
       </label>
       {entity.entity_type === "character" ? (
-        <label className="hw-sm-field">
-          <span>Role</span>
-          <input value={draft.attrs.role || ""} onChange={(event) => setDraft({ ...draft, attrs: { ...draft.attrs, role: event.target.value } })} />
-        </label>
+        <CharacterFields attrs={draft.attrs} onChange={(attrs) => setDraft({ ...draft, attrs })} />
       ) : null}
       {entity.entity_type === "location" ? (
         <label className="hw-sm-field">
