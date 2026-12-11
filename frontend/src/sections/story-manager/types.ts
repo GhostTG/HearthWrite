@@ -89,6 +89,13 @@ export type StoryLink = {
   link_role: string;
 };
 
+export type IndexCategory = {
+  id: string;
+  name: string;
+  feature_type: "character" | "location" | "note";
+  items: number[];
+};
+
 export type StoryBrief = { premise: string; promise: string; ending: string };
 
 export type PublishStrip = {
@@ -172,6 +179,7 @@ export type StoryManagerPayload = {
   recent: RecentItem[];
   details: StoryDetails;
   world_categories: string[];
+  index_categories?: IndexCategory[];
   entities: EntityRow[];
   notes: NoteRow[];
   links: StoryLink[];
@@ -221,8 +229,8 @@ export type DeskMode = "overview" | "write" | "outline" | "timeline" | "records"
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "write", label: "Write" },
+  { id: "write", label: "Edit Chapter" },
   { id: "outline", label: "Outline" },
   { id: "timeline", label: "Timeline" },
-  { id: "records", label: "Records" },
+  { id: "records", label: "Index" },
 ];

@@ -41,7 +41,6 @@
   display: flex;
   flex-direction: column;
   width: min(52rem, 100%);
-  height: min(78vh, 40rem);
   max-height: min(78vh, 40rem);
   overflow: hidden;
   border: 1px solid var(--hw-border);
@@ -141,7 +140,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--hw-space-lg);
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   padding: var(--hw-space-lg);
   overflow: auto;
@@ -525,8 +524,7 @@
   display: grid;
   grid-template-columns: minmax(9.5rem, 12rem) minmax(0, 1fr);
   gap: var(--hw-space-md);
-  min-height: 16rem;
-  flex: 1;
+  min-height: 0;
 }
 
 .hw-explore-filters-modal__tags-nav {
@@ -701,8 +699,7 @@
 
   .hw-explore-filters-modal__panel {
     width: 100%;
-    height: min(68dvh, 32rem);
-    max-height: min(68dvh, 32rem);
+    max-height: min(68dvh, 32rem, calc(100dvh - var(--hw-phone-tab-h, 3.4rem) - var(--wp-admin--admin-bar--height, 0px) - 0.5rem));
     border-radius: 1.15rem 1.15rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }

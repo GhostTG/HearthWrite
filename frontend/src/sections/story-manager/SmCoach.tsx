@@ -13,7 +13,7 @@ const TIPS = [
     body: "Drag the grip to reorder chapters. Click a title to write. Click the date (or Unscheduled) to set a release.",
   },
   {
-    title: "Write",
+    title: "Edit Chapter",
     body: "The page is a calm paper sheet. Autosave is quiet; notes open from the paper edge.",
   },
   {
@@ -21,8 +21,8 @@ const TIPS = [
     body: "Place story beats on a centered axis — above or below. Points mark a moment; spans mark a stretch.",
   },
   {
-    title: "Records",
-    body: "Characters, places, threads, and world notes live here, separate from the manuscript.",
+    title: "Index",
+    body: "Characters, places, notes, threads, and world entries live here, separate from the manuscript.",
   },
 ] as const;
 

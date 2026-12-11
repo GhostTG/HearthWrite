@@ -200,10 +200,9 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     }
   });
   const [dragId, setDragId] = useState<number | null>(null);
+  const treeRef = useRef<HTMLDivElement | null>(null);
   const [hint, setHintState] = useState<Hint>(null);
-  const hintRef = useRef<Hint>(null);
   const setHint = (next: Hint) => {
-    hintRef.current = next;
     setHintState(next);
   };
   const outline = variant === "outline";
@@ -221,24 +220,15 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
   }
 
   function hintAt(x: number, y: number): Hint {
-    const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter-row]"));
-    let best: { id: number; pos: "before" | "after"; score: number } | null = null;
-    for (const row of rows) {
-      const id = Number(row.dataset.chapterRow || 0);
-      if (!id) continue;
-      const box = row.getBoundingClientRect();
-      if (x < box.left - 48 || x > box.right + 48) continue;
-      const mid = box.top + box.height / 2;
-      const pos: "before" | "after" = y < mid ? "before" : "after";
-      const inside = y >= box.top - 10 && y <= box.bottom + 10;
-      const edge = pos === "before" ? box.top : box.bottom;
-      const score = inside ? Math.abs(y - mid) * 0.15 : Math.abs(y - edge);
-      if (!best || score < best.score) best = { id, pos, score };
-    }
-    if (best && best.score < 96) return { id: best.id, pos: best.pos };
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    if (!el || !treeRef.current?.contains(el)) return null;
+    const row = el.closest<HTMLElement>("[data-chapter-row]");
+    if (row && treeRef.current.contains(row)) {
+      const box = row.querySelector<HTMLElement>(".hw-sm-tree-chapter-main")?.getBoundingClientRect() || row.getBoundingClientRect();
+      return { id: Number(row.dataset.chapterRow), pos: y < box.top + box.height / 2 ? "before" : "after" };
+    }
     const group = el?.closest<HTMLElement>("[data-slot]");
-    if (group?.dataset.slot) return { slot: group.dataset.slot };
+    if (group?.dataset.slot && treeRef.current.contains(group)) return { slot: group.dataset.slot };
     return null;
   }
 
@@ -253,14 +243,14 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       if (next && "id" in next && next.id === id) setHint(null);
       else setHint(next);
     };
-    const end = () => {
+    const end = (ev: globalThis.PointerEvent) => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", cancel);
-      const last = hintRef.current;
+      const last = hintAt(ev.clientX, ev.clientY);
       setDragId(null);
       setHint(null);
-      if (!last) return;
+      if (!last || ("id" in last && last.id === id)) return;
       if ("id" in last) onMove(id, last.pos === "before" ? { beforeId: last.id } : { afterId: last.id });
       else {
         const [volumeId, arcId] = last.slot.split(":").map(Number);
@@ -372,9 +362,11 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
 
   function group(key: string, label: string, kind: "volume" | "arc", id: number, body: ReactNode, count: number) {
     const closed = !!collapsed[key];
+    const slot = kind === "arc" ? key.replace("arc-", "") : `${id}:0`;
+    const hinted = hint && "slot" in hint && hint.slot === slot;
     return (
       <li className={`hw-sm-tree-group hw-sm-tree-group--${kind}${closed ? " is-collapsed" : ""}`} key={key}>
-        <div className="hw-sm-tree-head" data-slot={kind === "arc" ? key.replace("arc-", "") : `${id}:0`}>
+        <div className={`hw-sm-tree-head${hinted ? " is-drop-target" : ""}`} data-slot={slot}>
           <button type="button" className="hw-sm-tree-toggle" aria-expanded={!closed} aria-label={`${closed ? "Expand" : "Collapse"} ${label}`} onClick={() => toggle(key)} />
           <InlineTitle title={label} onSave={outline && onRename ? (title) => onRename(kind, id, title) : undefined} />
           {closed ? <span className="hw-sm-tree-meta">{count}</span> : null}
@@ -388,7 +380,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
   const ungrouped = tree.ungrouped || [];
 
   return (
-    <div className={`hw-sm-tree hw-sm-tree--${variant}${dragId ? " is-dragging" : ""}`}>
+    <div ref={treeRef} className={`hw-sm-tree hw-sm-tree--${variant}${dragId ? " is-dragging" : ""}`}>
       <ul className="hw-sm-tree-root">
         {volumes.map((volume) => {
           const volumeTitle = volume.title || `Volume ${volume.number || ""}`.trim();
@@ -417,7 +409,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           );
           return group(`vol-${volume.id}`, volumeTitle, "volume", volume.id, body, count);
         })}
-        {ungrouped.length || !volumes.length ? (
+        {ungrouped.length || !volumes.length || dragId ? (
           <li className="hw-sm-tree-loose">{chapterList(ungrouped, { volumeId: 0, arcId: 0 })}</li>
         ) : null}
       </ul>

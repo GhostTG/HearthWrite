@@ -59,6 +59,78 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertFalse(hw_story_manager_endpoint_belongs($story_b, 'entity', $id));
     }
 
+    public function test_index_categories_are_private_to_each_story_and_leave_world_shelves_unchanged() {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $story_a = $this->make_story(['post_author' => $author]);
+        $story_b = $this->make_story(['post_author' => $author]);
+        $category = ['id' => 'category-a', 'name' => 'Allies', 'feature_type' => 'character', 'items' => [42]];
+        update_post_meta($story_a, 'hw_story_manager_index_categories', [$category]);
+        update_post_meta($story_a, 'hw_story_world_shelves', ['custom' => ['Lore'], 'hidden' => []]);
+
+        $payload_a = hw_story_manager_bootstrap_payload($story_a);
+        $payload_b = hw_story_manager_bootstrap_payload($story_b);
+        $this->assertSame([$category], $payload_a['index_categories']);
+        $this->assertSame([], $payload_b['index_categories']);
+        $this->assertContains('Lore', $payload_a['world_categories']);
+        $this->assertNotContains('Allies', $payload_a['world_categories']);
+    }
+
+    public function test_index_category_ajax_uses_the_world_category_guard_policy() {
+        $descriptor = hw_ajax_descriptor('hw_story_manager_index_category');
+        $this->assertIsArray($descriptor);
+        $this->assertSame(hw_ajax_descriptor('hw_story_manager_world_category'), $descriptor);
+        $this->assertSame('login', $descriptor['auth']);
+        $this->assertTrue($descriptor['mutating']);
+        $this->assertSame('hw_story_manager', $descriptor['nonce']);
+        $this->assertSame(30, $descriptor['limit']);
+        $this->assertSame(60, $descriptor['window']);
+    }
+
+    public function test_index_category_lock_serializes_connections_and_releases_on_errors() {
+        global $wpdb;
+        $story = $this->make_story([]);
+        $lock = hw_story_manager_index_category_lock_name($story);
+        $other = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $this->assertSame('1', (string) $other->get_var($other->prepare('SELECT GET_LOCK(%s, 0)', $lock)));
+        try {
+            $called = false;
+            $result = hw_story_manager_mutate_index_categories($story, static function ($categories) use (&$called) {
+                $called = true;
+                return $categories;
+            }, 0);
+            $this->assertWPError($result);
+            $this->assertSame('index_busy', $result->get_error_code());
+            $this->assertFalse($called);
+        } finally {
+            $other->get_var($other->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            $other->close();
+        }
+
+        $category = ['id' => 'one', 'name' => 'Allies', 'feature_type' => 'character', 'items' => []];
+        $result = hw_story_manager_mutate_index_categories($story, static function ($categories) use ($category) {
+            $categories[] = $category;
+            return $categories;
+        }, 0);
+        $this->assertSame([$category], $result);
+        $this->assertSame('1', (string) $wpdb->get_var($wpdb->prepare('SELECT IS_FREE_LOCK(%s)', $lock)));
+
+        $result = hw_story_manager_mutate_index_categories($story, static function () {
+            return new WP_Error('invalid', 'Invalid category.');
+        }, 0);
+        $this->assertWPError($result);
+        $this->assertSame('1', (string) $wpdb->get_var($wpdb->prepare('SELECT IS_FREE_LOCK(%s)', $lock)));
+
+        try {
+            hw_story_manager_mutate_index_categories($story, static function () {
+                throw new RuntimeException('Mutation failed');
+            }, 0);
+            $this->fail('The exception should propagate.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Mutation failed', $error->getMessage());
+        }
+        $this->assertSame('1', (string) $wpdb->get_var($wpdb->prepare('SELECT IS_FREE_LOCK(%s)', $lock)));
+    }
+
     public function test_autosave_conflict_when_base_is_stale() {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $story = $this->make_story(['post_author' => $author]);

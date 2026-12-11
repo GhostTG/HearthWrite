@@ -43,6 +43,23 @@
   box-shadow: none;
 }
 
+/* Ember light only: add warmth without changing the sitewide canvas or theme packs. */
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app {
+  background-image: radial-gradient(
+    ellipse 52rem 24rem at 18% 12rem,
+    color-mix(in srgb, var(--hw-accent) 12%, transparent),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+}
+
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app .hw-explore-toolbar__lane.is-active,
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app .hw-explore-toolbar__filters-btn.has-filters,
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app .hw-explore-toolbar__filters-icon.has-filters {
+  border-color: color-mix(in srgb, var(--hw-accent) 55%, var(--hw-border));
+  background-color: color-mix(in srgb, var(--hw-accent) 18%, var(--hw-elevated));
+}
+
 .hw-explore-app__stage {
   display: flex;
   flex-direction: column;

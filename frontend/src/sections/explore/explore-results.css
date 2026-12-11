@@ -5,6 +5,10 @@
   width: 100%;
 }
 
+.hw-explore-results .hw-story-card__title {
+  overflow-wrap: anywhere;
+}
+
 /* Exactly 8 across on wide explore stage; cards grow to fill the row */
 .hw-explore-results__grid.hw-discovery-grid {
   grid-template-columns: repeat(8, minmax(0, 1fr));

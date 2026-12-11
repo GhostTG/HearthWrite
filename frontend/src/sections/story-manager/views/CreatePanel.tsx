@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import type { ChapterRow, CreateKind, EntityRow } from "../types";
+import { CharacterFields } from "./CharacterFields";
 
 type CreatePanelProps = {
   kind: CreateKind;
@@ -28,6 +29,8 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [extra, setExtra] = useState("");
+  const [characterAttrs, setCharacterAttrs] = useState<Record<string, string>>({});
+  const [characterNotes, setCharacterNotes] = useState("");
   const [position, setPosition] = useState<string>("end");
   const [parent, setParent] = useState(0);
   const [category, setCategory] = useState(categories[0] || "");
@@ -52,11 +55,11 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
           entity_type: kind,
           name,
           summary: kind === "outline_item" || kind === "world_entry" || kind === "location" || kind === "plot_thread" || kind === "character" ? body : "",
-          body: "",
+          body: kind === "character" ? characterNotes : "",
           status: kind === "outline_item" ? "planned" : kind === "plot_thread" ? "open" : "",
           parent_id: kind === "outline_item" ? parent : 0,
           attrs: {
-            ...(kind === "character" && extra ? { role: extra } : {}),
+            ...(kind === "character" ? characterAttrs : {}),
             ...(kind === "world_entry" && category ? { category } : {}),
             ...(kind === "timeline_event" ? { kind: "point", label: extra, when: extra, axis_start: "20", axis_end: "20" } : {}),
           },
@@ -80,12 +83,7 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
           </select>
         </label>
       ) : null}
-      {kind === "character" ? (
-        <label className="hw-sm-field">
-          <span>Role</span>
-          <input value={extra} onChange={(event) => setExtra(event.target.value)} />
-        </label>
-      ) : null}
+      {kind === "character" ? <CharacterFields attrs={characterAttrs} onChange={setCharacterAttrs} /> : null}
       {kind === "timeline_event" ? (
           <label className="hw-sm-field">
             <span>Axis label</span>
@@ -115,8 +113,14 @@ export function CreatePanel({ kind, chapters, stages, categories, onCancel, onCh
       ) : null}
       {kind !== "chapter" && kind !== "outline_stage" ? (
         <label className="hw-sm-field">
-          <span>{kind === "note" ? "Body" : "Description"}</span>
+          <span>{kind === "note" ? "Body" : kind === "character" ? "Summary" : "Description"}</span>
           <textarea rows={4} value={body} onChange={(event) => setBody(event.target.value)} />
+        </label>
+      ) : null}
+      {kind === "character" ? (
+        <label className="hw-sm-field">
+          <span>Notes</span>
+          <textarea rows={5} value={characterNotes} onChange={(event) => setCharacterNotes(event.target.value)} />
         </label>
       ) : null}
       <div className="hw-sm-inline">

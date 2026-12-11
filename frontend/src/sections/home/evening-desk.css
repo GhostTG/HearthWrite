@@ -972,7 +972,7 @@
   padding: 0.35rem 0 0.15rem 0.85rem;
   border-left: 2.5px solid color-mix(in srgb, var(--hw-accent) 55%, transparent);
   font-family: var(--hw-font-body, Georgia, "Times New Roman", serif);
-  font-style: italic;
+  font-style: normal;
   font-size: clamp(0.94rem, 0.88rem + 0.22vw, 1.08rem);
   line-height: 1.45;
   color: var(--hw-text-soft);

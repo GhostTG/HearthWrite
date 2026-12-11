@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { kindLabel, linkedTo, noteTitle } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import "./timeline-guides.css";
 
 type MapObject = { kind: string; id: number; title: string; sort: number };
 
@@ -767,24 +768,32 @@ function TimelineCanvas({
               >
                 <span className="hw-sm-tl-stem" aria-hidden="true" />
                 {marker.kind === "span" ? (
-                  <div className="hw-sm-tl-span-row">
-                    <button
-                      type="button"
-                      className="hw-sm-tl-handle hw-sm-tl-handle--start"
-                      aria-label={`Resize start of ${title}`}
-                      onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-start")}
+                  <>
+                    <span className="hw-sm-tl-endpoint-guide" aria-hidden="true" />
+                    <span
+                      className="hw-sm-tl-endpoint-guide"
+                      style={{ left: `${((percent(marker.axis_end) - left) / width) * 100}%` }}
+                      aria-hidden="true"
                     />
-                    <div className="hw-sm-tl-span-body">
-                      {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
-                      <h3>{title}</h3>
+                    <div className="hw-sm-tl-span-row">
+                      <button
+                        type="button"
+                        className="hw-sm-tl-handle hw-sm-tl-handle--start"
+                        aria-label={`Resize start of ${title}`}
+                        onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-start")}
+                      />
+                      <div className="hw-sm-tl-span-body">
+                        {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}
+                        <h3>{title}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        className="hw-sm-tl-handle hw-sm-tl-handle--end"
+                        aria-label={`Resize end of ${title}`}
+                        onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-end")}
+                      />
                     </div>
-                    <button
-                      type="button"
-                      className="hw-sm-tl-handle hw-sm-tl-handle--end"
-                      aria-label={`Resize end of ${title}`}
-                      onPointerDown={(event) => onPointerDownMarker(event, marker, "resize-end")}
-                    />
-                  </div>
+                  </>
                 ) : (
                   <div className="hw-sm-tl-point-card">
                     {showWhen ? <p className="hw-sm-tl-when">{timeLabel}</p> : null}

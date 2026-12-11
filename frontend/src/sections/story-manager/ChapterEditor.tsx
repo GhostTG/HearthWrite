@@ -45,20 +45,17 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   const saveGen = useRef(0);
   const [title, setTitle] = useState(chapter.title || "");
   const [summary, setSummary] = useState(chapter.summary || "");
-  const [purpose, setPurpose] = useState(chapter.purpose || "");
   const titleRef = useRef(title);
   const summaryRef = useRef(summary);
-  const purposeRef = useRef(purpose);
   /** Load finished and editor shows server (or recovered) body. */
   const ready = useRef(false);
-  /** User changed title/body/summary/purpose since the last successful load or save. */
+  /** User changed title/body/summary since the last successful load or save. */
   const dirty = useRef(false);
   /** Non-empty body present when this chapter finished loading; blocks empty overwrites. */
   const loadedHadBody = useRef(false);
   const chapterIdRef = useRef(chapter.id);
   titleRef.current = title;
   summaryRef.current = summary;
-  purposeRef.current = purpose;
   chapterIdRef.current = chapter.id;
   const [, setTick] = useState(0);
 
@@ -93,7 +90,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
   useEffect(() => {
     setTitle(chapter.title || "");
     setSummary(chapter.summary || "");
-    setPurpose(chapter.purpose || "");
     modified.current = chapter.modified_gmt || "";
   }, [chapter.id]);
 
@@ -180,7 +176,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
         base: modified.current,
         title: named,
         summary: summaryRef.current,
-        purpose: purposeRef.current,
       }),
     );
     onState("saving");
@@ -193,7 +188,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
           title: named,
           content: html,
           summary: summaryRef.current,
-          purpose: purposeRef.current,
           status: mode === "publish" ? "publish" : chapter.status || "draft",
           autosave: mode === "autosave" ? "1" : "0",
           base_modified_gmt: modified.current,
@@ -282,7 +276,7 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       <EditorContent editor={editor} />
       <div className="hw-sm-page-foot">
         <details className="hw-sm-page-details">
-          <summary>Summary and purpose</summary>
+          <summary>Summary</summary>
           <div className="hw-sm-intent">
             <label className="hw-sm-field">
               <span>Summary</span>
@@ -291,21 +285,6 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
                 placeholder="What happens in this chapter"
                 onChange={(event) => {
                   setSummary(event.target.value);
-                  markDirty();
-                }}
-                onBlur={() => {
-                  if (dirty.current) void save("autosave");
-                }}
-                rows={3}
-              />
-            </label>
-            <label className="hw-sm-field">
-              <span>Purpose</span>
-              <textarea
-                value={purpose}
-                placeholder="Why this chapter is in the story"
-                onChange={(event) => {
-                  setPurpose(event.target.value);
                   markDirty();
                 }}
                 onBlur={() => {

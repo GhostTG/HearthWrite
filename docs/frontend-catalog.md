@@ -96,6 +96,8 @@ React shell stage matches Collections cinematic width (`~2360px` via `--hw-home-
 
 Phone (≤720, P-DISCOVER): one vertical stream. Title, subtitle, search with Filters on the same row, lane chips, Sort plus result count, then cover-left cards. ⋮ adds the story to an existing reader list. A tap opens a preview modal with the description and an Open story CTA. Not a shelf rail.
 
+Explore and Collections add a restrained local accent wash to the default light Ember pack; other theme packs retain their own colors.
+
 ## Section ids (library)
 
 | Id | JSON key | Component |

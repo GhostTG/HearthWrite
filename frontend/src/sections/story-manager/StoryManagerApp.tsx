@@ -7,14 +7,15 @@ import { postManager } from "./api";
 import "./story-manager.css";
 import { CHAPTER_NOTE_ROLE, chapterNoteIds, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
-import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryManagerPayload } from "./types";
+import type { ChapterRow, CreateKind, DeskMode, EntityRow, IndexCategory, NoteRow, SaveState, StoryManagerPayload } from "./types";
 import { DESK_MODES } from "./types";
 import { Overview } from "./views/Overview";
 import { SmCoach } from "./SmCoach";
 import { CreatePanel } from "./views/CreatePanel";
 import { DetailsView } from "./views/DetailsView";
 import { ImportPanel } from "./views/ImportPanel";
-import { EntityDetail, WorldIndex } from "./views/Records";
+import { EntityDetail, NoteDetail, WorldIndex } from "./views/Records";
+import { IndexCategoryContents, IndexCategoryForm } from "./views/IndexCategories";
 import { StoryMapView, markerAttrs, type MarkerDraft, type LinkTarget, type AxisTick } from "./views/StoryMapView";
 
 type StoryManagerAppProps = {
@@ -23,7 +24,7 @@ type StoryManagerAppProps = {
 };
 
 type Utility = "details" | "publishing" | "import" | null;
-type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
+type RecordsTab = "characters" | "locations" | "notes" | "threads" | "world" | "outline";
 
 const PHONE_QUERY = "(max-width: 720px)";
 
@@ -36,6 +37,13 @@ function saveLabel(state: SaveState) {
 
 function lastChapterKey(storyId: number) {
   return `hw-sm-last-chapter-${storyId}`;
+}
+
+function notePreview(body: string) {
+  if (typeof DOMParser === "undefined") return "";
+  const parsed = new DOMParser().parseFromString(body, "text/html");
+  parsed.querySelectorAll("script, style").forEach((node) => node.remove());
+  return (parsed.body.textContent || "").trim().slice(0, 140);
 }
 
 function usePhone() {
@@ -110,7 +118,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const [notice, setNotice] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("characters");
+  const [indexCategoryId, setIndexCategoryId] = useState<string | null>(null);
   const [entityId, setEntityId] = useState<number | null>(null);
+  const [recordNoteId, setRecordNoteId] = useState<number | null>(null);
   const [creating, setCreating] = useState<CreateKind | null>(null);
   const [worldCategory, setWorldCategory] = useState("");
   const [categories, setCategories] = useState(initial.world_categories || []);
@@ -130,6 +140,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
   const worldEntries = payload.entities.filter((row) => row.entity_type === "world_entry");
   const chapter = chapters.find((row) => row.id === chapterId) || null;
   const entity = payload.entities.find((row) => row.id === entityId) || null;
+  const recordNote = payload.notes.find((row) => row.id === recordNoteId) || null;
   const storyTitle = payload.story.title || "Untitled story";
   const chapterNoteCount = chapter ? chapterNoteIds(payload.links, chapter.id).size : 0;
   const noChapters = chapters.length === 0;
@@ -165,6 +176,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setUtility(null);
     setCreating(null);
     setEntityId(null);
+    setRecordNoteId(null);
+    setIndexCategoryId(null);
     setPreviewHtml("");
     if (next !== "write") setNotesOpen(false);
     if (phone) setBinderOpen(false);
@@ -364,6 +377,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setMode("records");
     setUtility(null);
     setCreating(null);
+    setRecordNoteId(null);
+    setIndexCategoryId(null);
     if (row) {
       setRecordsTab(
         row.entity_type === "location" ? "locations"
@@ -426,8 +441,21 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       setCategories((current) => (current.includes(trimmed) ? current : [...current, trimmed]));
       setWorldCategory(trimmed);
     }
+
     await postManager(boot, "hw_story_manager_world_category", { name: trimmed, op });
     await refresh();
+  }
+
+  async function changeIndexCategory(fields: Record<string, string>) {
+    try {
+      const data = await postManager(boot, "hw_story_manager_index_category", fields);
+      const next = data.categories as IndexCategory[];
+      setPayload((current) => ({ ...current, index_categories: next }));
+      return next;
+    } catch (error) {
+      fail(error);
+      throw error;
+    }
   }
 
   async function addPlotForCharacter(name: string) {
@@ -445,8 +473,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     setNotice(`Plot thread “${name}” is attached to ${entity.name}.`);
   }
 
-  /** Save a sheet note and keep it on its chapter. */
-  async function saveChapterNote(next: Partial<NoteRow> & { title: string; body: string }, onChapterId: number) {
+  /** Save a note, optionally linking a new note to a chapter. */
+  async function saveChapterNote(next: Partial<NoteRow> & { title: string; body: string }, onChapterId: number | null) {
     const data = await postManager(boot, "hw_story_manager_note_save", {
       id: String(next.id || 0),
       title: next.title,
@@ -456,7 +484,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       ...(next.id ? { base_updated_at: next.updated_at || "" } : {}),
     });
     const saved = data.note as NoteRow | undefined;
-    if (saved?.id && !next.id) {
+    if (saved?.id && !next.id && onChapterId) {
       await postManager(boot, "hw_story_manager_link_set", {
         from_kind: "chapter",
         from_id: String(onChapterId),
@@ -543,10 +571,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     />
   );
 
-  const outlineSurface =
-    noChapters && !(payload.tree.volumes || []).length ? (
-      <DeskEmpty sentence="Outline shows the volumes, arcs, and chapters of this story." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => addChapter(title, null).catch(fail)} />
-    ) : (
+  const outlineSurface = (
       <StructureTree
         tree={payload.tree}
         variant="outline"
@@ -628,7 +653,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
 
   const recordTabs: { id: RecordsTab; label: string; rows: EntityRow[]; create: CreateKind; noun: string; empty: string }[] = [
     { id: "characters", label: "Characters", rows: characters, create: "character", noun: "character", empty: "No characters yet." },
-    { id: "locations", label: "Locations", rows: locations, create: "location", noun: "location", empty: "No locations yet." },
+    { id: "locations", label: "Places", rows: locations, create: "location", noun: "place", empty: "No places yet." },
+    { id: "notes", label: "Notes", rows: [], create: "note", noun: "note", empty: "No notes yet." },
     { id: "threads", label: "Threads", rows: threads, create: "plot_thread", noun: "thread", empty: "No plot threads yet." },
     { id: "world", label: "World", rows: worldEntries, create: "world_entry", noun: "world entry", empty: "No world entries yet." },
   ];
@@ -637,6 +663,8 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
     recordTabs.push({ id: "outline", label: "Outline notes", rows: outlineItems, create: "outline_item", noun: "outline note", empty: "No outline notes." });
   }
   const activeTab = recordTabs.find((tab) => tab.id === recordsTab) || recordTabs[0];
+  const indexCategories = payload.index_categories || [];
+  const activeCategory = indexCategories.find((category) => category.id === indexCategoryId);
 
   const recordsSurface = creating ? (
     <CreatePanel
@@ -646,10 +674,45 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       categories={worldCategory ? [worldCategory, ...categories.filter((name) => name !== worldCategory)] : categories}
       onCancel={() => setCreating(null)}
       onChapter={(title) => void addChapter(title, null).catch(fail)}
-      onEntity={(fields) => void saveEntity(fields).then(() => setCreating(null)).catch(fail)}
+      onEntity={(fields) => void (async () => {
+        const category = activeCategory?.feature_type === fields.entity_type ? activeCategory : undefined;
+        const saved = await saveEntity(fields, !category);
+        setCreating(null);
+        if (saved && category) {
+          await changeIndexCategory({ op: "include", category_id: category.id, item_id: String(saved.id) });
+          setEntityId(saved.id);
+        }
+      })().catch(fail)}
       onNote={(title, body) => {
-        if (!chapter) return;
-        void saveChapterNote({ title, body }, chapter.id).then(() => setCreating(null)).catch(fail);
+        void (async () => {
+          const saved = await saveChapterNote({ title, body }, null);
+          setCreating(null);
+          if (saved && activeCategory?.feature_type === "note") {
+            await changeIndexCategory({ op: "include", category_id: activeCategory.id, item_id: String(saved.id) });
+            setRecordNoteId(saved.id);
+          }
+        })().catch(fail);
+      }}
+    />
+  ) : recordNote ? (
+    <NoteDetail
+      key={recordNote.id}
+      note={recordNote}
+      onBack={() => setRecordNoteId(null)}
+      onSave={async (next) => {
+        try {
+          await saveChapterNote(next, null);
+        } catch (err) {
+          fail(err);
+          throw err;
+        }
+      }}
+      onDelete={() => {
+        if (!window.confirm(`Delete “${noteTitle(recordNote)}”?`)) return;
+        void postManager(boot, "hw_story_manager_note_delete", { id: String(recordNote.id) })
+          .then(() => refresh())
+          .then(() => setRecordNoteId(null))
+          .catch(fail);
       }}
     />
   ) : entity ? (
@@ -662,7 +725,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       stages={stages}
       onBack={() => setEntityId(null)}
       onOpen={openRecord}
-      onSave={(next) => void saveEntity(next).catch(fail)}
+      onSave={(next) => void saveEntity(next, !activeCategory).catch(fail)}
       onDelete={() => {
         if (!window.confirm(`Delete “${entity.name}”?`)) return;
         void postManager(boot, "hw_story_manager_entity_delete", { id: String(entity.id) })
@@ -683,9 +746,9 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       onUnlink={(id) => {
         void postManager(boot, "hw_story_manager_link_unset", { id: String(id) }).then(() => refresh()).catch(fail);
       }}
-      onUpload={(file) => {
+      onUpload={(file, draft) => {
         void postManager(boot, "hw_story_manager_media_upload", { file })
-          .then((data) => saveEntity({ ...entity, media_id: Number(data.media_id || 0) }))
+          .then((data) => saveEntity({ ...draft, media_id: Number(data.media_id || 0) }, !activeCategory))
           .catch(fail);
       }}
       onAddPlot={(name) => void addPlotForCharacter(name).catch(fail)}
@@ -714,22 +777,50 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
       }}
     />
   ) : (
-    <section className="hw-sm-desk-records" aria-label="Records">
-      <div className="hw-sm-records-tabs" role="tablist" aria-label="Record type">
+    <section className="hw-sm-desk-records" aria-label="Index">
+      <div className="hw-sm-records-tabs" role="tablist" aria-label="Index category">
         {recordTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             role="tab"
-            aria-selected={activeTab.id === tab.id}
-            className={activeTab.id === tab.id ? "is-active" : ""}
-            onClick={() => setRecordsTab(tab.id)}
+            aria-selected={!activeCategory && activeTab.id === tab.id}
+            className={!activeCategory && activeTab.id === tab.id ? "is-active" : ""}
+            onClick={() => { setIndexCategoryId(null); setRecordsTab(tab.id); }}
           >
             {tab.label}
           </button>
         ))}
+        {indexCategories.map((category) => (
+          <button key={category.id} type="button" role="tab" aria-selected={activeCategory?.id === category.id}
+            className={activeCategory?.id === category.id ? "is-active" : ""} onClick={() => setIndexCategoryId(category.id)}>
+            {category.name}
+          </button>
+        ))}
       </div>
-      {activeTab.id === "world" ? (
+      <IndexCategoryForm onAdd={async (name, type) => {
+        const next = await changeIndexCategory({ op: "add", name, feature_type: type });
+        setIndexCategoryId(next[next.length - 1].id);
+      }} />
+      {activeCategory ? (
+        <IndexCategoryContents
+          key={activeCategory.id}
+          category={activeCategory}
+          items={activeCategory.feature_type === "note"
+            ? payload.notes.map((row) => ({ id: row.id, title: noteTitle(row), description: notePreview(row.body) }))
+            : payload.entities.filter((row) => row.entity_type === activeCategory.feature_type)
+              .map((row) => ({ id: row.id, title: row.name || "Untitled", description: row.summary }))}
+          onOpen={(id) => activeCategory.feature_type === "note" ? setRecordNoteId(id) : setEntityId(id)}
+          onCreate={() => setCreating(activeCategory.feature_type)}
+          onMembership={async (id, include) => {
+            await changeIndexCategory({ op: include ? "include" : "exclude", category_id: activeCategory.id, item_id: String(id) });
+          }}
+          onDelete={async () => {
+            await changeIndexCategory({ op: "delete", category_id: activeCategory.id });
+            setIndexCategoryId(null);
+          }}
+        />
+      ) : activeTab.id === "world" ? (
         <WorldIndex
           categories={categories}
           entries={worldEntries}
@@ -741,6 +832,22 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
           onDelete={(name) => void changeWorldCategory(name, "delete").catch(fail)}
           onDeleteEntries={(name) => void deleteWorldEntries(name).catch(fail)}
         />
+      ) : activeTab.id === "notes" ? (
+        <>
+          {payload.notes.length === 0 ? <p className="hw-sm-meta">No notes yet.</p> : (
+            <ul className="hw-sm-records-list">
+              {payload.notes.map((row) => (
+                <li key={row.id}>
+                  <button type="button" onClick={() => setRecordNoteId(row.id)}>
+                    <strong>{noteTitle(row)}</strong>
+                    <span>{notePreview(row.body)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className="hw-sm-btn hw-sm-btn--primary hw-sm-records-add" onClick={() => setCreating("note")}>Add note</button>
+        </>
       ) : activeTab.rows.length === 0 ? (
         <div className="hw-sm-desk-empty">
           <p>{activeTab.empty}</p>
