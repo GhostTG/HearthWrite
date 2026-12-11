@@ -1093,7 +1093,7 @@ if (!function_exists('hw_author_dashboard_render_settings')) {
             ],
             [
                 'href' => $profile . '#customize',
-                'title' => __('Author profile / Customize Hearth', 'default'),
+                'title' => __('Customize Profile', 'default'),
                 'blurb' => __('Public bio, banner, cosmetics, and showcase.', 'default'),
             ],
             [

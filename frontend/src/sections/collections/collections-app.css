@@ -47,6 +47,22 @@
   position: relative;
 }
 
+/* The default light pack gets a local ember lift; other theme packs stay unchanged. */
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-collections-app {
+  --hw-collections-panel: color-mix(in srgb, var(--hw-accent) 5%, var(--hw-elevated));
+  --hw-collections-panel-border: color-mix(in srgb, var(--hw-accent) 26%, var(--hw-border));
+  background-image: radial-gradient(
+    ellipse 60rem 28rem at 50% 18rem,
+    color-mix(in srgb, var(--hw-accent) 12%, transparent),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+}
+
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-collections-app .hw-collections-phone__tile {
+  border-color: color-mix(in srgb, var(--hw-accent) 30%, var(--hw-border));
+}
+
 .hw-collections-app__stage {
   display: flex;
   flex-direction: column;
@@ -144,13 +160,28 @@
 }
 
 .hw-collections-app .hw-rank-list-row__cover {
+  box-sizing: border-box;
   width: 3.6rem;
   height: auto;
   aspect-ratio: 2 / 3;
 }
 
 .hw-collections-app .hw-rank-list-row__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: clamp(0.92rem, 0.85rem + 0.28vw, 1.08rem);
+}
+
+.hw-collections-app .hw-rank-list-row-frame .hw-rank-list-row__meta {
+  padding-right: 2rem;
+}
+
+.hw-collections-app .hw-story-card__title {
+  overflow-wrap: anywhere;
 }
 
 .hw-collections-app .hw-rank-list-row__rank {

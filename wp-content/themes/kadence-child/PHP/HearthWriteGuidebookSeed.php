@@ -75,12 +75,12 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 5,
                 'body' => '<p>HearthWrite uses a handful of scores so shelves can answer different questions — “hot this week,” “quietly excellent,” “easy to binge,” and so on.</p>
 <p>Each score is a number from 0 to 100 on a story. Behind the scenes, the site watches what readers actually do: open chapters, stick around, follow, finish, rate, and recommend. Those actions refresh the scores. Scheduled jobs then rebuild homepage and Collections shelves from the latest numbers — so a shelf can look unchanged for a little while after you publish.</p>
-<p>New stories often look quiet on purpose. A tiny audience can make any ratio look dramatic, so early scores stay muted until more people actually read. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
+<p>New stories often look quiet on purpose. A tiny audience can make a ratio look dramatic, so some scores are reduced when there is little reading data. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
 <p>Open any term below when a shelf or button name feels unfamiliar. You do not need the formulas to enjoy the site — but if you want the longer walkthrough, start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
 <ul>
 <li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — heat right now (recent week)</li>
-<li><a href="' . $topic('popular') . '">Popular</a> — broad reach + solid ratings</li>
-<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — loved without being huge yet</li>
+<li><a href="' . $topic('popular') . '">Popular</a> — readership, follows, and ratings</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — ratings and early retention, with a smaller-reach boost</li>
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — people keep reading once they start</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — strong ratings and “I’d recommend this”</li>
 <li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter updates</li>
@@ -130,17 +130,17 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'body' => '<p>Discovery on HearthWrite is a pipeline, not a popularity contest you can tip in one afternoon.</p>
 <ol>
 <li><strong>People read.</strong> Opens, unique readers, finishes, follows, reviews, and recommendations accumulate on each story.</li>
-<li><strong>Scores refresh.</strong> Those signals update story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each asking a different question.</li>
-<li><strong>Confidence damps noise.</strong> Until a story has a real audience (or real recent activity), scores stay muted so a handful of friends cannot look like a movement.</li>
-<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule from those scores. Explore sorts read the same numbers live against filters you choose.</li>
-<li><strong>Eligibility gates apply.</strong> Some rails also require minimum recent readers, unique readers, or rating counts before a title can appear — even if a raw score is nonzero.</li>
+<li><strong>Scores refresh.</strong> Different scores use different signals. Reading activity updates scores such as Momentum and Hidden Gem; Popular is calculated when homepage or Collections snapshots are built.</li>
+<li><strong>Confidence reduces noise.</strong> Momentum is adjusted for recent unique readers; Hidden Gem and Bingeable are adjusted for lifetime unique readers. Other scores have their own rules.</li>
+<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule. Explore filters and sorts stored scores, which may themselves be waiting for an update. Some ranked lists also consider how a score compares with other stories, so list order is not always just the displayed number.</li>
+<li><strong>Eligibility gates apply.</strong> Some rails require minimum recent activity, lifetime readers, or rating counts before a title can appear — even if its score is above zero. Other shelves can use different rules.</li>
 </ol>
 <p>Money, Wisps, and Embers never buy organic scores. Overlay boosts (when you spend Wisps) can add optional visibility chrome; they do not rewrite Momentum or Popular.</p>
 <p>Quick map of the main public scores:</p>
 <ul>
-<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — this week’s buzz (opens, new readers, finishes, follows, reviews).</li>
+<li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — this week’s activity (opens, distinct readers, chapter finishes, follows, reviews).</li>
 <li><a href="' . $topic('popular') . '">Popular</a> — reach, follows, and rating quality compared with the catalog.</li>
-<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — strong love + stickiness while the audience is still relatively small.</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — ratings and early retention, with a boost for smaller reach.</li>
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — chapters per sitting, completion, early retention.</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — ratings + recommend percent, with a sample-size check.</li>
 <li><a href="' . $topic('consistency') . '">Consistency</a> — steady chapter publishing rhythm.</li>
@@ -162,14 +162,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <p><strong>What feeds it</strong> (roughly the last seven days):</p>
 <ul>
 <li>Chapter opens</li>
-<li>New unique readers</li>
+<li>Distinct readers who opened a chapter, including returning readers</li>
 <li>Chapter finishes / completions</li>
 <li>New follows</li>
 <li>New reviews</li>
 </ul>
-<p>Opens and new readers matter most; finishes, follows, and reviews still count. Huge lifetime totals do not rescue a quiet week — Momentum cools when recent activity cools.</p>
-<p>Brand-new stories often look soft here. The site waits for real recent readers before letting the number climb, so one lucky day does not look like a permanent trend. Trending rails usually also require a modest amount of recent activity before a title can appear at all.</p>
-<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened, then keep a steady schedule. A viral day matters less than readers coming back. Popular is broader fame; Consistency is update rhythm; Momentum is the near-term pulse.</p>',
+<p>Opens and distinct readers have the largest shares; finishes, follows, and reviews still count. Huge lifetime totals do not rescue a quiet week — Momentum cools when recent activity cools.</p>
+<p>Recent-reader Confidence scales the score down when few distinct readers have opened chapters in the last seven days. It can still rise with a small audience; there is no single reader threshold before it starts. The homepage Trending rail normally has a separate minimum-activity requirement, with an exception for classics.</p>
+<p><strong>Authors:</strong> if Momentum is low after you publish, check whether chapters are actually being opened. Recent activity matters more than lifetime totals. Popular is broader reach; Consistency is update rhythm; Momentum is the near-term pulse.</p>',
             ],
             [
                 'slug' => 'critically-acclaimed',
@@ -356,7 +356,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Browse Collections',
                 'body' => '<p>Three shelves people mix up:</p>
 <ul>
-<li><strong><a href="' . $topic('hidden-gem') . '">Hidden Gem</a></strong> — excellent with a smaller crowd.</li>
+<li><strong><a href="' . $topic('hidden-gem') . '">Hidden Gem</a></strong> — ratings and early retention, with a smaller-reach boost.</li>
 <li><strong><a href="' . $topic('bingeable') . '">Bingeable</a></strong> — once people start, they keep going.</li>
 <li><strong><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></strong> — strong ratings and recommendations.</li>
 </ul>
@@ -369,7 +369,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'audience' => 'everyone',
                 'subtitle' => 'Fame versus a steady publishing rhythm.',
                 'menu_order' => 55,
-                'body' => '<p><strong><a href="' . $topic('popular') . '">Popular</a></strong> is about reach and solid ratings across the catalog — the “lots of people know this, and it holds up” shelf.</p>
+                'body' => '<p><strong><a href="' . $topic('popular') . '">Popular</a></strong> blends readership, follows, and ratings, compared with the catalog.</p>
 <p><strong><a href="' . $topic('consistency') . '">Consistency</a></strong> is about showing up on a reliable chapter schedule.</p>
 <p>A story can be Consistent without being Popular yet, and Popular without updating every week. They answer different questions.</p>',
             ],
@@ -382,7 +382,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 60,
                 'body' => '<p>Two calming facts:</p>
 <ul>
-<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences (or quiet recent weeks) keep scores muted so noise does not look like destiny. Lifetime audience confidence and recent-activity confidence both exist.</li>
+<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences or quiet recent weeks reduce certain scores. Lifetime audience confidence and recent-activity confidence apply to different scores.</li>
 <li><strong><a href="' . $topic('snapshots') . '">Snapshots</a></strong> — homepage and Collections shelves refresh on a schedule, so a shelf can look unchanged for a little while even after you publish.</li>
 </ul>
 <p>If something looks “stuck,” wait for the next refresh before assuming anything is broken. Explore lanes can feel fresher because they filter live score meta. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
@@ -853,7 +853,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
                 'body' => '<p>In Studio, <strong>Momentum</strong> is your “are we heating up?” chip — recent opens, readers, finishes, follows, and reviews.</p>
-<p>A quiet week cools it even after a big month. New stories stay muted until recent readers look real.</p>
+<p>It counts distinct readers who opened a chapter in the last seven days, including returning readers. A quiet week cools it even after a big month. Recent-reader Confidence reduces the score when that audience is small.</p>
 <p>Popular is broader fame. Consistency is update rhythm. Momentum is the near-term pulse.</p>',
             ],
             [
@@ -928,37 +928,37 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Popular',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Broad reach plus ratings that hold up.',
+                'subtitle' => 'Readership, follows, and ratings together.',
                 'menu_order' => 42,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Popular</strong> blends how many people know the story with how well it is rated — compared with the rest of the catalog.</p>
+                'body' => '<p><strong>Popular</strong> blends readership, follows, and ratings, generally comparing a story with the rest of the catalog. Reach and follows together contribute more than ratings; a high score does not guarantee strong ratings.</p>
 <p><strong>What feeds it</strong></p>
 <ul>
 <li>Unique reader reach (biggest slice)</li>
 <li>Follows</li>
 <li>Rating quality — the public rating score tempered by how many ratings exist</li>
-<li>A smaller direct contribution from the star score itself once enough ratings land</li>
+<li>A smaller contribution from the star score, scaled by the number of ratings</li>
 </ul>
-<p>Primary popular rails also expect minimum audience and rating counts before a title appears. Popularity refreshes with homepage and Collections snapshot jobs, so it can lag a day behind live reading. Momentum is the “this week” cousin if you need something more immediate.</p>',
+<p>When catalog comparisons are unavailable, a fallback calculation uses the same kinds of ingredients. The homepage Most Popular rail normally requires at least 25 unique readers and five ratings, with an exception for classics; it also requires a score above zero. Other shelves may have different rules. Popularity refreshes with homepage and Collections snapshots, so it can lag behind reading activity.</p>',
             ],
             [
                 'slug' => 'hidden-gem',
                 'title' => 'Hidden Gem',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Strong love without needing a mega-audience.',
+                'subtitle' => 'Ratings and early retention, with a smaller-reach boost.',
                 'menu_order' => 44,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Hidden Gem</strong> lifts stories with strong ratings and early stickiness while they are still relatively undiscovered.</p>
+                'body' => '<p><strong>Hidden Gem</strong> combines ratings, early retention, and a boost for smaller readership. It is a discovery signal, not a guarantee that every listed story is highly rated or little-known.</p>
 <p><strong>What feeds it</strong></p>
 <ul>
 <li>Public rating quality</li>
-<li>Early retention (readers who start keep going)</li>
-<li>An underdog bonus that fades as absolute reach grows huge</li>
+<li>Early retention, measured by readers reaching chapter three</li>
+<li>A smaller-reach boost that fades as lifetime unique readers grow</li>
 </ul>
-<p>Once a title is already enormous, it is less “hidden.” Confidence keeps small samples quiet until enough unique readers make the compliment trustworthy.</p>',
+<p>The smaller-reach boost reaches zero at 5,000 lifetime unique readers; it is not a cutoff for the whole score. Audience Confidence also scales the score down for small readership, so a story can have a smaller-reach boost and still be muted. A positive score alone does not promise a shelf placement.</p>',
             ],
             [
                 'slug' => 'confidence',
@@ -969,13 +969,13 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 46,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p><strong>Confidence</strong> is the site’s way of saying “wait for a real sample.” Early numbers stay muted so a handful of readers cannot look like a movement.</p>
-<p>There are two common flavors:</p>
+                'body' => '<p><strong>Confidence</strong> reduces certain scores when there is little readership data. It scales a score gradually rather than holding it at zero until a fixed audience arrives.</p>
+<p>Discovery uses two readership measures:</p>
 <ul>
-<li><strong>Audience confidence</strong> — based on lifetime unique readers versus typical stories on the site.</li>
-<li><strong>Recent-activity confidence</strong> — based on unique readers in the recent window (used heavily by Momentum).</li>
+<li><strong>Audience confidence</strong> — lifetime unique readers compared with a site readership benchmark. It scales Hidden Gem and Bingeable.</li>
+<li><strong>Recent-activity confidence</strong> — distinct chapter readers in the last seven days compared with a recent-readership benchmark. It scales Momentum, including when those readers have visited before.</li>
 </ul>
-<p>If Fan Score, Momentum, or Hidden Gem feel stuck near the floor after you launch, grow unique readers first. Quiet early charts are usually confidence — not a broken dashboard.</p>',
+<p>When a site benchmark is unavailable, the site uses a fallback based on the story’s own reader count. Popular uses separate rating-count checks, and Fan Score has its own ingredients. A low score can have several causes; Confidence is not the only explanation.</p>',
             ],
             [
                 'slug' => 'snapshots',
@@ -1019,7 +1019,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'body' => '<p>In everyday language:</p>
 <ol>
 <li>People read, follow, rate, recommend, and finish chapters.</li>
-<li>Those actions refresh story scores like Momentum, Hidden Gem, Bingeable, Critically Acclaimed, Consistency, and Popular — each with its own ingredients and Confidence damping.</li>
+<li>Those actions feed different scores. Momentum, Hidden Gem, and Bingeable use readership Confidence; Popular is calculated during snapshot builds and uses separate rating-count checks.</li>
 <li>Scheduled snapshot jobs rebuild homepage and Collections shelves from those scores (and apply eligibility gates so low-evidence stories stay off primary rails).</li>
 <li>Explore lanes read the same numbers with filters you choose — they do not invent a second ranking system.</li>
 </ol>

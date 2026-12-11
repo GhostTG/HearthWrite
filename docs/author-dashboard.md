@@ -43,6 +43,8 @@ Story-scoped: Manage, Chapters, Create Story.
 
 **Chapters (Studio):** Nested **Story structure** rail — volumes contain arcs; chapters drag to reorder globally or drop onto an arc to assign. Chapter editor includes Volume / Arc selects. Public story page mirrors grouping in the Chapters tab TOC (`HearthWriteStoryStructure.php`).
 
+**Story Manager desk update:** Overview and Outline show the structure even before chapters exist, including controls to add volumes and arcs. Drop a chapter on another chapter's upper or lower half to place it before or after, or on a volume/arc heading to append it to that group. The Index mode contains Characters, Places and Notes filters alongside existing Threads, World and legacy outline records; Index notes can be edited without changing chapter links. The chapter editor exposes Summary only: existing chapter purpose metadata is retained and is not overwritten by editor saves.
+
 **Community (Studio):** Bridges **Communities** (`/communities/` React rooms) and per-story **discussion boards** (PHP `?hw_space=story` topic forums). Studio includes **Create a community** (AJAX → React room) and **Open Communities room** per story (creates/links `hw_social_community_id` meta). Topic boards stay available as **Topic board**. Legacy full-page rooms are labeled **Story discussion board** with a CTA into Communities.
 
 **Art (Studio):** Cross-story fan-art review queue (`hw_dashboard=art`). Approve/decline only; same AJAX as the story Art tab. Notification cadence (immediate vs daily digest) lives here and on the story queue.

@@ -567,45 +567,41 @@ export function NoteDetail({
 }: {
   note: NoteRow;
   onBack: () => void;
-  onSave: (note: NoteRow) => void;
+  onSave: (note: NoteRow) => Promise<void>;
   onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(note);
-  const [state, setState] = useState<"saved" | "saving" | "unsaved">("saved");
+  const [state, setState] = useState<"saved" | "saving" | "failed">("saved");
   useEffect(() => setDraft(note), [note.id, note.updated_at]);
-
-  useEffect(() => {
-    if (draft.title.trim() === "" || (draft.title === note.title && draft.body === note.body && draft.category === note.category)) return;
-    setState("unsaved");
-    const timer = window.setTimeout(() => {
-      setState("saving");
-      onSave(draft);
-      setState("saved");
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [draft.title, draft.body, draft.category]);
+  const dirty = draft.title !== note.title || draft.body !== note.body || draft.category !== note.category;
 
   return (
     <article className="hw-sm-detail">
-      <button type="button" className="hw-sm-btn" onClick={onBack}>Back</button>
-      <p className="hw-sm-kicker">Note Â· {state === "saving" ? "Saving" : state === "unsaved" ? "Unsaved" : "Saved"}</p>
+      <button type="button" className="hw-sm-btn" disabled={state === "saving"} onClick={() => {
+        if (!dirty || window.confirm("Discard unsaved changes to this note?")) onBack();
+      }}>Back to Index</button>
+      <p className="hw-sm-kicker">Note · {state === "saving" ? "Saving" : state === "failed" ? "Not saved" : dirty ? "Unsaved" : "Saved"}</p>
       <label className="hw-sm-field">
         <span>Title</span>
-        <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+        <input value={draft.title} disabled={state === "saving"} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
       </label>
       <label className="hw-sm-field">
         <span>Body</span>
-        <textarea rows={10} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
+        <textarea rows={10} value={draft.body} disabled={state === "saving"} onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
       </label>
       <label className="hw-sm-field">
         <span>Category</span>
-        <select value={draft.category || "general"} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
+        <select value={draft.category || "general"} disabled={state === "saving"} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
           {NOTE_CATEGORIES.map((category) => (
             <option key={category} value={category}>{category.replace("_", " ")}</option>
           ))}
         </select>
       </label>
-      <button type="button" className="hw-sm-btn hw-sm-btn--danger" onClick={onDelete}>Delete</button>
+      <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={!dirty || state === "saving" || (!draft.title.trim() && !draft.body.trim())} onClick={() => {
+        setState("saving");
+        void onSave(draft).then(() => setState("saved")).catch(() => setState("failed"));
+      }}>Save note</button>
+      <button type="button" className="hw-sm-btn hw-sm-btn--danger" disabled={state === "saving"} onClick={onDelete}>Delete</button>
     </article>
   );
 }

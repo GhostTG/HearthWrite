@@ -74,7 +74,8 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v13`) or run `php infra/bin/hw-guidebook-seed.php`.
+- Seed refresh is versioned by the `hw_guidebook_seeded_v13` option. On an admin request, a missing v13 flag triggers a **force refresh** of existing seeded slugs, replacing their body and metadata. The CLI command `php infra/bin/hw-guidebook-seed.php` also force-refreshes them.
+- Updating seed definitions alone does not refresh articles on an installation already marked v13. Preserve local editorial changes: review and update affected articles individually rather than resetting the version flag or running the force-refresh command.
 
 ## Voice anti-patterns (do not ship)
 

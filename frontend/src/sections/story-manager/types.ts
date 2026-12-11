@@ -221,8 +221,8 @@ export type DeskMode = "overview" | "write" | "outline" | "timeline" | "records"
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "write", label: "Write" },
+  { id: "write", label: "Edit Chapter" },
   { id: "outline", label: "Outline" },
   { id: "timeline", label: "Timeline" },
-  { id: "records", label: "Records" },
+  { id: "records", label: "Index" },
 ];

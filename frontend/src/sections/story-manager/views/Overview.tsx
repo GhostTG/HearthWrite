@@ -139,28 +139,6 @@ export function Overview({
     </section>
   );
 
-  if (!hasStructure) {
-    return (
-      <div className="hw-sm-home">
-        {identity}
-        {publishing}
-        <div className="hw-sm-desk-empty">
-          <p>This story has no chapters yet. Add one to start writing, or open Outline to plan volumes and arcs.</p>
-          {addForm || (
-            <div className="hw-sm-home-actions">
-              <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setOpen(true)}>
-                Add chapter
-              </button>
-              <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>
-                Open Outline
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="hw-sm-home">
       {identity}
@@ -183,7 +161,7 @@ export function Overview({
           Timeline
         </button>
         <button type="button" className="hw-sm-textbtn" onClick={() => onMode("records")}>
-          Records
+          Index
         </button>
       </section>
 
@@ -196,6 +174,7 @@ export function Overview({
             Drag the grip to reorder. Open a title to write. Click the date (or Unscheduled) to set a release.
           </p>
         </div>
+        {!hasStructure ? <p className="hw-sm-meta">Add a chapter or plan a volume to begin.</p> : null}
         <StructureTree
           tree={tree}
           variant="outline"

@@ -788,7 +788,14 @@ button.hw-cover-wrap:hover .hw-cover {
   color: var(--hw-text-soft);
   font-size: 0.99rem;
   line-height: 1.74;
+  font-style: normal;
   text-shadow: 0 2px 18px rgba(0,0,0,0.34);
+}
+
+.hw-story-summary *,
+.hw-story-detail-modal-body,
+.hw-story-detail-modal-body * {
+  font-style: normal;
 }
 
 .hw-story-summary-wrap {
@@ -1309,6 +1316,7 @@ button.hw-cover-wrap:hover .hw-cover {
   color: var(--hw-text-soft);
   font-size: 0.95rem;
   line-height: 1.72;
+  font-style: normal;
 }
 
 .hw-story-detail-modal-body > p {
@@ -2075,6 +2083,11 @@ body.hw-modal-open {
   color: var(--hw-text-soft);
   font-size: 0.98rem;
   line-height: 1.72;
+  font-style: normal;
+}
+
+.hw-synopsis-card .hw-content * {
+  font-style: normal;
 }
 
 .hw-synopsis-card .hw-content > *:last-child {
