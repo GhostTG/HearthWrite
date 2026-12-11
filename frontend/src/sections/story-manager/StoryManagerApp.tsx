@@ -38,6 +38,13 @@ function lastChapterKey(storyId: number) {
   return `hw-sm-last-chapter-${storyId}`;
 }
 
+function notePreview(body: string) {
+  if (typeof DOMParser === "undefined") return "";
+  const parsed = new DOMParser().parseFromString(body, "text/html");
+  parsed.querySelectorAll("script, style").forEach((node) => node.remove());
+  return (parsed.body.textContent || "").trim().slice(0, 140);
+}
+
 function usePhone() {
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
   useEffect(() => {
@@ -771,7 +778,7 @@ export function StoryManagerApp({ boot, initial }: StoryManagerAppProps) {
                 <li key={row.id}>
                   <button type="button" onClick={() => setRecordNoteId(row.id)}>
                     <strong>{noteTitle(row)}</strong>
-                    <span>{row.body.replace(/<[^>]+>/g, "").slice(0, 140)}</span>
+                    <span>{notePreview(row.body)}</span>
                   </button>
                 </li>
               ))}
