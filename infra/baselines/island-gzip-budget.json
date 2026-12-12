@@ -33,8 +33,8 @@
     },
     "library": {
       "js": 91089,
-      "css": 35275,
-      "total": 126364,
+      "css": 35277,
+      "total": 126366,
       "lazy": 0
     },
     "messages": {
@@ -45,8 +45,8 @@
     },
     "notifications": {
       "js": 64030,
-      "css": 12087,
-      "total": 76117,
+      "css": 12089,
+      "total": 76119,
       "lazy": 0
     },
     "story-manager": {
