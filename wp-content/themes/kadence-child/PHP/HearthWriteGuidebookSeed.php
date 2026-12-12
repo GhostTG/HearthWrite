@@ -68,7 +68,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
         };
 
         $bodies_loader = require __DIR__ . '/HearthWriteGuidebookSeedBodies.php';
-        $bodies = $bodies_loader($topic);
+        $bodies = $bodies_loader($topic, $section);
         $articles = [
 
             /* ========== LEXICON — orientation ========== */
