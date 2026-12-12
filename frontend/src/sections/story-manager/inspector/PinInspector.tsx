@@ -1,28 +1,48 @@
-import { useRef, useState } from "react";
-import { SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { Field, SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { flattenChapters, linkedTo } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow } from "../types";
-import { eventsAtLocation, locationForPin, whenLabel } from "../views/mapLinks";
-import { mapMarkerAttrs, markerPoint, swatchOf } from "../views/mapMarkers";
+import { currentMap, eventsForMarker, locationForPin, storyMaps, whenLabel } from "../views/mapLinks";
+import { MARKER_NAMES, markerPoint } from "../views/mapMarkers";
 import { LinkRows } from "./LinkRows";
+import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
+import { tick } from "../views/chronology";
+
+function ChildMaps({ parentId, portalId }: { parentId: number; portalId?: number }) {
+  const desk = useDesk();
+  const children = storyMaps(desk.payload.entities).filter((row) => row.parent_id === parentId
+    && (!portalId || Number(row.attrs.portal_id) === portalId));
+  return (
+    <div className="field">
+      <span>Child maps</span>
+      {children.map((row) => <button type="button" key={row.id} className="hw-sm-btn" onClick={() => {
+        if (desk.mode !== "map") desk.goMode("map");
+        desk.openRecord("map", row.id);
+        desk.patch({ atlasDraft: null });
+      }}>Open {row.name}</button>)}
+      <button type="button" className="hw-sm-btn" onClick={() => {
+        if (desk.mode !== "map") desk.goMode("map");
+        desk.patch({ atlasDraft: { parentId, portalId } });
+      }}>New Child Map</button>
+    </div>
+  );
+}
 
 export function MapInspector({ entity }: { entity: EntityRow }) {
   const desk = useDesk();
   const [name, setName] = useState(entity.name);
-  const timer = useRef(0);
-  function onName(next: string) {
-    setName(next);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      void desk.saveEntity({ ...entity, name: next }, false).catch(desk.fail);
-    }, 400);
-  }
   return (
-    <Inspector title={name || "Map"}>
-      <TextField label="Name" value={name} onChange={onName} />
-      <p className="empty-note">Author only. Readers do not see this map.</p>
+    <Inspector title={name || "Map"} badge="Map">
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) void desk.saveEntity({ ...entity, name: name.trim() }, false).catch(desk.fail);
+      }}>
+        <TextField label="Name" value={name} onChange={setName} />
+        <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!name.trim() || name.trim() === entity.name}>Save name</button>
+      </form>
+      <ChildMaps parentId={entity.id} />
       <button
         type="button"
         className="hw-sm-btn hw-sm-btn--danger"
@@ -37,60 +57,124 @@ export function MapInspector({ entity }: { entity: EntityRow }) {
   );
 }
 
-export function PinInspector({ entity }: { entity: EntityRow }) {
+export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
+  entity: EntityRow; playhead?: number; temporalDraft: TemporalDraft | null;
+  onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
+}) {
   const desk = useDesk();
   const { entities, links, notes, tree } = desk.payload;
   const chapters = flattenChapters(tree);
   const point = markerPoint(entity);
   const place = locationForPin(links, entities, entity.id);
-  const events = place ? eventsAtLocation(links, entities, place.id) : [];
+  const events = eventsForMarker(links, entities, entity.id, place?.id);
   const chapterRefs = place ? linkedTo(links, "entity", place.id, chapters, entities, notes).filter((ref) => ref.kind === "chapter") : [];
-  const locations = entities.filter((row) => row.entity_type === "location" && row.id !== place?.id);
+  const locations = entities.filter((row) => row.entity_type === "location");
   const eventOptions = entities
     .filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale" && !events.some((event) => event.id === row.id))
     .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
   const [name, setName] = useState(entity.name);
   const [summary, setSummary] = useState(entity.summary);
+  const [start, setStart] = useState(entity.attrs.lifespan_start || "");
+  const [end, setEnd] = useState(entity.attrs.lifespan_end || "");
+  const [busy, setBusy] = useState(false);
+  const map = currentMap(entities, desk.entityId, desk.atlasMapId);
+  const draft = temporalDraft?.id === entity.id && temporalDraft.frame.t === playhead ? temporalDraft : null;
+  const state = playhead !== undefined && !desk.atlasDraft && map?.id === entity.parent_id && map.attrs.temporal_enabled === "1"
+    ? resolveMarkerAtTime(entity, playhead, true, draft?.frame)
+    : null;
+  const frames = state ? readKeyframes(entity.attrs.keyframes) : [];
+  const atKeyframe = frames.some(({ t }) => t === playhead);
+  const kind = MARKER_NAMES[point.kind];
 
-  function save(patch: Partial<{ swatch: string; onTimeline: boolean; x: number; y: number }>) {
-    const next = { ...point, ...patch };
-    void desk.saveEntity({
-      ...entity,
-      attrs: mapMarkerAttrs({
-        kind: next.kind,
-        x: next.x,
-        y: next.y,
-        points: next.points,
-        swatch: next.swatch,
-        label: place?.name || entity.attrs.label || "",
-        onTimeline: next.onTimeline,
-        attrs: entity.attrs,
-      }),
-    }, false).catch(desk.fail);
+  function save(patch: Record<string, string>) {
+    void desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...patch } }, false).catch(desk.fail);
+  }
+
+  function editFrame(patch: Partial<Keyframe>) {
+    if (playhead === undefined) return;
+    onDraft((previous) => ({
+      id: entity.id,
+      frame: { ...(previous?.id === entity.id && previous.frame.t === playhead ? previous.frame : {}), ...patch, t: playhead },
+    }));
+  }
+
+  async function saveTemporal(patch: Record<string, string>, clearDraft = false) {
+    setBusy(true);
+    try {
+      const saved = await desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...patch } }, false);
+      if (!saved) throw new Error("Temporal state could not be saved.");
+      if (clearDraft) onDraft((current) => current === draft ? null : current);
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function saveFrame(remove: boolean) {
+    if (!state || playhead === undefined) return;
+    const next = frames.filter((frame) => frame.t !== playhead);
+    if (!remove) {
+      if (next.length >= MAX_KEYFRAMES) {
+        desk.fail(new Error(`A marker can have up to ${MAX_KEYFRAMES} keyframes.`));
+        return;
+      }
+      const { x, y, swatch, label, hidden } = state;
+      next.push({ t: playhead, x, y, swatch, label, hidden });
+    }
+    void saveTemporal({ keyframes: JSON.stringify(next.sort((a, b) => a.t - b.t)) }, true);
   }
 
   async function choosePlace(id: string) {
-    const next = entities.find((row) => row.id === Number(id) && row.entity_type === "location");
-    if (!next) return;
+    const next = locations.find((row) => row.id === Number(id));
+    if (id && !next) return;
     for (const link of links) {
       if (link.link_role === "pin_of" && link.from_kind === "entity" && link.from_id === entity.id) {
         await desk.unlink(link.id);
       }
     }
-    await desk.linkPair("entity", entity.id, "entity", next.id, "pin_of");
-    await desk.saveEntity({ ...entity, name: next.name }, false);
+    if (next) await desk.linkPair("entity", entity.id, "entity", next.id, "pin_of");
   }
 
   return (
     <Inspector
-      title={place?.name || entity.name || "Pin"}
+      title={entity.name || kind}
+      badge={kind}
       sections={[
-        {
-          id: "when",
-          title: "When",
+        ...(state && playhead !== undefined ? [{
+          id: "temporal",
+          title: "Temporal State",
           children: (
             <>
-              {events.length === 0 ? <p className="empty-note">None yet</p> : (
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const from = axisValue(start);
+                const to = axisValue(end);
+                if ((start && from === undefined) || (end && to === undefined) || (from ?? 0) > (to ?? 100)) {
+                  desk.fail(new Error("Lifespan must be an ordered range from T0 to T100."));
+                  return;
+                }
+                void saveTemporal({ lifespan_start: from === undefined ? "" : String(from), lifespan_end: to === undefined ? "" : String(to) });
+              }}>
+                <Field label="Lifespan start"><input type="number" min={0} max={axisValue(end) ?? 100} step={0.1}
+                  value={start} onChange={(event) => setStart(event.target.value)} /></Field>
+                <Field label="Lifespan end"><input type="number" min={axisValue(start) ?? 0} max={100} step={0.1}
+                  value={end} onChange={(event) => setEnd(event.target.value)} /></Field>
+                <button type="submit" className="hw-sm-btn" disabled={busy || (start === (entity.attrs.lifespan_start || "") && end === (entity.attrs.lifespan_end || ""))}>Save lifespan</button>
+              </form>
+              <Field label="Keyframe label"><input maxLength={80} value={state.label} onChange={(event) => editFrame({ label: event.target.value })} /></Field>
+              <ToggleField label="Hidden at keyframe" pressed={state.hidden} onChange={(hidden) => editFrame({ hidden })} />
+              <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={busy} onClick={() => saveFrame(false)}>Save Keyframe at {tick(playhead)}</button>
+              {atKeyframe ? <button type="button" className="hw-sm-btn" disabled={busy} onClick={() => saveFrame(true)}>Remove Keyframe at {tick(playhead)}</button> : null}
+            </>
+          ),
+        }] : []),
+        {
+          id: "when",
+          title: "Linked events",
+          children: (
+            <>
+              {events.length > 0 ? (
                 <ul className="links">
                   {events.map((row) => (
                     <li key={row.id}>
@@ -101,13 +185,13 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
                     </li>
                   ))}
                 </ul>
-              )}
-              {place && eventOptions.length > 0 ? (
+              ) : null}
+              {eventOptions.length > 0 ? (
                 <label className="field">
-                  <span>Place an event here</span>
-                  <select aria-label="Place an event here" value="" onChange={(event) => {
+                  <span>Link event</span>
+                  <select aria-label="Link event" value="" onChange={(event) => {
                     const id = Number(event.target.value);
-                    if (id) void desk.linkPair("entity", id, "entity", place.id, "placed").catch(desk.fail);
+                    if (id) void desk.linkPair("entity", id, "entity", entity.id, "placed").catch(desk.fail);
                   }}>
                     <option value="">Event</option>
                     {eventOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -117,10 +201,10 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
             </>
           ),
         },
-        {
+        ...(place && chapterRefs.length ? [{
           id: "chapters",
           title: "Chapters",
-          children: place ? (
+          children: (
             <LinkRows
               ownerKind="entity"
               ownerId={place.id}
@@ -140,50 +224,52 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
               }}
               onUnlink={(id) => void desk.unlink(id).catch(desk.fail)}
             />
-          ) : <p className="empty-note">Link a place to see its chapters.</p>,
-        },
+          ),
+        }] : []),
       ]}
     >
       <form onSubmit={(event) => {
         event.preventDefault();
         void desk.saveEntity({ ...entity, name: name.trim() || entity.name, summary, attrs: { ...entity.attrs, label: name.trim() || entity.name } }, false).catch(desk.fail);
       }}>
-        <TextField label={point.kind === "region" ? "Region name" : "Pin name"} value={name} onChange={setName} />
-        <TextAreaField label="Details" value={summary} onChange={setSummary} />
+        <TextField label={`${kind} name`} value={name} onChange={setName} />
+        <TextAreaField label="Summary" value={summary} onChange={setSummary} />
         <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={name === entity.name && summary === entity.summary}>Save details</button>
       </form>
-      <ul className="links">
+      {place ? <ul className="links">
         <li>
-          {place ? (
-            <button type="button" className="link" onClick={() => desk.openRecord("location", place.id)}>{place.name}</button>
-          ) : <span>No place yet</span>}
-          <span className="kind">Index location</span>
+          <button type="button" className="link" onClick={() => desk.openRecord("location", place.id)}>Open {place.name} in Index</button>
         </li>
-      </ul>
+      </ul> : null}
       {locations.length > 0 ? (
         <label className="field">
-          <span>Location</span>
-          <select aria-label="Location" value={place ? String(place.id) : ""} onChange={(event) => void choosePlace(event.target.value).catch(desk.fail)}>
-            <option value="">Choose a place</option>
-            {place ? <option value={place.id}>{place.name}</option> : null}
+          <span>Index location</span>
+          <select aria-label="Index location" value={place ? String(place.id) : ""} onChange={(event) => void choosePlace(event.target.value).catch(desk.fail)}>
+            <option value="">None</option>
             {locations.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
           </select>
         </label>
       ) : null}
       <div className="field">
         <span>Colour</span>
-        <SwatchField value={swatchOf(point.swatch)} onChange={(swatch) => save({ swatch })} />
+        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch })} />
       </div>
-      <ToggleField label="Show on timeline" pressed={point.onTimeline} onChange={(onTimeline) => save({ onTimeline })} />
+      {point.kind === "route" ? <label className="field">
+        <span>Style</span>
+        <select aria-label="Style" value={entity.attrs.style === "dashed" ? "dashed" : "solid"} onChange={(event) => save({ style: event.target.value })}>
+          <option value="solid">Solid</option><option value="dashed">Dashed</option>
+        </select>
+      </label> : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
+      <ChildMaps parentId={entity.parent_id} portalId={entity.id} />
       <button
         type="button"
         className="hw-sm-btn hw-sm-btn--danger"
         onClick={() => {
-          if (!window.confirm(`Delete “${place?.name || entity.name}”?`)) return;
+          if (!window.confirm(`Delete “${entity.name}”?`)) return;
           void desk.deleteEntity(entity.id).catch(desk.fail);
         }}
       >
-        {point.kind === "region" ? "Delete region" : "Delete pin"}
+        Delete {kind.toLowerCase()}
       </button>
     </Inspector>
   );

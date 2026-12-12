@@ -1,13 +1,20 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, EntityRow } from "../types";
+import type { TemporalDraft } from "../views/atlas/temporal";
+import type { ContinuityFinding } from "../views/atlas/continuity";
 
+const ContinuityRadar = lazy(() => import("./ContinuityRadar").then((m) => ({ default: m.ContinuityRadar })));
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
+  playhead?: number;
+  onContinuityJump?: (finding: ContinuityFinding) => void;
+  temporalDraft: TemporalDraft | null;
+  onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
   entity: EntityRow | null;
   stages: EntityRow[];
   onSaveEntity: (next: EntityRow) => void;
@@ -18,7 +25,19 @@ type DeskInspectorProps = ChapterInspectorProps & {
   onConvert: () => void;
 };
 
-export function DeskInspector({
+export function DeskInspector({ onContinuityJump, ...props }: DeskInspectorProps) {
+  return (
+    <>
+      {onContinuityJump ? <Suspense fallback={null}><ContinuityRadar entities={props.entities} links={props.links} onJump={onContinuityJump} /></Suspense> : null}
+      <RecordInspector {...props} />
+    </>
+  );
+}
+
+function RecordInspector({
+  playhead,
+  temporalDraft,
+  onDraft,
   entity,
   stages,
   onSaveEntity,
@@ -34,11 +53,13 @@ export function DeskInspector({
     return <Suspense fallback={null}><MapInspector key={entity.id} entity={entity} /></Suspense>;
   }
   if (entity?.entity_type === "map_marker") {
-    return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} /></Suspense>;
+    return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} playhead={playhead} temporalDraft={temporalDraft} onDraft={onDraft} /></Suspense>;
   }
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
     return (
       <MarkerInspector
+        key={entity.id}
+        playhead={playhead}
         entity={entity}
         chapter={chapter}
         chapters={chapterProps.chapters}

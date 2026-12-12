@@ -2,7 +2,7 @@
 /**
  * Story Manager maps.
  *
- * A map is an entity. A pin or region is a map_marker whose parent is that map.
+ * A map is an entity. A pin, region, or route is a map_marker whose parent is that map.
  * Coordinates are 0–100. Link roles used by the desk are an allowlist.
  */
 if (!defined('ABSPATH')) {
@@ -145,6 +145,43 @@ if (!function_exists('hw_story_manager_encode_sketch')) {
     }
 }
 
+if (!function_exists('hw_story_manager_encode_keyframes')) {
+    function hw_story_manager_encode_keyframes(mixed $value): string {
+        $rows = is_string($value) ? json_decode($value, true) : $value;
+        if (!is_array($rows) || !array_is_list($rows)) {
+            return '[]';
+        }
+        $frames = [];
+        foreach (array_slice($rows, 0, 24) as $row) {
+            $t = is_array($row) ? ($row['t'] ?? null) : null;
+            if ((!is_int($t) && !is_float($t)) || !is_finite($t) || $t < 0 || $t > 100) {
+                continue;
+            }
+            $t = round($t, 1);
+            $frame = ['t' => $t];
+            foreach (['x', 'y'] as $axis) {
+                $n = $row[$axis] ?? null;
+                if ((is_int($n) || is_float($n)) && is_finite($n)) {
+                    $frame[$axis] = hw_story_manager_clamp_number($n);
+                }
+            }
+            if (is_string($row['swatch'] ?? null)) {
+                $frame['swatch'] = hw_story_manager_swatch_key($row['swatch']);
+            }
+            if (is_string($row['label'] ?? null)) {
+                $label = sanitize_text_field($row['label']);
+                $frame['label'] = function_exists('mb_substr') ? mb_substr($label, 0, 80) : substr($label, 0, 80);
+            }
+            if (is_bool($row['hidden'] ?? null)) {
+                $frame['hidden'] = $row['hidden'];
+            }
+            $frames[(string) $t] = $frame;
+        }
+        ksort($frames, SORT_NUMERIC);
+        return wp_json_encode(array_values($frames)) ?: '[]';
+    }
+}
+
 if (!function_exists('hw_story_manager_sanitize_attrs')) {
     /**
      * @param mixed $raw
@@ -183,6 +220,15 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
                 $out[$key] = hw_story_manager_encode_sketch($value);
                 continue;
             }
+            if ($key === 'keyframes') {
+                $out[$key] = hw_story_manager_encode_keyframes($value);
+                continue;
+            }
+            if ($key === 'lifespan_start' || $key === 'lifespan_end') {
+                $out[$key] = is_numeric($value) && is_finite((float) $value)
+                    ? (string) hw_story_manager_clamp_number($value) : '';
+                continue;
+            }
             if ($key === 'swatch') {
                 $out[$key] = hw_story_manager_swatch_key($value);
                 continue;
@@ -197,28 +243,32 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
 
 if (!function_exists('hw_story_manager_entity_parent_ok')) {
     /**
-     * A marker's parent is a map in the same story.
+     * Markers and nested maps belong to a map in the same story.
      *
      * @return true|WP_Error
      */
-    function hw_story_manager_entity_parent_ok(int $story_id, string $type, int $parent_id) {
-        if ($type === 'map_marker') {
-            if ($parent_id <= 0) {
-                return new WP_Error('parent', 'A pin belongs on a map.', ['status' => 403]);
-            }
+    function hw_story_manager_entity_parent_ok(int $story_id, string $type, int $parent_id, int $id = 0) {
+        if ($type === 'map_marker' && $parent_id <= 0) {
+            return new WP_Error('parent', 'A marker belongs on a map.', ['status' => 403]);
+        }
+        if ($parent_id > 0 && ($type === 'map_marker' || $type === 'map')) {
             global $wpdb;
             $table = hw_story_manager_table('hw_story_manager_entities');
-            $parent = $wpdb->get_row($wpdb->prepare(
-                'SELECT story_id, entity_type FROM %i WHERE id = %d',
-                $table,
-                $parent_id
-            ), ARRAY_A);
-            $same_map = is_array($parent)
-                && (int) $parent['story_id'] === $story_id
-                && (string) $parent['entity_type'] === 'map';
-            if (!$same_map) {
-                return new WP_Error('parent', 'A pin belongs on a map.', ['status' => 403]);
-            }
+            $seen = [$id => true];
+            do {
+                if (isset($seen[$parent_id])) {
+                    return new WP_Error('parent', 'A map cannot be its own ancestor.');
+                }
+                $seen[$parent_id] = true;
+                $parent = $wpdb->get_row($wpdb->prepare(
+                    'SELECT parent_id FROM %i WHERE id = %d AND story_id = %d AND entity_type = %s',
+                    $table, $parent_id, $story_id, 'map'
+                ), ARRAY_A);
+                if (!is_array($parent)) {
+                    return new WP_Error('parent', 'Invalid parent map.', ['status' => 403]);
+                }
+                $parent_id = (int) $parent['parent_id'];
+            } while ($type === 'map' && $parent_id > 0);
             return true;
         }
         if ($parent_id > 0 && !hw_story_manager_endpoint_belongs($story_id, 'entity', $parent_id)) {
@@ -278,13 +328,17 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
             $status = $status !== '' ? substr($status, 0, 32) : '';
         }
         $parent_id = isset($input['parent_id']) ? absint($input['parent_id']) : 0;
-        $parent = hw_story_manager_entity_parent_ok($story_id, $type, $parent_id);
+        $parent = hw_story_manager_entity_parent_ok($story_id, $type, $parent_id, $id);
         if (is_wp_error($parent)) {
             return $parent;
         }
         $attrs = hw_story_manager_sanitize_attrs($input['attrs'] ?? []);
         if ($type === 'map_marker') {
-            $attrs['kind'] = (($attrs['kind'] ?? '') === 'region') ? 'region' : 'pin';
+            $kind = $attrs['kind'] ?? 'pin';
+            $attrs['kind'] = in_array($kind, ['region', 'route'], true) ? $kind : 'pin';
+            if ($kind === 'route') {
+                $attrs['style'] = ($attrs['style'] ?? '') === 'dashed' ? 'dashed' : 'solid';
+            }
             if (!isset($attrs['x'])) {
                 $attrs['x'] = '50';
             }
@@ -381,7 +435,7 @@ if (!function_exists('hw_story_manager_commit_batch')) {
 
 if (!function_exists('hw_story_manager_delete_entity')) {
     /**
-     * Deleting a map also deletes its markers and their links.
+     * Deleting a map deletes its markers and detaches its child maps.
      *
      * @return array{deleted:int,deleted_ids:int[]}|WP_Error
      */
@@ -398,6 +452,10 @@ if (!function_exists('hw_story_manager_delete_entity')) {
         ));
         $ids = [$id];
         if ($type === 'map') {
+            $detached = $wpdb->update($table, ['parent_id' => 0], ['story_id' => $story_id, 'entity_type' => 'map', 'parent_id' => $id]);
+            if ($detached === false) {
+                return new WP_Error('map_children', 'Child maps could not be detached.', ['status' => 500]);
+            }
             $children = $wpdb->get_col($wpdb->prepare(
                 'SELECT id FROM %i WHERE story_id = %d AND entity_type = %s AND parent_id = %d',
                 $table,
@@ -440,7 +498,8 @@ if (!function_exists('hw_story_manager_entity_input_from_post')) {
             'parent_id' => isset($_POST['parent_id']) ? absint($_POST['parent_id']) : 0,
             'media_id' => isset($_POST['media_id']) ? absint($_POST['media_id']) : 0,
             'sort_order' => isset($_POST['sort_order']) ? absint($_POST['sort_order']) : 0,
-            'attrs' => isset($_POST['attrs']) ? sanitize_textarea_field(wp_unslash((string) $_POST['attrs'])) : [],
+            // Decode and sanitize individual attrs; sanitizing the envelope can corrupt nested JSON.
+            'attrs' => isset($_POST['attrs']) ? wp_unslash((string) $_POST['attrs']) : [], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         ];
         if (isset($_POST['base_updated_at'])) {
             $input['base_updated_at'] = sanitize_text_field(wp_unslash((string) $_POST['base_updated_at']));

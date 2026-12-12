@@ -1,3 +1,5 @@
+import type { EntityRow } from "../types";
+
 /** Story Map marker shapes and save attrs, kept apart from the view so the shell can load StoryMapView on demand. */
 
 export type MarkerKind = "point" | "span";
@@ -48,7 +50,7 @@ export function markerFromEntity(
   const parsedStart = Number.parseFloat(attrs.axis_start || "");
   const parsedEnd = Number.parseFloat(attrs.axis_end || "");
   const fallback = total <= 1 ? 20 : roundAxis((index / Math.max(total - 1, 1)) * 80 + 10);
-  const axis_start = Number.isFinite(parsedStart) ? clampAxis(parsedStart, 0, 100) : fallback;
+  const axis_start = Number.isFinite(parsedStart) ? clampAxis(parsedStart, 0, kind === "span" ? 99 : 100) : fallback;
   const axis_end = kind === "span"
     ? Number.isFinite(parsedEnd)
       ? clampAxis(parsedEnd, axis_start + 1, 100)
@@ -73,6 +75,12 @@ export function markerFromEntity(
     attrs,
     body: entity.body,
   };
+}
+
+export function timelineEvents(entities: EntityRow[]) {
+  const rows = entities.filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale")
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  return rows.map((row, index) => ({ ...markerFromEntity(row, index, rows.length), id: row.id }));
 }
 
 export function markerAttrs(marker: MarkerDraft): Record<string, string> {
