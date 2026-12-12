@@ -129,7 +129,7 @@ Front CSS/JS: Vite island `weekly-prompt` (`frontend/src/sections/weekly-prompt/
 
 **Desktop (≥721):** Two columns (main + sticky aside). Clay tokens only; no page-local hex.
 
-Approved reference: clay handoff shots `easy/shots/weekly-prompt-dark-*` and `medium2/shots/wp-{entry,archive,results}-dark-*`.
+Approved reference: `~/hw-design/clay-handoff/shots/w1-pages/easy/shots/weekly-prompt-dark-*` and `~/hw-design/clay-handoff/shots/w1-pages/medium2/shots/wp-{entry,archive,results}-dark-*` (outside git on Tre's Linux PC).
 
 ## Smoke / seed
 

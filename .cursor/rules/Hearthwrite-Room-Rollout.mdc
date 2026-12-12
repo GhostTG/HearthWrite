@@ -1,6 +1,6 @@
 ---
 description: How to work one Room rollout slice — scope, flag-off zero diff, legacy guards, contracts, PR transport, build hygiene, stop rules. Use for any Room implementation slice, or when this rule is @-mentioned.
-globs: docs/design/room/**,design/assets/pipeline/**,design/assets/sets/**,frontend/src/tokens/room.css,frontend/src/visual/room/**,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/assets/room/**
+globs: design/assets/pipeline/**,design/assets/sets/**,frontend/src/tokens/room.css,frontend/src/visual/room/**,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/assets/room/**
 alwaysApply: false
 ---
 
@@ -8,7 +8,7 @@ alwaysApply: false
 
 # Room rollout — working a slice
 
-Plan: `docs/design/room/IMPLEMENTATION-PLAN.md` (slice blocks in §3, prompts in §5). Tracker: `docs/design/room/PROGRESS.md`.
+Plan: `~/hw-design/room/IMPLEMENTATION-PLAN.md` (outside git on Tre's Linux PC; slice blocks in §3, prompts in §5). Tracker: `~/hw-design/room/PROGRESS.md`.
 
 ## Precedence
 
@@ -65,7 +65,7 @@ Plan: `docs/design/room/IMPLEMENTATION-PLAN.md` (slice blocks in §3, prompts in
   - the DoD checklist (plan §7.1)
   - the verifier tag `@room-<surface>`
   - any questions for Tre
-- Set your row in `docs/design/room/PROGRESS.md` to "In PR #n".
+- Set your row in `~/hw-design/room/PROGRESS.md` (outside git on Tre's Linux PC) to "In PR #n".
 - Never commit screenshots or other binaries. Evidence stays in `infra/reports/room-evidence/<slice-id>/`.
 
 ## Stop rules and automatic fails

@@ -2,7 +2,7 @@
 
 Engineering reference for **how Hearthwrite looks and how styles are organized**—design tokens, surfaces, motion, responsiveness, and rules for safe change. This complements [`.cursor/rules/Hearthwrite-CSS-Standards.mdc`](../.cursor/rules/Hearthwrite-CSS-Standards.mdc) (always-on agent guidance).
 
-Room design handoff (not current product CSS): [The Room](design/room/README.md).
+Room design handoff (not current product CSS): `~/hw-design/room/README.md` (outside git on Tre's Linux PC).
 
 **Primary stylesheets**
 

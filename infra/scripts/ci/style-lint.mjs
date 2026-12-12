@@ -9,7 +9,7 @@
  *    a count. Generated *.min.css siblings are not scanned (the source is).
  * 2. Version-suffixed paths (-v2, -v3, _old, .bak, -old, -copy, .orig).
  *    Existing legitimate paths are allowlisted in the baseline with a comment.
- *    A new match fails. docs/design is not scanned (it is leaving the repo).
+ *    A new match fails. The design handoff is ~/hw-design, outside git on Tre's Linux PC, and is not in this tree.
  * 3. font-family values outside Cormorant Garamond, Lora, and DM Sans, plus
  *    generic CSS fallbacks and var(--token) references. Per-file hit counts
  *    ratchet the same way as colours. Token stylesheets are included here,
@@ -109,7 +109,6 @@ function skipDir(parentRel, name) {
   if (parentRel === "wp-content/themes/kadence-child" && (name === "app" || name.startsWith("app.bak"))) {
     return true;
   }
-  if (parentRel === "docs" && name === "design") return true;
   if (parentRel === "frontend" && (name === "storybook-static" || name === "dist")) return true;
   if (parentRel === "tests/visual" && name === "out") return true;
   return false;
@@ -468,7 +467,7 @@ if (record) {
     prior = JSON.parse(fs.readFileSync(baselinePath, "utf8"));
   }
   const payload = {
-    note: "Style-lint ratchet. Colour and font counts may shrink, never grow. versionSuffixAllow is an allowlist of existing legitimate paths (with comments) and is not rewritten from the scan. Token CSS is excluded from colour counts and included for fonts. *.min.css is not scanned. docs/design is not scanned.",
+    note: "Style-lint ratchet. Colour and font counts may shrink, never grow. versionSuffixAllow is an allowlist of existing legitimate paths (with comments) and is not rewritten from the scan. Token CSS is excluded from colour counts and included for fonts. *.min.css is not scanned. The design handoff is ~/hw-design, outside git on Tre's Linux PC, and is not in this tree.",
     versionSuffixAllow: prior.versionSuffixAllow || DEFAULT_ALLOW,
     colors: sortObject(colors),
     fonts: sortObject(fonts),

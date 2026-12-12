@@ -8,7 +8,7 @@ alwaysApply: false
 
 **Superseded 26 Nov 2026** — Room UI is retired; renovated pages use the H3 shared kit and reader palettes (`Hearthwrite-Design-Precedence.mdc`). Do not apply Room rules to new work.
 
-Source of truth: `docs/design/room/IMPLEMENTATION-PLAN.md`, `docs/design/room/STORY-PAGE-SPEC.md`, `docs/design/room/SHELF-DETAIL-OPTIONS.md`, `docs/design/room/ROLLOUT-CHECKLIST.md`, and `docs/design/room/ASSET-PIPELINE.md`. `docs/design/room/PAGE-REDESIGN-PLAN.md` and `docs/design/room/prompts/` are superseded where they conflict.
+Source of truth (outside git on Tre's Linux PC): `~/hw-design/room/IMPLEMENTATION-PLAN.md`, `~/hw-design/room/STORY-PAGE-SPEC.md`, `~/hw-design/room/SHELF-DETAIL-OPTIONS.md`, `~/hw-design/room/ROLLOUT-CHECKLIST.md`, and `~/hw-design/room/ASSET-PIPELINE.md`. `~/hw-design/room/PAGE-REDESIGN-PLAN.md` and `~/hw-design/room/prompts/` are superseded where they conflict.
 
 The Room is a place, not a feed. One lamp lights every page. Books, notes, tickets, and plaques are objects in a scene. The reader is the quietest room. Geometry is CSS, SVG, and type. Ship only behind the `hw-room` flag (`html[data-hw-room="1"]`, body class `hw-room`). Flag off leaves current pages unchanged.
 

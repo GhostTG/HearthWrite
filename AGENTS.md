@@ -57,11 +57,13 @@ Read relevant files before implementing or debugging.
 | [docs/account-settings.md](docs/account-settings.md) | Settings hub: account, privacy, pause/delete |
 | [docs/moderation-system.md](docs/moderation-system.md) | Phase 1 moderation: screening, queue, reports |
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
-| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign, flag off by default |
+| `~/hw-design/room/README.md` | Room redesign, outside git on Tre's Linux PC |
 
 Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
-Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): [docs/design/room/README.md](docs/design/room/README.md), [IMPLEMENTATION-PLAN.md](docs/design/room/IMPLEMENTATION-PLAN.md), [STORY-PAGE-SPEC.md](docs/design/room/STORY-PAGE-SPEC.md). The story page on that flag is Band A; see [docs/story-page-system.md](docs/story-page-system.md).
+Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): `~/hw-design/room/README.md`, `~/hw-design/room/IMPLEMENTATION-PLAN.md`, and `~/hw-design/room/STORY-PAGE-SPEC.md` (outside git on Tre's Linux PC). The story page on that flag is Band A; see [docs/story-page-system.md](docs/story-page-system.md).
+
+Design handoff moved out of this repo; on Tre's Linux PC it is `~/hw-design` (formerly docs/design).
 
 ## Rules (`.cursor/rules/`)
 

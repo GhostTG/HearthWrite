@@ -4,7 +4,8 @@
  * CI does not boot WordPress. This script serves the committed fixtures in
  * tests/visual/fixtures (login, about, 404 — the easy clay pages whose HTML
  * and CSS are self-contained) and screenshots them with Playwright. It does
- * not read docs/design. React islands are not in this set: they need the
+ * not read ~/hw-design (outside git on Tre's Linux PC). Locked shots are
+ * tests/visual/reference/. React islands are not in this set: they need the
  * WordPress REST payload, which this job does not have. See docs/ci-clay-checks.md.
  *
  * Desktop logo: shiny_home_r6_shared.css only sets `.wnav-logo svg` width

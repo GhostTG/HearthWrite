@@ -29,7 +29,7 @@ Source of truth for behavior. **Read relevant files** (Read tool) before changin
 | `docs/frontend-architecture.md` | React islands, Vite, flags, JSON contracts |
 | `docs/frontend-catalog.md` | Token groups, type scale, section ids, DTOs |
 | `docs/visual-object-system.md` | Procedural 2.5D books/shelf object system |
-| `docs/design/room/README.md` | Room redesign (flag off by default); plan, story spec, rollout |
+| `~/hw-design/room/README.md` | Room redesign (outside git on Tre's Linux PC); plan, story spec, rollout |
 | `docs/guidebook-system.md` | User Guidebook CPT / hub |
 | `docs/weekly-prompt.md` | Weekly Prompt |
 | `docs/gamification.md` | Gamification v3 rules (awards, streaks, badges, abuse, migration) |

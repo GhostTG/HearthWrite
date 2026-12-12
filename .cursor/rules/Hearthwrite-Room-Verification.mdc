@@ -1,6 +1,6 @@
 ---
 description: How Room slices are verified — who runs what, matrix looks and tiers, QA URLs, probe thresholds, flag-off baselines, evidence locations, and what to do when images don't render. Use when running or changing Room verification, or when this rule is @-mentioned.
-globs: infra/browser/**,docs/design/room/PROGRESS.md,design/assets/pipeline/**,frontend/scripts/check-room-*.mjs,.github/workflows/frontend-ci.yml,.github/workflows/room-*.yml
+globs: infra/browser/**,design/assets/pipeline/**,frontend/scripts/check-room-*.mjs,.github/workflows/frontend-ci.yml,.github/workflows/room-*.yml
 alwaysApply: false
 ---
 
@@ -8,7 +8,7 @@ alwaysApply: false
 
 # Room verification
 
-Full protocol: plan §6 in `docs/design/room/IMPLEMENTATION-PLAN.md`. Verifier prompt: plan §5.3.
+Full protocol: plan §6 in `~/hw-design/room/IMPLEMENTATION-PLAN.md` (outside git on Tre's Linux PC). Verifier prompt: plan §5.3.
 
 ## Precedence
 
@@ -64,7 +64,7 @@ Full protocol: plan §6 in `docs/design/room/IMPLEMENTATION-PLAN.md`. Verifier p
 | Lighthouse mobile | ≥ 80, and no more than 5 points below legacy. Tre runs it on live. |
 | Cosmetics (frames, badges, username effects) | diff ≤ 0.002, flag on vs off |
 
-Gating probes (contrast, focus, axe serious/critical, reduced motion, reduced transparency) measure Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. `html[data-hw-room="1"]` and `body.hw-room` are the page stamp, not a surface. With the flag on and no Room surface, those probes pass. Thresholds on a marked surface are unchanged, including a failure when the surface has no measurable text. Fixture pages with no `data-hw-room` still scan the whole document. Page budgets (LCP, CLS, DOM, filtered elements) stay page-wide. Legacy misses stay in `docs/design/room/PROGRESS.md`.
+Gating probes (contrast, focus, axe serious/critical, reduced motion, reduced transparency) measure Room surfaces only: `[data-hw-room-root]`, `.hw-room-root`, `[data-hw-room-owned]`, `.hw-room-owned`, and their descendants. `html[data-hw-room="1"]` and `body.hw-room` are the page stamp, not a surface. With the flag on and no Room surface, those probes pass. Thresholds on a marked surface are unchanged, including a failure when the surface has no measurable text. Fixture pages with no `data-hw-room` still scan the whole document. Page budgets (LCP, CLS, DOM, filtered elements) stay page-wide. Legacy misses stay in `~/hw-design/room/PROGRESS.md` (outside git on Tre's Linux PC).
 
 ## Baselines
 
