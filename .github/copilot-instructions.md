@@ -17,6 +17,7 @@ Read these before any change. Full locks: [`hard/LOCKED.md`](../hard/LOCKED.md).
 - Never force-push, rewrite history, or use `git stash`.
 - Do not edit or seed database data. Integration tests use the test database, never the site DB.
 - After pulling `develop`, run `cd frontend && npm run build`.
+- For frontend lint checks, run `node frontend/scripts/eslint-ratchet.mjs` (never run `npm run lint` to chase the pre-existing ESLint backlog).
 - Every PR body must include a **Replaces / deleted** section.
 
 ## Design
