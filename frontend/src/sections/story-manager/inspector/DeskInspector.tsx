@@ -1,12 +1,12 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
-import { ContinuityRadar } from "./ContinuityRadar";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, EntityRow } from "../types";
 import type { TemporalDraft } from "../views/atlas/temporal";
 import type { ContinuityFinding } from "../views/atlas/continuity";
 
+const ContinuityRadar = lazy(() => import("./ContinuityRadar").then((m) => ({ default: m.ContinuityRadar })));
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
@@ -28,7 +28,7 @@ type DeskInspectorProps = ChapterInspectorProps & {
 export function DeskInspector({ onContinuityJump, ...props }: DeskInspectorProps) {
   return (
     <>
-      {onContinuityJump ? <ContinuityRadar entities={props.entities} links={props.links} onJump={onContinuityJump} /> : null}
+      {onContinuityJump ? <Suspense fallback={null}><ContinuityRadar entities={props.entities} links={props.links} onJump={onContinuityJump} /></Suspense> : null}
       <RecordInspector {...props} />
     </>
   );
