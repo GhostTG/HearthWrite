@@ -9,7 +9,7 @@ import {
 } from "./deskPatch";
 import { flattenChapters } from "./format";
 import { parseDeskLocation, readPanes } from "./deskUrl";
-import type { ChapterRow, CreateKind, DeskMode, EntityRow, NoteRow, SaveState, StoryBrief, StoryLink, StoryManagerPayload, StoryTree } from "./types";
+import type { ChapterRow, CreateKind, DeskMode, EntityRow, IndexCategory, NoteRow, SaveState, StoryBrief, StoryLink, StoryManagerPayload, StoryTree } from "./types";
 
 export type Utility = "details" | "publishing" | "import" | "library" | null;
 export type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
@@ -56,6 +56,7 @@ export type DeskAction =
   | { type: "chapter"; id: number; patch: Partial<ChapterRow> }
   | { type: "seedChapter"; row: ChapterRow }
   | { type: "categories"; categories: string[]; worldCategory: string }
+  | { type: "indexCategories"; categories: IndexCategory[] }
   | { type: "clearCategory"; name: string }
   | { type: "release"; release: { every_days: number; time: string } }
   | { type: "brief"; brief: StoryBrief }
@@ -170,6 +171,8 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return { ...state, payload: { ...state.payload, tree: insertChapter(state.payload.tree, action.row) } };
     case "categories":
       return { ...state, categories: action.categories, worldCategory: action.worldCategory };
+    case "indexCategories":
+      return { ...state, payload: { ...state.payload, index_categories: action.categories } };
     case "clearCategory":
       return { ...state, payload: { ...state.payload, entities: clearWorldCategory(state.payload.entities, action.name) } };
     case "release":

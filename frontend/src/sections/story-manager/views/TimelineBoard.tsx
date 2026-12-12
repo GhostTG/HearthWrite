@@ -292,6 +292,12 @@ export function TimelineBoard({
                     {span ? (
                       <button type="button" className="hw-sm-tl-resize is-end" aria-label={`Resize end of ${marker.name}`} onPointerDown={(event) => begin(event, marker, "end")} />
                     ) : null}
+                    {span ? (
+                      <>
+                        <span className="hw-sm-tl-endpoint-guide is-start" aria-hidden="true" />
+                        <span className="hw-sm-tl-endpoint-guide is-end" aria-hidden="true" />
+                      </>
+                    ) : null}
                   </div>
                 );
               })}

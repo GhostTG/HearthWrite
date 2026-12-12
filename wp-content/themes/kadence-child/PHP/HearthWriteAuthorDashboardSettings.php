@@ -362,7 +362,7 @@ if (!function_exists('hw_author_dashboard_render_settings')) {
                     ['text' => $bio !== '' ? __('Bio on file', 'default') : __('No public bio', 'default')],
                 ]),
                 'href' => $profile . '#customize',
-                'action' => __('Customize Hearth', 'default'),
+                'action' => __('Customize Profile', 'default'),
                 'primary' => true,
             ],
             [

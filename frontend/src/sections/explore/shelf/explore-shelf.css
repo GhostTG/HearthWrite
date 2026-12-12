@@ -521,6 +521,14 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t a {
   overflow: visible;
   text-overflow: clip;
 }
+html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 
 /* Equal trays across the shelf. The book wall keeps --cols; these do not. */
 .hw-e7-promos {

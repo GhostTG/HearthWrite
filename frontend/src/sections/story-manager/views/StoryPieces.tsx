@@ -30,12 +30,15 @@ function chapterPiece(row: { id: number; title: string; summary?: string; purpos
 }
 
 function notePiece(row: NoteRow): Piece {
+  const preview = document.createElement("template");
+  preview.innerHTML = row.body;
+  preview.content.querySelectorAll("script, style").forEach((node) => node.remove());
   return {
     key: `note:${row.id}`,
     kind: "note",
     id: row.id,
     title: noteTitle(row),
-    blurb: row.body || "Empty note",
+    blurb: preview.content.textContent?.trim().slice(0, 140) || "Empty note",
   };
 }
 
@@ -56,7 +59,7 @@ function matches(piece: Piece, query: string) {
 
 export function StoryPieces() {
   const desk = useDesk();
-  const { payload, categories, chapterHtml, loadedChapter } = desk;
+  const { payload, categories, chapterHtml, loadedChapter, notesFocusId, entityId } = desk;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [openKey, setOpenKey] = useState("");
@@ -72,6 +75,11 @@ export function StoryPieces() {
       { id: "location", label: "Places", items: byType("location") },
       { id: "plot_thread", label: "Threads", items: byType("plot_thread") },
     ];
+    for (const category of payload.index_categories || []) {
+      const items = rows.find((row) => row.id === category.feature_type)?.items || [];
+      const memberIds = new Set(category.items);
+      rows.push({ id: `index:${category.id}`, label: category.name, items: items.filter((item) => memberIds.has(item.id)) });
+    }
     categories.forEach((name) => {
       rows.push({
         id: `world:${name}`,
@@ -93,18 +101,21 @@ export function StoryPieces() {
     });
     extras.forEach((list, type) => rows.push({ id: type, label: kindLabel(type), items: list.map(entityPiece) }));
     return rows;
-  }, [categories, payload.entities, payload.notes, payload.tree]);
+  }, [categories, payload.entities, payload.index_categories, payload.notes, payload.tree]);
 
   const needle = query.trim().toLowerCase();
+  const activeFilter = groups.some((group) => group.id === filter) ? filter : "all";
   const shown = groups
-    .filter((group) => filter === "all" || group.id === filter)
+    .filter((group) => activeFilter === "all" ? !group.id.startsWith("index:") : group.id === activeFilter)
     .map((group) => ({ ...group, items: group.items.filter((item) => matches(item, needle)) }))
-    .filter((group) => filter !== "all" || !needle || group.items.length > 0);
+    .filter((group) => activeFilter !== "all" || !needle || group.items.length > 0);
 
-  const open = groups.flatMap((group) => group.items).find((item) => item.key === openKey) || null;
+  const selectedKey = notesFocusId && !entityId ? `note:${notesFocusId}` : openKey;
+  const open = groups.flatMap((group) => group.items).find((item) => item.key === selectedKey) || null;
 
   function choose(item: Piece) {
     setOpenKey(item.key);
+    if (item.kind !== "note") desk.patch({ notesFocusId: null });
     if (item.kind === "chapter") {
       void desk.openChapter(item.id, { keepMode: true }).catch(desk.fail);
       return;
@@ -130,7 +141,7 @@ export function StoryPieces() {
             aria-label="Search pieces"
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select aria-label="Piece type" value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <select aria-label="Piece type" value={activeFilter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">All types</option>
             {groups.map((group) => (
               <option key={group.id} value={group.id}>{group.label} ({group.items.length})</option>
@@ -147,7 +158,7 @@ export function StoryPieces() {
                 <ul>
                   {group.items.map((item) => (
                     <li key={item.key}>
-                      <button type="button" aria-current={item.key === openKey ? "true" : undefined} onClick={() => choose(item)}>
+                      <button type="button" aria-current={item.key === selectedKey ? "true" : undefined} onClick={() => choose(item)}>
                         <strong>{item.title}</strong>
                         <span>{item.blurb}</span>
                       </button>
@@ -229,7 +240,6 @@ function NoteReader({ note }: { note: NoteRow }) {
   const chapterId = noteChapterId(desk.payload.links, note.id) || flattenChapters(desk.payload.tree)[0]?.id || 0;
   function save(title: string, body: string) {
     if (title === note.title && body === note.body) return;
-    if (!chapterId) return;
     void desk.saveChapterNote({ ...note, title: title || noteTitle(note), body }, chapterId).catch(desk.fail);
   }
   return (

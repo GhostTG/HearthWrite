@@ -29,11 +29,11 @@
 .hct .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .hct .copy{position:relative;z-index:6;min-width:0;align-self:center;display:flex;flex-direction:column;transform:translateY(6px)}
 .hct .title{font:600 52px/1.02 var(--disp);letter-spacing:-.015em}
-.hct .title a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hct .title a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .hct .by{margin-top:6px;color:var(--muted);font:italic 400 18px/1.3 var(--acc)}
 .hct .pill{align-self:flex-start;height:28px;margin-top:12px;padding:0 12px;border-radius:var(--radius);background:var(--control);box-shadow:var(--clay-press);font:700 13px/28px var(--ui)}
 .hct .blurb{
-  margin-top:24px;color:var(--muted);font:italic 400 18px/1.45 var(--acc);
+  margin-top:24px;color:var(--muted);font:400 18px/1.45 var(--acc);
   display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
 }
 .hct [title=Votes],[title=Rating]{display:none}
@@ -57,7 +57,7 @@
 .hct .row .rank{justify-self:center;width:38px;height:46px;border-radius:12px;color:color-mix(in srgb,var(--paper) 94%,var(--cbtn))}
 .hct .row .cover{width:64px;height:96px}
 .hct .tx{min-width:0}
-.hct .tx h3{font:600 22px/1.15 var(--disp);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hct .tx h3{font:600 22px/1.15 var(--disp);letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .hct .tx .by{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.25}
 .hct .row button.fol{padding:0 12px}
 .hct .row:is(:hover,:focus-within){background:color-mix(in srgb,var(--control) 82%,var(--cbtn));box-shadow:inset 0 1px 0 var(--lit-clay),inset 0 -1px 0 var(--shade-clay)}

@@ -603,7 +603,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel__sum {
   }
   .hw-e7-panel {
     width: 100%;
-    max-height: calc(100dvh - 56px);
+    max-height: calc(100dvh - var(--hw-phone-tab-h, 56px) - var(--wp-admin--admin-bar--height, 0px));
     margin: 0;
     border-radius: var(--radius) var(--radius) 0 0;
   }

@@ -180,9 +180,7 @@ export function DeskLayout() {
     />
   );
 
-  const outlineBody = noChapters && !(payload.tree.volumes || []).length ? (
-    <DeskEmpty sentence="Outline shows the volumes, arcs, and chapters of this story." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
-  ) : (
+  const outlineBody = (
     <StructureTree
       tree={payload.tree}
       variant="outline"
@@ -204,6 +202,7 @@ export function DeskLayout() {
       <header className="hw-sm-outline-head">
         <h2>Outline</h2>
       </header>
+      {noChapters ? <p>Outline shows the volumes, arcs, and chapters of this story.</p> : null}
       {outlineBody}
     </section>
   );
@@ -312,6 +311,7 @@ export function DeskLayout() {
       progress={payload.progress}
       strip={payload.strip}
       chapters={chapters}
+      tree={payload.tree}
       continueChapter={payload.continue_chapter}
       lastChapterId={lastChapterId}
       release={payload.release}
@@ -324,6 +324,8 @@ export function DeskLayout() {
         } else void desk.openChapter(id).catch(desk.fail);
       }}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
+      onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
+      onAddArc={(id, title) => desk.addArc(id, title).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}

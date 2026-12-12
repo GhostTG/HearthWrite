@@ -133,7 +133,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 15px;
+  top: 2px;
   height: 2px;
   margin-top: 0;
   background: var(--hw-rp-line);
@@ -212,6 +212,15 @@
   line-height: 18px;
   white-space: nowrap;
 }
+.hw-sm-tl-endpoint-guide {
+  position: absolute;
+  bottom: 100%;
+  height: calc(3px + var(--row, 0) * 24px);
+  border-left: 1px dashed color-mix(in srgb, var(--ev, var(--hw-rp-accent)) 65%, transparent);
+  pointer-events: none;
+}
+.hw-sm-tl-endpoint-guide.is-start { left: 0; }
+.hw-sm-tl-endpoint-guide.is-end { right: 0; }
 .hw-sm-tl-resize {
   flex: 0 0 12px;
   width: 12px;

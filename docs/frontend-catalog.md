@@ -113,6 +113,8 @@ Default Explore (Room flag off) is the **shelf wall** in `frontend/src/sections/
 
 Small-card cover hover is plain lift + WTR pin. Cover/title click opens **M1c** (shared story preview). Explore captions use shared `Cap` (title + CapStats only; no author; Rating omitted when 0). A story with no cover paints the title on a cloth face. Phone (≤720) uses the same shelf component with the phone layout (`forcePhone`), not the older cover-left stream. Explore stays a search-and-filter tool — no curated lists in the hero.
 
+Explore and Collections add a restrained local accent wash to the default light Ember pack; other theme packs retain their own colors.
+
 ## Section ids (library)
 
 Clay L1 (Batch 3): Currently reading slab + shelf tab slab + My lists. Shared `CapStats` / Batch 1 `.lib-*` / `.cbtn`.

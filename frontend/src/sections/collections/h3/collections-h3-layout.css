@@ -40,6 +40,15 @@ body.hw-collections-page .wnav-inner {
   overflow: visible;
 }
 
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-h3[data-hw-collections] {
+  background-image: radial-gradient(
+    ellipse 60rem 28rem at 50% 18rem,
+    color-mix(in srgb, var(--hw-accent) 12%, transparent),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+}
+
 .hw-h3 .W {
   padding-top: 88px;
 }

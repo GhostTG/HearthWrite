@@ -79,12 +79,12 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 5,
                 'body' => '<p>HearthWrite uses a handful of scores so shelves can answer different questions — “hot this week,” “quietly excellent,” “easy to binge,” and so on.</p>
 <p>Each score is a number from 0 to 100 on a story. Behind the scenes, the site watches what readers actually do: open chapters, stick around, follow, finish, rate, and recommend. Those actions refresh the scores. Scheduled jobs then rebuild homepage and Collections shelves from the latest numbers — so a shelf can look unchanged for a little while after you publish.</p>
-<p>New stories often look quiet on purpose. A tiny audience can make any ratio look dramatic, so early scores stay muted until more people actually read. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
+<p>New stories often look quiet on purpose. A tiny audience can make a ratio look dramatic, so some scores are reduced when there is little reading data. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
 <p>Open any term below when a shelf or button name feels unfamiliar. You do not need the formulas to enjoy the site — but if you want the longer walkthrough, start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
 <ul>
 <li><a href="' . $topic('what-is-momentum') . '">Momentum</a> — heat right now (recent week)</li>
-<li><a href="' . $topic('popular') . '">Popular</a> — broad reach + solid ratings</li>
-<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — loved without being huge yet</li>
+<li><a href="' . $topic('popular') . '">Popular</a> — readership, follows, and ratings</li>
+<li><a href="' . $topic('hidden-gem') . '">Hidden Gem</a> — ratings and early retention, with a smaller-reach boost</li>
 <li><a href="' . $topic('bingeable') . '">Bingeable</a> — people keep reading once they start</li>
 <li><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a> — strong ratings and “I’d recommend this”</li>
 <li><a href="' . $topic('consistency') . '">Consistently Updated</a> — recent updates plus ongoing reader activity</li>
@@ -140,7 +140,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <p><strong>What feeds it</strong> (roughly the last seven days):</p>
 <ul>
 <li>Chapter opens</li>
-<li>New unique readers</li>
+<li>Distinct readers who opened a chapter, including returning readers</li>
 <li>Chapter finishes / completions</li>
 <li>New follows</li>
 <li>New reviews</li>
@@ -334,7 +334,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Browse Collections',
                 'body' => '<p>Three shelves people mix up:</p>
 <ul>
-<li><strong><a href="' . $topic('hidden-gem') . '">Hidden Gem</a></strong> — excellent with a smaller crowd.</li>
+<li><strong><a href="' . $topic('hidden-gem') . '">Hidden Gem</a></strong> — ratings and early retention, with a smaller-reach boost.</li>
 <li><strong><a href="' . $topic('bingeable') . '">Bingeable</a></strong> — once people start, they keep going.</li>
 <li><strong><a href="' . $topic('critically-acclaimed') . '">Critically Acclaimed</a></strong> — strong ratings and recommendations.</li>
 </ul>
@@ -360,7 +360,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 60,
                 'body' => '<p>Two calming facts:</p>
 <ul>
-<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences (or quiet recent weeks) keep scores muted so noise does not look like destiny. Lifetime audience confidence and recent-activity confidence both exist.</li>
+<li><strong><a href="' . $topic('confidence') . '">Confidence</a></strong> — small audiences or quiet recent weeks reduce certain scores. Lifetime audience confidence and recent-activity confidence apply to different scores.</li>
 <li><strong><a href="' . $topic('snapshots') . '">Snapshots</a></strong> — homepage and Collections shelves refresh on a schedule, so a shelf can look unchanged for a little while even after you publish.</li>
 </ul>
 <p>If something looks “stuck,” wait for the next refresh before assuming anything is broken. Explore lanes can feel fresher because they filter live score meta. Full pipeline: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
@@ -643,13 +643,13 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
                 'body' => '<p>Start with a genre or tag if you have a craving. Add length or status if you want something short, ongoing, or complete.</p>
-<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Momentum, Consistency, Popular, Hidden Gem, Bingeable, Critically Acclaimed, and similar. Leaving the lane empty falls back to that lane’s natural order.</p>
+<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Trending, Consistency, Popular, Hidden Gems, Bingeable, Critically Acclaimed, and similar. Leave Sort by empty to keep the active lane’s ranking order.</p>
 <p><strong>Sort by</strong> is separate: catalog sorts like title, word count, or chapter count, with an ascending/descending toggle. Lane and Sort by can combine — mood first, then tidy the list.</p>
 <p>Mood cheat sheet:</p>
 <ul>
-<li>Want something lively right now → Momentum</li>
+<li>Want something lively right now → Trending (Momentum)</li>
 <li>Want a steady updater → Consistency</li>
-<li>Want a quiet standout → Hidden Gem</li>
+<li>Want a quiet standout → Hidden Gems</li>
 <li>Want something easy to sink into → Bingeable</li>
 <li>Want praise and recommendations → Critically Acclaimed / Acclaim</li>
 <li>Want broad reach that still holds up → Popular</li>
@@ -835,7 +835,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
                 'body' => '<p>In Studio, <strong>Momentum</strong> is your “are we heating up?” chip — recent opens, readers, finishes, follows, and reviews.</p>
-<p>A quiet week cools it even after a big month. New stories stay muted until recent readers look real.</p>
+<p>It counts distinct readers who opened a chapter in the last seven days, including returning readers. A quiet week cools it even after a big month. Recent-reader Confidence reduces the score when that audience is small.</p>
 <p>Popular is broader fame. Consistency is update rhythm. Momentum is the near-term pulse.</p>',
             ],
             [
@@ -899,37 +899,37 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Popular',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Broad reach plus ratings that hold up.',
+                'subtitle' => 'Readership, follows, and ratings together.',
                 'menu_order' => 42,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Popular</strong> blends how many people know the story with how well it is rated — compared with the rest of the catalog.</p>
+                'body' => '<p><strong>Popular</strong> blends readership, follows, and ratings, generally comparing a story with the rest of the catalog. Reach and follows together contribute more than ratings; a high score does not guarantee strong ratings.</p>
 <p><strong>What feeds it</strong></p>
 <ul>
 <li>Unique reader reach (biggest slice)</li>
 <li>Follows</li>
 <li>Rating quality — the public rating score tempered by how many ratings exist</li>
-<li>A smaller direct contribution from the star score itself once enough ratings land</li>
+<li>A smaller contribution from the star score, scaled by the number of ratings</li>
 </ul>
-<p>Primary popular rails also expect minimum audience and rating counts before a title appears. Popularity refreshes with homepage and Collections snapshot jobs, so it can lag a day behind live reading. Momentum is the “this week” cousin if you need something more immediate.</p>',
+<p>When catalog comparisons are unavailable, a fallback calculation uses the same kinds of ingredients. The homepage Most Popular rail normally requires at least 25 unique readers and five ratings, with an exception for classics; it also requires a score above zero. Other shelves may have different rules. Popularity refreshes with homepage and Collections snapshots, so it can lag behind reading activity.</p>',
             ],
             [
                 'slug' => 'hidden-gem',
                 'title' => 'Hidden Gem',
                 'section' => 'the-almanac',
                 'audience' => 'author',
-                'subtitle' => 'Strong love without needing a mega-audience.',
+                'subtitle' => 'Ratings and early retention, with a smaller-reach boost.',
                 'menu_order' => 44,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p><strong>Hidden Gem</strong> lifts stories with strong ratings and early stickiness while they are still relatively undiscovered.</p>
+                'body' => '<p><strong>Hidden Gem</strong> combines ratings, early retention, and a boost for smaller readership. It is a discovery signal, not a guarantee that every listed story is highly rated or little-known.</p>
 <p><strong>What feeds it</strong></p>
 <ul>
 <li>Public rating quality</li>
-<li>Early retention (readers who start keep going)</li>
-<li>An underdog bonus that fades as absolute reach grows huge</li>
+<li>Early retention, measured by readers reaching chapter three</li>
+<li>A smaller-reach boost that fades as lifetime unique readers grow</li>
 </ul>
-<p>Once a title is already enormous, it is less “hidden.” Confidence keeps small samples quiet until enough unique readers make the compliment trustworthy.</p>',
+<p>The smaller-reach boost reaches zero at 5,000 lifetime unique readers; it is not a cutoff for the whole score. Audience Confidence also scales the score down for small readership, so a story can have a smaller-reach boost and still be muted. A positive score alone does not promise a shelf placement.</p>',
             ],
             [
                 'slug' => 'confidence',
@@ -940,13 +940,13 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 46,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p><strong>Confidence</strong> is the site’s way of saying “wait for a real sample.” Early numbers stay muted so a handful of readers cannot look like a movement.</p>
-<p>There are two common flavors:</p>
+                'body' => '<p><strong>Confidence</strong> reduces certain scores when there is little readership data. It scales a score gradually rather than holding it at zero until a fixed audience arrives.</p>
+<p>Discovery uses two readership measures:</p>
 <ul>
-<li><strong>Audience confidence</strong> — based on lifetime unique readers versus typical stories on the site.</li>
-<li><strong>Recent-activity confidence</strong> — based on unique readers in the recent window (used heavily by Momentum).</li>
+<li><strong>Audience confidence</strong> — lifetime unique readers compared with a site readership benchmark. It scales Hidden Gem and Bingeable.</li>
+<li><strong>Recent-activity confidence</strong> — distinct chapter readers in the last seven days compared with a recent-readership benchmark. It scales Momentum, including when those readers have visited before.</li>
 </ul>
-<p>If Fan Score, Momentum, or Hidden Gem feel stuck near the floor after you launch, grow unique readers first. Quiet early charts are usually confidence — not a broken dashboard.</p>',
+<p>When a site benchmark is unavailable, the site uses a fallback based on the story’s own reader count. Popular uses separate rating-count checks, and Fan Score has its own ingredients. A low score can have several causes; Confidence is not the only explanation.</p>',
             ],
             [
                 'slug' => 'snapshots',
@@ -1010,9 +1010,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $create,
                 'feature_label' => 'Create a story',
-                'body' => '<p>Create Story walks you through the basics: title, synopsis, genres, tags, cover, and content warnings.</p>
-<p>Publishing health will nudge you if something important is missing before you push hard for discovery.</p>
-<p>Do not wait for impressive scores on day one. Write the next chapter; scores follow readers, and readers follow a story worth returning to.</p>',
+                'body' => '<p>In Writing Studio, choose Create Story and fill in the title, synopsis, genres, tags, cover, and content warnings.</p>
+<p>A title and synopsis are needed for story readiness. For discovery, the story also needs a cover, a content rating, and at least one live chapter with a body. Open the story from Stories to write and publish a chapter.</p>',
             ],
             [
                 'slug' => 'importing-a-story',
@@ -1025,8 +1024,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Open Create Story',
                 'body' => '<p>Import helps you move a serial you already wrote elsewhere into HearthWrite.</p>
 <p>URL import has dedicated adapters for Royal Road, Scribble Hub, Archive of Our Own, Wattpad, Inkitt, Tapas novels, FanFiction.net, WebNovel, SpaceBattles, and Sufficient Velocity. Patreon and locked “Read more” pages usually need export or paste — HearthWrite will say so instead of silently importing a teaser.</p>
-<p>Afterward, check chapter order, titles, and draft versus published status. Confirm your email in Settings first — imports need a verified address.</p>
-<p>Ownership checks exist so readers can trust that imported work belongs here. Follow the prompts if the site asks you to verify.</p>',
+<p>Review the imported chapter titles, order, and text before committing. You must attest that you have the rights to the work. Confirm your email in Settings first — imports need a verified address.</p>
+<p>Imported chapters are drafts. Complete any ownership verification prompted by the site before publishing them; a successful import alone does not publish them.</p>',
             ],
             [
                 'slug' => 'originality',
@@ -1054,9 +1053,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Writing Studio',
-                'body' => '<p>Chapters live under each story — open Stories, then manage chapters for that serial.</p>
-<p>Draft when you are still shaping. Publish when ready. Schedule if you want a release to land later. Reorder if the sequence needs a fix.</p>
-<p>Steady updates keep Momentum healthier than long silences with a giant backlog.</p>',
+                'body' => '<p>In Studio → Stories, open Manage on the story. Choose Add chapter, enter a title, and write in the chapter editor. Changes save as you work; check the save indicator.</p>
+<p>Use Publish when the chapter is ready. To schedule, use Release rhythm on Story Home for a repeating cadence, or set a date on a chapter in the Home structure. Drag chapters in the binder to reorder them.</p>
+<p>A chapter needs a title and body to publish. Scheduling and a steady cadence do not by themselves guarantee Momentum: that score follows recent reader activity.</p>',
             ],
             [
                 'slug' => 'managing-a-story',
@@ -1067,8 +1066,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 40,
                 'feature_url' => $studio,
                 'feature_label' => 'Go to Stories',
-                'body' => '<p>Manage is the hub for a single story: cover and status at a glance, publishing health, and doors into Chapters, Analytics, and Community.</p>
-<p>Start here when you are unsure where a tool lives — it beats hunting disconnected screens.</p>',
+                'body' => '<p>In Studio → Stories, choose Manage on a story to open its desk. Story Home shows volumes, arcs, and chapters. Select a chapter to write, or use Add chapter to start one. The Codex keeps character, place, and note categories separate from the manuscript.</p>
+<p>Use Story → Story details to edit the story, Release rhythm to manage recurring releases, or Import chapters to add existing work. Analytics and Community are separate Studio sections.</p>',
             ],
 
             /* ========== LEDGER ========== */
@@ -1081,7 +1080,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Studio',
-                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own. Analytics goes deep on one story. Community and Manage stay story-scoped.</p>
+                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own; choose Manage on a story to open its desk. Analytics goes deep on one story, and Community connects authors with communities and story discussion boards.</p>
 <p>Emberwright tiers reward healthy publishing habits. They are separate from public shelves, but they celebrate the same good instincts: cadence, readers, and conversation.</p>
 <p>N/A means “not enough calibrated data yet.” Demo stories are for layout preview only.</p>',
             ],
@@ -1090,18 +1089,19 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Studio Analytics',
                 'section' => 'the-ledger',
                 'audience' => 'author',
-                'subtitle' => 'Overview, Readers, Retention, Reception.',
+                'subtitle' => 'Overview, Audience, Retention, Chapters, Reception.',
                 'menu_order' => 20,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p>Four tabs, four jobs:</p>
+                'body' => '<p>Choose a story in Analytics, then use its five tabs:</p>
 <ul>
 <li><strong>Overview</strong> — Story Health, Momentum, Fan Score, a few key numbers, one chart, one suggested next step.</li>
-<li><strong>Readers</strong> — who is here (followers, new versus returning).</li>
-<li><strong>Retention</strong> — do people keep reading, and where do they leave?</li>
+<li><strong>Audience</strong> — who is here (followers, new versus returning).</li>
+<li><strong>Retention</strong> — where readers stick with the story, drop off, or return.</li>
+<li><strong>Chapters</strong> — chapter-by-chapter opens, completion, drop-off, and engagement.</li>
 <li><strong>Reception</strong> — ratings, reviews, engagement, Fan Score breakdown.</li>
 </ul>
-<p>Hover dotted terms to open Almanac definitions. Empty cards stay hidden when there is nothing real to show.</p>',
+<p>Hover a dotted term for a short explanation; click it for its Almanac definition. Small samples can limit what the charts show.</p>',
             ],
             [
                 'slug' => 'supporting-authors',
@@ -1264,6 +1264,122 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             );
         }
         return $articles;
+    }
+}
+
+if (!function_exists('hw_guidebook_migrate_v14')) {
+    /**
+     * Update only exact, unedited v13 seed definitions. False requests a retry
+     * after a WordPress write error; missing and edited articles are skipped.
+     */
+    function hw_guidebook_migrate_v14() {
+        // SHA-256 of the complete v13 definitions, with the site root replaced
+        // by https://hw-seed.invalid/. The second hash is the local v13 variant.
+        $baselines = [
+            'lexicon-how-to-read-scores' => ['e2aa86facab3f85aede3fdc2a9cdd307d561f3f7e5cc6111a2d5a64a059611a2', 'da2059cfa906c6829e563de886b9c8684359321cbabb7f72db8424a6908d1faf'],
+            'how-discovery-decides' => ['4f7952bb027b8c6ce54a7bf63dde2d665fef2fd5911ba4a2343d5ca1560eb5b6', 'c473f73d55d378bf798a1dd6fb33cc263281924ebb9ab8cb52d76550eb55a6e2'],
+            'what-is-momentum' => ['5b0de0c593a854157df83ba6b6bba33d198c978b43beda06800de1e62c46fef0', '73489b343a9dfa5ae9a7546ee209c8671d93998ebed7676090739a042d7ce696'],
+            'hidden-gem-bingeable-acclaim' => ['1fe383bbf674bded261f17240c53215da74096c42ba81374dfa9092d4849a360', '0579730fb773099c06a69982ea5d63fbcab1a87705e199b7824ebf3274a34290'],
+            'popular-vs-rising' => ['6a760bf826354e107f2b70e41e880f8ebeff6ec59f74fa7e069279ec8c74ca40', 'b595aadee82c1bc0b136170d4f1eb3bb56adc6ada3c8ffcb57840e170b2e22c7'],
+            'confidence-and-snapshots' => ['2190e7a1d7a942b25b40e98123c8b9c10841f3c091073d2681dcbb6673b8cb3d', '79d255b3b1d11f1a25ad60405a9dec808097e127cdfda392befed885c7518928'],
+            'using-explore' => ['797fe06ef1540b718b6eba1605cf0bebd270343ddd19a2ffdf278cf4221375f7'],
+            'using-rankings' => ['04218a39dc30e7996109cb3cfbb9ff9dc922eb999002ce9f50b7203d088e60cf'],
+            'momentum' => ['06da3e93c02758bc9b20e9ae5ccb36468fbb14fea5262bdaef00800bacc4dae3', '537ab0ec55dce2c04b53157fe9b6c8129f3be4e820a925e69fbba558925ff30b'],
+            'popular' => ['f86c85204c42500cbada2a5a597b8e66d166e3c635a1bef7157d6a29c26b66c8', '8fb9338a4b2089d1046f0991601e6d2db396d5d18d6dab3ee374cca197cffcfd'],
+            'hidden-gem' => ['e996535fc155e1a24909a2dfd14ed0d7fa128a8498c06cbd6c8eda31f2ee8f70', '9aaf3dd0d1e15e277b0709e5bffd7014ebc1f4e4151104bcfacd0d92f791ab57'],
+            'confidence' => ['a7fab947b79dafd5aa41376867b008e1eb14888b02aa7391d6bdb5348721a7f8', 'b836dec1d1ab0d81dfafa1b5b459c5e635e0d9550a60d5ec5bf523925dbfbaca'],
+            'discovery-and-shelves' => ['c9a4ebbcb072799797f4ee9a9a116a7b3c3fd1c70605f0ea823d755a58226685', '16eb09f7eb0aa84222e95b306520d9de2b88c6441e57dc91c5d423e21981dccc'],
+            'creating-a-story' => ['87ba65d07ad7e626faaf93b97c549630cf6384185ed72553b6a55ffbeeda6f34'],
+            'importing-a-story' => ['bcf93375fdec50a8cea12cd99ae9e51b9755960dae0f70d687df9f847b1c8cd1'],
+            'creating-and-scheduling-chapters' => ['d10c6bd033bd1f6108663edbdae4a0cdc0fcc2da07b7e9cdcfc101ec7dc6ef64'],
+            'managing-a-story' => ['ba3f86c53ee1876ecf01fd3b9305a4c4d6e7d9bd5780dffa1d07674aa4310cf2'],
+            'author-dashboard' => ['cb05742cca8d0ebc13091a40ff66bd4a410472a892abcd9cdd01e9821eeab171'],
+            'understanding-analytics' => ['2282bf967010f803d3d594773e31a22c3c61ec6c90487542368c523be2ef3da5'],
+        ];
+        if (!taxonomy_exists(HW_GUIDE_SECTION_TAX) || !taxonomy_exists(HW_GUIDE_TAG_TAX) || !post_type_exists(HW_GUIDE_CPT)) {
+            return false;
+        }
+        $root = home_url('/');
+        $marker = 'https://hw-seed.invalid/';
+        if (!$root || $root === $marker) {
+            return false;
+        }
+        $ok = true;
+        foreach (hw_guidebook_seed_defs() as $def) {
+            $slug = (string) $def['slug'];
+            if (!isset($baselines[$slug])) {
+                continue;
+            }
+            $post = get_page_by_path($slug, OBJECT, HW_GUIDE_CPT);
+            if (!$post instanceof WP_Post || $post->post_status !== 'publish' || $post->post_name !== $slug || (int) $post->post_parent !== 0 || $post->post_password !== '') {
+                continue;
+            }
+            $sections = wp_get_object_terms($post->ID, HW_GUIDE_SECTION_TAX, ['fields' => 'slugs']);
+            $tags = wp_get_object_terms($post->ID, HW_GUIDE_TAG_TAX, ['fields' => 'ids']);
+            if (is_wp_error($sections) || is_wp_error($tags)) {
+                $ok = false;
+                continue;
+            }
+            if (count($sections) !== 1 || $tags) {
+                continue;
+            }
+            $meta = get_post_meta($post->ID);
+            $allowed = ['_edit_lock', '_edit_last', 'hw_guide_audience', 'hw_guide_subtitle', 'hw_guide_feature_url', 'hw_guide_feature_label'];
+            if (array_diff(array_keys($meta), $allowed)
+                || !isset($meta['hw_guide_audience'], $meta['hw_guide_subtitle'])
+                || count($meta['hw_guide_audience']) !== 1 || count($meta['hw_guide_subtitle']) !== 1
+                || (isset($meta['hw_guide_feature_url']) && count($meta['hw_guide_feature_url']) !== 1)
+                || (isset($meta['hw_guide_feature_label']) && count($meta['hw_guide_feature_label']) !== 1)) {
+                continue;
+            }
+            $stored = [
+                'slug' => $post->post_name,
+                'title' => $post->post_title,
+                'section' => $sections[0],
+                'audience' => $meta['hw_guide_audience'][0],
+                'subtitle' => $meta['hw_guide_subtitle'][0],
+                'menu_order' => (int) $post->menu_order,
+            ];
+            // The seeded excerpt and subtitle are identical; compare both.
+            if ($post->post_excerpt !== $stored['subtitle']) {
+                continue;
+            }
+            if (isset($meta['hw_guide_feature_url'])) {
+                $stored['feature_url'] = $meta['hw_guide_feature_url'][0];
+            }
+            if (isset($meta['hw_guide_feature_label'])) {
+                $stored['feature_label'] = $meta['hw_guide_feature_label'][0];
+            }
+            $stored['body'] = $post->post_content;
+            $json = json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($json === false || strpos($json, $marker) !== false) {
+                continue;
+            }
+            $fingerprint = hash('sha256', str_replace($root, $marker, $json));
+            if (!in_array($fingerprint, $baselines[$slug], true)) {
+                continue;
+            }
+            $subtitle = sanitize_text_field((string) ($def['subtitle'] ?? ''));
+            if ($post->post_content === (string) $def['body'] && $post->post_excerpt === $subtitle) {
+                continue;
+            }
+            $result = wp_update_post(wp_slash([
+                'ID' => $post->ID,
+                'post_content' => (string) $def['body'],
+                'post_excerpt' => (string) ($def['subtitle'] ?? ''),
+            ]), true);
+            if (is_wp_error($result) || !$result) {
+                $ok = false;
+                continue;
+            }
+            if ($stored['subtitle'] !== $subtitle) {
+                update_post_meta($post->ID, 'hw_guide_subtitle', wp_slash($subtitle));
+                if (get_post_meta($post->ID, 'hw_guide_subtitle', true) !== $subtitle) {
+                    $ok = false;
+                }
+            }
+        }
+        return $ok;
     }
 }
 

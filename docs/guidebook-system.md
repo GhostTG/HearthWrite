@@ -57,7 +57,7 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 |------|------|
 | `PHP/HearthWriteGuidebook.php` | CPT/tax/meta, `/help/` redirect, topic URLs, Almanac body formatter, `hw_guidebook_load_seed()` / `hw_guidebook_load_render()` |
 | `PHP/HearthWriteGuidebookRender.php` | Hub shortcode, search, article/section HTML, enqueue — loaded on `/guidebook/` |
-| `PHP/HearthWriteGuidebookSeed.php` | Idempotent seed/refresh (`hw_guidebook_seeded_v15`) — loaded on admin seed bootstrap and CLI, not every front request |
+| `PHP/HearthWriteGuidebookSeed.php` | Idempotent v15 seed and fingerprint-guarded v13 copy migration — loaded on admin seed bootstrap and CLI, not every front request |
 | `PHP/HearthWriteGuidebookSeedDiscovery.php` | Discovery Lexicon/Almanac article bodies merged into the seed defs |
 | `PHP/HearthWriteStudioAlmanac.php` | Studio Almanac panel, pillars, term registry |
 | `CSS/HearthWriteStudioAlmanac.css` | Almanac clay slabs and dotted term tooltips |
@@ -75,7 +75,9 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - Document **shipped** behavior only. Keep naming current (Weekly Prompts, not Writing Arena; Embers vs Wisps; Social feed vs Communities).
 - Draft guides stay private; only `publish` appears in hub/search.
 - Engineering docs stay in `docs/` — Guidebook is the product-facing layer.
-- Force-refresh: visit wp-admin as admin (bumps `hw_guidebook_seeded_v15`, rewrites seeded article bodies with `$force_update=true`) or run `php infra/bin/hw-guidebook-seed.php`. Seeded Guidebook posts are product copy — the force path overwrites those slugs; it does not invent a separate user-edit lock.
+- An admin visit with no `hw_guidebook_seeded_v15` flag inserts missing articles without overwriting existing posts. The copy migration runs once under `hw_guidebook_v13_copy_migrated`, even on sites that had already recorded the older v14 flag.
+- The migration updates only published articles on the explicit v13 allowlist that match a frozen SHA-256 fingerprint of the title, body, subtitle/excerpt, order, audience, section, and feature link/label. The site root is normalized before hashing. Edited, draft, or unmatched articles stay as-is; write and taxonomy errors leave the migration pending for another admin visit.
+- `php infra/bin/hw-guidebook-seed.php` is an explicit force-refresh that overwrites the seeded slugs. It is not part of the automatic migration.
 
 ## Voice anti-patterns (do not ship)
 

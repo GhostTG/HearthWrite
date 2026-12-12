@@ -292,6 +292,8 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
   list-style: none;
   pointer-events: none;
 }
+.hw-gb-nav-drawer { scrollbar-width: none; }
+.hw-gb-nav-drawer::-webkit-scrollbar { display: none; }
 .hw-gb-nav-drawer__summary::-webkit-details-marker {
   display: none;
 }

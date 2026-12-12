@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Tree, TreePart, TreeRow } from "../../shared/h3/TreeRow";
 import { useDesk } from "./deskContext";
+import { noteChapterId } from "./format";
 import type { RailTab } from "./deskState";
-import type { DeskMode, EntityRow } from "./types";
+import type { DeskMode, EntityRow, IndexCategory } from "./types";
+import { CharacterFields } from "./views/CharacterFields";
 import { MapIndex } from "./views/MapIndex";
 
 const TABS: { id: RailTab; label: string }[] = [
@@ -44,13 +46,17 @@ function matches(name: string, query: string) {
 function InlineAdd({
   label,
   placeholder,
+  character = false,
   onAdd,
 }: {
   label: string;
   placeholder: string;
-  onAdd: (name: string) => Promise<void>;
+  character?: boolean;
+  onAdd: (name: string, attrs: Record<string, string>) => Promise<void>;
 }) {
+  const { fail } = useDesk();
   const [value, setValue] = useState("");
+  const [attrs, setAttrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   return (
     <form
@@ -60,13 +66,14 @@ function InlineAdd({
         const name = value.trim();
         if (!name || busy) return;
         setBusy(true);
-        void onAdd(name).finally(() => {
-          setBusy(false);
+        void onAdd(name, character ? attrs : {}).then(() => {
           setValue("");
-        });
+          setAttrs({});
+        }).catch(fail).finally(() => setBusy(false));
       }}
     >
       <input aria-label={label} placeholder={placeholder} value={value} onChange={(event) => setValue(event.target.value)} />
+      {character ? <CharacterFields attrs={attrs} onChange={setAttrs} /> : null}
       <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>Add</button>
     </form>
   );
@@ -76,10 +83,16 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
   const desk = useDesk();
   const { payload, categories, railTab, mode, entityId, notesFocusId, chapterId } = desk;
   const [filter, setFilter] = useState("");
-  const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]["id"]>("all");
+  const [type, setType] = useState<"all" | CodexKind>("all");
   const [addKind, setAddKind] = useState<Exclude<CodexKind, "world_entry">>("character");
   const [loreCategory, setLoreCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
+  const [indexId, setIndexId] = useState("");
+  const [indexName, setIndexName] = useState("");
+  const [indexType, setIndexType] = useState<IndexCategory["feature_type"]>("character");
+  const [indexBusy, setIndexBusy] = useState(false);
+  const indexCategories = payload.index_categories || [];
+  const indexCategory = indexCategories.find((row) => row.id === indexId);
 
   const entities = payload.entities.filter((row) => row.attrs?.kind !== "axis_scale" && row.entity_type !== "timeline_event" && row.entity_type !== "map" && row.entity_type !== "map_marker");
   const notes = payload.notes;
@@ -98,7 +111,12 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
   }
 
   function openRow(groupId: CodexKind, row: { id: number; entity?: EntityRow }) {
-    if (groupId === "note") desk.openRecord("note", row.id);
+    if (groupId === "note") {
+      if (!noteChapterId(payload.links, row.id)) {
+        desk.goMode("pieces");
+      }
+      desk.openRecord("note", row.id);
+    }
     else if (row.entity) desk.openRecord(row.entity.entity_type, row.id, row.entity);
   }
 
@@ -107,19 +125,37 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
     return entityId === id;
   }
 
-  async function createNamed(kind: Exclude<CodexKind, "world_entry">, name: string) {
+  async function createNamed(kind: Exclude<CodexKind, "world_entry">, name: string, attrs: Record<string, string>) {
+    const category = indexCategory;
+    let id: number | undefined;
     if (kind === "note") {
-      if (!chapterId) return;
-      const saved = await desk.saveChapterNote({ title: name, body: "" }, chapterId);
-      if (saved) desk.openRecord("note", saved.id);
-      return;
+      const saved = await desk.saveChapterNote({ title: name, body: "" }, chapterId ?? undefined);
+      id = saved?.id;
+      if (id) {
+        if (!chapterId) desk.goMode("pieces");
+        desk.openRecord("note", id);
+      }
+    } else {
+      const saved = await desk.saveEntity({
+        entity_type: kind === "outline" ? "outline_item" : kind,
+        name,
+        summary: "",
+        attrs,
+        status: kind === "plot_thread" ? "open" : kind === "outline" ? "planned" : "",
+      }, true);
+      id = saved?.id;
     }
-    await desk.saveEntity({
-      entity_type: kind === "outline" ? "outline_item" : kind,
-      name,
-      summary: "",
-      status: kind === "plot_thread" ? "open" : kind === "outline" ? "planned" : "",
-    }, true);
+    if (!id) throw new Error("The saved entry could not be loaded.");
+    if (category) await desk.changeIndexCategory({ op: "include", category_id: category.id, item_id: String(id) });
+  }
+
+  async function updateIndex(action: () => Promise<void>) {
+    setIndexBusy(true);
+    try {
+      await action();
+    } finally {
+      setIndexBusy(false);
+    }
   }
 
   function filled(query: string) {
@@ -128,10 +164,9 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
       .map((group) => ({ ...group, rows: visible(group, query) }))
       .filter((group) => group.rows.length > 0);
   }
-  const shownGroups = filled("");
   const filteredGroups = filled(filter);
   const activeKind: CodexKind | "all" = type;
-  const createKind = activeKind === "all" ? addKind : activeKind === "world_entry" ? null : activeKind;
+  const createKind = indexCategory?.feature_type ?? (activeKind === "all" ? addKind : activeKind === "world_entry" ? null : activeKind);
   const createMeta = ADD_OPTIONS.find((option) => option.id === createKind) || null;
 
   const list = (rows: { id: number; title: string; entity?: EntityRow }[], groupId: CodexKind) => (
@@ -170,30 +205,6 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
           <>
             <h3 className="section-label">{payload.story?.title || "Manuscript"}</h3>
             {manuscript}
-            <h3 className="section-label">Codex</h3>
-            {shownGroups.length === 0 ? (
-              <>
-                <p className="empty-note">No codex entries yet.</p>
-                <button type="button" className="hw-sm-textbtn" onClick={() => desk.patch({ railTab: "codex" })}>Add an entry</button>
-              </>
-            ) : (
-              <Tree label="Codex">
-                {shownGroups.map((group) => (
-                  <TreePart key={group.id} title={group.label} count={group.rows.length}>
-                    {group.rows.map((row) => (
-                      <TreeRow
-                        key={`${group.id}-${row.id}`}
-                        leaf
-                        title={row.title}
-                        selected={selected(group.id, row.id)}
-                        tabIndex={0}
-                        onSelect={() => openRow(group.id, row)}
-                      />
-                    ))}
-                  </TreePart>
-                ))}
-              </Tree>
-            )}
           </>
         ) : null}
         {mode === "map" && railTab !== "manuscript" ? <MapIndex places /> : null}
@@ -214,14 +225,101 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
             </label>
             <label className="field">
               <span className="field-label">Type</span>
-              <select aria-label="Codex type" value={type} onChange={(event) => setType(event.target.value as typeof type)}>
+              <select aria-label="Codex type" value={indexCategory ? `index:${indexId}` : type} onChange={(event) => {
+                const value = event.target.value;
+                if (value.startsWith("index:")) setIndexId(value.slice(6));
+                else { setIndexId(""); setType(value as typeof type); }
+              }}>
                 {TYPE_OPTIONS.filter((option) => option.id !== "outline" || outline.length > 0).map((option) => (
                   <option key={option.id} value={option.id}>{option.label}</option>
                 ))}
                 {outline.length > 0 ? <option value="outline">Outline</option> : null}
+                {indexCategories.map((category) => <option key={category.id} value={`index:${category.id}`}>{category.name}</option>)}
               </select>
             </label>
-            {activeKind === "world_entry" ? (
+            <details>
+              <summary>Add Codex category</summary>
+              <form className="hw-sm-index-form" onSubmit={(event) => {
+                event.preventDefault();
+                if (!indexName.trim() || indexBusy) return;
+                void updateIndex(async () => {
+                  await desk.changeIndexCategory({ op: "add", name: indexName.trim(), feature_type: indexType });
+                  setIndexName("");
+                }).catch(desk.fail);
+              }}>
+                <label className="field">
+                  <span className="field-label">Category name</span>
+                  <input required maxLength={80} value={indexName} onChange={(event) => setIndexName(event.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">Entry type</span>
+                  <select value={indexType} onChange={(event) => setIndexType(event.target.value as typeof indexType)}>
+                    <option value="character">Characters</option>
+                    <option value="location">Places</option>
+                    <option value="note">Notes</option>
+                  </select>
+                </label>
+                <button type="submit" className="hw-sm-btn" disabled={indexBusy || !indexName.trim()}>Add category</button>
+              </form>
+            </details>
+            {indexCategory ? (() => {
+              const kind = indexCategory.feature_type;
+              const group = groups.find((row) => row.id === kind);
+              const memberIds = new Set(indexCategory.items);
+              const included = group ? visible(group).filter((row) => memberIds.has(row.id)) : [];
+              const available = group ? visible(group, "").filter((row) => !memberIds.has(row.id)) : [];
+              return (
+                <fieldset className="hw-sm-index-form" disabled={indexBusy}>
+                  <legend>{indexCategory.name}</legend>
+                  {included.length ? (
+                    <ul className="hw-sm-index-members">
+                      {included.map((row) => (
+                        <li key={row.id}>
+                          <button type="button" className="hw-sm-textbtn" onClick={() => openRow(kind, row)}>{row.title}</button>
+                          <button type="button" className="hw-sm-btn" aria-label={`Remove ${row.title} from ${indexCategory.name}`} onClick={() => void updateIndex(() => desk.changeIndexCategory({
+                            op: "exclude", category_id: indexCategory.id, item_id: String(row.id),
+                          })).catch(desk.fail)}>Remove</button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="empty-note">No matching entries in this category.</p>}
+                  {available.length ? (
+                    <form className="hw-sm-index-form" key={indexCategory.id} onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = event.currentTarget;
+                      const itemId = new FormData(form).get("entry");
+                      if (typeof itemId !== "string" || !itemId) return;
+                      void updateIndex(async () => {
+                        await desk.changeIndexCategory({ op: "include", category_id: indexCategory.id, item_id: itemId });
+                        form.reset();
+                      }).catch(desk.fail);
+                    }}>
+                      <select name="entry" aria-label="Existing entry" required defaultValue="">
+                        <option value="" disabled>Choose an existing entry</option>
+                        {available.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
+                      </select>
+                      <button type="submit" className="hw-sm-btn">Add existing</button>
+                    </form>
+                  ) : null}
+                  {createMeta ? (
+                    <InlineAdd
+                      key={`${indexCategory.id}:${kind}`}
+                      label={createMeta.placeholder}
+                      placeholder={createMeta.placeholder}
+                      character={kind === "character"}
+                      onAdd={(name, attrs) => updateIndex(() => createNamed(kind, name, attrs))}
+                    />
+                  ) : null}
+                  <button type="button" className="hw-sm-btn" onClick={() => {
+                    if (!window.confirm(`Delete “${indexCategory.name}”? Its entries will stay in the Codex.`)) return;
+                    void updateIndex(async () => {
+                      await desk.changeIndexCategory({ op: "delete", category_id: indexCategory.id });
+                      setIndexId("");
+                    }).catch(desk.fail);
+                  }}>Delete category</button>
+                </fieldset>
+              );
+            })() : activeKind === "world_entry" ? (
               <>
                 {(() => {
                   const group = groups.find((item) => item.id === "world_entry");
@@ -307,15 +405,13 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
                   </label>
                 ) : null}
                 {createMeta ? (
-                  createMeta.id === "note" && !chapterId ? (
-                    <p className="empty-note">Open a chapter to add a note.</p>
-                  ) : (
                     <InlineAdd
+                      key={createMeta.id}
                       label={createMeta.placeholder}
                       placeholder={createMeta.placeholder}
-                      onAdd={(name) => createNamed(createMeta.id, name).catch(desk.fail)}
+                      character={createMeta.id === "character"}
+                      onAdd={(name, attrs) => createNamed(createMeta.id, name, attrs)}
                     />
-                  )
                 ) : null}
               </>
             )}

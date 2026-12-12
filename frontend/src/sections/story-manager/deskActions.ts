@@ -6,10 +6,14 @@ import type { DeskAction, DeskFlags, DeskState } from "./deskState";
 import { pickChapterId, tabFor } from "./deskState";
 import { CHAPTER_NOTE_ROLE, countWords, flattenChapters, noteChapterId, noteTitle } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
-import type { ChapterRow, DeskMode, EntityRow, NoteRow, StoryBrief } from "./types";
+import type { ChapterRow, DeskMode, EntityRow, IndexCategory, NoteRow, StoryBrief } from "./types";
 import type { MoveTarget } from "./StructureTree";
 
 export type OpenChapterOptions = { keepMode?: boolean };
+type IndexChange =
+  | { op: "add"; name: string; feature_type: IndexCategory["feature_type"] }
+  | { op: "delete"; category_id: string }
+  | { op: "include" | "exclude"; category_id: string; item_id: string };
 
 export type DeskApi = {
   fail: (err: unknown) => void;
@@ -28,8 +32,9 @@ export type DeskApi = {
   deleteEntity: (id: number) => Promise<void>;
   deleteWorldEntries: (name: string) => Promise<void>;
   changeWorldCategory: (name: string, op: "add" | "delete") => Promise<void>;
+  changeIndexCategory: (change: IndexChange) => Promise<void>;
   addPlotForCharacter: (name: string) => Promise<void>;
-  saveChapterNote: (next: Partial<NoteRow> & { title: string; body: string }, onChapterId: number) => Promise<NoteRow | undefined>;
+  saveChapterNote: (next: Partial<NoteRow> & { title: string; body: string }, onChapterId?: number) => Promise<NoteRow | undefined>;
   saveChapterMeta: (id: number, summary: string, purpose: string) => Promise<void>;
   linkPair: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => Promise<void>;
   unlink: (id: number) => Promise<void>;
@@ -450,7 +455,13 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     dispatch({ type: "patch", patch: { notice: `Plot thread “${name}” is attached to ${entity.name}.` } });
   }
 
-  async function saveChapterNote(next: Partial<NoteRow> & { title: string; body: string }, onChapterId: number) {
+  async function changeIndexCategory(change: IndexChange) {
+    const data = await postManager(getLive().boot, "hw_story_manager_index_category", change);
+    if (!Array.isArray(data.categories)) throw new Error("The Index category response was incomplete.");
+    dispatch({ type: "indexCategories", categories: data.categories });
+  }
+
+  async function saveChapterNote(next: Partial<NoteRow> & { title: string; body: string }, onChapterId?: number) {
     try {
       const data = await postManager(getLive().boot, "hw_story_manager_note_save", {
         id: String(next.id || 0),
@@ -462,7 +473,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
       });
       const saved = asNote(data);
       if (saved) dispatch({ type: "note", note: saved });
-      if (saved?.id && !next.id) {
+      if (saved?.id && !next.id && onChapterId) {
         const linked = await postManager(getLive().boot, "hw_story_manager_link_set", {
           from_kind: "chapter",
           from_id: String(onChapterId),
@@ -599,6 +610,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     deleteEntity,
     deleteWorldEntries,
     changeWorldCategory,
+    changeIndexCategory,
     addPlotForCharacter,
     saveChapterNote,
     saveChapterMeta,
