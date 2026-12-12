@@ -140,6 +140,7 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
       type: "patch",
       patch: {
         mode: next,
+        atlasDraft: null,
         utility: null,
         creating: null,
         entityId: null,

@@ -37,6 +37,7 @@ export type DeskState = {
   railTab: RailTab;
   recordsTab: RecordsTab;
   entityId: number | null;
+  atlasDraft: { parentId?: number; portalId?: number; locationId?: number } | null;
   creating: CreateKind | null;
   worldCategory: string;
 };
@@ -119,6 +120,7 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     railTab: loc.openCodex || mode === "map" || mode === "timeline" || noteId ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
+    atlasDraft: null,
     notesFocusId: noteId,
     creating: null,
     worldCategory: "",
@@ -143,7 +145,8 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
         entityId: state.entityId === action.id ? null : state.entityId,
         payload: {
           ...state.payload,
-          entities: withoutId(state.payload.entities, action.id),
+          entities: withoutId(state.payload.entities, action.id).map((row) =>
+            row.entity_type === "map" && row.parent_id === action.id ? { ...row, parent_id: 0 } : row),
           links: linksWithout(state.payload.links, "entity", action.id),
         },
       };

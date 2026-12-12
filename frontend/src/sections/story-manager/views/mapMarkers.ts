@@ -8,7 +8,8 @@ export type SketchLabel = { type: "label"; x: number; y: number; text: string; s
 export type SketchPath = { type: "polygon" | "line"; points: MapPoint[]; swatch: DeskSwatch };
 export type SketchShape = SketchLabel | SketchPath;
 
-export type MapMarkerKind = "pin" | "region";
+export type MapMarkerKind = "pin" | "region" | "route";
+export const MARKER_NAMES = { pin: "Pin", region: "Region", route: "Route" };
 
 const SWATCH_IDS = new Set<string>(DESK_SWATCHES.map((swatch) => swatch.id));
 
@@ -84,15 +85,16 @@ export function mapMarkerAttrs(marker: {
     label: marker.label || "",
     on_timeline: marker.onTimeline === false ? "0" : "1",
   };
-  if (marker.kind === "region") attrs.points = JSON.stringify(marker.points || []);
+  if (marker.kind !== "pin") attrs.points = JSON.stringify(marker.points || []);
   return attrs;
 }
 
 export function markerPoint(row: EntityRow) {
+  const kind: MapMarkerKind = row.attrs.kind === "region" || row.attrs.kind === "route" ? row.attrs.kind : "pin";
   return {
     x: roundCoord(Number.parseFloat(row.attrs.x || "50") || 0),
     y: roundCoord(Number.parseFloat(row.attrs.y || "50") || 0),
-    kind: row.attrs.kind === "region" ? "region" as const : "pin" as const,
+    kind,
     points: parsePoints(row.attrs.points),
     swatch: swatchOf(row.attrs.swatch),
     onTimeline: row.attrs.on_timeline !== "0",
@@ -101,4 +103,21 @@ export function markerPoint(row: EntityRow) {
 
 export function shiftPoints(points: MapPoint[], dx: number, dy: number): MapPoint[] {
   return points.map(([x, y]) => [roundCoord(x + dx), roundCoord(y + dy)]);
+}
+
+export function simplifyFreehand(points: MapPoint[], tolerance = .4): MapPoint[] {
+  if (points.length < 4) return points;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const dx = last[0] - first[0], dy = last[1] - first[1];
+  const length = dx * dx + dy * dy;
+  let split = 0, max = tolerance * tolerance;
+  for (let i = 1; i < points.length - 1; i++) {
+    const x = points[i][0] - first[0], y = points[i][1] - first[1];
+    const t = length ? Math.max(0, Math.min(1, (x * dx + y * dy) / length)) : 0;
+    const distance = (x - dx * t) ** 2 + (y - dy * t) ** 2;
+    if (distance > max) { max = distance; split = i; }
+  }
+  if (!split) return [first, last];
+  return [...simplifyFreehand(points.slice(0, split + 1), tolerance).slice(0, -1), ...simplifyFreehand(points.slice(split), tolerance)];
 }

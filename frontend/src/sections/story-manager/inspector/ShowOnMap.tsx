@@ -26,11 +26,12 @@ export function ShowOnMap({
     if (!place) onLink("entity", entity.id, "entity", linked.id, "placed");
     let pin: EntityRow | undefined = pinsForLocation(links, entities, linked.id)[0];
     if (!pin) {
-      let map: EntityRow | undefined = storyMaps(entities)[0];
+      const map = storyMaps(entities)[0];
       if (!map) {
-        map = await desk.saveEntity({ entity_type: "map", name: "Map", summary: "", attrs: { base: "sketch" } }, false);
+        desk.goMode("map");
+        desk.patch({ atlasDraft: { locationId: linked.id } });
+        return;
       }
-      if (!map) return;
       pin = await desk.saveEntity({
         entity_type: "map_marker",
         parent_id: map.id,

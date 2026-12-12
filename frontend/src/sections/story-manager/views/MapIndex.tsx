@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useDesk } from "../deskContext";
 import type { EntityRow } from "../types";
 import { currentMap, storyMaps, unplacedLocations } from "./mapLinks";
@@ -9,13 +8,6 @@ export function MapIndex({ places }: { places: boolean }) {
   const maps = storyMaps(desk.payload.entities);
   const map = currentMap(desk.payload.entities, desk.entityId);
   const unplaced = map ? unplacedLocations(desk.payload.links, desk.payload.entities, map.id) : [];
-  const hasPlaces = desk.payload.entities.some((row) => row.entity_type === "location");
-  const [name, setName] = useState("");
-
-  async function addMap(title: string) {
-    const saved = await desk.saveEntity({ entity_type: "map", name: title, summary: "", attrs: { base: "sketch" } }, false);
-    if (saved) desk.goMode("map", { entityId: saved.id, railTab: "codex" });
-  }
 
   async function place(location: EntityRow) {
     if (!map) return;
@@ -32,7 +24,7 @@ export function MapIndex({ places }: { places: boolean }) {
   return (
     <>
       <h3 className="section-label">Maps</h3>
-      {maps.length === 0 ? <p className="empty-note">No maps yet.</p> : (
+      {maps.length > 0 ? (
         <ul className="tree" aria-label="Maps">
           {maps.map((row) => (
             <li key={row.id} role="none">
@@ -47,26 +39,14 @@ export function MapIndex({ places }: { places: boolean }) {
             </li>
           ))}
         </ul>
-      )}
-      <form
-        className="hw-sm-tree-addform"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const title = name.trim();
-          if (!title) return;
-          setName("");
-          void addMap(title).catch(desk.fail);
-        }}
-      >
-        <input aria-label="Map name" placeholder="Map name" value={name} onChange={(event) => setName(event.target.value)} />
-        <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!name.trim()}>Add</button>
-      </form>
+      ) : null}
+      <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => {
+        if (desk.mode !== "map") desk.goMode("map");
+        desk.patch({ atlasDraft: {}, ...(desk.phone ? { railCollapsed: true } : {}) });
+      }}>New Map</button>
       {places ? (
         <>
           <h3 className="section-label">Unplaced locations</h3>
-          {unplaced.length > 0 ? <p className="drag-hint">Drag onto the map</p> : (
-            <p className="empty-note">{hasPlaces ? "Every place is on this map." : "No places yet."}</p>
-          )}
           {unplaced.length > 0 ? (
             <ul aria-label="Unplaced locations">
               {unplaced.map((row) => (
