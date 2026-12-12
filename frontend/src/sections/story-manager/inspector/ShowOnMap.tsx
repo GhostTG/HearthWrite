@@ -2,6 +2,7 @@ import { useDesk } from "../deskContext";
 import type { EntityRow, StoryLink } from "../types";
 import { mapMarkerAttrs, markerPoint, parseSketch } from "../views/mapMarkers";
 import { pinsForLocation, placedLocation, storyMaps } from "../views/mapLinks";
+import { resolveMarkerAtTime } from "../views/atlas/temporal";
 import { roundAxis, type MarkerDraft } from "../views/storyMapMarkers";
 import "./live-atlas.css";
 
@@ -32,9 +33,10 @@ export function ShowOnMap({
     && entities.some((row) => row.entity_type === "map_marker" && row.id === (link.from_id === entity.id ? link.to_id : link.from_id)));
   const pin = pins[0] || entities.find((row) => direct && row.id === (direct.from_id === entity.id ? direct.to_id : direct.from_id));
   const map = pin && entities.find((row) => row.id === pin.parent_id && row.entity_type === "map");
-  const shape = pin && map ? markerPoint(pin) : null;
   const visible = draft.attrs?.show_on_map === "1" || (draft.attrs?.show_on_map !== "0" && Boolean(place || pin));
   const at = playhead ?? draft.axis_start;
+  const state = pin && map?.attrs.temporal_enabled === "1" ? resolveMarkerAtTime(pin, at) : null;
+  const shape = state ? (state.visible ? state : null) : pin && map ? markerPoint(pin) : null;
   const active = draft.kind === "span" ? at >= draft.axis_start && at <= draft.axis_end : Math.round(at) === Math.round(draft.axis_start);
 
   async function show() {

@@ -37,14 +37,15 @@ export function storyMaps(entities: EntityRow[]): EntityRow[] {
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
 }
 
-export function currentMap(entities: EntityRow[], entityId: number | null): EntityRow | null {
+export function currentMap(entities: EntityRow[], entityId: number | null, atlasMapId?: number | null): EntityRow | null {
   const maps = storyMaps(entities);
   const selected = entityId ? entities.find((row) => row.id === entityId) : undefined;
   if (selected?.entity_type === "map") return selected;
   if (selected?.entity_type === "map_marker") {
     return maps.find((row) => row.id === selected.parent_id) || maps[0] || null;
   }
-  return maps.find((row) => !maps.some((parent) => parent.id === row.parent_id)) || maps[0] || null;
+  return maps.find((row) => row.id === atlasMapId)
+    || maps.find((row) => !maps.some((parent) => parent.id === row.parent_id)) || maps[0] || null;
 }
 
 export function mapBreadcrumb(maps: EntityRow[], map: EntityRow) {

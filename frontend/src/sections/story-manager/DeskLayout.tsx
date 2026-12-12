@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TemporalDraft } from "./views/atlas/temporal";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
@@ -12,7 +13,7 @@ import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type SaveState } from "./types";
-import { markerAttrs, type MarkerDraft } from "./views/storyMapMarkers";
+import { markerAttrs, roundAxis, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
 function rememberSitePalette() {
@@ -95,6 +96,13 @@ export function DeskLayout() {
   } = desk;
   const railSheet = useRef<HTMLElement | null>(null);
   const [playhead, setPlayhead] = useState(0);
+  const [temporalDraft, setTemporalDraft] = useState<TemporalDraft | null>(null);
+  const [split, setSplit] = useState(false);
+  const seek = useCallback((t: number) => {
+    t = roundAxis(t);
+    setPlayhead(t);
+    setTemporalDraft((draft) => draft?.frame.t === t ? draft : null);
+  }, []);
   const shell = boot.shell || "embedded";
   const focusEnabled = boot.focusEnabled !== false;
   const storyId = boot.storyId || payload.story?.id || 0;
@@ -214,7 +222,7 @@ export function DeskLayout() {
       tree={payload.tree}
       chapterId={chapterId}
       playhead={playhead}
-      onPlayhead={setPlayhead}
+      onPlayhead={seek}
       onChapter={(id) => {
         desk.patch({ entityId: null });
         void desk.openChapter(id, { keepMode: true }).catch(desk.fail);
@@ -340,13 +348,17 @@ export function DeskLayout() {
     />
   );
 
-  const mapSurface = <MapView />;
-
   const activeUtility = utility === "publishing" ? null : utility;
+  const spatialMode = mode === "timeline" || mode === "map";
+  const canSplit = spatialMode && !phone && !activeUtility;
+  const isSplit = canSplit && split;
+  const mapSurface = <MapView playhead={playhead} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
 
   const inspectorNode = (
     <DeskInspector
-      playhead={mode === "timeline" ? playhead : undefined}
+      playhead={spatialMode && !activeUtility ? playhead : undefined}
+      temporalDraft={temporalDraft}
+      onDraft={setTemporalDraft}
       storyTitle={storyTitle}
       storyBadge={storyStatusLabel(payload.story.story_status)}
       chapter={chapter || null}
@@ -408,8 +420,12 @@ export function DeskLayout() {
   const center = activeUtility ? utilitySurface
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
-        : mode === "timeline" ? timelineSurface
-          : mode === "map" ? mapSurface
+        : spatialMode ? (
+          <div className={isSplit ? "hw-sm-atlas-split" : "hw-sm-spatial"}>
+            {mode === "map" || isSplit ? mapSurface : null}
+            {mode === "timeline" || isSplit ? timelineSurface : null}
+          </div>
+        )
             : mode === "pieces" ? piecesSurface
               : writeSurface;
   const writing = mode === "write" && !activeUtility;
@@ -515,6 +531,7 @@ export function DeskLayout() {
           <span className="sp" />
           {chip}
           <div className="hw-sm-bar-end">
+            {canSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={() => setSplit(!split)}>Split</button> : null}
             <button
               type="button"
               className="btn"

@@ -133,8 +133,7 @@
 .hw-desk .atlas-label.is-pin { transform: translate(13px, -50%); }
 .hw-desk .atlas-label.is-pin.flip { transform: translate(calc(-100% - 13px), -50%); }
 .hw-desk button.atlas-label { pointer-events: auto; border: 1px solid var(--desk-line); border-inline-start: 2px solid var(--atlas-swatch); }
-.hw-desk .map-surface .is-time-focus { filter: drop-shadow(0 0 5px var(--gold)); }
-.hw-desk .map-surface .is-time-muted { opacity: 0.24; }
+.hw-desk .map-surface .is-time-muted:not(:focus-within) { opacity: 0.6; }
 
 .hw-desk .atlas-studio {
   flex: 0 0 min(15rem, 42%);
@@ -156,12 +155,78 @@
 .hw-desk .atlas-layer input[type="range"] { width: 100%; padding: 0; }
 .hw-desk .atlas-temporal {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   padding: 8px 12px;
   border-top: 1px solid var(--desk-line);
   background: var(--desk-card);
 }
-.hw-desk .atlas-temporal label { display: flex; align-items: center; gap: 8px; width: min(100%, 28rem); }
-.hw-desk .atlas-temporal select { min-width: 0; }
+.hw-desk .atlas-temporal select { min-width: 0; max-width: 11rem; }
+.hw-desk .atlas-time-track { flex: 1 1 9rem; min-width: 0; padding-inline: 8px; }
+.hw-desk .atlas-time-track input { display: block; width: 100%; margin: 0; accent-color: var(--desk-accent); cursor: pointer; }
+.hw-desk .atlas-time-events { position: relative; height: 1rem; margin-inline: 8px; }
+.hw-desk .atlas-time-events button {
+  position: absolute;
+  inset-block: 0;
+  width: 1rem;
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.hw-desk .atlas-time-events button::before {
+  content: "";
+  width: .375rem;
+  height: .375rem;
+  border-radius: var(--hw-radius-pill);
+  background: var(--desk-muted);
+}
+.hw-desk .atlas-time-events button:is(:hover, :focus-visible, [aria-current])::before {
+  background: var(--desk-accent);
+  box-shadow: 0 0 0 2px var(--desk-line);
+}
+.hw-desk .atlas-time-readout {
+  white-space: nowrap;
+  color: var(--hw-rp-text, var(--text));
+  font: 600 .75rem var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.hw-desk .atlas-ghost-vector {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--atlas-swatch);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  opacity: .52;
+}
+.hw-desk .map-surface .atlas-ghost-pin {
+  pointer-events: none;
+  z-index: 1;
+  background: var(--desk-card);
+  border: 2px dashed var(--atlas-swatch);
+}
+.hw-desk .atlas-ghost-label { z-index: 1; border: 1px dashed var(--atlas-swatch); }
+.hw-desk .atlas-trail { z-index: 2; pointer-events: none; }
+.hw-desk .atlas-trail polyline {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hw-desk .atlas-trail text {
+  paint-order: stroke fill;
+  stroke: var(--desk-card);
+  stroke-width: .6;
+  fill: var(--hw-rp-text, var(--text));
+  font: 700 2px var(--ui);
+}
 
 .hw-desk .atlas-picker {
   width: min(100%, 72rem);

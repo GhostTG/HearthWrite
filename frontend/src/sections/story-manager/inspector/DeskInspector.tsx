@@ -1,14 +1,17 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, EntityRow } from "../types";
+import type { TemporalDraft } from "../views/atlas/temporal";
 
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
   playhead?: number;
+  temporalDraft: TemporalDraft | null;
+  onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
   entity: EntityRow | null;
   stages: EntityRow[];
   onSaveEntity: (next: EntityRow) => void;
@@ -21,6 +24,8 @@ type DeskInspectorProps = ChapterInspectorProps & {
 
 export function DeskInspector({
   playhead,
+  temporalDraft,
+  onDraft,
   entity,
   stages,
   onSaveEntity,
@@ -36,7 +41,7 @@ export function DeskInspector({
     return <Suspense fallback={null}><MapInspector key={entity.id} entity={entity} /></Suspense>;
   }
   if (entity?.entity_type === "map_marker") {
-    return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} /></Suspense>;
+    return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} playhead={playhead} temporalDraft={temporalDraft} onDraft={onDraft} /></Suspense>;
   }
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
     return (

@@ -192,11 +192,10 @@ export function TimelineBoard({
       const { left, width } = ruler.getBoundingClientRect();
       return roundAxis(clamp((ev.clientX - left) * 100 / width, 0, 100));
     };
-    if (event.button === 0 && !cleanup.current) setLocalHead(from(event));
-    pointer(event, (ev) => setLocalHead(from(ev)), (ev) => {
-      setLocalHead(null);
-      if (ev) onPlayhead?.(from(ev));
-    });
+    if (event.button !== 0 || cleanup.current) return;
+    const seek = onPlayhead ?? setLocalHead;
+    seek(from(event));
+    pointer(event, (ev) => seek(from(ev)), (ev) => seek(ev ? from(ev) : head));
   }
 
   function moveWindow(event: ReactPointerEvent<HTMLDivElement>) {

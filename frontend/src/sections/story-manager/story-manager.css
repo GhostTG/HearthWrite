@@ -2698,6 +2698,24 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   margin-left: 0;
 }
 
+.hw-sm-spatial { display: contents; }
+
+.hw-sm-atlas-split {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hw-sm-atlas-split > section {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hw-sm-atlas-split > .hw-sm-chronology { border-top: 1px solid var(--desk-line); }
+.hw-sm-atlas-split .hw-sm-tl-plot { min-height: 0; }
+
 /* -- Quiet chip -- */
 
 .hw-sm-desk .hw-sm-chip-wrap {

@@ -1,3 +1,5 @@
+import type { EntityRow } from "../types";
+
 /** Story Map marker shapes and save attrs, kept apart from the view so the shell can load StoryMapView on demand. */
 
 export type MarkerKind = "point" | "span";
@@ -73,6 +75,12 @@ export function markerFromEntity(
     attrs,
     body: entity.body,
   };
+}
+
+export function timelineEvents(entities: EntityRow[]) {
+  const rows = entities.filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale")
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  return rows.map((row, index) => ({ ...markerFromEntity(row, index, rows.length), id: row.id }));
 }
 
 export function markerAttrs(marker: MarkerDraft): Record<string, string> {

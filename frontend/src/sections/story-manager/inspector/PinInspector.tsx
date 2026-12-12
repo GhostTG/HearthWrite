@@ -1,12 +1,14 @@
-import { useState } from "react";
-import { SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { Field, SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { flattenChapters, linkedTo } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow } from "../types";
-import { eventsForMarker, locationForPin, storyMaps, whenLabel } from "../views/mapLinks";
+import { currentMap, eventsForMarker, locationForPin, storyMaps, whenLabel } from "../views/mapLinks";
 import { MARKER_NAMES, markerPoint } from "../views/mapMarkers";
 import { LinkRows } from "./LinkRows";
+import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
+import { tick } from "../views/chronology";
 
 function ChildMaps({ parentId, portalId }: { parentId: number; portalId?: number }) {
   const desk = useDesk();
@@ -55,7 +57,10 @@ export function MapInspector({ entity }: { entity: EntityRow }) {
   );
 }
 
-export function PinInspector({ entity }: { entity: EntityRow }) {
+export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
+  entity: EntityRow; playhead?: number; temporalDraft: TemporalDraft | null;
+  onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
+}) {
   const desk = useDesk();
   const { entities, links, notes, tree } = desk.payload;
   const chapters = flattenChapters(tree);
@@ -69,10 +74,55 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
     .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
   const [name, setName] = useState(entity.name);
   const [summary, setSummary] = useState(entity.summary);
+  const [start, setStart] = useState(entity.attrs.lifespan_start || "");
+  const [end, setEnd] = useState(entity.attrs.lifespan_end || "");
+  const [busy, setBusy] = useState(false);
+  const map = currentMap(entities, desk.entityId, desk.atlasMapId);
+  const draft = temporalDraft?.id === entity.id && temporalDraft.frame.t === playhead ? temporalDraft : null;
+  const state = playhead !== undefined && !desk.atlasDraft && map?.id === entity.parent_id && map.attrs.temporal_enabled === "1"
+    ? resolveMarkerAtTime(entity, playhead, true, draft?.frame)
+    : null;
+  const frames = state ? readKeyframes(entity.attrs.keyframes) : [];
+  const atKeyframe = frames.some(({ t }) => t === playhead);
   const kind = MARKER_NAMES[point.kind];
 
   function save(patch: Record<string, string>) {
     void desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...patch } }, false).catch(desk.fail);
+  }
+
+  function editFrame(patch: Partial<Keyframe>) {
+    if (playhead === undefined) return;
+    onDraft((previous) => ({
+      id: entity.id,
+      frame: { ...(previous?.id === entity.id && previous.frame.t === playhead ? previous.frame : {}), ...patch, t: playhead },
+    }));
+  }
+
+  async function saveTemporal(patch: Record<string, string>, clearDraft = false) {
+    setBusy(true);
+    try {
+      const saved = await desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...patch } }, false);
+      if (!saved) throw new Error("Temporal state could not be saved.");
+      if (clearDraft) onDraft((current) => current === draft ? null : current);
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function saveFrame(remove: boolean) {
+    if (!state || playhead === undefined) return;
+    const next = frames.filter((frame) => frame.t !== playhead);
+    if (!remove) {
+      if (next.length >= MAX_KEYFRAMES) {
+        desk.fail(new Error(`A marker can have up to ${MAX_KEYFRAMES} keyframes.`));
+        return;
+      }
+      const { x, y, swatch, label, hidden } = state;
+      next.push({ t: playhead, x, y, swatch, label, hidden });
+    }
+    void saveTemporal({ keyframes: JSON.stringify(next.sort((a, b) => a.t - b.t)) }, true);
   }
 
   async function choosePlace(id: string) {
@@ -91,6 +141,34 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
       title={entity.name || kind}
       badge={kind}
       sections={[
+        ...(state && playhead !== undefined ? [{
+          id: "temporal",
+          title: "Temporal State",
+          children: (
+            <>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const from = axisValue(start);
+                const to = axisValue(end);
+                if ((start && from === undefined) || (end && to === undefined) || (from ?? 0) > (to ?? 100)) {
+                  desk.fail(new Error("Lifespan must be an ordered range from T0 to T100."));
+                  return;
+                }
+                void saveTemporal({ lifespan_start: from === undefined ? "" : String(from), lifespan_end: to === undefined ? "" : String(to) });
+              }}>
+                <Field label="Lifespan start"><input type="number" min={0} max={axisValue(end) ?? 100} step={0.1}
+                  value={start} onChange={(event) => setStart(event.target.value)} /></Field>
+                <Field label="Lifespan end"><input type="number" min={axisValue(start) ?? 0} max={100} step={0.1}
+                  value={end} onChange={(event) => setEnd(event.target.value)} /></Field>
+                <button type="submit" className="hw-sm-btn" disabled={busy || (start === (entity.attrs.lifespan_start || "") && end === (entity.attrs.lifespan_end || ""))}>Save lifespan</button>
+              </form>
+              <Field label="Keyframe label"><input maxLength={80} value={state.label} onChange={(event) => editFrame({ label: event.target.value })} /></Field>
+              <ToggleField label="Hidden at keyframe" pressed={state.hidden} onChange={(hidden) => editFrame({ hidden })} />
+              <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={busy} onClick={() => saveFrame(false)}>Save Keyframe at {tick(playhead)}</button>
+              {atKeyframe ? <button type="button" className="hw-sm-btn" disabled={busy} onClick={() => saveFrame(true)}>Remove Keyframe at {tick(playhead)}</button> : null}
+            </>
+          ),
+        }] : []),
         {
           id: "when",
           title: "Linked events",
@@ -174,14 +252,14 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
       ) : null}
       <div className="field">
         <span>Colour</span>
-        <SwatchField value={point.swatch} onChange={(swatch) => save({ swatch })} />
+        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch })} />
       </div>
       {point.kind === "route" ? <label className="field">
         <span>Style</span>
         <select aria-label="Style" value={entity.attrs.style === "dashed" ? "dashed" : "solid"} onChange={(event) => save({ style: event.target.value })}>
           <option value="solid">Solid</option><option value="dashed">Dashed</option>
         </select>
-      </label> : <ToggleField label="Show in Temporal" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} />}
+      </label> : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
       <ChildMaps parentId={entity.parent_id} portalId={entity.id} />
       <button
         type="button"

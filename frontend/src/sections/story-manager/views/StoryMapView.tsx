@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { markerFromEntity, type MarkerDraft } from "./storyMapMarkers";
+import { timelineEvents, type MarkerDraft } from "./storyMapMarkers";
 import { TimelineBoard } from "./TimelineBoard";
 import type { ComponentProps } from "react";
 
@@ -10,21 +10,15 @@ type StoryMapViewProps = Omit<ComponentProps<typeof TimelineBoard>, "markers" | 
 
 export function StoryMapView({ onSaveMarker, onMigrateMarkers, ...board }: StoryMapViewProps) {
   const { entities } = board;
-  const events = useMemo(
-    () => entities
-      .filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== "axis_scale")
-      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
-    [entities],
-  );
-  const markers = useMemo(() => events.map((row, index) => markerFromEntity(row, index, events.length)), [events]);
+  const markers = useMemo(() => timelineEvents(entities), [entities]);
   const migratedRef = useRef(false);
 
   useEffect(() => {
-    if (migratedRef.current || events.length === 0) return;
+    if (migratedRef.current || markers.length === 0) return;
     migratedRef.current = true;
-    const needs = markers.filter((_marker, index) => !events[index].attrs?.axis_start || !events[index].attrs?.kind);
+    const needs = markers.filter((marker) => !marker.attrs?.axis_start || !marker.attrs?.kind);
     if (needs.length) void onMigrateMarkers(needs);
-  }, [events, markers, onMigrateMarkers]);
+  }, [markers, onMigrateMarkers]);
 
   return (
     <TimelineBoard

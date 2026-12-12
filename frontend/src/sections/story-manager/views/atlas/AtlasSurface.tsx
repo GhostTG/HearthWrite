@@ -1,13 +1,16 @@
-import { Fragment, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type DragEvent, type KeyboardEvent, type PointerEvent, type SetStateAction } from "react";
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
 import type { EntityRow } from "../../types";
-import { eventsForMarker, locationForPin, mapBreadcrumb, whenLabel } from "../mapLinks";
+import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
 import { newSeed, presetOf, readLayers, type AtlasBase } from "./presets";
+import { roundAxis, timelineEvents } from "../storyMapMarkers";
+import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
+import { TemporalBar } from "./TemporalBar";
 
 const TOOLS = [["select", "↖", "Select"], ["pin", "⌖", "Pin"], ["region", "⬡", "Region"], ["route", "⤳", "Route"], ["label", "T", "Label"]] as const;
 type Tool = typeof TOOLS[number][0];
@@ -15,6 +18,7 @@ type Geometry = { x: number; y: number; points: MapPoint[] };
 type Gesture = {
   pointer: number; x: number; y: number; origin: { x: number; y: number };
   trace: MapPoint[]; moved: boolean; marker?: EntityRow; geometry?: Geometry;
+  time?: number;
 };
 const pointString = (points: MapPoint[]) => points.map((point) => point.join(",")).join(" ");
 const position = ({ x, y }: Geometry) => ({ left: `${x}%`, top: `${y}%` });
@@ -25,14 +29,19 @@ function ModeToggle({ label, pressed, onClick, disabled }: {
   return <button type="button" className="btn sm atlas-toggle" aria-pressed={pressed} disabled={disabled} onClick={onClick}>{label}<span>{pressed ? "On" : "Off"}</span></button>;
 }
 
-export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] }) {
+export function AtlasSurface({ map, maps, playhead, onPlayhead, temporalDraft, onDraft }: {
+  map: EntityRow; maps: EntityRow[]; playhead: number; onPlayhead: (t: number) => void;
+  temporalDraft: TemporalDraft | null; onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
+}) {
   const desk = useDesk();
   const frame = useCanvasFrame();
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
   const [studio, setStudio] = useState(false);
   const [list, setList] = useState(false);
-  const [eventId, setEventId] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [character, setCharacter] = useState(0);
+  const [compare, setCompare] = useState<number | null>(null);
   const [vertices, setVertices] = useState<MapPoint[]>([]);
   const [hover, setHover] = useState<MapPoint | null>(null);
   const [trace, setTrace] = useState<MapPoint[]>([]);
@@ -54,19 +63,48 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
   const image = map.media_url || map.attrs.image_url;
   const sketches = parseSketch(map.attrs.sketch);
   const breadcrumb = mapBreadcrumb(maps, map);
-  const markers = entities.filter((row) => row.entity_type === "map_marker" && row.parent_id === map.id).map((row) => {
-    const point = markerPoint(row);
-    const place = locationForPin(links, entities, row.id);
-    return {
-      row, point, name: row.attrs.label || row.name || place?.name || MARKER_NAMES[point.kind],
-      events: point.onTimeline && point.kind !== "route" ? eventsForMarker(links, entities, row.id, place?.id) : [],
-    };
+  const mapMarkers = useMemo(
+    () => entities.filter((row) => row.entity_type === "map_marker" && row.parent_id === map.id)
+      .map((row) => ({ row, place: locationForPin(links, entities, row.id) })),
+    [entities, links, map.id],
+  );
+  const markers = mapMarkers.map(({ row, place }) => {
+    const state = temporal ? resolveMarkerAtTime(row, playhead, true, temporalDraft?.id === row.id ? temporalDraft.frame : undefined) : null;
+    const point = state ?? markerPoint(row);
+    const name = (state ? state.label : row.attrs.label) || row.name || place?.name || MARKER_NAMES[point.kind];
+    return { row, point, name, shown: state?.visible ?? true };
   });
-  const events = [...new Map(markers.flatMap((marker) => marker.events).map((event) => [event.id, event])).values()];
-  const activeEvent = temporal && events.some((event) => event.id === eventId) ? eventId : 0;
+  const events = useMemo(() => temporal ? timelineEvents(entities) : [], [temporal, entities]);
+  const ghosts = useMemo(() => temporal && compare !== null ? onionSkin(mapMarkers.map(({ row }) => row), compare) : [], [temporal, compare, mapMarkers]);
+  const stops = useMemo(() => temporal && character
+    ? characterTrail(character, mapMarkers.flatMap(({ row, place }) => place ? [{ row, locationId: place.id }] : []), events, links, 100)
+    : [], [temporal, character, mapMarkers, events, links]);
+  const trail = stops.filter(({ t }) => t <= playhead);
+  const trailNumbers = new Map<string, string[]>();
+  trail.forEach(({ x, y }, i) => {
+    const key = `${x},${y}`;
+    const numbers = trailNumbers.get(key) ?? [];
+    numbers.push(String(i + 1));
+    trailNumbers.set(key, numbers);
+  });
   const pathTool = tool === "region" || tool === "route";
   const minimum = tool === "region" ? 3 : 2;
   const preview = trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices;
+
+  const advance = useEffectEvent(() => {
+    if (temporalDraft?.frame.t === playhead && mapMarkers.some(({ row }) => row.id === temporalDraft.id)) {
+      setPlaying(false);
+      return;
+    }
+    const next = Math.min(100, roundAxis(playhead + 0.5));
+    onPlayhead(next);
+    if (next === 100) setPlaying(false);
+  });
+  useEffect(() => {
+    if (!playing || !temporal) return;
+    const timer = window.setInterval(() => advance(), 50);
+    return () => window.clearInterval(timer);
+  }, [playing, temporal]);
 
   async function persist(action: () => Promise<unknown>) {
     if (saving.current) return;
@@ -134,12 +172,15 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
     if (!marker && (event.target as Element).closest("button,input,select")) return;
     if (marker) {
       event.stopPropagation();
+      if (temporal) setPlaying(false);
       desk.openRecord("map_marker", marker.id);
     }
     viewport.current?.setPointerCapture(event.pointerId);
     gesture.current = {
       pointer: event.pointerId, x: event.clientX, y: event.clientY, origin: frame.origin,
-      trace: [coords(event)], moved: false, marker, geometry: marker ? markerPoint(marker) : undefined,
+      trace: [coords(event)], moved: false, marker,
+      geometry: marker ? markers.find(({ row }) => row.id === marker.id)?.point : undefined,
+      time: temporal ? playhead : undefined,
     };
   }
 
@@ -155,7 +196,9 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
     current.moved = true;
     setDrawing(true);
     if (current.marker && current.geometry) {
-      const geometry = movedGeometry(current.geometry, dx, dy);
+      const next = movedGeometry(current.geometry, dx, dy);
+      const base = current.time === undefined ? null : markerPoint(current.marker);
+      const geometry = base ? { ...next, points: shiftPoints(base.points, next.x - base.x, next.y - base.y) } : next;
       setLive({ id: current.marker.id, geometry });
     } else if (tool === "select") {
       frame.setOrigin({ x: current.origin.x + dx, y: current.origin.y + dy });
@@ -189,6 +232,14 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
     if (marker && geometry) {
       if (moved) {
         const next = movedGeometry(geometry, event.clientX - current.x, event.clientY - current.y);
+        if (current.time !== undefined) {
+          if (!temporal || current.time !== playhead) return;
+          onDraft((draft) => ({
+            id: marker.id,
+            frame: { ...(draft?.id === marker.id && draft.frame.t === playhead ? draft.frame : {}), t: playhead, x: next.x, y: next.y },
+          }));
+          return;
+        }
         const original = markerPoint(marker);
         void persist(() => desk.saveEntity({ ...marker, attrs: mapMarkerAttrs({
           ...original, ...next, attrs: marker.attrs, label: marker.attrs.label,
@@ -255,7 +306,10 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
         {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
           {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
         </select> : null}
-        <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => { setEventId(0); editMap({ temporal_enabled: temporal ? "0" : "1" }); }} />
+        <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
+          setPlaying(false); setCompare(null); onDraft(null);
+          editMap({ temporal_enabled: temporal ? "0" : "1" });
+        }} />
         <ModeToggle label="Studio Tools" pressed={studio} onClick={() => setStudio(!studio)} />
         <div className="atlas-zoom">
           <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
@@ -272,9 +326,12 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
       </div>
       <div className="atlas-body">
         {list ? <ul className="map-pin-list" aria-label="Map markers">
-          {markers.map(({ row, point, name, events: linked }) => (
-            <li key={row.id} className={activeEvent && !linked.some((event) => event.id === activeEvent) && point.kind !== "route" ? "is-time-muted" : undefined}>
-              <button type="button" className="btn" aria-current={desk.entityId === row.id ? "true" : undefined} onClick={() => desk.openRecord("map_marker", row.id)}>{name}<span>{MARKER_NAMES[point.kind]}</span></button>
+          {markers.map(({ row, point, name, shown }) => (
+            <li key={row.id} className={shown ? undefined : "is-time-muted"}>
+              <button type="button" className="btn" aria-current={desk.entityId === row.id ? "true" : undefined} onClick={() => {
+                if (temporal) setPlaying(false);
+                desk.openRecord("map_marker", row.id);
+              }}>{name}<span>{MARKER_NAMES[point.kind]}</span></button>
             </li>
           ))}
         </ul> : <div className="atlas-board">
@@ -291,13 +348,21 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
                   {(preset === "floorplan" || preset === "image") && visible("grid") ? <g className="atlas-grid" opacity={layers.grid.opacity}>
                     {Array.from({ length: 49 }, (_, i) => (i + 1) * 2).map((n) => <path key={n} d={`M ${n},0 V 100 M 0,${n} H 100`} className={n % 10 === 0 ? "major" : undefined} />)}
                   </g> : null}
-                  {markers.map(({ row, point, name, events: linked }) => {
-                    if (point.kind === "pin" || !visible(point.kind === "region" ? "realms" : "routes")) return null;
+                  {ghosts.map(({ row, point }) => {
+                    const layer = point.kind === "region" ? "realms" : "routes";
+                    if (point.kind === "pin" || !visible(layer)) return null;
+                    const className = `atlas-ghost-vector sw-${point.swatch}`;
+                    return <g key={row.id} opacity={layers[layer].opacity} aria-hidden="true">
+                      {point.kind === "region" ? <polygon className={className} points={pointString(point.points)} />
+                        : <polyline className={className} points={pointString(point.points)} />}
+                    </g>;
+                  })}
+                  {markers.map(({ row, point, name, shown }) => {
+                    if (!shown || point.kind === "pin" || !visible(point.kind === "region" ? "realms" : "routes")) return null;
                     const shape = live?.id === row.id ? live.geometry : point;
                     const region = point.kind === "region";
-                    const time = region && activeEvent ? linked.some((event) => event.id === activeEvent) ? " is-time-focus" : " is-time-muted" : "";
                     const style = { opacity: layers[region ? "realms" : "routes"].opacity };
-                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${desk.entityId === row.id ? " on" : ""}${time}`;
+                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${desk.entityId === row.id ? " on" : ""}`;
                     const interaction = {
                       className, role: "button", tabIndex: tool === "select" ? 0 : -1, "aria-label": name,
                       onPointerDown: (event: PointerEvent) => start(event, row),
@@ -314,22 +379,39 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
                 {visible("labels") ? sketches.filter((shape) => shape.type === "label").map((shape, i) => (
                   <span className={`atlas-label sw-${shape.swatch}`} key={i} style={{ left: `${shape.x}%`, top: `${shape.y}%`, opacity: layers.labels.opacity }}>{shape.text}</span>
                 )) : null}
-                {markers.map(({ row, point, name, events: linked }) => {
+                {ghosts.map(({ row, point }) => {
+                  const layer = point.kind === "pin" ? "pins" : point.kind === "region" ? "realms" : "routes";
+                  if (!visible(layer)) return null;
+                  return <Fragment key={row.id}>
+                    {point.kind === "pin" ? <span className={`pin atlas-ghost-pin sw-${point.swatch}`}
+                      style={{ ...position(point), opacity: layers.pins.opacity * .52 }} aria-hidden="true" /> : null}
+                    {visible("labels") ? <span className={`atlas-label atlas-ghost-label sw-${point.swatch}${point.kind === "pin" ? " is-pin" : ""}${point.x > 74 ? " flip" : ""}`}
+                      style={{ ...position(point), opacity: layers.labels.opacity * .52 }} aria-hidden="true">{point.label || row.name}</span> : null}
+                  </Fragment>;
+                })}
+                {markers.map(({ row, point, name, shown }) => {
                   const shape = live?.id === row.id ? live.geometry : point;
-                  const time = point.kind !== "route" && activeEvent ? linked.some((event) => event.id === activeEvent) ? " is-time-focus" : " is-time-muted" : "";
                   const selected = desk.entityId === row.id ? " on" : "";
                   const shapeLayer = point.kind === "route" ? "routes" : point.kind === "region" ? "realms" : "pins";
-                  if (!visible(shapeLayer)) return null;
-                  const labelClass = `atlas-label sw-${point.swatch}${time}${point.kind === "pin" ? " is-pin" : ""}${shape.x > 74 ? " flip" : ""}`;
-                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity * (time === " is-time-muted" ? .24 : 1) };
+                  if (!shown || !visible(shapeLayer)) return null;
+                  const labelClass = `atlas-label sw-${point.swatch}${point.kind === "pin" ? " is-pin" : ""}${shape.x > 74 ? " flip" : ""}`;
+                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity };
                   return <Fragment key={row.id}>
-                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}${time}`} style={{ ...position(shape), opacity: layers.pins.opacity * (time === " is-time-muted" ? .24 : 1) }} aria-label={name}
+                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}`} style={{ ...position(shape), opacity: layers.pins.opacity }} aria-label={name}
                       onPointerDown={(event) => start(event, row)} onClick={() => { if (tool === "select") desk.openRecord("map_marker", row.id); }} /> : null}
                     {visible("labels") && (point.kind !== "pin" && tool === "select"
                       ? <button className={labelClass} type="button" style={labelStyle} onClick={() => desk.openRecord("map_marker", row.id)}>{name}</button>
                       : <span className={labelClass} style={labelStyle}>{name}</span>)}
                   </Fragment>;
                 })}
+                {trail.length ? <svg className="atlas-trail" viewBox="0 0 100 100" preserveAspectRatio="none"
+                  role="img" aria-label={trail.map(({ label }, i) => `${i + 1}. ${label}`).join("; ")}>
+                  <polyline points={trail.map(({ x, y }) => `${x},${y}`).join(" ")} />
+                  {[...trailNumbers].map(([position, numbers]) => {
+                    const [x, y] = position.split(",").map(Number);
+                    return <text key={position} x={x} y={y} dy="-0.75" textAnchor="middle">{numbers.join(", ")}</text>;
+                  })}
+                </svg> : null}
               </div>
             </div>
           </div>
@@ -353,12 +435,17 @@ export function AtlasSurface({ map, maps }: { map: EntityRow; maps: EntityRow[] 
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
           onPreset={choosePreset} onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
       </div>
-      {temporal ? <div className="atlas-temporal">
-        <label>Event <select aria-label="Event" value={activeEvent} onChange={(event) => setEventId(Number(event.target.value))}>
-          <option value={0}>All events</option>
-          {events.map((event) => <option key={event.id} value={event.id}>{event.name}{whenLabel(event) ? ` · ${whenLabel(event)}` : ""}</option>)}
-        </select></label>
-      </div> : null}
+      {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
+        onSeek={(t) => { setPlaying(false); onPlayhead(t); }}
+        onPlay={() => {
+          if (!playing) {
+            onDraft(null);
+            if (playhead >= 100) onPlayhead(0);
+          }
+          setPlaying(!playing);
+        }}
+        onCharacter={setCharacter}
+        onCompare={() => { setPlaying(false); setCompare(compare === null ? playhead : null); }} /> : null}
     </>
   );
 }

@@ -37,6 +37,7 @@ export type DeskState = {
   railTab: RailTab;
   recordsTab: RecordsTab;
   entityId: number | null;
+  atlasMapId: number | null;
   atlasDraft: { parentId?: number; portalId?: number; locationId?: number } | null;
   creating: CreateKind | null;
   worldCategory: string;
@@ -120,6 +121,7 @@ export function initDeskState(initial: StoryManagerPayload, phone: boolean, embe
     railTab: loc.openCodex || mode === "map" || mode === "timeline" || noteId ? "codex" : "manuscript",
     recordsTab: tabFor(entry),
     entityId: entry?.id ?? null,
+    atlasMapId: entry?.entity_type === "map" ? entry.id : entry?.entity_type === "map_marker" ? entry.parent_id : null,
     atlasDraft: null,
     notesFocusId: noteId,
     creating: null,
@@ -133,8 +135,15 @@ function withPayload(state: DeskState, payload: StoryManagerPayload): DeskState 
 
 export function deskReducer(state: DeskState, action: DeskAction): DeskState {
   switch (action.type) {
-    case "patch":
-      return { ...state, ...action.patch };
+    case "patch": {
+      const next = { ...state, ...action.patch };
+      if (action.patch.entityId != null) {
+        const row = state.payload.entities.find(({ id }) => id === action.patch.entityId);
+        if (row?.entity_type === "map") next.atlasMapId = row.id;
+        if (row?.entity_type === "map_marker") next.atlasMapId = row.parent_id;
+      }
+      return next;
+    }
     case "payload":
       return withPayload(state, action.payload);
     case "entity":
@@ -143,6 +152,7 @@ export function deskReducer(state: DeskState, action: DeskAction): DeskState {
       return {
         ...state,
         entityId: state.entityId === action.id ? null : state.entityId,
+        atlasMapId: state.atlasMapId === action.id ? null : state.atlasMapId,
         payload: {
           ...state.payload,
           entities: withoutId(state.payload.entities, action.id).map((row) =>

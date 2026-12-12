@@ -145,6 +145,43 @@ if (!function_exists('hw_story_manager_encode_sketch')) {
     }
 }
 
+if (!function_exists('hw_story_manager_encode_keyframes')) {
+    function hw_story_manager_encode_keyframes(mixed $value): string {
+        $rows = is_string($value) ? json_decode($value, true) : $value;
+        if (!is_array($rows) || !array_is_list($rows)) {
+            return '[]';
+        }
+        $frames = [];
+        foreach (array_slice($rows, 0, 24) as $row) {
+            $t = is_array($row) ? ($row['t'] ?? null) : null;
+            if ((!is_int($t) && !is_float($t)) || !is_finite($t) || $t < 0 || $t > 100) {
+                continue;
+            }
+            $t = round($t, 1);
+            $frame = ['t' => $t];
+            foreach (['x', 'y'] as $axis) {
+                $n = $row[$axis] ?? null;
+                if ((is_int($n) || is_float($n)) && is_finite($n)) {
+                    $frame[$axis] = hw_story_manager_clamp_number($n);
+                }
+            }
+            if (is_string($row['swatch'] ?? null)) {
+                $frame['swatch'] = hw_story_manager_swatch_key($row['swatch']);
+            }
+            if (is_string($row['label'] ?? null)) {
+                $label = sanitize_text_field($row['label']);
+                $frame['label'] = function_exists('mb_substr') ? mb_substr($label, 0, 80) : substr($label, 0, 80);
+            }
+            if (is_bool($row['hidden'] ?? null)) {
+                $frame['hidden'] = $row['hidden'];
+            }
+            $frames[(string) $t] = $frame;
+        }
+        ksort($frames, SORT_NUMERIC);
+        return wp_json_encode(array_values($frames)) ?: '[]';
+    }
+}
+
 if (!function_exists('hw_story_manager_sanitize_attrs')) {
     /**
      * @param mixed $raw
@@ -181,6 +218,15 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
             }
             if ($key === 'sketch') {
                 $out[$key] = hw_story_manager_encode_sketch($value);
+                continue;
+            }
+            if ($key === 'keyframes') {
+                $out[$key] = hw_story_manager_encode_keyframes($value);
+                continue;
+            }
+            if ($key === 'lifespan_start' || $key === 'lifespan_end') {
+                $out[$key] = is_numeric($value) && is_finite((float) $value)
+                    ? (string) hw_story_manager_clamp_number($value) : '';
                 continue;
             }
             if ($key === 'swatch') {
@@ -452,7 +498,8 @@ if (!function_exists('hw_story_manager_entity_input_from_post')) {
             'parent_id' => isset($_POST['parent_id']) ? absint($_POST['parent_id']) : 0,
             'media_id' => isset($_POST['media_id']) ? absint($_POST['media_id']) : 0,
             'sort_order' => isset($_POST['sort_order']) ? absint($_POST['sort_order']) : 0,
-            'attrs' => isset($_POST['attrs']) ? sanitize_textarea_field(wp_unslash((string) $_POST['attrs'])) : [],
+            // Decode and sanitize individual attrs; sanitizing the envelope can corrupt nested JSON.
+            'attrs' => isset($_POST['attrs']) ? wp_unslash((string) $_POST['attrs']) : [], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         ];
         if (isset($_POST['base_updated_at'])) {
             $input['base_updated_at'] = sanitize_text_field(wp_unslash((string) $_POST['base_updated_at']));

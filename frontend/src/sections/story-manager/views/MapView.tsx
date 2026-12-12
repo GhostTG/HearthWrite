@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
 import { postManager } from "../api";
 import { useDesk } from "../deskContext";
 import { AtlasCanvas } from "./atlas/AtlasCanvas";
@@ -8,10 +8,10 @@ import { currentMap, storyMaps } from "./mapLinks";
 import { mapMarkerAttrs } from "./mapMarkers";
 import "./map-surface.css";
 
-export function MapView() {
+export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map" | "maps">) {
   const desk = useDesk();
   const maps = storyMaps(desk.payload.entities);
-  const map = currentMap(desk.payload.entities, desk.entityId);
+  const map = currentMap(desk.payload.entities, desk.entityId, desk.atlasMapId);
   const draft = desk.atlasDraft;
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -82,7 +82,7 @@ export function MapView() {
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Map image" onChange={pickImage} />
         </div>
-      ) : <AtlasSurface key={map.id} map={map} maps={maps} />}
+      ) : <AtlasSurface key={map.id} map={map} maps={maps} {...temporal} />}
     </section>
   );
 }
