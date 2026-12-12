@@ -12,7 +12,7 @@ import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type SaveState } from "./types";
-import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
+import { markerAttrs, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
 function rememberSitePalette() {
@@ -209,16 +209,12 @@ export function DeskLayout() {
 
   const timelineSurface = (
     <StoryMapView
-      canvasOnly
       chapters={chapters}
       entities={payload.entities}
       notes={payload.notes}
       links={payload.links}
       categories={payload.index_categories || []}
       onAddCategory={(name, feature_type) => desk.changeIndexCategory({ op: "add", name, feature_type })}
-      mode="timeline"
-      onMode={() => undefined}
-      onOpen={desk.openRecord}
       selectedId={entity?.entity_type === "timeline_event" ? entity.id : null}
       onSelect={(id) => desk.openRecord("timeline_event", id)}
       onSaveMarker={(marker: MarkerDraft, focus = false) => {
@@ -244,19 +240,6 @@ export function DeskLayout() {
           updated_at: marker.updated_at,
           attrs: markerAttrs(marker),
         }))).catch(desk.fail);
-      }}
-      onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
-        const existing = payload.entities.find((row) => row.id === existingId);
-        void desk.saveEntity({
-          id: existingId,
-          entity_type: "timeline_event",
-          name: "Axis scale",
-          summary: "Story-relative axis scale labels",
-          body: "",
-          sort_order: 0,
-          updated_at: existing?.updated_at,
-          attrs: { kind: "axis_scale", ticks: JSON.stringify(ticks) },
-        }, false).catch(desk.fail);
       }}
     />
   );

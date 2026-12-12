@@ -62,8 +62,7 @@ body.hw-room :is(.hw-home-card h3, .hw-home-update-title, .hw-profile__story-car
   text-overflow: ellipsis;
 }
 
-html[data-hw-room="1"] :is(.hw-story-cover__imprint, .hw-book-spine__imprint),
-body.hw-room .hw-home-card-imprint {
+html[data-hw-room="1"] :is(.hw-story-cover__imprint, .hw-book-spine__imprint) {
   color: var(--hw-pg-text, var(--hw-text));
   font-family: var(--hw-pg-font-display, var(--hw-font-display));
   display: -webkit-box;

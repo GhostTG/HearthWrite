@@ -40,23 +40,6 @@ body.hw-collections-page .wnav-inner {
   overflow: visible;
 }
 
-html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-h3[data-hw-collections] {
-  background-image: radial-gradient(
-    ellipse 60rem 28rem at 50% 18rem,
-    color-mix(in srgb, var(--hw-accent) 18%, transparent),
-    transparent 70%
-  ), radial-gradient(
-    ellipse 40rem 26rem at 88% 30rem,
-    color-mix(in srgb, var(--info) 17%, transparent),
-    transparent 70%
-  );
-  background-repeat: no-repeat;
-}
-
-html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-h3[data-hw-collections] .sh h2 {
-  color: var(--hw-accent);
-}
-
 .hw-h3 .W {
   padding-top: 88px;
 }
@@ -421,7 +404,6 @@ html[data-hw-palette] .hw-h3 .grain {
 
   .hw-h3 .gcopy .gt {
     font-size: 28px;
-    -webkit-line-clamp: 2;
   }
 
   .hw-h3 .gcopy .who {

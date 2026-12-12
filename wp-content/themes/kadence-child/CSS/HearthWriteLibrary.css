@@ -589,9 +589,7 @@ body.hw-library-page #wrapper {
 
 .hw-lib-cover-face--sm .hw-lib-cover-face__title {
   font-size: 0.78rem;
-  -webkit-line-clamp: 2;
 }
-
 .hw-lib-cover-face__author {
   position: relative;
   z-index: 1;
@@ -652,16 +650,20 @@ body.hw-library-page #wrapper {
   box-sizing: border-box;
 }
 
-.hw-lib-continue-featured__title {
+.hw-lib-continue-featured__title,
+.hw-lib-continue-side__title {
   margin: 0;
   font-family: var(--hw-lib-serif);
-  font-size: 1.28rem;
-  line-height: 1.15;
   font-weight: 600;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+}
+
+.hw-lib-continue-featured__title {
+  font-size: 1.28rem;
+  line-height: 1.15;
 }
 
 .hw-lib-continue-featured__title a,
@@ -778,16 +780,9 @@ body.hw-library-page #wrapper {
 }
 
 .hw-lib-continue-side__title {
-  margin: 0;
-  font-family: var(--hw-lib-serif);
   font-size: 0.92rem;
   line-height: 1.2;
-  font-weight: 600;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   line-clamp: 2;
-  overflow: hidden;
 }
 
 .hw-lib-continue-side__author,
