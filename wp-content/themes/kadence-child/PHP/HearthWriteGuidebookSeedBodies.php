@@ -4,7 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-return [
+return static function (callable $topic): array {
+    return [
     'lexicon-how-to-read-scores' => '<p>HearthWrite uses a handful of scores so shelves can answer different questions — “hot this week,” “quietly excellent,” “easy to binge,” and so on.</p>
 <p>Each score is a number from 0 to 100 on a story. Behind the scenes, the site watches what readers actually do: open chapters, stick around, follow, finish, rate, and recommend. Those actions refresh the scores. Scheduled jobs then rebuild homepage and Collections shelves from the latest numbers — so a shelf can look unchanged for a little while after you publish.</p>
 <p>New stories often look quiet on purpose. A tiny audience can make a ratio look dramatic, so some scores are reduced when there is little reading data. That “wait for a real sample” idea is called <a href="' . $topic('confidence') . '">Confidence</a>.</p>
@@ -462,3 +463,4 @@ return [
 <p>You will not see a public courtroom. Moderators review privately. Blocking a member (Settings → Privacy) stops DMs, friend requests, and guestbook contact immediately while reports are handled.</p>
 <p>Authors can also manage story-community reports from Studio → Community.</p>',
 ];
+};

@@ -5,21 +5,21 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_story_manager_index_categories')) {
-    function hw_story_manager_index_categories($story_id) {
+    function hw_story_manager_index_categories(int $story_id): array {
         $raw = get_post_meta((int) $story_id, 'hw_story_manager_index_categories', true);
         return is_array($raw) ? array_values($raw) : [];
     }
 }
 
 if (!function_exists('hw_story_manager_index_category_lock_name')) {
-    function hw_story_manager_index_category_lock_name($story_id) {
+    function hw_story_manager_index_category_lock_name(int $story_id): string {
         global $wpdb;
         return 'hw_sm_index_' . md5($wpdb->prefix . ':' . (int) $story_id);
     }
 }
 
 if (!function_exists('hw_story_manager_mutate_index_categories')) {
-    function hw_story_manager_mutate_index_categories($story_id, callable $mutate, $timeout = 5) {
+    function hw_story_manager_mutate_index_categories(int $story_id, callable $mutate, int $timeout = 5): array|WP_Error {
         global $wpdb;
         $lock = hw_story_manager_index_category_lock_name($story_id);
         $acquired = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $lock, $timeout));
@@ -28,7 +28,7 @@ if (!function_exists('hw_story_manager_mutate_index_categories')) {
         }
         try {
             // A request may have cached this story's meta while waiting for the lock.
-            wp_cache_delete((int) $story_id, 'post_meta');
+            wp_cache_delete((string) $story_id, 'post_meta');
             $current = hw_story_manager_index_categories($story_id);
             $categories = $mutate($current);
             if (is_wp_error($categories)) {
@@ -45,7 +45,7 @@ if (!function_exists('hw_story_manager_mutate_index_categories')) {
 }
 
 if (!function_exists('hw_story_manager_ajax_index_category')) {
-    function hw_story_manager_ajax_index_category() {
+    function hw_story_manager_ajax_index_category(): void {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $op = isset($_POST['op']) && is_string($_POST['op']) ? sanitize_key(wp_unslash($_POST['op'])) : '';

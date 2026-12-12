@@ -9,7 +9,7 @@ final class GlobalNavRoutingTest extends HearthwriteTestCase {
         }
     }
 
-    public function test_write_routes_existing_authors_to_studio() {
+    public function test_write_routes_existing_authors_to_studio(): void {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $this->become_user($author);
         $story = $this->make_story([
@@ -21,7 +21,7 @@ final class GlobalNavRoutingTest extends HearthwriteTestCase {
         $this->assertStringContainsString('/studio/', hw_global_nav_write_url());
     }
 
-    public function test_write_routes_new_authors_to_story_creation() {
+    public function test_write_routes_new_authors_to_story_creation(): void {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $this->become_user($author);
 

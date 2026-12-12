@@ -123,7 +123,7 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertSame('Open the harbour.', (string) ($saved['purpose'] ?? ''));
     }
 
-    public function test_index_categories_are_private_to_each_story_and_leave_world_shelves_unchanged() {
+    public function test_index_categories_are_private_to_each_story_and_leave_world_shelves_unchanged(): void {
         $author = (int) self::factory()->user->create(['role' => 'author']);
         $story_a = $this->make_story(['post_author' => $author]);
         $story_b = $this->make_story(['post_author' => $author]);
@@ -139,7 +139,7 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertNotContains('Allies', $payload_a['world_categories']);
     }
 
-    public function test_index_category_ajax_uses_the_world_category_guard_policy() {
+    public function test_index_category_ajax_uses_the_world_category_guard_policy(): void {
         $descriptor = hw_ajax_descriptor('hw_story_manager_index_category');
         $this->assertIsArray($descriptor);
         $this->assertSame(hw_ajax_descriptor('hw_story_manager_world_category'), $descriptor);
@@ -150,11 +150,11 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertSame(60, $descriptor['window']);
     }
 
-    public function test_index_category_lock_serializes_connections_and_releases_on_errors() {
+    public function test_index_category_lock_serializes_connections_and_releases_on_errors(): void {
         global $wpdb;
         $story = $this->make_story([]);
         $lock = hw_story_manager_index_category_lock_name($story);
-        $other = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $other = new wpdb((string) constant('DB_USER'), (string) constant('DB_PASSWORD'), (string) constant('DB_NAME'), (string) constant('DB_HOST'));
         $this->assertSame('1', (string) $other->get_var($other->prepare('SELECT GET_LOCK(%s, 0)', $lock)));
         try {
             $called = false;

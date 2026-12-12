@@ -67,7 +67,8 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             return home_url('/guidebook/section/' . sanitize_title((string) $slug) . '/');
         };
 
-        $bodies = require __DIR__ . '/HearthWriteGuidebookSeedBodies.php';
+        $bodies_loader = require __DIR__ . '/HearthWriteGuidebookSeedBodies.php';
+        $bodies = $bodies_loader($topic);
         $articles = [
 
             /* ========== LEXICON — orientation ========== */
@@ -906,7 +907,7 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
      * Update only exact, unedited v13 seed definitions. False requests a retry
      * after a WordPress write error; missing and edited articles are skipped.
      */
-    function hw_guidebook_migrate_v14($reviewed_baselines = null) {
+    function hw_guidebook_migrate_v14(?array $reviewed_baselines = null): bool {
         // SHA-256 of the complete v13 definitions, with the site root replaced
         // by https://hw-seed.invalid/. The second hash is the local v13 variant.
         $baselines = [
@@ -1022,7 +1023,7 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
 
 if (!function_exists('hw_guidebook_migrate_reviewed_copy')) {
     /** Explicit repair of unchanged shipped copy; never a force refresh or an admin hook. */
-    function hw_guidebook_migrate_reviewed_copy() {
+    function hw_guidebook_migrate_reviewed_copy(): bool {
         return hw_guidebook_migrate_v14([
             'using-explore' => ['60a1bdd6fc183893b8c472161782acd8a187215532b35dc201b45a6a5858cbdb'],
             'using-collections' => ['d6f21e4a064cc6c1b02c4e30281f3accb156e60201747137bc68a1469d7e6cb1'],
