@@ -12,7 +12,7 @@ import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
 import { DeskInspector } from "./inspector/DeskInspector";
 import { DESK_MODES, type SaveState } from "./types";
-import { markerAttrs, type AxisTick, type MarkerDraft } from "./views/storyMapMarkers";
+import { markerAttrs, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 
 function rememberSitePalette() {
@@ -180,9 +180,7 @@ export function DeskLayout() {
     />
   );
 
-  const outlineBody = noChapters && !(payload.tree.volumes || []).length ? (
-    <DeskEmpty sentence="Outline shows the volumes, arcs, and chapters of this story." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
-  ) : (
+  const outlineBody = (
     <StructureTree
       tree={payload.tree}
       variant="outline"
@@ -204,21 +202,19 @@ export function DeskLayout() {
       <header className="hw-sm-outline-head">
         <h2>Outline</h2>
       </header>
+      {noChapters ? <p>Outline shows the volumes, arcs, and chapters of this story.</p> : null}
       {outlineBody}
     </section>
   );
 
   const timelineSurface = (
     <StoryMapView
-      canvasOnly
       chapters={chapters}
       entities={payload.entities}
       notes={payload.notes}
       links={payload.links}
-      categories={payload.world_categories}
-      mode="timeline"
-      onMode={() => undefined}
-      onOpen={desk.openRecord}
+      categories={payload.index_categories || []}
+      onAddCategory={(name, feature_type) => desk.changeIndexCategory({ op: "add", name, feature_type })}
       selectedId={entity?.entity_type === "timeline_event" ? entity.id : null}
       onSelect={(id) => desk.openRecord("timeline_event", id)}
       onSaveMarker={(marker: MarkerDraft, focus = false) => {
@@ -244,19 +240,6 @@ export function DeskLayout() {
           updated_at: marker.updated_at,
           attrs: markerAttrs(marker),
         }))).catch(desk.fail);
-      }}
-      onSaveAxisTicks={(ticks: AxisTick[], existingId?: number) => {
-        const existing = payload.entities.find((row) => row.id === existingId);
-        void desk.saveEntity({
-          id: existingId,
-          entity_type: "timeline_event",
-          name: "Axis scale",
-          summary: "Story-relative axis scale labels",
-          body: "",
-          sort_order: 0,
-          updated_at: existing?.updated_at,
-          attrs: { kind: "axis_scale", ticks: JSON.stringify(ticks) },
-        }, false).catch(desk.fail);
       }}
     />
   );
@@ -312,6 +295,7 @@ export function DeskLayout() {
       progress={payload.progress}
       strip={payload.strip}
       chapters={chapters}
+      tree={payload.tree}
       continueChapter={payload.continue_chapter}
       lastChapterId={lastChapterId}
       release={payload.release}
@@ -324,6 +308,8 @@ export function DeskLayout() {
         } else void desk.openChapter(id).catch(desk.fail);
       }}
       onAddChapter={(title, slot) => desk.addChapter(title, slot).catch(desk.fail)}
+      onAddVolume={(title) => desk.addVolume(title).catch(desk.fail)}
+      onAddArc={(id, title) => desk.addArc(id, title).catch(desk.fail)}
       onMode={(next) => desk.goMode(next)}
       onMove={(id, target) => void desk.moveChapterTo(id, target).catch(desk.fail)}
       onCadence={(everyDays, time) => desk.release({ op: "cadence", every_days: String(everyDays), time })}
@@ -334,12 +320,12 @@ export function DeskLayout() {
       onImport={() => desk.patch({ utility: "import", zen: false })}
       notice={notice}
       search={(
-        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
+        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
           <DeskSearch
             quiet
             onOpenShortcuts={() => setShortcutsOpen(true)}
-            label="Search chapters and codex"
-            placeholder="Search chapters and codex"
+            label="Search chapters and Index"
+            placeholder="Search chapters and Index"
           />
         </Suspense>
       )}
@@ -347,16 +333,8 @@ export function DeskLayout() {
   );
 
   const mapSurface = <MapView />;
-  const piecesSurface = <StoryPieces />;
 
   const activeUtility = utility === "publishing" ? null : utility;
-  const center = activeUtility ? utilitySurface
-    : mode === "overview" ? overviewSurface
-      : mode === "outline" ? outlineSurface
-        : mode === "timeline" ? timelineSurface
-          : mode === "map" ? mapSurface
-            : mode === "pieces" ? piecesSurface
-              : writeSurface;
 
   const inspectorNode = (
     <DeskInspector
@@ -371,7 +349,7 @@ export function DeskLayout() {
       focusNoteId={notesFocusId}
       entity={entity}
       stages={stages}
-      onSaveMeta={(id, summary, purpose) => void desk.saveChapterMeta(id, summary, purpose).catch(desk.fail)}
+      onSaveMeta={(id, summary) => void desk.saveChapterMeta(id, summary).catch(desk.fail)}
       onSaveNote={desk.saveChapterNote}
       onDeleteNote={desk.deleteNote}
       onJump={(id, noteId) => {
@@ -417,6 +395,14 @@ export function DeskLayout() {
     />
   );
 
+  const piecesSurface = <StoryPieces characterEditor={inspectorNode} />;
+  const center = activeUtility ? utilitySurface
+    : mode === "overview" ? overviewSurface
+      : mode === "outline" ? outlineSurface
+        : mode === "timeline" ? timelineSurface
+          : mode === "map" ? mapSurface
+            : mode === "pieces" ? piecesSurface
+              : writeSurface;
   const writing = mode === "write" && !activeUtility;
   const chipError = saveError || (saveState === "failed" ? "The last save did not reach the server. Your text is kept on this device." : "") || notice;
 
@@ -510,11 +496,11 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and codex" aria-label="Search chapters and codex" readOnly /></div>}>
+          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
             <DeskSearch
               onOpenShortcuts={() => setShortcutsOpen(true)}
-              label="Search chapters and codex"
-              placeholder="Search chapters and codex"
+              label="Search chapters and Index"
+              placeholder="Search chapters and Index"
             />
           </Suspense>
           <span className="sp" />
@@ -537,7 +523,7 @@ export function DeskLayout() {
         </div>
       ) : null}
       {homeOnly ? null : (
-      <div className="hw-sm-desk-body desk-body">
+      <div className={`hw-sm-desk-body desk-body${mode === "pieces" && entity?.entity_type === "character" ? " is-character-editor" : ""}`}>
         {zen || phone ? null : (
           <Pane
             label="Rail"
@@ -580,7 +566,7 @@ export function DeskLayout() {
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
         </main>
-        {zen || phone ? null : (
+        {zen || phone || (mode === "pieces" && entity?.entity_type === "character") ? null : (
           <Pane
             label="Inspector"
             side="end"
@@ -592,7 +578,7 @@ export function DeskLayout() {
             {inspectorNode}
           </Pane>
         )}
-        {phone && !zen ? (
+        {phone && !zen && !(mode === "pieces" && entity?.entity_type === "character") ? (
           <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
             <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
             {inspectorNode}

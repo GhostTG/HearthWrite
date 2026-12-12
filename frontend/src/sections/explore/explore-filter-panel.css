@@ -26,7 +26,7 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(1100px, calc(100vw - 64px));
+  width: min(940px, calc(100vw - 64px));
   max-height: calc(100dvh - 64px);
   overflow: hidden;
   pointer-events: auto;
@@ -102,7 +102,7 @@
 }
 .hw-e7-panel .hw-e7-panel__col {
   min-width: 0;
-  padding: 12px 16px;
+  padding: 10px 12px;
   overflow: visible;
   border-inline-end: 0;
   box-sizing: border-box;
@@ -603,7 +603,7 @@ html[data-hw-palette="sepia"] .hw-e7-panel__sum {
   }
   .hw-e7-panel {
     width: 100%;
-    max-height: calc(100dvh - 56px);
+    max-height: calc(100dvh - var(--hw-phone-tab-h, 56px) - var(--wp-admin--admin-bar--height, 0px));
     margin: 0;
     border-radius: var(--radius) var(--radius) 0 0;
   }

@@ -116,3 +116,29 @@
 .hw-desk .tl-nums { display: flex; justify-content: space-between; margin: 0; font-size: 11px; font-weight: 700; color: var(--desk-muted); }
 .hw-desk .map-place { display: flex; align-items: center; gap: 6px; }
 .hw-desk .map-place .tr { width: 100%; }
+.hw-desk .map-surface .grid line {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1px;
+  stroke: var(--desk-line);
+  opacity: 1;
+}
+.hw-desk .map-surface .region { stroke-width: 1.5px; }
+.hw-desk .map-surface .is-time-focus { filter: drop-shadow(0 0 4px var(--desk-accent)); }
+.hw-desk .map-surface .is-time-muted { opacity: 0.35; }
+.hw-desk .map-surface .region-lab { border: 0; cursor: pointer; color: inherit; font: inherit; }
+.hw-desk .map-surface .map-time-help { margin: 0 0 10px; color: var(--desk-muted); font-size: 13px; }
+.hw-desk .map-surface .map-time-help button { margin-left: 8px; }
+.hw-desk .map-surface .map-pin-list button span { display: block; font-size: 12px; color: var(--desk-muted); }
+.hw-desk .map-surface .ev[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--desk-accent); }
+.hw-desk .map-surface .canvas-view.is-grid {
+  background-image: linear-gradient(to right, var(--desk-line) 1px, transparent 1px), linear-gradient(to bottom, var(--desk-line) 1px, transparent 1px);
+}
+.hw-desk .map-surface .map-time-events {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+.hw-desk .map-surface .map-time-events button { flex: none; }
+.hw-desk .map-surface .map-time-events span { color: var(--desk-muted); }
+.hw-desk .map-surface .map-time-events button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--desk-accent); }

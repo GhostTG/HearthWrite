@@ -129,7 +129,15 @@ if (!function_exists('hw_global_nav_write_url')) {
             return wp_login_url($create_story_url);
         }
         if (hw_user_is_creator()) {
-            return $create_story_url;
+            $stories = get_posts([
+                'post_type' => 'story',
+                'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+                'author' => get_current_user_id(),
+                'posts_per_page' => 1,
+                'fields' => 'ids',
+                'no_found_rows' => true,
+            ]);
+            return !empty($stories) ? $urls['studio'] : $create_story_url;
         }
         return $urls['creator_onboarding'];
     }

@@ -4,6 +4,7 @@ import { SelectField, TextAreaField, TextField } from "../../../shared/h3/FieldS
 import { kindLabel, linkedTo } from "../format";
 import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
+import { CharacterFields } from "../views/CharacterFields";
 import { lazy, Suspense } from "react";
 
 const LocationPins = lazy(() => import("./LocationWhere").then((m) => ({ default: m.LocationPins })));
@@ -116,7 +117,7 @@ export function EntryInspector({
     <>
       <TextField label="Name" value={draft.name} onChange={(name) => edit({ ...draft, name })} />
       {entity.entity_type === "character" ? (
-        <TextField label="Role" value={draft.attrs.role || ""} onChange={(role) => edit({ ...draft, attrs: { ...draft.attrs, role } })} />
+        <CharacterFields attrs={draft.attrs} onChange={(attrs) => edit({ ...draft, attrs })} />
       ) : null}
       {entity.entity_type === "location" ? (
         <TextField label="Kind of place" value={draft.attrs.kind || ""} onChange={(kind) => edit({ ...draft, attrs: { ...draft.attrs, kind } })} />

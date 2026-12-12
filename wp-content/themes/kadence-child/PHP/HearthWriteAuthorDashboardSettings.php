@@ -95,9 +95,9 @@ if (!function_exists('hw_ad_settings_render_row')) {
      * @param array{icon:string,tone:string,title:string,meta:string,href:string,action:string,primary:bool} $row
      */
     function hw_ad_settings_render_row(array $row): void {
-        $primary = !empty($row['primary']);
+        $profile_action = $row['action'] === __('Customize Profile', 'default');
         ?>
-        <div class="hw-studio-row hw-studio-draft">
+        <a class="hw-studio-row hw-studio-draft hw-ad-settings__row" href="<?php echo esc_url($row['href']); ?>">
             <span class="hw-studio-ico is-<?php echo esc_attr($row['tone']); ?>" aria-hidden="true"><?php echo hw_author_dashboard_icon($row['icon']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <div class="hw-studio-row__copy">
                 <h3><?php echo esc_html($row['title']); ?></h3>
@@ -105,8 +105,10 @@ if (!function_exists('hw_ad_settings_render_row')) {
                     <p class="hw-ad-settings__meta"><?php echo $row['meta']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by hw_ad_settings_meta() ?></p>
                 <?php endif; ?>
             </div>
-            <a class="cbtn<?php echo $primary ? ' pri' : ''; ?>" href="<?php echo esc_url($row['href']); ?>"><?php echo esc_html($row['action']); ?></a>
-        </div>
+            <?php if ($profile_action) : ?>
+                <span class="cbtn pri"><?php echo esc_html($row['action']); ?></span>
+            <?php endif; ?>
+        </a>
         <?php
     }
 }
@@ -362,7 +364,7 @@ if (!function_exists('hw_author_dashboard_render_settings')) {
                     ['text' => $bio !== '' ? __('Bio on file', 'default') : __('No public bio', 'default')],
                 ]),
                 'href' => $profile . '#customize',
-                'action' => __('Customize Hearth', 'default'),
+                'action' => __('Customize Profile', 'default'),
                 'primary' => true,
             ],
             [
@@ -404,12 +406,6 @@ if (!function_exists('hw_author_dashboard_render_settings')) {
         ob_start();
         ?>
         <div class="hw-ad-settings">
-            <div class="hw-ad-settings__actions" data-hw-studio-actions>
-                <a class="cbtn" href="<?php echo esc_url($settings); ?>">
-                    <?php echo hw_author_dashboard_icon('gear'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                    <?php esc_html_e('Open Settings hub', 'default'); ?>
-                </a>
-            </div>
             <?php if (!$email_ok) : ?>
                 <section class="lib-slab hw-studio-slab">
                     <div class="md-well hw-studio-slab__well">

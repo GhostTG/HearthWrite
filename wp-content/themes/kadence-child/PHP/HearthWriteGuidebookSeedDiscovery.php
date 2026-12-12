@@ -30,9 +30,9 @@ if (!function_exists('hw_guidebook_seed_discovery_articles')) {
                 'body' => '<p>Discovery on HearthWrite is a pipeline, not a popularity contest you can tip in one afternoon.</p>
 <ol>
 <li><strong>People read.</strong> Opens, unique readers, finishes, follows, reviews, and recommendations accumulate on each story.</li>
-<li><strong>Scores refresh.</strong> Those signals update story scores — each shelf asks a different question.</li>
-<li><strong>Confidence damps noise.</strong> Until a story has a real audience (or real recent activity), scores stay muted so a handful of friends cannot look like a movement.</li>
-<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule from those scores. Explore lanes read the same numbers live against filters you choose.</li>
+<li><strong>Scores refresh.</strong> Reading activity updates scores such as Momentum and Hidden Gems. Popular is calculated when homepage or Collections snapshots rebuild.</li>
+<li><strong>Confidence reduces noise.</strong> Momentum is scaled by recent unique readers; Hidden Gems and Bingeable are scaled by lifetime unique readers. Other scores use their own rules.</li>
+<li><strong>Snapshots rebuild shelves.</strong> Homepage and Collections lists refresh on a schedule. Explore filters stored scores, which can refresh at a different time. Some ranked lists also compare each score against the catalog, so the order need not match Explore.</li>
 <li><strong>Eligibility gates apply.</strong> Some rails also require minimum recent readers, unique readers, or rating counts before a title can appear — even if a raw score is nonzero.</li>
 </ol>
 <p>Money never rewrites organic scores. <strong>Most Boosted</strong> is the paid exception on Collections: it ranks stories by Embers put into sponsor/boost pools — not by organic reading. Wisps overlay placement does not change Momentum, Popular, or the other organic scores.</p>

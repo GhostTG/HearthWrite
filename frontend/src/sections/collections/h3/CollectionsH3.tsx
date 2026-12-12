@@ -186,9 +186,7 @@ function LeadersRowInner({
                 <div className="lstage">
                   <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
                   <div className="lwrap">
-                    <div className="books">
-                      <Book card={kitCard} w={112} />
-                    </div>
+                    <Book card={kitCard} w={112} cls="leader-cover" />
                     <div className="lcopy">
                       <div className="lrow">
                         {stat ? (

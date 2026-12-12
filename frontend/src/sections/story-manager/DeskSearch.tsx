@@ -30,7 +30,7 @@ function sectionFor(kind: string) {
   if (kind === "timeline_event") return "Timeline";
   if (kind === "map" || kind === "map_marker") return "Maps";
   if (kind === "outline_item" || kind === "outline_stage") return "Outline";
-  return "Codex";
+  return "Index";
 }
 
 function rememberPalette() {
@@ -53,8 +53,8 @@ function noteChapter(links: StoryLink[], id: number) {
 
 export function DeskSearch({
   onOpenShortcuts,
-  placeholder = "Search chapters and codex",
-  label = "Search chapters and codex",
+  placeholder = "Search chapters and Index",
+  label = "Search chapters and Index",
   quiet = false,
 }: {
   onOpenShortcuts: () => void;

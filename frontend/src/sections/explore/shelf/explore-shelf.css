@@ -513,13 +513,23 @@ html.hw-e7-explore .hw-h3 .hw-e7-shelf-rail .hw-e7-plank {
 }
 html.hw-e7-explore .hw-h3 .hw-e7-cap .t,
 html.hw-e7-explore .hw-h3 .hw-e7-cap .t a {
-  display: block;
   margin: 0;
   color: var(--h3-text);
   font: 700 18px/1.1 var(--disp, var(--h3-disp));
   white-space: normal;
-  overflow: visible;
   text-overflow: clip;
+}
+html.hw-e7-explore .hw-h3 .hw-e7-cap .t a {
+  display: block;
+  overflow: visible;
+}
+html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Equal trays across the shelf. The book wall keeps --cols; these do not. */

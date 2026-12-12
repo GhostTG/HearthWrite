@@ -93,6 +93,13 @@ export type StoryLink = {
   link_role: string;
 };
 
+export type IndexCategory = {
+  id: string;
+  name: string;
+  feature_type: "character" | "location" | "note";
+  items: number[];
+};
+
 export type StoryBrief = { premise: string; promise: string; ending: string };
 
 export type PublishStrip = {
@@ -178,6 +185,7 @@ export type StoryManagerPayload = {
   recent: RecentItem[];
   details: StoryDetails;
   world_categories: string[];
+  index_categories?: IndexCategory[];
   entities: EntityRow[];
   notes: NoteRow[];
   links: StoryLink[];

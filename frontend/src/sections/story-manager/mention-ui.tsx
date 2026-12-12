@@ -48,7 +48,7 @@ export function MentionMenu({
 }) {
   if (!items.length) return null;
   return (
-    <div className="pop anchor hw-sm-mention-menu" role="listbox" aria-label="Codex entries" style={{ top, left }}>
+    <div className="pop anchor hw-sm-mention-menu" role="listbox" aria-label="Index entries" style={{ top, left }}>
       {items.map((item, i) => (
         <button
           key={item.id}

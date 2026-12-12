@@ -185,7 +185,7 @@ export function MarkerInspector({
         },
         {
           id: "codex",
-          title: "Codex",
+          title: "Index",
           children: (
             <>
               <LinkRows ownerKind="entity" ownerId={entity.id} items={codexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />

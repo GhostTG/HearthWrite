@@ -221,14 +221,14 @@ if (!function_exists('hw_wallet_shortcode')) {
                         <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                         <div>
                             <b data-hw-embers-balance><?php echo esc_html(number_format_i18n($embers)); ?></b>
-                            <span><?php echo esc_html($embers_label); ?> · <?php esc_html_e('Spendable', 'default'); ?></span>
+                            <span><?php echo esc_html($embers_label); ?></span>
                         </div>
                     </article>
                     <article class="jc-stat big">
                         <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('wisp'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                         <div>
                             <b data-hw-wisps-balance><?php echo esc_html(number_format_i18n($wisps)); ?></b>
-                            <span><?php echo esc_html($wisps_label); ?> · <?php esc_html_e('Spendable', 'default'); ?></span>
+                            <span><?php echo esc_html($wisps_label); ?></span>
                         </div>
                     </article>
                     <article class="jc-stat">

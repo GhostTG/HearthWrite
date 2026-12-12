@@ -1,7 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { storyStatusLabel } from "../format";
 import { StructureTree, type MoveTarget } from "../StructureTree";
-import type { ChapterRow, StoryProgress, PublishStrip } from "../types";
+import type { ChapterRow, StoryProgress, PublishStrip, StoryTree } from "../types";
 import type { Slot } from "../treeOps";
 
 type OverviewProps = {
@@ -15,12 +15,15 @@ type OverviewProps = {
   progress: StoryProgress;
   strip: PublishStrip;
   chapters: ChapterRow[];
+  tree: StoryTree;
   continueChapter: ChapterRow | null;
   lastChapterId: number | null;
   release?: { every_days: number; time: string };
   onOpenChapter: (id: number) => void;
   onOpenEditor?: (id: number) => void;
   onAddChapter: (title: string, slot: Slot | null) => Promise<void>;
+  onAddVolume: (title: string) => Promise<void>;
+  onAddArc: (volumeId: number, title: string) => Promise<void>;
   onMode: (mode: "outline") => void;
   onMove: (id: number, target: MoveTarget) => void;
   onCadence: (everyDays: number, time: string) => void;
@@ -53,12 +56,15 @@ export function Overview({
   progress,
   strip,
   chapters,
+  tree,
   continueChapter,
   lastChapterId,
   release,
   onOpenChapter,
   onOpenEditor,
   onAddChapter,
+  onAddVolume,
+  onAddArc,
   onMode,
   onMove,
   onCadence,
@@ -75,24 +81,9 @@ export function Overview({
     continueChapter ||
     chapters[0] ||
     null;
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
   const [everyDays, setEveryDays] = useState(release?.every_days ? String(release.every_days) : "");
   const [releaseTime, setReleaseTime] = useState(release?.time || "");
   const [editId, setEditId] = useState<number | null>(null);
-
-  function submitAdd(event: FormEvent) {
-    event.preventDefault();
-    const title = value.trim();
-    if (!title || busy) return;
-    setBusy(true);
-    void onAddChapter(title, null).finally(() => {
-      setBusy(false);
-      setOpen(false);
-      setValue("");
-    });
-  }
 
   const pills = [
     ...genres.filter(Boolean),
@@ -138,7 +129,7 @@ export function Overview({
           {continueRow ? (
             <button
               type="button"
-              className="btn pri"
+              className="cbtn pri"
               data-open-editor=""
               onClick={() => (onOpenEditor ? onOpenEditor(continueRow.id) : onOpenChapter(continueRow.id))}
             >
@@ -158,33 +149,24 @@ export function Overview({
           {!chapters.length ? (
             <div className="hw-sm-desk-empty">
               <p>This story has no chapters yet.</p>
-              {open ? (
-                <form className="hw-sm-tree-addform" onSubmit={submitAdd}>
-                  <input autoFocus value={value} placeholder="Chapter title" aria-label="Chapter title" onChange={(event) => setValue(event.target.value)} />
-                  <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>Add chapter</button>
-                </form>
-              ) : (
-                <div className="hw-sm-home-actions">
-                  <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => setOpen(true)}>Add chapter</button>
-                  <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>Open Outline</button>
-                </div>
-              )}
+              <button type="button" className="hw-sm-textbtn" onClick={() => onMode("outline")}>Open Outline</button>
             </div>
-          ) : (
-            <StructureTree
-              tree={{ volumes: [], ungrouped: chapters }}
-              variant="binder"
-              showRelease
-              currentId={continueRow?.id ?? null}
-              onOpen={onOpenChapter}
-              onMove={onMove}
-              onAddChapter={(title) => onAddChapter(title, null)}
-              scheduleEditId={editId}
-              onEditSchedule={(id) => setEditId((current) => (current === id ? null : id))}
-              onSchedule={(id, when) => { onSchedule(id, when); setEditId(null); }}
-              onClearSchedule={(id) => { onClearSchedule(id); setEditId(null); }}
-            />
-          )}
+          ) : null}
+          <StructureTree
+            tree={tree}
+            variant="binder"
+            showRelease
+            currentId={continueRow?.id ?? null}
+            onOpen={onOpenChapter}
+            onMove={onMove}
+            onAddChapter={onAddChapter}
+            onAddVolume={onAddVolume}
+            onAddArc={onAddArc}
+            scheduleEditId={editId}
+            onEditSchedule={(id) => setEditId((current) => (current === id ? null : id))}
+            onSchedule={(id, when) => { onSchedule(id, when); setEditId(null); }}
+            onClearSchedule={(id) => { onClearSchedule(id); setEditId(null); }}
+          />
         </section>
         <div className="hw-sm-home-tools">
             <section className="hw-sm-home-rhythm" aria-label="Release rhythm">

@@ -24,6 +24,8 @@ if (is_readable($hw_story_manager_maps)) {
     require_once $hw_story_manager_maps;
 }
 
+require_once __DIR__ . '/HearthWriteStoryManagerIndexCategories.php';
+
 if (!defined('HW_STORY_MANAGER_DB_VERSION')) {
     define('HW_STORY_MANAGER_DB_VERSION', '1');
 }
@@ -598,6 +600,7 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
             'recent' => $workspace['recent'] ?? [],
             'details' => $workspace['details'] ?? [],
             'world_categories' => $workspace['world_categories'] ?? [],
+            'index_categories' => hw_story_manager_index_categories($story_id),
             'release' => [
                 'every_days' => max(0, (int) get_post_meta($story_id, 'hw_story_release_every_days', true)),
                 'time' => (string) (get_post_meta($story_id, 'hw_story_release_time', true) ?: '09:00'),

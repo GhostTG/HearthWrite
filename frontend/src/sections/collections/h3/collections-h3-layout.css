@@ -200,7 +200,7 @@ html[data-hw-palette] .hw-h3 .grain {
   font: 700 33px/0.96 var(--h3-disp);
   letter-spacing: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -404,7 +404,6 @@ html[data-hw-palette] .hw-h3 .grain {
 
   .hw-h3 .gcopy .gt {
     font-size: 28px;
-    -webkit-line-clamp: 3;
   }
 
   .hw-h3 .gcopy .who {
