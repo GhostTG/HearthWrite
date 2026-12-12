@@ -1,0 +1,7 @@
+.hw-sm-live-atlas svg {
+  width: 100%;
+  height: 112px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--info) 12%, var(--well));
+}

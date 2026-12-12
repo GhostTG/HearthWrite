@@ -48,7 +48,7 @@ export function markerFromEntity(
   const parsedStart = Number.parseFloat(attrs.axis_start || "");
   const parsedEnd = Number.parseFloat(attrs.axis_end || "");
   const fallback = total <= 1 ? 20 : roundAxis((index / Math.max(total - 1, 1)) * 80 + 10);
-  const axis_start = Number.isFinite(parsedStart) ? clampAxis(parsedStart, 0, 100) : fallback;
+  const axis_start = Number.isFinite(parsedStart) ? clampAxis(parsedStart, 0, kind === "span" ? 99 : 100) : fallback;
   const axis_end = kind === "span"
     ? Number.isFinite(parsedEnd)
       ? clampAxis(parsedEnd, axis_start + 1, 100)

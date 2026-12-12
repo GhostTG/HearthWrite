@@ -77,7 +77,7 @@ export const StableTimeline: Story = {
   render: () => (
     <div className="hw-sm-desk">
       <TimelineBoard
-        chapters={[]} entities={[]} notes={[]} links={[]}
+        chapters={[]} entities={[]} links={[]}
         categories={Array.from({ length: 20 }, (_, i) => ({
           id: `extra-${i}`, name: `Extra lane ${i + 1}`, feature_type: "note", items: [],
         }))}
@@ -95,16 +95,16 @@ export const StableTimeline: Story = {
     commitTimeline.mockClear();
     const lanes = [...canvasElement.querySelectorAll<HTMLElement>("[data-lane]")];
     await expect(lanes.slice(0, 3).map((lane) => lane.dataset.lane)).toEqual(["character", "location", "note"]);
-    const point = canvasElement.querySelector<HTMLElement>(".hw-sm-tl-ev.is-point")!;
+    const point = canvas.getByRole("button", { name: "Arrival" });
     const plot = canvas.getByRole("region", { name: "Timeline plot" });
-    await expect(canvas.getByText("0%", { exact: true })).toBeVisible();
-    await expect(canvas.getByText("100%", { exact: true })).toBeVisible();
-    await expect(canvas.getByText("74% to 75%", { exact: true })).toBeVisible();
-    const ruler = canvas.getByText("75%", { exact: true }).getBoundingClientRect();
-    const guide = plot.querySelector<HTMLElement>(".is-on .hw-sm-tl-endpoint-guide.is-end")!.getBoundingClientRect();
-    await expect(guide.x).toBeCloseTo(ruler.left + ruler.width / 2, 0);
-    await expect(guide.top).toBeLessThan(lanes[0].getBoundingClientRect().top);
-    await expect(point.querySelector(".hw-sm-tl-endpoint-guide")).not.toBeNull();
+    await expect(canvas.getByText("T100", { exact: true })).toBeVisible();
+    await expect(canvas.getByText("Start T74", { exact: true })).toBeVisible();
+    const tag = canvas.getByText("End T75", { exact: true }).getBoundingClientRect();
+    const guide = plot.querySelectorAll<HTMLElement>(".hw-sm-tl-guide")[1].getBoundingClientRect();
+    await expect(guide.x).toBeCloseTo(tag.left, 0);
+    await expect(guide.top).toBeCloseTo(lanes[0].getBoundingClientRect().top, 0);
+    await userEvent.click(canvas.getByRole("button", { name: "Y-Axis Guides" }));
+    await expect(canvas.queryByText("End T75")).not.toBeInTheDocument();
     const destination = lanes[2].querySelector<HTMLElement>(".hw-sm-tl-track")!;
     const pointBox = point.getBoundingClientRect();
     const destBox = destination.getBoundingClientRect();
@@ -117,12 +117,13 @@ export const StableTimeline: Story = {
     await expect(commitTimeline).toHaveBeenCalledWith(expect.objectContaining({ id: 1, attrs: expect.objectContaining({ lane: "note" }) }));
     commitTimeline.mockClear();
     await userEvent.pointer([{ keys: "[MouseLeft>]", target: point, coords: start }, { target: destination, coords: end }]);
-    window.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 1 }));
+    await userEvent.keyboard("{Escape}");
     await userEvent.pointer({ keys: "[/MouseLeft]", target: destination, coords: end });
     await expect(commitTimeline).not.toHaveBeenCalled();
-    const rulerTop = canvas.getByText("Story progress").getBoundingClientRect().top;
+    const rulerLabel = canvas.getByText("Lanes (23)");
+    const rulerTop = rulerLabel.getBoundingClientRect().top;
     plot.scrollTop = 100;
     await expect(plot.scrollTop).toBeGreaterThan(0);
-    await expect(canvas.getByText("Story progress").getBoundingClientRect().top).toBeCloseTo(rulerTop, 0);
+    await expect(rulerLabel.getBoundingClientRect().top).toBeCloseTo(rulerTop, 0);
   },
 };

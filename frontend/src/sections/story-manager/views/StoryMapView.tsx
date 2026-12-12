@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { ChapterRow, EntityRow, IndexCategory, NoteRow, StoryLink } from "../types";
 import { markerFromEntity, type MarkerDraft } from "./storyMapMarkers";
 import { TimelineBoard } from "./TimelineBoard";
+import type { ComponentProps } from "react";
 
-type StoryMapViewProps = {
-  chapters: ChapterRow[];
-  entities: EntityRow[];
-  notes: NoteRow[];
-  links: StoryLink[];
+type StoryMapViewProps = Omit<ComponentProps<typeof TimelineBoard>, "markers" | "onCommit" | "onCreate"> & {
   onSaveMarker: (marker: MarkerDraft, focus?: boolean) => void | Promise<void>;
   onMigrateMarkers: (markers: MarkerDraft[]) => void | Promise<void>;
-  selectedId: number | null;
-  onSelect: (id: number) => void;
-  categories: IndexCategory[];
-  onAddCategory: (name: string, type: IndexCategory["feature_type"]) => Promise<void>;
 };
 
 export function StoryMapView({ onSaveMarker, onMigrateMarkers, ...board }: StoryMapViewProps) {
@@ -35,13 +27,11 @@ export function StoryMapView({ onSaveMarker, onMigrateMarkers, ...board }: Story
   }, [events, markers, onMigrateMarkers]);
 
   return (
-    <section className="hw-sm-map hw-sm-map--canvas">
-      <TimelineBoard
-        {...board}
-        markers={markers}
-        onCommit={(marker) => void onSaveMarker(marker, false)}
-        onCreate={(marker) => void onSaveMarker(marker, true)}
-      />
-    </section>
+    <TimelineBoard
+      {...board}
+      markers={markers}
+      onCommit={(marker) => void onSaveMarker(marker, false)}
+      onCreate={(marker) => void onSaveMarker(marker, true)}
+    />
   );
 }

@@ -11,7 +11,7 @@ import "./map-surface.css";
 type Live = { id: number; x: number; y: number; points: MapPoint[] };
 
 function storyEvents(entities: EntityRow[]) {
-  return entities.filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== "axis_scale" && row.attrs?.axis_start);
+  return entities.filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== "axis_scale" && row.attrs?.axis_start && row.attrs?.show_on_map !== "0");
 }
 
 export function MapView() {

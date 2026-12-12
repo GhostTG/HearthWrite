@@ -8,6 +8,7 @@ const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default:
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
+  playhead?: number;
   entity: EntityRow | null;
   stages: EntityRow[];
   onSaveEntity: (next: EntityRow) => void;
@@ -19,6 +20,7 @@ type DeskInspectorProps = ChapterInspectorProps & {
 };
 
 export function DeskInspector({
+  playhead,
   entity,
   stages,
   onSaveEntity,
@@ -39,6 +41,8 @@ export function DeskInspector({
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
     return (
       <MarkerInspector
+        key={entity.id}
+        playhead={playhead}
         entity={entity}
         chapter={chapter}
         chapters={chapterProps.chapters}
