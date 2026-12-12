@@ -18,11 +18,14 @@ type ChapterEditorProps = {
   chapter: ChapterRow;
   content: string;
   entities: EntityRow[];
+  saveLabel: string;
+  onFocusMode?: () => void;
   onSaved: (chapterId: number, modifiedGmt: string, wordCount: number, title: string, html: string) => void;
   onLinks?: (links: StoryLink[]) => void;
   onState: (state: SaveState) => void;
   onCapture: (name: string, type: "character" | "location") => void;
   onOpenEntry: (kind: string, id: number) => void;
+  onOpenDossier: (kind: string, id: number) => void;
   onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
   onPreview: (html: string, title: string) => void;
   /** Live count of the text in the editor, same rules as the chapter list. */
@@ -53,11 +56,14 @@ export function ChapterEditor({
   chapter,
   content,
   entities,
+  saveLabel,
+  onFocusMode,
   onSaved,
   onLinks,
   onState,
   onCapture,
   onOpenEntry,
+  onOpenDossier,
   onCreateEntry,
   onPreview,
   onWords,
@@ -280,6 +286,7 @@ export function ChapterEditor({
       if (Array.isArray(data.links)) onLinks?.(data.links as StoryLink[]);
       onState("saved");
       onError?.("");
+      return true;
     } catch (err) {
       if (gen !== saveGen.current || savingId !== chapterIdRef.current) return;
       // Keep editor text and local draft; never clear on failure.
@@ -420,6 +427,7 @@ export function ChapterEditor({
 
   const menuAt = menuOpen ? mentionBox() : null;
   const published = chapter.status === "publish";
+  const words = chapter.word_count ?? 0;
 
   return (
     <div
@@ -433,27 +441,32 @@ export function ChapterEditor({
         }
       }}
     >
-      <FormatBar editor={editor} onLink={setLink} />
-      <input
-        className="hw-sm-page-title"
-        value={title}
-        placeholder="Untitled chapter"
-        aria-label="Chapter title"
-        onChange={(event) => {
-          setTitle(event.target.value);
-          markDirty();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            editor?.commands.focus("start");
-          }
-        }}
-        onBlur={() => {
-          if (dirty.current) void save("autosave");
-        }}
-      />
-      <EditorContent editor={editor} className="hw-sm-prose-wrap" />
+      <div className="hw-sm-page-tools">
+        <FormatBar editor={editor} onLink={setLink} />
+        {onFocusMode && <button type="button" className="btn" onClick={onFocusMode}>Focus mode</button>}
+      </div>
+      <div className="hw-sm-prose-canvas" onScroll={() => setCard(null)}>
+        <input
+          className="hw-sm-page-title"
+          value={title}
+          placeholder="Untitled chapter"
+          aria-label="Chapter title"
+          onChange={(event) => {
+            setTitle(event.target.value);
+            markDirty();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              editor?.commands.focus("start");
+            }
+          }}
+          onBlur={() => {
+            if (dirty.current) void save("autosave");
+          }}
+        />
+        <EditorContent editor={editor} className="hw-sm-prose-wrap" />
+      </div>
       {menuAt ? (
         <MentionMenu
           items={choices}
@@ -470,7 +483,16 @@ export function ChapterEditor({
           rect={card.rect}
           onEnter={() => window.clearTimeout(cardTimer.current)}
           onLeave={() => setCard(null)}
-          onOpen={() => onOpenEntry(card.entity.entity_type, card.entity.id)}
+          onOpen={async () => {
+            if (dirty.current) {
+              if (timer.current) window.clearTimeout(timer.current);
+              const before = editor?.getHTML();
+              const named = titleRef.current;
+              if (!await save("autosave") || editor?.getHTML() !== before || titleRef.current !== named) return;
+            }
+            setCard(null);
+            onOpenDossier(card.entity.entity_type, card.entity.id);
+          }}
         />
       ) : null}
       {selection && !menuOpen ? (
@@ -498,6 +520,11 @@ export function ChapterEditor({
         </div>
       ) : null}
       <div className="hw-sm-page-foot">
+        <div className="hw-sm-page-stats">
+          <span>{words.toLocaleString()} {words === 1 ? "word" : "words"}</span>
+          <span>{Math.ceil(words / 250)} min read</span>
+          <span role="status">{saveLabel}</span>
+        </div>
         <div className="hw-sm-page-actions">
           {linkOpen && !selection ? (
             <form

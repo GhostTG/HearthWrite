@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ChapterRow, EntityRow, IndexCategory, StoryLink, StoryTree } from "../types";
-import { chronology, clamp, pacing, tick, type TimelineEvent } from "./chronology";
+import { chronology, clamp, tick, type TimelineEvent } from "./chronology";
 import { roundAxis, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
 import "./timeline-board.css";
 
-const ZOOMS = { Book: 1, Chapter: 2, Micro: 4 };
-const LINE = 64;
-const CARD = 154;
+const LINE = 38;
+const INSET = 12;
+const CARD = 142;
 const pct = (n: number) => `${n}%`;
 const hasId = (marker: MarkerDraft): marker is TimelineEvent => Boolean(marker.id);
 type Mode = "move" | "start" | "end";
@@ -14,7 +14,7 @@ type Drag = { event: TimelineEvent; lane: string; row: number; start: number; en
 
 export function TimelineBoard({
   chapters, tree, entities, links, categories, onAddCategory, markers, selectedId, onSelect,
-  onCommit, onCreate, onChapter, chapterId, playhead = 0, onPlayhead,
+  onCommit, onCreate, onChapter, chapterId, playhead = 0, onPlayhead, split, onSplit,
 }: {
   chapters: ChapterRow[];
   tree?: StoryTree;
@@ -31,30 +31,30 @@ export function TimelineBoard({
   chapterId?: number | null;
   playhead?: number;
   onPlayhead?: (tick: number) => void;
+  split?: boolean;
+  onSplit?: () => void;
 }) {
   const placed = useMemo(() => markers.filter(hasId), [markers]);
   const model = useMemo(() => chronology(placed, chapters, tree, entities, links, categories), [placed, chapters, tree, entities, links, categories]);
-  const { bins, peak, curve } = useMemo(() => pacing(placed), [placed]);
-  const [zoom, setZoom] = useState<keyof typeof ZOOMS>("Book");
-  const [options, setOptions] = useState([true, true, true]);
+  const [factor, setZoom] = useState(1);
+  const [filter, setFilter] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [composer, setComposer] = useState(false);
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [categoryError, setCategoryError] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
   const [localHead, setLocalHead] = useState<number | null>(null);
   const [viewport, setViewport] = useState({ width: 0, left: 0, span: 100 });
   const cleanup = useRef<(() => void) | null>(null);
   const plot = useRef<HTMLDivElement>(null);
   const axis = useRef<HTMLDivElement>(null);
   const head = localHead ?? playhead;
-  const factor = ZOOMS[zoom];
   const positions = useMemo(() => {
     const points = new Map<number, { row: number; y: number }>();
     let top = 0;
     const lanes = [];
     for (const lane of model.lanes) {
+      if (filter && filter !== lane.key) continue;
       const items = [...(model.byLane.get(lane.key) ?? [])].sort((a, b) => a.axis_start - b.axis_start || a.id - b.id);
       const closed = collapsed.includes(lane.key);
       const ends: number[] = [];
@@ -64,19 +64,19 @@ export function TimelineBoard({
           const start = event.axis_start * width / 100;
           const end = event.axis_end * width / 100;
           const left = event.kind === "point" && start > width - CARD - 8 ? start - CARD - 8 : start - 7;
-          const right = event.kind === "point" ? left + CARD + 15 : Math.max(end, start + 94);
+          const right = event.kind === "point" ? left + CARD + 15 : Math.max(end, start + 26);
           let row = ends.findIndex((last) => last + 6 <= left);
           if (row < 0) row = ends.length;
           ends[row] = right;
-          points.set(event.id, { row, y: top + 24 + row * LINE + (event.kind === "span" ? 26 : 14) });
+          points.set(event.id, { row, y: top + INSET + row * LINE + 15 });
         }
       }
-      const height = closed ? 42 : Math.max(134, 36 + ends.length * LINE);
+      const height = closed ? 42 : Math.max(60, 18 + ends.length * LINE);
       top += height;
       lanes.push({ ...lane, items, height, closed });
     }
     return { lanes, points, height: top };
-  }, [model, collapsed, viewport.width]);
+  }, [model, collapsed, filter, viewport.width]);
 
   useEffect(() => {
     const ruler = axis.current;
@@ -172,7 +172,6 @@ export function TimelineBoard({
       if (moved(ev)) setDrag(locate(ev));
     }, (ev) => {
       setDrag(null);
-      setHover(null);
       if (!ev) return;
       if (!moved(ev)) {
         onSelect?.(marker.id);
@@ -209,22 +208,22 @@ export function TimelineBoard({
     pointer(event, move, (ev) => { if (ev) move(ev); else pan(start); });
   }
 
-  function changeZoom(next: keyof typeof ZOOMS) {
-    const span = 100 / ZOOMS[next];
+  function changeZoom(next: number) {
+    const span = 100 / next;
     setZoom(next);
     // Apply the new canvas width before anchoring the viewport.
     requestAnimationFrame(() => pan(head - span / 2));
   }
 
-  const focus = drag?.event ?? placed.find((marker) => marker.id === (hover ?? selectedId));
+  const focus = drag?.event ?? placed.find((marker) => marker.id === selectedId);
   const span = focus?.kind === "span" && (drag || positions.points.has(focus.id)) ? focus : null;
   const start = drag?.start ?? span?.axis_start ?? 0;
   const end = drag?.end ?? span?.axis_end ?? 0;
-  const guideEdges = options[0] && span ? [{ label: "Start", axis: start }, { label: "End", axis: end }] : [];
+  const guideEdges = span ? [{ label: "Start", axis: start }, { label: "End", axis: end }] : [];
   function card(marker: TimelineEvent, row: number, first: number, last: number, ghost = false) {
     const info = model.details.get(marker.id)!;
     const isSpan = marker.kind === "span";
-    const flip = first * viewport.width / 100 > viewport.width - (isSpan ? 94 : CARD + 8);
+    const flip = !isSpan && first * viewport.width / 100 > viewport.width - CARD - 8;
     const range = isSpan ? `${tick(first)}–${roundAxis(last)}` : tick(first);
     const badge = info.character && <i className="hw-sm-tl-initial" title={info.character}>{info.character.trim().split(/\s+/).slice(0, 2).map((n) => [...n][0]).join("").toUpperCase()}</i>;
     return (
@@ -232,16 +231,13 @@ export function TimelineBoard({
         key={ghost ? "preview" : marker.id}
         data-event={marker.id}
         className={`hw-sm-tl-ev ${isSpan ? "is-span" : "is-point"}${flip ? " is-flipped" : ""}${selectedId === marker.id ? " is-on" : ""}${ghost ? " is-ghost" : drag?.event.id === marker.id ? " is-origin" : ""}`}
-        style={{ left: pct(first), width: isSpan ? pct(last - first) : undefined, top: 24 + row * LINE }}
-        onPointerEnter={() => { if (!drag) setHover(marker.id); }}
-        onPointerLeave={() => setHover(null)}
+        style={{ left: pct(first), width: isSpan ? pct(last - first) : undefined, top: INSET + row * LINE }}
       >
-        {!isSpan && <i className="hw-sm-tl-gem" aria-hidden="true" />}
-        <button type="button" tabIndex={ghost ? -1 : undefined} className="hw-sm-tl-card" title={`${marker.name} · ${range}`}
+        {!isSpan && <i className="hw-sm-tl-gem" data-edge={ghost ? undefined : "move"} aria-hidden="true" />}
+        <button type="button" tabIndex={ghost ? -1 : undefined} className="hw-sm-tl-card" title={`${marker.name} · ${range}`} aria-label={marker.name}
           data-edge="move" aria-pressed={selectedId === marker.id}
           onClick={(ev) => { if (!ev.detail) onSelect?.(marker.id); }}>
-          <span>{!isSpan && badge}<b>{marker.name}</b>{isSpan && badge}{!isSpan && info.map && <small>● Map</small>}</span>
-          {isSpan && <span><small>Δ{roundAxis(last - first)}</small><small>{range}{info.map ? " · Map" : ""}</small></span>}
+          <b>{marker.name}</b>{isSpan && badge ? badge : <small>{range}</small>}
         </button>
         {isSpan && !ghost && (["start", "end"] as const).map((edge) => (
           <button key={edge} type="button" className={`hw-sm-tl-resize is-${edge}`} aria-label={`Resize ${edge} of ${marker.name}`}
@@ -257,30 +253,28 @@ export function TimelineBoard({
     );
   }
 
-  const step = factor === 1 ? 10 : factor === 2 ? 5 : 2;
-  const chapterSlots = Math.max(1, Math.floor(viewport.width / 44));
-  const groups = new Map<number, typeof model.chapterTicks>();
-  for (const chapter of model.chapterTicks) {
-    const slot = Math.min(chapterSlots - 1, Math.floor(chapter.axis * chapterSlots / 100));
-    const list = groups.get(slot) ?? [];
-    list.push(chapter);
-    groups.set(slot, list);
-  }
+  const visibleWidth = viewport.width * viewport.span / 100;
+  const step = (visibleWidth < 420 ? 10 : 4) / factor;
   function openChapter(id: number, at: number) {
-    onPlayhead?.(at);
+    (onPlayhead ?? setLocalHead)(at);
     onChapter?.(id);
   }
 
   return (
-    <section className="hw-sm-chronology" aria-label="Chronology">
+    <section className="hw-sm-chronology" aria-label="Timeline">
       <div className="hw-sm-tl-tools">
-        <div className="seg" role="group" aria-label="Zoom">
-          {(Object.keys(ZOOMS) as (keyof typeof ZOOMS)[]).map((key) => <button key={key} type="button" className={zoom === key ? "on" : ""} aria-pressed={zoom === key} onClick={() => changeZoom(key)}>{key}</button>)}
+        <div className="seg hw-sm-tl-filters" role="group" aria-label="Lane filter">
+          {[{ key: "", label: "All lanes" }, ...model.lanes].map(({ key, label }) => (
+            <button key={key} type="button" className={filter === key ? "on" : ""} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>
+          ))}
         </div>
-        {["Y-Axis Guides", "Tension Curve", "Causality"].map((label, i) => (
-          <button key={label} type="button" className="cbtn sm" aria-pressed={options[i]} onClick={() => setOptions((prev) => prev.map((val, j) => i === j ? !val : val))}>{label}</button>
-        ))}
-        {onCreate && <button type="button" className="cbtn sm pri" aria-expanded={composer} onClick={() => setComposer(!composer)}>+ New Event</button>}
+        <div className="seg" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom out" disabled={factor === 1} onClick={() => changeZoom(factor / 2)}>−</button>
+          <button type="button" className="on" aria-label={`Reset zoom, currently ${factor * 100}%`} onClick={() => changeZoom(1)}>{factor * 100}%</button>
+          <button type="button" aria-label="Zoom in" disabled={factor === 4} onClick={() => changeZoom(factor * 2)}>+</button>
+        </div>
+        {onSplit && <button type="button" className="cbtn sm hw-sm-tl-split" aria-pressed={split} onClick={onSplit}>Split view</button>}
+        {onCreate && <button type="button" className="cbtn sm pri" aria-expanded={composer} onClick={() => setComposer(!composer)}>+ New event</button>}
       </div>
       {composer && (
         <form className="hw-sm-tl-compose" onSubmit={(ev) => {
@@ -295,7 +289,7 @@ export function TimelineBoard({
         }}>
           <input name="event" aria-label="Event title" placeholder="Event title" required autoFocus />
           <select name="kind" aria-label="Event type"><option value="point">Point</option><option value="span">Span</option></select>
-          <select name="lane" aria-label="Lane">{model.lanes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select>
+          <select name="lane" aria-label="Lane" defaultValue={filter || model.lanes[0]?.key}>{model.lanes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select>
           <button className="cbtn pri">Add Event</button>
           <button type="button" className="cbtn" onClick={() => setComposer(false)}>Cancel</button>
         </form>
@@ -323,18 +317,7 @@ export function TimelineBoard({
           </form>
         </details>
       )}
-      <div className="hw-sm-tl-minimap">
-        <strong>Book Pacing Map</strong>
-        <div className="hw-sm-tl-mm" onPointerDown={moveWindow}>
-          <svg viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true">
-            {options[1] && <path className="hw-sm-tl-curve" d={curve} />}
-            {bins.map((count, i) => count > 0 && <rect key={i} x={i * 10 + 2} y={32 - count * 26 / peak} width={6} height={count * 26 / peak} rx={1} />)}
-          </svg>
-          <div className="hw-sm-tl-window" style={{ left: pct(viewport.left), width: pct(viewport.span) }} />
-          <input type="range" aria-label="Book viewport" min={0} max={Math.max(1, Math.ceil(100 - viewport.span))} value={Math.round(viewport.left)}
-            disabled={factor === 1} onChange={(ev) => pan(Number(ev.currentTarget.value))} />
-        </div>
-      </div>
+      <div className="hw-sm-tl-well">
       <div className="hw-sm-tl-plot" ref={plot} role="region" aria-label="Timeline plot" tabIndex={0} onPointerDown={(ev) => {
         if (!(ev.target instanceof Element)) return;
         const control = ev.target.closest<HTMLElement>("[data-edge]");
@@ -344,36 +327,31 @@ export function TimelineBoard({
       }}>
         <div className="hw-sm-tl-grid" style={{ "--zoom": factor, "--step": pct(step) } as React.CSSProperties}>
           <div className="hw-sm-tl-ruler">
-            <div className="hw-sm-tl-name hw-sm-tl-corner"><strong>Lanes ({model.lanes.length})</strong>{span && <small>Δ {roundAxis(end - start)} ticks</small>}</div>
+            <div className="hw-sm-tl-name hw-sm-tl-corner"><strong>Tracks</strong><small>{placed.length} events</small></div>
             <div className="hw-sm-tl-scale" ref={axis}>
               <div className="hw-sm-tl-eras">
-                {model.bands.map((band) => <div className={head >= band.start && (head < band.end || head === 100 && band.end === 100) ? "is-on" : ""} key={`${band.start}:${band.label}`}
-                  title={`${band.label} · ${tick(band.start)}–${roundAxis(band.end)}`} style={{ left: pct(band.start), width: pct(band.end - band.start) }}>
-                  <b>{band.label}</b><small>{tick(band.start)}–{roundAxis(band.end)}</small>
-                </div>)}
+                {model.bands.map((band) => {
+                  const chapters = model.chapterTicks.filter(({ axis: at }) => at >= band.start && (at < band.end || at === 100 && band.end === 100));
+                  return <div key={`${band.start}:${band.label}`} title={band.label} style={{ left: pct(band.start), width: pct(band.end - band.start) }}>
+                    <b>{band.label}</b>
+                    {chapters.length > 0 && <select aria-label={`Chapters in ${band.label}`} value="" onChange={(ev) => {
+                      const chapter = chapters.find(({ id }) => id === Number(ev.currentTarget.value));
+                      if (chapter) openChapter(chapter.id, chapter.axis);
+                    }}>
+                      <option value="" disabled>Ch. {chapters[0].number}{chapters.length > 1 ? `–${chapters.at(-1)?.number}` : ""}</option>
+                      {chapters.map((ch) => <option key={ch.id} value={ch.id}>Ch. {ch.number} · {ch.title}{chapterId === ch.id ? " ✓" : ""}</option>)}
+                    </select>}
+                  </div>;
+                })}
               </div>
               <div className="hw-sm-tl-axis" onPointerDown={moveHead}>
                 {Array.from({ length: Math.floor(100 / step) + 1 }, (_, i) => <span key={i} className={`hw-sm-tl-tick${i * step === 100 ? " is-end" : ""}`} style={{ left: pct(i * step) }}>{tick(i * step)}</span>)}
-                {[...groups].map(([slot, list]) => {
-                  const chapter = list[0];
-                  return <div className="hw-sm-tl-chapter" key={slot} style={{ left: `clamp(0px, ${pct(chapter.axis)}, calc(100% - 44px))` }} onPointerDown={(ev) => ev.stopPropagation()}>
-                    {list.length === 1
-                      ? <button type="button" title={`${chapter.title} · ${tick(chapter.axis)}`} aria-current={chapterId === chapter.id ? "true" : undefined} onClick={() => openChapter(chapter.id, chapter.axis)}>Ch {chapter.number}</button>
-                      : <select aria-label="Chapters at this position" value="" onChange={(ev) => {
-                        const match = list.find(({ id }) => id === Number(ev.currentTarget.value));
-                        if (match) openChapter(match.id, match.axis);
-                      }}>
-                        <option value="" disabled>Ch {chapter.number}+</option>
-                        {list.map((ch) => <option key={ch.id} value={ch.id}>Ch {ch.number} · {ch.title}</option>)}
-                      </select>}
-                  </div>;
-                })}
                 {guideEdges.map(({ label, axis: at }, i) => <span className={`hw-sm-tl-tag${i === 0 && at > 12 || at > 88 ? " is-before" : ""}`} key={label} style={{ left: pct(at) }}>{label} {tick(at)}</span>)}
                 <button type="button" className="hw-sm-tl-head" style={{ left: pct(head) }} aria-label={`Playhead ${tick(head)}`}
                   onKeyDown={(ev) => {
                     if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
                     ev.preventDefault();
-                    onPlayhead?.(clamp(head + (ev.key === "ArrowLeft" ? -1 : 1), 0, 100));
+                    (onPlayhead ?? setLocalHead)(clamp(head + (ev.key === "ArrowLeft" ? -1 : 1), 0, 100));
                   }}>{tick(head)}</button>
               </div>
             </div>
@@ -381,7 +359,7 @@ export function TimelineBoard({
           <div className="hw-sm-tl-overlay" aria-hidden="true">
             {guideEdges.map(({ label, axis: at }) => <i key={label} className="hw-sm-tl-guide" style={{ left: pct(at) }} />)}
             <i className="hw-sm-tl-hair" style={{ left: pct(head) }} />
-            {options[2] && viewport.width > 0 && <svg height={positions.height} viewBox={`0 0 ${viewport.width} ${positions.height}`} preserveAspectRatio="none">
+            {positions.height > 0 && viewport.width > 0 && <svg height={positions.height} viewBox={`0 0 ${viewport.width} ${positions.height}`} preserveAspectRatio="none">
               {model.edges.map(({ id, from, to, follows }) => {
                 const a = positions.points.get(from);
                 const b = positions.points.get(to);
@@ -402,7 +380,7 @@ export function TimelineBoard({
                 <button type="button" aria-expanded={!lane.closed} title={lane.label} onClick={() => setCollapsed((prev) => lane.closed ? prev.filter((key) => key !== lane.key) : [...prev, lane.key])}>
                   <span aria-hidden="true">{lane.closed ? "▸" : "▾"}</span><b>{lane.label}</b>
                 </button>
-                {!lane.closed && <small>{lane.type}</small>}
+                {!lane.closed && <small>{lane.items.length} {lane.items.length === 1 ? "event" : "events"}</small>}
               </div>
               <div className="hw-sm-tl-track" style={{ height: lane.height }}>
                 {!lane.closed && lane.items.map((marker) => card(marker, positions.points.get(marker.id)?.row ?? 0, marker.axis_start, marker.axis_end))}
@@ -411,6 +389,20 @@ export function TimelineBoard({
             </div>
           ))}
         </div>
+      </div>
+      <div className="hw-sm-tl-minimap">
+        <strong>Navigator</strong>
+        <div className="hw-sm-tl-mm" onPointerDown={moveWindow}>
+          {placed.map((marker) => <i key={marker.id} className={marker.id === selectedId ? "is-on" : ""} style={{ left: `min(${pct(marker.axis_start)}, calc(100% - 2px))`, width: pct(marker.axis_end - marker.axis_start) }} />)}
+          <div className="hw-sm-tl-window" style={{ left: pct(viewport.left), width: pct(viewport.span) }} />
+          <input type="range" aria-label="Timeline viewport" min={0} max={Math.max(1, 100 - viewport.span)} step="any" value={viewport.left}
+            disabled={factor === 1} onKeyDown={(ev) => {
+              if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+              ev.preventDefault();
+              pan(viewport.left + (ev.key === "ArrowLeft" ? -1 : 1));
+            }} onChange={(ev) => pan(Number(ev.currentTarget.value))} />
+        </div>
+      </div>
       </div>
     </section>
   );

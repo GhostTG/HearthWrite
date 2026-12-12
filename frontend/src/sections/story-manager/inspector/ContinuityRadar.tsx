@@ -11,14 +11,14 @@ export function ContinuityRadar({ entities, links, onJump }: {
   onJump: (finding: ContinuityFinding) => void;
 }) {
   const findings = useMemo(() => checkContinuity(entities, links), [entities, links]);
+  if (!findings.length) return null;
   return (
     <div className="inspector hw-sm-continuity">
       <details className="ins-sec">
         <summary>
-          Continuity <span className="count">{findings.length || "Clear"}</span>
+          Continuity <span className="count">{findings.length}</span>
           <ChevronIcon />
         </summary>
-        {findings.length > 0 ? (
           <div className="ins-body">
             <InspectorLinks items={findings.map((finding) => ({
               id: finding.id,
@@ -31,7 +31,6 @@ export function ContinuityRadar({ entities, links, onJump }: {
               kind: finding.severity === "warn" ? "Warning" : "Info",
             }))} />
           </div>
-        ) : null}
       </details>
     </div>
   );

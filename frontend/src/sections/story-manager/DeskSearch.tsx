@@ -52,12 +52,10 @@ function noteChapter(links: StoryLink[], id: number) {
 }
 
 export function DeskSearch({
-  onOpenShortcuts,
   placeholder = "Search chapters and Index",
   label = "Search chapters and Index",
   quiet = false,
 }: {
-  onOpenShortcuts: () => void;
   placeholder?: string;
   label?: string;
   quiet?: boolean;
@@ -128,10 +126,6 @@ export function DeskSearch({
   }
 
   function pick(item: CommandItem) {
-    if (item.id === "cmd-shortcuts") {
-      onOpenShortcuts();
-      return;
-    }
     const [kind, raw] = item.id.split(":");
     const id = Number(raw || 0);
     if (!kind || !id) return;

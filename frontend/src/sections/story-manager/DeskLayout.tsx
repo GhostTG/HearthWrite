@@ -3,11 +3,11 @@ import type { TemporalDraft } from "./views/atlas/temporal";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
+const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
 import { deskShellExit, focusDeskHref } from "./deskUrl";
-import { ShortcutsSheet } from "./ShortcutsSheet";
 import { ChapterEditor, DeskRail, DeskSearch, DetailsView, ImportPanel, MapView, StoryMapView, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters, storyStatusLabel } from "./format";
@@ -99,6 +99,9 @@ export function DeskLayout() {
   const [playbackEpoch, setPlaybackEpoch] = useState(0);
   const [temporalDraft, setTemporalDraft] = useState<TemporalDraft | null>(null);
   const [split, setSplit] = useState(false);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [piecesEpoch, setPiecesEpoch] = useState(0);
+  const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
     t = roundAxis(t);
     setPlayhead(t);
@@ -117,13 +120,16 @@ export function DeskLayout() {
   const storyTitle = payload.story.title || "Untitled story";
   const noChapters = chapters.length === 0;
 
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
-  useDeskHotkeys({
-    toggleShortcuts: () => setShortcutsOpen((open) => !open),
-    shortcutsOpen,
-    closeShortcuts: () => setShortcutsOpen(false),
-  });
+  useDeskHotkeys(newCategory !== null);
+  const activeUtility = utility === "publishing" ? null : utility;
+  const spatialMode = mode === "timeline" || mode === "map";
+  const canSplit = spatialMode && !phone && !activeUtility;
+  const isSplit = canSplit && split;
+  const toggleSplit = () => setSplit((open) => !open);
+  const enterFocus = () => desk.patch({ zen: true, ...(phone ? { railCollapsed: true, inspectorCollapsed: true } : {}) });
+  const writing = mode === "write" && !activeUtility;
+  const editorOpen = writing && !!chapter && loadedChapter === chapter.id && !previewHtml;
 
   function closePhoneRail() {
     if (phone) desk.patch({ railCollapsed: true });
@@ -137,7 +143,7 @@ export function DeskLayout() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || newCategory !== null) return;
       if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
@@ -145,7 +151,7 @@ export function DeskLayout() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, phone, railCollapsed, zen]);
+  }, [desk, phone, railCollapsed, zen, newCategory]);
 
   const writeSurface = noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
@@ -169,6 +175,8 @@ export function DeskLayout() {
       chapter={chapter}
       content={chapterHtml}
       entities={payload.entities}
+      saveLabel={saveLabel(saveState)}
+      onFocusMode={zen ? undefined : enterFocus}
       onState={(next) => desk.patch({ saveState: next })}
       onError={(message) => desk.patch({ saveError: message })}
       onSaved={(id, modifiedGmt, wordCount, title, html) => {
@@ -177,6 +185,10 @@ export function DeskLayout() {
       }}
       onLinks={(links) => desk.setLinks({ links })}
       onOpenEntry={desk.openRecord}
+      onOpenDossier={(kind, id) => {
+        desk.goMode("pieces", { railTab: "codex" });
+        desk.openRecord(kind, id);
+      }}
       onCreateEntry={(name, type) => desk.saveEntity({ entity_type: type, name, summary: "" }, false)}
       onCapture={(name, type) => void desk.captureSelection(name, type).catch(desk.fail)}
       onWords={(count) => desk.patchChapterRow(chapter.id, { word_count: count })}
@@ -219,6 +231,8 @@ export function DeskLayout() {
 
   const timelineSurface = (
     <StoryMapView
+      split={isSplit}
+      onSplit={canSplit ? toggleSplit : undefined}
       chapters={chapters}
       tree={payload.tree}
       chapterId={chapterId}
@@ -340,7 +354,6 @@ export function DeskLayout() {
         <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
           <DeskSearch
             quiet
-            onOpenShortcuts={() => setShortcutsOpen(true)}
             label="Search chapters and Index"
             placeholder="Search chapters and Index"
           />
@@ -349,14 +362,11 @@ export function DeskLayout() {
     />
   );
 
-  const activeUtility = utility === "publishing" ? null : utility;
-  const spatialMode = mode === "timeline" || mode === "map";
-  const canSplit = spatialMode && !phone && !activeUtility;
-  const isSplit = canSplit && split;
   const mapSurface = <MapView playhead={playhead} playbackEpoch={playbackEpoch} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
 
   const inspectorNode = (
     <DeskInspector
+      mode={mode}
       playhead={spatialMode && !activeUtility ? playhead : undefined}
       onContinuityJump={spatialMode && !activeUtility ? ({ entityId, t }) => {
         const target = payload.entities.find((row) => row.id === entityId);
@@ -426,7 +436,7 @@ export function DeskLayout() {
     />
   );
 
-  const piecesSurface = <StoryPieces characterEditor={inspectorNode} />;
+  const piecesSurface = <StoryPieces key={piecesEpoch} onNewComponent={openNewComponent} />;
   const center = activeUtility ? utilitySurface
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
@@ -438,14 +448,13 @@ export function DeskLayout() {
         )
             : mode === "pieces" ? piecesSurface
               : writeSurface;
-  const writing = mode === "write" && !activeUtility;
   const chipError = saveError || (saveState === "failed" ? "The last save did not reach the server. Your text is kept on this device." : "") || notice;
 
   const chip = (
     <div className="hw-sm-chip-wrap">
-      <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
+      {!editorOpen && <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
         <span className="hw-sm-chip-state">{saveLabel(saveState)}</span>
-      </p>
+      </p>}
       {chipError ? <p className="hw-sm-chip-error" role="alert">{chipError}</p> : null}
     </div>
   );
@@ -533,7 +542,6 @@ export function DeskLayout() {
           </nav>
           <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
             <DeskSearch
-              onOpenShortcuts={() => setShortcutsOpen(true)}
               label="Search chapters and Index"
               placeholder="Search chapters and Index"
             />
@@ -541,14 +549,14 @@ export function DeskLayout() {
           <span className="sp" />
           {chip}
           <div className="hw-sm-bar-end">
-            {canSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={() => setSplit(!split)}>Split</button> : null}
-            <button
+            {canSplit && mode === "map" && !isSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={toggleSplit}>Split view</button> : null}
+            {!editorOpen && <button
               type="button"
               className="btn"
-              onClick={() => desk.patch({ zen: true, ...(phone ? { railCollapsed: true, inspectorCollapsed: true } : {}) })}
+              onClick={enterFocus}
             >
               Focus
-            </button>
+            </button>}
           </div>
         </header>
       )}
@@ -559,7 +567,7 @@ export function DeskLayout() {
         </div>
       ) : null}
       {homeOnly ? null : (
-      <div className={`hw-sm-desk-body desk-body${mode === "pieces" && entity?.entity_type === "character" ? " is-character-editor" : ""}`}>
+      <div className="hw-sm-desk-body desk-body">
         {zen || phone ? null : (
           <Pane
             label="Rail"
@@ -570,7 +578,7 @@ export function DeskLayout() {
             onWidthChange={(next) => desk.patch({ railWidth: next })}
           >
             <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-              <DeskRail manuscript={manuscript} />
+              <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
             </Suspense>
           </Pane>
         )}
@@ -583,7 +591,7 @@ export function DeskLayout() {
                   <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
                 </div>
                 <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                  <DeskRail manuscript={manuscript} />
+                  <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
                 </Suspense>
               </>
             )}
@@ -602,7 +610,7 @@ export function DeskLayout() {
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
         </main>
-        {zen || phone || (mode === "pieces" && entity?.entity_type === "character") ? null : (
+        {zen || phone ? null : (
           <Pane
             label="Inspector"
             side="end"
@@ -614,7 +622,7 @@ export function DeskLayout() {
             {inspectorNode}
           </Pane>
         )}
-        {phone && !zen && !(mode === "pieces" && entity?.entity_type === "character") ? (
+        {phone && !zen ? (
           <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
             <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
             {inspectorNode}
@@ -637,7 +645,11 @@ export function DeskLayout() {
           ))}
         </nav>
       ) : null}
-      {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
+      {newCategory !== null && <Suspense fallback={null}><NewComponentModal categoryId={newCategory} onClose={() => setNewCategory(null)} onCreated={(kind, id) => {
+        setPiecesEpoch((epoch) => epoch + 1);
+        desk.goMode("pieces", { railTab: "codex" });
+        desk.openRecord(kind, id);
+      }} /></Suspense>}
     </div>
   );
 }

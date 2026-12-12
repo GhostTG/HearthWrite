@@ -56,6 +56,7 @@ export function TreeRow({
   status,
   swatch,
   meta,
+  trailing,
   tabIndex = -1,
   onSelect,
 }: {
@@ -68,6 +69,7 @@ export function TreeRow({
   status?: TreeStatus;
   swatch?: "accent" | "ok" | "gold" | "info";
   meta?: string;
+  trailing?: ReactNode;
   tabIndex?: number;
   onSelect?: () => void;
 }) {
@@ -81,6 +83,7 @@ export function TreeRow({
         {mark ? <span className={`sdot${swatch ? ` sw-${swatch}` : ""}${status === "draft" ? " draft" : ""}`} /> : null}
         {number ? <span className="no">{number}</span> : null}
         <span className="ti">{title}</span>
+        {trailing}
         {meta || status ? (
           <span className="meta">
             {status && !mark ? <span className={`sdot${status === "draft" ? " draft" : ""}`} /> : null}
