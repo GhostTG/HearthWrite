@@ -2,16 +2,18 @@ import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
-import type { ChapterRow, EntityRow } from "../types";
+import type { ChapterRow, DeskMode, EntityRow } from "../types";
 import type { TemporalDraft } from "../views/atlas/temporal";
 import type { ContinuityFinding } from "../views/atlas/continuity";
 
 const ContinuityRadar = lazy(() => import("./ContinuityRadar").then((m) => ({ default: m.ContinuityRadar })));
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
+const PieceContext = lazy(() => import("./PieceContext"));
 
 type DeskInspectorProps = ChapterInspectorProps & {
   playhead?: number;
+  mode: DeskMode;
   onContinuityJump?: (finding: ContinuityFinding) => void;
   temporalDraft: TemporalDraft | null;
   onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
@@ -35,6 +37,7 @@ export function DeskInspector({ onContinuityJump, ...props }: DeskInspectorProps
 }
 
 function RecordInspector({
+  mode,
   playhead,
   temporalDraft,
   onDraft,
@@ -78,6 +81,7 @@ function RecordInspector({
     return (
       <EntryInspector
         entity={entity}
+        contextOnly={mode === "pieces"}
         chapter={chapter}
         chapters={chapterProps.chapters}
         entities={chapterProps.entities}
@@ -96,5 +100,7 @@ function RecordInspector({
       />
     );
   }
+  const note = mode === "pieces" ? chapterProps.notes.find((row) => row.id === chapterProps.focusNoteId) : undefined;
+  if (note) return <Suspense fallback={null}><PieceContext key={note.id} note={note} /></Suspense>;
   return <ChapterInspector {...chapterProps} />;
 }

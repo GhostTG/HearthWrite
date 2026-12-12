@@ -50,3 +50,9 @@ export async function postManager(
   }
   return data;
 }
+export async function uploadPortrait(boot: Parameters<typeof postManager>[0], file: File) {
+  const { media_id } = await postManager(boot, "hw_story_manager_media_upload", { file });
+  const id = Number(media_id);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("The portrait could not be uploaded.");
+  return id;
+}

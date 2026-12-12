@@ -3,6 +3,7 @@ import type { TemporalDraft } from "./views/atlas/temporal";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
+const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
@@ -99,6 +100,9 @@ export function DeskLayout() {
   const [playbackEpoch, setPlaybackEpoch] = useState(0);
   const [temporalDraft, setTemporalDraft] = useState<TemporalDraft | null>(null);
   const [split, setSplit] = useState(false);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [piecesEpoch, setPiecesEpoch] = useState(0);
+  const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
     t = roundAxis(t);
     setPlayhead(t);
@@ -120,6 +124,7 @@ export function DeskLayout() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys({
+    suspended: newCategory !== null,
     toggleShortcuts: () => setShortcutsOpen((open) => !open),
     shortcutsOpen,
     closeShortcuts: () => setShortcutsOpen(false),
@@ -137,7 +142,7 @@ export function DeskLayout() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || newCategory !== null) return;
       if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
@@ -145,7 +150,7 @@ export function DeskLayout() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, phone, railCollapsed, zen]);
+  }, [desk, phone, railCollapsed, zen, newCategory]);
 
   const writeSurface = noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
@@ -357,6 +362,7 @@ export function DeskLayout() {
 
   const inspectorNode = (
     <DeskInspector
+      mode={mode}
       playhead={spatialMode && !activeUtility ? playhead : undefined}
       onContinuityJump={spatialMode && !activeUtility ? ({ entityId, t }) => {
         const target = payload.entities.find((row) => row.id === entityId);
@@ -426,7 +432,7 @@ export function DeskLayout() {
     />
   );
 
-  const piecesSurface = <StoryPieces characterEditor={inspectorNode} />;
+  const piecesSurface = <StoryPieces key={piecesEpoch} onNewComponent={openNewComponent} />;
   const center = activeUtility ? utilitySurface
     : mode === "overview" ? overviewSurface
       : mode === "outline" ? outlineSurface
@@ -559,7 +565,7 @@ export function DeskLayout() {
         </div>
       ) : null}
       {homeOnly ? null : (
-      <div className={`hw-sm-desk-body desk-body${mode === "pieces" && entity?.entity_type === "character" ? " is-character-editor" : ""}`}>
+      <div className="hw-sm-desk-body desk-body">
         {zen || phone ? null : (
           <Pane
             label="Rail"
@@ -570,7 +576,7 @@ export function DeskLayout() {
             onWidthChange={(next) => desk.patch({ railWidth: next })}
           >
             <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-              <DeskRail manuscript={manuscript} />
+              <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
             </Suspense>
           </Pane>
         )}
@@ -583,7 +589,7 @@ export function DeskLayout() {
                   <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
                 </div>
                 <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                  <DeskRail manuscript={manuscript} />
+                  <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
                 </Suspense>
               </>
             )}
@@ -602,7 +608,7 @@ export function DeskLayout() {
             <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{center}</Suspense>
           </div>
         </main>
-        {zen || phone || (mode === "pieces" && entity?.entity_type === "character") ? null : (
+        {zen || phone ? null : (
           <Pane
             label="Inspector"
             side="end"
@@ -614,7 +620,7 @@ export function DeskLayout() {
             {inspectorNode}
           </Pane>
         )}
-        {phone && !zen && !(mode === "pieces" && entity?.entity_type === "character") ? (
+        {phone && !zen ? (
           <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
             <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
             {inspectorNode}
@@ -638,6 +644,11 @@ export function DeskLayout() {
         </nav>
       ) : null}
       {shortcutsOpen ? <ShortcutsSheet onClose={() => setShortcutsOpen(false)} /> : null}
+      {newCategory !== null && <Suspense fallback={null}><NewComponentModal categoryId={newCategory} onClose={() => setNewCategory(null)} onCreated={(kind, id) => {
+        setPiecesEpoch((epoch) => epoch + 1);
+        desk.goMode("pieces", { railTab: "codex" });
+        desk.openRecord(kind, id);
+      }} /></Suspense>}
     </div>
   );
 }

@@ -9,9 +9,11 @@ import { lazy, Suspense } from "react";
 
 const LocationPins = lazy(() => import("./LocationWhere").then((m) => ({ default: m.LocationPins })));
 const LocationEvents = lazy(() => import("./LocationWhere").then((m) => ({ default: m.LocationEvents })));
+const PieceContext = lazy(() => import("./PieceContext"));
 
 type EntryInspectorProps = {
   entity: EntityRow;
+  contextOnly?: boolean;
   chapter: ChapterRow | null;
   chapters: ChapterRow[];
   entities: EntityRow[];
@@ -38,7 +40,13 @@ function placeKind(kind: string) {
   return kindLabel(kind);
 }
 
-export function EntryInspector({
+export function EntryInspector(props: EntryInspectorProps) {
+  return props.contextOnly
+    ? <Suspense fallback={null}><PieceContext key={props.entity.id} entity={props.entity} /></Suspense>
+    : <QuickEntryInspector key={props.entity.id} {...props} />;
+}
+
+function QuickEntryInspector({
   entity,
   chapter,
   chapters,

@@ -1,7 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { flattenChapters, kindLabel, noteChapterId, noteTitle, publicationLabel } from "../format";
+import { useMemo, useState } from "react";
+import { flattenChapters, kindLabel, noteChapterId, noteTitle, publicationLabel, relativeTime } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow, NoteRow } from "../types";
+import { FeatureTag } from "./FeatureTag";
+import { ComponentDossier } from "./ComponentDossier";
+import NoteBody, { type NoteFormat } from "./NoteBody";
 import "./story-pieces.css";
 
 type PieceKind = "chapter" | "note" | "entity";
@@ -12,11 +15,14 @@ type Piece = {
   id: number;
   title: string;
   blurb: string;
+  attrs?: Record<string, string>;
+  note?: NoteRow;
 };
 
 type Group = { id: string; label: string; items: Piece[] };
 
 const HIDDEN = new Set(["timeline_event", "map", "map_marker"]);
+const noteFormatting: NoteFormat[] = ["B", "I", "H2", "List", "Quote"];
 
 function chapterPiece(row: { id: number; title: string; summary?: string; purpose?: string; status: string; word_count?: number }): Piece {
   const words = row.word_count ? `${row.word_count.toLocaleString()} words` : "";
@@ -39,6 +45,7 @@ function notePiece(row: NoteRow): Piece {
     id: row.id,
     title: noteTitle(row),
     blurb: preview.content.textContent?.trim().slice(0, 140) || "Empty note",
+    note: row,
   };
 }
 
@@ -49,30 +56,53 @@ function entityPiece(row: EntityRow): Piece {
     id: row.id,
     title: row.name || "Untitled",
     blurb: [row.summary, row.body].filter(Boolean).join(" "),
+    attrs: row.attrs,
   };
 }
 
 function matches(piece: Piece, query: string) {
   if (!query) return true;
-  return `${piece.title} ${piece.blurb}`.toLowerCase().includes(query);
+  return `${piece.title} ${piece.attrs?.feature_tag || ""} ${piece.blurb}`.toLowerCase().includes(query);
 }
 
-export function StoryPieces({ characterEditor }: { characterEditor?: ReactNode }) {
+export function StoryPieces({ onNewComponent }: { onNewComponent: () => void }) {
   const desk = useDesk();
   const { payload, categories, chapterHtml, loadedChapter, notesFocusId, entityId } = desk;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [openKey, setOpenKey] = useState("");
+  const pinKey = `hw-sm-note-pins:${desk.boot.storyId}`;
+  const [pinned, setPinned] = useState(() => {
+    try {
+      return new Set((window.localStorage.getItem(pinKey) || "").split(",").filter(Boolean).map(Number));
+    } catch (error) {
+      console.warn("Story Manager could not load note pins.", error);
+      return new Set<number>();
+    }
+  });
+  const chapters = useMemo(() => flattenChapters(payload.tree), [payload.tree]);
+
+  function togglePin(id: number) {
+    const next = new Set(pinned);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    try {
+      window.localStorage.setItem(pinKey, [...next].join(","));
+      setPinned(next);
+    } catch (error) {
+      desk.fail(error);
+    }
+  }
 
   const groups = useMemo(() => {
     const entities = payload.entities.filter((row) => row.attrs?.kind !== "axis_scale" && !HIDDEN.has(row.entity_type));
     const byType = (type: string) => entities.filter((row) => row.entity_type === type).map(entityPiece);
     const known = new Set(categories);
     const rows: Group[] = [
-      { id: "chapter", label: "Chapters", items: flattenChapters(payload.tree).map(chapterPiece) },
-      { id: "note", label: "Notes", items: payload.notes.map(notePiece) },
+      { id: "note", label: "Notes", items: payload.notes.slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map(notePiece) },
       { id: "character", label: "Characters", items: byType("character") },
       { id: "location", label: "Places", items: byType("location") },
+      { id: "chapter", label: "Chapters", items: chapters.map(chapterPiece) },
       ...(byType("plot_thread").length ? [{ id: "plot_thread", label: "Threads", items: byType("plot_thread") }] : []),
     ];
     for (const category of payload.index_categories || []) {
@@ -101,23 +131,29 @@ export function StoryPieces({ characterEditor }: { characterEditor?: ReactNode }
     });
     extras.forEach((list, type) => rows.push({ id: type, label: kindLabel(type), items: list.map(entityPiece) }));
     return rows;
-  }, [categories, payload.entities, payload.index_categories, payload.notes, payload.tree]);
+  }, [categories, chapters, payload.entities, payload.index_categories, payload.notes]);
 
   const needle = query.trim().toLowerCase();
   const activeFilter = groups.some((group) => group.id === filter) ? filter : "all";
+  const total = groups.reduce((count, group) => count + (group.id.startsWith("index:") ? 0 : group.items.length), 0);
   const shown = groups
-    .filter((group) => activeFilter === "all" ? !group.id.startsWith("world:") || group.items.length > 0 : group.id === activeFilter)
+    .filter((group) => activeFilter === "all" ? !group.id.startsWith("index:") : group.id === activeFilter)
     .map((group) => ({ ...group, items: group.items.filter((item) => matches(item, needle)) }))
-    .filter((group) => activeFilter !== "all" || !needle || group.items.length > 0);
+    .filter((group) => group.items.length)
+    .flatMap((group) => group.items[0]?.kind !== "note" ? [group] : [
+      { id: "pinned", label: "Pinned", items: group.items.filter((item) => pinned.has(item.id)) },
+      { id: "recent", label: "Recent", items: group.items.filter((item) => !pinned.has(item.id)) },
+    ].filter((section) => section.items.length));
 
   const selectedKey = entityId ? `entity:${entityId}` : notesFocusId ? `note:${notesFocusId}` : openKey;
   const open = groups.flatMap((group) => group.items).find((item) => item.key === selectedKey) || null;
+  const entity = open?.kind === "entity" ? payload.entities.find((row) => row.id === open.id) : undefined;
 
   function choose(item: Piece) {
     setOpenKey(item.key);
     if (item.kind !== "note") desk.patch({ notesFocusId: null });
     if (item.kind === "chapter") {
-      void desk.openChapter(item.id, { keepMode: true }).catch(desk.fail);
+      desk.openRecord("chapter", item.id);
       return;
     }
     if (item.kind === "note") {
@@ -131,47 +167,55 @@ export function StoryPieces({ characterEditor }: { characterEditor?: ReactNode }
   return (
     <div className="hw-sm-pieces">
       <header className="hw-sm-pieces-head">
-        <h2>Pieces</h2>
-        <p>Every note, chapter, character, place, and other piece of this story.</p>
-        <div className="hw-sm-pieces-tools">
-          <input
-            type="search"
-            value={query}
-            placeholder="Search pieces"
-            aria-label="Search pieces"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <select aria-label="Piece type" value={activeFilter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">All types</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>{group.label} ({group.items.length})</option>
-            ))}
-          </select>
+        <div className="hw-sm-pieces-line">
+          <h2>Pieces</h2>
+          <div className="hw-sm-pieces-actions">
+            <input
+              type="search"
+              value={query}
+              placeholder="Search pieces"
+              aria-label="Search pieces"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewComponent}>+ New component</button>
+          </div>
+        </div>
+        <div className="hw-sm-pieces-segments" role="group" aria-label="Filter by piece type">
+          <button type="button" aria-pressed={activeFilter === "all"} onClick={() => setFilter("all")}>All · {total}</button>
+          {groups.map((group) => (
+            <button key={group.id} type="button" aria-pressed={activeFilter === group.id} onClick={() => setFilter(group.id)}>{group.label} · {group.items.length}</button>
+          ))}
         </div>
       </header>
       <div className="hw-sm-pieces-board">
         <div className="hw-sm-pieces-groups">
           {shown.length === 0 ? <p className="hw-sm-pieces-empty">Nothing matches.</p> : shown.map((group) => (
             <section key={group.id} className="hw-sm-pieces-group" aria-label={group.label}>
-              <h3><button type="button" className="hw-sm-pieces-category" aria-pressed={activeFilter === group.id} onClick={() => setFilter(activeFilter === group.id ? "all" : group.id)}>{group.label} <b>{group.items.length}</b></button></h3>
-              {group.items.length === 0 ? <p className="hw-sm-pieces-empty">None yet</p> : (
+              <h3>{group.label} <span>{group.items.length}</span></h3>
                 <ul>
-                  {group.items.map((item) => (
+                  {group.items.map((item) => {
+                    const attached = item.note ? chapters.find((chapter) => chapter.id === noteChapterId(payload.links, item.id)) : undefined;
+                    return (
                     <li key={item.key}>
                       <button type="button" aria-current={item.key === selectedKey ? "true" : undefined} onClick={() => choose(item)}>
-                        <strong>{item.title}</strong>
-                        <span>{item.blurb}</span>
+                        <span className="hw-sm-pieces-line">
+                          <strong>{item.title}</strong>
+                          <FeatureTag attrs={item.attrs} />
+                          {item.note?.updated_at && <small>{relativeTime(item.note.updated_at)}</small>}
+                        </span>
+                        {item.kind !== "entity" && <span className="hw-sm-pieces-excerpt">{item.blurb}</span>}
+                        {attached && <small>{attached.title || "Untitled chapter"}</small>}
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
-              )}
             </section>
           ))}
         </div>
-        {open?.kind === "entity" && payload.entities.some((row) => row.id === open.id && row.entity_type === "character") && characterEditor ? (
-          <article className="hw-sm-pieces-read hw-sm-pieces-character">{characterEditor}</article>
-        ) : <PieceReader
+        {entity ? <ComponentDossier key={entity.id} entity={entity} />
+          : open?.note ? <NoteReader key={open.key} note={open.note} pinned={pinned.has(open.id)} onPin={() => togglePin(open.id)} />
+          : <PieceReader
           key={open?.key || "none"}
           piece={open}
           chapterHtml={open?.kind === "chapter" && loadedChapter === open.id ? chapterHtml : ""}
@@ -194,16 +238,13 @@ function PieceReader({
   const desk = useDesk();
   if (!piece) {
     return (
-      <article className="hw-sm-pieces-read">
-        <p className="hw-sm-pieces-empty">Choose a piece to read it in full.</p>
-      </article>
+      <article className="hw-sm-pieces-read" aria-label="Workspace" />
     );
   }
   if (piece.kind === "chapter") {
     const row = flattenChapters(desk.payload.tree).find((chapter) => chapter.id === piece.id);
     return (
       <article className="hw-sm-pieces-read">
-        <p className="hw-sm-pieces-kicker">Chapter</p>
         <h2>{row?.title || piece.title}</h2>
         <p className="hw-sm-pieces-meta">{row ? chapterPiece(row).blurb : piece.blurb}</p>
         <label className="hw-sm-field">
@@ -227,65 +268,48 @@ function PieceReader({
       </article>
     );
   }
-  if (piece.kind === "note") {
-    const note = desk.payload.notes.find((row) => row.id === piece.id);
-    if (!note) return <article className="hw-sm-pieces-read"><p className="hw-sm-pieces-empty">This note is no longer on the story.</p></article>;
-    return <NoteReader note={note} />;
-  }
-  const entity = desk.payload.entities.find((row) => row.id === piece.id);
-  if (!entity) return <article className="hw-sm-pieces-read"><p className="hw-sm-pieces-empty">This piece is no longer on the story.</p></article>;
-  return <EntityReader entity={entity} />;
+  return null;
 }
 
-function NoteReader({ note }: { note: NoteRow }) {
+function NoteReader({ note, pinned, onPin }: { note: NoteRow; pinned: boolean; onPin: () => void }) {
   const desk = useDesk();
-  const chapterId = noteChapterId(desk.payload.links, note.id) || flattenChapters(desk.payload.tree)[0]?.id || 0;
-  function save(title: string, body: string) {
-    if (title === note.title && body === note.body) return;
-    void desk.saveChapterNote({ ...note, title: title || noteTitle(note), body }, chapterId).catch(desk.fail);
+  const [draft, setDraft] = useState(note);
+  const [busy, setBusy] = useState(false);
+  const [command, setCommand] = useState<{ format: NoteFormat }>();
+  const attached = flattenChapters(desk.payload.tree).find((chapter) => chapter.id === noteChapterId(desk.payload.links, note.id));
+  async function save() {
+    setBusy(true);
+    try {
+      const saved = await desk.saveChapterNote(draft);
+      if (!saved) throw new Error("The saved note could not be loaded.");
+      setDraft(saved);
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
   }
   return (
-    <article className="hw-sm-pieces-read">
-      <p className="hw-sm-pieces-kicker">Note</p>
-      <label className="hw-sm-field">
-        <span>Title</span>
-        <input aria-label="Note title" defaultValue={note.title} onBlur={(event) => save(event.target.value, note.body)} />
-      </label>
-      <label className="hw-sm-field">
-        <span>Note</span>
-        <textarea aria-label="Note" defaultValue={note.body} placeholder="Nothing written yet." onBlur={(event) => save(note.title, event.target.value)} />
-      </label>
-    </article>
-  );
-}
-
-function EntityReader({ entity }: { entity: EntityRow }) {
-  const desk = useDesk();
-  function save(patch: Partial<Pick<EntityRow, "name" | "summary" | "body">>) {
-    const next = {
-      name: patch.name ?? entity.name,
-      summary: patch.summary ?? entity.summary,
-      body: patch.body ?? entity.body,
-    };
-    if (next.name === entity.name && next.summary === entity.summary && next.body === entity.body) return;
-    void desk.saveEntity({ ...entity, ...next, name: next.name.trim() || entity.name }, false).catch(desk.fail);
-  }
-  const label = entity.entity_type === "location" ? "Place" : entity.entity_type === "world_entry" ? (entity.attrs?.category || "Entry") : kindLabel(entity.entity_type);
-  return (
-    <article className="hw-sm-pieces-read">
-      <p className="hw-sm-pieces-kicker">{label}</p>
-      <label className="hw-sm-field">
-        <span>Name</span>
-        <input aria-label="Name" defaultValue={entity.name} onBlur={(event) => save({ name: event.target.value })} />
-      </label>
-      <label className="hw-sm-field">
-        <span>Summary</span>
-        <textarea aria-label="Summary" defaultValue={entity.summary} onBlur={(event) => save({ summary: event.target.value })} />
-      </label>
-      <label className="hw-sm-field">
-        <span>In full</span>
-        <textarea aria-label="In full" defaultValue={entity.body} placeholder="Nothing written yet." onBlur={(event) => save({ body: event.target.value })} />
-      </label>
-    </article>
+    <form className="hw-sm-pieces-read hw-sm-note-studio" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <div className="hw-sm-pieces-line hw-sm-note-bar">
+        <div className="hw-sm-pieces-segments" role="group" aria-label="Note formatting">
+          {noteFormatting.map((format) => (
+            <button key={format} type="button" disabled={busy} aria-label={format === "B" ? "Bold" : format === "I" ? "Italic" : format === "H2" ? "Heading" : format}
+              onMouseDown={(event) => event.preventDefault()} onClick={() => setCommand({ format })}>{format}</button>
+          ))}
+        </div>
+        <div className="hw-sm-pieces-actions">
+          <button type="button" className="hw-sm-btn" aria-pressed={pinned} onClick={onPin}>{pinned ? "Unpin" : "Pin"}</button>
+          <button type="button" className="hw-sm-btn" disabled={busy} onClick={() => desk.deleteNote(note)}>Delete</button>
+          <button className="hw-sm-btn" disabled={busy || (draft.title === note.title && draft.body === note.body)}>{busy ? "Saving…" : "Save"}</button>
+        </div>
+      </div>
+      <input className="hw-sm-pieces-title" aria-label="Note title" placeholder="Untitled note" readOnly={busy} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+      <div className="hw-sm-pieces-meta">
+        {attached && <span>{attached.title || "Untitled chapter"} · </span>}
+        {note.updated_at && <span>Edited {relativeTime(note.updated_at)}</span>}
+      </div>
+      <div inert={busy}><NoteBody body={draft.body} command={command} onChange={(body) => setDraft((current) => ({ ...current, body }))} /></div>
+    </form>
   );
 }

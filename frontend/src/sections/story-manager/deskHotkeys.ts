@@ -23,14 +23,17 @@ export function useDeskHotkeys({
   toggleShortcuts,
   shortcutsOpen,
   closeShortcuts,
+  suspended,
 }: {
   toggleShortcuts: () => void;
   shortcutsOpen: boolean;
   closeShortcuts: () => void;
+  suspended?: boolean;
 }) {
   const desk = useDesk();
 
   useEffect(() => {
+    if (suspended) return;
     const onKey = (event: KeyboardEvent) => {
       const chord = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
@@ -80,5 +83,5 @@ export function useDeskHotkeys({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [closeShortcuts, desk, shortcutsOpen, toggleShortcuts]);
+  }, [closeShortcuts, desk, shortcutsOpen, suspended, toggleShortcuts]);
 }

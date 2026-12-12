@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import { chapterNoteIds, noteChapterId, noteTitle, relativeTime } from "../format";
 import type { ChapterRow, NoteRow, StoryLink } from "../types";
 
 const FILTER_AFTER = 8;
+const NoteBody = lazy(() => import("../views/NoteBody"));
 
 type ChapterNotesProps = {
   chapter: ChapterRow | null;
@@ -34,7 +35,6 @@ function NoteEditor({
   const [title, setTitle] = useState(note?.title || "");
   const [body, setBody] = useState(note?.body || "");
   const [state, setState] = useState<"" | "saving" | "failed">("");
-  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const rowRef = useRef<HTMLLIElement | null>(null);
   const stamp = `${note?.id ?? 0}:${note?.updated_at ?? ""}`;
   const [seen, setSeen] = useState(stamp);
@@ -43,15 +43,6 @@ function NoteEditor({
     setTitle(note?.title || "");
     setBody(note?.body || "");
   }
-  useEffect(() => {
-    if (autoFocus) bodyRef.current?.focus();
-  }, [autoFocus]);
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [body]);
 
   const dirty = title !== (note?.title || "") || body !== (note?.body || "");
 
@@ -68,31 +59,22 @@ function NoteEditor({
   }
 
   return (
-    <li ref={rowRef} id={note ? `hw-sm-note-${note.id}` : undefined} className={`hw-sm-note${note ? "" : " is-blank"}${focused ? " is-focus" : ""}`}>
+    <li ref={rowRef} onBlur={commit} onKeyDown={(event) => {
+      if (event.key === "Escape" && !note && !title.trim() && !body.trim()) {
+        event.stopPropagation();
+        onCancelBlank?.();
+      }
+    }} id={note ? `hw-sm-note-${note.id}` : undefined} className={`hw-sm-note${note ? "" : " is-blank"}${focused ? " is-focus" : ""}`}>
       <input
         className="hw-sm-note-title"
         value={title}
         placeholder="Title (optional)"
         aria-label="Note title"
         onChange={(event) => setTitle(event.target.value)}
-        onBlur={commit}
       />
-      <textarea
-        ref={bodyRef}
-        className="hw-sm-note-body"
-        value={body}
-        rows={2}
-        placeholder="Write the note"
-        aria-label="Note"
-        onChange={(event) => setBody(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !note && !title.trim() && !body.trim()) {
-            event.stopPropagation();
-            onCancelBlank?.();
-          }
-        }}
-      />
+      <div className="hw-sm-note-body" inert={state === "saving"}>
+        <Suspense fallback={null}><NoteBody body={body} autoFocus={autoFocus} onChange={setBody} /></Suspense>
+      </div>
       <div className="hw-sm-note-foot">
         <span className="hw-sm-note-meta">
           {state === "saving" ? "Saving…" : state === "failed" ? "Not saved. Click away to retry." : note?.updated_at ? `Edited ${relativeTime(note.updated_at)}` : ""}
