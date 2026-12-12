@@ -1,16 +1,23 @@
 # Hearthwrite
 
-WordPress web-serial platform (Kadence child theme + Pods + custom PHP/JS).
+WordPress web-serial platform (Kadence child theme + Pods + custom PHP/JS + Vite/React islands).
 
-## Branches
+Read first: [`hard/LOCKED.md`](hard/LOCKED.md) and [`docs/ORCHESTRATOR_ONBOARDING.md`](docs/ORCHESTRATOR_ONBOARDING.md). Copilot: [`.github/copilot-instructions.md`](.github/copilot-instructions.md).
 
-`main` is what the hoster deploys; closed-beta testers see it after a promote. `develop` is local XAMPP feature work and is never live until promoted. Promote steps: [`docs/closed-beta-promote.md`](docs/closed-beta-promote.md). The former working branch `pre-market-launch-snapshot` is legacy (freeze `a2f8e36`); do not use it for new work.
+## Branches and machine
 
-| Bot | Role |
-|-----|------|
-| Code N Dev | Feature coding and pushes |
-| Engineering Q&A | Diagnosis, plans, promote safety questions |
-| Daily Briefing | Summaries of `develop` vs beta deltas |
+`develop` is the integration trunk and the **only** base branch for pull requests. `main` is what the hoster deploys; closed-beta testers see it after a promote. Never open a PR against `main` or `Deploy`. The GitHub default branch is `main`, so Copilot coding-agent PRs often target `main` — always check the base. Promote steps: [`docs/closed-beta-promote.md`](docs/closed-beta-promote.md). The former working branch `pre-market-launch-snapshot` is legacy (freeze `a2f8e36`); do not use it for new work.
+
+Tre decides every lock, palette, button, merge-to-main, and deploy. The orchestrator routes work and reviews. Builders implement on branches off `develop`. Previous Grok Bot roles (Code N Dev, Engineering Q&A, Daily Briefing) are historical; keep direction/review separate from build.
+
+**Local machine (CachyOS, Dec 2026):** primary clone `~/dev/HearthWrite`. Feature work happens in `~/hw-work/` git worktrees off `origin/develop`. Local site: `http://localhost/WordPressWebsite/` (Apache, PHP, MariaDB). After pulling `develop`, run `cd frontend && npm run build` (`kadence-child/app/` is gitignored). Mockups and job logs live outside git in `~/hw-work/`. Design handoff copies also live in `~/hw-design/`. Do not treat the old Windows/XAMPP paths as current.
+
+## Current product state (2026-12-12)
+
+- Active visual system: **clay** (`docs/design/clay-handoff/`, tokens in `frontend/src/tokens/`). The Nov-26 Visual Guidelines are stale in places.
+- Story Manager overhaul is locked (mockups 01–25). Desk kit and three-pane desk are on `develop` through #328.
+- PR #329 (Story Manager / Index / Guidebook repairs) was merged into **`main`**, not `develop`. Porting that work onto `develop` needs Tre's contract-guard review.
+- Open clay-era PRs that still need Tre: #288, #289, #290.
 
 ## Engineering docs (`docs/`)
 
@@ -18,6 +25,8 @@ Read relevant files before implementing or debugging.
 
 | Doc | Topic |
 |-----|--------|
+| [docs/ORCHESTRATOR_ONBOARDING.md](docs/ORCHESTRATOR_ONBOARDING.md) | Orchestrator onboarding (Antimatter / current locks) |
+| [hard/LOCKED.md](hard/LOCKED.md) | Locked design, Story Manager, and operational rules |
 | [docs/HEARTHWRITE_SYSTEM_OVERVIEW.md](docs/HEARTHWRITE_SYSTEM_OVERVIEW.md) | Overview |
 | [docs/wordpress-architecture.md](docs/wordpress-architecture.md) | Architecture |
 | [docs/database-schema.md](docs/database-schema.md) | Custom tables |
@@ -57,11 +66,13 @@ Read relevant files before implementing or debugging.
 | [docs/account-settings.md](docs/account-settings.md) | Settings hub: account, privacy, pause/delete |
 | [docs/moderation-system.md](docs/moderation-system.md) | Phase 1 moderation: screening, queue, reports |
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
-| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign, flag off by default |
+| [docs/ci-clay-checks.md](docs/ci-clay-checks.md) | Clay CI ratchets (style-lint, bundle budget, visual) |
+| [docs/design/clay-handoff/README.md](docs/design/clay-handoff/README.md) | Active clay theme handoff |
+| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired direction; flag off by default) |
 
 Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
-Room redesign (flag off unless `HW_ROOM_UI` / `?hw_room=1` / `hw_room_beta`): [docs/design/room/README.md](docs/design/room/README.md), [IMPLEMENTATION-PLAN.md](docs/design/room/IMPLEMENTATION-PLAN.md), [STORY-PAGE-SPEC.md](docs/design/room/STORY-PAGE-SPEC.md). The story page on that flag is Band A; see [docs/story-page-system.md](docs/story-page-system.md).
+Clay is the live visual system. Room remains in the tree as a retired direction unless a later PR removes it; do not revive Room as the site look.
 
 ## Rules (`.cursor/rules/`)
 
@@ -82,7 +93,7 @@ All 16 rule files. **Always on:**
 
 **Room (attach by file glob or @-mention):**
 
-- [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence)
+- [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence; clay supersedes Room as the live look)
 - [Hearthwrite-Room-Rollout.mdc](.cursor/rules/Hearthwrite-Room-Rollout.mdc) — one Room slice: scope, flag-off zero diff, guards, PR evidence
 - [Hearthwrite-Room-Assets.mdc](.cursor/rules/Hearthwrite-Room-Assets.mdc) — Room art tiers, budgets, token colour, pipeline assets
 - [Hearthwrite-Room-Verification.mdc](.cursor/rules/Hearthwrite-Room-Verification.mdc) — Room matrix, probes, flag-off baselines, evidence
@@ -101,7 +112,7 @@ Read the skill file when the task matches:
 
 Supporting reference: [hearthwrite-reference.md](.cursor/skills/debug-wordpress-interaction-issues/hearthwrite-reference.md)
 
-**UI precedence:** [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults.
+**UI precedence:** [`hard/LOCKED.md`](hard/LOCKED.md) and [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults. Clay tokens beat the Nov-26 Guidelines where they disagree.
 
 ## Subagents (`.cursor/agents/`)
 
@@ -110,9 +121,11 @@ Delegate for focused reviews (Task tool):
 | Agent | When |
 |-------|------|
 | [hearthwrite-architecture-reviewer](.cursor/agents/hearthwrite-architecture-reviewer.md) | Scalability, tables/AJAX, duplicate systems, large PHP changes |
-| [hearthwrite-ui-consistency-reviewer](.cursor/agents/hearthwrite-ui-consistency-reviewer.md) | Ember/parchment UI, spacing, contrast, responsive CSS |
+| [hearthwrite-ui-consistency-reviewer](.cursor/agents/hearthwrite-ui-consistency-reviewer.md) | Clay/token UI, spacing, contrast, responsive CSS |
 
 ## Code
 
 `wp-content/themes/kadence-child/` — `PHP/`, `functions.php`, `CSS/`, `JS/`  
-`frontend/` — Vite/React catalog and islands (see [`docs/frontend-architecture.md`](docs/frontend-architecture.md))
+`frontend/` — Vite/React catalog and islands (see [`docs/frontend-architecture.md`](docs/frontend-architecture.md))  
+`frontend/src/tokens/` — clay and shared tokens  
+`frontend/src/sections/story-manager/` — Story Manager desk
