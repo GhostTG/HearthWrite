@@ -5,6 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_story_manager_index_categories')) {
+    /** @return list<array<string, mixed>> */
     function hw_story_manager_index_categories(int $story_id): array {
         $raw = get_post_meta((int) $story_id, 'hw_story_manager_index_categories', true);
         return is_array($raw) ? array_values($raw) : [];
@@ -19,6 +20,7 @@ if (!function_exists('hw_story_manager_index_category_lock_name')) {
 }
 
 if (!function_exists('hw_story_manager_mutate_index_categories')) {
+    /** @return list<array<string, mixed>>|WP_Error */
     function hw_story_manager_mutate_index_categories(int $story_id, callable $mutate, int $timeout = 5): array|WP_Error {
         global $wpdb;
         $lock = hw_story_manager_index_category_lock_name($story_id);

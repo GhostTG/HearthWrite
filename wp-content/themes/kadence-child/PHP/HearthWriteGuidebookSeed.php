@@ -907,6 +907,7 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
      * Update only exact, unedited v13 seed definitions. False requests a retry
      * after a WordPress write error; missing and edited articles are skipped.
      */
+    /** @param array<string, list<string>>|null $reviewed_baselines */
     function hw_guidebook_migrate_v14(?array $reviewed_baselines = null): bool {
         // SHA-256 of the complete v13 definitions, with the site root replaced
         // by https://hw-seed.invalid/. The second hash is the local v13 variant.
