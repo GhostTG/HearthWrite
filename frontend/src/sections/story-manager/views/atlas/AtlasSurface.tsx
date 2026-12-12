@@ -29,8 +29,8 @@ function ModeToggle({ label, pressed, onClick, disabled }: {
   return <button type="button" className="btn sm atlas-toggle" aria-pressed={pressed} disabled={disabled} onClick={onClick}>{label}<span>{pressed ? "On" : "Off"}</span></button>;
 }
 
-export function AtlasSurface({ map, maps, playhead, onPlayhead, temporalDraft, onDraft }: {
-  map: EntityRow; maps: EntityRow[]; playhead: number; onPlayhead: (t: number) => void;
+export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, temporalDraft, onDraft }: {
+  map: EntityRow; maps: EntityRow[]; playhead: number; playbackEpoch: number; onPlayhead: (t: number) => void;
   temporalDraft: TemporalDraft | null; onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
 }) {
   const desk = useDesk();
@@ -39,7 +39,9 @@ export function AtlasSurface({ map, maps, playhead, onPlayhead, temporalDraft, o
   const [tool, setTool] = useState<Tool>("select");
   const [studio, setStudio] = useState(false);
   const [list, setList] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [playingEpoch, setPlayingEpoch] = useState<number | null>(null);
+  const playing = playingEpoch === playbackEpoch;
+  const setPlaying = (next: boolean) => setPlayingEpoch(next ? playbackEpoch : null);
   const [character, setCharacter] = useState(0);
   const [compare, setCompare] = useState<number | null>(null);
   const [vertices, setVertices] = useState<MapPoint[]>([]);
@@ -92,6 +94,7 @@ export function AtlasSurface({ map, maps, playhead, onPlayhead, temporalDraft, o
   const preview = trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices;
 
   const advance = useEffectEvent(() => {
+    if (!playing) return;
     if (temporalDraft?.frame.t === playhead && mapMarkers.some(({ row }) => row.id === temporalDraft.id)) {
       setPlaying(false);
       return;

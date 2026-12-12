@@ -96,6 +96,7 @@ export function DeskLayout() {
   } = desk;
   const railSheet = useRef<HTMLElement | null>(null);
   const [playhead, setPlayhead] = useState(0);
+  const [playbackEpoch, setPlaybackEpoch] = useState(0);
   const [temporalDraft, setTemporalDraft] = useState<TemporalDraft | null>(null);
   const [split, setSplit] = useState(false);
   const seek = useCallback((t: number) => {
@@ -352,11 +353,20 @@ export function DeskLayout() {
   const spatialMode = mode === "timeline" || mode === "map";
   const canSplit = spatialMode && !phone && !activeUtility;
   const isSplit = canSplit && split;
-  const mapSurface = <MapView playhead={playhead} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
+  const mapSurface = <MapView playhead={playhead} playbackEpoch={playbackEpoch} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
 
   const inspectorNode = (
     <DeskInspector
       playhead={spatialMode && !activeUtility ? playhead : undefined}
+      onContinuityJump={spatialMode && !activeUtility ? ({ entityId, t }) => {
+        const target = payload.entities.find((row) => row.id === entityId);
+        if (!target) return;
+        setPlaybackEpoch((epoch) => epoch + 1);
+        if (t !== undefined) seek(t);
+        const nextMode = target.entity_type === "map_marker" ? "map" : "timeline";
+        if (mode !== nextMode || desk.atlasDraft) desk.goMode(nextMode);
+        desk.openRecord(target.entity_type, target.id, target);
+      } : undefined}
       temporalDraft={temporalDraft}
       onDraft={setTemporalDraft}
       storyTitle={storyTitle}

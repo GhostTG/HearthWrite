@@ -5,6 +5,13 @@ export const tick = (value: number) => `T${roundAxis(value)}`;
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 export type TimelineEvent = MarkerDraft & { id: number };
 
+export function causalDirection({ from_kind, from_id, to_kind, to_id, link_role }: StoryLink) {
+  if (from_kind !== "entity" || to_kind !== "entity") return;
+  if (!["triggers", "follows", "flow", "timeline_flow"].includes(link_role)) return;
+  const follows = link_role === "follows";
+  return { from: follows ? to_id : from_id, to: follows ? from_id : to_id, follows };
+}
+
 const defaults = [
   { key: "character", label: "Characters", type: "Character" },
   { key: "location", label: "Places", type: "Place" },
@@ -46,11 +53,8 @@ export function chronology(markers: TimelineEvent[], chapters: ChapterRow[], tre
     const { id, from_kind, from_id, to_kind, to_id, link_role } = link;
     if (from_kind === "entity") relate(from_id, to_kind, to_id, link_role);
     if (to_kind === "entity") relate(to_id, from_kind, from_id, link_role);
-    if (from_kind === "entity" && to_kind === "entity" && events.has(from_id) && events.has(to_id)
-      && ["triggers", "follows", "flow", "timeline_flow"].includes(link_role)) {
-      const follows = link_role === "follows";
-      edges.push({ id, from: follows ? to_id : from_id, to: follows ? from_id : to_id, follows });
-    }
+    const edge = causalDirection(link);
+    if (edge && events.has(edge.from) && events.has(edge.to)) edges.push({ id, ...edge });
   }
   const eras = new Map<string, { label: string; start: number; end: number }>();
   const byLane = new Map<string, TimelineEvent[]>();

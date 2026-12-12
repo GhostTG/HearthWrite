@@ -11,6 +11,13 @@ export function axisValue(value: string | undefined) {
   return Number.isFinite(t) && t >= 0 && t <= 100 ? t : undefined;
 }
 
+export function markerLifespan(marker: EntityRow) {
+  return {
+    start: axisValue(marker.attrs.lifespan_start) ?? 0,
+    end: axisValue(marker.attrs.lifespan_end) ?? 100,
+  };
+}
+
 export function readKeyframes(raw: string | undefined): Keyframe[] {
   if (!raw) return [];
   let decoded: unknown;
@@ -56,7 +63,8 @@ export function resolveMarkerAtTime(marker: EntityRow, t: number, interpolate = 
     ({ x = x, y = y, label = label, hidden = hidden } = draft);
     if (draft.swatch !== undefined) swatch = swatchOf(draft.swatch);
   }
-  const alive = t >= (axisValue(marker.attrs.lifespan_start) ?? 0) && t <= (axisValue(marker.attrs.lifespan_end) ?? 100);
+  const { start, end } = markerLifespan(marker);
+  const alive = t >= start && t <= end;
   const points = x === base.x && y === base.y ? base.points : shiftPoints(base.points, x - base.x, y - base.y);
   return { ...base, x, y, points, swatch, label, hidden, visible: alive && !hidden };
 }

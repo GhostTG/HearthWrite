@@ -1,15 +1,18 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
+import { ContinuityRadar } from "./ContinuityRadar";
 import { EntryInspector } from "./EntryInspector";
 import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, EntityRow } from "../types";
 import type { TemporalDraft } from "../views/atlas/temporal";
+import type { ContinuityFinding } from "../views/atlas/continuity";
 
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
   playhead?: number;
+  onContinuityJump?: (finding: ContinuityFinding) => void;
   temporalDraft: TemporalDraft | null;
   onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
   entity: EntityRow | null;
@@ -22,7 +25,16 @@ type DeskInspectorProps = ChapterInspectorProps & {
   onConvert: () => void;
 };
 
-export function DeskInspector({
+export function DeskInspector({ onContinuityJump, ...props }: DeskInspectorProps) {
+  return (
+    <>
+      {onContinuityJump ? <ContinuityRadar entities={props.entities} links={props.links} onJump={onContinuityJump} /> : null}
+      <RecordInspector {...props} />
+    </>
+  );
+}
+
+function RecordInspector({
   playhead,
   temporalDraft,
   onDraft,

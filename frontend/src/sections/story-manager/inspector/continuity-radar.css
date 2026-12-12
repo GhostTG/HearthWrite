@@ -1,0 +1,11 @@
+.hw-desk .inspector.hw-sm-continuity {
+  flex: 0 1 auto;
+  max-block-size: 45%;
+}
+
+.hw-sm-continuity .link > span {
+  display: block;
+  color: var(--desk-muted);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
