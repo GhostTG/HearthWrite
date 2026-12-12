@@ -22,7 +22,7 @@ export function pinsForLocation(links: StoryLink[], entities: EntityRow[], locat
 /** Events placed at a location. The link runs from the event to the place. */
 export function eventsAtLocation(links: StoryLink[], entities: EntityRow[], locationId: number): EntityRow[] {
   const ids = new Set(links.filter((row) => joins(row, "placed", row.from_id, locationId) && row.to_id === locationId).map((row) => row.from_id));
-  return entities.filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale" && ids.has(row.id));
+  return entities.filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale" && row.attrs.show_on_map !== "0" && ids.has(row.id));
 }
 
 export function placedLocation(links: StoryLink[], entities: EntityRow[], eventId: number): EntityRow | null {

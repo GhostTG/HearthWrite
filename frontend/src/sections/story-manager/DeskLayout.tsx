@@ -94,6 +94,7 @@ export function DeskLayout() {
     notice, previewHtml,
   } = desk;
   const railSheet = useRef<HTMLElement | null>(null);
+  const [playhead, setPlayhead] = useState(0);
   const shell = boot.shell || "embedded";
   const focusEnabled = boot.focusEnabled !== false;
   const storyId = boot.storyId || payload.story?.id || 0;
@@ -210,8 +211,15 @@ export function DeskLayout() {
   const timelineSurface = (
     <StoryMapView
       chapters={chapters}
+      tree={payload.tree}
+      chapterId={chapterId}
+      playhead={playhead}
+      onPlayhead={setPlayhead}
+      onChapter={(id) => {
+        desk.patch({ entityId: null });
+        void desk.openChapter(id, { keepMode: true }).catch(desk.fail);
+      }}
       entities={payload.entities}
-      notes={payload.notes}
       links={payload.links}
       categories={payload.index_categories || []}
       onAddCategory={(name, feature_type) => desk.changeIndexCategory({ op: "add", name, feature_type })}
@@ -338,6 +346,7 @@ export function DeskLayout() {
 
   const inspectorNode = (
     <DeskInspector
+      playhead={mode === "timeline" ? playhead : undefined}
       storyTitle={storyTitle}
       storyBadge={storyStatusLabel(payload.story.story_status)}
       chapter={chapter || null}

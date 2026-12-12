@@ -10,6 +10,7 @@ import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
 const ShowOnMap = lazy(() => import("./ShowOnMap").then((m) => ({ default: m.ShowOnMap })));
 
 type MarkerInspectorProps = {
+  playhead?: number;
   entity: EntityRow;
   chapter: ChapterRow | null;
   chapters: ChapterRow[];
@@ -34,10 +35,11 @@ function parseAxis(value: string, fallback: number) {
 }
 
 function snap(marker: MarkerDraft) {
-  return JSON.stringify([marker.name, marker.kind, marker.axis_start, marker.axis_end, marker.label, marker.label_end, marker.summary]);
+  return JSON.stringify([marker.name, marker.kind, marker.axis_start, marker.axis_end, marker.label, marker.label_end, marker.summary, marker.attrs?.show_on_map]);
 }
 
 export function MarkerInspector({
+  playhead,
   entity,
   chapter,
   chapters,
@@ -76,7 +78,7 @@ export function MarkerInspector({
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       const kind = next.kind;
-      const axis_start = parseAxis(start, next.axis_start);
+      const axis_start = Math.min(kind === "span" ? 99 : 100, parseAxis(start, next.axis_start));
       let axis_end = kind === "span" ? parseAxis(end, next.axis_end) : axis_start;
       if (kind === "span" && axis_end <= axis_start) axis_end = roundAxis(Math.min(100, axis_start + 1));
       const saved: MarkerDraft = {
@@ -89,6 +91,9 @@ export function MarkerInspector({
         summary: next.summary.trim(),
       };
       setEcho(snap(saved));
+      setDraft(saved);
+      setStartText(String(axis_start));
+      setEndText(String(axis_end));
       onSave({
         ...entity,
         name: saved.name,
@@ -110,12 +115,12 @@ export function MarkerInspector({
   });
 
   const chapterRows = refs.filter((ref) => ref.kind === "chapter").map((ref) => toRow(ref, "Linked", "chapter"));
-  const codexRows = refs
+  const indexRows = refs
     .filter((ref) => ref.kind !== "chapter" && ref.kind !== "note" && ref.kind !== "timeline_event")
     .map((ref) => toRow(ref, ref.kind === "location" ? "Place" : kindLabel(ref.kind), "entity"));
   const flowRows = refs
-    .filter((ref) => ref.kind === "timeline_event" && (ref.role === "timeline_flow" || ref.role === "flow"))
-    .map((ref) => toRow(ref, "Flow", "entity"));
+    .filter((ref) => ref.kind === "timeline_event" && ["timeline_flow", "flow", "triggers", "follows"].includes(ref.role ?? ""))
+    .map((ref) => toRow(ref, ref.role === "triggers" ? "Triggers" : ref.role === "follows" ? "Follows" : "Flow", "entity"));
   const noteRows = refs.filter((ref) => ref.kind === "note").map((ref) => toRow(ref, "Note", "note"));
 
   const chapterOptions = chapters
@@ -140,8 +145,14 @@ export function MarkerInspector({
   return (
     <Inspector
       title={draft.name || "Untitled"}
+      badge={draft.kind === "span" ? `Span · Δ${roundAxis(draft.axis_end - draft.axis_start)}` : "Point"}
       before={(
         <>
+          <Suspense fallback={null}>
+            <ShowOnMap entity={entity} links={links} entities={entities} playhead={playhead}
+              draft={draft} onToggle={(visible) => change({ ...draft, attrs: { ...draft.attrs, show_on_map: visible ? "1" : "0" } })}
+              locationIds={refs.filter((ref) => ref.kind === "location").map((ref) => ref.id)} onLink={onLink} />
+          </Suspense>
           <TextField label="Title" value={draft.name} onChange={(name) => change({ ...draft, name })} />
           <ChipSet
             label="When"
@@ -154,9 +165,9 @@ export function MarkerInspector({
             <TextField label="End label" value={draft.label_end} onChange={(label_end) => change({ ...draft, label_end })} />
           ) : null}
           <div className="when-axes">
-            <TextField label="Start" value={startText} inputMode="numeric" onChange={(start) => change(draft, start, endText)} />
+            <TextField label="Start" value={startText} onChange={(start) => change(draft, start, endText)} />
             {draft.kind === "span" ? (
-              <TextField label="End" value={endText} inputMode="numeric" onChange={(end) => change(draft, startText, end)} />
+              <TextField label="End" value={endText} onChange={(end) => change(draft, startText, end)} />
             ) : null}
           </div>
           {chapter ? (
@@ -176,6 +187,7 @@ export function MarkerInspector({
         {
           id: "chapters",
           title: "Chapters",
+          defaultOpen: true,
           children: (
             <>
               <LinkRows ownerKind="entity" ownerId={entity.id} items={chapterRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
@@ -184,11 +196,12 @@ export function MarkerInspector({
           ),
         },
         {
-          id: "codex",
+          id: "index",
           title: "Index",
+          defaultOpen: true,
           children: (
             <>
-              <LinkRows ownerKind="entity" ownerId={entity.id} items={codexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
+              <LinkRows ownerKind="entity" ownerId={entity.id} items={indexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
               <LinkPicker label="Link an entry" options={entryOptions} onPick={(id) => {
                 const row = entities.find((item) => item.id === Number(id));
                 link("entity", id, row?.entity_type === "location" ? "placed" : "timeline");
@@ -198,12 +211,13 @@ export function MarkerInspector({
         },
         {
           id: "flow",
-          title: "Flow",
+          title: "Causality",
           defaultOpen: false,
           children: (
             <>
               <LinkRows ownerKind="entity" ownerId={entity.id} items={flowRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
-              <LinkPicker label="Connect flow" options={flowOptions} onPick={(id) => link("entity", id, "timeline_flow")} />
+              <LinkPicker label="Triggers event" options={flowOptions} onPick={(id) => link("entity", id, "triggers")} />
+              <LinkPicker label="Follows event" options={flowOptions} onPick={(id) => link("entity", id, "follows")} />
             </>
           ),
         },
@@ -219,16 +233,6 @@ export function MarkerInspector({
           ),
         },
       ]}
-    >
-      <Suspense fallback={null}>
-        <ShowOnMap
-          entity={entity}
-          links={links}
-          entities={entities}
-          locationIds={refs.filter((ref) => ref.kind === "location").map((ref) => ref.id)}
-          onLink={onLink}
-        />
-      </Suspense>
-    </Inspector>
+    />
   );
 }
