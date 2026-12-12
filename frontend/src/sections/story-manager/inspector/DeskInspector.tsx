@@ -1,7 +1,6 @@
 import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import { ChapterInspector, type ChapterInspectorProps } from "./ChapterInspector";
 import { EntryInspector } from "./EntryInspector";
-import { MarkerInspector } from "./MarkerInspector";
 import type { ChapterRow, DeskMode, EntityRow } from "../types";
 import type { TemporalDraft } from "../views/atlas/temporal";
 import type { ContinuityFinding } from "../views/atlas/continuity";
@@ -10,6 +9,7 @@ const ContinuityRadar = lazy(() => import("./ContinuityRadar").then((m) => ({ de
 const MapInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.MapInspector })));
 const PinInspector = lazy(() => import("./PinInspector").then((m) => ({ default: m.PinInspector })));
 const PieceContext = lazy(() => import("./PieceContext"));
+const MarkerInspector = lazy(() => import("./MarkerInspector").then((m) => ({ default: m.MarkerInspector })));
 
 type DeskInspectorProps = ChapterInspectorProps & {
   playhead?: number;
@@ -59,7 +59,7 @@ function RecordInspector({
     return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} playhead={playhead} temporalDraft={temporalDraft} onDraft={onDraft} /></Suspense>;
   }
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
-    return (
+    return <Suspense fallback={null}>
       <MarkerInspector
         key={entity.id}
         playhead={playhead}
@@ -75,7 +75,7 @@ function RecordInspector({
         onLink={chapterProps.onLink}
         onUnlink={chapterProps.onUnlink}
       />
-    );
+    </Suspense>;
   }
   if (entity) {
     return (

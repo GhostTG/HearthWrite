@@ -98,15 +98,3 @@ export function chronology(markers: TimelineEvent[], chapters: ChapterRow[], tre
   if (!bands.length) bands.push({ label: "Book", start: 0, end: 100 });
   return { lanes: [...lanes.values()], byLane, details, chapterTicks, bands, edges };
 }
-
-export function pacing(markers: TimelineEvent[]) {
-  const bins = Array<number>(40).fill(0);
-  for (const event of markers) bins[Math.min(39, Math.floor(event.axis_start / 2.5))]++;
-  const peak = Math.max(1, ...bins);
-  const points = bins.map((_, i) => [i * 10 + 5, 31 - 25 * ((bins[i - 1] ?? 0) + bins[i] * 2 + (bins[i + 1] ?? 0)) / (peak * 4)]);
-  const curve = points.slice(1).reduce((path, [x, y], i) => {
-    const [px, py] = points[i];
-    return `${path} C${px + 5} ${py} ${x - 5} ${y} ${x} ${y}`;
-  }, `M${points[0].join(" ")}`);
-  return { bins, peak, curve };
-}

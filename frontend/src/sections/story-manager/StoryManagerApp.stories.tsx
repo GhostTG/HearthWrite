@@ -63,7 +63,7 @@ export const Planning: Story = {
       await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
       await userEvent.click(canvas.getByRole("tab", { name: "Timeline" }));
       const plot = await canvas.findByRole("region", { name: "Timeline plot" });
-      await expect(plot).toHaveTextContent("Story progress");
+      await expect(plot).toHaveTextContent("Tracks");
       await expect(plot).toHaveTextContent("Main cast");
     } finally {
       window.history.replaceState(window.history.state, "", originalUrl);
@@ -90,7 +90,7 @@ const commitTimeline = fn();
 export const StableTimeline: Story = {
   args: { boot, initial: MOCK_STORY_MANAGER },
   render: () => (
-    <div className="hw-sm-desk">
+    <div className="hw-sm-desk hw-desk">
       <TimelineBoard
         chapters={[]} entities={[]} links={[]}
         categories={Array.from({ length: 20 }, (_, i) => ({
@@ -118,8 +118,6 @@ export const StableTimeline: Story = {
     const guide = plot.querySelectorAll<HTMLElement>(".hw-sm-tl-guide")[1].getBoundingClientRect();
     await expect(guide.x).toBeCloseTo(tag.left, 0);
     await expect(guide.top).toBeCloseTo(lanes[0].getBoundingClientRect().top, 0);
-    await userEvent.click(canvas.getByRole("button", { name: "Y-Axis Guides" }));
-    await expect(canvas.queryByText("End T75")).not.toBeInTheDocument();
     const destination = lanes[2].querySelector<HTMLElement>(".hw-sm-tl-track")!;
     const pointBox = point.getBoundingClientRect();
     const destBox = destination.getBoundingClientRect();
@@ -135,10 +133,18 @@ export const StableTimeline: Story = {
     await userEvent.keyboard("{Escape}");
     await userEvent.pointer({ keys: "[/MouseLeft]", target: destination, coords: end });
     await expect(commitTimeline).not.toHaveBeenCalled();
-    const rulerLabel = canvas.getByText("Lanes (23)");
+    const rulerLabel = canvas.getByText("Tracks");
     const rulerTop = rulerLabel.getBoundingClientRect().top;
     plot.scrollTop = 100;
     await expect(plot.scrollTop).toBeGreaterThan(0);
     await expect(rulerLabel.getBoundingClientRect().top).toBeCloseTo(rulerTop, 0);
+    const actBand = canvas.getByText("Book", { exact: true });
+    const playhead = canvas.getByRole("button", { name: "Playhead T0" });
+    await expect(playhead.getBoundingClientRect().top).toBeGreaterThan(actBand.getBoundingClientRect().bottom);
+    await userEvent.click(canvas.getByRole("button", { name: /^Places$/, pressed: false }));
+    await expect(point).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Brief stop" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
+    await expect(canvas.getByRole("slider", { name: "Timeline viewport" })).toBeEnabled();
   },
 };

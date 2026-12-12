@@ -20,45 +20,56 @@
 }
 
 .hw-desk .map-surface { display: flex; flex-direction: column; }
-.hw-desk .map-surface .atlas-bar { flex-wrap: wrap; flex: none; gap: 6px; }
+.hw-desk .map-surface .atlas-bar { flex-wrap: wrap; flex: none; gap: 8px; padding: 10px 14px; background: transparent; box-shadow: none; }
 .hw-desk .atlas-bar > select { width: auto; max-width: 13rem; }
 .hw-desk .atlas-crumbs, .hw-desk .atlas-zoom { display: flex; align-items: center; gap: 5px; }
 .hw-desk .atlas-crumbs { max-width: 100%; overflow-x: auto; white-space: nowrap; }
-.hw-desk .atlas-zoom { margin-inline-start: auto; }
-.hw-desk .atlas-toggle { display: inline-flex; align-items: center; gap: 5px; border-radius: var(--hw-radius-pill); }
-.hw-desk .atlas-toggle span { color: var(--desk-muted); font-size: 0.69rem; }
-.hw-desk .atlas-toggle[aria-pressed="true"] span { color: inherit; }
+.hw-desk .atlas-modes { margin-inline-start: auto; }
 .hw-desk .map-surface .btn[aria-pressed="true"] {
   background: var(--hw-btn-on-fill);
   color: var(--hw-btn-on-ink);
   box-shadow: var(--desk-press);
 }
-.hw-desk .atlas-bar select, .hw-desk .atlas-settings :is(input, select), .hw-desk .atlas-temporal select, .hw-desk .atlas-dock input {
+.hw-desk .atlas-bar select, .hw-desk .atlas-settings :is(input, select), .hw-desk .atlas-temporal select, .hw-desk .atlas-tool-actions input {
   min-height: var(--desk-row);
   padding: 3px 7px;
   border: 1px solid var(--desk-line);
   border-radius: var(--hw-radius-sm);
   background: var(--desk-control);
 }
-.hw-desk .atlas-body { display: flex; position: relative; flex: 1; min-height: 0; }
-.hw-desk .atlas-board { position: relative; display: flex; flex: 1; min-width: 0; }
-.hw-desk .atlas-viewport { cursor: grab; touch-action: none; }
+.hw-desk .atlas-body { display: flex; position: relative; flex: 1; min-height: 0; margin: 0 14px 12px; }
+.hw-desk .atlas-board { position: relative; display: flex; flex: 1; min-width: 0; isolation: isolate; }
+.hw-desk .atlas-viewport { cursor: grab; touch-action: none; background: var(--well); border-radius: var(--r-well); }
+.hw-desk .atlas-board::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-well); box-shadow: var(--clay-recess); pointer-events: none; }
 .hw-desk .atlas-viewport.is-marking { cursor: crosshair; }
 .hw-desk .atlas-viewport.is-dragging .canvas-world { transition: none; }
 .hw-desk .atlas-viewport.is-dragging:not(.is-marking), .hw-desk .atlas-viewport.is-dragging .atlas-vector { cursor: grabbing; }
-.hw-desk .atlas-dock, .hw-desk .atlas-compass, .hw-desk .atlas-scale {
+.hw-desk :is(.atlas-dock, .atlas-compass, .atlas-scale, .atlas-zoom, .atlas-tool-actions) {
   position: absolute;
   z-index: 3;
   padding: 5px;
-  border: 1px solid var(--desk-line);
-  border-radius: var(--r-well);
-  background: var(--desk-card);
+  border-radius: var(--r-shelf);
+  background: var(--surface);
   box-shadow: var(--raised);
 }
-.hw-desk .atlas-dock { inset: 10px auto auto 10px; display: grid; gap: 3px; }
-.hw-desk .atlas-dock button { justify-content: start; text-align: start; }
-.hw-desk .atlas-dock button span { display: inline-block; width: 1.2rem; text-align: center; margin-inline-end: 4px; }
-.hw-desk .atlas-dock input { width: 7.5rem; }
+.hw-desk .atlas-dock { inset: 50% auto auto 14px; translate: 0 -50%; display: grid; gap: 4px; max-height: calc(100% - 16px); overflow: auto; }
+.hw-desk .atlas-dock .atlas-tool {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  color: var(--muted);
+  box-shadow: var(--clay-recess);
+}
+.hw-desk .atlas-dock .atlas-tool[aria-pressed="true"] { background: var(--cbtn-hi); color: var(--pri-ink); box-shadow: var(--clay-press); }
+.hw-desk .atlas-zoom { inset: auto 12px 12px auto; padding: 3px; border-radius: var(--hw-radius-pill); color: var(--muted); font-size: 11px; }
+.hw-desk .atlas-tool-actions { inset: 50% auto auto 62px; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 76px); }
+.hw-desk .atlas-tool-actions input { width: 7.5rem; max-width: 100%; }
 .hw-desk .atlas-compass {
   inset: 10px 10px auto auto;
   display: grid;

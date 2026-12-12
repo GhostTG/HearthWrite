@@ -33,7 +33,7 @@ export function FormatBar({ editor, onLink }: FormatBarProps) {
   }
 
   return (
-    <div className="hw-sm-toolbar" role="toolbar" aria-label="Typography">
+    <div className="hw-sm-toolbar hw-sm-format-track" role="group" aria-label="Formatting">
       <div className="hw-sm-tool-group">
         <div className="hw-sm-style">
           <button
@@ -102,6 +102,16 @@ export function FormatBar({ editor, onLink }: FormatBarProps) {
           <RedoIcon />
         </Tool>
       </div>
+      <button type="button" className="hw-sm-format-mention"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (!editor) return;
+          const { $from } = editor.state.selection;
+          const previous = $from.parent.textBetween(Math.max(0, $from.parentOffset - 1), $from.parentOffset, "", "\0");
+          editor.chain().focus().insertContent(previous && !/\s/.test(previous) ? " @" : "@").run();
+        }}>
+        @ Mention
+      </button>
     </div>
   );
 }

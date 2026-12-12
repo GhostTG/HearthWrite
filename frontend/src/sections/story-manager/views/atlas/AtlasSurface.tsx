@@ -26,7 +26,7 @@ const position = ({ x, y }: Geometry) => ({ left: `${x}%`, top: `${y}%` });
 function ModeToggle({ label, pressed, onClick, disabled }: {
   label: string; pressed: boolean; onClick: () => void; disabled?: boolean;
 }) {
-  return <button type="button" className="btn sm atlas-toggle" aria-pressed={pressed} disabled={disabled} onClick={onClick}>{label}<span>{pressed ? "On" : "Off"}</span></button>;
+  return <button type="button" className={pressed ? "on" : ""} aria-pressed={pressed} disabled={disabled} onClick={onClick}>{label}</button>;
 }
 
 export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, temporalDraft, onDraft }: {
@@ -304,23 +304,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           {breadcrumb.map((row, i) => i === breadcrumb.length - 1 ? <span key={row.id} aria-current="page">{row.name}</span>
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
-        <button type="button" className="btn sm" onClick={() => desk.patch({ atlasDraft: {} })}>New Map</button>
-        {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => editMap({ seed: newSeed() })}>New Seed</button> : null}
+        {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => editMap({ seed: newSeed() })}>New seed</button> : null}
         {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
           {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
         </select> : null}
-        <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
-          setPlaying(false); setCompare(null); onDraft(null);
-          editMap({ temporal_enabled: temporal ? "0" : "1" });
-        }} />
-        <ModeToggle label="Studio Tools" pressed={studio} onClick={() => setStudio(!studio)} />
-        <div className="atlas-zoom">
-          <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
-          <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
-          <span>{Math.round(frame.scale * 100)}%</span>
-          <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
-          <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
+        <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
+        <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
+          <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
+            setPlaying(false); setCompare(null); onDraft(null);
+            editMap({ temporal_enabled: temporal ? "0" : "1" });
+          }} />
+          <ModeToggle label="Studio tools" pressed={studio} onClick={() => setStudio(!studio)} />
         </div>
+        <button type="button" className="btn sm pri" onClick={() => desk.patch({ atlasDraft: {} })}>+ New map</button>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Map image" onChange={(event) => {
           const uploaded = event.target.files?.[0];
           event.target.value = "";
@@ -419,15 +415,23 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </div>
           </div>
           <div className="atlas-dock" role="group" aria-label="Atlas tools">
-            {TOOLS.map(([id, icon, name]) => <button type="button" key={id} className="btn sm" aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
-              <span aria-hidden="true">{icon}</span>{name}
+            {TOOLS.map(([id, icon, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
+              <span aria-hidden="true">{icon}</span>
             </button>)}
+          </div>
+          {tool === "label" || pathTool && vertices.length > 0 || preset === "image" && !image ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
             {pathTool && vertices.length ? <>
               <button type="button" className="btn sm" disabled={vertices.length < minimum || busy} onClick={finish}>Finish</button>
               <button type="button" className="btn sm" onClick={resetDraft}>Cancel</button>
             </> : null}
             {preset === "image" && !image ? <button type="button" className="btn sm" onClick={() => file.current?.click()}>Upload image</button> : null}
+          </div> : null}
+          <div className="atlas-zoom" role="group" aria-label="Map zoom">
+            <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
+            <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
+            <span>{Math.round(frame.scale * 100)}%</span>
+            <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
           </div>
           {preset === "world" ? <>
             <div className="atlas-compass" aria-label="North"><span>N</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 24 16 38 20 24 24 20 38 16 24 2 20 16 16Z M20 2V38 M2 20H38" /></svg></div>
