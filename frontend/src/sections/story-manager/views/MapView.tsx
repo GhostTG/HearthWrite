@@ -1,10 +1,10 @@
-import { useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChipSet, SelectField } from "../../../shared/h3/FieldSet";
 import { useCanvasFrame } from "../../../shared/h3/useCanvasFrame";
 import { postManager } from "../api";
 import { useDesk } from "../deskContext";
 import type { EntityRow } from "../types";
-import { currentMap, eventsAtLocation, locationForPin, storyMaps } from "./mapLinks";
+import { currentMap, eventsAtLocation, locationForPin, storyMaps, whenLabel } from "./mapLinks";
 import { mapMarkerAttrs, markerPoint, parseSketch, roundCoord, shiftPoints, type MapPoint } from "./mapMarkers";
 import "./map-surface.css";
 
@@ -27,12 +27,24 @@ export function MapView() {
   const [labelText, setLabelText] = useState("");
   const [live, setLive] = useState<Live | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [timeId, setTimeId] = useState<number | null>(null);
+  const cleanup = useRef<(() => void) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const panDrag = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
   const pinDrag = useRef<{ id: number; x: number; y: number; origin: Live; latest: Live | null } | null>(null);
   const click = useRef<{ x: number; y: number } | null>(null);
   const saveTimer = useRef(0);
+  useEffect(() => () => {
+    cleanup.current?.();
+    window.clearTimeout(saveTimer.current);
+  }, []);
+
+  function rectangle(start: { clientX: number; clientY: number }, end: { clientX: number; clientY: number }): MapPoint[] {
+    const a = pointFrom(start);
+    const b = pointFrom(end);
+    return [[a.x, a.y], [b.x, a.y], [b.x, b.y], [a.x, b.y]];
+  }
 
   function geometry(marker: EntityRow): Live {
     if (live?.id === marker.id) return live;
@@ -92,16 +104,16 @@ export function MapView() {
     setLabelText("");
   }
 
-  async function closeRegion() {
-    if (!map || draft.length < 3) return;
-    const x = roundCoord(draft.reduce((sum, point) => sum + point[0], 0) / draft.length);
-    const y = roundCoord(draft.reduce((sum, point) => sum + point[1], 0) / draft.length);
+  async function closeRegion(points = draft) {
+    if (!map || points.length < 3) return;
+    const x = roundCoord(points.reduce((sum, point) => sum + point[0], 0) / points.length);
+    const y = roundCoord(points.reduce((sum, point) => sum + point[1], 0) / points.length);
     await desk.saveEntity({
       entity_type: "map_marker",
       parent_id: map.id,
       name: "New region",
       summary: "",
-      attrs: mapMarkerAttrs({ kind: "region", x, y, points: draft, swatch: "accent", onTimeline: true }),
+      attrs: mapMarkerAttrs({ kind: "region", x, y, points, swatch: "accent", onTimeline: true }),
     }, true);
     setDraft([]);
   }
@@ -135,7 +147,9 @@ export function MapView() {
   }
 
   function onStageDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest(".pin, .pinlab, .region, button, a, input, textarea, select")) return;
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, textarea, select") || (tool === "select" && target.closest(".pin, .pinlab, .region"))) return;
     if (tool === "select") {
       panDrag.current = { x: event.clientX, y: event.clientY, ox: frame.origin.x, oy: frame.origin.y, moved: false };
     } else {
@@ -153,6 +167,9 @@ export function MapView() {
       frame.setOrigin({ x: pan.ox + dx, y: pan.oy + dy });
       return;
     }
+    if (tool === "region" && click.current) {
+      setDraft(rectangle({ clientX: click.current.x, clientY: click.current.y }, event));
+    }
   }
 
   function onStageUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -164,14 +181,24 @@ export function MapView() {
     }
     const start = click.current;
     click.current = null;
-    if (!start || !map || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+    if (event.type === "pointercancel") { setDraft([]); return; }
+    if (!start || !map) return;
+    const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (tool === "region") {
+      if (Math.abs(event.clientX - start.x) > 6 && Math.abs(event.clientY - start.y) > 6) {
+        void closeRegion(rectangle({ clientX: start.x, clientY: start.y }, event)).catch(desk.fail);
+      } else setDraft([]);
+      return;
+    }
+    if (distance > 6) return;
     const point = pointFrom(event);
     if (tool === "pin") void placePin(point.x, point.y, null).catch(desk.fail);
-    else if (tool === "region") setDraft((points) => (points.length >= 200 ? points : [...points, [point.x, point.y]]));
+    else if (tool === "polygon") setDraft((points) => (points.length >= 200 ? points : [...points, [point.x, point.y]]));
     else if (tool === "label") void placeLabel(point.x, point.y).catch(desk.fail);
   }
 
   function beginDrag(event: ReactPointerEvent, marker: EntityRow) {
+    if (event.button !== 0 || tool !== "select") return;
     event.stopPropagation();
     event.preventDefault();
     desk.openRecord("map_marker", marker.id);
@@ -195,20 +222,26 @@ export function MapView() {
       if (pinDrag.current) pinDrag.current.latest = next;
       setLive(next);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+    const up = (ev: PointerEvent) => {
+      if (ev.type !== "pointercancel") move(ev);
+      cleanup.current?.();
       const latest = pinDrag.current?.latest;
       pinDrag.current = null;
       setDragging(false);
-      if (!latest) return;
+      if (!latest || ev.type === "pointercancel") { setLive(null); return; }
       const moved = latest.x !== origin.x || latest.y !== origin.y || latest.points.join() !== origin.points.join();
       if (moved) persist(marker, latest);
+      else setLive(null);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+    cleanup.current = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      cleanup.current = null;
+    };
   }
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
@@ -246,6 +279,12 @@ export function MapView() {
   const place = selectedPlace ? locationForPin(links, entities, selectedPlace.id) : null;
   const stripEvents = storyEvents(entities);
   const hot = new Set(place && selectedPlace && markerPoint(selectedPlace).onTimeline ? eventsAtLocation(links, entities, place.id).map((row) => row.id) : []);
+  const time = stripEvents.find((row) => row.id === timeId);
+  function focused(marker: EntityRow) {
+    if (!time) return false;
+    const location = locationForPin(links, entities, marker.id);
+    return !!location && eventsAtLocation(links, entities, location.id).some((event) => event.id === time.id);
+  }
 
   return (
     <section className={`canvas map-surface${dragging ? " is-dragging" : ""}`} aria-label="Map">
@@ -273,16 +312,19 @@ export function MapView() {
             { id: "select", label: "Select" },
             { id: "pin", label: "Pin" },
             { id: "region", label: "Region" },
+            { id: "polygon", label: "Polygon" },
             { id: "label", label: "Label" },
           ]}
-          onChange={setTool}
+          onChange={(next) => { setTool(next); setDraft([]); click.current = null; }}
         />
         {tool === "label" ? <input aria-label="Label text" value={labelText} placeholder="Text" onChange={(event) => setLabelText(event.target.value)} /> : null}
-        {draft.length >= 3 ? <button type="button" className="btn sm" onClick={() => void closeRegion().catch(desk.fail)}>Close</button> : null}
+        {tool === "region" ? <span className="author-only">Drag a rectangle to create a region.</span> : null}
+        {tool === "polygon" ? <span className="author-only">Click corners, then Finish region.</span> : null}
+        {tool === "polygon" && draft.length >= 3 ? <button type="button" className="btn sm" onClick={() => void closeRegion().catch(desk.fail)}>Finish region</button> : null}
         {draft.length > 0 ? <button type="button" className="btn sm" onClick={() => setDraft([])}>Cancel</button> : null}
         </div>
         <div className="map-zoom">
-          {desk.phone ? <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "List"}</button> : null}
+          <button type="button" className="btn sm" aria-pressed={listMode} onClick={() => setListMode((on) => !on)}>{listMode ? "Canvas" : "Pins & regions"}</button>
           <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
           <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
           <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
@@ -301,7 +343,7 @@ export function MapView() {
         />
       </div>
       {listMode ? (
-        <ul className="map-pin-list" aria-label="Pins">
+        <ul className="map-pin-list" aria-label="Pins and regions">
           {markers.length === 0 ? <li className="empty-note">No pins on this map yet.</li> : null}
           {markers.map((marker) => {
             const placeName = locationForPin(links, entities, marker.id)?.name;
@@ -309,6 +351,7 @@ export function MapView() {
               <li key={marker.id}>
                 <button type="button" aria-current={marker.id === desk.entityId ? "true" : undefined} onClick={() => desk.openRecord("map_marker", marker.id)}>
                   {placeName || marker.name || "Pin"}
+                  <span>{marker.attrs.kind === "region" ? "Region" : "Pin"}{marker.summary ? ` · ${marker.summary}` : ""}</span>
                 </button>
               </li>
             );
@@ -316,12 +359,14 @@ export function MapView() {
         </ul>
       ) : (
         <div
-          className="canvas-view"
+          className={`canvas-view${map?.attrs.base !== "image" ? " is-grid" : ""}`}
+          style={map?.attrs.base !== "image" ? { backgroundSize: `${frame.scale * 10}% ${frame.scale * 10}%`, backgroundPosition: `${frame.origin.x}px ${frame.origin.y}px` } : undefined}
           tabIndex={0}
           aria-label="Map surface"
           onPointerDown={onStageDown}
           onPointerMove={onStageMove}
           onPointerUp={onStageUp}
+          onPointerCancel={onStageUp}
           onKeyDown={onKey}
           onDragOver={(event) => { if (map) event.preventDefault(); }}
           onDrop={onDrop}
@@ -359,7 +404,6 @@ export function MapView() {
                       <line key={`v${index}`} x1={(index + 1) * 10} y1="0" x2={(index + 1) * 10} y2="100" />
                     ))}
                   </g>
-                  <path className="land" d="M8 72 C6 46 14 22 30 12 C48 3 68 6 82 18 C96 32 98 52 92 68 C84 86 64 97 44 96 C22 95 10 86 8 72 Z" />
                 </svg>
               ) : null}
               <svg className="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -370,7 +414,7 @@ export function MapView() {
                   return (
                     <path
                       key={marker.id}
-                      className={`region sw-${markerPoint(marker).swatch}${marker.id === desk.entityId ? " on" : ""}${live?.id === marker.id ? " is-live" : ""}`}
+                      className={`region sw-${markerPoint(marker).swatch}${marker.id === desk.entityId ? " on" : ""}${live?.id === marker.id ? " is-live" : ""}${time ? focused(marker) ? " is-time-focus" : " is-time-muted" : ""}`}
                       d={d}
                       onPointerDown={(event) => beginDrag(event, marker)}
                     />
@@ -390,13 +434,13 @@ export function MapView() {
                 const name = locationForPin(links, entities, marker.id)?.name || marker.attrs.label || marker.name || "Pin";
                 const swatch = markerPoint(marker).swatch;
                 if (marker.attrs.kind === "region") {
-                  return <span key={`lab-${marker.id}`} className="pinlab region-lab" style={{ left: `${shape.x}%`, top: `${shape.y}%` }}>{name}</span>;
+                  return <button type="button" key={`lab-${marker.id}`} className="pinlab region-lab" style={{ left: `${shape.x}%`, top: `${shape.y}%` }} onClick={() => desk.openRecord("map_marker", marker.id)}>{name}</button>;
                 }
                 return (
                   <span key={marker.id}>
                     <button
                       type="button"
-                      className={`pin sw-${swatch}${marker.id === desk.entityId ? " on" : ""}`}
+                      className={`pin sw-${swatch}${marker.id === desk.entityId ? " on" : ""}${time ? focused(marker) ? " is-time-focus" : " is-time-muted" : ""}`}
                       style={{ left: `${shape.x}%`, top: `${shape.y}%` }}
                       aria-label={name}
                       onPointerDown={(event) => beginDrag(event, marker)}
@@ -411,6 +455,17 @@ export function MapView() {
       )}
       {stripEvents.length > 0 ? (
         <div className="tl-strip" aria-label="Timeline">
+          <p className="map-time-help" aria-live="polite">
+            {time ? `Time focus: ${time.name}. Linked places are highlighted; other pins remain visible.` : "Time focus: choose an event to highlight its linked places on this map."}
+            {time ? <button type="button" className="btn sm" onClick={() => setTimeId(null)}>Show all</button> : null}
+          </p>
+          <div className="map-time-events" aria-label="Map events">
+            {stripEvents.map((row) => (
+              <button type="button" className="btn sm" key={row.id} aria-pressed={time?.id === row.id} onClick={() => setTimeId(row.id)}>
+                {row.name}<span aria-hidden="true"> · {whenLabel(row)}</span>
+              </button>
+            ))}
+          </div>
           <div className="tl-axis">
             <i className="tl-base" />
             {stripEvents.map((row) => {
@@ -421,9 +476,12 @@ export function MapView() {
                 <button
                   key={row.id}
                   type="button"
+                  aria-label={`Focus time: ${row.name}`}
+                  title={`${row.name} · ${whenLabel(row)}`}
                   className={`ev ${span ? "span" : "pt"} sw-${hot.has(row.id) ? "accent" : "info"}${hot.has(row.id) ? " hot" : ""}`}
                   style={span ? { left: `${start}%`, width: `${Math.max(1, end - start)}%` } : { left: `${start}%` }}
-                  onClick={() => desk.goMode("timeline", { entityId: row.id, railTab: "codex" })}
+                  aria-pressed={time?.id === row.id}
+                  onClick={() => setTimeId(row.id)}
                 >
                   {row.name}
                 </button>

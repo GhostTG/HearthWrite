@@ -100,8 +100,8 @@ body.hw-room .hw-home-card-imprint {
   line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   pointer-events: none;
 }

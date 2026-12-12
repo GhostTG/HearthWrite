@@ -107,6 +107,25 @@
   font-size: 13px;
   color: var(--hw-rp-muted, var(--muted));
 }
+.hw-sm-pieces-group .hw-sm-pieces-category {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--ember) 10%, var(--surface));
+  box-shadow: inset 3px 0 var(--ember);
+  font: inherit;
+}
+.hw-sm-pieces-group .hw-sm-pieces-category:hover,
+.hw-sm-pieces-group .hw-sm-pieces-category[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ember) 18%, var(--surface));
+}
+.hw-sm-pieces-read {
+  border-top: 3px solid var(--ember);
+}
+.hw-sm-pieces-read .ins-head { padding: 0 0 12px; }
+.hw-sm-pieces-read .ins-body { padding-inline: 0; }
+.hw-sm-desk .hw-sm-desk-body.is-character-editor { grid-template-columns: auto minmax(0, 1fr); }
 .hw-sm-pieces-read {
   position: sticky;
   top: 0;

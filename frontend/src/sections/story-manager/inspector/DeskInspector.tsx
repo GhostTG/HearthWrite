@@ -34,7 +34,7 @@ export function DeskInspector({
     return <Suspense fallback={null}><MapInspector key={entity.id} entity={entity} /></Suspense>;
   }
   if (entity?.entity_type === "map_marker") {
-    return <Suspense fallback={null}><PinInspector entity={entity} /></Suspense>;
+    return <Suspense fallback={null}><PinInspector key={entity.id} entity={entity} /></Suspense>;
   }
   if (entity && entity.entity_type === "timeline_event" && entity.attrs?.kind !== "axis_scale") {
     return (

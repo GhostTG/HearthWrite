@@ -285,6 +285,11 @@
 }
 
 .hw-coverflow-hero__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 0;
   font-family: var(--hw-font-display);
   font-size: clamp(1.85rem, 1.25rem + 1.7vw, 2.85rem);

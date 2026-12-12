@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { kindLabel, linkedTo, noteTitle } from "../format";
-import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import type { ChapterRow, EntityRow, IndexCategory, NoteRow, StoryLink } from "../types";
 import { markerFromEntity, type AxisTick, type MarkerDraft } from "./storyMapMarkers";
 import { TimelineBoard } from "./TimelineBoard";
 
@@ -37,7 +37,8 @@ type StoryMapViewProps = {
   canvasOnly?: boolean;
   selectedId?: number | null;
   onSelect?: (id: number) => void;
-  categories?: string[];
+  categories?: IndexCategory[];
+  onAddCategory?: (name: string, type: IndexCategory["feature_type"]) => Promise<void>;
 };
 
 
@@ -59,6 +60,7 @@ export function StoryMapView({
   selectedId: selectedMarkerId = null,
   onSelect,
   categories = [],
+  onAddCategory,
 }: StoryMapViewProps) {
   const objects = useMemo(() => collect(chapters, entities, notes), [chapters, entities, notes]);
   const [filter, setFilter] = useState(listFocus);
@@ -128,6 +130,7 @@ export function StoryMapView({
           notes={notes}
           links={links}
           categories={categories}
+          onAddCategory={onAddCategory}
           markers={markers}
           selectedId={selectedMarkerId}
           onSelect={onSelect}

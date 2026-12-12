@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { SwatchField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
+import { SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { flattenChapters, linkedTo } from "../format";
 import { useDesk } from "../deskContext";
@@ -49,6 +49,8 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
   const eventOptions = entities
     .filter((row) => row.entity_type === "timeline_event" && row.attrs.kind !== "axis_scale" && !events.some((event) => event.id === row.id))
     .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
+  const [name, setName] = useState(entity.name);
+  const [summary, setSummary] = useState(entity.summary);
 
   function save(patch: Partial<{ swatch: string; onTimeline: boolean; x: number; y: number }>) {
     const next = { ...point, ...patch };
@@ -142,12 +144,20 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
         },
       ]}
     >
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        void desk.saveEntity({ ...entity, name: name.trim() || entity.name, summary, attrs: { ...entity.attrs, label: name.trim() || entity.name } }, false).catch(desk.fail);
+      }}>
+        <TextField label={point.kind === "region" ? "Region name" : "Pin name"} value={name} onChange={setName} />
+        <TextAreaField label="Details" value={summary} onChange={setSummary} />
+        <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={name === entity.name && summary === entity.summary}>Save details</button>
+      </form>
       <ul className="links">
         <li>
           {place ? (
             <button type="button" className="link" onClick={() => desk.openRecord("location", place.id)}>{place.name}</button>
           ) : <span>No place yet</span>}
-          <span className="kind">Codex location</span>
+          <span className="kind">Index location</span>
         </li>
       </ul>
       {locations.length > 0 ? (
@@ -173,7 +183,7 @@ export function PinInspector({ entity }: { entity: EntityRow }) {
           void desk.deleteEntity(entity.id).catch(desk.fail);
         }}
       >
-        Delete pin
+        {point.kind === "region" ? "Delete region" : "Delete pin"}
       </button>
     </Inspector>
   );

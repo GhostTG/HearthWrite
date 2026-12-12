@@ -642,19 +642,20 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 12,
                 'feature_url' => $explore,
                 'feature_label' => 'Open Explore',
-                'body' => '<p>Start with a genre or tag if you have a craving. Add length or status if you want something short, ongoing, or complete.</p>
-<p><strong>Ranking lanes</strong> (under search) pick which discovery question to ask first — Trending, Consistency, Popular, Hidden Gems, Bingeable, Critically Acclaimed, and similar. Leave Sort by empty to keep the active lane’s ranking order.</p>
-<p><strong>Sort by</strong> is separate: catalog sorts like title, word count, or chapter count, with an ascending/descending toggle. Lane and Sort by can combine — mood first, then tidy the list.</p>
-<p>Mood cheat sheet:</p>
+                'body' => '<p>Explore filters the public story catalog. Search narrows titles and text; genres, tags, content rating, story status, and length narrow the remaining matches. Open Filters to combine them, then apply your changes.</p>
+<h2>Ranking lanes and catalog sorting</h2>
+<p>A ranking lane orders eligible matches by a discovery score. Leave Sort by empty to retain that score order. Choosing a catalog sort such as title, word count, or chapter count replaces the ordering; the ascending/descending control changes its direction. A lane is not a guarantee that every matching story has enough evidence to rank.</p>
+<h2>What the lanes measure</h2>
 <ul>
-<li>Want something lively right now → Trending (Momentum)</li>
-<li>Want a steady updater → Consistency</li>
-<li>Want a quiet standout → Hidden Gems</li>
-<li>Want something easy to sink into → Bingeable</li>
-<li>Want praise and recommendations → Critically Acclaimed / Acclaim</li>
-<li>Want broad reach that still holds up → Popular</li>
+<li><strong>Trending:</strong> Momentum from the last seven days of reader activity: chapter opens, unique readers, completions, follows, and reviews. Publishing a chapter does not itself supply that activity.</li>
+<li><strong>Consistently Updated:</strong> update recency combined with recent reading and completion activity relative to audience size. It does not measure whether the author follows a regular publishing schedule.</li>
+<li><strong>Hidden Gems:</strong> ratings and early retention with a smaller-reach boost. Very small samples reduce the score; being obscure alone is not enough.</li>
+<li><strong>Bingeable:</strong> how many chapters readers finish in a sitting, story completion, and whether readers continue past the opening chapters. It is not a word-count filter.</li>
+<li><strong>Critically Acclaimed:</strong> ratings and recommendations, with sample checks. Use it to compare reception rather than recent traffic.</li>
+<li><strong>Popular:</strong> readership and reception across a broader audience, with rating-count checks. It answers a different question from this week’s Momentum.</li>
 </ul>
-<p>Your mature/adult filters in Settings change what appears for you here. Scores behind the lanes are explained in <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
+<h2>When a story is missing</h2>
+<p>Clear filters to check whether a genre, length, status, or content-rating choice excluded it. Your mature/adult preferences in Settings can also limit results. A new story may be public but still lack the reader evidence needed for a ranked lane. See <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> for each score’s inputs and eligibility rules.</p>',
             ],
             [
                 'slug' => 'using-collections',
@@ -665,7 +666,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 14,
                 'feature_url' => $collections,
                 'feature_label' => 'Browse Collections',
-                'body' => '<p>Collections gathers stories into themed shelves — trending heat, hidden gems, binge-friendly reads, critical favorites, steady updaters, popular titles, and more.</p>
+                'body' => '<p>Collections is a set of preselected catalog shelves. Unlike Explore, it starts with a shelf’s ranking criteria rather than your own filters. Open a shelf’s See all link when available to browse more than the titles shown on the hub.</p>
 <p>Shelves refresh on a <a href="' . $topic('snapshots') . '">snapshot</a> schedule, so they can lag a little behind a brand-new chapter. That keeps browsing fast and fair.</p>
 <p>Handy shelf → score map:</p>
 <ul>
@@ -677,7 +678,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 <li>Consistently Updated → <a href="' . $topic('consistency') . '">Consistently Updated</a></li>
 <li>New &amp; Noteworthy → <a href="' . $topic('new-noteworthy') . '">New &amp; Noteworthy</a></li>
 <li>Strongest Fans → <a href="' . $topic('strongest-fans') . '">Strongest Fans</a></li>
-<li>Most Readers / Most Views / Highest Rated / Most Followed / Most Recommended — counter shelves</li>
+<li>Most Readers / Most Views / Highest Rated / Most Followed / Most Recommended — ordered by the named readership, reception, or follow measure rather than Momentum</li>
 <li>Most Boosted — paid Embers, not organic heat</li>
 </ul>
 <p>Leaderboard-style shelves live here too — there is no separate Rankings page. Explore filters the same score family with more precision. Full criteria: <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a>.</p>',
@@ -716,9 +717,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $library,
                 'feature_label' => 'Open Library',
-                'body' => '<p>Library is your personal shelf. Continue Reading brings you back mid-story — the same habit Home surfaces on the Evening Desk / continue rail when you have open books.</p>
-<p>Statuses (Currently Reading, Want to Read, Finished, and similar) and custom lists keep want-to-reads and finished books tidy. Changing a status can also nudge Wanderer Progress goals.</p>
-<p>Follow and Favorite still live on the story — Library is where you organize the journey for yourself. Privacy settings can hide reading activity from visitors to your profile without removing your own Library.</p>',
+                'body' => '<p>Use Want to Read on a story card to save a book for later. In Library, change its reading status or put it in a custom list. These are personal organization tools; saving a story does not subscribe you to its chapter notifications.</p>
+<h2>Resume reading</h2>
+<p>Continue Reading uses remembered chapter progress, not the last story you added to a list. Open its resume action to return to the reader. Sign in to keep your account’s progress available across devices; a guest’s remembered progress stays associated with the guest browser until it is merged into an account.</p>
+<h2>Follow, Favorite, and Library</h2>
+<p>Follow subscribes you to the serial’s updates. Favorite marks a story you like. A Library status records your own reading plan. You can use these independently. Profile privacy can hide reading activity from visitors without removing entries from your own Library.</p>',
             ],
             [
                 'slug' => 'ratings-and-reviews',
@@ -834,9 +837,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $analytics,
                 'feature_label' => 'Open Analytics',
-                'body' => '<p>In Studio, <strong>Momentum</strong> is your “are we heating up?” chip — recent opens, readers, finishes, follows, and reviews.</p>
-<p>It counts distinct readers who opened a chapter in the last seven days, including returning readers. A quiet week cools it even after a big month. Recent-reader Confidence reduces the score when that audience is small.</p>
-<p>Popular is broader fame. Consistency is update rhythm. Momentum is the near-term pulse.</p>',
+                'body' => '<p><strong>Momentum</strong> measures recent reading activity over the last seven days: chapter opens, distinct chapter readers, completions, follows, and reviews. Returning readers count in the recent-reader measure; it is not limited to people discovering the story for the first time.</p>
+<p>The score falls when that recent activity falls, even if lifetime views are high. Recent-reader Confidence reduces it when there is little evidence. Publishing a chapter or setting a release rhythm does not itself add reader activity, and a positive score does not guarantee a Trending placement.</p>
+<p>In Studio Analytics, compare the selected story’s recent opens and completions with its release dates before treating a low number as a publishing failure. Popular measures broader reach and reception. Consistently Updated combines update recency with ongoing reading activity; it does not measure publishing cadence.</p>',
             ],
             [
                 'slug' => 'retention',
@@ -1010,8 +1013,11 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $create,
                 'feature_label' => 'Create a story',
-                'body' => '<p>In Writing Studio, choose Create Story and fill in the title, synopsis, genres, tags, cover, and content warnings.</p>
-<p>A title and synopsis are needed for story readiness. For discovery, the story also needs a cover, a content rating, and at least one live chapter with a body. Open the story from Stories to write and publish a chapter.</p>',
+                'body' => '<p>Write opens Create Story if you have not created a story yet; once you have one, it opens Writing Studio. Create Story saves the public identity of the serial: title, synopsis, cover, genres, tags, and content rating. It does not publish a chapter for you.</p>
+<h2>Before readers can find it</h2>
+<p>Story readiness requires a title and synopsis. Discovery also needs a cover, a content rating, and at least one live chapter with a body. Draft chapters do not satisfy that requirement. Check the story’s publishing checklist for missing fields and trust checks instead of assuming that saving the form makes it discoverable.</p>
+<h2>What to do after creation</h2>
+<p>Open Manage from Studio’s story list. Add a chapter on Story Home, write it, and confirm the save indicator before publishing or scheduling it. Use Story details to change the synopsis or cover later without recreating the story.</p>',
             ],
             [
                 'slug' => 'importing-a-story',
@@ -1053,9 +1059,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 30,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Writing Studio',
-                'body' => '<p>In Studio → Stories, open Manage on the story. Choose Add chapter, enter a title, and write in the chapter editor. Changes save as you work; check the save indicator.</p>
-<p>Use Publish when the chapter is ready. To schedule, use Release rhythm on Story Home for a repeating cadence, or set a date on a chapter in the Home structure. Drag chapters in the binder to reorder them.</p>
-<p>A chapter needs a title and body to publish. Scheduling and a steady cadence do not by themselves guarantee Momentum: that score follows recent reader activity.</p>',
+                'body' => '<h2>Draft and save</h2><p>Add chapter on Story Home creates a draft. Select it or choose Open in editor to write. Changes save while you work; wait for the save indicator to confirm them before leaving. A failed save is not a published change.</p>
+<h2>Choose a release</h2><p>Publish releases a ready chapter now. Set a date on its release control in Story Home for an individual future release. Release rhythm configures recurring releases; review the proposed dates before applying them. A chapter needs a title and body, and publishing checks may require additional story or account readiness.</p>
+<h2>Structure is not a release schedule</h2><p>Drag a chapter handle to change its order or move it into a volume or arc, including an empty group. The shaded row half marks before or after; a highlighted group heading means membership in that group. Moving a chapter does not change its manuscript or release date.</p>
+<p>Publishing regularly does not itself generate Momentum. That score measures recent reader activity; Consistently Updated also includes reading activity, not a cadence streak.</p>',
             ],
             [
                 'slug' => 'managing-a-story',
@@ -1066,8 +1073,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 40,
                 'feature_url' => $studio,
                 'feature_label' => 'Go to Stories',
-                'body' => '<p>In Studio → Stories, choose Manage on a story to open its desk. Story Home shows volumes, arcs, and chapters. Select a chapter to write, or use Add chapter to start one. The Codex keeps character, place, and note categories separate from the manuscript.</p>
-<p>Use Story → Story details to edit the story, Release rhythm to manage recurring releases, or Import chapters to add existing work. Analytics and Community are separate Studio sections.</p>',
+                'body' => '<h2>Choose the right workspace</h2>
+<ul><li><strong>Home and Outline:</strong> organize chapters into volumes and arcs. Drag chapter handles onto a group heading to move into that group, even if it has no chapters. The highlight shows the destination; the move does not rewrite chapter text.</li>
+<li><strong>Manuscript:</strong> write chapter text. Its left rail contains only chapters, volumes, and arcs.</li>
+<li><strong>Pieces:</strong> read and edit notes, character records, places, and other entries. Click a category heading to filter it; click it again or select All types to restore the list. Edit Chapter opens the selected chapter in the manuscript.</li>
+<li><strong>Index:</strong> keep Characters, Places, and Notes, or add a typed custom category such as Heroes. Category membership organizes existing records; removing a category does not delete its records. Character creation and editing include identity, appearance, personality, and motivation.</li>
+<li><strong>Timeline:</strong> place a point for a moment or a span for an interval. Drag to another row to move it; drag a span’s endpoints to change its interval. Add row creates a custom typed category rather than an automatic worldbuilding shelf.</li>
+<li><strong>Map:</strong> use an image or grid base. Choose Region and drag a rectangle, or Polygon and click corners before Finish region. Select a pin or region, or use Pins &amp; regions, to edit its name and details. Link it to an Index place and place timeline events there; the map’s Time focus highlights those linked places without leaving the map or asserting that other places cease to exist.</li></ul>
+<h2>Changes that affect readers</h2><p>Planning records and maps are author-only. Change the public synopsis and cover in Story details; manage actual release dates in Home or Release rhythm. Confirm saves before leaving. Analytics and Community remain separate Studio sections.</p>',
             ],
 
             /* ========== LEDGER ========== */
@@ -1080,9 +1093,9 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'menu_order' => 10,
                 'feature_url' => $studio,
                 'feature_label' => 'Open Studio',
-                'body' => '<p>Writing Studio is where authors work. Overview shows the pulse across your serials. Stories lists what you own; choose Manage on a story to open its desk. Analytics goes deep on one story, and Community connects authors with communities and story discussion boards.</p>
-<p>Emberwright tiers reward healthy publishing habits. They are separate from public shelves, but they celebrate the same good instincts: cadence, readers, and conversation.</p>
-<p>N/A means “not enough calibrated data yet.” Demo stories are for layout preview only.</p>',
+                'body' => '<p>Writing Studio separates account-wide work from an individual story. Stories lists your serials; Manage opens one story’s writing and planning desk. Analytics requires a selected story, while Community handles your community memberships and story discussion boards.</p>
+<h2>Settings shortcuts</h2><p>Click an Account or Studio settings row to open that feature. Customize Profile opens the public author-profile editor. Changing profile settings does not change a story’s synopsis, cover, or chapter release dates.</p>
+<h2>Reading the dashboard</h2><p>N/A means the dashboard has no calibrated value to show, not a score of zero. Small audiences can leave metrics incomplete even when people are reading. Public discovery shelves use their own ranking and eligibility rules; an author progression tier is not a paid or guaranteed shelf placement.</p>',
             ],
             [
                 'slug' => 'understanding-analytics',
@@ -1272,7 +1285,7 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
      * Update only exact, unedited v13 seed definitions. False requests a retry
      * after a WordPress write error; missing and edited articles are skipped.
      */
-    function hw_guidebook_migrate_v14() {
+    function hw_guidebook_migrate_v14($reviewed_baselines = null) {
         // SHA-256 of the complete v13 definitions, with the site root replaced
         // by https://hw-seed.invalid/. The second hash is the local v13 variant.
         $baselines = [
@@ -1296,6 +1309,9 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
             'author-dashboard' => ['cb05742cca8d0ebc13091a40ff66bd4a410472a892abcd9cdd01e9821eeab171'],
             'understanding-analytics' => ['2282bf967010f803d3d594773e31a22c3c61ec6c90487542368c523be2ef3da5'],
         ];
+        if ($reviewed_baselines !== null) {
+            $baselines = $reviewed_baselines;
+        }
         if (!taxonomy_exists(HW_GUIDE_SECTION_TAX) || !taxonomy_exists(HW_GUIDE_TAG_TAX) || !post_type_exists(HW_GUIDE_CPT)) {
             return false;
         }
@@ -1380,6 +1396,21 @@ if (!function_exists('hw_guidebook_migrate_v14')) {
             }
         }
         return $ok;
+    }
+}
+
+if (!function_exists('hw_guidebook_migrate_reviewed_copy')) {
+    /** Explicit repair of unchanged shipped copy; never a force refresh or an admin hook. */
+    function hw_guidebook_migrate_reviewed_copy() {
+        return hw_guidebook_migrate_v14([
+            'using-explore' => ['60a1bdd6fc183893b8c472161782acd8a187215532b35dc201b45a6a5858cbdb'],
+            'using-collections' => ['d6f21e4a064cc6c1b02c4e30281f3accb156e60201747137bc68a1469d7e6cb1'],
+            'continue-reading-and-library' => ['01bf1ed12ce860ce414f952765344425ffbff2f595eff4d0c7f2fcd01d79bda6'],
+            'creating-a-story' => ['13585b751f20c0a08b0802c44b122b9c402b42b6057fb3d0e08c4a782431a615'],
+            'creating-and-scheduling-chapters' => ['ec33537b29670892b6343f51442d3d86aeb143835fb2f1dbf72d47dc1af946dc'],
+            'managing-a-story' => ['8f3727ad7a9a36ea363ae40f376611ab80bfe1b9aba12cf6ece750bfdecc4b82'],
+            'author-dashboard' => ['7b29668fd564f6684ae6642d14017d02dd819b2b50f34bb5518f520e21afdd7d'],
+        ]);
     }
 }
 

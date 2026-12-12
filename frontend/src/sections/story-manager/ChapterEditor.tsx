@@ -474,8 +474,8 @@ export function ChapterEditor({
         />
       ) : null}
       {selection && !menuOpen ? (
-        <div className="pop anchor" role="dialog" aria-label="Add to codex" style={{ top: selection.top, left: selection.left }}>
-          <h3>Add to codex</h3>
+        <div className="pop anchor" role="dialog" aria-label="Add to Index" style={{ top: selection.top, left: selection.left }}>
+          <h3>Add to Index</h3>
           <div className="row">
             <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "character")}>Character</button>
             <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "location")}>Place</button>

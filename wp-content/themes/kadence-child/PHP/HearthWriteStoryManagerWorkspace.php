@@ -53,7 +53,7 @@ if (!function_exists('hw_story_manager_world_shelf_state')) {
 
 if (!function_exists('hw_story_manager_world_category_list')) {
     /**
-     * Shelves for this story: starters the author kept, custom names, and names still on entries.
+     * Explicitly custom shelves and occupied legacy shelves; no empty starter rows.
      *
      * @param array<int,array<string,mixed>> $entities
      * @return list<string>
@@ -63,7 +63,7 @@ if (!function_exists('hw_story_manager_world_category_list')) {
         $hidden = array_fill_keys($state['hidden'], true);
         $categories = [];
         $known = [];
-        foreach (array_merge(hw_story_manager_world_categories(), $state['custom']) as $name) {
+        foreach ($state['custom'] as $name) {
             if ($name === '' || isset($hidden[$name]) || isset($known[$name])) {
                 continue;
             }

@@ -79,6 +79,14 @@ The Hearth · The Library · The Workshop · The Commons · The Ledger · The Al
 - The migration updates only published articles on the explicit v13 allowlist that match a frozen SHA-256 fingerprint of the title, body, subtitle/excerpt, order, audience, section, and feature link/label. The site root is normalized before hashing. Edited, draft, or unmatched articles stay as-is; write and taxonomy errors leave the migration pending for another admin visit.
 - `php infra/bin/hw-guidebook-seed.php` is an explicit force-refresh that overwrites the seeded slugs. It is not part of the automatic migration.
 
+### PR #329 reviewed copy
+
+The seed now gives concrete instructions for Using Explore, Using Collections, Your Library, Creating a Story, Chapters & Scheduling, Managing a Story, Writing Studio, and Studio Momentum. It explains ranking inputs and sample limits, filters versus sorts, reader progress, publishing/scheduling, Index categories, map time-focus semantics, and actual character editing. Momentum is not an author's publishing rhythm.
+
+`hw_guidebook_migrate_reviewed_copy()` is an explicitly invoked, exact-fingerprint migration for seven previously shipped articles. It has no automatic hook and skips editorially changed bodies/metadata. The v15 seed and existing migration remain intact; do not force-refresh to publish this copy.
+
+For this local integration, the user separately approved replacing seven backed-up bodies and the backed-up Studio Momentum body. Only those eight bodies were published; titles, excerpts, and metadata were preserved. Original bodies are in the session's private `guidebook-originals.json` and `guidebook-momentum-original.json`. Other edited articles are not authorized for replacement. Both article TOC and navigation-drawer scrollbars are hidden without disabling scrolling.
+
 ## Voice anti-patterns (do not ship)
 
 - Dense colon-stacks: “On X, authors and readers see Y (A → B) — Z for W, not Q.”

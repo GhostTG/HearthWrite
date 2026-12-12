@@ -188,7 +188,7 @@
 
 .hw-story-recommend__copy span {
   color: var(--muted);
-  font: italic 400 14px/1.4 var(--acc);
+  font: 400 14px/1.4 var(--acc);
 }
 
 .hw-story-stat-grid {

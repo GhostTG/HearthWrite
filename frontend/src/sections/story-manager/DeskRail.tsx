@@ -9,7 +9,7 @@ import { MapIndex } from "./views/MapIndex";
 
 const TABS: { id: RailTab; label: string }[] = [
   { id: "manuscript", label: "Manuscript" },
-  { id: "codex", label: "Codex" },
+  { id: "codex", label: "Index" },
   { id: "boards", label: "Boards" },
 ];
 
@@ -26,7 +26,7 @@ const TYPE_OPTIONS: { id: "all" | CodexKind; label: string }[] = [
   { id: "character", label: "Characters" },
   { id: "location", label: "Places" },
   { id: "plot_thread", label: "Threads" },
-  { id: "world_entry", label: "Lore" },
+  { id: "world_entry", label: "Other entries" },
   { id: "note", label: "Notes" },
 ];
 
@@ -58,7 +58,8 @@ function InlineAdd({
   const [value, setValue] = useState("");
   const [attrs, setAttrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  return (
+  const [expanded, setExpanded] = useState(false);
+  const form = (
     <form
       className="hw-sm-tree-addform"
       onSubmit={(event) => {
@@ -69,14 +70,21 @@ function InlineAdd({
         void onAdd(name, character ? attrs : {}).then(() => {
           setValue("");
           setAttrs({});
+          setExpanded(false);
         }).catch(fail).finally(() => setBusy(false));
       }}
     >
       <input aria-label={label} placeholder={placeholder} value={value} onChange={(event) => setValue(event.target.value)} />
       {character ? <CharacterFields attrs={attrs} onChange={setAttrs} /> : null}
-      <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>Add</button>
+      <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !value.trim()}>{character ? "Create character" : "Add"}</button>
     </form>
   );
+  return character ? (
+    <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary>New character</summary>
+      {form}
+    </details>
+  ) : form;
 }
 
 export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
@@ -101,7 +109,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
     { id: "character", label: "Characters", rows: entities.filter((row) => row.entity_type === "character").map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
     { id: "location", label: "Places", rows: entities.filter((row) => row.entity_type === "location").map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
     { id: "plot_thread", label: "Threads", rows: entities.filter((row) => row.entity_type === "plot_thread").map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
-    { id: "world_entry", label: "Lore", rows: entities.filter((row) => row.entity_type === "world_entry").map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
+    { id: "world_entry", label: "Other entries", rows: entities.filter((row) => row.entity_type === "world_entry").map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
     { id: "note", label: "Notes", rows: notes.map((row) => ({ id: row.id, title: row.title || "Untitled" })) },
     { id: "outline", label: "Outline", rows: outline.map((row) => ({ id: row.id, title: row.name || "Untitled", entity: row })) },
   ];
@@ -144,6 +152,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
         status: kind === "plot_thread" ? "open" : kind === "outline" ? "planned" : "",
       }, true);
       id = saved?.id;
+      if (kind === "character" && id) desk.goMode("pieces", { entityId: id });
     }
     if (!id) throw new Error("The saved entry could not be loaded.");
     if (category) await desk.changeIndexCategory({ op: "include", category_id: category.id, item_id: String(id) });
@@ -170,7 +179,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
   const createMeta = ADD_OPTIONS.find((option) => option.id === createKind) || null;
 
   const list = (rows: { id: number; title: string; entity?: EntityRow }[], groupId: CodexKind) => (
-    <Tree label={groups.find((group) => group.id === groupId)?.label || "Codex"}>
+    <Tree label={groups.find((group) => group.id === groupId)?.label || "Index"}>
       {rows.map((row) => (
         <TreeRow
           key={`${groupId}-${row.id}`}
@@ -219,18 +228,18 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
                 type="search"
                 value={filter}
                 placeholder="Filter"
-                aria-label="Filter codex"
+                aria-label="Filter Index"
                 onChange={(event) => setFilter(event.target.value)}
               />
             </label>
             <label className="field">
               <span className="field-label">Type</span>
-              <select aria-label="Codex type" value={indexCategory ? `index:${indexId}` : type} onChange={(event) => {
+              <select aria-label="Index type" value={indexCategory ? `index:${indexId}` : type} onChange={(event) => {
                 const value = event.target.value;
                 if (value.startsWith("index:")) setIndexId(value.slice(6));
                 else { setIndexId(""); setType(value as typeof type); }
               }}>
-                {TYPE_OPTIONS.filter((option) => option.id !== "outline" || outline.length > 0).map((option) => (
+                {TYPE_OPTIONS.filter((option) => option.id !== "world_entry" || groups.some((group) => group.id === "world_entry" && group.rows.length > 0)).map((option) => (
                   <option key={option.id} value={option.id}>{option.label}</option>
                 ))}
                 {outline.length > 0 ? <option value="outline">Outline</option> : null}
@@ -238,7 +247,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
               </select>
             </label>
             <details>
-              <summary>Add Codex category</summary>
+              <summary>Add Index category</summary>
               <form className="hw-sm-index-form" onSubmit={(event) => {
                 event.preventDefault();
                 if (!indexName.trim() || indexBusy) return;
@@ -311,7 +320,7 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
                     />
                   ) : null}
                   <button type="button" className="hw-sm-btn" onClick={() => {
-                    if (!window.confirm(`Delete “${indexCategory.name}”? Its entries will stay in the Codex.`)) return;
+                    if (!window.confirm(`Delete “${indexCategory.name}”? Its entries will stay in the Index.`)) return;
                     void updateIndex(async () => {
                       await desk.changeIndexCategory({ op: "delete", category_id: indexCategory.id });
                       setIndexId("");
@@ -368,8 +377,8 @@ export function DeskRail({ manuscript }: { manuscript: ReactNode }) {
             ) : (
               <>
                 {activeKind === "all" ? (
-                  filteredGroups.length === 0 ? <p className="empty-note">No codex entries yet.</p> : (
-                    <Tree label="Codex">
+                  filteredGroups.length === 0 ? <p className="empty-note">No Index entries yet.</p> : (
+                    <Tree label="Index">
                       {filteredGroups.map((group) => (
                         <TreePart key={group.id} title={group.label} count={group.rows.length}>
                           {group.rows.map((row) => (

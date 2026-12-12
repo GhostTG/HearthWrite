@@ -129,7 +129,7 @@ export function Overview({
           {continueRow ? (
             <button
               type="button"
-              className="btn pri"
+              className="cbtn pri"
               data-open-editor=""
               onClick={() => (onOpenEditor ? onOpenEditor(continueRow.id) : onOpenChapter(continueRow.id))}
             >

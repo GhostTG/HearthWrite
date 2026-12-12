@@ -35,7 +35,7 @@ export type DeskApi = {
   changeIndexCategory: (change: IndexChange) => Promise<void>;
   addPlotForCharacter: (name: string) => Promise<void>;
   saveChapterNote: (next: Partial<NoteRow> & { title: string; body: string }, onChapterId?: number) => Promise<NoteRow | undefined>;
-  saveChapterMeta: (id: number, summary: string, purpose: string) => Promise<void>;
+  saveChapterMeta: (id: number, summary: string, purpose?: string) => Promise<void>;
   linkPair: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => Promise<void>;
   unlink: (id: number) => Promise<void>;
   captureSelection: (name: string, type: "character" | "location") => Promise<void>;
@@ -490,15 +490,15 @@ export function createDeskApi({ dispatch }: Runtime): DeskApi {
     }
   }
 
-  async function saveChapterMeta(id: number, summary: string, purpose: string) {
+  async function saveChapterMeta(id: number, summary: string, purpose?: string) {
     const previous = flattenChapters(getLive().state.payload.tree).find((row) => row.id === id);
-    dispatch({ type: "chapter", id, patch: { summary, purpose } });
+    dispatch({ type: "chapter", id, patch: { summary, ...(purpose === undefined ? {} : { purpose }) } });
     try {
       await postManager(getLive().boot, "hw_ad_chapter_save", {
         chapter_id: String(id),
         meta_only: "1",
         summary,
-        purpose,
+        ...(purpose === undefined ? {} : { purpose }),
       }, "chapters");
     } catch (err) {
       if (previous) dispatch({ type: "chapter", id, patch: { summary: previous.summary || "", purpose: previous.purpose || "" } });

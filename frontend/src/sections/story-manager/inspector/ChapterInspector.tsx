@@ -178,7 +178,6 @@ export function ChapterInspector({
       badge={chapterStatusLabel(chapter.status)}
       sections={[
         { id: "summary", title: "Summary", children: <MetaArea key={`${chapter.id}-summary`} label="Summary" value={chapter.summary || ""} onCommit={(next) => commit("summary", next)} /> },
-        { id: "purpose", title: "Purpose", children: <MetaArea key={`${chapter.id}-purpose`} label="Purpose" value={chapter.purpose || ""} onCommit={(next) => commit("purpose", next)} /> },
         { id: "notes", title: "Notes", children: notesBlock },
         {
           id: "links",

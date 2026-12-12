@@ -1,6 +1,31 @@
 <?php
 
 final class GuidebookSeedMigrationTest extends HearthwriteTestCase {
+    public function test_reviewed_copy_preserves_editorial_changes_and_updates_only_the_shipped_record(): void {
+        require_once hw_tests_php_dir() . '/HearthWriteGuidebook.php';
+        hw_guidebook_register();
+        hw_guidebook_ensure_sections();
+        hw_guidebook_load_seed();
+        $def = array_column(hw_guidebook_seed_defs(), null, 'slug')['creating-a-story'];
+        $original = '<p>In Writing Studio, choose Create Story and fill in the title, synopsis, genres, tags, cover, and content warnings.</p>
+<p>A title and synopsis are needed for story readiness. For discovery, the story also needs a cover, a content rating, and at least one live chapter with a body. Open the story from Stories to write and publish a chapter.</p>';
+        $id = self::factory()->post->create([
+            'post_type' => HW_GUIDE_CPT, 'post_status' => 'publish', 'post_name' => $def['slug'],
+            'post_title' => $def['title'], 'post_excerpt' => $def['subtitle'],
+            'post_content' => $original . '<p>Author edit.</p>', 'menu_order' => $def['menu_order'],
+        ]);
+        wp_set_object_terms($id, [$def['section']], HW_GUIDE_SECTION_TAX);
+        update_post_meta($id, 'hw_guide_audience', $def['audience']);
+        update_post_meta($id, 'hw_guide_subtitle', $def['subtitle']);
+        update_post_meta($id, 'hw_guide_feature_url', $def['feature_url']);
+        update_post_meta($id, 'hw_guide_feature_label', $def['feature_label']);
+        $this->assertTrue(hw_guidebook_migrate_reviewed_copy());
+        $this->assertSame($original . '<p>Author edit.</p>', get_post($id)->post_content);
+        wp_update_post(['ID' => $id, 'post_content' => $original]);
+        $this->assertTrue(hw_guidebook_migrate_reviewed_copy());
+        $this->assertSame($def['body'], get_post($id)->post_content);
+    }
+
     public function test_migration_updates_only_the_published_unedited_v13_article(): void {
         require_once hw_tests_php_dir() . '/HearthWriteGuidebook.php';
         hw_guidebook_register();

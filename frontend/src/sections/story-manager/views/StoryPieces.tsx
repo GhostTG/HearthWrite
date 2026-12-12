@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { flattenChapters, kindLabel, noteChapterId, noteTitle, publicationLabel } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow, NoteRow } from "../types";
@@ -57,7 +57,7 @@ function matches(piece: Piece, query: string) {
   return `${piece.title} ${piece.blurb}`.toLowerCase().includes(query);
 }
 
-export function StoryPieces() {
+export function StoryPieces({ characterEditor }: { characterEditor?: ReactNode }) {
   const desk = useDesk();
   const { payload, categories, chapterHtml, loadedChapter, notesFocusId, entityId } = desk;
   const [query, setQuery] = useState("");
@@ -73,7 +73,7 @@ export function StoryPieces() {
       { id: "note", label: "Notes", items: payload.notes.map(notePiece) },
       { id: "character", label: "Characters", items: byType("character") },
       { id: "location", label: "Places", items: byType("location") },
-      { id: "plot_thread", label: "Threads", items: byType("plot_thread") },
+      ...(byType("plot_thread").length ? [{ id: "plot_thread", label: "Threads", items: byType("plot_thread") }] : []),
     ];
     for (const category of payload.index_categories || []) {
       const items = rows.find((row) => row.id === category.feature_type)?.items || [];
@@ -88,7 +88,7 @@ export function StoryPieces() {
       });
     });
     const looseLore = entities.filter((row) => row.entity_type === "world_entry" && !known.has(row.attrs?.category || ""));
-    if (looseLore.length) rows.push({ id: "world:other", label: "Lore", items: looseLore.map(entityPiece) });
+    if (looseLore.length) rows.push({ id: "world:other", label: "Other entries", items: looseLore.map(entityPiece) });
     const outline = entities.filter((row) => row.entity_type === "outline_item" || row.entity_type === "outline_stage");
     if (outline.length) rows.push({ id: "outline", label: "Outline", items: outline.map(entityPiece) });
     const used = new Set(["character", "location", "plot_thread", "world_entry", "outline_item", "outline_stage"]);
@@ -106,11 +106,11 @@ export function StoryPieces() {
   const needle = query.trim().toLowerCase();
   const activeFilter = groups.some((group) => group.id === filter) ? filter : "all";
   const shown = groups
-    .filter((group) => activeFilter === "all" ? !group.id.startsWith("index:") : group.id === activeFilter)
+    .filter((group) => activeFilter === "all" ? !group.id.startsWith("world:") || group.items.length > 0 : group.id === activeFilter)
     .map((group) => ({ ...group, items: group.items.filter((item) => matches(item, needle)) }))
     .filter((group) => activeFilter !== "all" || !needle || group.items.length > 0);
 
-  const selectedKey = notesFocusId && !entityId ? `note:${notesFocusId}` : openKey;
+  const selectedKey = entityId ? `entity:${entityId}` : notesFocusId ? `note:${notesFocusId}` : openKey;
   const open = groups.flatMap((group) => group.items).find((item) => item.key === selectedKey) || null;
 
   function choose(item: Piece) {
@@ -153,7 +153,7 @@ export function StoryPieces() {
         <div className="hw-sm-pieces-groups">
           {shown.length === 0 ? <p className="hw-sm-pieces-empty">Nothing matches.</p> : shown.map((group) => (
             <section key={group.id} className="hw-sm-pieces-group" aria-label={group.label}>
-              <h3>{group.label} <b>{group.items.length}</b></h3>
+              <h3><button type="button" className="hw-sm-pieces-category" aria-pressed={activeFilter === group.id} onClick={() => setFilter(activeFilter === group.id ? "all" : group.id)}>{group.label} <b>{group.items.length}</b></button></h3>
               {group.items.length === 0 ? <p className="hw-sm-pieces-empty">None yet</p> : (
                 <ul>
                   {group.items.map((item) => (
@@ -169,12 +169,14 @@ export function StoryPieces() {
             </section>
           ))}
         </div>
-        <PieceReader
+        {open?.kind === "entity" && payload.entities.some((row) => row.id === open.id && row.entity_type === "character") && characterEditor ? (
+          <article className="hw-sm-pieces-read hw-sm-pieces-character">{characterEditor}</article>
+        ) : <PieceReader
           key={open?.key || "none"}
           piece={open}
           chapterHtml={open?.kind === "chapter" && loadedChapter === open.id ? chapterHtml : ""}
           chapterReady={open?.kind === "chapter" && loadedChapter === open.id}
-        />
+        />}
       </div>
     </div>
   );
@@ -212,7 +214,7 @@ function PieceReader({
             aria-label="Chapter summary"
             onBlur={(event) => {
               if (!row || event.target.value === (row.summary || "")) return;
-              void desk.saveChapterMeta(piece.id, event.target.value, row.purpose || "").catch(desk.fail);
+              void desk.saveChapterMeta(piece.id, event.target.value).catch(desk.fail);
             }}
           />
         </label>
@@ -221,7 +223,7 @@ function PieceReader({
             <article className="hw-sm-preview" dangerouslySetInnerHTML={{ __html: chapterHtml || "<p>This chapter is empty.</p>" }} />
           </div>
         ) : <p className="hw-sm-pieces-empty">Opening the chapter…</p>}
-        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => desk.goMode("write")}>Edit in the manuscript</button>
+        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => desk.goMode("write")}>Edit Chapter</button>
       </article>
     );
   }
@@ -268,7 +270,7 @@ function EntityReader({ entity }: { entity: EntityRow }) {
     if (next.name === entity.name && next.summary === entity.summary && next.body === entity.body) return;
     void desk.saveEntity({ ...entity, ...next, name: next.name.trim() || entity.name }, false).catch(desk.fail);
   }
-  const label = entity.entity_type === "location" ? "Place" : entity.entity_type === "world_entry" ? (entity.attrs?.category || "Lore") : kindLabel(entity.entity_type);
+  const label = entity.entity_type === "location" ? "Place" : entity.entity_type === "world_entry" ? (entity.attrs?.category || "Entry") : kindLabel(entity.entity_type);
   return (
     <article className="hw-sm-pieces-read">
       <p className="hw-sm-pieces-kicker">{label}</p>

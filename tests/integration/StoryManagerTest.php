@@ -5,6 +5,16 @@
  * and refuses an autosave that would overwrite a newer chapter.
  */
 final class StoryManagerTest extends HearthwriteTestCase {
+    public function test_world_shelves_include_only_explicit_custom_and_existing_entries(): void {
+        $story = $this->make_story();
+        update_post_meta($story, 'hw_story_world_shelves', ['custom' => ['My setting'], 'hidden' => ['Removed']]);
+        $this->assertSame(['My setting'], hw_story_manager_world_category_list($story, []));
+        $this->assertSame(['My setting', 'History'], hw_story_manager_world_category_list($story, [
+            ['entity_type' => 'world_entry', 'attrs' => ['category' => 'History']],
+            ['entity_type' => 'world_entry', 'attrs' => ['category' => 'Removed']],
+        ]));
+    }
+
 
     public function set_up() {
         parent::set_up();

@@ -45,10 +45,18 @@
 html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app {
   background-image: radial-gradient(
     ellipse 52rem 24rem at 18% 12rem,
-    color-mix(in srgb, var(--hw-accent) 12%, transparent),
+    color-mix(in srgb, var(--hw-accent) 18%, transparent),
+    transparent 70%
+  ), radial-gradient(
+    ellipse 36rem 24rem at 88% 14rem,
+    color-mix(in srgb, var(--info) 17%, transparent),
     transparent 70%
   );
   background-repeat: no-repeat;
+}
+
+html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app h1 {
+  color: var(--hw-accent);
 }
 
 html:is(:not([data-hw-theme]), [data-hw-theme="ember"]):not([data-hw-scheme="dark"]) .hw-explore-app :is(.hw-e7-lanes button.is-on, .hw-e7-fbtn:has(.hw-e7-nb)) {

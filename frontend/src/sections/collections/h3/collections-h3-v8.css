@@ -27,6 +27,7 @@
 }
 
 .hw-h3 .lstage {
+  --cw: 112px;
   margin-top: 0;
   padding: 0;
   overflow: visible;
@@ -43,29 +44,14 @@
   position: relative;
   z-index: 3;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--cw) minmax(0, 1fr);
   gap: 12px;
   align-items: end;
   padding: 0 10px;
 }
 
-.hw-h3 .lstage .books {
-  --sg: 12px;
-  --pin: 16px;
-}
-
-.hw-h3 .lstage .bk {
-  --cw: 112px;
-  flex: 0 0 112px;
-}
-
-.hw-h3 .lstage .ovi {
-  gap: 5px;
-  padding: 9px 8px 8px;
-}
-
-.hw-h3 .lstage .ov p {
-  display: none;
+.hw-h3 .lstage .leader-cover {
+  width: var(--cw);
 }
 
 .hw-h3 .lcopy {
@@ -184,9 +170,8 @@
 /* ---------- ≤1180: Leaders 2-up ---------- */
 
 @media (width <= 1180px) {
-  .hw-h3 .lstage .bk {
+  .hw-h3 .lstage {
     --cw: 96px;
-    flex-basis: 96px;
   }
 
   .hw-h3 .lrow .lv b {
@@ -220,6 +205,10 @@
     content: none !important;
   }
 
+  .hw-h3 .lseg {
+    container-type: inline-size;
+  }
+
   .hw-h3 .lseg > .sh {
     flex-direction: column;
     align-items: flex-start;
@@ -232,13 +221,24 @@
     white-space: normal;
   }
 
-  .hw-h3 .lstage .bk {
+  .hw-h3 .lstage {
     --cw: 70px;
-    flex: 0 0 70px;
   }
 
   .hw-h3 .lwrap {
     column-gap: 10px;
+  }
+
+  @container (width < 170px) {
+    .hw-h3 .lwrap {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      row-gap: 8px;
+    }
+
+    .hw-h3 .lcopy {
+      width: 100%;
+    }
   }
 
   .hw-h3 .lrow .lv b {
