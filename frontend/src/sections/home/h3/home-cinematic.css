@@ -1,212 +1,138 @@
-/* Cinematic S hero layout. D1/S1 Home tokens live in shared/h3/h3-tokens.css. */
+/* Cinematic S hero layout (Round 9 #4: shelf-free sculpted clay tray, smooth clay progress trough,
+   borderless circular clay streak medallions, sunken spine pocket with integrated top-right pager).
+   Zero raw hex/rgb — all paint derives from clay tokens. */
 
-/* Flat streak dots — Home hero only. Beat kit `.hw-h3 .em.on i` gradient/glow. */
-.hw-h3 .hero.cin .cstreak .em i {
-  display: block;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h3-text) 22%, transparent);
-}
-.hw-h3 .hero.cin .cstreak .em.on i {
-  background: var(--h3-streak); /* flat ember token — no gradient */
-  box-shadow: none;
-}
-.hw-h3 .hero.cin .cstreak .em.on {
-  color: var(--h3-text);
-}
-/* Today marker: flat ember ring (not kit outer glow) */
-.hw-h3 .hero.cin .cstreak .em.today i {
-  box-shadow: inset 0 0 0 2px var(--h3-streak);
-}
-.hw-h3 .hero.cin .cstreak .em.on.today i {
-  background: var(--h3-streak);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h3-text) 42%, transparent);
-}
-
-/* W1c frame: content stops at 1344. Tray is 19px outside that (hero-inset = gx − 19)
-   so at ≥1440 the tray stays 1382 and the shelf well stays ~1324. No full-bleed growth. */
-html.hw-h3-home[data-hw-palette] .hw-h3,
-html.hw-h3-home[data-theme] .hw-h3 {
+:is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
   --gx: max(48px, calc((100vw - 1344px) / 2));
-  --hero-inset: calc(var(--gx) - 19px);
-  --frame: minmax(0, 1fr) 438px;
+  --hero-inset: var(--gx);
+  --frame: minmax(0, 1fr) 394px;
   --home-col: min(1344px, calc(100vw - 96px));
   --h3-plank-w: var(--home-col);
   --hw-layout-content: var(--home-col);
 }
 
-/* ---------- Hero frame (W1c clay tray) ---------- */
+/* ---------- Hero frame (shelf-free sculpted clay tray) ---------- */
 .hw-h3 .hero.cin {
+  --ht-well: color-mix(in srgb, var(--well) 90%, var(--shade-clay));
+  --ht-in: inset 0 1.5px 3px color-mix(in srgb, var(--shade-clay) 86%, transparent), 0 1px 0 color-mix(in srgb, var(--paper) 6%, transparent);
+  --ht-glow: color-mix(in srgb, var(--cbtn) 55%, transparent);
   isolation: isolate;
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: var(--frame, minmax(0, 1fr) 438px);
-  column-gap: var(--hero-gap, 30px);
-  align-items: end;
-  height: auto;
+  grid-template-columns: var(--frame, minmax(0, 1fr) 394px);
+  column-gap: 32px;
+  align-items: stretch;
   width: 100%;
-  max-width: none;
   margin: 0;
   overflow: visible;
   outline: none;
-  padding: var(--hero-top, 23px) var(--gx, 48px) 0;
+  padding: 38px calc(var(--gx, 48px) + 24px) 24px calc(var(--gx, 48px) + 26px);
 }
 .hw-h3 .hero.cin .xscene {
   position: absolute;
-  inset: 12px var(--hero-inset, 29px) 0;
+  inset: 16px var(--hero-inset, 48px) 0;
   z-index: 0;
   pointer-events: none;
-  background-color: var(--surface);
-  background-image: none;
-  backdrop-filter: none;
-  border-radius: var(--r-tray);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--control) 36%, var(--surface)), color-mix(in srgb, var(--well) 24%, var(--surface)));
+  border-radius: 18px;
   box-shadow: var(--clay-highlight), var(--raised);
 }
 .hw-h3 .hero.cin .reading {
-  grid-column: 1;
-  grid-row: 1;
+  grid-area: 1 / 1;
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   align-items: center;
-  gap: var(--hero-gap, 30px);
+  gap: 32px;
   min-width: 0;
-  padding-left: 15px;
-  height: auto;
-}
-.hw-h3 .hero.cin .xfront {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  position: relative;
-  z-index: 4;
-  top: auto;
-  left: auto;
-  right: auto;
-  margin-inline: calc(var(--hero-inset, 29px) - var(--gx, 48px));
-  pointer-events: none;
-}
-.hw-h3 .hero.cin .xfront .plank,
-.hw-h3 .hero.cin .xfront .cplank {
-  --pt: var(--hero-ledge-top, 4px);
-  --ph: var(--hero-ledge-height, 27px);
-  height: var(--ph) !important;
-  margin-top: 0 !important;
-}
-.hw-h3 .hero.cin .xfront .plank .top,
-.hw-h3 .hero.cin .xfront .cplank .top {
-  height: var(--pt);
-  background: var(--ledge-edge);
-  clip-path: none;
-}
-.hw-h3 .hero.cin .xfront .plank .lip,
-.hw-h3 .hero.cin .xfront .cplank .lip {
-  top: var(--pt);
-  height: auto;
-  bottom: 0;
-  background: var(--ledge-shade);
-  border-radius: 0 0 var(--r-lip) var(--r-lip);
-  box-shadow: var(--clay-plank);
 }
 
-/* Featured cover — fixed 2/3 frame. Art covers the frame; cloth uses the same box. */
+/* ---------- Featured cover (2:3 frame, --jacket corners, unclipped soft warm glow) ---------- */
 .hw-h3 .hero.cin .fcv {
   position: relative;
-  left: auto;
-  bottom: auto;
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
+  width: 240px;
   aspect-ratio: 2 / 3;
-  align-self: end;
-  /* Sit the image on the lip, past the thin ledge edge. */
-  margin-bottom: calc(-1 * var(--hero-ledge-top, 4px));
+  align-self: center;
   z-index: 2;
+}
+.hw-h3 .hero.cin .fcv::before {
+  content: "";
+  position: absolute;
+  inset: -28px -36px -22px -32px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 68% 64% at 50% 48%, color-mix(in srgb, var(--cbtn) 22%, transparent), color-mix(in srgb, var(--ledge-edge) 9%, transparent) 48%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
 }
 .hw-h3 .hero.cin .fcv .cov {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  aspect-ratio: 2 / 3;
   border-radius: var(--jacket);
   overflow: hidden;
   box-shadow: var(--clay-cover);
 }
-.hw-h3 .hero.cin .fcv .cov > .cvl {
+.hw-h3 .hero.cin .fcv .cov::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--shade-clay) 48%, transparent), color-mix(in srgb, var(--paper) 14%, transparent) 2.5%, color-mix(in srgb, var(--shade-clay) 24%, transparent) 4.5%, transparent 7.5%, transparent 97%, color-mix(in srgb, var(--shade-clay) 28%, transparent));
+}
+.hw-h3 .hero.cin .fcv .cov > .cvl,
+.hw-h3 .hero.cin .fcv .cov img {
   position: absolute;
   inset: 0;
 }
 .hw-h3 .hero.cin .fcv .cov img {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center top;
   display: block;
-  background: transparent;
 }
-.hw-h3 .hero.cin .fcv .cov .ccov {
-  width: 100%;
-  height: 100%;
-}
+.hw-h3 .hero.cin .fcv .cov .ccov { width: 100%; height: 100%; }
 .hw-h3 .hero.cin .fcv .drib {
   position: absolute;
-  top: -2px;
-  right: 14px;
-  width: 10px;
-  height: 42px;
-  background: var(--h3-accent);
+  top: -1px;
+  right: 15px;
+  width: 11px;
+  height: 40px;
+  background: var(--pri-shine);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-  z-index: 3;
+  filter: drop-shadow(0 2px 3px var(--shade-clay));
+  z-index: 4;
 }
 
-/* Text column */
+/* ---------- Center editorial column ---------- */
 .hw-h3 .hero.cin .fcol {
   position: relative;
-  left: auto;
-  top: auto;
-  right: auto;
-  width: auto;
-  height: auto;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  align-self: center;
-  padding-bottom: 32px;
+  justify-content: center;
+  gap: 18px;
   min-width: 0;
 }
-.hw-h3 .hero.cin .ftop {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+.hw-h3 .hero.cin .ftop { min-width: 0; display: flex; flex-direction: column; }
 .hw-h3 .hero.cin .chtl {
-  font: 700 var(--hero-title, 61px) / 0.94 var(--disp, var(--h3-disp));
+  font: 600 var(--hero-title, 61px) / 0.92 var(--disp, var(--h3-disp));
   color: var(--h3-text);
   margin: 0;
-  letter-spacing: -0.035em;
-  white-space: normal;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.hw-h3 .hero.cin .chau {
-  font: italic 19px/1.3 var(--h3-acc);
-  color: var(--h3-faint);
-  margin-top: 10px;
-}
+.hw-h3 .hero.cin .chau { font: italic 18px / 1.26 var(--h3-acc); color: var(--h3-faint); margin-top: 6px; }
 .hw-h3 .hero.cin .hdesc {
-  /* W1c r6 @ 1440: 14px / 1.43, 56ch, three lines (measured 392×60). */
-  font: 400 14px/1.43 var(--h3-acc);
+  font: 400 13.8px / 1.5 var(--h3-acc);
   color: var(--h3-muted);
   margin: 10px 0 0;
   max-width: 56ch;
@@ -216,459 +142,163 @@ html.hw-h3-home[data-theme] .hw-h3 {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
-.hw-h3 .hero.cin .chap {
-  font: 500 17px/1.3 var(--h3-acc);
-  color: var(--h3-text);
-  margin-top: 16px;
-}
-.hw-h3 .hero.cin .cprog {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 9px;
-  font: 700 12px/1 var(--h3-ui);
-  color: var(--h3-text);
-}
+
+/* Smooth borderless clay progress trough + inline percentage & time remaining */
+.hw-h3 .hero.cin .cprog-block { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+.hw-h3 .hero.cin .chap { font: 500 15px / 1.25 var(--h3-acc); color: var(--h3-text); margin: 0; }
+.hw-h3 .hero.cin .cprog { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
 .hw-h3 .hero.cin .cprog .bar {
   flex: 1 1 auto;
-  width: auto;
   min-width: 0;
-  height: 5px;
-  border-radius: var(--r-bar);
-  background: var(--well);
-  border: 1px solid var(--cline);
-  box-sizing: content-box;
+  height: 7px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--ht-well);
+  box-shadow: var(--ht-in);
   overflow: hidden;
 }
 .hw-h3 .hero.cin .cprog .bar i {
   display: block;
   height: 100%;
-  background: var(--cbtn);
-  border-radius: 0;
-  box-shadow: none;
-  position: static;
+  min-width: 14px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--pri-shine);
+  box-shadow: 0 0 10px var(--ht-glow);
 }
-.hw-h3 .hero.cin .cprog span {
-  font-weight: 500;
-  color: var(--h3-faint);
-}
+.hw-h3 .hero.cin .cprog b { font: 700 12.5px / 1 var(--ui); color: var(--gold); white-space: nowrap; }
+.hw-h3 .hero.cin .cprog span { font: 400 12.5px / 1 var(--ui); color: var(--h3-faint); white-space: nowrap; }
 
-.hw-h3 .hero.cin .fbot {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.hw-h3 .hero.cin .facts {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  column-gap: 40px;
-  padding-top: 16px;
-}
-.hw-h3 .hero.cin .facts > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.hw-h3 .hero.cin .facts .k {
-  font: 700 11px/1 var(--h3-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--h3-faint);
-}
-.hw-h3 .hero.cin .facts .v {
-  font: 500 15px/1.2 var(--h3-acc);
-  color: var(--h3-text);
-}
+.hw-h3 .hero.cin .fbot { flex: none; display: flex; flex-direction: column; gap: 18px; }
+.hw-h3 .hero.cin .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 36px; }
+.hw-h3 .hero.cin .facts > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.hw-h3 .hero.cin .facts .k { font: 700 11px / 1 var(--h3-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--h3-faint); }
+.hw-h3 .hero.cin .facts .v { font: 500 15px / 1.2 var(--h3-acc); color: var(--h3-text); }
 
-.hw-h3 .hero.cin .cstreak {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0;
-  padding-top: 16px;
-  width: 100%;
-}
-/* Unread: facts already drew the hairline — streak sits under facts without a second rule */
-.hw-h3 .hero.cin .facts + .cstreak {
-  padding-top: 0;
-}
-.hw-h3 .hero.cin .cstreak .lab {
-  font: 600 19px/1 var(--h3-disp);
-  color: var(--h3-text);
-}
-.hw-h3 .hero.cin .cstreak .erow {
-  display: flex;
-  gap: 6px;
-}
+/* ---------- Borderless circular pressed-clay streak medallions ---------- */
+.hw-h3 .hero.cin .cstreak { display: flex; align-items: center; gap: 16px; width: 100%; }
+.hw-h3 .hero.cin .cstreak .lab { font: 600 18.5px / 1 var(--disp); color: var(--h3-text); white-space: nowrap; }
+.hw-h3 .hero.cin .cstreak .erow { display: flex; align-items: center; gap: 6px; }
 .hw-h3 .hero.cin .cstreak .em {
   width: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font: 700 9px/1 var(--h3-ui);
-  letter-spacing: 0.04em;
-  color: var(--h3-faint);
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 10px / 1 var(--ui);
+  color: color-mix(in srgb, var(--h3-faint) 74%, transparent);
+  background: var(--ht-well);
+  box-shadow: var(--ht-in);
 }
-.hw-h3 .hero.cin .cstreak .n {
-  font: italic 15px/1 var(--h3-acc);
-  color: var(--h3-faint);
+.hw-h3 .hero.cin .cstreak .em.on {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 38%, transparent), 0 4px 10px -2px var(--ht-glow);
 }
-.hw-h3 .hero.cin .cstreak .n b {
-  font: 700 16px/1 var(--h3-ui);
-  color: var(--h3-text);
-  font-style: normal;
-  margin-right: 2px;
+.hw-h3 .hero.cin .cstreak .em.today:not(.on) { background: var(--control); color: var(--gold); box-shadow: var(--clay-press); }
+.hw-h3 .hero.cin .cstreak .em.on.today { box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 42%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--gold) 55%, transparent), 0 4px 10px -2px var(--ht-glow); }
+.hw-h3 .hero.cin .cstreak .n { font: italic 14.5px / 1 var(--h3-acc); color: var(--h3-faint); white-space: nowrap; }
+.hw-h3 .hero.cin .cstreak .n b { font: 700 15px / 1 var(--ui); color: var(--gold); font-style: normal; margin-right: 2px; }
+
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin :is(.cprog b, .cstreak .em.today:not(.on), .cstreak .n b) {
+  color: var(--clink);
 }
 
-/* Buttons — solid fill on Home (sitewide gradient clean-up later) */
-.hw-h3 .hero.cin .cacts {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
+/* ---------- Action buttons ---------- */
+.hw-h3 .hero.cin .cacts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .hw-h3 .hero.cin .cbtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 13px;
+  height: 42px;
+  padding: 0 20px;
   border-radius: var(--radius);
   border: 0;
   background: var(--control);
-  font: 700 13.5px/1 var(--ui, var(--h3-ui));
-  color: var(--text, var(--h3-text));
+  font: 700 13.5px / 1 var(--ui);
+  color: var(--text);
   box-shadow: var(--clay-press);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
 }
-.hw-h3 .hero.cin .cbtn svg {
-  width: 17px;
-  height: 17px;
-  flex: none;
-}
+.hw-h3 .hero.cin .cbtn svg { width: 16px; height: 16px; flex: none; }
 .hw-h3 .hero.cin .cbtn.pri {
-  background: var(--cbtn);
-  color: var(--pri-ink, var(--paper));
-  box-shadow: var(--clay-press);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  padding: 0 22px;
+  box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--paper) 40%, transparent), 0 8px 18px -5px var(--ht-glow), 0 1px 2px var(--shade-clay);
 }
-.hw-h3 .hero.cin .cbtn:focus-visible {
-  outline: 2px solid var(--h3-acct);
-  outline-offset: 2px;
-}
+.hw-h3 .hero.cin :is(.cbtn, .ib, .s7):focus-visible { outline: 2px solid var(--h3-acct); outline-offset: 2px; }
 
-/* Spine rail (no Up next label) — pager sits bottom-right of the spine row, above the plank. */
-.hw-h3 .hero.cin .s5 {
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-  left: auto;
-  top: auto;
-  right: auto;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: auto;
-  align-self: center;
-  justify-self: end;
-  padding-bottom: 0;
-  z-index: 2;
-}
+/* ---------- Right sunken clay spine pocket (matches New this week --r-well: 14px) ---------- */
+.hw-h3 .hero.cin .s5 { grid-area: 1 / 2; position: relative; width: 100%; min-width: 0; align-self: stretch; justify-self: end; z-index: 2; }
 .hw-h3 .hero.cin .u7 {
-  --hw-hero-pager-w: 110px;
-  height: auto;
+  height: 100%;
+  min-height: 352px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  position: relative;
-  min-width: 0;
-  /* Mockup row7 top is 65px under the tray; the centered well sat at 41px. */
-  transform: translateY(23px);
-}
-/* Pager sits in flow, 6px under the spine well (W1c) */
-.hw-h3 .hero.cin .hero-pager,
-.hw-h3 .hero.cin .home-pager {
-  position: relative;
-  right: auto;
-  top: auto;
-  bottom: auto;
-  margin-top: 6px;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 2px 3px 2px 10px;
-  transform: none;
-  width: auto;
-  min-width: var(--hw-hero-pager-w);
-  justify-content: flex-end;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--raised);
-  min-height: 36px;
-  color: var(--text);
-}
-.hw-h3 .hero.cin .hero-pager .pn,
-.hw-h3 .hero.cin .home-pager .pn,
-.hw-h3 .hero.cin .pn {
-  font: 700 11px/1 var(--ui);
-  letter-spacing: 0.02em;
-  color: var(--text);
-  white-space: nowrap;
-  padding-right: 4px;
-}
-.hw-h3 .hero.cin .ib {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius);
-  display: grid;
-  place-items: center;
-  color: var(--text);
-  background: var(--control);
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  box-shadow: var(--clay-press);
-}
-.hw-h3 .hero.cin .ib:focus-visible {
-  outline: 2px solid var(--h3-acct);
-  outline-offset: 2px;
-}
-.hw-h3 .hero.cin .chev {
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  color: var(--h3-faint);
-}
-.hw-h3 .hero.cin .chev svg {
-  width: 14px;
-  height: 14px;
-}
-.hw-h3 .hero.cin .chev.flip {
-  transform: scaleX(-1);
-}
-.hw-h3 .hero.cin .row7 {
-  display: flex;
-  align-items: flex-end;
   justify-content: space-between;
-  gap: 2px;
-  min-width: 0;
-  min-height: 0;
-  height: auto;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  padding: 18px 5px 15px;
-  border-radius: var(--r-well);
-  background-color: var(--well);
-  background-image: none;
-  backdrop-filter: none;
-  box-shadow: var(--recess);
-  overflow: visible;
-  height: 312px;
-}
-.hw-h3 .hero.cin .row7 .cs {
-  width: calc(var(--hero-spine, 0.82) * 47px) !important;
-  height: 271px !important;
-}
-.hw-h3 .hero.cin .s7 {
-  display: block;
-  flex: none;
+  gap: 12px;
   position: relative;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: inherit;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
 }
-.hw-h3 .hero.cin .s7 .cs {
-  box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.55);
+.hw-h3 .hero.cin :is(.hero-pager, .home-pager) {
+  position: relative;
+  align-self: flex-end;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px 3px 12px;
+  min-height: 34px;
+  border-radius: var(--radius);
+  background: var(--room);
+  box-shadow: var(--clay-highlight), 0 2px 6px color-mix(in srgb, var(--shade-clay) 65%, transparent);
+  color: var(--text);
 }
-.hw-h3 .hero.cin .s7:hover:not(.on) {
-  transform: translateY(-2px);
-}
-.hw-h3 .hero.cin .s7.on {
-  transform: translateY(-6px);
-}
-.hw-h3 .hero.cin .s7.on .cs {
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.35),
-    5px 8px 10px -4px rgba(0, 0, 0, 0.7);
-}
-.hw-h3 .hero.cin .s7.on::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -10px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--h3-accent);
-}
-.hw-h3 .hero.cin .s7:focus-visible {
-  outline: 2px solid var(--h3-acct);
-  outline-offset: 3px;
-}
-.hw-h3 .hero.cin.reduce .s7,
-.hw-h3 .hero.cin.reduce .s7.on,
-.hw-h3 .hero.cin.reduce .s7:hover {
-  transition: none;
-}
+.hw-h3 .hero.cin .pn { font: 700 11.5px / 1 var(--ui); letter-spacing: 0.03em; color: var(--muted); white-space: nowrap; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.hw-h3 .hero.cin .ib { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--control); border: 0; padding: 0; cursor: pointer; box-shadow: var(--clay-press); }
+.hw-h3 .hero.cin .chev { width: 14px; height: 14px; display: grid; place-items: center; color: var(--text); }
+.hw-h3 .hero.cin .chev svg { width: 13px; height: 13px; }
+.hw-h3 .hero.cin .chev.flip { transform: scaleX(-1); }
 
-/* ---------- Responsive (below the desktop matrix) ---------- */
+.hw-h3 .hero.cin .row7 { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; min-width: 0; width: 100%; padding: 0 2px 6px; overflow: visible; }
+.hw-h3 .hero.cin .row7 .cs { width: 44px !important; max-height: 266px; border-radius: 3px 3px 2px 2px; }
+.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 180ms ease; }
+.hw-h3 .hero.cin .s7 .cs { box-shadow: 4px 6px 12px -2px var(--shade-clay); }
+.hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(-3px); }
+.hw-h3 .hero.cin .s7.on { transform: translateY(-8px); }
+.hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent), 6px 11px 16px -4px var(--shade-clay); }
+.hw-h3 .hero.cin .s7.on::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -8px; height: 2.5px; border-radius: 2px; background: var(--pri-shine); box-shadow: 0 0 8px var(--ht-glow); }
+.hw-h3 .hero.cin.reduce .s7 { transition: none; }
+
+/* ---------- Responsive (tablet & mobile) ---------- */
 @media (max-width: 1180px) and (min-width: 721px) {
-  .hw-h3 .hero.cin {
-    height: auto;
-    overflow: visible;
-  }
-  .hw-h3 .hero.cin .cin-stage {
-    position: relative;
-    display: grid;
-    grid-template-columns: 220px 1fr;
-    grid-template-rows: auto auto;
-    gap: 20px 24px;
-    padding: 24px var(--h3-edge) 0;
-  }
-  .hw-h3 .hero.cin .fcv {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    width: 220px;
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .hw-h3 .hero.cin .fcol {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    height: auto;
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .hw-h3 .hero.cin .s5 {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    height: auto;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    min-height: 320px;
-  }
-  .hw-h3 .hero.cin .u7 {
-    width: 100%;
-    min-height: 320px;
-  }
-  .hw-h3 .hero.cin .xfront {
-    position: relative;
-    top: auto;
-    grid-column: 1 / -1;
-    margin-top: -30px;
-  }
-  .hw-h3 .hero.cin .row7 {
-    justify-content: flex-start;
-    gap: 8px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding-bottom: 12px;
-    height: auto;
-    min-height: 280px;
-  }
-  .hw-h3 .hero.cin .hero-pager {
-    bottom: 12px;
-  }
+  .hw-h3 .hero.cin { grid-template-columns: 1fr; row-gap: 24px; padding: 36px calc(var(--h3-edge, 32px) + 22px) 22px; }
+  .hw-h3 .hero.cin .xscene { inset: 14px var(--h3-edge, 32px) 0; }
+  .hw-h3 .hero.cin .reading { grid-template-columns: 210px minmax(0, 1fr); gap: 26px; }
+  .hw-h3 .hero.cin .fcv { width: 210px; }
+  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
+  .hw-h3 .hero.cin .u7 { min-height: 280px; }
+  .hw-h3 .hero.cin .row7 { justify-content: flex-start; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
 }
 
 @media (max-width: 720px) {
-  .hw-h3 .hero.cin {
-    height: auto;
-    overflow: visible;
-  }
-  .hw-h3 .hero.cin .cin-stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 16px var(--h3-edge) 0;
-  }
-  .hw-h3 .hero.cin .fcv {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    width: 132px;
-    float: left;
-    margin: 0 16px 8px 0;
-  }
-  .hw-h3 .hero.cin .fcol {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    height: auto;
-    display: block;
-  }
-  .hw-h3 .hero.cin .chtl {
-    font-size: 36px;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .hw-h3 .hero.cin .hdesc {
-    font-size: 16px;
-    -webkit-line-clamp: 4;
-    clear: both;
-  }
-  .hw-h3 .hero.cin .facts {
-    column-gap: 16px;
-    clear: both;
-  }
-  .hw-h3 .hero.cin .cacts {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .hw-h3 .hero.cin .cbtn {
-    justify-content: center;
-    min-height: 44px;
-  }
-  .hw-h3 .hero.cin .s5 {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    height: auto;
-  }
-  .hw-h3 .hero.cin .u7 {
-    width: 100%;
-    min-height: 200px;
-  }
-  .hw-h3 .hero.cin .row7 {
-    justify-content: flex-start;
-    gap: 6px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding-bottom: 14px;
-    height: auto;
-    min-height: 160px;
-  }
-  .hw-h3 .hero.cin .hero-pager {
-    bottom: 14px;
-  }
-  .hw-h3 .hero.cin .s7 .cs {
-    width: 44px !important;
-  }
-  .hw-h3 .hero.cin .xfront {
-    position: relative;
-    top: auto;
-    margin-top: -30px;
-  }
+  .hw-h3 .hero.cin { grid-template-columns: 1fr; row-gap: 20px; padding: 28px 28px 18px; }
+  .hw-h3 .hero.cin .xscene { inset: 12px 12px 0; border-radius: var(--r-tray); }
+  .hw-h3 .hero.cin .reading { grid-template-columns: 1fr; gap: 16px; }
+  .hw-h3 .hero.cin .fcv { width: 148px; justify-self: center; }
+  .hw-h3 .hero.cin .chtl { font-size: 36px; }
+  .hw-h3 .hero.cin .hdesc { font-size: 14.5px; -webkit-line-clamp: 4; line-clamp: 4; }
+  .hw-h3 .hero.cin .facts { column-gap: 18px; }
+  .hw-h3 .hero.cin .cstreak { flex-wrap: wrap; gap: 10px 14px; }
+  .hw-h3 .hero.cin .cacts { flex-direction: column; align-items: stretch; }
+  .hw-h3 .hero.cin .cbtn { justify-content: center; min-height: 44px; }
+  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
+  .hw-h3 .hero.cin .u7 { min-height: 210px; padding: 12px; }
+  .hw-h3 .hero.cin .row7 { justify-content: flex-start; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+  .hw-h3 .hero.cin .row7 .cs { width: 40px !important; max-height: 190px; }
 }
