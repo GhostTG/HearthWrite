@@ -1,6 +1,6 @@
 /* ---- Cinematic below-fold (PR2): rails, CapStats, ranks, promo, updates ---- */
 
-html.hw-h3-home .hw-h3 .sec.first { margin-top: 36px; }
+html.hw-h3-home .hw-h3 .sec.first { margin-top: 22px; }
 html.hw-h3-home .hw-h3 .sec { margin-top: 48px; }
 .hw-h3 .st { font-size: var(--section-title, 34px); }
 /* Face-out rail column, clay well, and header pill live in shared/h3/h3-components.css. */

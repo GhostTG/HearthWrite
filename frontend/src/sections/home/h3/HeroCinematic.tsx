@@ -1,12 +1,12 @@
 /**
- * Cinematic S hero: featured cover + text column on the left, spine rail on the right,
- * one shared plank. Replaces HeroH3 (deleted in the same PR).
+ * Cinematic S hero: shelf-free sculpted clay tray with featured cover + editorial column on the left
+ * and sunken clay spine pocket (with integrated top-right pager) on the right.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { postRegistryAction } from "../../../lib/registryAjax";
 import type { ReadingRitualDTO } from "../../../types/home";
-import { Arrow, Plank } from "../../../shared/h3/icons";
+import { Arrow } from "../../../shared/h3/icons";
 import { CoverFaceSpine, Spine } from "../../../shared/h3/spine";
 import {
   decode,
@@ -81,7 +81,7 @@ function CheckIcon() {
 function spineSize(id: number): { w: number; h: number } {
   const r = rng(id * 31 + 7);
   const w = [42, 44, 46, 48, 50][randInt(r, 0, 4)];
-  const h = randInt(r, 300, 340);
+  const h = randInt(r, 240, 280);
   return { w, h };
 }
 
@@ -114,7 +114,6 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
       <div className="erow" aria-hidden="true">
         {DAYS.map((d, i) => (
           <span key={d + i} className={`em${marks[i] ? " on" : ""}${i === today ? " today" : ""}`}>
-            <i />
             {d}
           </span>
         ))}
@@ -126,8 +125,8 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
   );
 }
 
-/** CSS locks each hero spine to ~39×271 (.row7 .cs). Count how many fit the well. */
-const HERO_SPINE_SLOT = 42;
+/** Each hero spine slot inside the sunken pocket (.row7 .cs). Count how many fit the well. */
+const HERO_SPINE_SLOT = 48;
 
 export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUrl = "" }: Props) {
   const [index, setIndex] = useState(0);
@@ -142,23 +141,23 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const [statusOverride, setStatusOverride] = useState<Record<string, string>>({});
   const statusMap = useMemo(() => ({ ...baseStatus, ...statusOverride }), [baseStatus, statusOverride]);
   const [saving, setSaving] = useState(false);
-  const [spineCap, setSpineCap] = useState(9);
+  const [spineCap, setSpineCap] = useState(7);
   const rootRef = useRef<HTMLElement | null>(null);
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
     [],
   );
 
-  // Spine count follows the well. Cover width stays 280 in CSS — no --hw-hero-* scale.
+  // Spine count follows the sunken well width; counter always matches visible spines.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
     const apply = () => {
       const well = root.querySelector<HTMLElement>(".row7");
-      const inner = Math.max(0, (well?.clientWidth || 0) - 10);
+      const inner = Math.max(0, well?.clientWidth || 0);
       const limit = Math.min(10, stories.length);
-      const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 2) / HERO_SPINE_SLOT)) : Math.min(9, limit));
+      const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 4) / HERO_SPINE_SLOT)) : Math.min(7, limit));
       setSpineCap((prev) => (prev === next ? prev : next));
       setIndex((i) => {
         const nCap = Math.min(stories.length, next);
@@ -178,8 +177,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     };
   }, [stories]);
 
-  // Rotation, spines and counter all run over the same capped spine set (Tre: "1 / 9" spines, not whole-set
-  // "1 / 10"), so the index can never pass the total shown (bug 2026-11-30: pager read 10 / 7).
+  // Rotation, spines and counter all run over the same capped spine set so the index can never pass the total shown.
   const n = Math.min(stories.length, spineCap);
   const cur = n ? ((index % n) + n) % n : 0;
   const story = stories[cur];
@@ -195,7 +193,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const inLibrary = LIBRARY_STATUSES.has(status);
   const boot = useMemo(() => getWpBootstrap(), []);
 
-  // Featured is also the active Up-next spine (locked mockup).
+  // Featured is also the active spine in the sunken pocket.
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
     return stories.slice(0, n).map((s, i) => ({ s, i, ...spineSize(s.id) }));
@@ -261,7 +259,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             {isRealCover(story.cover) ? (
               <img src={story.cover} alt="" decoding="async" />
             ) : (
-              <CoverFaceSpine s={story} w={280} />
+              <CoverFaceSpine s={story} w={240} />
             )}
             {opened ? <span className="drib" /> : null}
           </div>
@@ -277,7 +275,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             {excerpt ? <p className="hdesc">{excerpt}</p> : null}
 
             {opened ? (
-              <>
+              <div className="cprog-block">
                 {m?.chapter ? <div className="chap">{tidyCaps(decode(m.chapter))}</div> : null}
                 {m && (m.pct > 0 || m.left) ? (
                   <div className="cprog">
@@ -290,7 +288,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                     {m.left ? <span>{m.left}</span> : null}
                   </div>
                 ) : null}
-              </>
+              </div>
             ) : null}
           </div>
 
@@ -350,49 +348,45 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
 
       {n > 1 ? (
         <div className="s5">
-            <div className="u7">
-              <div className="row7" role="list">
-                {spineStories.map(({ s, i, w, h }) => {
-                  const active = i === cur;
-                  const rib = Boolean(meta[String(s.id)]?.opened);
-                  const label = `${decode(s.title)}${s.author ? ` by ${decode(s.author)}` : ""}`;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`s7${active ? " on" : ""}`}
-                      role="listitem"
-                      aria-label={label}
-                      aria-pressed={active}
-                      onClick={() => go(i)}
-                    >
-                      <Spine s={s} w={w} h={h} rib={rib} />
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="hero-pager home-pager pg" role="group" aria-label="Featured stories">
-                <span className="pn" aria-live="polite">
-                  {counterLabel}
+          <div className="u7">
+            <div className="hero-pager home-pager pg" role="group" aria-label="Featured stories">
+              <span className="pn" aria-live="polite">
+                {counterLabel}
+              </span>
+              <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
+                <span className="chev flip">
+                  <Arrow />
                 </span>
-                <button type="button" className="ib" aria-label="Previous story" onClick={() => step(-1)}>
-                  <span className="chev flip">
-                    <Arrow />
-                  </span>
-                </button>
-                <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
-                  <span className="chev">
-                    <Arrow />
-                  </span>
-                </button>
-              </div>
+              </button>
+              <button type="button" className="ib" aria-label="Next story" onClick={() => step(1)}>
+                <span className="chev">
+                  <Arrow />
+                </span>
+              </button>
+            </div>
+            <div className="row7" role="list">
+              {spineStories.map(({ s, i, w, h }) => {
+                const active = i === cur;
+                const rib = Boolean(meta[String(s.id)]?.opened);
+                const label = `${decode(s.title)}${s.author ? ` by ${decode(s.author)}` : ""}`;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`s7${active ? " on" : ""}`}
+                    role="listitem"
+                    aria-label={label}
+                    aria-pressed={active}
+                    onClick={() => go(i)}
+                  >
+                    <Spine s={s} w={w} h={h} rib={rib} />
+                  </button>
+                );
+              })}
             </div>
           </div>
-        ) : null}
-
-      <div className="xfront">
-        <Plank l={1} lx="30%" className="cplank full tall" />
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

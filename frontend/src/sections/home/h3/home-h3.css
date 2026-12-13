@@ -22,7 +22,7 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
   --hw-btn-h-fol: 26px;
 }
 
-/* First below-fold section sits under the cinematic hero plank. */
+/* First below-fold section sits under the shelf-free hero tray. */
 .hw-h3 .sec.first {
-  margin-top: 36px;
+  margin-top: 22px;
 }
