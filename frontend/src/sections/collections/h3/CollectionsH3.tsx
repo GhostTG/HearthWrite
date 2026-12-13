@@ -466,7 +466,11 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
         <div className="hw-h3" data-hw-collections="h3-9c">
           <div className="page">
             <div className="W">
-              <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
+              <CollectionsTrending
+                items={h3.trending as RichCard[]}
+                href={h3.trending_href || ""}
+                sections={h3.sections || []}
+              />
               <WantToReadShelf />
               {(h3.sections || []).map((sec) => {
                 if (sec.type === "leaders" && sec.segments) {
