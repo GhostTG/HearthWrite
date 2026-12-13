@@ -72,6 +72,13 @@ export function ChapterEditor({
   const modified = useRef(chapter.modified_gmt || "");
   const timer = useRef<number | null>(null);
   const saveGen = useRef(0);
+  const inFlight = useRef<{
+    chapterId: number;
+    mode: "autosave" | "publish";
+    html: string;
+    title: string;
+    promise: Promise<boolean>;
+  } | null>(null);
   const [title, setTitle] = useState(chapter.title || "");
   const titleRef = useRef(title);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -202,6 +209,7 @@ export function ChapterEditor({
       }
       // Invalidate in-flight saves from this mount; never flush empty on unmount.
       saveGen.current += 1;
+      inFlight.current = null;
       ready.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,25 +240,39 @@ export function ChapterEditor({
     };
   });
 
-  async function save(mode: "autosave" | "publish") {
-    if (!editor || editor.isDestroyed || !ready.current) return;
-    if (mode === "autosave" && !dirty.current) return;
+  async function save(mode: "autosave" | "publish"): Promise<boolean> {
+    if (!editor || editor.isDestroyed || !ready.current) return false;
+    const savingId = chapterIdRef.current;
     const html = editor.getHTML();
     const named = titleRef.current.trim() || "Untitled chapter";
+    const active = inFlight.current;
+    if (active && active.chapterId === savingId) {
+      if (active.html === html && active.title === named && (mode === "autosave" || active.mode === "publish")) {
+        return active.promise;
+      }
+      const prevOk = await active.promise;
+      if (savingId !== chapterIdRef.current || !editor || editor.isDestroyed || !ready.current) return false;
+      if (!prevOk) return false;
+      return save(mode);
+    }
+    if (mode === "autosave" && !dirty.current) return true;
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
     const emptyNow = isEffectivelyEmptyHtml(html);
     if (emptyNow && loadedHadBody.current && mode === "autosave") {
       onState("failed");
       onError?.("Save skipped: the editor looks empty, but this chapter had text. Your text is kept here — try again or reload.");
-      return;
+      return false;
     }
     if (emptyNow && loadedHadBody.current && mode === "publish") {
       onState("failed");
       onError?.("Cannot publish an empty chapter over existing text.");
-      return;
+      return false;
     }
 
     const gen = ++saveGen.current;
-    const savingId = chapterIdRef.current;
     window.localStorage.setItem(
       draftKey(savingId),
       JSON.stringify({
@@ -260,45 +282,64 @@ export function ChapterEditor({
       }),
     );
     onState("saving");
-    try {
-      const data = await postManager(
-        boot,
-        "hw_ad_chapter_save",
-        {
-          chapter_id: String(savingId),
-          title: named,
-          content: html,
-          status: mode === "publish" ? "publish" : chapter.status || "draft",
-          autosave: mode === "autosave" ? "1" : "0",
-          base_modified_gmt: modified.current,
-          chapter_number: String(chapter.chapter_number || ""),
-        },
-        "chapters",
-      );
-      if (gen !== saveGen.current || savingId !== chapterIdRef.current) return;
-      modified.current = String(data.modified_gmt || modified.current);
-      window.localStorage.removeItem(draftKey(savingId));
-      dirty.current = false;
-      if (!emptyNow) loadedHadBody.current = true;
-      const counted = countWords(html);
-      reportedWords.current = counted;
-      onSaved(savingId, modified.current, counted, named, html);
-      if (Array.isArray(data.links)) onLinks?.(data.links as StoryLink[]);
-      onState("saved");
-      onError?.("");
-      return true;
-    } catch (err) {
-      if (gen !== saveGen.current || savingId !== chapterIdRef.current) return;
-      // Keep editor text and local draft; never clear on failure.
-      onState("failed");
-      if (err instanceof ManagerRequestError && err.status === 409) {
-        onError?.(err.message || "This chapter changed in another tab. Reload to see it; your text is kept here.");
-      } else if (err instanceof ManagerRequestError && err.code === "refuse_empty_overwrite") {
-        onError?.(err.message || "Save blocked: refusing to overwrite chapter text with an empty body.");
-      } else {
-        onError?.(err instanceof Error && err.message ? err.message : "Could not save. Your text is kept on this device.");
+    const entry = {
+      chapterId: savingId,
+      mode,
+      html,
+      title: named,
+      promise: Promise.resolve(false),
+    };
+    entry.promise = (async (): Promise<boolean> => {
+      try {
+        const data = await postManager(
+          boot,
+          "hw_ad_chapter_save",
+          {
+            chapter_id: String(savingId),
+            title: named,
+            content: html,
+            status: mode === "publish" ? "publish" : chapter.status || "draft",
+            autosave: mode === "autosave" ? "1" : "0",
+            base_modified_gmt: modified.current,
+            chapter_number: String(chapter.chapter_number || ""),
+          },
+          "chapters",
+        );
+        if (gen !== saveGen.current || savingId !== chapterIdRef.current) return false;
+        modified.current = String(data.modified_gmt || modified.current);
+        const latestHtml = editor && !editor.isDestroyed ? editor.getHTML() : html;
+        const latestTitle = titleRef.current.trim() || "Untitled chapter";
+        const stillCurrent = latestHtml === html && latestTitle === named;
+        if (stillCurrent) {
+          window.localStorage.removeItem(draftKey(savingId));
+          dirty.current = false;
+        }
+        if (!emptyNow) loadedHadBody.current = true;
+        const counted = countWords(html);
+        reportedWords.current = counted;
+        onSaved(savingId, modified.current, counted, named, html);
+        if (Array.isArray(data.links)) onLinks?.(data.links as StoryLink[]);
+        onState(stillCurrent ? "saved" : "unsaved");
+        onError?.("");
+        return true;
+      } catch (err) {
+        if (gen !== saveGen.current || savingId !== chapterIdRef.current) return false;
+        // Keep editor text and local draft; never clear on failure.
+        onState("failed");
+        if (err instanceof ManagerRequestError && err.status === 409) {
+          onError?.(err.message || "This chapter changed in another tab. Reload to see it; your text is kept here.");
+        } else if (err instanceof ManagerRequestError && err.code === "refuse_empty_overwrite") {
+          onError?.(err.message || "Save blocked: refusing to overwrite chapter text with an empty body.");
+        } else {
+          onError?.(err instanceof Error && err.message ? err.message : "Could not save. Your text is kept on this device.");
+        }
+        return false;
+      } finally {
+        if (inFlight.current === entry) inFlight.current = null;
       }
-    }
+    })();
+    inFlight.current = entry;
+    return entry.promise;
   }
 
   useEffect(() => {
@@ -452,6 +493,7 @@ export function ChapterEditor({
           placeholder="Untitled chapter"
           aria-label="Chapter title"
           onChange={(event) => {
+            titleRef.current = event.target.value;
             setTitle(event.target.value);
             markDirty();
           }}
@@ -484,11 +526,14 @@ export function ChapterEditor({
           onEnter={() => window.clearTimeout(cardTimer.current)}
           onLeave={() => setCard(null)}
           onOpen={async () => {
-            if (dirty.current) {
-              if (timer.current) window.clearTimeout(timer.current);
+            if (dirty.current || inFlight.current?.chapterId === chapterIdRef.current) {
+              if (timer.current) {
+                window.clearTimeout(timer.current);
+                timer.current = null;
+              }
               const before = editor?.getHTML();
               const named = titleRef.current;
-              if (!await save("autosave") || editor?.getHTML() !== before || titleRef.current !== named) return;
+              if (!(await save("autosave")) || editor?.getHTML() !== before || titleRef.current !== named) return;
             }
             setCard(null);
             onOpenDossier(card.entity.entity_type, card.entity.id);

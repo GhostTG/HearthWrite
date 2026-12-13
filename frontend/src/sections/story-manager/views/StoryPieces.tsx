@@ -5,6 +5,7 @@ import type { EntityRow, NoteRow } from "../types";
 import { FeatureTag } from "./FeatureTag";
 import { ComponentDossier } from "./ComponentDossier";
 import NoteBody, { type NoteFormat } from "./NoteBody";
+import { isNoteHtml } from "./noteHtml";
 import "./story-pieces.css";
 
 type PieceKind = "chapter" | "note" | "entity";
@@ -36,15 +37,21 @@ function chapterPiece(row: { id: number; title: string; summary?: string; purpos
 }
 
 function notePiece(row: NoteRow): Piece {
-  const preview = document.createElement("template");
-  preview.innerHTML = row.body;
-  preview.content.querySelectorAll("script, style").forEach((node) => node.remove());
+  let blurb: string;
+  if (isNoteHtml(row.body)) {
+    const preview = document.createElement("template");
+    preview.innerHTML = row.body;
+    preview.content.querySelectorAll("script, style").forEach((node) => node.remove());
+    blurb = preview.content.textContent?.trim().slice(0, 140) || "Empty note";
+  } else {
+    blurb = row.body.replace(/\s+/g, " ").trim().slice(0, 140) || "Empty note";
+  }
   return {
     key: `note:${row.id}`,
     kind: "note",
     id: row.id,
     title: noteTitle(row),
-    blurb: preview.content.textContent?.trim().slice(0, 140) || "Empty note",
+    blurb,
     note: row,
   };
 }
