@@ -259,7 +259,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
             {isRealCover(story.cover) ? (
               <img src={story.cover} alt="" decoding="async" />
             ) : (
-              <CoverFaceSpine s={story} w={240} />
+              <CoverFaceSpine s={story} w={236} />
             )}
             {opened ? <span className="drib" /> : null}
           </div>
