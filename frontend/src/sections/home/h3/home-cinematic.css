@@ -23,11 +23,12 @@
   grid-template-columns: var(--frame, minmax(0, 1fr) 394px);
   column-gap: 32px;
   align-items: stretch;
+  height: auto;
   width: 100%;
   margin: 0;
   overflow: visible;
   outline: none;
-  padding: 38px calc(var(--gx, 48px) + 24px) 24px calc(var(--gx, 48px) + 26px);
+  padding: 38px calc(var(--gx, 48px) + 24px) 22px calc(var(--gx, 48px) + 26px);
 }
 .hw-h3 .hero.cin .xscene {
   position: absolute;
@@ -43,16 +44,17 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   align-items: center;
   gap: 32px;
   min-width: 0;
+  height: auto;
 }
 
 /* ---------- Featured cover (2:3 frame, --jacket corners, unclipped soft warm glow) ---------- */
 .hw-h3 .hero.cin .fcv {
   position: relative;
-  width: 240px;
+  width: 236px;
   aspect-ratio: 2 / 3;
   align-self: center;
   z-index: 2;
@@ -230,17 +232,17 @@
 .hw-h3 .hero.cin :is(.cbtn, .ib, .s7):focus-visible { outline: 2px solid var(--h3-acct); outline-offset: 2px; }
 
 /* ---------- Right sunken clay spine pocket (matches New this week --r-well: 14px) ---------- */
-.hw-h3 .hero.cin .s5 { grid-area: 1 / 2; position: relative; width: 100%; min-width: 0; align-self: stretch; justify-self: end; z-index: 2; }
+.hw-h3 .hero.cin .s5 { grid-area: 1 / 2; position: relative; width: 100%; height: auto; min-width: 0; align-self: stretch; justify-self: end; z-index: 2; }
 .hw-h3 .hero.cin .u7 {
   height: 100%;
-  min-height: 352px;
+  min-height: 350px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   position: relative;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 14px 16px 12px;
   border-radius: var(--r-well);
   background: var(--well);
   box-shadow: var(--clay-recess);
@@ -266,7 +268,7 @@
 .hw-h3 .hero.cin .chev.flip { transform: scaleX(-1); }
 
 .hw-h3 .hero.cin .row7 { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; min-width: 0; width: 100%; padding: 0 2px 6px; overflow: visible; }
-.hw-h3 .hero.cin .row7 .cs { width: 44px !important; max-height: 266px; border-radius: 3px 3px 2px 2px; }
+.hw-h3 .hero.cin .row7 .cs { width: 44px !important; max-height: 274px; border-radius: 3px 3px 2px 2px; }
 .hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 180ms ease; }
 .hw-h3 .hero.cin .s7 .cs { box-shadow: 4px 6px 12px -2px var(--shade-clay); }
 .hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(-3px); }
