@@ -221,25 +221,59 @@ if (!function_exists('hw_community_trust_vote_count_received')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $votes_t)) !== $votes_t) {
             return 0;
         }
-        $exclude_self = hw_community_trust_policy_enabled() ? 'AND v.user_id <> %d' : '';
-        $sql = "SELECT COUNT(*) FROM {$votes_t} v
+        if (hw_community_trust_policy_enabled()) {
+            return (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM %i v
+                INNER JOIN (
+                    SELECT 'topic' AS target_type, id AS target_id, author_user_id
+                      FROM %i
+                     WHERE scope_type = %s AND scope_id = %d AND status <> 'hidden'
+                    UNION ALL
+                    SELECT 'reply', r.id, r.author_user_id
+                      FROM %i r
+                      INNER JOIN %i t ON t.id = r.topic_id
+                     WHERE t.scope_type = %s AND t.scope_id = %d
+                       AND r.status <> 'hidden' AND t.status <> 'hidden'
+                ) c ON c.target_type = v.target_type AND c.target_id = v.target_id
+                WHERE c.author_user_id = %d AND v.vote = %d AND v.user_id <> %d",
+                $votes_t,
+                $topics_t,
+                $scope_type,
+                $scope_id,
+                $replies_t,
+                $topics_t,
+                $scope_type,
+                $scope_id,
+                $user_id,
+                $vote,
+                $user_id
+            ));
+        }
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM %i v
             INNER JOIN (
                 SELECT 'topic' AS target_type, id AS target_id, author_user_id
-                  FROM {$topics_t}
+                  FROM %i
                  WHERE scope_type = %s AND scope_id = %d AND status <> 'hidden'
                 UNION ALL
                 SELECT 'reply', r.id, r.author_user_id
-                  FROM {$replies_t} r
-                  INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                  FROM %i r
+                  INNER JOIN %i t ON t.id = r.topic_id
                  WHERE t.scope_type = %s AND t.scope_id = %d
                    AND r.status <> 'hidden' AND t.status <> 'hidden'
             ) c ON c.target_type = v.target_type AND c.target_id = v.target_id
-            WHERE c.author_user_id = %d AND v.vote = %d {$exclude_self}";
-        $args = [$scope_type, $scope_id, $scope_type, $scope_id, $user_id, $vote];
-        if (hw_community_trust_policy_enabled()) {
-            $args[] = $user_id;
-        }
-        return (int) $wpdb->get_var($wpdb->prepare($sql, ...$args));
+            WHERE c.author_user_id = %d AND v.vote = %d",
+            $votes_t,
+            $topics_t,
+            $scope_type,
+            $scope_id,
+            $replies_t,
+            $topics_t,
+            $scope_type,
+            $scope_id,
+            $user_id,
+            $vote
+        ));
     }
 }
 
@@ -285,36 +319,52 @@ if (!function_exists('hw_community_trust_reciprocal_upvote_pairs')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $votes_t)) !== $votes_t) {
             return 0;
         }
-        $content_sql = "
-            SELECT 'topic' AS target_type, id AS target_id, author_user_id
-              FROM {$topics_t}
-             WHERE scope_type = %s AND scope_id = %d AND status <> 'hidden'
-            UNION ALL
-            SELECT 'reply', r.id, r.author_user_id
-              FROM {$replies_t} r
-              INNER JOIN {$topics_t} t ON t.id = r.topic_id
-             WHERE t.scope_type = %s AND t.scope_id = %d
-               AND r.status <> 'hidden' AND t.status <> 'hidden'
-        ";
-        $sql = "SELECT COUNT(DISTINCT v_in.user_id) FROM {$votes_t} v_in
-            INNER JOIN ({$content_sql}) mine
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT v_in.user_id) FROM %i v_in
+            INNER JOIN (
+                SELECT 'topic' AS target_type, id AS target_id, author_user_id
+                  FROM %i
+                 WHERE scope_type = %s AND scope_id = %d AND status <> 'hidden'
+                UNION ALL
+                SELECT 'reply', r.id, r.author_user_id
+                  FROM %i r
+                  INNER JOIN %i t ON t.id = r.topic_id
+                 WHERE t.scope_type = %s AND t.scope_id = %d
+                   AND r.status <> 'hidden' AND t.status <> 'hidden'
+            ) mine
               ON mine.target_type = v_in.target_type AND mine.target_id = v_in.target_id
-            INNER JOIN ({$content_sql}) theirs
+            INNER JOIN (
+                SELECT 'topic' AS target_type, id AS target_id, author_user_id
+                  FROM %i
+                 WHERE scope_type = %s AND scope_id = %d AND status <> 'hidden'
+                UNION ALL
+                SELECT 'reply', r.id, r.author_user_id
+                  FROM %i r
+                  INNER JOIN %i t ON t.id = r.topic_id
+                 WHERE t.scope_type = %s AND t.scope_id = %d
+                   AND r.status <> 'hidden' AND t.status <> 'hidden'
+            ) theirs
               ON theirs.author_user_id = v_in.user_id
-            INNER JOIN {$votes_t} v_out
+            INNER JOIN %i v_out
               ON v_out.target_type = theirs.target_type AND v_out.target_id = theirs.target_id
              AND v_out.user_id = %d AND v_out.vote = 1
-            WHERE mine.author_user_id = %d AND v_in.vote = 1 AND v_in.user_id <> %d";
-        return (int) $wpdb->get_var($wpdb->prepare(
-            $sql,
+            WHERE mine.author_user_id = %d AND v_in.vote = 1 AND v_in.user_id <> %d",
+            $votes_t,
+            $topics_t,
             $scope_type,
             $scope_id,
+            $replies_t,
+            $topics_t,
             $scope_type,
             $scope_id,
+            $topics_t,
             $scope_type,
             $scope_id,
+            $replies_t,
+            $topics_t,
             $scope_type,
             $scope_id,
+            $votes_t,
             $user_id,
             $user_id,
             $user_id
@@ -515,7 +565,7 @@ if (!function_exists('hw_community_trust_review_net_votes')) {
             return 0;
         }
         // Prefer denormalized counts on review rows when present.
-        $cols = $wpdb->get_col("SHOW COLUMNS FROM {$reviews}", 0);
+        $cols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $reviews), 0);
         $cols = is_array($cols) ? $cols : [];
         if (in_array('upvote_count', $cols, true) && in_array('downvote_count', $cols, true)) {
             return (int) $wpdb->get_var($wpdb->prepare(

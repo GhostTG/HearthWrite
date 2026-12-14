@@ -893,23 +893,39 @@ if (!function_exists('hw_social_feed_build')) {
             }
         } else {
             // For You: public posts + followed authors + joined communities (union, simple).
-            $sql = "SELECT p.* FROM {$posts} p WHERE p.status = 'visible' AND p.audience = 'public'";
-            $params = [];
             if ($viewer_id > 0) {
                 $follows = hw_social_v2_table('hw_user_follows');
                 $memberships = hw_social_v2_table('hw_community_memberships');
-                $sql = "SELECT p.* FROM {$posts} p WHERE p.status = 'visible' AND (
-                    p.audience = 'public'
-                    OR (p.audience = 'followers' AND EXISTS (SELECT 1 FROM {$follows} f WHERE f.follower_id = %d AND f.followee_id = p.author_id))
-                    OR (p.community_id > 0 AND EXISTS (SELECT 1 FROM {$memberships} m WHERE m.community_id = p.community_id AND m.user_id = %d AND m.status = 'active'))
-                )";
-                $params = [$viewer_id, $viewer_id];
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT p.* FROM %i p WHERE p.status = 'visible' AND (
+                            p.audience = 'public'
+                            OR (p.audience = 'followers' AND EXISTS (SELECT 1 FROM %i f WHERE f.follower_id = %d AND f.followee_id = p.author_id))
+                            OR (p.community_id > 0 AND EXISTS (SELECT 1 FROM %i m WHERE m.community_id = p.community_id AND m.user_id = %d AND m.status = 'active'))
+                        ) ORDER BY p.created_at DESC LIMIT %d OFFSET %d",
+                        $posts,
+                        $follows,
+                        $viewer_id,
+                        $memberships,
+                        $viewer_id,
+                        $per_page,
+                        $offset
+                    ),
+                    ARRAY_A
+                );
+            } else {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT p.* FROM %i p WHERE p.status = 'visible' AND p.audience = 'public' ORDER BY p.created_at DESC LIMIT %d OFFSET %d",
+                        $posts,
+                        $per_page,
+                        $offset
+                    ),
+                    ARRAY_A
+                );
             }
-            $sql .= ' ORDER BY p.created_at DESC LIMIT %d OFFSET %d';
-            $params[] = $per_page;
-            $params[] = $offset;
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
             foreach ((array) $rows as $row) {
                 $reason = 'Recommended for you';
                 $code = 'recommend';

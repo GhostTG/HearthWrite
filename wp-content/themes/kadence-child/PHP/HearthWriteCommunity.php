@@ -212,19 +212,26 @@ if (!function_exists('hw_community_members_backfill')) {
         $now = current_time('mysql');
         // Topic authors.
         $topic_rows = $wpdb->get_results(
-            "SELECT scope_type, scope_id, author_user_id AS user_id
-             FROM {$topics}
-             WHERE author_user_id > 0 AND scope_type IN ('story','genre')
-             GROUP BY scope_type, scope_id, author_user_id",
+            $wpdb->prepare(
+                "SELECT scope_type, scope_id, author_user_id AS user_id
+                 FROM %i
+                 WHERE author_user_id > 0 AND scope_type IN ('story','genre')
+                 GROUP BY scope_type, scope_id, author_user_id",
+                $topics
+            ),
             ARRAY_A
         ) ?: [];
         // Reply authors.
         $reply_rows = $wpdb->get_results(
-            "SELECT t.scope_type, t.scope_id, r.author_user_id AS user_id
-             FROM {$replies} r
-             INNER JOIN {$topics} t ON t.id = r.topic_id
-             WHERE r.author_user_id > 0 AND t.scope_type IN ('story','genre')
-             GROUP BY t.scope_type, t.scope_id, r.author_user_id",
+            $wpdb->prepare(
+                "SELECT t.scope_type, t.scope_id, r.author_user_id AS user_id
+                 FROM %i r
+                 INNER JOIN %i t ON t.id = r.topic_id
+                 WHERE r.author_user_id > 0 AND t.scope_type IN ('story','genre')
+                 GROUP BY t.scope_type, t.scope_id, r.author_user_id",
+                $replies,
+                $topics
+            ),
             ARRAY_A
         ) ?: [];
         foreach (array_merge($topic_rows, $reply_rows) as $row) {
@@ -235,7 +242,8 @@ if (!function_exists('hw_community_members_backfill')) {
                 continue;
             }
             $wpdb->query($wpdb->prepare(
-                "INSERT IGNORE INTO {$members} (scope_type, scope_id, user_id, joined_at) VALUES (%s,%d,%d,%s)",
+                "INSERT IGNORE INTO %i (scope_type, scope_id, user_id, joined_at) VALUES (%s,%d,%d,%s)",
+                $members,
                 $stype,
                 $sid,
                 $uid,
@@ -262,11 +270,15 @@ if (!function_exists('hw_community_backfill_reputation_rows')) {
             return;
         }
         $uids = $wpdb->get_col(
-            "SELECT DISTINCT uid FROM (
-                SELECT author_user_id AS uid FROM {$topics_t} WHERE author_user_id > 0
-                UNION
-                SELECT author_user_id AS uid FROM {$replies_t} WHERE author_user_id > 0
-            ) u"
+            $wpdb->prepare(
+                "SELECT DISTINCT uid FROM (
+                    SELECT author_user_id AS uid FROM %i WHERE author_user_id > 0
+                    UNION
+                    SELECT author_user_id AS uid FROM %i WHERE author_user_id > 0
+                ) u",
+                $topics_t,
+                $replies_t
+            )
         ) ?: [];
         foreach ($uids as $uid) {
             hw_community_recalc_user_reputation((int) $uid);
@@ -279,7 +291,7 @@ add_action('init', 'hw_community_backfill_reputation_rows', 25);
 if (!function_exists('hw_community_enqueue_assets')) {
     function hw_community_enqueue_assets() {
         $load = false;
-        $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
+        $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         $is_communities_hub = false;
         // Story threads use HearthWriteStoryClayAbout.css (.hw-story-community).
         if (is_singular('page')) {
@@ -337,7 +349,7 @@ if (!function_exists('hw_community_enqueue_assets')) {
                 $post->post_name === 'communities'
                 || has_shortcode((string) $post->post_content, 'hearthwrite_communities')
             )) {
-                $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
+                $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                 $is_hub = ($space === '');
             }
         }
@@ -421,12 +433,14 @@ if (!function_exists('hw_community_recount_votes')) {
         }
         $votes_t = hw_community_table('hw_community_votes');
         $up = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$votes_t} WHERE target_type=%s AND target_id=%d AND vote=1",
+            "SELECT COUNT(*) FROM %i WHERE target_type=%s AND target_id=%d AND vote=1",
+            $votes_t,
             $target_type,
             $target_id
         ));
         $down = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$votes_t} WHERE target_type=%s AND target_id=%d AND vote=-1",
+            "SELECT COUNT(*) FROM %i WHERE target_type=%s AND target_id=%d AND vote=-1",
+            $votes_t,
             $target_type,
             $target_id
         ));
@@ -437,7 +451,7 @@ if (!function_exists('hw_community_recount_votes')) {
             ['%d', '%d', '%d'],
             ['%d']
         );
-        $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM {$table} WHERE id=%d", $target_id));
+        $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM %i WHERE id=%d", $table, $target_id));
         if ($author > 0) {
             $scope = hw_community_scope_for_target($target_type, $target_id);
             if ($scope) {
@@ -457,14 +471,16 @@ if (!function_exists('hw_community_reactions_for')) {
         $viewer_id = (int) $viewer_id;
         $t = hw_community_table('hw_community_reactions');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT emoji, COUNT(*) AS c FROM {$t} WHERE target_type=%s AND target_id=%d GROUP BY emoji",
+            "SELECT emoji, COUNT(*) AS c FROM %i WHERE target_type=%s AND target_id=%d GROUP BY emoji",
+            $t,
             $target_type,
             $target_id
         ), ARRAY_A) ?: [];
         $mine = [];
         if ($viewer_id > 0) {
             $mine = $wpdb->get_col($wpdb->prepare(
-                "SELECT emoji FROM {$t} WHERE target_type=%s AND target_id=%d AND user_id=%d",
+                "SELECT emoji FROM %i WHERE target_type=%s AND target_id=%d AND user_id=%d",
+                $t,
                 $target_type,
                 $target_id,
                 $viewer_id
@@ -490,7 +506,8 @@ if (!function_exists('hw_community_viewer_vote')) {
             return 0;
         }
         $v = $wpdb->get_var($wpdb->prepare(
-            'SELECT vote FROM ' . hw_community_table('hw_community_votes') . ' WHERE target_type=%s AND target_id=%d AND user_id=%d',
+            'SELECT vote FROM %i WHERE target_type=%s AND target_id=%d AND user_id=%d',
+            hw_community_table('hw_community_votes'),
             sanitize_key((string) $target_type),
             (int) $target_id,
             (int) $user_id
@@ -567,7 +584,8 @@ if (!function_exists('hw_community_is_member')) {
             return false;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$t} WHERE scope_type=%s AND scope_id=%d AND user_id=%d LIMIT 1",
+            "SELECT id FROM %i WHERE scope_type=%s AND scope_id=%d AND user_id=%d LIMIT 1",
+            $t,
             $scope_type,
             $scope_id,
             $user_id
@@ -588,7 +606,8 @@ if (!function_exists('hw_community_member_count')) {
             return 0;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$t} WHERE scope_type=%s AND scope_id=%d",
+            "SELECT COUNT(*) FROM %i WHERE scope_type=%s AND scope_id=%d",
+            $t,
             $scope_type,
             $scope_id
         ));
@@ -626,7 +645,8 @@ if (!function_exists('hw_community_join')) {
             return new WP_Error('db', __('Membership is unavailable.', 'default'));
         }
         $wpdb->query($wpdb->prepare(
-            "INSERT IGNORE INTO {$t} (scope_type, scope_id, user_id, joined_at) VALUES (%s,%d,%d,%s)",
+            "INSERT IGNORE INTO %i (scope_type, scope_id, user_id, joined_at) VALUES (%s,%d,%d,%s)",
+            $t,
             $scope_type,
             $scope_id,
             $user_id,
@@ -691,10 +711,11 @@ if (!function_exists('hw_community_list_members')) {
         }
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT user_id, joined_at
-             FROM {$t}
+             FROM %i
              WHERE scope_type=%s AND scope_id=%d
              ORDER BY joined_at DESC, id DESC
              LIMIT %d OFFSET %d",
+            $t,
             $scope_type,
             $scope_id,
             $limit,
@@ -783,7 +804,8 @@ if (!function_exists('hw_community_scope_rep_total')) {
             return 0;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(score),0) FROM {$t} WHERE scope_type=%s AND scope_id=%d",
+            "SELECT COALESCE(SUM(score),0) FROM %i WHERE scope_type=%s AND scope_id=%d",
+            $t,
             $scope_type,
             $scope_id
         ));
@@ -808,7 +830,8 @@ if (!function_exists('hw_community_list_topics')) {
         $can_mod = hw_community_can_moderate($scope_type, $scope_id, $viewer);
         if ($can_mod && $tag !== '') {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE scope_type=%s AND scope_id=%d AND tag=%s ORDER BY last_activity_at DESC LIMIT %d",
+                "SELECT * FROM %i WHERE scope_type=%s AND scope_id=%d AND tag=%s ORDER BY last_activity_at DESC LIMIT %d",
+                $t,
                 $scope_type,
                 $scope_id,
                 $tag,
@@ -816,17 +839,19 @@ if (!function_exists('hw_community_list_topics')) {
             ), ARRAY_A);
         } elseif ($can_mod) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE scope_type=%s AND scope_id=%d ORDER BY (topic_kind='announcement') DESC, last_activity_at DESC LIMIT %d",
+                "SELECT * FROM %i WHERE scope_type=%s AND scope_id=%d ORDER BY (topic_kind='announcement') DESC, last_activity_at DESC LIMIT %d",
+                $t,
                 $scope_type,
                 $scope_id,
                 $limit
             ), ARRAY_A);
         } elseif ($tag !== '') {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t}
+                "SELECT * FROM %i
                  WHERE scope_type=%s AND scope_id=%d AND tag=%s
                    AND (status='visible' OR status='' OR status IS NULL OR author_user_id=%d)
                  ORDER BY (topic_kind='announcement') DESC, last_activity_at DESC LIMIT %d",
+                $t,
                 $scope_type,
                 $scope_id,
                 $tag,
@@ -835,10 +860,11 @@ if (!function_exists('hw_community_list_topics')) {
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t}
+                "SELECT * FROM %i
                  WHERE scope_type=%s AND scope_id=%d
                    AND (status='visible' OR status='' OR status IS NULL OR author_user_id=%d)
                  ORDER BY (topic_kind='announcement') DESC, last_activity_at DESC LIMIT %d",
+                $t,
                 $scope_type,
                 $scope_id,
                 $viewer,
@@ -897,16 +923,18 @@ if (!function_exists('hw_community_list_replies')) {
         $can_mod = $scope_type !== '' ? hw_community_can_moderate($scope_type, $scope_id, $viewer) : false;
         if ($can_mod) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE topic_id=%d ORDER BY created_at ASC LIMIT %d",
+                "SELECT * FROM %i WHERE topic_id=%d ORDER BY created_at ASC LIMIT %d",
+                $t,
                 $topic_id,
                 $limit
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t}
+                "SELECT * FROM %i
                  WHERE topic_id=%d
                    AND (status='visible' OR status='' OR status IS NULL OR author_user_id=%d)
                  ORDER BY created_at ASC LIMIT %d",
+                $t,
                 $topic_id,
                 $viewer,
                 $limit
@@ -981,7 +1009,7 @@ if (!function_exists('hw_community_get_topic')) {
         if ($topic_id <= 0) {
             return null;
         }
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE id=%d", $topic_id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d", $t, $topic_id), ARRAY_A);
         return is_array($row) ? $row : null;
     }
 }
@@ -1008,8 +1036,9 @@ if (!function_exists('hw_community_space_pulse')) {
         $since_local = date('Y-m-d H:i:s', current_time('timestamp') - (7 * DAY_IN_SECONDS));
 
         $topics_week = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$topics_t}
+            "SELECT COUNT(*) FROM %i
              WHERE scope_type=%s AND scope_id=%d AND status='visible' AND created_at >= %s",
+            $topics_t,
             $scope_type,
             $scope_id,
             $since_local
@@ -1017,10 +1046,12 @@ if (!function_exists('hw_community_space_pulse')) {
         $replies_week = 0;
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies_t)) === $replies_t) {
             $replies_week = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$replies_t} r
-                 INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                "SELECT COUNT(*) FROM %i r
+                 INNER JOIN %i t ON t.id = r.topic_id
                  WHERE t.scope_type=%s AND t.scope_id=%d AND t.status='visible'
                    AND r.status='visible' AND r.created_at >= %s",
+                $replies_t,
+                $topics_t,
                 $scope_type,
                 $scope_id,
                 $since_local
@@ -1029,11 +1060,12 @@ if (!function_exists('hw_community_space_pulse')) {
 
         $hot_row = $wpdb->get_row($wpdb->prepare(
             "SELECT id, title, reply_count, score, last_activity_at
-             FROM {$topics_t}
+             FROM %i
              WHERE scope_type=%s AND scope_id=%d AND status='visible'
                AND last_activity_at >= %s
              ORDER BY reply_count DESC, score DESC, last_activity_at DESC
              LIMIT 1",
+            $topics_t,
             $scope_type,
             $scope_id,
             $since_local
@@ -1041,10 +1073,11 @@ if (!function_exists('hw_community_space_pulse')) {
         if (!$hot_row) {
             $hot_row = $wpdb->get_row($wpdb->prepare(
                 "SELECT id, title, reply_count, score, last_activity_at
-                 FROM {$topics_t}
+                 FROM %i
                  WHERE scope_type=%s AND scope_id=%d AND status='visible'
                  ORDER BY reply_count DESC, score DESC, last_activity_at DESC
                  LIMIT 1",
+                $topics_t,
                 $scope_type,
                 $scope_id
             ), ARRAY_A);
@@ -1141,8 +1174,8 @@ add_shortcode('hearthwrite_story_community', 'hw_story_community_shortcode');
 
 if (!function_exists('hw_communities_hub_shortcode')) {
     function hw_communities_hub_shortcode() {
-        $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
-        $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
+        $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+        $space_id = isset($_GET['hw_space_id']) ? absint(wp_unslash((string) $_GET['hw_space_id'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
 
         if (($space === 'story' || $space === 'genre') && $space_id > 0) {
             hw_community_load_php_render();
@@ -1190,8 +1223,8 @@ add_filter('body_class', static function ($classes) {
         return $classes;
     }
     /* Space deep-links stay in narrow community chrome — hub only gets cinematic bleed */
-    $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
-    $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
+    $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+    $space_id = isset($_GET['hw_space_id']) ? absint(wp_unslash((string) $_GET['hw_space_id'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
     if (($space === 'story' || $space === 'genre') && $space_id > 0) {
         $classes[] = 'hw-space-board';
         $classes[] = 'hw-hide-entry-title';
@@ -1327,13 +1360,16 @@ if (!function_exists('hw_community_run_weekly_digest')) {
             }
             $scopes = $wpdb->get_results($wpdb->prepare(
                 "SELECT DISTINCT scope_type, scope_id FROM (
-                    SELECT scope_type, scope_id FROM {$topics_t} WHERE author_user_id=%d
+                    SELECT scope_type, scope_id FROM %i WHERE author_user_id=%d
                     UNION
-                    SELECT t.scope_type, t.scope_id FROM {$replies_t} r
-                      INNER JOIN {$topics_t} t ON t.id=r.topic_id
+                    SELECT t.scope_type, t.scope_id FROM %i r
+                      INNER JOIN %i t ON t.id=r.topic_id
                       WHERE r.author_user_id=%d
                 ) s LIMIT 12",
+                $topics_t,
                 $uid,
+                $replies_t,
+                $topics_t,
                 $uid
             ), ARRAY_A);
             if (!$scopes) {
@@ -1344,8 +1380,9 @@ if (!function_exists('hw_community_run_weekly_digest')) {
                 $stype = sanitize_key((string) $scope['scope_type']);
                 $sid = (int) $scope['scope_id'];
                 $count = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$topics_t}
+                    "SELECT COUNT(*) FROM %i
                      WHERE scope_type=%s AND scope_id=%d AND last_activity_at >= %s AND status<>'hidden'",
+                    $topics_t,
                     $stype,
                     $sid,
                     $since

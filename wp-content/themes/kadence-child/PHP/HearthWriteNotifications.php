@@ -395,7 +395,8 @@ if (!function_exists('hw_notifications_fanout_chapter_publish')) {
             return;
         }
         $followers = $wpdb->get_col($wpdb->prepare(
-            "SELECT reader_key FROM {$tbl} WHERE story_id=%d AND interaction_type='follow' LIMIT 2000",
+            "SELECT reader_key FROM %i WHERE story_id=%d AND interaction_type='follow' LIMIT 2000",
+            $tbl,
             $story_id
         ));
         $title = get_the_title($chapter_id);
@@ -463,7 +464,8 @@ if (!function_exists('hw_notifications_unread_count')) {
             return 0;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$t} WHERE reader_key=%s AND read_at IS NULL",
+            "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND read_at IS NULL",
+            $t,
             $reader_key
         ));
     }
@@ -488,7 +490,8 @@ if (!function_exists('hw_notifications_list_recent')) {
         }
         $key = 'user_' . $user_id;
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$t} WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+            "SELECT * FROM %i WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+            $t,
             $key,
             $limit
         ), ARRAY_A);
@@ -807,7 +810,8 @@ add_action('wp_ajax_hw_notifications_mark_read', static function () {
     $t = hw_notifications_table();
     $key = 'user_' . get_current_user_id();
     $wpdb->query($wpdb->prepare(
-        "UPDATE {$t} SET read_at=%s WHERE reader_key=%s AND read_at IS NULL",
+        "UPDATE %i SET read_at=%s WHERE reader_key=%s AND read_at IS NULL",
+        $t,
         current_time('mysql'),
         $key
     ));
@@ -819,7 +823,7 @@ add_action('wp_ajax_hw_notifications_save_prefs', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
-    $raw = isset($_POST['prefs']) ? wp_unslash($_POST['prefs']) : '';
+    $raw = isset($_POST['prefs']) ? sanitize_text_field(wp_unslash((string) $_POST['prefs'])) : '';
     if (is_string($raw) && $raw !== '') {
         $decoded = json_decode($raw, true);
         $input = is_array($decoded) ? $decoded : [];

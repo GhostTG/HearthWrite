@@ -22,7 +22,7 @@ add_action('wp_ajax_hw_community_join', static function () {
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_join', 40, 60);
     }
-    $scope_type = isset($_POST['scope_type']) ? sanitize_key((string) $_POST['scope_type']) : '';
+    $scope_type = isset($_POST['scope_type']) ? sanitize_key(wp_unslash((string) $_POST['scope_type'])) : '';
     $scope_id = isset($_POST['scope_id']) ? absint($_POST['scope_id']) : 0;
     $leave = !empty($_POST['leave']);
     $result = $leave
@@ -45,7 +45,7 @@ if (!function_exists('hw_community_ajax_list_members')) {
         if (function_exists('hw_rate_limit_fail_json')) {
             hw_rate_limit_fail_json('community_list_members', 60, 60);
         }
-        $scope_type = isset($_POST['scope_type']) ? sanitize_key((string) $_POST['scope_type']) : '';
+        $scope_type = isset($_POST['scope_type']) ? sanitize_key(wp_unslash((string) $_POST['scope_type'])) : '';
         $scope_id = isset($_POST['scope_id']) ? absint($_POST['scope_id']) : 0;
         $limit = isset($_POST['limit']) ? absint($_POST['limit']) : 40;
         $offset = isset($_POST['offset']) ? absint($_POST['offset']) : 0;
@@ -74,11 +74,11 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_topic', 8, 300);
     }
-    $scope_type = isset($_POST['scope_type']) ? sanitize_key((string) $_POST['scope_type']) : '';
+    $scope_type = isset($_POST['scope_type']) ? sanitize_key(wp_unslash((string) $_POST['scope_type'])) : '';
     $scope_id = isset($_POST['scope_id']) ? absint($_POST['scope_id']) : 0;
     $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
     $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
-    $tag_raw = isset($_POST['tag']) ? wp_unslash((string) $_POST['tag']) : '';
+    $tag_raw = isset($_POST['tag']) ? sanitize_text_field(wp_unslash((string) $_POST['tag'])) : '';
     if ($scope_type === 'platform') {
         $scope_id = 0;
         $tag = function_exists('hw_suggestions_sanitize_category')
@@ -219,7 +219,7 @@ add_action('wp_ajax_hw_community_vote', static function () {
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_vote', 60, 60);
     }
-    $target_type = isset($_POST['target_type']) ? sanitize_key((string) $_POST['target_type']) : '';
+    $target_type = isset($_POST['target_type']) ? sanitize_key(wp_unslash((string) $_POST['target_type'])) : '';
     $target_id = isset($_POST['target_id']) ? absint($_POST['target_id']) : 0;
     $vote = isset($_POST['vote']) ? (int) $_POST['vote'] : 0;
     if (!in_array($target_type, ['topic', 'reply'], true) || $target_id <= 0 || !in_array($vote, [-1, 1], true)) {
@@ -286,10 +286,9 @@ add_action('wp_ajax_hw_community_react', static function () {
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_react', 40, 60);
     }
-    $target_type = isset($_POST['target_type']) ? sanitize_key((string) $_POST['target_type']) : '';
+    $target_type = isset($_POST['target_type']) ? sanitize_key(wp_unslash((string) $_POST['target_type'])) : '';
     $target_id = isset($_POST['target_id']) ? absint($_POST['target_id']) : 0;
-    $emoji = isset($_POST['emoji']) ? wp_unslash((string) $_POST['emoji']) : '';
-    $emoji = sanitize_text_field($emoji);
+    $emoji = isset($_POST['emoji']) ? sanitize_text_field(wp_unslash((string) $_POST['emoji'])) : '';
     if (!in_array($target_type, ['topic', 'reply'], true) || $target_id <= 0 || !in_array($emoji, hw_community_reaction_catalog(), true)) {
         wp_send_json_error(['message' => 'Invalid reaction'], 400);
     }
@@ -344,7 +343,7 @@ add_action("wp_ajax_hw_community_report", static function () {
     if (function_exists("hw_rate_limit_fail_json")) {
         hw_rate_limit_fail_json("community_report", 10, 300);
     }
-    $target_type = isset($_POST["target_type"]) ? sanitize_key((string) $_POST["target_type"]) : "";
+    $target_type = isset($_POST["target_type"]) ? sanitize_key(wp_unslash((string) $_POST["target_type"])) : "";
     $target_id = isset($_POST["target_id"]) ? absint($_POST["target_id"]) : 0;
     $reason = isset($_POST["reason"]) ? sanitize_text_field(wp_unslash((string) $_POST["reason"])) : "";
     if (!in_array($target_type, ["topic", "reply", "story_art"], true) || $target_id <= 0 || $reason === "") {
@@ -422,9 +421,9 @@ add_action("wp_ajax_hw_community_moderate", static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(["message" => "Login required"], 401);
     }
-    $target_type = isset($_POST["target_type"]) ? sanitize_key((string) $_POST["target_type"]) : "";
+    $target_type = isset($_POST["target_type"]) ? sanitize_key(wp_unslash((string) $_POST["target_type"])) : "";
     $target_id = isset($_POST["target_id"]) ? absint($_POST["target_id"]) : 0;
-    $status = isset($_POST["status"]) ? sanitize_key((string) $_POST["status"]) : "";
+    $status = isset($_POST["status"]) ? sanitize_key(wp_unslash((string) $_POST["status"])) : "";
     if (!in_array($target_type, ["topic", "reply"], true) || $target_id <= 0 || !in_array($status, ["visible", "hidden"], true)) {
         wp_send_json_error(["message" => "Invalid moderation"], 400);
     }

@@ -333,21 +333,25 @@ if (!function_exists('hw_moderation_list_open')) {
         $table = hw_moderation_table('hw_moderation_queue');
         $limit = max(1, min(200, (int) ($args['limit'] ?? 50)));
         $offset = max(0, (int) ($args['offset'] ?? 0));
-        $where = ["status = 'open'"];
-        $params = [];
-        if (!empty($args['source'])) {
-            $where[] = 'source = %s';
-            $params[] = sanitize_key((string) $args['source']);
-        }
-        if (!empty($args['content_type'])) {
-            $where[] = 'content_type = %s';
-            $params[] = sanitize_key((string) $args['content_type']);
-        }
-        $sql = "SELECT * FROM {$table} WHERE " . implode(' AND ', $where) . ' ORDER BY created_at DESC LIMIT %d OFFSET %d';
-        $params[] = $limit;
-        $params[] = $offset;
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-        $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+        $source = !empty($args['source']) ? sanitize_key((string) $args['source']) : '';
+        $content_type = !empty($args['content_type']) ? sanitize_key((string) $args['content_type']) : '';
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i
+                 WHERE status = 'open'
+                   AND (%s = '' OR source = %s)
+                   AND (%s = '' OR content_type = %s)
+                 ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                $table,
+                $source,
+                $source,
+                $content_type,
+                $content_type,
+                $limit,
+                $offset
+            ),
+            ARRAY_A
+        );
         return is_array($rows) ? $rows : [];
     }
 }
@@ -685,7 +689,7 @@ add_action('wp_ajax_hw_moderation_report', static function () {
         wp_send_json_error(['message' => __('Too many reports. Try again later.', 'default')], 429);
     }
 
-    $content_type = isset($_POST['content_type']) ? sanitize_key((string) $_POST['content_type']) : '';
+    $content_type = isset($_POST['content_type']) ? sanitize_key(wp_unslash((string) $_POST['content_type'])) : '';
     $content_ref = isset($_POST['content_ref']) ? sanitize_text_field(wp_unslash((string) $_POST['content_ref'])) : '';
     $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash((string) $_POST['reason'])) : '';
     $subject = isset($_POST['subject_user_id']) ? absint($_POST['subject_user_id']) : 0;
