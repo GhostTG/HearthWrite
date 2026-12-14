@@ -445,15 +445,17 @@
   flex-direction: column;
 }
 
-.hw-ss-stage__editor {
+.hw-ss textarea.hw-ss-stage__editor {
   width: 100%;
   flex: 1;
   min-height: 360px;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: transparent;
-  color: var(--text);
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  resize: none !important;
+  background: transparent !important;
+  color: var(--text) !important;
   font-family: var(--acc);
   font-size: 1.18rem;
   line-height: 1.82;
@@ -584,15 +586,15 @@
   color: var(--pri-ink);
 }
 
-.hw-ss-chat__input {
+.hw-ss input.hw-ss-chat__input {
   width: 100%;
-  border: 0;
-  outline: 0;
-  background: var(--control);
-  box-shadow: var(--recess);
-  border-radius: var(--hw-radius-pill, var(--radius));
-  padding: 11px 18px;
-  color: var(--text);
+  border: 0 !important;
+  outline: 0 !important;
+  background: var(--control) !important;
+  box-shadow: var(--recess) !important;
+  border-radius: var(--hw-radius-pill, var(--radius)) !important;
+  padding: 11px 18px !important;
+  color: var(--text) !important;
   font-family: var(--acc);
   font-size: 0.96rem;
 }
@@ -727,26 +729,30 @@
   100% { transform: translate(0, 0); }
 }
 
-.hw-ss-sprint__title {
+.hw-ss-sprint input.hw-ss-sprint__title {
   width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  background: transparent !important;
   font-family: var(--disp);
   font-size: 2.3rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text) !important;
 }
 
-.hw-ss-sprint__editor {
+.hw-ss-sprint textarea.hw-ss-sprint__editor {
   width: 100%;
   flex: 1;
   min-height: 400px;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: transparent;
-  color: var(--text);
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  resize: none !important;
+  background: transparent !important;
+  color: var(--text) !important;
   caret-color: var(--cbtn-hi);
   font-family: var(--acc);
   font-size: 1.22rem;

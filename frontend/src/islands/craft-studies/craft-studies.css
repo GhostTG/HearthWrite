@@ -320,8 +320,11 @@
   padding: var(--space-6, 34px) var(--space-7, 40px);
 }
 
-.hw-cs__excerpt {
+.hw-cs blockquote.hw-cs__excerpt {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   font-family: var(--acc);
   font-size: 1.32rem;
   line-height: 1.68;
