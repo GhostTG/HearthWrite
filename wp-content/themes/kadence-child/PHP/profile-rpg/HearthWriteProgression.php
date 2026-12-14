@@ -31,10 +31,10 @@ if (!function_exists('hw_progression_tier_metal')) {
      */
     function hw_progression_tier_metal($tier) {
         $map = [
-            1 => __('Cast Iron', 'default'),
-            2 => __('Aged Brass', 'default'),
-            3 => __('Burnished Copper', 'default'),
-            4 => __('Gilded Ember', 'default'),
+            1 => __('Bronze', 'default'),
+            2 => __('Silver', 'default'),
+            3 => __('Gold', 'default'),
+            4 => __('Ember', 'default'),
         ];
         $tier = max(1, min(4, (int) $tier));
         return $map[$tier];

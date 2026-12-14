@@ -403,7 +403,7 @@ if (!function_exists('hw_progression_render_seal')) {
                 <div class="hw-prog-seal__ring" style="--hw-prog-pct: <?php echo esc_attr((string) $pct); ?>">
                     <span class="hw-prog-seal__ring-fill"></span>
                     <span class="hw-prog-seal__core">
-                        <?php echo hw_progression_render_faceted_seal($is_author ? 'laurel_finished_work' : 'reader_chapters', $is_author ? 'oct' : 'circle', $is_author ? 3 : 2, false, 58); // phpcs:ignore ?>
+                        <?php echo hw_progression_render_faceted_seal($is_author ? 'laurel_finished_work' : 'reader_chapters', $is_author ? 'oct' : 'circle', $is_author ? 3 : 2, false, 64); // phpcs:ignore ?>
                     </span>
                 </div>
                 <span class="hw-prog-seal__pct"><?php echo esc_html((int) $pct); ?>%</span>
@@ -480,7 +480,7 @@ if (!function_exists('hw_progression_render_badge_medal')) {
         ?>
         <article class="<?php echo esc_attr(implode(' ', $classes)); ?>" data-family="<?php echo esc_attr($family); ?>" data-tier="<?php echo esc_attr((string) $tier); ?>" data-shape="<?php echo esc_attr($shape); ?>">
             <div class="hw-prog-medal__seal-wrap" aria-hidden="true">
-                <?php echo hw_progression_render_faceted_seal($family, $shape, $tier > 0 ? $tier : 1, $locked, $compact ? 56 : 68); // phpcs:ignore ?>
+                <?php echo hw_progression_render_faceted_seal($family, $shape, $tier > 0 ? $tier : 1, $locked, $compact ? 64 : 78); // phpcs:ignore ?>
             </div>
             <h4 class="hw-prog-medal__title"><?php echo esc_html((string) ($row['title'] ?? '')); ?></h4>
             <?php if ($tier > 0 && !empty($row['metal'])) : ?>
