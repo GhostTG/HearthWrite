@@ -34,6 +34,8 @@ export const WORLD_STYLES = [
 export const WORLD_THEMES = [
   ["biome", "Painted Biomes"],
   ["parchment", "Parchment & Ink"],
+  ["political", "Political Atlas"],
+  ["night", "Starlit Vellum"],
 ] as const;
 
 export const WORLD_CLIMATES = [

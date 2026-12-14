@@ -20,6 +20,12 @@ export type RiverPath = {
   strength: number;
 };
 
+export type LandmassSeed = {
+  x: number;
+  y: number;
+  area: number;
+};
+
 export type WorldSimulation = {
   cols: number;
   rows: number;
@@ -31,8 +37,10 @@ export type WorldSimulation = {
   realms: Uint8Array;
   seaDist: Float32Array;
   riverMask: Float32Array;  // [0..1] carved river water channel
+  lakeMask: Float32Array;   // [0..1] priority-flood inland lakes
   riparian: Float32Array;   // [0..1] lush valley floodplain moisture along rivers
   rivers: RiverPath[];
+  landmasses: LandmassSeed[];
 };
 
 export type Plate = {
@@ -42,4 +50,5 @@ export type Plate = {
   vy: number;
   continental: boolean;
   elevation: number;
+  group?: number; // Distinct continent ID for hard ocean-strait separation
 };
