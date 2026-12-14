@@ -1,0 +1,379 @@
+/* -- Structure tree (binder + Outline) -- */
+
+.hw-sm-desk .hw-sm-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-sm-desk .hw-sm-tree-head {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 2.1rem;
+  padding: 0 0.25rem 0 0;
+  border-radius: 6px;
+  transition: background-color var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-tree-toggle {
+  position: relative;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: 0 0 auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--hw-sm-muted);
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-tree-toggle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translate(-60%, -70%) rotate(45deg);
+  transition: transform var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-tree-group.is-collapsed > .hw-sm-tree-head .hw-sm-tree-toggle::before { transform: translate(-70%, -50%) rotate(-45deg); }
+
+.hw-sm-desk .hw-sm-tree-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--hw-sm-ink);
+}
+
+.hw-sm-desk .hw-sm-tree-group--arc > .hw-sm-tree-head .hw-sm-tree-label { font-weight: 500; color: var(--hw-sm-muted); }
+
+.hw-sm-desk .hw-sm-tree-rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.15rem 0.35rem;
+  font: inherit;
+  font-size: 0.86rem;
+  background: transparent;
+  border: 1px solid var(--hw-sm-hair-strong);
+  border-radius: 6px;
+}
+
+.hw-sm-desk .hw-sm-tree-arcs,
+.hw-sm-desk .hw-sm-tree-group--arc .hw-sm-tree-chapters { padding-left: 0.85rem; }
+
+.hw-sm-desk .hw-sm-tree-meta {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--hw-sm-muted);
+}
+
+.hw-sm-desk .hw-sm-tree-chapters { min-height: 0.5rem; padding-bottom: 0.15rem; transition: padding var(--hw-sm-ease); }
+
+.hw-sm-desk :is(.hw-sm-tree-chapters.is-drop-end, .hw-sm-tree-head.is-drop-target) {
+  background: color-mix(in srgb, var(--hw-sm-ink) 10%, transparent);
+  border-radius: 6px;
+}
+
+.hw-sm-desk .hw-sm-tree.is-dragging .hw-sm-tree-chapters:empty { min-height: 2rem; }
+
+.hw-sm-desk .hw-sm-tree-chapter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  border-radius: 6px;
+  transition: margin var(--hw-sm-ease), box-shadow var(--hw-sm-ease), background-color var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-tree-chapter.is-drop-before .hw-sm-tree-chapter-main {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--hw-sm-ink) 14%, transparent) 50%, transparent 50%);
+}
+
+.hw-sm-desk .hw-sm-tree-chapter.is-drop-after .hw-sm-tree-chapter-main {
+  background: linear-gradient(to top, color-mix(in srgb, var(--hw-sm-ink) 14%, transparent) 50%, transparent 50%);
+}
+
+.hw-sm-desk .hw-sm-tree-chapter.is-dragging {
+  z-index: 2;
+  background: var(--hw-sm-paper);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--hw-sm-ink) 16%, transparent), 0 0 0 1px var(--hw-sm-hair);
+}
+
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter.is-dragging {
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.hw-sm-desk .hw-sm-tree.is-dragging { user-select: none; cursor: grabbing; }
+
+.hw-sm-desk :is(.hw-sm-character-fields, .hw-sm-index-form) {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hw-sm-desk .hw-sm-tree-addform:has(.hw-sm-character-fields) { flex-wrap: wrap; }
+.hw-sm-desk .hw-sm-tree-addform .hw-sm-character-fields { flex: 1 0 100%; }
+.hw-sm-desk .hw-sm-index-members { padding: 0; list-style: none; }
+.hw-sm-desk .hw-sm-index-members li { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+
+.hw-sm-desk .hw-sm-tree-grip {
+  width: 16px;
+  align-self: stretch;
+  flex: 0 0 auto;
+  min-height: 42px;
+  cursor: grab;
+  touch-action: none;
+  opacity: 1;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  font-size: 14px;
+  letter-spacing: -0.12em;
+  line-height: 1;
+  background: none;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Binder: one solid row — grip + num + title never wrap into orphan grips */
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-chapter,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter {
+  display: block;
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-chapter-main,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter-main,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter-main {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 42px;
+  gap: 6px;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-grip {
+  width: 14px;
+  min-height: 36px;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree-chapter.is-dragging .hw-sm-tree-grip {
+  opacity: 0.6;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-open,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-open,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-open {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 4px 0 2px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-meta,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-meta--release {
+  max-width: none;
+  overflow: visible;
+  flex: 0 0 auto;
+}
+
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-meta--release .hw-sm-tree-release {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.hw-sm-desk .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree-chapter.is-dragging .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree-chapter:focus-within .hw-sm-tree-grip { opacity: 1; }
+
+@media (hover: none) {
+  .hw-sm-desk .hw-sm-tree-grip { opacity: 0.7; width: 1.6rem; }
+}
+
+.hw-sm-desk .hw-sm-tree-open {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.15rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 400;
+  color: var(--hw-sm-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--hw-sm-ease), color var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-main:hover { background-color: color-mix(in srgb, var(--hw-sm-ink) 6%, transparent); border-radius: var(--r-card); }
+.hw-sm-desk .hw-sm-tree-chapter-main .hw-sm-tree-open:hover { background: transparent; }
+
+.hw-sm-desk .hw-sm-tree-num {
+  flex: 0 0 1.4rem;
+  font-family: var(--disp);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: right;
+}
+
+.hw-sm-desk .hw-sm-tree-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-weight: 650;
+  transition: none;
+}
+
+/* current chapter: pure sunken clay recess on Home and the manuscript rail */
+.hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-open,
+.hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
+  color: var(--text);
+  background: var(--well);
+  border: 0;
+  box-shadow: var(--clay-recess);
+  border-radius: var(--r-well);
+  padding-inline: 6px;
+  font-weight: 600;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-open .hw-sm-tree-num { color: inherit; }
+
+.hw-sm-desk .hw-sm-tree-summary {
+  flex: 1 0 100%;
+  margin: -0.15rem 0 0.35rem 3.15rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--hw-sm-muted);
+}
+
+.hw-sm-desk .hw-sm-tree-add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--hw-sm-muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-tree-add::before { content: "+"; margin-right: 0.4rem; font-size: 0.95rem; line-height: 1; }
+
+.hw-sm-desk .hw-sm-tree-add:hover { color: var(--hw-sm-ink); }
+
+.hw-sm-desk .hw-sm-tree-addform {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.2rem 0.25rem;
+}
+
+.hw-sm-desk .hw-sm-tree-addform input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  font: 500 13px/1 var(--ui);
+  color: var(--text);
+  background: var(--well);
+  border: 0;
+  border-radius: var(--r-well);
+  box-shadow: var(--recess);
+}
+
+.hw-sm-desk .hw-sm-tree-foot { padding: 0.35rem 0.25rem 0; border-top: 0; margin-top: 0; }
+
+.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2 {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  margin-top: 12px;
+  padding: 22px 22px 28px;
+}
+.hw-sm-desk .hw-sm-outline-board { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hw-sm-desk .hw-sm-outline-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--disp);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text);
+}
+.hw-sm-desk .hw-sm-tree--outline { padding-top: 8px; }
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-head { min-height: 42px; margin-top: 8px; }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-group--volume > .hw-sm-tree-head .hw-sm-tree-label {
+  font-family: var(--disp);
+  font-size: 1.15rem;
+  font-weight: 560;
+}
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-group--arc > .hw-sm-tree-head .hw-sm-tree-label { font-size: 0.95rem; color: var(--hw-sm-ink); }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-open { font-size: 15px; min-height: 42px; }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter + .hw-sm-tree-chapter { border-top: 1px solid var(--hw-sm-hair); }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-grip { opacity: 1; }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-insert { padding-left: 1.1rem; }
+

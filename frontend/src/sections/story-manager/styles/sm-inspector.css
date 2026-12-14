@@ -1,0 +1,267 @@
+/* -- Notes sheet: over the right edge, so it does not take a grid column -- */
+
+.hw-sm-desk .hw-sm-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-tray);
+  box-shadow: var(--raised);
+}
+
+.hw-sm-desk .hw-sm-sheet--inspector {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  width: min(var(--hw-sm-sheet-w), 100%);
+  border-left: 0;
+  overflow-y: auto;
+}
+
+@keyframes hw-sm-sheet-in-right {
+  from { transform: translateX(1.5rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes hw-sm-sheet-in-left {
+  from { transform: translateX(-1.5rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.hw-sm-desk .hw-sm-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 16px;
+  background: none;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-sm-desk .hw-sm-sheet-title {
+  flex: 1 1 auto;
+  font: 500 20px/1 var(--disp);
+  color: var(--text);
+}
+
+.hw-sm-desk .hw-sm-sheet-filter {
+  margin: 0.6rem 1rem 0;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.84rem;
+  background: transparent;
+  border: 1px solid var(--hw-sm-hair-strong);
+  border-radius: 8px;
+}
+
+.hw-sm-desk .hw-sm-sheet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1.25rem 1rem;
+  font-size: 0.9rem;
+  color: var(--hw-sm-ink);
+}
+
+.hw-sm-desk .hw-sm-sheet-empty p { margin: 0; }
+
+.hw-sm-desk .hw-sm-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-sm-desk .hw-sm-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem 0.5rem;
+  border-bottom: 1px solid var(--hw-sm-hair);
+  transition: background-color var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-note.is-focus { background: color-mix(in srgb, var(--hw-sm-ember) 6%, transparent); }
+
+.hw-sm-desk .hw-sm-note-title,
+.hw-sm-desk .hw-sm-note-body {
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--hw-sm-ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  box-shadow: none;
+}
+
+.hw-sm.hw-sm-desk .hw-sm-note :is(input, textarea):is(:focus, :focus-visible) { outline: none; box-shadow: none; border: 0; }
+
+.hw-sm-desk .hw-sm-note-title { font-size: 0.9rem; font-weight: 600; }
+
+.hw-sm-desk .hw-sm-note-body {
+  min-height: 2.6rem;
+  font-family: Lora, Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  overflow: hidden;
+}
+
+.hw-sm-desk .hw-sm-note-title::placeholder,
+.hw-sm-desk .hw-sm-note-body::placeholder { color: color-mix(in srgb, var(--hw-sm-ink) 35%, transparent); }
+
+.hw-sm-desk .hw-sm-note-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.75rem;
+}
+
+.hw-sm-desk .hw-sm-note-meta { font-size: 0.72rem; color: var(--hw-sm-muted); }
+
+.hw-sm-desk .hw-sm-note-foot .hw-sm-textbtn { min-height: 1.75rem; font-size: 0.74rem; opacity: 0; transition: opacity var(--hw-sm-ease), color var(--hw-sm-ease); }
+
+.hw-sm-desk .hw-sm-note:hover .hw-sm-note-foot .hw-sm-textbtn,
+.hw-sm-desk .hw-sm-note:focus-within .hw-sm-note-foot .hw-sm-textbtn { opacity: 1; }
+
+@media (hover: none) {
+  .hw-sm-desk .hw-sm-note-foot .hw-sm-textbtn { opacity: 1; }
+}
+
+.hw-sm-desk .hw-sm-sheet-add { margin: 0.4rem 0.6rem; }
+
+.hw-sm-desk .hw-sm-notes-all {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-sm-desk .hw-sm-notes-all button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  text-align: left;
+  color: var(--hw-sm-ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hw-sm-hair);
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-notes-all button:hover:not(:disabled) { background: color-mix(in srgb, var(--hw-sm-ink) 3%, transparent); }
+
+.hw-sm-desk .hw-sm-notes-all button:disabled { cursor: default; }
+
+.hw-sm-desk .hw-sm-notes-all strong { font-size: 0.88rem; font-weight: 560; }
+
+.hw-sm-desk .hw-sm-notes-all span { font-size: 0.74rem; color: var(--hw-sm-muted); }
+
+.hw-sm-desk .hw-sm-notes-all .is-focus button { background: color-mix(in srgb, var(--hw-sm-ember) 6%, transparent); }
+
+/* Transparent hit area that closes a phone sheet. No dim, no wash. */
+.hw-sm-desk .hw-sm-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: default;
+}
+
+/* -- Records: quiet rows -- */
+
+.hw-sm-desk .hw-sm-records-tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 0;
+  border-radius: var(--r-tray);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-sm-desk .hw-sm-records-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  font: 600 12px/1 var(--ui);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: var(--r-card);
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-records-tabs button:hover,
+.hw-sm-desk .hw-sm-records-tabs button.is-active { color: var(--text); }
+
+.hw-sm-desk .hw-sm-records-tabs button.is-active {
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+.hw-sm-desk .hw-sm-records-tabs button.is-active::after { content: none; }
+
+.hw-sm-desk .hw-sm-records-list {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.hw-sm-desk .hw-sm-records-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.35rem;
+  font: inherit;
+  text-align: left;
+  color: var(--hw-sm-ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hw-sm-hair);
+  cursor: pointer;
+  transition: background-color var(--hw-sm-ease);
+}
+
+.hw-sm-desk .hw-sm-records-list button:hover { background: color-mix(in srgb, var(--hw-sm-ink) 3%, transparent); }
+
+.hw-sm-desk .hw-sm-records-list strong { flex: 0 0 auto; max-width: 45%; font-size: 0.95rem; font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.hw-sm-desk .hw-sm-records-list span { flex: 1 1 auto; min-width: 0; font-size: 0.82rem; color: var(--hw-sm-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Older views inside the desk: drop boxed headers, cards and washes */
+.hw-sm-desk .hw-sm-group-head {
+  padding-bottom: 0.5rem;
+  border-bottom-color: var(--hw-sm-hair);
+}
+
+.hw-sm-desk .hw-sm-group-head h2 { font-size: 1.2rem; }
+
+.hw-sm-desk :is(.hw-sm-card, .hw-sm-panel, .hw-sm-create, .hw-sm-detail, .hw-sm-details section) {
+  background: transparent;
+  border-color: var(--hw-sm-hair);
+  box-shadow: none;
+}
+
+.hw-sm-desk .hw-sm-kicker { color: var(--hw-sm-muted); font-weight: 600; }
+
