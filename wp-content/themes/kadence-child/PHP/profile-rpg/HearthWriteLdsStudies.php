@@ -1052,7 +1052,6 @@ add_shortcode('hw_craft_studies', static function () {
     ?>
     <section class="hw-lds-desk" data-hw-lds-desk data-nonce="<?php echo esc_attr($nonce); ?>">
         <header class="hw-lds-desk__head">
-            <h2><?php esc_html_e('Craft Studies', 'default'); ?></h2>
             <div class="hw-lds-desk__pills" role="tablist" aria-label="<?php esc_attr_e('Craft study families', 'default'); ?>">
                 <button type="button" class="hw-lds-pill is-active" data-hw-lds-filter="all" aria-pressed="true">
                     <span><?php esc_html_e('All Studies', 'default'); ?></span>

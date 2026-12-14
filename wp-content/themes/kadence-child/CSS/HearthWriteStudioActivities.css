@@ -69,15 +69,24 @@
   gap: 0.75rem;
 }
 
+.hw-studio-desk input.hw-studio-input,
+.hw-studio-desk select.hw-studio-select,
+.hw-studio-desk textarea.hw-studio-textarea,
 .hw-studio-input,
 .hw-studio-select,
 .hw-studio-textarea {
-  background: var(--surface-base, var(--bg-base));
-  border: 1px solid var(--border-subtle, var(--hw-border));
+  background: var(--well, var(--surface-sunken, var(--bg-base)));
+  border: 1px solid var(--cline, var(--border-subtle, var(--hw-border)));
   border-radius: var(--radius-md, var(--hw-radius-md));
-  color: var(--hw-text-strong, var(--ink-1));
+  box-shadow: var(--recess);
+  color: var(--text, var(--hw-text-strong, var(--ink-1)));
   font: inherit;
   padding: 0.55rem 0.8rem;
+}
+
+.hw-studio-desk input.hw-studio-input::placeholder,
+.hw-studio-desk textarea.hw-studio-textarea::placeholder {
+  color: var(--muted, var(--hw-text-muted, var(--ink-2)));
 }
 
 .hw-studio-textarea {
