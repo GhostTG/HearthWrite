@@ -348,10 +348,13 @@ if (!function_exists('hw_library_enqueue_assets')) {
         if (is_admin()) {
             return;
         }
-        if (function_exists('hw_library_react_enabled') && hw_library_react_enabled() && hw_library_is_page()) {
+        if (!hw_library_is_page()) {
             return;
         }
-        if (!hw_library_is_page()) {
+        if (
+            (function_exists('hw_library_react_shell_active') && hw_library_react_shell_active())
+            || (function_exists('hw_library_react_enabled') && hw_library_react_enabled())
+        ) {
             return;
         }
         $dir = get_stylesheet_directory();

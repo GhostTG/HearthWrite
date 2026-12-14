@@ -317,10 +317,13 @@ if (!function_exists('hw_community_enqueue_assets')) {
             return;
         }
         if (
-            $is_communities_hub
-            && $space === ''
-            && function_exists('hw_communities_react_enabled')
-            && hw_communities_react_enabled()
+            (function_exists('hw_communities_react_shell_active') && hw_communities_react_shell_active())
+            || (
+                $is_communities_hub
+                && $space === ''
+                && function_exists('hw_communities_react_enabled')
+                && hw_communities_react_enabled()
+            )
         ) {
             return;
         }

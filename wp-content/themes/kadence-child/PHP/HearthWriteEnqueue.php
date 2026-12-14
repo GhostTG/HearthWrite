@@ -305,7 +305,7 @@ add_action('wp_enqueue_scripts', static function () {
         $need_homepage_css
         && !$react_home
         && !($explore && $react_explore)
-        && !($collections_hub && $react_collections)
+        && !($collections_hub && $react_collections && !$collection_route)
     ) {
         wp_enqueue_style(
             'kchw-hw-homepage',
@@ -499,8 +499,8 @@ add_action('wp_enqueue_scripts', static function () {
 }, 100);
 
 /**
- * After shortcodes enqueue inline HW assets, drop Core handles when this theme
- * serves the same behavior via external child-theme files (avoids double JS/CSS).
+ * Drop third-party WooCommerce stylesheet when WooCommerce is inactive; legacy
+ * HearthWrite handles are guarded at their own enqueue sources.
  */
 add_action('wp_print_styles', static function () {
     if (is_admin()) {
@@ -510,104 +510,11 @@ add_action('wp_print_styles', static function () {
         wp_dequeue_style('kadence-woocommerce');
         wp_deregister_style('kadence-woocommerce');
     }
-    if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
-        wp_dequeue_style('hw-homepage-style');
-        wp_deregister_style('hw-homepage-style');
-    }
-    if (wp_style_is('kchw-hw-explore', 'enqueued')) {
-        wp_dequeue_style('hw-explore-style');
-        wp_deregister_style('hw-explore-style');
-    }
-
-    $react_explore = function_exists('hw_explore_react_enabled')
-        && hw_explore_react_enabled()
-        && kchw_hw_queried_post_has_shortcode('hearthwrite_explore');
-    $react_collections = function_exists('hw_collections_react_enabled')
-        && hw_collections_react_enabled()
-        && kchw_hw_queried_post_has_shortcode('hearthwrite_collections')
-        && !kchw_hw_is_hearthwrite_collection_archive_route();
-    if ($react_explore || $react_collections) {
-        wp_dequeue_style('kchw-hw-homepage');
-        wp_dequeue_style('hw-homepage-style');
-        wp_dequeue_style('kchw-hw-side-panels');
-    }
-
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for asset dequeue check.
-    $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : '';
-    if (
-        $space === ''
-        && function_exists('hw_communities_react_enabled')
-        && hw_communities_react_enabled()
-        && (
-            is_page('communities')
-            || kchw_hw_queried_post_has_shortcode('hearthwrite_communities')
-        )
-    ) {
-        wp_dequeue_style('hw-community');
-    }
-    if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()
-        && function_exists('hw_messages_is_page') && hw_messages_is_page()
-    ) {
-        wp_dequeue_style('hearthwrite-messages');
-    }
-    if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()
-        && function_exists('hw_notifications_is_page') && hw_notifications_is_page()
-    ) {
-        wp_dequeue_style('hw-notifications');
-    }
-    if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-        && function_exists('hw_library_is_page') && hw_library_is_page()
-    ) {
-        wp_dequeue_style('hw-library');
-    }
 }, 0);
 
 add_action('wp_print_scripts', static function () {
     if (is_admin()) {
         return;
-    }
-    if (wp_script_is('kchw-hw-explore', 'enqueued')) {
-        wp_dequeue_script('hw-explore');
-        wp_deregister_script('hw-explore');
-    }
-    if (wp_script_is('kchw-hw-collections', 'enqueued')) {
-        wp_dequeue_script('hw-collections');
-        wp_deregister_script('hw-collections');
-    }
-    if (wp_script_is('kchw-hw-collection-archive', 'enqueued')) {
-        wp_dequeue_script('hw-collection-archive');
-        wp_deregister_script('hw-collection-archive');
-    }
-    if (
-        function_exists('hw_communities_react_enabled')
-        && hw_communities_react_enabled()
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for asset dequeue check.
-        && (isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : '') === ''
-        && (
-            is_page('communities')
-            || kchw_hw_queried_post_has_shortcode('hearthwrite_communities')
-        )
-    ) {
-        wp_dequeue_script('hw-communities-explore');
-        wp_deregister_script('hw-communities-explore');
-    }
-    if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()
-        && function_exists('hw_messages_is_page') && hw_messages_is_page()
-    ) {
-        wp_dequeue_script('hearthwrite-messages');
-        wp_deregister_script('hearthwrite-messages');
-    }
-    if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()
-        && function_exists('hw_notifications_is_page') && hw_notifications_is_page()
-    ) {
-        wp_dequeue_script('hw-notifications');
-        wp_deregister_script('hw-notifications');
-    }
-    if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-        && function_exists('hw_library_is_page') && hw_library_is_page()
-    ) {
-        wp_dequeue_script('hw-library');
-        wp_deregister_script('hw-library');
     }
     if (is_singular('chapter')) {
         wp_dequeue_script('hw-chapter-reader');
