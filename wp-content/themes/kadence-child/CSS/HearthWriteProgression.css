@@ -1364,6 +1364,7 @@ button.hw-prog-seal.is-active {
   will-change: transform;
 }
 
+.hw-ceramic-seal__art,
 .hw-ceramic-seal__frame {
   display: block;
   width: 100%;
@@ -1378,20 +1379,13 @@ button.hw-prog-seal.is-active {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 52%;
-  height: 52%;
+  width: 44%;
+  height: 44%;
   transform: translate(-50%, -50%);
   object-fit: contain;
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ink-0, var(--bg-base)) 55%, transparent));
-}
-
-.hw-ceramic-seal.is-t3 .hw-ceramic-seal__emblem,
-.hw-ceramic-seal.is-t4 .hw-ceramic-seal__emblem {
-  top: 53%;
-  width: 46%;
-  height: 46%;
 }
 
 .hw-ceramic-seal.is-locked .hw-ceramic-seal__frame {

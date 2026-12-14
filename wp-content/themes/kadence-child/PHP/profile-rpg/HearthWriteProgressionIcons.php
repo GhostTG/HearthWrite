@@ -129,7 +129,9 @@ if (!function_exists('hw_progression_ceramic_emblem_slug')) {
 
 if (!function_exists('hw_progression_render_faceted_seal')) {
     /**
-     * Render a Gamification v4 Satin Glazed Ceramic & Metal Inlay 2-layer WebP seal.
+     * Render a Gamification v4 Satin Glazed Ceramic & Metal Inlay bespoke badge seal.
+     * Unlocked badges render their unique per-achievement tier WebP (`badges/{slug}-t{1..4}.webp`);
+     * locked badges render the shape-coded frame (`circle|hex|oct`) + ceramic padlock.
      *
      * @param string $family Badge family key (falls back to reader_chapters).
      * @param 'circle'|'hex'|'oct' $shape Silhouette class (Milestone, Craft Proof, Laurel).
@@ -137,24 +139,30 @@ if (!function_exists('hw_progression_render_faceted_seal')) {
      * @param bool $locked
      * @param int $size Pixel size.
      */
-    function hw_progression_render_faceted_seal($family, $shape = 'circle', $tier = 1, $locked = false, $size = 76) {
+    function hw_progression_render_faceted_seal($family, $shape = 'circle', $tier = 1, $locked = false, $size = 78) {
         $shape = in_array($shape, ['circle', 'hex', 'oct'], true) ? $shape : 'circle';
         $tier = max(1, min(4, (int) ($tier > 0 ? $tier : 1)));
         $size = max(28, min(256, (int) $size));
-        $emblem_size = (int) round($size * 0.54);
-        $state_class = $locked ? 'is-locked' : 'is-t' . $tier;
-        $frame_tier = $locked ? 1 : $tier;
-
         $base_uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/progression/ceramic/';
-        $frame_url = $base_uri . 'frames/' . $shape . '-t' . $frame_tier . '.webp';
-        $emblem_slug = hw_progression_ceramic_emblem_slug($family, $locked);
-        $emblem_url = $base_uri . 'emblems/' . $emblem_slug . '.webp';
 
-        $style = 'width:' . (int) $size . 'px;height:' . (int) $size . 'px;--hw-seal-mask:url(\'' . esc_url($frame_url) . '\');';
+        if ($locked) {
+            $frame_url = $base_uri . 'frames/' . $shape . '-t1.webp';
+            $lock_url = $base_uri . 'emblems/lock.webp';
+            $lock_size = (int) round($size * 0.44);
+            $style = 'width:' . (int) $size . 'px;height:' . (int) $size . 'px;';
 
-        return '<span class="hw-ceramic-seal hw-ceramic-seal--' . esc_attr($shape) . ' ' . esc_attr($state_class) . '" style="' . esc_attr($style) . '" aria-hidden="true">'
-            . '<img class="hw-ceramic-seal__frame" src="' . esc_url($frame_url) . '" alt="" width="' . (int) $size . '" height="' . (int) $size . '" loading="lazy" decoding="async" />'
-            . '<img class="hw-ceramic-seal__emblem" src="' . esc_url($emblem_url) . '" alt="" width="' . (int) $emblem_size . '" height="' . (int) $emblem_size . '" loading="lazy" decoding="async" />'
+            return '<span class="hw-ceramic-seal hw-ceramic-seal--' . esc_attr($shape) . ' is-locked" style="' . esc_attr($style) . '" aria-hidden="true">'
+                . '<img class="hw-ceramic-seal__frame" src="' . esc_url($frame_url) . '" alt="" width="' . (int) $size . '" height="' . (int) $size . '" loading="lazy" decoding="async" />'
+                . '<img class="hw-ceramic-seal__emblem" src="' . esc_url($lock_url) . '" alt="" width="' . (int) $lock_size . '" height="' . (int) $lock_size . '" loading="lazy" decoding="async" />'
+                . '</span>';
+        }
+
+        $slug = hw_progression_ceramic_emblem_slug($family, false);
+        $badge_url = $base_uri . 'badges/' . $slug . '-t' . $tier . '.webp';
+        $style = 'width:' . (int) $size . 'px;height:' . (int) $size . 'px;--hw-seal-mask:url(\'' . esc_url($badge_url) . '\');';
+
+        return '<span class="hw-ceramic-seal hw-ceramic-seal--' . esc_attr($shape) . ' is-t' . (int) $tier . '" style="' . esc_attr($style) . '" aria-hidden="true">'
+            . '<img class="hw-ceramic-seal__art" src="' . esc_url($badge_url) . '" alt="" width="' . (int) $size . '" height="' . (int) $size . '" loading="lazy" decoding="async" />'
             . '</span>';
     }
 }

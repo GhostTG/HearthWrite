@@ -136,6 +136,17 @@ export function resolveCeramicAssetBase(override?: string): string {
   return DEFAULT_CERAMIC_BASE;
 }
 
+export function getCeramicBadgeUrl(
+  symbol: BadgeSymbolKey,
+  tier: BadgeTier,
+  assetBase?: string
+): string {
+  const safeTier = Math.max(1, Math.min(4, tier || 1));
+  const slug: CeramicEmblemSlug = CERAMIC_EMBLEM_MAP[symbol] ?? "reader_chapters";
+  const resolvedSlug = slug === "lock" ? "reader_chapters" : slug;
+  return `${resolveCeramicAssetBase(assetBase)}/badges/${resolvedSlug}-t${safeTier}.webp`;
+}
+
 export function getCeramicFrameUrl(shape: BadgeShape, tier: BadgeTier, assetBase?: string): string {
   const safeTier = Math.max(1, Math.min(4, tier || 1));
   return `${resolveCeramicAssetBase(assetBase)}/frames/${shape}-t${safeTier}.webp`;

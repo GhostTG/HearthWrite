@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import {
+  getCeramicBadgeUrl,
   getCeramicEmblemUrl,
   getCeramicFrameUrl,
   type BadgeShape,
@@ -20,54 +21,77 @@ export type BadgeSealProps = {
 };
 
 /**
- * HearthWrite Gamification v4 — Satin Glazed Ceramic & Metal Inlay Badge Seal.
- * Composites a locked die-cut tier frame (Bronze / Silver / Gold / Ember) with a
- * matching bone-ivory & terracotta ceramic center emblem and masked hover sheen.
+ * HearthWrite Gamification v4 — Satin Glazed Ceramic & Metal Inlay Bespoke Badge Seal.
+ * Unlocked badges render their unique per-achievement tier WebP (`badges/{slug}-t{1..4}.webp`)
+ * with silhouette-masked diagonal hover sheen; locked badges show the track shape + ceramic padlock.
  */
 export function BadgeSeal({
   symbol,
   shape = "circle",
   tier = 2,
   locked = false,
-  size = 76,
+  size = 78,
   label,
   assetBaseUrl,
 }: BadgeSealProps) {
-  const safeTier = (locked ? 1 : Math.max(1, Math.min(4, tier || 1))) as 1 | 2 | 3 | 4;
-  const tierClass = locked ? "is-locked" : `is-t${safeTier}`;
-  const frameUrl = getCeramicFrameUrl(shape, safeTier, assetBaseUrl);
-  const emblemUrl = getCeramicEmblemUrl(symbol, locked, assetBaseUrl);
-  const emblemSize = Math.round(size * 0.54);
+  const safeTier = Math.max(1, Math.min(4, tier || 1)) as 1 | 2 | 3 | 4;
 
+  if (locked) {
+    const frameUrl = getCeramicFrameUrl(shape, 1, assetBaseUrl);
+    const lockUrl = getCeramicEmblemUrl(symbol, true, assetBaseUrl);
+    const lockSize = Math.round(size * 0.44);
+
+    return (
+      <span
+        className={`hw-ceramic-seal hw-ceramic-seal--${shape} is-locked`}
+        style={{ width: size, height: size }}
+        role={label ? "img" : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+      >
+        <img
+          className="hw-ceramic-seal__frame"
+          src={frameUrl}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          className="hw-ceramic-seal__emblem"
+          src={lockUrl}
+          alt=""
+          width={lockSize}
+          height={lockSize}
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
+    );
+  }
+
+  const badgeUrl = getCeramicBadgeUrl(symbol, safeTier, assetBaseUrl);
   const style = {
     width: size,
     height: size,
-    "--hw-seal-mask": `url("${frameUrl}")`,
+    "--hw-seal-mask": `url("${badgeUrl}")`,
   } as CSSProperties;
 
   return (
     <span
-      className={`hw-ceramic-seal hw-ceramic-seal--${shape} ${tierClass}`}
+      className={`hw-ceramic-seal hw-ceramic-seal--${shape} is-t${safeTier}`}
       style={style}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
       <img
-        className="hw-ceramic-seal__frame"
-        src={frameUrl}
+        className="hw-ceramic-seal__art"
+        src={badgeUrl}
         alt=""
         width={size}
         height={size}
-        loading="lazy"
-        decoding="async"
-      />
-      <img
-        className="hw-ceramic-seal__emblem"
-        src={emblemUrl}
-        alt=""
-        width={emblemSize}
-        height={emblemSize}
         loading="lazy"
         decoding="async"
       />
