@@ -46,6 +46,7 @@ Read relevant files before implementing or debugging.
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization (Wallet `/wallet/`, Premium `/premium/`, Stripe, immersive ads) |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
+| [docs/atlas-roadmap.md](docs/atlas-roadmap.md) | Story Manager Atlas 5-phase post-launch cartography roadmap |
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
 | [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
 | [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
