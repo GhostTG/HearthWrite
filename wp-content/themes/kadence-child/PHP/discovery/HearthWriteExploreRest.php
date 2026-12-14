@@ -182,9 +182,89 @@ if (!function_exists('hw_explore_skip_story')) {
     }
 }
 
+if (!function_exists('hw_explore_is_cacheable_guest_rest_request')) {
+    /**
+     * Strict guard for short-TTL unauthenticated guest caching of default hw/v1/explore/stories.
+     *
+     * @param WP_REST_Request $request
+     * @return bool
+     */
+    function hw_explore_is_cacheable_guest_rest_request(WP_REST_Request $request) {
+        if (get_current_user_id() !== 0 || is_user_logged_in()) {
+            return false;
+        }
+        if (!empty($_COOKIE['hw_guest_key'])) {
+            return false;
+        }
+        if (function_exists('hw_explore_diag_enabled') && hw_explore_diag_enabled()) {
+            return false;
+        }
+        if (function_exists('is_preview') && is_preview()) {
+            return false;
+        }
+        $params = $request->get_query_params();
+        if (!is_array($params)) {
+            $params = [];
+        }
+        unset($params['_wpnonce'], $params['rest_route']);
+        foreach ($params as $key => $val) {
+            if ($val === '' || $val === null) {
+                continue;
+            }
+            if ($key === 'page') {
+                if ((int) $val !== 1) {
+                    return false;
+                }
+                continue;
+            }
+            if ($key === 'per_page') {
+                if ((int) $val !== 24) {
+                    return false;
+                }
+                continue;
+            }
+            if ($key === 'sort_by') {
+                if (sanitize_key((string) $val) !== 'recently_updated') {
+                    return false;
+                }
+                continue;
+            }
+            if ($key === 'sort_dir') {
+                if (sanitize_key((string) $val) !== 'desc') {
+                    return false;
+                }
+                continue;
+            }
+            if ($key === 'genre_match_mode' || $key === 'tag_match_mode') {
+                if (sanitize_key((string) $val) !== 'any') {
+                    return false;
+                }
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+}
+
 function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
         return hw_explore_rest_count_only_response($request);
+    }
+    $guest_cacheable = hw_explore_is_cacheable_guest_rest_request($request);
+    $guest_cache_key = '';
+    if ($guest_cacheable) {
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $react_flag = (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()) ? '1' : '0';
+        $guest_cache_key = 'hw_guest_explore_v' . $ver . '_r' . $react_flag;
+        $cached = get_transient($guest_cache_key);
+        if (is_array($cached) && empty($cached['diagnostics'])) {
+            $rest_response = rest_ensure_response($cached);
+            $rest_response->header('X-HW-Cache', 'HIT');
+            return $rest_response;
+        }
     }
     $args = hw_explore_build_story_query_args($request);
     if (is_wp_error($args)) {
@@ -196,7 +276,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ($sort_by === '') {
         $sort_by = 'recently_updated';
     }
-    $reader_key = function_exists('hw_current_user_or_guest_key') ? sanitize_text_field((string) hw_current_user_or_guest_key()) : '';
+    $reader_key = (!$guest_cacheable && function_exists('hw_current_user_or_guest_key'))
+        ? sanitize_text_field((string) hw_current_user_or_guest_key())
+        : '';
     $rank = max(0, ((max(1, (int) $request->get_param('page')) - 1) * max(1, (int) ($args['posts_per_page'] ?? 24))));
     $story_ids = [];
     foreach ((array) $q->posts as $post_obj) {
@@ -204,9 +286,37 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $story_ids[] = (int) $post_obj->ID;
         }
     }
+    $story_post_type = hw_explore_get_story_post_type();
     if (!empty($story_ids)) {
-        update_postmeta_cache($story_ids);
-        update_object_term_cache($story_ids, 'story');
+        if (function_exists('hw_discovery_prime_story_caches')) {
+            hw_discovery_prime_story_caches($story_ids, $story_post_type);
+        } else {
+            if (function_exists('_prime_post_caches')) {
+                _prime_post_caches($story_ids, true, true);
+            }
+            if (function_exists('update_meta_cache')) {
+                update_meta_cache('post', $story_ids);
+            }
+            if (function_exists('update_object_term_cache')) {
+                update_object_term_cache($story_ids, $story_post_type);
+            }
+            $thumb_ids = [];
+            foreach ($story_ids as $sid_prime) {
+                $tid = absint(get_post_meta($sid_prime, '_thumbnail_id', true));
+                if ($tid > 0) {
+                    $thumb_ids[$tid] = $tid;
+                }
+            }
+            if (!empty($thumb_ids)) {
+                $thumb_list = array_values($thumb_ids);
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($thumb_list, false, true);
+                }
+                if (function_exists('update_meta_cache')) {
+                    update_meta_cache('post', $thumb_list);
+                }
+            }
+        }
     }
     $status_map = [];
     if ($reader_key !== '' && function_exists('hw_db_get_reader_statuses_for_stories')) {
@@ -294,7 +404,6 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         }
         $items[] = $item;
     }
-    $story_post_type = hw_explore_get_story_post_type();
     $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
     $promos = array_map(static function ($promo) use ($react) {
         if (!is_array($promo)) {
@@ -352,7 +461,21 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $response['empty_message'] = sprintf(__('No published stories found for post type: %s', 'default'), $story_post_type);
         }
     }
-    return rest_ensure_response($response);
+    $rest_response = rest_ensure_response($response);
+    if ($guest_cacheable && $guest_cache_key !== '' && empty($response['diagnostics'])) {
+        $has_personal = false;
+        foreach ($items as $it) {
+            if (($it['reader_status'] ?? 'none') !== 'none' || !empty($it['is_want_to_read'])) {
+                $has_personal = true;
+                break;
+            }
+        }
+        if (!$has_personal) {
+            set_transient($guest_cache_key, $response, MINUTE_IN_SECONDS);
+        }
+        $rest_response->header('X-HW-Cache', 'MISS');
+    }
+    return $rest_response;
 }
 
 function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {

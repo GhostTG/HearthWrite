@@ -393,6 +393,20 @@ function hw_collections_build_snapshot_v1($force = false) {
             $recalc_ran = true;
         }
 
+        if (!empty($story_ids)) {
+            foreach (array_chunk($story_ids, 200) as $chunk) {
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($chunk, true, true);
+                }
+                if (function_exists('update_meta_cache')) {
+                    update_meta_cache('post', $chunk);
+                }
+                if (function_exists('update_object_term_cache')) {
+                    update_object_term_cache($chunk, 'story');
+                }
+            }
+        }
+
         $all_unique = [];
         $all_follow = [];
         foreach ($story_ids as $sid) {
@@ -740,6 +754,9 @@ function hw_collections_build_snapshot_v1($force = false) {
         ], 10 * MINUTE_IN_SECONDS);
 
         update_option(HW_COLLECTIONS_SNAPSHOT_OPTION, $snapshot, false);
+        if (function_exists('hw_discovery_bump_guest_cache_version')) {
+            hw_discovery_bump_guest_cache_version();
+        }
         hw_collections_log('build complete', [
             'stories' => count($story_ids),
             'recalc' => $recalc_ran ? 1 : 0,

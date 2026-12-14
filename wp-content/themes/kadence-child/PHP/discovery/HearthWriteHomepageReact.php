@@ -45,11 +45,28 @@ if (!function_exists('hw_home_build_public_payload')) {
         if (!is_array($snapshot)) {
             $snapshot = [];
         }
-        $featured = hw_home_get_story_card_data(hw_home_get_featured_story_id());
-        $trending = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('trending_ids'), 24);
-        $popular = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('popular_ids'), 8);
-        $recent = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 6);
-        $hidden_gems = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('hidden_gem_ids'), 8);
+        $featured_id = hw_home_get_featured_story_id();
+        $trending_ids = hw_home_get_snapshot_section_ids('trending_ids');
+        $popular_ids = hw_home_get_snapshot_section_ids('popular_ids');
+        $recent_ids = hw_home_get_snapshot_section_ids('recent_ids');
+        $hidden_gem_ids = hw_home_get_snapshot_section_ids('hidden_gem_ids');
+        $random_story_id = (int) ($snapshot['random_story_id'] ?? 0);
+        if (function_exists('hw_discovery_prime_story_caches')) {
+            $prime_ids = array_merge(
+                $featured_id > 0 ? [$featured_id] : [],
+                array_slice($trending_ids, 0, 24),
+                array_slice($popular_ids, 0, 8),
+                array_slice($recent_ids, 0, 24),
+                array_slice($hidden_gem_ids, 0, 8),
+                $random_story_id > 0 ? [$random_story_id] : []
+            );
+            hw_discovery_prime_story_caches($prime_ids, 'story');
+        }
+        $featured = hw_home_get_story_card_data($featured_id);
+        $trending = hw_home_hydrate_snapshot_ids($trending_ids, 24);
+        $popular = hw_home_hydrate_snapshot_ids($popular_ids, 8);
+        $recent = hw_home_hydrate_snapshot_ids($recent_ids, 6);
+        $hidden_gems = hw_home_hydrate_snapshot_ids($hidden_gem_ids, 8);
         $followed = function_exists('hw_home_get_followed_update_stories')
             ? hw_home_get_followed_update_stories(5)
             : [];
@@ -66,7 +83,7 @@ if (!function_exists('hw_home_build_public_payload')) {
         ];
         $genres = function_exists('hw_homepage_genre_entry_tiles') ? hw_homepage_genre_entry_tiles(10) : [];
         $popular_tags = function_exists('hw_home_get_popular_tags') ? hw_home_get_popular_tags(24) : [];
-        $random_story = hw_home_get_story_card_data((int) ($snapshot['random_story_id'] ?? 0));
+        $random_story = hw_home_get_story_card_data($random_story_id);
         $hero_slides = hw_home_build_hero_slides($snapshot, $featured, $trending, $popular, $hidden_gems, $recent, $random_story, 5);
         // Coverflow needs an odd, fixed set of 5 cards for balanced orbit geometry.
         if (function_exists('hw_home_build_hero_dummy_slide')) {
@@ -83,7 +100,7 @@ if (!function_exists('hw_home_build_public_payload')) {
         $featured_stories = hw_home_build_featured_stories_cards(8);
         // Room Home: the Latest column runs beside Gems + Popular tags, so it can use more
         // recent rows (same card shape; only the count changes). Flag off keeps 6/9.
-        $latest_source = hw_home_hydrate_snapshot_ids(hw_home_get_snapshot_section_ids('recent_ids'), 24);
+        $latest_source = hw_home_hydrate_snapshot_ids($recent_ids, 24);
         $latest_limit = 24;
         $latest = hw_home_enrich_update_cards($latest_source, $latest_limit);
         $followed_updates = hw_home_enrich_update_cards(is_array($followed) ? $followed : [], 24);
@@ -322,14 +339,76 @@ add_filter('template_include', static function ($template) {
     return $template;
 }, 40);
 
+if (!function_exists('hw_home_is_cacheable_guest_rest_request')) {
+    /**
+     * Strict guard for short-TTL unauthenticated guest caching of hw/v1/home.
+     *
+     * @param WP_REST_Request $request
+     * @return bool
+     */
+    function hw_home_is_cacheable_guest_rest_request(WP_REST_Request $request) {
+        if (get_current_user_id() !== 0 || is_user_logged_in()) {
+            return false;
+        }
+        if (!empty($_COOKIE['hw_guest_key'])) {
+            return false;
+        }
+        if (function_exists('is_preview') && is_preview()) {
+            return false;
+        }
+        if (defined('HW_HOME_LOW_DATA_MODE') && HW_HOME_LOW_DATA_MODE) {
+            return false;
+        }
+        $params = $request->get_query_params();
+        if (!is_array($params)) {
+            $params = [];
+        }
+        unset($params['_wpnonce'], $params['rest_route']);
+        foreach ($params as $val) {
+            if ($val !== '' && $val !== null) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
 add_action('rest_api_init', static function () {
     register_rest_route('hw/v1', '/home', [
         'methods' => WP_REST_Server::READABLE,
-        'callback' => static function () {
+        'callback' => static function (WP_REST_Request $request) {
             if (!function_exists('hw_home_build_public_payload')) {
                 return new WP_Error('hw_home_missing', __('Homepage payload unavailable', 'default'), ['status' => 500]);
             }
-            return rest_ensure_response(hw_home_build_public_payload());
+            $cacheable = hw_home_is_cacheable_guest_rest_request($request);
+            $cache_key = '';
+            if ($cacheable) {
+                $ver = function_exists('hw_discovery_guest_cache_version')
+                    ? hw_discovery_guest_cache_version()
+                    : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+                $react_flag = (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled()) ? '1' : '0';
+                $cache_key = 'hw_guest_home_v' . $ver . '_r' . $react_flag;
+                $cached = get_transient($cache_key);
+                if (is_array($cached) && empty($cached['flags']['preview_fill'])) {
+                    $response = rest_ensure_response($cached);
+                    $response->header('X-HW-Cache', 'HIT');
+                    return $response;
+                }
+            }
+            $payload = hw_home_build_public_payload();
+            $response = rest_ensure_response($payload);
+            if ($cacheable && $cache_key !== '' && is_array($payload)) {
+                $h3_logged_in = is_array($payload['h3'] ?? null) && !empty($payload['h3']['logged_in']);
+                $has_personal = !empty($payload['continue'])
+                    || !empty($payload['continue_items'])
+                    || !empty($payload['followed_updates'])
+                    || $h3_logged_in;
+                if (empty($payload['flags']['preview_fill']) && !$has_personal) {
+                    set_transient($cache_key, $payload, MINUTE_IN_SECONDS);
+                }
+                $response->header('X-HW-Cache', 'MISS');
+            }
+            return $response;
         },
         'permission_callback' => '__return_true',
     ]);
