@@ -8,6 +8,7 @@ type SharedCoverProps = {
   title: string;
   presentation: BookPresentation;
   cover?: string;
+  priority?: boolean;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -36,7 +37,7 @@ export type StoryCoverProps = StoryCoverButtonProps | StoryCoverLinkProps | Stor
  * Reuses `deriveBookPresentation` for dye/material. Home imports this from `visual/`.
  */
 export function StoryCover(props: StoryCoverProps) {
-  const { title, presentation, cover = "", className = "", style, children, ...rest } = props;
+  const { title, presentation, cover = "", priority = false, className = "", style, children, ...rest } = props;
   const p = presentation;
   const hasArt = Boolean(cover);
   const accessibleName = title;
@@ -62,7 +63,16 @@ export function StoryCover(props: StoryCoverProps) {
       <span className="hw-story-cover__shadow hw-object-contact-shadow" aria-hidden="true" />
       <span className="hw-story-cover__pages" aria-hidden="true" />
       <span className="hw-story-cover__body" aria-hidden={hasArt ? true : undefined}>
-        {hasArt ? <img className="hw-story-cover__art" src={cover} alt="" /> : null}
+        {hasArt ? (
+          <img
+            className="hw-story-cover__art"
+            src={cover}
+            alt=""
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={priority ? "high" : undefined}
+          />
+        ) : null}
         <span className="hw-story-cover__grain" />
       </span>
       <span className="hw-story-cover__thickness" aria-hidden="true" />
