@@ -1,6 +1,5 @@
 import { noise2D, random, type Point } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
-import { buildPlates } from "./worldPlates";
 import { blur2D, classifyBiome } from "./worldClimate";
 import { buildRivers, rasterizeRivers, CHAMFER_INF } from "./worldRivers";
 import { detectInlandLakes, erodeHeightfield } from "./worldErosion";
@@ -74,7 +73,6 @@ export function simulateWorld(
   const warpNoise = noise2D(`${seed}:warp-p1`);
   const detailNoise = noise2D(`${seed}:detail-p1`);
   const ridgeNoise = noise2D(`${seed}:ridge-p1`);
-  const plates = buildPlates(style, rand);
   const count = cols * rows;
 
   const rawHeights = new Float32Array(count);
@@ -319,7 +317,7 @@ export function simulateWorld(
 
   // 7. Rivers + Riparian Floodplains
   const rivers = buildRivers(seed, style, cols, rows, W, H, heights, count);
-  const { riverMask, riparian } = rasterizeRivers(rivers, cols, rows, W, H, heights);
+  const { riverMask, riparian } = rasterizeRivers(rivers, cols, rows, W, H, heights, count);
 
   // 8. Final Biome classification (boosted by lakes & riparian floodplains!)
   for (let k = 0; k < count; k++) {
