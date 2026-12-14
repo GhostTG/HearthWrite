@@ -12,8 +12,7 @@
   overflow: visible;
   color: var(--text);
   font-family: var(--ui);
-  background: var(--nav-bg, var(--surface));
-  border-bottom: 1px solid var(--cline-soft, var(--cline));
+  background: var(--surface);
   box-shadow: 0 7px 18px var(--shade-clay);
 }
 .wnav-bar {

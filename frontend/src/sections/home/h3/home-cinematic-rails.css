@@ -212,6 +212,7 @@ html.hw-h3-home .hw-h3 .csh > .cst {
   background: color-mix(in srgb, var(--control) 65%, var(--well));
 }
 .hw-h3 .bg-scov {
+  position: relative;
   display: block;
   width: 46px;
   aspect-ratio: 2 / 3;

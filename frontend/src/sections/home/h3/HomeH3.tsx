@@ -1,5 +1,5 @@
 /**
- * H3 homepage — locked Firelit Cedar layout.
+ * H3 homepage — locked clay discovery layout.
  * Order: S hero · Continue reading (2+ stories read) · New this week (+ Sponsored) ·
  * Browse by genre (serif tabs + 5-card strip) · Trending (continuous shared plank) ·
  * Latest updates + Weekly prompt split row · Story shelf.
