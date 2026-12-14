@@ -467,21 +467,10 @@ add_shortcode('hw_solo_studio', static function () {
     if (!is_user_logged_in()) {
         return '<div class="hw-studio-desk"><p>' . esc_html__('Sign in to open the Solo Writing Studio.', 'default') . '</p></div>';
     }
-    $uid = get_current_user_id();
-    $css_path = get_stylesheet_directory() . '/CSS/HearthWriteStudioActivities.css';
-    if (is_readable($css_path)) {
-        wp_enqueue_style(
-            'hw-studio-activities',
-            get_stylesheet_directory_uri() . '/CSS/HearthWriteStudioActivities.css',
-            [],
-            (string) filemtime($css_path)
-        );
+    if (function_exists('hw_frontend_enqueue_island')) {
+        hw_frontend_enqueue_island('solo-studio');
     }
-
-    $catalog = hw_studio_activity_catalog();
-    $rounds = hw_studio_distiller_rounds();
-    $lenses = hw_studio_remix_lenses();
-    $cards = hw_studio_crucible_cards();
+    $uid = get_current_user_id();
     $nonce = wp_create_nonce('hw_studio_nonce');
 
     $stories = get_posts([
@@ -491,247 +480,58 @@ add_shortcode('hw_solo_studio', static function () {
         'posts_per_page' => 50,
     ]);
 
-    global $wpdb;
-    $tbl = hw_studio_outputs_table();
-    $saved = [];
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
-        $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, activity_slug, title, payload_json, exported_story_id, created_at FROM %i WHERE user_id=%d ORDER BY id DESC LIMIT 20',
-            $tbl,
-            $uid
-        ), ARRAY_A);
-        $saved = is_array($rows) ? $rows : [];
+    $stories_payload = [];
+    $components_payload = [];
+    foreach ($stories as $st) {
+        if (!$st instanceof WP_Post) {
+            continue;
+        }
+        $sid = (int) $st->ID;
+        $stitle = (string) get_the_title($st);
+        $stories_payload[] = [
+            'id' => $sid,
+            'title' => $stitle,
+        ];
+        if (function_exists('hw_story_manager_entities_for_story')) {
+            $ents = hw_story_manager_entities_for_story($sid);
+            if (is_array($ents)) {
+                foreach ($ents as $ent) {
+                    $name = trim((string) ($ent['name'] ?? $ent['title'] ?? ''));
+                    if ($name === '') {
+                        continue;
+                    }
+                    $components_payload[] = [
+                        'id' => (int) ($ent['id'] ?? 0),
+                        'storyId' => $sid,
+                        'storyTitle' => $stitle,
+                        'type' => ucfirst((string) ($ent['entity_type'] ?? $ent['type'] ?? 'Component')),
+                        'name' => $name,
+                        'summary' => wp_strip_all_tags((string) ($ent['summary'] ?? $ent['description'] ?? '')),
+                    ];
+                }
+            }
+        }
     }
 
-    ob_start();
-    ?>
-    <section class="hw-studio-desk" data-hw-studio-desk data-nonce="<?php echo esc_attr($nonce); ?>">
-        <header class="hw-studio-desk__head">
-            <h2><?php esc_html_e('The Writing Studio', 'default'); ?></h2>
-            <nav class="hw-studio-tabs" role="tablist">
-                <?php $first = true; foreach ($catalog as $slug => $meta) : ?>
-                    <button type="button" class="hw-studio-tab<?php echo $first ? ' is-active' : ''; ?>" role="tab" data-studio-tab="<?php echo esc_attr($slug); ?>">
-                        <?php echo esc_html($meta['title']); ?>
-                    </button>
-                <?php $first = false; endforeach; ?>
-            </nav>
-        </header>
+    global $wpdb;
+    $tbl = hw_studio_outputs_table();
+    $saved_count = 0;
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
+        $saved_count = (int) $wpdb->get_var($wpdb->prepare(
+            'SELECT COUNT(*) FROM %i WHERE user_id=%d',
+            $tbl,
+            $uid
+        ));
+    }
 
-        <!-- 1. Piece Distiller -->
-        <div class="hw-studio-pane is-active" data-studio-pane="piece_distiller">
-            <div class="hw-studio-row">
-                <input type="text" class="hw-studio-input" data-distiller-name placeholder="<?php esc_attr_e('Component name (e.g. Mara Vance, The Ash Harbor)', 'default'); ?>" />
-                <select class="hw-studio-select" data-distiller-type>
-                    <option value="character"><?php esc_html_e('Character', 'default'); ?></option>
-                    <option value="place"><?php esc_html_e('Place', 'default'); ?></option>
-                    <option value="thread"><?php esc_html_e('Thread', 'default'); ?></option>
-                    <option value="story"><?php esc_html_e('Story', 'default'); ?></option>
-                </select>
-            </div>
-            <div class="hw-studio-distiller-rounds">
-                <?php foreach ($rounds as $r) : ?>
-                    <div class="hw-studio-round" data-round-key="<?php echo esc_attr($r['key']); ?>">
-                        <span class="hw-studio-round__label"><?php echo esc_html($r['label']); ?></span>
-                        <div class="hw-studio-chips">
-                            <?php foreach ($r['terms'] as $term) : ?>
-                                <button type="button" class="hw-studio-chip" data-term="<?php echo esc_attr($term); ?>"><?php echo esc_html($term); ?></button>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-            <div class="hw-studio-preview" data-distiller-preview></div>
-            <button type="button" class="hw-studio-primary" data-studio-save="piece_distiller"><?php esc_html_e('Save Definition Card', 'default'); ?></button>
-        </div>
+    $boot = [
+        'ajaxUrl' => admin_url('admin-ajax.php'),
+        'nonce' => $nonce,
+        'savedCount' => $saved_count,
+        'stories' => $stories_payload,
+        'components' => array_slice($components_payload, 0, 40),
+    ];
 
-        <!-- 2. Remix Room -->
-        <div class="hw-studio-pane" data-studio-pane="remix_room">
-            <select class="hw-studio-select" data-remix-lens>
-                <?php foreach ($lenses as $lens) : ?>
-                    <option value="<?php echo esc_attr($lens); ?>"><?php echo esc_html($lens); ?></option>
-                <?php endforeach; ?>
-            </select>
-            <textarea class="hw-studio-textarea" rows="8" data-studio-text="remix_room" placeholder="<?php esc_attr_e('Paste a paragraph and transform it through the lens above...', 'default'); ?>"></textarea>
-            <button type="button" class="hw-studio-primary" data-studio-save="remix_room"><?php esc_html_e('Save Remix', 'default'); ?></button>
-        </div>
-
-        <!-- 3. Character Crucible -->
-        <div class="hw-studio-pane" data-studio-pane="character_crucible">
-            <select class="hw-studio-select" data-crucible-card>
-                <?php foreach ($cards as $card) : ?>
-                    <option value="<?php echo esc_attr($card); ?>"><?php echo esc_html($card); ?></option>
-                <?php endforeach; ?>
-            </select>
-            <textarea class="hw-studio-textarea" rows="8" data-studio-text="character_crucible" placeholder="<?php esc_attr_e('Write how your character reacts under this pressure...', 'default'); ?>"></textarea>
-            <button type="button" class="hw-studio-primary" data-studio-save="character_crucible"><?php esc_html_e('Save Reaction', 'default'); ?></button>
-        </div>
-
-        <!-- 4. The Cut Room -->
-        <div class="hw-studio-pane" data-studio-pane="cut_room">
-            <div class="hw-studio-row">
-                <label class="hw-studio-budget"><span><?php esc_html_e('Word ceiling', 'default'); ?></span><input type="number" class="hw-studio-input" data-cut-ceiling value="120" min="20" max="2000" /></label>
-                <span class="hw-studio-counter" data-cut-counter>0 / 120</span>
-            </div>
-            <textarea class="hw-studio-textarea" rows="8" data-studio-text="cut_room" placeholder="<?php esc_attr_e('Distill your scene beneath the word ceiling...', 'default'); ?>"></textarea>
-            <button type="button" class="hw-studio-primary" data-studio-save="cut_room"><?php esc_html_e('Save Cut', 'default'); ?></button>
-        </div>
-
-        <!-- 5. Epistolary Desk -->
-        <div class="hw-studio-pane" data-studio-pane="epistolary_desk">
-            <textarea class="hw-studio-textarea" rows="8" data-studio-text="epistolary_desk" placeholder="<?php esc_attr_e('Draft a 2-3 message exchange between two characters...', 'default'); ?>"></textarea>
-            <button type="button" class="hw-studio-primary" data-studio-save="epistolary_desk"><?php esc_html_e('Save Exchange', 'default'); ?></button>
-        </div>
-
-        <!-- 6. Flow Sprint -->
-        <div class="hw-studio-pane" data-studio-pane="flow_sprint">
-            <div class="hw-studio-row">
-                <button type="button" class="hw-studio-chip" data-sprint-start="600">10m</button>
-                <button type="button" class="hw-studio-chip" data-sprint-start="900">15m</button>
-                <button type="button" class="hw-studio-chip" data-sprint-start="1500">25m</button>
-                <label class="hw-studio-toggle"><input type="checkbox" data-sprint-forward /> <?php esc_html_e('Forward Only', 'default'); ?></label>
-                <span class="hw-studio-counter" data-sprint-timer>10:00</span>
-            </div>
-            <textarea class="hw-studio-textarea" rows="10" data-studio-text="flow_sprint" placeholder="<?php esc_attr_e('Keep moving forward...', 'default'); ?>"></textarea>
-            <button type="button" class="hw-studio-primary" data-studio-save="flow_sprint"><?php esc_html_e('Save Sprint Draft', 'default'); ?></button>
-        </div>
-
-        <p class="hw-studio-status" data-studio-status aria-live="polite"></p>
-
-        <?php if (!empty($saved)) : ?>
-            <div class="hw-studio-archive">
-                <h3><?php esc_html_e('Saved Outputs', 'default'); ?></h3>
-                <div class="hw-studio-archive__list">
-                    <?php foreach ($saved as $s) : ?>
-                        <article class="hw-studio-saved" data-output-id="<?php echo (int) $s['id']; ?>">
-                            <div>
-                                <strong><?php echo esc_html((string) $s['title']); ?></strong>
-                                <span class="hw-studio-saved__meta"><?php echo esc_html((string) ($catalog[$s['activity_slug']]['title'] ?? $s['activity_slug'])); ?></span>
-                            </div>
-                            <?php if (!empty($stories)) : ?>
-                                <div class="hw-studio-saved__export">
-                                    <select class="hw-studio-select" data-export-story>
-                                        <?php foreach ($stories as $st) : ?>
-                                            <option value="<?php echo (int) $st->ID; ?>"><?php echo esc_html((string) $st->post_title); ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <button type="button" class="hw-studio-chip" data-studio-export="<?php echo (int) $s['id']; ?>"><?php esc_html_e('Export to Story Manager', 'default'); ?></button>
-                                </div>
-                            <?php endif; ?>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
-
-        <script>
-        (function () {
-          var desk = document.querySelector('[data-hw-studio-desk]');
-          if (!desk || desk.dataset.bound) return;
-          desk.dataset.bound = '1';
-          var picks = {};
-          var sprintId = null;
-
-          desk.addEventListener('click', function (ev) {
-            var tab = ev.target && ev.target.closest('[data-studio-tab]');
-            if (tab) {
-              var slug = tab.getAttribute('data-studio-tab');
-              desk.querySelectorAll('[data-studio-tab]').forEach(function (t) { t.classList.toggle('is-active', t === tab); });
-              desk.querySelectorAll('[data-studio-pane]').forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-studio-pane') === slug); });
-              return;
-            }
-            var chip = ev.target && ev.target.closest('[data-round-key] [data-term]');
-            if (chip) {
-              var round = chip.closest('[data-round-key]');
-              var key = round.getAttribute('data-round-key');
-              picks[key] = chip.getAttribute('data-term');
-              round.querySelectorAll('[data-term]').forEach(function (c) { c.classList.toggle('is-selected', c === chip); });
-              var prev = desk.querySelector('[data-distiller-preview]');
-              if (prev) {
-                prev.textContent = Object.keys(picks).map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1) + ': ' + picks[k]; }).join(' · ');
-              }
-              return;
-            }
-            var sp = ev.target && ev.target.closest('[data-sprint-start]');
-            if (sp) {
-              if (sprintId) clearInterval(sprintId);
-              var secs = parseInt(sp.getAttribute('data-sprint-start'), 10) || 600;
-              var tm = desk.querySelector('[data-sprint-timer]');
-              sprintId = setInterval(function () {
-                secs = Math.max(0, secs - 1);
-                var m = String(Math.floor(secs / 60)).padStart(2, '0');
-                var s = String(secs % 60).padStart(2, '0');
-                if (tm) tm.textContent = m + ':' + s;
-                if (secs <= 0) clearInterval(sprintId);
-              }, 1000);
-              return;
-            }
-            var saveBtn = ev.target && ev.target.closest('[data-studio-save]');
-            if (saveBtn) {
-              var act = saveBtn.getAttribute('data-studio-save');
-              var status = desk.querySelector('[data-studio-status]');
-              var payload = {};
-              var title = '';
-              if (act === 'piece_distiller') {
-                var nm = desk.querySelector('[data-distiller-name]');
-                var tp = desk.querySelector('[data-distiller-type]');
-                title = (nm && nm.value ? nm.value.trim() : 'Piece Definition');
-                payload = { component_type: tp ? tp.value : 'character', picks: picks, summary: Object.keys(picks).map(function (k) { return k + ': ' + picks[k]; }).join(' · ') };
-              } else {
-                var ta = desk.querySelector('[data-studio-text="' + act + '"]');
-                payload = { text: ta ? ta.value : '' };
-              }
-              var fd = new FormData();
-              fd.append('action', 'hw_studio_activity_save');
-              fd.append('activity_slug', act);
-              fd.append('title', title);
-              fd.append('payload', JSON.stringify(payload));
-              fd.append('nonce', desk.getAttribute('data-nonce') || '');
-              fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
-                .then(function (r) { return r.json(); })
-                .then(function (j) {
-                  if (status) status.textContent = (j && j.success) ? ('Saved' + (j.data.xp_granted ? ' · +' + j.data.xp_granted + ' XP' : '')) : 'Unable to save.';
-                });
-              return;
-            }
-            var expBtn = ev.target && ev.target.closest('[data-studio-export]');
-            if (expBtn) {
-              var card = expBtn.closest('[data-output-id]');
-              var sel = card ? card.querySelector('[data-export-story]') : null;
-              var fd2 = new FormData();
-              fd2.append('action', 'hw_studio_activity_export');
-              fd2.append('output_id', expBtn.getAttribute('data-studio-export'));
-              fd2.append('story_id', sel ? sel.value : '0');
-              fd2.append('nonce', desk.getAttribute('data-nonce') || '');
-              fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd2 })
-                .then(function (r) { return r.json(); })
-                .then(function (j) {
-                  expBtn.textContent = (j && j.success) ? 'Exported' : 'Error';
-                });
-            }
-          });
-
-          var cutTa = desk.querySelector('[data-studio-text="cut_room"]');
-          if (cutTa) {
-            cutTa.addEventListener('input', function () {
-              var ceil = parseInt((desk.querySelector('[data-cut-ceiling]') || {}).value, 10) || 120;
-              var words = cutTa.value.trim() ? cutTa.value.trim().split(/\s+/).length : 0;
-              var ctr = desk.querySelector('[data-cut-counter]');
-              if (ctr) ctr.textContent = words + ' / ' + ceil;
-            });
-          }
-
-          var spTa = desk.querySelector('[data-studio-text="flow_sprint"]');
-          if (spTa) {
-            spTa.addEventListener('keydown', function (ev) {
-              var fwd = desk.querySelector('[data-sprint-forward]');
-              if (fwd && fwd.checked && (ev.key === 'Backspace' || ev.key === 'Delete')) {
-                ev.preventDefault();
-              }
-            });
-          }
-        })();
-        </script>
-    </section>
-    <?php
-    return (string) ob_get_clean();
+    return '<div id="hw-solo-studio-root" data-hw-island="solo-studio"></div>'
+        . '<script>window.__HW_SOLO_STUDIO__=' . wp_json_encode($boot) . ';</script>';
 });

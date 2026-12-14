@@ -1036,124 +1036,66 @@ add_shortcode('hw_craft_studies', static function () {
     if (!is_user_logged_in()) {
         return '<div class="hw-lds-desk"><p>' . esc_html__('Sign in to practice Craft Studies.', 'default') . '</p></div>';
     }
+    if (function_exists('hw_frontend_enqueue_island')) {
+        hw_frontend_enqueue_island('craft-studies');
+    }
     $uid = get_current_user_id();
     $drills = hw_lds_drill_catalog();
     $counts = hw_lds_user_evidence_counts($uid);
     $nonce = wp_create_nonce('hw_lds_nonce');
-    $families = [
+    $base_uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/progression/ceramic/badges/';
+    $family_labels = [
         'lds_pov' => __('Steady Lens · POV', 'default'),
         'lds_continuity' => __('Continuity Eye', 'default'),
         'lds_revision' => __('Line-Edit Razor', 'default'),
         'lds_dialogue' => __('Dialogue Ear', 'default'),
         'lds_form' => __('Meter & Form', 'default'),
     ];
+    $tier_names = [1 => 'Bronze', 2 => 'Silver', 3 => 'Gold', 4 => 'Ember'];
 
-    ob_start();
-    ?>
-    <section class="hw-lds-desk" data-hw-lds-desk data-nonce="<?php echo esc_attr($nonce); ?>">
-        <header class="hw-lds-desk__head">
-            <div class="hw-lds-desk__pills" role="tablist" aria-label="<?php esc_attr_e('Craft study families', 'default'); ?>">
-                <button type="button" class="hw-lds-pill is-active" data-hw-lds-filter="all" aria-pressed="true">
-                    <span><?php esc_html_e('All Studies', 'default'); ?></span>
-                </button>
-                <?php foreach ($families as $fam => $label) : ?>
-                    <button type="button" class="hw-lds-pill" data-hw-lds-filter="<?php echo esc_attr($fam); ?>" aria-pressed="false">
-                        <?php
-                        if (function_exists('hw_progression_render_faceted_seal')) {
-                            $cnt = (int) ($counts[$fam] ?? 0);
-                            echo hw_progression_render_faceted_seal($fam, 'hex', max(1, min(4, $cnt)), $cnt <= 0, 34); // phpcs:ignore
-                        }
-                        ?>
-                        <span><?php echo esc_html($label . ' · ' . (int) ($counts[$fam] ?? 0)); ?></span>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-        </header>
-        <div class="hw-lds-grid">
-            <?php foreach ($drills as $d) :
-                $dfam = (string) ($d['family'] ?? '');
-                ?>
-                <article class="hw-lds-card" data-study="<?php echo esc_attr($d['slug']); ?>" data-family="<?php echo esc_attr($dfam); ?>">
-                    <div class="hw-lds-card__head">
-                        <h3><?php echo esc_html($d['title']); ?></h3>
-                        <span class="hw-lds-card__family"><?php echo esc_html($families[$dfam] ?? $dfam); ?></span>
-                    </div>
-                    <?php foreach ($d['questions'] as $q) : ?>
-                        <div class="hw-lds-q" data-qid="<?php echo esc_attr($q['id']); ?>">
-                            <blockquote class="hw-lds-excerpt"><?php echo esc_html($q['excerpt']); ?></blockquote>
-                            <p class="hw-lds-prompt"><?php echo esc_html($q['prompt']); ?></p>
-                            <div class="hw-lds-opts">
-                                <?php foreach ($q['options'] as $idx => $opt) : ?>
-                                    <label class="hw-lds-opt">
-                                        <input type="radio" name="<?php echo esc_attr($d['slug'] . '_' . $q['id']); ?>" value="<?php echo (int) $idx; ?>" />
-                                        <span><?php echo esc_html($opt); ?></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                    <button type="button" class="hw-lds-submit" data-hw-lds-submit="<?php echo esc_attr($d['slug']); ?>">
-                        <?php esc_html_e('Check Study', 'default'); ?>
-                    </button>
-                    <div class="hw-lds-result" data-hw-lds-result aria-live="polite"></div>
-                </article>
-            <?php endforeach; ?>
-        </div>
-        <script>
-        (function () {
-          var desk = document.querySelector('[data-hw-lds-desk]');
-          if (!desk || desk.dataset.bound) return;
-          desk.dataset.bound = '1';
-          desk.addEventListener('click', function (ev) {
-            var filterBtn = ev.target && ev.target.closest('[data-hw-lds-filter]');
-            if (filterBtn) {
-              var fam = filterBtn.getAttribute('data-hw-lds-filter') || 'all';
-              desk.querySelectorAll('[data-hw-lds-filter]').forEach(function (p) {
-                var on = p === filterBtn;
-                p.classList.toggle('is-active', on);
-                p.setAttribute('aria-pressed', on ? 'true' : 'false');
-              });
-              desk.querySelectorAll('.hw-lds-card[data-family]').forEach(function (c) {
-                c.hidden = (fam !== 'all' && c.getAttribute('data-family') !== fam);
-              });
-              return;
-            }
-            var btn = ev.target && ev.target.closest('[data-hw-lds-submit]');
-            if (!btn || btn.disabled) return;
-            var slug = btn.getAttribute('data-hw-lds-submit');
-            var card = btn.closest('[data-study]');
-            var out = card ? card.querySelector('[data-hw-lds-result]') : null;
-            var answers = {};
-            if (card) {
-              card.querySelectorAll('.hw-lds-q').forEach(function (qEl) {
-                var qid = qEl.getAttribute('data-qid');
-                var checked = qEl.querySelector('input[type="radio"]:checked');
-                if (qid && checked) answers[qid] = parseInt(checked.value, 10);
-              });
-            }
-            btn.disabled = true;
-            var fd = new FormData();
-            fd.append('action', 'hw_lds_submit_attempt');
-            fd.append('study_slug', slug || '');
-            fd.append('answers', JSON.stringify(answers));
-            fd.append('nonce', desk.getAttribute('data-nonce') || '');
-            fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
-              .then(function (r) { return r.json(); })
-              .then(function (j) {
-                btn.disabled = false;
-                if (!out || !j || !j.success || !j.data) return;
-                var d = j.data;
-                var lines = [(d.passed ? 'Passed' : 'Keep refining') + ' (' + d.score + '/' + d.max_score + ')' + (d.xp_granted ? ' · +' + d.xp_granted + ' XP' : '')];
-                (d.feedback || []).forEach(function (f) {
-                  lines.push((f.correct ? '✓ ' : '✕ ') + f.explanation);
-                });
-                out.textContent = lines.join(' — ');
-              })
-              .catch(function () { btn.disabled = false; });
-          });
-        })();
-        </script>
-    </section>
-    <?php
-    return (string) ob_get_clean();
+    $families_payload = [];
+    $verified_total = 0;
+    foreach ($family_labels as $fam => $label) {
+        $cnt = (int) ($counts[$fam] ?? 0);
+        $verified_total += min(4, $cnt);
+        $tier = max(1, min(4, $cnt > 0 ? $cnt : 1));
+        $families_payload[] = [
+            'slug' => $fam,
+            'label' => $label,
+            'count' => $cnt,
+            'totalDrills' => 3,
+            'tierName' => $cnt > 0 ? ($tier_names[$tier] ?? 'Bronze') : 'Unranked',
+            'sealUrl' => $base_uri . $fam . '-t' . $tier . '.webp',
+            'locked' => $cnt <= 0,
+        ];
+    }
+
+    $questions_payload = [];
+    foreach ($drills as $d) {
+        foreach ((array) ($d['questions'] ?? []) as $q) {
+            $questions_payload[] = [
+                'studySlug' => (string) ($d['slug'] ?? ''),
+                'studyTitle' => (string) ($d['title'] ?? ''),
+                'family' => (string) ($d['family'] ?? ''),
+                'qid' => (string) ($q['id'] ?? ''),
+                'excerpt' => (string) ($q['excerpt'] ?? ''),
+                'prompt' => (string) ($q['prompt'] ?? ''),
+                'options' => array_values((array) ($q['options'] ?? [])),
+                'correct' => (int) ($q['correct'] ?? 0),
+                'explanation' => (string) ($q['explanation'] ?? ''),
+            ];
+        }
+    }
+
+    $boot = [
+        'ajaxUrl' => admin_url('admin-ajax.php'),
+        'nonce' => $nonce,
+        'verifiedTotal' => $verified_total,
+        'verifiedMax' => 20,
+        'families' => $families_payload,
+        'questions' => $questions_payload,
+    ];
+
+    return '<div id="hw-craft-studies-root" data-hw-island="craft-studies"></div>'
+        . '<script>window.__HW_CRAFT_STUDIES__=' . wp_json_encode($boot) . ';</script>';
 });
