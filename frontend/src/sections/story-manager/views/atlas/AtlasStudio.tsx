@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { LAYERS, PRESETS, type AtlasBase, type Layer, type Layers, type LayerState, type Preset } from "./presets";
+import {
+  featuresForPreset, LAYERS, PRESETS,
+  type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
+  type Layer, type Layers, type LayerState, type Preset,
+} from "./presets";
 
 function Opacity({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState<number | null>(null);
@@ -12,11 +16,13 @@ function Opacity({ label, value, onChange }: { label: string; value: number; onC
     onChange={(event) => setDraft(Number(event.target.value) / 100)} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />;
 }
 
-export function AtlasStudio({ preset, seed, layers, busy, onLayer, onPreset, onSeed, onUpload }: {
-  preset: AtlasBase; seed: string; layers: Layers; busy: boolean;
+export function AtlasStudio({ preset, seed, layers, features, busy, onLayer, onFeature, onPreset, onSeed, onUpload }: {
+  preset: AtlasBase; seed: string; layers: Layers; features: GeneratedFeatures; busy: boolean;
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
+  onFeature: (id: GeneratedFeature, enabled: boolean) => void;
   onPreset: (preset: Preset) => void; onSeed: (seed: string) => void; onUpload: () => void;
 }) {
+  const optionalFeatures = featuresForPreset(preset);
   return (
     <fieldset className="atlas-studio" disabled={busy}>
       <div className="atlas-settings">
@@ -39,6 +45,18 @@ export function AtlasStudio({ preset, seed, layers, busy, onLayer, onPreset, onS
         ) : null}
         {preset === "image" ? <button type="button" className="btn sm" onClick={onUpload}>Replace image</button> : null}
       </div>
+      {optionalFeatures.length ? (
+        <>
+          <strong>Generated Features</strong>
+          {optionalFeatures.map(([id, label]) => (
+            <div className="atlas-layer" key={id}>
+              <label>
+                <input type="checkbox" checked={features[id]} onChange={(event) => onFeature(id, event.target.checked)} /> {label}
+              </label>
+            </div>
+          ))}
+        </>
+      ) : null}
       <strong>Layer Stack</strong>
       {LAYERS.map(([id, label]) => (
         <div className="atlas-layer" key={id}>

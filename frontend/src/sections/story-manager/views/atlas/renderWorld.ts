@@ -5,7 +5,7 @@ function bump(x: number, y: number, cx: number, cy: number, rx: number, ry: numb
 }
 
 export function renderWorld(scene: Scene) {
-  const { ctx, palette: p, layers, seed, preview } = scene;
+  const { ctx, palette: p, layers, features, seed, preview } = scene;
   const noise = noise2D(seed);
   const rand = random(seed);
   const cols = preview ? 240 : 520, rows = Math.round(cols * H / W);
@@ -39,7 +39,10 @@ export function renderWorld(scene: Scene) {
   if (!rc) throw new Error("Atlas terrain canvas unavailable");
   const img = rc.createImageData(cols, rows);
   const opacity = (id: "terrain" | "water" | "grid" | "realms") => layers[id].visible ? layers[id].opacity : 0;
-  const base = opacity("terrain"), water = opacity("water"), contours = opacity("grid"), political = opacity("realms");
+  const base = opacity("terrain");
+  const water = opacity("water");
+  const contours = features.contours ? (layers.grid.visible ? layers.grid.opacity : 1) : 0;
+  const political = features.borders ? opacity("realms") : 0;
   const deep = mix(p.ground, p.water, .21), shallows = mix(p.ground, p.water, .58);
   const loam = mix(p.paper, p.green, .29), upland = mix(p.paper, p.gold, .50), peak = mix(p.ink, p.gold, .19);
   for (let k = 0; k < count; k++) {
@@ -53,7 +56,7 @@ export function renderWorld(scene: Scene) {
     let rgb = sea ? mix(p.ground, mix(deep, shallows, Math.max(0, 1 - Math.floor(-h / band) / 7)), water)
       : mix(p.ground, h < .38 ? mix(loam, upland, h / .38) : mix(upland, peak, Math.min(1, (h - .38) * 2.1)), base);
     if (!sea && base) rgb = mix(rgb, slope < 0 ? p.ground : p.ink, Math.abs(slope) * base);
-    if (contour) rgb = mix(rgb, sea ? p.water : p.muted, sea ? .24 * water : .33 * contours);
+    if (contour && contours) rgb = mix(rgb, sea ? p.water : p.muted, (sea ? .24 * water : .33) * contours);
     if (!sea && (heights[left] < 0 || heights[top] < 0)) rgb = mix(rgb, p.gold, .57 * base);
     if (!sea && political) {
       const r = realms[k];
@@ -66,44 +69,48 @@ export function renderWorld(scene: Scene) {
   ctx.drawImage(raster, 0, 0, W, H);
 
   const index = (x: number, y: number) => Math.min(rows - 1, Math.floor(y * rows / H)) * cols + Math.min(cols - 1, Math.floor(x * cols / W));
-  layer(scene, "terrain", () => {
-    for (let n = 0; n < (preview ? 480 : 2450); n++) {
-      const x = rand() * W, y = rand() * H, h = heights[index(x, y)];
-      if (h > .49 && rand() < .44) {
-        const size = 2 + rand() * (h * 8);
-        path(ctx, [[x - size,y + size * .6], [x,y - size], [x + size,y + size * .6]], true);
-        ctx.fillStyle = color(mix(p.ground, p.ink, .46), .67); ctx.fill();
-        path(ctx, [[x - size,y + size * .6], [x,y - size], [x + 1,y + size * .2]]);
-        ctx.strokeStyle = color(p.gold, .48); ctx.lineWidth = .8; ctx.stroke();
-      } else if (h > .06 && h < .43 && noise(x / 74 + 14, y / 74) > .009) {
-        ctx.fillStyle = color(mix(p.ground, p.green, .67), .62);
-        for (let t = 0; t < 5; t++) dot(ctx, x + rand() * 9, y + rand() * 8, .7 + rand() * 1.8);
+  if (features.relief) {
+    layer(scene, "terrain", () => {
+      for (let n = 0; n < (preview ? 480 : 2450); n++) {
+        const x = rand() * W, y = rand() * H, h = heights[index(x, y)];
+        if (h > .49 && rand() < .44) {
+          const size = 2 + rand() * (h * 8);
+          path(ctx, [[x - size,y + size * .6], [x,y - size], [x + size,y + size * .6]], true);
+          ctx.fillStyle = color(mix(p.ground, p.ink, .46), .67); ctx.fill();
+          path(ctx, [[x - size,y + size * .6], [x,y - size], [x + 1,y + size * .2]]);
+          ctx.strokeStyle = color(p.gold, .48); ctx.lineWidth = .8; ctx.stroke();
+        } else if (h > .06 && h < .43 && noise(x / 74 + 14, y / 74) > .009) {
+          ctx.fillStyle = color(mix(p.ground, p.green, .67), .62);
+          for (let t = 0; t < 5; t++) dot(ctx, x + rand() * 9, y + rand() * 8, .7 + rand() * 1.8);
+        }
       }
-    }
-  });
+    });
+  }
 
-  const riverRand = random(`${seed}:watershed`);
-  layer(scene, "water", () => {
-    for (let r = 0; r < 22; r++) {
-      let i = index(W * (.22 + riverRand() * .43), H * (.21 + riverRand() * .53));
-      if (heights[i] < .28) continue;
-      const points: Point[] = [];
-      const seen = new Set<number>();
-      let reachedSea = false;
-      for (let n = 0; n < 230; n++) {
-        points.push([(i % cols) * W / cols, Math.floor(i / cols) * H / rows]);
-        if (heights[i] < 0) { reachedSea = true; break; }
-        seen.add(i);
-        const next = [i - 1, i + 1, i - cols, i + cols, i - cols - 1, i - cols + 1, i + cols - 1, i + cols + 1]
-          .filter((j) => j >= 0 && j < count && !seen.has(j))
-          .reduce((best, j) => best < 0 || heights[j] < heights[best] ? j : best, -1);
-        if (next < 0 || heights[next] - heights[i] > .012) break;
-        i = next;
+  if (features.rivers) {
+    const riverRand = random(`${seed}:watershed`);
+    layer(scene, "water", () => {
+      for (let r = 0; r < 22; r++) {
+        let i = index(W * (.22 + riverRand() * .43), H * (.21 + riverRand() * .53));
+        if (heights[i] < .28) continue;
+        const points: Point[] = [];
+        const seen = new Set<number>();
+        let reachedSea = false;
+        for (let n = 0; n < 230; n++) {
+          points.push([(i % cols) * W / cols, Math.floor(i / cols) * H / rows]);
+          if (heights[i] < 0) { reachedSea = true; break; }
+          seen.add(i);
+          const next = [i - 1, i + 1, i - cols, i + cols, i - cols - 1, i - cols + 1, i + cols - 1, i + cols + 1]
+            .filter((j) => j >= 0 && j < count && !seen.has(j))
+            .reduce((best, j) => best < 0 || heights[j] < heights[best] ? j : best, -1);
+          if (next < 0 || heights[next] - heights[i] > .012) break;
+          i = next;
+        }
+        if (!reachedSea || points.length < 13) continue;
+        path(ctx, points);
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = color(p.water, .86); ctx.lineWidth = preview ? 2.4 : 1.5; ctx.stroke();
       }
-      if (!reachedSea || points.length < 13) continue;
-      path(ctx, points);
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = color(p.water, .86); ctx.lineWidth = preview ? 2.4 : 1.5; ctx.stroke();
-    }
-  });
+    });
+  }
 }

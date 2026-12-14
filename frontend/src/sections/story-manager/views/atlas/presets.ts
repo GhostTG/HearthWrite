@@ -23,6 +23,46 @@ export type Layer = typeof LAYERS[number][0];
 export type LayerState = { visible: boolean; opacity: number };
 export type Layers = Record<Layer, LayerState>;
 
+export const WORLD_FEATURES = [
+  ["contours", "Elevation contours"],
+  ["rivers", "Rivers"],
+  ["borders", "Political borders"],
+  ["relief", "Mountains & forests"],
+] as const;
+
+export const CITY_FEATURES = [
+  ["grid", "Overlay grid"],
+  ["piers", "Harbor piers"],
+  ["districts", "Sample districts"],
+  ["transit", "Transit lines"],
+] as const;
+
+export type WorldFeature = typeof WORLD_FEATURES[number][0];
+export type CityFeature = typeof CITY_FEATURES[number][0];
+export type GeneratedFeature = WorldFeature | CityFeature;
+export type GeneratedFeatures = Record<GeneratedFeature, boolean>;
+
+const ALL_FEATURES: GeneratedFeature[] = [
+  ...WORLD_FEATURES.map(([id]) => id),
+  ...CITY_FEATURES.map(([id]) => id),
+];
+
+export function featuresForPreset(preset: AtlasBase): readonly (readonly [GeneratedFeature, string])[] {
+  if (preset === "world") return WORLD_FEATURES;
+  if (preset === "city") return CITY_FEATURES;
+  return [];
+}
+
+/**
+ * Optional procedural overlays default to OFF so newly generated Regional World
+ * and City & Transit maps start with the bare minimum geography/streets.
+ */
+export function readFeatures(raw: string | undefined): GeneratedFeatures {
+  let values: Partial<Record<GeneratedFeature, unknown>> | null = null;
+  try { values = raw ? JSON.parse(raw) : null; } catch { /* Invalid JSON falls back to bare minimum. */ }
+  return Object.fromEntries(ALL_FEATURES.map((id) => [id, values?.[id] === true])) as GeneratedFeatures;
+}
+
 export function presetOf(attrs: Record<string, string>): AtlasBase {
   return PRESETS.find(({ id }) => id === attrs.preset)?.id ?? (attrs.base === "image" ? "image" : "sketch");
 }
@@ -30,10 +70,11 @@ export function presetOf(attrs: Record<string, string>): AtlasBase {
 export function readLayers(raw: string | undefined, preset: AtlasBase): Layers {
   let values: Partial<Layers> | null = null;
   try { values = raw ? JSON.parse(raw) : null; } catch { /* Legacy or malformed attributes use preset defaults. */ }
+  const bareGrid = preset === "image" || preset === "world" || preset === "city";
   return Object.fromEntries(LAYERS.map(([id]) => {
     const layer = values?.[id];
     return [id, {
-      visible: typeof layer?.visible === "boolean" ? layer.visible : id !== "grid" || preset !== "image",
+      visible: typeof layer?.visible === "boolean" ? layer.visible : id !== "grid" || !bareGrid,
       opacity: typeof layer?.opacity === "number" ? Math.max(0, Math.min(1, layer.opacity)) : 1,
     }];
   })) as Layers;

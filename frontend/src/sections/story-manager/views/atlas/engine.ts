@@ -1,4 +1,4 @@
-import type { Layer, Layers } from "./presets";
+import type { GeneratedFeatures, Layer, Layers } from "./presets";
 
 export const W = 960;
 export const H = 600;
@@ -65,6 +65,7 @@ export type Scene = {
   ctx: CanvasRenderingContext2D;
   palette: Palette;
   layers: Layers;
+  features: GeneratedFeatures;
   seed: string;
   floor: number;
   preview: boolean;

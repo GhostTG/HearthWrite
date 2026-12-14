@@ -7,7 +7,7 @@ import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
-import { newSeed, presetOf, readLayers, type AtlasBase } from "./presets";
+import { newSeed, presetOf, readFeatures, readLayers, type AtlasBase } from "./presets";
 import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
 import { TemporalBar } from "./TemporalBar";
@@ -67,6 +67,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const temporal = map.attrs.temporal_enabled === "1";
   const floor = Math.max(-5, Math.min(20, Number.parseInt(map.attrs.floor_level || "0", 10) || 0));
   const layers = readLayers(map.attrs.layers, preset);
+  const features = readFeatures(map.attrs.features);
   const image = map.media_url || map.attrs.image_url;
   const sketches = parseSketch(map.attrs.sketch);
   const breadcrumb = mapBreadcrumb(maps, map);
@@ -369,7 +370,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} floor={floor} layers={map.attrs.layers} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} floor={floor} layers={map.attrs.layers} features={map.attrs.features} /> : null}
                 <svg className="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                   {(preset === "floorplan" || preset === "image") && visible("grid") ? <g className="atlas-grid" opacity={layers.grid.opacity}>
                     {Array.from({ length: 49 }, (_, i) => (i + 1) * 2).map((n) => <path key={n} d={`M ${n},0 V 100 M 0,${n} H 100`} className={n % 10 === 0 ? "major" : undefined} />)}
@@ -465,8 +466,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="atlas-scale"><span>0</span><span>{Math.round(100 / frame.scale)} km</span><i /></div>
           </> : null}
         </div>}
-        {studio ? <AtlasStudio preset={preset} seed={seed} layers={layers} busy={busy}
+        {studio ? <AtlasStudio preset={preset} seed={seed} layers={layers} features={features} busy={busy}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
+          onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
           onPreset={choosePreset} onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
