@@ -71,7 +71,7 @@ Read relevant files before implementing or debugging.
 | [docs/design/clay-handoff/README.md](docs/design/clay-handoff/README.md) | Active clay theme handoff |
 | [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired; code removed 2026-12-14, docs kept as history) |
 
-Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
+Also: root `ARCHITECTURE.md`; archived legacy snapshots in [`docs/archive/`](docs/archive/README.md) (`docs/archive/PROJECT_STATE.md`, `docs/archive/ACTIVE_SNIPPETS.md`, `docs/archive/KNOWN_ISSUES.md`, `docs/archive/MIGRATION_STATUS.md`).
 
 Clay is the live visual system. The Room stack (flag, PHP, CSS, assets, React, guards, matrix tests) was removed on 2026-12-14; its docs and `.cursor/rules/Hearthwrite-Room-*` stay as history only. Do not revive Room as the site look.
 
