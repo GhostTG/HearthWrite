@@ -17,6 +17,7 @@ function hw_author_dashboard_enqueue_assets() {
     $dash_deps = [];
     $panel = function_exists('hw_author_dashboard_get_active_panel')
         ? hw_author_dashboard_get_active_panel()
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only panel routing query param.
         : (isset($_GET['hw_dashboard']) ? sanitize_key((string) wp_unslash($_GET['hw_dashboard'])) : 'overview');
     $fe = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteFrontendTokens.css';
     if (is_readable($fe)) {
@@ -132,11 +133,13 @@ function hw_author_dashboard_enqueue_assets() {
             );
         }
     }
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param for asset enqueue check.
     $story_manager_react = $panel === 'manage'
         && function_exists('hw_story_manager_react_enabled')
         && hw_story_manager_react_enabled()
         && isset($_GET['story_id'])
         && absint($_GET['story_id']) > 0;
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
     if ($panel === 'manage' && !$story_manager_react) {
         $path = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardManage.css';
         if (is_readable($path)) {

@@ -178,10 +178,8 @@ function kchw_hw_render_hearth_flanks_markup() {
         return;
     }
     $rendered = true;
-    $atm = esc_url($urls['atmosphere']);
-
     echo '<div class="hw-hearth-flanks" aria-hidden="true">';
-    echo '<img class="hw-hearth-flanks__plate" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
+    echo '<img class="hw-hearth-flanks__plate" src="' . esc_url($urls['atmosphere']) . '" alt="" decoding="async" loading="eager" />';
     echo '<div class="hw-hearth-flanks__veil"></div>';
     echo '<div class="hw-hearth-flanks__ember"></div>';
     echo '</div>';
@@ -331,11 +329,13 @@ add_action('wp_enqueue_scripts', static function () {
             kchw_hw_child_asset_ver('JS/HearthWriteExplore.js'),
             true
         );
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only debug display query params.
         $visual_dummy = (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
-            || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1');
+            || (isset($_GET['hw_explore_dummy']) && sanitize_key(wp_unslash((string) $_GET['hw_explore_dummy'])) === '1');
         $pad_empty = $visual_dummy
             || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY)
-            || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1');
+            || (isset($_GET['hw_explore_pad']) && sanitize_key(wp_unslash((string) $_GET['hw_explore_pad'])) === '1');
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $polish = function_exists('hw_explore_polish_enabled') ? hw_explore_polish_enabled() : true;
         wp_localize_script('kchw-hw-explore', 'HearthwriteExplore', [
             'storiesEndpoint' => esc_url_raw(rest_url('hw/v1/explore/stories')),
@@ -509,7 +509,8 @@ add_action('wp_print_styles', static function () {
         wp_dequeue_style('kchw-hw-side-panels');
     }
 
-    $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for asset dequeue check.
+    $space = isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : '';
     if (
         $space === ''
         && function_exists('hw_communities_react_enabled')
@@ -557,7 +558,8 @@ add_action('wp_print_scripts', static function () {
     if (
         function_exists('hw_communities_react_enabled')
         && hw_communities_react_enabled()
-        && (isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '') === ''
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for asset dequeue check.
+        && (isset($_GET['hw_space']) ? sanitize_key(wp_unslash((string) $_GET['hw_space'])) : '') === ''
         && (
             is_page('communities')
             || kchw_hw_queried_post_has_shortcode('hearthwrite_communities')

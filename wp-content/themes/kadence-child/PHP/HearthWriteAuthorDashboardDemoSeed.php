@@ -206,6 +206,7 @@ add_filter('hw_author_dashboard_demo_mode', static function ($on, $author_id, $a
     if ($on || !hw_ad_demo_is_admin_preview()) {
         return (bool) $on;
     }
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only admin preview query params.
     if (isset($_GET['hw_demo']) && sanitize_text_field((string) wp_unslash($_GET['hw_demo'])) === '1') {
         return true;
     }
@@ -215,6 +216,7 @@ add_filter('hw_author_dashboard_demo_mode', static function ($on, $author_id, $a
     } elseif (isset($_GET['hw_story'])) {
         $story_id = absint(wp_unslash($_GET['hw_story']));
     }
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
     if ($story_id > 0 && hw_ad_demo_is_demo_story($story_id)) {
         return true;
     }

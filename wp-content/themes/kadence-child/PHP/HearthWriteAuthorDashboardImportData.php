@@ -80,6 +80,7 @@ if (!function_exists('hw_import_ajax_upload_file')) {
             wp_send_json_error(['message' => __('No file was uploaded.', 'default')]);
         }
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- upload array validated below (size, extension, sanitize_file_name).
         $file = $_FILES['import_file'];
         $max = defined('HW_IMPORT_MAX_FILE_BYTES') ? HW_IMPORT_MAX_FILE_BYTES : (20 * 1024 * 1024);
 

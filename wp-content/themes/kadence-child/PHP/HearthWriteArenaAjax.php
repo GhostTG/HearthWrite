@@ -14,14 +14,15 @@ function hw_arena_ajax_boot() {
 }
 
 add_action('wp_ajax_hw_arena_save_draft', static function () {
+    check_ajax_referer('hw_arena_nonce', 'nonce');
     hw_arena_ajax_boot();
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('arena_save_draft', 40, 60);
     }
     $prompt_id = isset($_POST['prompt_id']) ? absint($_POST['prompt_id']) : 0;
     $submission_id = isset($_POST['submission_id']) ? absint($_POST['submission_id']) : 0;
-    $title = isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '';
-    $content = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : '';
+    $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
+    $content = isset($_POST['content']) ? wp_kses_post(wp_unslash((string) $_POST['content'])) : '';
     $meta = hw_arena_get_prompt_meta($prompt_id);
     if ($meta['status'] !== 'active') {
         wp_send_json_error(['message' => 'Prompt is not open for writing.'], 400);
@@ -44,14 +45,15 @@ add_action('wp_ajax_hw_arena_save_draft', static function () {
 });
 
 add_action('wp_ajax_hw_arena_submit', static function () {
+    check_ajax_referer('hw_arena_nonce', 'nonce');
     hw_arena_ajax_boot();
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('arena_submit', 8, 300);
     }
     $prompt_id = isset($_POST['prompt_id']) ? absint($_POST['prompt_id']) : 0;
     $submission_id = isset($_POST['submission_id']) ? absint($_POST['submission_id']) : 0;
-    $title = isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '';
-    $content = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : '';
+    $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
+    $content = isset($_POST['content']) ? wp_kses_post(wp_unslash((string) $_POST['content'])) : '';
     $meta = hw_arena_get_prompt_meta($prompt_id);
     if ($meta['status'] !== 'active') {
         wp_send_json_error(['message' => 'Prompt is not open for submissions.'], 400);
@@ -98,6 +100,7 @@ add_action('wp_ajax_hw_arena_submit', static function () {
 });
 
 add_action('wp_ajax_hw_arena_vote', static function () {
+    check_ajax_referer('hw_arena_nonce', 'nonce');
     hw_arena_ajax_boot();
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('arena_vote', 40, 60);
@@ -216,12 +219,13 @@ add_action('wp_ajax_nopriv_hw_arena_leaderboard', static function () {
 });
 
 add_action('wp_ajax_hw_arena_report', static function () {
+    check_ajax_referer('hw_arena_nonce', 'nonce');
     hw_arena_ajax_boot();
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('arena_report', 8, 300);
     }
     $submission_id = isset($_POST['submission_id']) ? absint($_POST['submission_id']) : 0;
-    $reason = isset($_POST['reason']) ? wp_unslash((string) $_POST['reason']) : '';
+    $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash((string) $_POST['reason'])) : '';
     $id = hw_arena_report_submission($submission_id, get_current_user_id(), $reason);
     if (!$id) {
         wp_send_json_error(['message' => 'Could not file report.'], 400);

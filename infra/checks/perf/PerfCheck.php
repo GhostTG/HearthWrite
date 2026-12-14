@@ -91,7 +91,7 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
                 continue;
             }
-            $indexes = $wpdb->get_results("SHOW INDEX FROM {$tbl}", ARRAY_A) ?: [];
+            $indexes = $wpdb->get_results($wpdb->prepare('SHOW INDEX FROM %i', $tbl), ARRAY_A) ?: [];
             if (count($indexes) < 2) {
                 $missing_idx++;
                 $report->addFinding(HwInfra_Status::WARNING, "Sparse indexes on {$suffix}", 'review docs/database-schema.md — no auto-ALTER');

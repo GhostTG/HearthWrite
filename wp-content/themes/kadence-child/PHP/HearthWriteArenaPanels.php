@@ -24,10 +24,12 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
     $opts = is_array($opts) ? $opts : [];
     $sort_raw = isset($opts['sort']) && (string) $opts['sort'] !== ''
         ? sanitize_key((string) $opts['sort'])
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
         : (isset($_GET['hw_arena_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_sort'])) : 'votes');
     $sort = $sort_raw === 'recent' ? 'recent' : 'votes';
     $page = isset($opts['page']) && (int) $opts['page'] > 0
         ? max(1, (int) $opts['page'])
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
         : max(1, isset($_GET['hw_arena_page']) ? absint($_GET['hw_arena_page']) : 1);
     $per_page = 12;
     $subs_total = $prompt ? hw_arena_count_submissions((int) $prompt->ID) : 0;
@@ -502,7 +504,9 @@ function hw_arena_render_archive_panel($opts = []): string {
     ob_start();
     $opts = is_array($opts) ? $opts : [];
     $focus_id = isset($opts['prompt_id']) ? absint($opts['prompt_id']) : 0;
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
     if ($focus_id <= 0 && isset($_GET['hw_arena_prompt'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
         $focus_id = absint($_GET['hw_arena_prompt']);
     }
     if ($focus_id > 0) {

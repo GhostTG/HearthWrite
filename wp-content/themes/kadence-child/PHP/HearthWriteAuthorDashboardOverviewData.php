@@ -115,11 +115,18 @@ if (!function_exists('hw_ad_count_distinct_catalog_readers')) {
             return null;
         }
         $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-        $sql = "SELECT COUNT(DISTINCT reader_key) FROM {$marks}
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
+        $count = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(DISTINCT reader_key) FROM %i
                 WHERE mark_type = 'hw_story_unique_reader_keys'
                   AND story_id IN ({$placeholders})
-                  AND reader_key <> ''";
-        return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $story_ids)));
+                  AND reader_key <> ''",
+                array_merge([$marks], $story_ids)
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        return max(0, $count);
     }
 }
 
@@ -145,16 +152,23 @@ if (!function_exists('hw_ad_count_distinct_catalog_readers_recent')) {
             return null;
         }
         $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-        $sql = "SELECT COUNT(DISTINCT reader_key) FROM {$events}
-                WHERE event_type = 'open'
-                  AND story_id IN ({$placeholders})
-                  AND created_at >= DATE_SUB(%s, INTERVAL %d DAY)
-                  AND reader_key <> ''";
         $now = function_exists('hw_tracking_t2m') && function_exists('hw_tracking_now')
             ? hw_tracking_t2m(hw_tracking_now())
             : current_time('mysql');
-        $params = array_merge($story_ids, [$now, $days]);
-        return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $params)));
+        $params = array_merge([$events], $story_ids, [$now, $days]);
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $params.
+        $count = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(DISTINCT reader_key) FROM %i
+                WHERE event_type = 'open'
+                  AND story_id IN ({$placeholders})
+                  AND created_at >= DATE_SUB(%s, INTERVAL %d DAY)
+                  AND reader_key <> ''",
+                $params
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        return max(0, $count);
     }
 }
 
@@ -182,9 +196,10 @@ if (!function_exists('hw_ad_aggregate_author_metrics')) {
             foreach ($story_ids as $story_id) {
                 $story_meta = (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true);
                 $story_marks = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(DISTINCT reader_key) FROM {$marks}
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i
                      WHERE story_id = %d AND mark_type = 'hw_story_unique_reader_keys'
                        AND reader_key <> ''",
+                    $marks,
                     $story_id
                 ));
                 if ($story_meta !== $story_marks) {
@@ -756,6 +771,7 @@ if (!function_exists('hw_ad_studio_range_raw_from_args')) {
         if (!empty($args['range_days'])) {
             return $args['range_days'];
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only timeframe filter query param.
         return isset($_GET['hw_range']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_range'])) : 30;
     }
 }

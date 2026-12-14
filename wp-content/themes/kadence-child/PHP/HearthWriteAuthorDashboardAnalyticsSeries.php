@@ -84,7 +84,8 @@ if (!function_exists('hw_ad_analytics_chart_events_for_range')) {
             $found = $table !== '' ? $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) : '';
             if ($found === $table) {
                 $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT period_start, meta_json FROM {$table} WHERE story_id = %d ORDER BY id DESC LIMIT 20",
+                    'SELECT period_start, meta_json FROM %i WHERE story_id = %d ORDER BY id DESC LIMIT 20',
+                    $table,
                     $story_id
                 ), ARRAY_A);
                 foreach ((array) $rows as $row) {
@@ -180,22 +181,25 @@ if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
 
             if ($events_table) {
                 $readers = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i
                     WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                    $events_table,
                     $story_id,
                     $start,
                     $end
                 ));
                 $views = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$events_table}
+                    "SELECT COUNT(*) FROM %i
                     WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                    $events_table,
                     $story_id,
                     $start,
                     $end
                 ));
                 $followers = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$events_table}
+                    "SELECT COUNT(*) FROM %i
                     WHERE story_id = %d AND event_type = 'follow' AND created_at BETWEEN %s AND %s",
+                    $events_table,
                     $story_id,
                     $start,
                     $end

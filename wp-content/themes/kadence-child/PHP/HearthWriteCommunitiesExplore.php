@@ -24,10 +24,13 @@ if (!function_exists('hw_communities_hub_activity_counts')) {
             return $out;
         }
         $rows = $wpdb->get_results(
-            "SELECT scope_type, scope_id, COUNT(*) AS topics, MAX(last_activity_at) AS last_at
-             FROM {$t}
-             WHERE status='visible' AND scope_type IN ('genre','story')
-             GROUP BY scope_type, scope_id",
+            $wpdb->prepare(
+                "SELECT scope_type, scope_id, COUNT(*) AS topics, MAX(last_activity_at) AS last_at
+                 FROM %i
+                 WHERE status = 'visible' AND scope_type IN ('genre','story')
+                 GROUP BY scope_type, scope_id",
+                $t
+            ),
             ARRAY_A
         ) ?: [];
         foreach ($rows as $row) {
@@ -85,29 +88,37 @@ if (!function_exists('hw_communities_hub_scope_stats_batch')) {
             if (!$ids) {
                 continue;
             }
-            $in = implode(',', $ids);
+            $in = implode(',', array_fill(0, count($ids), '%d'));
             if ($has_rep) {
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- ids are ints
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
                 $rows = $wpdb->get_results(
-                    "SELECT scope_id, COALESCE(SUM(score),0) AS total
-                     FROM {$rep_t}
-                     WHERE scope_type='{$type}' AND scope_id IN ({$in})
-                     GROUP BY scope_id",
+                    $wpdb->prepare(
+                        "SELECT scope_id, COALESCE(SUM(score),0) AS total
+                         FROM %i
+                         WHERE scope_type = %s AND scope_id IN ({$in})
+                         GROUP BY scope_id",
+                        array_merge([$rep_t, $type], $ids)
+                    ),
                     ARRAY_A
                 ) ?: [];
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
                 foreach ($rows as $row) {
                     $rep[$type . ':' . (int) $row['scope_id']] = (int) $row['total'];
                 }
             }
             if ($has_mem) {
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- ids are ints
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
                 $rows = $wpdb->get_results(
-                    "SELECT scope_id, COUNT(*) AS c
-                     FROM {$mem_t}
-                     WHERE scope_type='{$type}' AND scope_id IN ({$in})
-                     GROUP BY scope_id",
+                    $wpdb->prepare(
+                        "SELECT scope_id, COUNT(*) AS c
+                         FROM %i
+                         WHERE scope_type = %s AND scope_id IN ({$in})
+                         GROUP BY scope_id",
+                        array_merge([$mem_t, $type], $ids)
+                    ),
                     ARRAY_A
                 ) ?: [];
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
                 foreach ($rows as $row) {
                     $members[$type . ':' . (int) $row['scope_id']] = (int) $row['c'];
                 }
@@ -139,26 +150,30 @@ if (!function_exists('hw_communities_user_joined_spaces')) {
         if ($has_topics) {
             $rows = $wpdb->get_results($wpdb->prepare(
                 "SELECT m.scope_type, m.scope_id, m.joined_at,
-                        (SELECT MAX(t.last_activity_at) FROM {$topics_t} t
-                         WHERE t.scope_type = m.scope_type AND t.scope_id = m.scope_id AND t.status='visible') AS last_activity
-                 FROM {$mem_t} m
+                        (SELECT MAX(t.last_activity_at) FROM %i t
+                         WHERE t.scope_type = m.scope_type AND t.scope_id = m.scope_id AND t.status = 'visible') AS last_activity
+                 FROM %i m
                  WHERE m.user_id = %d
                  ORDER BY COALESCE(
-                   (SELECT MAX(t2.last_activity_at) FROM {$topics_t} t2
-                    WHERE t2.scope_type = m.scope_type AND t2.scope_id = m.scope_id AND t2.status='visible'),
+                   (SELECT MAX(t2.last_activity_at) FROM %i t2
+                    WHERE t2.scope_type = m.scope_type AND t2.scope_id = m.scope_id AND t2.status = 'visible'),
                    m.joined_at
                  ) DESC
                  LIMIT %d",
+                $topics_t,
+                $mem_t,
                 $user_id,
+                $topics_t,
                 $limit
             ), ARRAY_A) ?: [];
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
                 "SELECT scope_type, scope_id, joined_at, '' AS last_activity
-                 FROM {$mem_t}
+                 FROM %i
                  WHERE user_id = %d
                  ORDER BY joined_at DESC
                  LIMIT %d",
+                $mem_t,
                 $user_id,
                 $limit
             ), ARRAY_A) ?: [];
@@ -265,11 +280,15 @@ if (!function_exists('hw_communities_hub_story_ids')) {
             $t = hw_community_table('hw_community_topics');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t) {
                 $active = $wpdb->get_col(
-                    "SELECT scope_id FROM {$t}
-                     WHERE scope_type='story' AND status='visible'
-                     GROUP BY scope_id
-                     ORDER BY MAX(last_activity_at) DESC
-                     LIMIT {$limit}"
+                    $wpdb->prepare(
+                        "SELECT scope_id FROM %i
+                         WHERE scope_type = 'story' AND status = 'visible'
+                         GROUP BY scope_id
+                         ORDER BY MAX(last_activity_at) DESC
+                         LIMIT %d",
+                        $t,
+                        $limit
+                    )
                 ) ?: [];
                 foreach ($active as $sid) {
                     $sid = (int) $sid;
@@ -411,7 +430,9 @@ if (!function_exists('hw_communities_render_explore_hub')) {
         }
         $batch = hw_communities_hub_scope_stats_batch($scopes);
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter query param.
         $active_genre = isset($_GET['hw_genre']) ? sanitize_title((string) wp_unslash($_GET['hw_genre'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter query param.
         $q = isset($_GET['hw_cq']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_cq'])) : '';
         $all_count = count($genres) + count($story_ids);
 

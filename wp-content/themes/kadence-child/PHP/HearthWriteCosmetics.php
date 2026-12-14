@@ -1425,6 +1425,7 @@ if (!function_exists('hw_cosmetics_flair_surface')) {
                 return true;
             }
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for asset enqueue check.
         if (isset($_GET['hw_space']) && sanitize_key((string) wp_unslash($_GET['hw_space'])) !== '') {
             return true;
         }

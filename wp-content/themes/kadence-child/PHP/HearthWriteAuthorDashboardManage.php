@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 if (!function_exists('hw_ad_manage_story_id')) {
     function hw_ad_manage_story_id($user_id) {
         $user_id = absint($user_id);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only story selection query param; ownership checked below.
         $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
         if ($story_id <= 0) {
             return 0;

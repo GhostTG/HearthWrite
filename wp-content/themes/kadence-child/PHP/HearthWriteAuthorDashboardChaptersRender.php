@@ -25,6 +25,7 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
         $story_ids = function_exists('hw_author_dashboard_get_author_story_ids')
             ? hw_author_dashboard_get_author_story_ids($user_id)
             : [];
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only story selection query param; ownership checked below.
         $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
         if ($story_id > 0 && !in_array($story_id, $story_ids, true) && !current_user_can('edit_post', $story_id)) {
             $story_id = 0;

@@ -292,7 +292,9 @@ add_action('user_register', static function ($user_id) {
 }, 20);
 
 add_action('template_redirect', static function () {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified via stored cryptographic email token with hash_equals().
     $token = isset($_GET['hw_verify_email']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_verify_email'])) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified via stored cryptographic email token with hash_equals().
     $uid = isset($_GET['uid']) ? absint($_GET['uid']) : 0;
     if ($token === '' || $uid <= 0) {
         return;
@@ -964,7 +966,9 @@ add_action('hw_account_process_pending_deletes', static function () {
 
 /* Email change confirmation (?hw_confirm_email=) */
 add_action('template_redirect', static function () {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified via stored cryptographic email token with hash_equals().
     $token = isset($_GET['hw_confirm_email']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_confirm_email'])) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified via stored cryptographic email token with hash_equals().
     $uid = isset($_GET['uid']) ? absint($_GET['uid']) : 0;
     if ($token === '' || $uid <= 0) {
         return;

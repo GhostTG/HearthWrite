@@ -432,7 +432,7 @@ if (!function_exists('kchw_hw_author_dashboard_ajax_should_load')) {
 
 if (!function_exists('kchw_hw_author_dashboard_request_is_studio')) {
     function kchw_hw_author_dashboard_request_is_studio() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         if ($path === '') {
             return false;
@@ -442,13 +442,15 @@ if (!function_exists('kchw_hw_author_dashboard_request_is_studio')) {
     }
 }
 
-$kchw_ad_action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+$kchw_ad_action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
 if ($kchw_ad_action === '') {
-    $kchw_ad_action = isset($_POST['action']) ? (string) $_POST['action'] : (isset($_GET['action']) ? (string) $_GET['action'] : '');
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $kchw_ad_action = isset($_POST['action']) ? sanitize_text_field(wp_unslash($_POST['action'])) : (isset($_GET['action']) ? sanitize_text_field(wp_unslash($_GET['action'])) : '');
 }
 $kchw_ad_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
     || (defined('DOING_AJAX') && DOING_AJAX)
-    || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+    || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
 if (
     ($kchw_ad_ajax && kchw_hw_author_dashboard_ajax_should_load($kchw_ad_action))
     || kchw_hw_author_dashboard_request_is_studio()
@@ -460,10 +462,11 @@ add_action('init', static function () {
     if (function_exists('hw_author_dashboard_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_author_dashboard_ajax_should_load($action)) {
         kchw_hw_load_author_dashboard();
     }
@@ -475,7 +478,7 @@ add_action('rest_api_init', static function () {
         $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
     }
     if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
-        $route = (string) wp_unslash($_SERVER['REQUEST_URI']);
+        $route = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
     }
     if ($route !== '' && str_contains($route, '/hearthwrite/v1/analytics')) {
         kchw_hw_load_author_dashboard();
@@ -510,7 +513,7 @@ add_action('wp', static function () {
 
 if (!function_exists('kchw_hw_request_path_has_segment')) {
     function kchw_hw_request_path_has_segment($segment) {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         if ($path === '') {
             return false;
@@ -564,11 +567,13 @@ if (!function_exists('kchw_hw_social_v2_ajax_should_load')) {
 
 if (!function_exists('kchw_hw_social_v2_request_needs_load')) {
     function kchw_hw_social_v2_request_needs_load() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         if ($uri !== '' && str_contains($uri, '/hw/v1/social')) {
             return true;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
         $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
         $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
         if (in_array($space, ['story', 'genre'], true) && $space_id > 0) {
             return false;
@@ -589,10 +594,11 @@ add_action('init', static function () {
     if (function_exists('hw_social_ajax_require_login')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_social_v2_ajax_should_load($action)) {
         kchw_hw_load_social_v2();
     }
@@ -607,7 +613,7 @@ add_action('rest_api_init', static function () {
         $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
     }
     if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
-        $route = (string) wp_unslash($_SERVER['REQUEST_URI']);
+        $route = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
     }
     if ($route !== '' && str_contains($route, '/hw/v1/social')) {
         kchw_hw_load_social_v2();
@@ -628,7 +634,9 @@ add_action('wp', static function () {
     if (!($post instanceof WP_Post)) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
     $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
     $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
     if (in_array($space, ['story', 'genre'], true) && $space_id > 0) {
         return;
@@ -678,10 +686,11 @@ add_action('init', static function () {
     if (function_exists('hw_settings_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_settings_ajax_should_load($action)) {
         kchw_hw_load_settings();
     }
@@ -772,10 +781,11 @@ add_action('init', static function () {
     if (function_exists('hw_wallet_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_wallet_ajax_should_load($action)) {
         kchw_hw_load_wallet();
     }
@@ -888,10 +898,11 @@ add_action('init', static function () {
     if (function_exists('hw_profile_rpg_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_profile_ajax_should_load($action)) {
         kchw_hw_load_profile();
     }

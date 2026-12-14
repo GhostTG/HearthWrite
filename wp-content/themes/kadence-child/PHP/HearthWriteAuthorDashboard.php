@@ -71,7 +71,7 @@ if (!function_exists('hw_author_dashboard_guard')) {
 
 if (!function_exists('hw_author_dashboard_current_url')) {
     function hw_author_dashboard_current_url() {
-        $request = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/studio/';
+        $request = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '/studio/';
         return home_url($request);
     }
 }

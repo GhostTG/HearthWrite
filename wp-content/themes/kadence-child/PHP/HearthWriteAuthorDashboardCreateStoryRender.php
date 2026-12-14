@@ -177,6 +177,7 @@ if (!function_exists('hw_cs_render_fresh_workflow')) {
     function hw_cs_render_fresh_workflow($user_id, array $genres, array $statuses, array $tags_grouped) {
         unset($statuses);
         $user_id = absint($user_id);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only wizard step query param.
         $step = hw_cs_normalize_wizard_step(isset($_GET['hw_cs_step']) ? sanitize_key(wp_unslash((string) $_GET['hw_cs_step'])) : 'identity');
         $context = function_exists('hw_cs_resolve_fresh_workflow_context')
             ? hw_cs_resolve_fresh_workflow_context($user_id)
@@ -597,6 +598,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
         $studio_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only import method query param.
         $import_method = isset($_GET['hw_cs_method']) ? sanitize_key(wp_unslash((string) $_GET['hw_cs_method'])) : 'file';
         if (!in_array($import_method, ['file', 'paste', 'url'], true)) {
             $import_method = 'file';
@@ -963,6 +965,7 @@ if (!function_exists('hw_cs_render_import_workflow')) {
 
 if (!function_exists('hw_author_dashboard_render_create_story_panel')) {
     function hw_author_dashboard_render_create_story_panel($user_id) {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only wizard navigation query params.
         $flow = isset($_GET['hw_cs_flow']) ? sanitize_key(wp_unslash((string) $_GET['hw_cs_flow'])) : '';
         if ($flow === 'fresh' && !empty($_GET['hw_cs_new'])) {
             if (function_exists('hw_cs_clear_identity_wizard_state')) {
@@ -981,6 +984,7 @@ if (!function_exists('hw_author_dashboard_render_create_story_panel')) {
                 return hw_cs_render_create_story_onboarding($user_id);
             }
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if ($flow === 'fresh' || $flow === 'import') {
             return hw_cs_render_create_story_workflow($user_id, $flow);
         }

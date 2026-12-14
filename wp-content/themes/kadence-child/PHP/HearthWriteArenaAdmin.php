@@ -83,8 +83,8 @@ add_action('save_post_' . HW_ARENA_CPT, static function ($post_id) {
         $status = 'draft';
     }
     update_post_meta($post_id, 'hw_prompt_status', $status);
-    update_post_meta($post_id, 'hw_prompt_starts_at', hw_arena_normalize_datetime_input(wp_unslash((string) ($_POST['hw_prompt_starts_at'] ?? ''))));
-    update_post_meta($post_id, 'hw_prompt_ends_at', hw_arena_normalize_datetime_input(wp_unslash((string) ($_POST['hw_prompt_ends_at'] ?? ''))));
+    update_post_meta($post_id, 'hw_prompt_starts_at', hw_arena_normalize_datetime_input(sanitize_text_field(wp_unslash((string) ($_POST['hw_prompt_starts_at'] ?? '')))));
+    update_post_meta($post_id, 'hw_prompt_ends_at', hw_arena_normalize_datetime_input(sanitize_text_field(wp_unslash((string) ($_POST['hw_prompt_ends_at'] ?? '')))));
     update_post_meta($post_id, 'hw_prompt_theme', sanitize_text_field(wp_unslash((string) ($_POST['hw_prompt_theme'] ?? ''))));
     update_post_meta($post_id, 'hw_prompt_voting_enabled', empty($_POST['hw_prompt_voting_enabled']) ? 0 : 1);
     update_post_meta($post_id, 'hw_prompt_leaderboard_enabled', empty($_POST['hw_prompt_leaderboard_enabled']) ? 0 : 1);
@@ -123,6 +123,7 @@ add_action('restrict_manage_posts', static function () {
     if ($typenow !== HW_ARENA_CPT) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only admin list filter query param.
     $cur = isset($_GET['hw_prompt_status_filter']) ? sanitize_key(wp_unslash((string) $_GET['hw_prompt_status_filter'])) : '';
     echo '<select name="hw_prompt_status_filter"><option value="">' . esc_html__('All statuses', 'default') . '</option>';
     foreach (['draft', 'scheduled', 'active', 'closed', 'archived'] as $s) {
@@ -138,6 +139,7 @@ add_filter('parse_query', static function ($query) {
     if (($query->get('post_type') ?: '') !== HW_ARENA_CPT) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only admin list filter query param.
     $f = isset($_GET['hw_prompt_status_filter']) ? sanitize_key(wp_unslash((string) $_GET['hw_prompt_status_filter'])) : '';
     if ($f !== '') {
         $query->set('meta_key', 'hw_prompt_status');
@@ -168,7 +170,9 @@ function hw_arena_admin_render_submissions_page() {
     if (!current_user_can('edit_posts')) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only admin filter query param.
     $status = isset($_GET['hw_status']) ? sanitize_key(wp_unslash((string) $_GET['hw_status'])) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only admin filter query param.
     $prompt_id = isset($_GET['hw_prompt_id']) ? absint($_GET['hw_prompt_id']) : 0;
     $subs = hw_arena_admin_list_submissions([
         'status' => $status,
@@ -317,7 +321,7 @@ function hw_arena_admin_render_settings_page() {
     }
     $cfg = hw_arena_config();
     $saved = false;
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hw_arena_settings_nonce'])
+    if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hw_arena_settings_nonce'])
         && wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_arena_settings_nonce'])), 'hw_arena_settings')) {
         $next = [
             'xp_submit' => absint($_POST['xp_submit'] ?? $cfg['xp_submit']),

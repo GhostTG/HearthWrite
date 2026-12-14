@@ -20,12 +20,14 @@ if (!function_exists('hw_ad_analytics_selected_story_id')) {
         if (empty($story_ids)) {
             return 0;
         }
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only story selection query param.
         if (isset($_GET['hw_story'])) {
             $requested = absint(wp_unslash($_GET['hw_story']));
             if (in_array($requested, $story_ids, true)) {
                 return $requested;
             }
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return (int) $story_ids[0];
     }
 }
@@ -552,11 +554,13 @@ if (!function_exists('hw_ad_analytics_normalize_tab_slug')) {
 if (!function_exists('hw_ad_analytics_active_tab_slug')) {
     function hw_ad_analytics_active_tab_slug() {
         $raw = null;
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only tab navigation query param.
         if (isset($_GET['hw_analytics_tab'])) {
             $raw = sanitize_key(wp_unslash($_GET['hw_analytics_tab']));
         } elseif (isset($_GET['hw_tab'])) {
             $raw = sanitize_key(wp_unslash($_GET['hw_tab']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $tab = $raw !== null && $raw !== '' ? $raw : 'overview';
         return hw_ad_analytics_normalize_tab_slug($tab);
     }

@@ -68,9 +68,11 @@ if (!function_exists('hw_ad_get_stories_status_filter_options')) {
 
 if (!function_exists('hw_ad_get_stories_status_filter_from_request')) {
     function hw_ad_get_stories_status_filter_from_request() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only story status filter query param.
         $status = isset($_GET['hw_stories_status'])
             ? sanitize_key(wp_unslash((string) $_GET['hw_stories_status']))
             : 'all';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return in_array($status, hw_ad_get_stories_status_filter_options(), true) ? $status : 'all';
     }
 }

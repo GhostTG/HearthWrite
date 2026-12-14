@@ -79,20 +79,22 @@ if (!function_exists('hw_ad_calculate_story_reader_retention')) {
         $state_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : '';
         if ($state_table) {
             $total_started = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(DISTINCT reader_key) FROM {$state_table}
-                WHERE story_id = %d AND chapter_id > 0 AND opened_at IS NOT NULL",
+                'SELECT COUNT(DISTINCT reader_key) FROM %i
+                WHERE story_id = %d AND chapter_id > 0 AND opened_at IS NOT NULL',
+                $state_table,
                 $story_id
             ));
 
             if ($total_started > 0) {
                 $retained = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM (
-                        SELECT reader_key FROM {$state_table}
+                    'SELECT COUNT(*) FROM (
+                        SELECT reader_key FROM %i
                         WHERE story_id = %d AND chapter_id > 0 AND opened_at IS NOT NULL
                         GROUP BY reader_key
                         HAVING COUNT(DISTINCT chapter_id) >= 2
                            OR MAX(completed) >= 1
-                    ) retained",
+                    ) retained',
+                    $state_table,
                     $story_id
                 ));
 

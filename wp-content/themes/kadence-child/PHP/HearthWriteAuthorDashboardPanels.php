@@ -12,9 +12,11 @@ if (!function_exists('hw_author_dashboard_get_active_panel')) {
             return sanitize_key((string) $forced);
         }
         $panel = 'overview';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only panel routing query param.
         if (isset($_GET['hw_dashboard'])) {
             $panel = sanitize_key(wp_unslash($_GET['hw_dashboard']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $valid = array_column(hw_author_dashboard_nav_items(), 'slug');
         $valid[] = 'create-story';
         $valid[] = 'chapters';

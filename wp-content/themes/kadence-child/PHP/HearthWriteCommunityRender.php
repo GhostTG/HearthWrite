@@ -274,7 +274,9 @@ if (!function_exists('hw_community_render_reply_node')) {
                 </p>
                 <p class="hw-community__copy"><?php echo esc_html($reply['body']); ?></p>
                 <?php echo hw_community_render_reactions('reply', $id, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo hw_community_render_mod_actions(
+                <?php
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from hw_community_render_mod_actions().
+                echo hw_community_render_mod_actions(
                     'reply',
                     $id,
                     (string) ($reply['scope_type'] ?? ''),
@@ -282,7 +284,8 @@ if (!function_exists('hw_community_render_reply_node')) {
                     $viewer_id,
                     (int) ($reply['author_user_id'] ?? 0),
                     (string) ($reply['status'] ?? 'visible')
-                ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                );
+                ?>
                 <?php if ($logged_in) : ?>
                     <button type="button" class="hw-community__reply-to hw-btn hw-btn--quiet hw-btn--small" data-hw-community-reply-to="<?php echo esc_attr((string) $id); ?>" data-author="<?php echo esc_attr($reply['author_name']); ?>">
                         <?php echo esc_html__('Reply', 'default'); ?>
@@ -334,11 +337,11 @@ if (!function_exists('hw_community_render_topics_panel')) {
             $filter_tag = '';
             if (isset($_GET['hw_cat'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                 $filter_tag = function_exists('hw_suggestions_sanitize_category')
-                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_cat'])) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+                    ? hw_suggestions_sanitize_category(sanitize_text_field(wp_unslash((string) $_GET['hw_cat']))) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                     : '';
             } elseif (isset($_GET['hw_tag'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                 $filter_tag = function_exists('hw_suggestions_sanitize_category')
-                    ? hw_suggestions_sanitize_category(wp_unslash((string) $_GET['hw_tag'])) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+                    ? hw_suggestions_sanitize_category(sanitize_text_field(wp_unslash((string) $_GET['hw_tag']))) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
                     : '';
             }
             if (!empty($opts['tag']) && function_exists('hw_suggestions_sanitize_category')) {
@@ -355,7 +358,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 : home_url('/suggestions/');
             $label = __('Suggestions', 'default');
         } else {
-            $filter_tag = isset($_GET['hw_tag']) ? hw_community_sanitize_topic_tag(wp_unslash((string) $_GET['hw_tag'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
+            $filter_tag = isset($_GET['hw_tag']) ? hw_community_sanitize_topic_tag(sanitize_text_field(wp_unslash((string) $_GET['hw_tag']))) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
             if (!empty($opts['tag'])) {
                 $filter_tag = hw_community_sanitize_topic_tag((string) $opts['tag']);
             }
@@ -489,7 +492,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                 : __('Reader', 'default');
                             printf(
                                 /* translators: 1: author name link HTML, 2: reply count label */
-                                __('Started by %1$s · %2$s', 'default'),
+                                esc_html__('Started by %1$s · %2$s', 'default'),
                                 hw_community_author_anchor($op_uid_hero, $op_name_hero), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 esc_html(sprintf(_n('%d reply', '%d replies', (int) ($active['reply_count'] ?? 0), 'default'), (int) ($active['reply_count'] ?? 0)))
                             );

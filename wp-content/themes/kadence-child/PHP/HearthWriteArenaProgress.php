@@ -38,7 +38,8 @@ function hw_arena_add_submission_points($submission_id, $amount) {
     }
     $t = hw_table_name('hw_prompt_submissions');
     $wpdb->query($wpdb->prepare(
-        "UPDATE {$t} SET points_earned = points_earned + %d WHERE id=%d",
+        'UPDATE %i SET points_earned = points_earned + %d WHERE id = %d',
+        $t,
         $amount,
         (int) $submission_id
     ));
@@ -90,7 +91,10 @@ function hw_arena_notify_prompt_live($prompt_id) {
     if (function_exists('hw_table_name')) {
         $t = hw_table_name('hw_prompt_submissions');
         $prior = $wpdb->get_col(
-            "SELECT DISTINCT user_id FROM {$t} WHERE status='published' AND user_id > 0 LIMIT 400"
+            $wpdb->prepare(
+                "SELECT DISTINCT user_id FROM %i WHERE status = 'published' AND user_id > 0 LIMIT 400",
+                $t
+            )
         );
         if (is_array($prior)) {
             foreach ($prior as $uid) {
@@ -178,7 +182,8 @@ function hw_arena_progress_on_vote($prompt_id, $submission_id, $voter_id, $autho
     global $wpdb;
     $votes = hw_table_name('hw_prompt_votes');
     $count = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$votes} WHERE submission_id=%d",
+        'SELECT COUNT(*) FROM %i WHERE submission_id = %d',
+        $votes,
         (int) $submission_id
     ));
     $batch = max(1, (int) ($cfg['votes_received_batch_size'] ?? 5));
@@ -254,7 +259,8 @@ function hw_arena_count_published_for_user($user_id) {
     global $wpdb;
     $t = hw_table_name('hw_prompt_submissions');
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$t} WHERE user_id=%d AND status='published'",
+        "SELECT COUNT(*) FROM %i WHERE user_id = %d AND status = 'published'",
+        $t,
         (int) $user_id
     ));
 }
@@ -264,9 +270,11 @@ function hw_arena_count_votes_received($user_id) {
     $subs = hw_table_name('hw_prompt_submissions');
     $votes = hw_table_name('hw_prompt_votes');
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$votes} v
-         INNER JOIN {$subs} s ON s.id = v.submission_id
-         WHERE s.user_id=%d AND s.status='published'",
+        "SELECT COUNT(*) FROM %i v
+         INNER JOIN %i s ON s.id = v.submission_id
+         WHERE s.user_id = %d AND s.status = 'published'",
+        $votes,
+        $subs,
         (int) $user_id
     ));
 }
@@ -366,7 +374,8 @@ function hw_arena_user_progress_summary($user_id) {
     if (function_exists('hw_table_name') && $user_id > 0) {
         $t = hw_table_name('hw_prompt_submissions');
         $points = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(points_earned),0) FROM {$t} WHERE user_id=%d",
+            'SELECT COALESCE(SUM(points_earned),0) FROM %i WHERE user_id = %d',
+            $t,
             $user_id
         ));
     }
