@@ -230,30 +230,5 @@
       "rgb": 17
     }
   },
-  "fonts": {
-    "frontend/src/phone/phone-layouts.css": 1,
-    "frontend/src/phone/phone-ui.css": 2,
-    "frontend/src/sections/messages/messages-app.css": 2,
-    "frontend/src/sections/story-manager/styles/sm-body.css": 1,
-    "frontend/src/sections/story-manager/styles/sm-focus.css": 3,
-    "frontend/src/sections/story-manager/styles/sm-inspector.css": 1,
-    "frontend/src/sections/story-manager/styles/sm-layout.css": 2,
-    "frontend/src/tokens/atmosphere.css": 1,
-    "frontend/src/tokens/hw-clay-modal.css": 3,
-    "frontend/src/visual/story-cover.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteChapterReader.css": 2,
-    "wp-content/themes/kadence-child/CSS/HearthWriteCommunity.css": 21,
-    "wp-content/themes/kadence-child/CSS/HearthWriteControls.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteDesignTokens.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteEmbers.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteExplore.css": 4,
-    "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": 1,
-    "wp-content/themes/kadence-child/CSS/HearthWriteHomepage.css": 11,
-    "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": 17,
-    "wp-content/themes/kadence-child/CSS/HearthWriteProgression.css": 7,
-    "wp-content/themes/kadence-child/CSS/HearthWriteReaderAdsMock.css": 2,
-    "wp-content/themes/kadence-child/CSS/HearthWriteReaderDock.css": 5,
-    "wp-content/themes/kadence-child/CSS/HearthWriteStoryAdsMock.css": 2
-  }
+  "fonts": {}
 }

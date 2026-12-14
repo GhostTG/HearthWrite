@@ -28,9 +28,6 @@
     "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardChapters.css": {
       "hwFe": 49
     },
-    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardCreateStory.css": {
-      "hwRoom": 1
-    },
     "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardManage.css": {
       "hwFe": 43
     },
@@ -46,9 +43,6 @@
     "wp-content/themes/kadence-child/CSS/HearthWriteCosmeticPacks.css": {
       "hwFe": 132
     },
-    "wp-content/themes/kadence-child/CSS/HearthWriteCreatorOnboarding.css": {
-      "hwRoom": 1
-    },
     "wp-content/themes/kadence-child/CSS/HearthWriteExploreReactShell.css": {
       "hwFe": 3
     },
@@ -59,13 +53,10 @@
       "hwFe": 35
     },
     "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": {
-      "hwFe": 33,
-      "hwRoom": 6
+      "hwFe": 33
     },
     "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": {
-      "hwFe": 14,
-      "ibmPlex": 2,
-      "hwRoom": 1
+      "hwFe": 14
     },
     "wp-content/themes/kadence-child/CSS/HearthWriteLegal.css": {
       "hwFe": 1

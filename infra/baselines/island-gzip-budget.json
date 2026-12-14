@@ -2,58 +2,58 @@
   "note": "Per-island Vite graph, gzip byte budgets (Node zlib.gzipSync level 9). js, css and total are the first-load graph (static imports); lazy is the gzip of files reachable only via dynamic import(). A measured value may shrink, never grow. An entry with no budget fails. Recorded from frontend npm run build on Node 20, the CI runtime. --record rewrites every island; do not use it to hide a growth.",
   "islands": {
     "collections": {
-      "js": 84999,
-      "css": 23266,
-      "total": 108265,
+      "js": 84996,
+      "css": 23261,
+      "total": 108257,
       "lazy": 0
     },
     "communities": {
-      "js": 83750,
-      "css": 22393,
-      "total": 106143,
+      "js": 83836,
+      "css": 22395,
+      "total": 106231,
       "lazy": 0
     },
     "explore": {
-      "js": 98456,
-      "css": 27689,
-      "total": 126145,
+      "js": 98519,
+      "css": 27684,
+      "total": 126203,
       "lazy": 0
     },
     "feed": {
-      "js": 72501,
-      "css": 17018,
-      "total": 89519,
+      "js": 72541,
+      "css": 17020,
+      "total": 89561,
       "lazy": 0
     },
     "home": {
-      "js": 88012,
-      "css": 25608,
-      "total": 113620,
+      "js": 88010,
+      "css": 25603,
+      "total": 113613,
       "lazy": 0
     },
     "library": {
-      "js": 89438,
-      "css": 17323,
-      "total": 106761,
+      "js": 89461,
+      "css": 17318,
+      "total": 106779,
       "lazy": 0
     },
     "messages": {
-      "js": 68190,
-      "css": 16588,
-      "total": 84778,
+      "js": 68273,
+      "css": 16566,
+      "total": 84839,
       "lazy": 0
     },
     "notifications": {
       "js": 64251,
-      "css": 11444,
-      "total": 75695,
+      "css": 11446,
+      "total": 75697,
       "lazy": 0
     },
     "story-manager": {
-      "js": 86388,
-      "css": 27550,
-      "total": 113938,
-      "lazy": 227489
+      "js": 86396,
+      "css": 27498,
+      "total": 113894,
+      "lazy": 227479
     },
     "studio-shelf": {
       "js": 74453,

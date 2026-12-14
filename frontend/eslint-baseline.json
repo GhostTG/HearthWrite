@@ -1,54 +1,7 @@
 {
-  "generated": "2026-12-14T06:23:46.993Z",
+  "generated": "2026-12-14T06:53:57.106Z",
   "node": "v22.23.5",
   "note": "Per-file, per-rule ESLint error counts for frontend/. npm run lint is already red on develop. CI fails only when a count grows or a new file reports errors. Counts may shrink. Refresh with: node frontend/scripts/eslint-ratchet.mjs --update",
-  "total": 21,
-  "files": {
-    "src/components/GenreIcon.tsx": {
-      "react-refresh/only-export-components": 1
-    },
-    "src/components/SocialPost.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
-    "src/components/Toast.tsx": {
-      "react-hooks/set-state-in-effect": 1,
-      "react-refresh/only-export-components": 1
-    },
-    "src/lib/chunkShelfItems.ts": {
-      "@typescript-eslint/no-unused-vars": 1
-    },
-    "src/lib/useSwipeNav.ts": {
-      "react-hooks/refs": 2
-    },
-    "src/sections/communities/CommunityManagePanel.tsx": {
-      "react-refresh/only-export-components": 1
-    },
-    "src/sections/communities/useCommunityNavigation.ts": {
-      "react-hooks/set-state-in-effect": 3
-    },
-    "src/sections/explore/ExploreApp.tsx": {
-      "react-hooks/set-state-in-effect": 3
-    },
-    "src/sections/library/LibraryApp.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
-    "src/sections/messages/MessagesApp.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
-    "src/sections/story-manager/ChapterEditor.tsx": {
-      "react-refresh/only-export-components": 1
-    },
-    "src/sections/story-manager/SmCoach.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
-    "src/sections/story-manager/format.ts": {
-      "no-useless-assignment": 1
-    },
-    "src/sections/story-manager/views/DetailsView.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
-    "src/sections/story-manager/views/ImportPanel.tsx": {
-      "prefer-const": 1
-    }
-  }
+  "total": 0,
+  "files": {}
 }
