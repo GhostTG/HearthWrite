@@ -10,6 +10,7 @@ import { AtlasStudio } from "./AtlasStudio";
 import { newSeed, presetOf, readFeatures, readLayers, type AtlasBase } from "./presets";
 import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
+import { validHexColor } from "./atlasMeasure";
 import { TemporalBar } from "./TemporalBar";
 
 const TOOLS = [["select", "↖", "Select"], ["pin", "⌖", "Pin"], ["region", "⬡", "Region"], ["route", "⤳", "Route"], ["label", "T", "Label"]] as const;
@@ -18,6 +19,7 @@ type Geometry = { x: number; y: number; points: MapPoint[] };
 type Gesture = {
   pointer: number; x: number; y: number; origin: { x: number; y: number };
   trace: MapPoint[]; moved: boolean; marker?: EntityRow; geometry?: Geometry;
+  vertexIndex?: number;
   time?: number;
 };
 const pointString = (points: MapPoint[]) => points.map((point) => point.join(",")).join(" ");
@@ -197,6 +199,30 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     return [roundCoord((event.clientX - rect.left) / rect.width * 100), roundCoord((event.clientY - rect.top) / rect.height * 100)];
   }
 
+  function startVertex(event: PointerEvent, marker: EntityRow, vertexIndex: number) {
+    if (!event.isPrimary || event.button !== 0 || saving.current || tool !== "select") return;
+    event.stopPropagation();
+    viewport.current?.setPointerCapture(event.pointerId);
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (!pt) return;
+    gesture.current = {
+      pointer: event.pointerId, x: event.clientX, y: event.clientY, origin: frame.origin,
+      trace: [coords(event)], moved: false, marker, geometry: pt, vertexIndex,
+    };
+  }
+
+  function removeVertex(marker: EntityRow, vertexIndex: number) {
+    const original = markerPoint(marker);
+    const minPts = original.kind === "region" ? 3 : 2;
+    if (original.points.length <= minPts) return;
+    const points = original.points.filter((_, i) => i !== vertexIndex);
+    const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+    void persist(() => desk.saveEntity({
+      ...marker,
+      attrs: mapMarkerAttrs({ ...original, x: roundCoord(x), y: roundCoord(y), points, attrs: marker.attrs, label: marker.attrs.label }),
+    }, false));
+  }
+
   function start(event: PointerEvent, marker?: EntityRow) {
     if (!event.isPrimary || event.button !== 0 || saving.current || (marker && tool !== "select")) return;
     if (!marker && !stage.current?.contains(event.target as Node) && tool !== "select") return;
@@ -226,7 +252,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (!current.moved && Math.hypot(dx, dy) < 5) return;
     current.moved = true;
     setDrawing(true);
-    if (current.marker && current.geometry) {
+    if (current.marker && current.geometry && current.vertexIndex !== undefined) {
+      const point = coords(event);
+      const points = current.geometry.points.map((p, i) => (i === current.vertexIndex ? point : p));
+      const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+      setLive({ id: current.marker.id, geometry: { x: roundCoord(x), y: roundCoord(y), points } });
+    } else if (current.marker && current.geometry) {
       const next = movedGeometry(current.geometry, dx, dy);
       const base = current.time === undefined ? null : markerPoint(current.marker);
       const geometry = base ? { ...next, points: shiftPoints(base.points, next.x - base.x, next.y - base.y) } : next;
@@ -260,6 +291,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (event.type === "pointercancel" || event.type === "lostpointercapture") return;
     const point = coords(event);
     const { marker, geometry, moved } = current;
+    if (marker && geometry && current.vertexIndex !== undefined) {
+      if (moved) {
+        const points = geometry.points.map((p, i) => (i === current.vertexIndex ? point : p));
+        const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+        const original = markerPoint(marker);
+        void persist(() => desk.saveEntity({
+          ...marker,
+          attrs: mapMarkerAttrs({ ...original, x: roundCoord(x), y: roundCoord(y), points, attrs: marker.attrs, label: marker.attrs.label }),
+        }, false));
+      }
+      return;
+    }
     if (marker && geometry) {
       if (moved) {
         const next = movedGeometry(geometry, event.clientX - current.x, event.clientY - current.y);
@@ -388,8 +431,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                     if (!shown || point.kind === "pin" || !visible(point.kind === "region" ? "realms" : "routes")) return null;
                     const shape = live?.id === row.id ? live.geometry : point;
                     const region = point.kind === "region";
-                    const style = { opacity: layers[region ? "realms" : "routes"].opacity };
-                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${desk.entityId === row.id ? " on" : ""}`;
+                    const customHex = validHexColor(row.attrs.custom_color);
+                    const style = {
+                      opacity: layers[region ? "realms" : "routes"].opacity,
+                      ...(customHex ? { "--atlas-swatch": customHex } : {}),
+                    } as React.CSSProperties;
+                    const isSelected = desk.entityId === row.id;
+                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${isSelected ? " on" : ""}`;
                     const interaction = {
                       className, role: "button", tabIndex: tool === "select" ? 0 : -1, "aria-label": name,
                       onPointerDown: (event: PointerEvent) => start(event, row),
@@ -398,7 +446,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                       },
                     };
                     return <g key={row.id} style={style}>{region ? <polygon {...interaction} points={pointString(shape.points)} />
-                      : <path {...interaction} d={`M ${shape.points.map((p) => p.join(" ")).join(" L ")}`} strokeDasharray={row.attrs.style === "dashed" ? "7 5" : undefined} />}</g>;
+                      : <path {...interaction} d={`M ${shape.points.map((p) => p.join(" ")).join(" L ")}`} strokeDasharray={row.attrs.style === "dashed" ? "7 5" : undefined} />}
+                      {isSelected && tool === "select" && !temporal && shape.points.map(([vx, vy], idx) => (
+                        <circle
+                          key={idx}
+                          className="atlas-vertex"
+                          cx={vx}
+                          cy={vy}
+                          r={1.15}
+                          onPointerDown={(event) => startVertex(event, row, idx)}
+                          onDoubleClick={(event) => { event.stopPropagation(); removeVertex(row, idx); }}
+                        />
+                      ))}
+                    </g>;
                   })}
                   {pathTool && preview.length > 0 ? <polyline className={`atlas-draft ${tool === "region" ? "is-region" : ""}`} points={pointString(preview)} /> : null}
                   {pathTool ? vertices.map(([x, y], i) => <path key={i} className="atlas-node" d={`M ${x},${y} h .1`} />) : null}
@@ -421,10 +481,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                   const selected = desk.entityId === row.id ? " on" : "";
                   const shapeLayer = point.kind === "route" ? "routes" : point.kind === "region" ? "realms" : "pins";
                   if (!shown || !visible(shapeLayer)) return null;
+                  const customHex = validHexColor(row.attrs.custom_color);
+                  const swatchStyle = customHex ? ({ "--atlas-swatch": customHex } as React.CSSProperties) : undefined;
                   const labelClass = `atlas-label sw-${point.swatch}${point.kind === "pin" ? " is-pin" : ""}${shape.x > 74 ? " flip" : ""}`;
-                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity };
+                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity, ...swatchStyle };
                   return <Fragment key={row.id}>
-                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}`} style={{ ...position(shape), opacity: layers.pins.opacity }} aria-label={name}
+                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}`} style={{ ...position(shape), opacity: layers.pins.opacity, ...swatchStyle }} aria-label={name}
                       onPointerDown={(event) => start(event, row)} onClick={() => { if (tool === "select") desk.openRecord("map_marker", row.id); }} /> : null}
                     {visible("labels") && (point.kind !== "pin" && tool === "select"
                       ? <button className={labelClass} type="button" style={labelStyle} onClick={() => desk.openRecord("map_marker", row.id)}>{name}</button>

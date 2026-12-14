@@ -119,6 +119,13 @@
 .hw-desk .atlas-draft { fill: none; stroke: var(--gold); stroke-width: 2px; stroke-dasharray: 4 3; }
 .hw-desk .atlas-draft.is-region { fill: color-mix(in srgb, var(--gold) 22%, transparent); }
 .hw-desk .atlas-node { stroke: var(--gold); stroke-width: 5px; }
+.hw-desk .atlas-vertex { fill: var(--surface); stroke: var(--gold); stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: move; pointer-events: auto; }
+.hw-desk .atlas-custom-color { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.hw-desk .atlas-custom-color input[type="color"] { width: 32px; height: 28px; padding: 2px; border: 1px solid var(--desk-line); border-radius: var(--hw-radius-sm); background: var(--desk-control); cursor: pointer; }
+.hw-desk .atlas-pin-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.hw-desk .atlas-preset-dot { width: 20px; height: 20px; padding: 0; border: 1px solid var(--desk-line); border-radius: var(--hw-radius-pill); cursor: pointer; }
+.hw-desk .atlas-measure-box strong { display: block; color: var(--text); font: 600 15px var(--disp); }
+.hw-desk .atlas-measure-box small { color: var(--muted); font: 11px var(--ui); }
 .hw-desk .atlas-grid path { stroke: var(--desk-muted); stroke-width: 1px; opacity: 0.17; }
 .hw-desk .atlas-grid .major { opacity: 0.38; }
 .hw-desk .map-surface .sw-accent { --atlas-swatch: var(--cbtn); }
