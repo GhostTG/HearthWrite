@@ -1,4 +1,5 @@
-import { genreBucketFromSlug, GenreIcon } from "./GenreIcon";
+import { genreBucketFromSlug } from "./genreBucket";
+import { GenreIcon } from "./GenreIcon";
 import { GENRE_SHOWCASE_TAGLINES } from "./genreShowcaseAssets";
 import { Text } from "../primitives/Text";
 import type { GenreTileDTO } from "../types/home";

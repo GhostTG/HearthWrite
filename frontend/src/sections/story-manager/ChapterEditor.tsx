@@ -15,10 +15,8 @@ import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
 import { FindReplaceBar } from "./writing/FindReplaceBar";
 import { ChapterEditorFooter, SelectionCapturePopover } from "./writing/ChapterEditorChrome";
 import { useChapterMentions } from "./writing/useChapterMentions";
-import { isEffectivelyEmptyHtml, useChapterSave } from "./writing/useChapterSave";
+import { useChapterSave } from "./writing/useChapterSave";
 import "./writing/writing-studio.css";
-
-export { isEffectivelyEmptyHtml };
 
 type ChapterEditorProps = {
   boot: StoryManagerBoot;

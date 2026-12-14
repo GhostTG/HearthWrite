@@ -3,7 +3,6 @@ import { Button } from "../../primitives/Button";
 import { Cluster } from "../../primitives/Cluster";
 import { Surface } from "../../primitives/Surface";
 import { Text } from "../../primitives/Text";
-import type { CommunityPermissions } from "../../types/social";
 import { ManageEventsSection } from "./ManageEventsSection";
 import { ManageMembersSection } from "./ManageMembersSection";
 import { ManagePromptsSection } from "./ManagePromptsSection";
@@ -127,9 +126,4 @@ export function CommunityManagePanel({
       </div>
     </div>
   );
-}
-
-export function communityHasStaffAccess(permissions?: Partial<CommunityPermissions> | null): boolean {
-  if (!permissions) return false;
-  return Object.values(permissions).some(Boolean);
 }

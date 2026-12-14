@@ -48,6 +48,11 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shelfRef = useRef<HTMLElement>(null);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
+  const [prevPayloadLists, setPrevPayloadLists] = useState(payload.lists);
+  if (payload.lists !== prevPayloadLists) {
+    setPrevPayloadLists(payload.lists);
+    setLists(payload.lists ?? []);
+  }
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [menuStoryId, setMenuStoryId] = useState<number | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
@@ -93,10 +98,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
     [sortedStories],
   );
-
-  useEffect(() => {
-    setLists(payload.lists ?? []);
-  }, [payload.lists]);
 
   useEffect(() => {
     return () => {

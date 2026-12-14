@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "./toast.css";
 
 export type ToastTone = "ok" | "err" | "neutral";
@@ -16,18 +16,17 @@ type ToastProps = {
 
 /** Presentational toast — pair with `useToast` or local state. */
 export function Toast({ toast, onDismiss }: ToastProps) {
-  const [visible, setVisible] = useState(false);
+  const [visibleId, setVisibleId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!toast) {
-      setVisible(false);
-      return;
-    }
-    const enter = window.requestAnimationFrame(() => setVisible(true));
+    if (!toast) return;
+    const enter = window.requestAnimationFrame(() => setVisibleId(toast.id));
     return () => window.cancelAnimationFrame(enter);
   }, [toast]);
 
   if (!toast) return null;
+
+  const visible = visibleId === toast.id;
 
   return (
     <div className="hw-toast-host" aria-live="polite" aria-relevant="additions">
@@ -40,39 +39,4 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       </div>
     </div>
   );
-}
-
-type UseToastOptions = {
-  /** Prefer the global PHP/JS host when available (same chrome as PHP surfaces). */
-  preferGlobal?: boolean;
-};
-
-export function useToast(options: UseToastOptions = {}) {
-  const [toast, setToast] = useState<ToastState>(null);
-  const preferGlobal = options.preferGlobal !== false;
-
-  const showToast = useCallback((message: string, tone: ToastTone = "ok") => {
-    if (preferGlobal && typeof window !== "undefined") {
-      const globalToast = (window as Window & { hwToast?: (m: string, o?: { tone?: string }) => void })
-        .hwToast;
-      if (typeof globalToast === "function") {
-        globalToast(message, { tone });
-        return;
-      }
-    }
-    const id = Date.now();
-    setToast({ id, message, tone });
-    window.setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-    }, tone === "err" ? 4200 : 3200);
-  }, [preferGlobal]);
-
-  const dismissToast = useCallback(() => setToast(null), []);
-
-  return {
-    toast,
-    showToast,
-    dismissToast,
-    ToastSlot: () => <Toast toast={toast} onDismiss={dismissToast} />,
-  };
 }

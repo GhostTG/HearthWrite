@@ -1,4 +1,4 @@
-import { genreBucketFromSlug } from "../components/GenreIcon";
+import { genreBucketFromSlug } from "../components/genreBucket";
 import type { CardDTO } from "../types/card";
 import type { GenreBucket } from "../types/genre";
 import type { GenreTileDTO, PopularTagDTO } from "../types/home";

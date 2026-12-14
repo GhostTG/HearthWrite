@@ -31,8 +31,11 @@ export function useSwipeNav(
 ) {
   const onPrevRef = useRef(onPrev);
   const onNextRef = useRef(onNext);
-  onPrevRef.current = onPrev;
-  onNextRef.current = onNext;
+
+  useEffect(() => {
+    onPrevRef.current = onPrev;
+    onNextRef.current = onNext;
+  }, [onPrev, onNext]);
 
   useEffect(() => {
     const el = ref.current;

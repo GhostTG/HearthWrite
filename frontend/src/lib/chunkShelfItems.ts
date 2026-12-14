@@ -8,7 +8,7 @@ export function chunkShelfItems<T>(items: T[], perRow: number): T[][] {
   return out;
 }
 
-export function booksPerShelf(width: number, _size: "default" | "featured" = "default"): number {
+export function booksPerShelf(width: number): number {
   // Phone: keep every book on one swipeable shelf (CSS centers one at a time).
   if (width < 640) return 999;
   if (width < 980) return 4;

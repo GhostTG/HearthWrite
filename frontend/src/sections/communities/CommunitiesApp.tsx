@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
-import { useToast } from "../../components/Toast";
+import { useToast } from "../../components/useToast";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { Stage } from "../../primitives/Stage";
 import type { CommunityDTO } from "../../types/social";

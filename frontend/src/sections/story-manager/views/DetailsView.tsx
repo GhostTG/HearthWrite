@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { publicationLabel } from "../format";
 import type { StoryDetails } from "../types";
 
@@ -34,7 +34,9 @@ export function DetailsView({ details, publicUrl, onSave }: DetailsViewProps) {
   const [preview, setPreview] = useState(details.cover_url);
   const [customWarning, setCustomWarning] = useState("");
 
-  useEffect(() => {
+  const [prevDetails, setPrevDetails] = useState(details);
+  if (details !== prevDetails) {
+    setPrevDetails(details);
     setTitle(details.title);
     setSynopsis(details.synopsis);
     setStoryStatus(details.story_status);
@@ -46,7 +48,7 @@ export function DetailsView({ details, publicUrl, onSave }: DetailsViewProps) {
     setPreview(details.cover_url);
     setCover(null);
     setRemoveCover(false);
-  }, [details]);
+  }
 
   const genreChoices = details.genre_options.length ? details.genre_options : details.genres;
   const tagChoices = details.tag_options.length ? details.tag_options : details.tags;
