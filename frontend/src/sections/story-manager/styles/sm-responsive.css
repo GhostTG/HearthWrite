@@ -1,0 +1,169 @@
+/* -- Focus (zen): bar and binder go; one edge control and Esc bring them back -- */
+
+.hw-sm-desk.is-zen .hw-sm-zen-edge {
+  position: absolute;
+  top: 0.5rem;
+  left: max(0.5rem, env(safe-area-inset-left, 0));
+  z-index: 8;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--hw-sm-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--hw-sm-ease), border-color var(--hw-sm-ease), color var(--hw-sm-ease);
+}
+
+.hw-sm-desk.is-zen .hw-sm-zen-edge:hover,
+.hw-sm-desk.is-zen .hw-sm-zen-edge:focus-visible { opacity: 1; color: var(--hw-sm-ink); border-color: var(--hw-sm-hair-strong); }
+
+.hw-sm-desk.is-zen .hw-sm-zen-chip {
+  position: absolute;
+  top: 0.55rem;
+  right: max(0.75rem, env(safe-area-inset-right, 0));
+  z-index: 8;
+}
+
+.hw-sm-desk.is-zen .hw-sm-paper2 { padding-top: clamp(3rem, 8vh, 5rem); }
+
+.hw-sm-desk.is-zen .hw-sm-paper-edge { display: none; }
+
+/* -- Mid widths -- */
+
+@media (max-width: 1024px) {
+  .hw-sm-desk .hw-sm-bar-story { display: none; }
+}
+
+/* -- Phone: page on top, inspector sheet, mode bar. Rail is a sheet. -- */
+
+@media (max-width: 720px) {
+  .hw-sm.hw-sm-desk.is-phone {
+    --hw-sm-bar-h: 2.75rem;
+    height: calc(100dvh - 8rem); overflow: hidden;
+  }
+
+  .hw-sm.hw-sm-desk.hw-sm--focus.is-phone { height: 100dvh; min-height: 0; }
+
+  .hw-sm-desk.is-phone .hw-sm-bar {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.4rem;
+    height: auto;
+    padding: 0.35rem 0.7rem;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-modes,
+  .hw-sm-desk.is-phone .cmd,
+  .hw-sm-desk.is-phone .hw-sm-bar-end,
+  .hw-sm-desk.is-phone .hw-sm-iconbtn--binder { display: none; }
+
+  .hw-sm-desk.is-phone .hw-sm-bar-story { display: block; flex: 1 0 100%; font-size: 1.25rem; }
+
+  .hw-sm-desk.is-phone .hw-sm-chip-wrap { margin-left: auto; }
+
+  .hw-sm-desk.is-phone .hw-sm-iconbtn,
+  .hw-sm-desk.is-phone .hw-sm-btn { min-height: 2.5rem; }
+
+  .hw-sm-desk.is-phone .hw-sm-chip-error { white-space: normal; }
+
+  .hw-sm-desk.is-phone .hw-sm-desk-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-paper2 {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 1rem 0.75rem;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-binder2.is-closed { display: none; }
+
+  .hw-sm-desk.is-phone .hw-sm-binder2.is-open {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    width: min(19rem, 86vw);
+    background: var(--surface);
+    box-shadow: var(--raised);
+    animation: hw-sm-sheet-in-left var(--hw-sm-ease) both;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-sheet--inspector {
+    position: relative; flex: 0 0 auto;
+    inset: auto;
+    z-index: 2;
+    width: 100%;
+    max-height: 46vh;
+    border-radius: var(--hw-r-pop) var(--hw-r-pop) 0 0;
+    overflow: auto;
+  }
+
+  .hw-sm-desk.is-phone.hw-sm-desk--write .hw-sm-sheet--inspector { max-height: 42vh; }
+  .hw-sm-desk.is-phone.hw-sm-desk--map .hw-sm-sheet--inspector { max-height: 38vh; }
+  .hw-sm-desk.is-phone.hw-sm-desk--timeline .hw-sm-sheet--inspector { max-height: 52vh; }
+
+  .hw-sm-sheet-handle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+
+  .hw-sm-sheet-handle i {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--hw-radius-pill);
+    background: var(--muted);
+  }
+
+  .hw-sm-modebar {
+    display: flex; flex: 0 0 auto;
+    gap: 2px;
+    padding: 4px;
+    background: var(--well);
+    box-shadow: var(--raised);
+  }
+
+  .hw-sm-modebar button {
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-radius: var(--hw-radius-pill);
+    background: transparent;
+    color: var(--text);
+    font: 700 11px/1 var(--ui);
+  }
+
+  .hw-sm-modebar button.on { background: var(--control); box-shadow: var(--clay-press); }
+
+  .hw-sm-modebar button:focus-visible,
+  .hw-sm-desk.is-phone .hw-sm-sheet--inspector :focus-visible,
+  .hw-sm-desk.is-phone .hw-sm-binder2 :focus-visible {
+    outline: 2px solid var(--clink);
+    outline-offset: 2px;
+  }
+
+  .hw-sm-desk.is-phone .hw-sm-tree-open { min-height: 2.75rem; }
+  .hw-sm-desk.is-phone .hw-sm-page-title { font-size: 1.6rem; }
+  .hw-sm-desk.is-phone .hw-sm-page-editor .ProseMirror { font-size: 1.08rem; }
+  .hw-sm-desk.is-phone .hw-sm-paper2-back { position: static; margin-bottom: 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-sm-desk *,
+  .hw-sm-desk *::before,
+  .hw-sm-desk *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+

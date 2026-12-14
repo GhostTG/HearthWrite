@@ -1,0 +1,167 @@
+/* -- Write: calm desk canvas + soft paper sheet (Docs/Word feel) -- */
+
+.hw-sm-desk.hw-sm-desk--write .hw-sm-desk-body {
+  background: transparent;
+}
+
+.hw-sm-desk.hw-sm-desk--write .hw-sm-paper2 {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  padding: 0;
+}
+.hw-sm-desk.hw-sm-desk--write .hw-sm-paper2-col.is-page {
+  max-width: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.hw-sm-desk .hw-sm-page-editor :is(.ProseMirror, .hw-sm-prose, .tiptap, [contenteditable="true"]),
+.hw-sm-desk .hw-sm-page-editor :is(.ProseMirror, .hw-sm-prose, .tiptap, [contenteditable="true"]):is(:hover, :focus, :focus-visible, :focus-within) {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+.hw-sm-desk .hw-sm-page-editor:focus-within {
+  outline: none;
+  box-shadow: none;
+}
+
+
+.hw-sm-desk.hw-sm-desk--write.is-zen .hw-sm-desk-body,
+.hw-sm-desk.hw-sm-desk--write.is-zen .hw-sm-paper2 {
+  background: var(--hw-sm-bar-bg);
+}
+
+@media (max-width: 720px) {
+  .hw-sm-desk.is-phone .hw-sm-page-tools,
+  .hw-sm-desk.is-phone .hw-sm-page-foot { padding-inline: 8px; }
+  .hw-sm-desk.is-phone .hw-sm-prose-canvas { margin-inline: 8px; }
+}
+
+
+.hw-sm-desk .hw-sm-tree-chapter-main {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-tree-chapter-main .hw-sm-tree-open {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-tree-release {
+  flex: 0 0 auto;
+  margin: 0 0.35rem 0 0;
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--hw-sm-ember) 45%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--hw-sm-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-tree-release.is-open {
+  color: var(--hw-sm-ember-deep);
+  border-bottom-color: var(--hw-sm-ember);
+}
+
+.hw-sm-desk .hw-sm-tree-release.is-static {
+  cursor: default;
+  border-bottom-color: transparent;
+}
+
+.hw-sm-desk .hw-sm-tree-schedule-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0.1rem 0 0.55rem 1.85rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  writing-mode: horizontal-tb;
+}
+
+.hw-sm-desk .hw-sm-tree-schedule-inline input[type="datetime-local"] {
+  min-height: 2.1rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--hw-sm-hair-strong);
+  border-radius: 6px;
+  background: var(--hw-sm-paper);
+  font-size: 0.88rem;
+}
+
+.hw-sm-desk .hw-sm-tree-schedule-note {
+  font-size: 0.88rem;
+  color: var(--hw-sm-muted);
+}
+
+@media (max-width: 720px) {
+  .hw-sm-desk .hw-sm-home-cadence-line {
+    gap: 0.4rem 0.5rem;
+  }
+  .hw-sm-desk .hw-sm-home-cadence-apply {
+    width: 100%;
+    margin-left: 0;
+  }
+  .hw-sm-desk .hw-sm-tree-schedule-inline {
+    margin-left: 0.35rem;
+  }
+}
+
+
+/* First-visit coach stays in the page flow. Dismissal is localStorage only, so a new browser still shows it. */
+.hw-sm-coach {
+  position: relative;
+  z-index: 1;
+  width: min(36rem, 100%);
+  margin: 0 0 12px;
+}
+.hw-sm-coach-card {
+  padding: 12px 14px;
+  border-radius: var(--hw-r-pop);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+.hw-sm-coach-card h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--text); }
+.hw-sm-coach-card p { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--text); }
+.hw-sm-coach-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
+
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter.is-current {
+  background: var(--well);
+  border: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--ground) 50%, transparent);
+  border-radius: var(--r-card);
+}
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
+  background: transparent;
+  box-shadow: none;
+  height: auto;
+  min-height: 42px;
+}
+
+.hw-sm-desk .hw-sm-tree-chapters > .hw-sm-tree-chapter {
+  margin: 0;
+}
+
