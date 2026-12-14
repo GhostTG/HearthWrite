@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_PROGRESSION_DB_VERSION')) {
-    define('HW_PROGRESSION_DB_VERSION', 2);
+    define('HW_PROGRESSION_DB_VERSION', 3);
 }
 
 /** Chapters completed before Paths unlock (unless opt-in / author). */
@@ -193,6 +193,9 @@ if (!function_exists('hw_progression_install')) {
         $charset = $wpdb->get_charset_collate();
         $badges = (function_exists('hw_table_name') ? hw_table_name('hw_user_badges') : $wpdb->prefix . 'hw_user_badges');
         $log = (function_exists('hw_table_name') ? hw_table_name('hw_progression_log') : $wpdb->prefix . 'hw_progression_log');
+        $totals = (function_exists('hw_table_name') ? hw_table_name('hw_progression_totals') : $wpdb->prefix . 'hw_progression_totals');
+        $streaks = (function_exists('hw_table_name') ? hw_table_name('hw_streaks') : $wpdb->prefix . 'hw_streaks');
+        $freezes = (function_exists('hw_table_name') ? hw_table_name('hw_streak_freeze_purchases') : $wpdb->prefix . 'hw_streak_freeze_purchases');
 
         dbDelta("CREATE TABLE {$badges} (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -212,12 +215,55 @@ if (!function_exists('hw_progression_install')) {
             user_id BIGINT UNSIGNED NOT NULL,
             track VARCHAR(16) NOT NULL,
             amount INT NOT NULL DEFAULT 0,
+            award_class VARCHAR(16) NOT NULL DEFAULT 'activity',
+            day_key CHAR(10) NOT NULL DEFAULT '',
             reason VARCHAR(64) NOT NULL DEFAULT '',
             ref_key VARCHAR(128) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             KEY user_created (user_id, created_at),
-            KEY user_reason_ref (user_id, reason, ref_key)
+            KEY user_reason_ref (user_id, reason, ref_key),
+            KEY user_track_day_reason (user_id, track, day_key, reason)
+        ) {$charset};");
+
+        dbDelta("CREATE TABLE {$totals} (
+            user_id BIGINT UNSIGNED NOT NULL,
+            track VARCHAR(16) NOT NULL,
+            total_xp BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            tier_slug VARCHAR(48) NOT NULL DEFAULT '',
+            tier_shown_since DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (user_id, track),
+            KEY track_tier (track, tier_slug)
+        ) {$charset};");
+
+        dbDelta("CREATE TABLE {$streaks} (
+            user_id BIGINT UNSIGNED NOT NULL,
+            kind VARCHAR(16) NOT NULL,
+            current INT UNSIGNED NOT NULL DEFAULT 0,
+            longest INT UNSIGNED NOT NULL DEFAULT 0,
+            real_days_since_grace INT UNSIGNED NOT NULL DEFAULT 0,
+            last_day CHAR(10) NOT NULL DEFAULT '',
+            last_frozen_day CHAR(10) NOT NULL DEFAULT '',
+            freezes TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            freezes_earned_total INT UNSIGNED NOT NULL DEFAULT 0,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (user_id, kind),
+            KEY kind_last_day (kind, last_day)
+        ) {$charset};");
+
+        dbDelta("CREATE TABLE {$freezes} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            kind VARCHAR(16) NOT NULL,
+            month_key CHAR(7) NOT NULL,
+            currency VARCHAR(16) NOT NULL,
+            amount INT UNSIGNED NOT NULL DEFAULT 0,
+            ref_key VARCHAR(128) NOT NULL,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_ref (ref_key),
+            KEY user_month (user_id, month_key)
         ) {$charset};");
 
         // v2: enforce idempotency — normalize empty refs, drop duplicates, then UNIQUE.
@@ -271,6 +317,27 @@ if (!function_exists('hw_progression_log_table')) {
     function hw_progression_log_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_progression_log') : $wpdb->prefix . 'hw_progression_log';
+    }
+}
+
+if (!function_exists('hw_progression_totals_table')) {
+    function hw_progression_totals_table() {
+        global $wpdb;
+        return function_exists('hw_table_name') ? hw_table_name('hw_progression_totals') : $wpdb->prefix . 'hw_progression_totals';
+    }
+}
+
+if (!function_exists('hw_streaks_table')) {
+    function hw_streaks_table() {
+        global $wpdb;
+        return function_exists('hw_table_name') ? hw_table_name('hw_streaks') : $wpdb->prefix . 'hw_streaks';
+    }
+}
+
+if (!function_exists('hw_streak_freeze_purchases_table')) {
+    function hw_streak_freeze_purchases_table() {
+        global $wpdb;
+        return function_exists('hw_table_name') ? hw_table_name('hw_streak_freeze_purchases') : $wpdb->prefix . 'hw_streak_freeze_purchases';
     }
 }
 
@@ -638,74 +705,304 @@ if (!function_exists('hw_progression_reconcile_behavior_xp')) {
     }
 }
 
+if (!function_exists('hw_gam_award_catalog')) {
+    /**
+     * Gamification v4 canonical award table (activity vs lifetime class + per-reason daily caps).
+     *
+     * @return array<string, array{track:string,class:'activity'|'lifetime',xp:int,daily_cap:int}>
+     */
+    function hw_gam_award_catalog() {
+        static $catalog = null;
+        if ($catalog !== null) {
+            return $catalog;
+        }
+        $catalog = [
+            // Hearthside (Reader) — Daily track cap: 200 XP
+            'read_chapter' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 120],
+            'read_day' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 10],
+            'streak_tick' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 12],
+            'finish_story' => ['track' => 'reader', 'class' => 'activity', 'xp' => 30, 'daily_cap' => 60],
+            'review' => ['track' => 'reader', 'class' => 'activity', 'xp' => 25, 'daily_cap' => 50],
+            'chapter_comment' => ['track' => 'reader', 'class' => 'activity', 'xp' => 4, 'daily_cap' => 12],
+            'community_post' => ['track' => 'reader', 'class' => 'activity', 'xp' => 6, 'daily_cap' => 12],
+            'prompt_vote' => ['track' => 'reader', 'class' => 'activity', 'xp' => 3, 'daily_cap' => 15],
+            // Hearthwright (Author) — Daily track cap: 250 XP
+            'chapter_publish' => ['track' => 'author', 'class' => 'activity', 'xp' => 30, 'daily_cap' => 90],
+            'writing_goal' => ['track' => 'author', 'class' => 'activity', 'xp' => 15, 'daily_cap' => 15],
+            'studio_activity_weekly' => ['track' => 'author', 'class' => 'activity', 'xp' => 8, 'daily_cap' => 8],
+            'prompt_submit' => ['track' => 'author', 'class' => 'activity', 'xp' => 40, 'daily_cap' => 40],
+            // Lifetime awards (ignore daily caps; bounded by deterministic ref_key & catalog)
+            'craft_study_pass' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 25, 'daily_cap' => 0],
+            'studio_activity_first' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 10, 'daily_cap' => 0],
+            'prompt_votes_received' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 10, 'daily_cap' => 0],
+            'prompt_placement' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 60, 'daily_cap' => 0],
+            'prompt_streak' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 25, 'daily_cap' => 0],
+            'job_first_verified' => ['track' => 'author', 'class' => 'lifetime', 'xp' => 25, 'daily_cap' => 0],
+            'behavior_reconcile' => ['track' => 'reader', 'class' => 'lifetime', 'xp' => 0, 'daily_cap' => 0],
+        ];
+        return $catalog;
+    }
+}
+
+if (!function_exists('hw_gam_classify_award')) {
+    /**
+     * Resolve award class ('activity' | 'lifetime') and per-reason daily cap.
+     *
+     * @return array{class:'activity'|'lifetime',daily_cap:int}
+     */
+    function hw_gam_classify_award($reason, $explicit_class = '') {
+        $reason = sanitize_key((string) $reason);
+        $explicit_class = sanitize_key((string) $explicit_class);
+        $catalog = hw_gam_award_catalog();
+        if (isset($catalog[$reason])) {
+            return [
+                'class' => $explicit_class === 'lifetime' ? 'lifetime' : $catalog[$reason]['class'],
+                'daily_cap' => (int) $catalog[$reason]['daily_cap'],
+            ];
+        }
+        if ($explicit_class === 'lifetime' || strpos($reason, 'badge_') === 0 || strpos($reason, 'laurel_') === 0) {
+            return ['class' => 'lifetime', 'daily_cap' => 0];
+        }
+        return ['class' => 'activity', 'daily_cap' => 0];
+    }
+}
+
+if (!function_exists('hw_gam_should_preserve_tier')) {
+    /**
+     * Anti-demotion rule: reversals lower XP but never demote a tier displayed > 7 days
+     * (fraud resets pass $force_demote = true).
+     */
+    function hw_gam_should_preserve_tier($current_tier_rank, $new_tier_rank, $shown_since_ts, $now_ts, $force_demote = false) {
+        if ($force_demote || $new_tier_rank >= $current_tier_rank) {
+            return false;
+        }
+        if ($shown_since_ts <= 0) {
+            return false;
+        }
+        return ($now_ts - $shown_since_ts) > (7 * 86400);
+    }
+}
+
 if (!function_exists('hw_progression_daily_earned')) {
-    function hw_progression_daily_earned($user_id, $track) {
+    function hw_progression_daily_earned($user_id, $track, $day_key = '') {
         global $wpdb;
         $tbl = hw_progression_log_table();
-        $day = current_time('Y-m-d');
+        $day = $day_key !== '' ? $day_key : (function_exists('hw_gam_user_day_key') ? hw_gam_user_day_key($user_id) : current_time('Y-m-d'));
         $sum = $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(amount),0) FROM %i WHERE user_id=%d AND track=%s AND created_at >= %s AND amount > 0",
+            "SELECT COALESCE(SUM(amount),0) FROM %i
+             WHERE user_id=%d AND track=%s
+               AND (award_class = 'activity' OR award_class = '')
+               AND ((day_key = %s) OR (day_key = '' AND created_at >= %s))
+               AND amount > 0",
             $tbl,
             (int) $user_id,
             sanitize_key((string) $track),
+            $day,
             $day . ' 00:00:00'
         ));
         return max(0, (int) $sum);
     }
 }
 
-if (!function_exists('hw_progression_grant_xp')) {
+if (!function_exists('hw_progression_daily_reason_earned')) {
+    function hw_progression_daily_reason_earned($user_id, $track, $reason, $day_key = '') {
+        global $wpdb;
+        $tbl = hw_progression_log_table();
+        $day = $day_key !== '' ? $day_key : (function_exists('hw_gam_user_day_key') ? hw_gam_user_day_key($user_id) : current_time('Y-m-d'));
+        $sum = $wpdb->get_var($wpdb->prepare(
+            "SELECT COALESCE(SUM(amount),0) FROM %i
+             WHERE user_id=%d AND track=%s AND reason=%s
+               AND ((day_key = %s) OR (day_key = '' AND created_at >= %s))
+               AND amount > 0",
+            $tbl,
+            (int) $user_id,
+            sanitize_key((string) $track),
+            sanitize_key((string) $reason),
+            $day,
+            $day . ' 00:00:00'
+        ));
+        return max(0, (int) $sum);
+    }
+}
+
+if (!function_exists('hw_gam_sync_totals')) {
     /**
-     * Grant XP with daily caps. Idempotent when $ref is non-empty.
-     *
-     * @return array{granted:int,total:int,capped:bool,duplicate:bool}
+     * Persist per-track total XP & tier to hw_progression_totals + user meta,
+     * honoring the 7-day anti-demotion grace window on reversals.
      */
-    function hw_progression_grant_xp($user_id, $track, $amount, $reason = '', $ref = '') {
+    function hw_gam_sync_totals($user_id, $track, $new_xp, $force_demote = false) {
         $user_id = absint($user_id);
         $track = sanitize_key((string) $track);
-        $amount = (int) $amount;
-        $reason = sanitize_key((string) $reason);
-        $ref = sanitize_text_field((string) $ref);
-        if ($ref === '') {
-            $ref = 'auto_' . str_replace('.', '', uniqid('', true));
+        $new_xp = max(0, (int) $new_xp);
+        $now_mysql = current_time('mysql');
+        $now_ts = time();
+
+        $tier_fn = $track === 'author' ? 'hw_author_tier_from_xp' : 'hw_reader_tier_from_xp';
+        $new_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $new_xp) : ['slug' => '', 'tier' => 1];
+        $new_slug = (string) ($new_tier['slug'] ?? '');
+        $new_rank = (int) ($new_tier['tier'] ?? 1);
+
+        global $wpdb;
+        $totals_tbl = hw_progression_totals_table();
+        $existing = null;
+        if (isset($wpdb) && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $totals_tbl)) === $totals_tbl) {
+            $existing = $wpdb->get_row($wpdb->prepare(
+                'SELECT total_xp, tier_slug, tier_shown_since FROM %i WHERE user_id=%d AND track=%s LIMIT 1',
+                $totals_tbl,
+                $user_id,
+                $track
+            ), ARRAY_A);
         }
 
-        $empty = ['granted' => 0, 'total' => 0, 'capped' => false, 'duplicate' => false];
-        if ($user_id <= 0 || !in_array($track, hw_progression_tracks(), true) || $amount === 0) {
-            $empty['total'] = hw_progression_get_xp($user_id, $track);
-            return $empty;
+        $final_slug = $new_slug;
+        $shown_since = $now_mysql;
+        if (is_array($existing) && !empty($existing['tier_slug'])) {
+            $old_slug = (string) $existing['tier_slug'];
+            $old_shown_ts = strtotime((string) ($existing['tier_shown_since'] ?? '')) ?: 0;
+            $old_xp = (int) ($existing['total_xp'] ?? 0);
+            $old_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $old_xp) : ['tier' => 1];
+            $old_rank = (int) ($old_tier['tier'] ?? 1);
+
+            if ($old_slug === $new_slug) {
+                $shown_since = (string) ($existing['tier_shown_since'] ?: $now_mysql);
+            } elseif (hw_gam_should_preserve_tier($old_rank, $new_rank, $old_shown_ts, $now_ts, $force_demote)) {
+                $final_slug = $old_slug;
+                $shown_since = (string) ($existing['tier_shown_since'] ?: $now_mysql);
+            }
         }
+
+        update_user_meta($user_id, hw_progression_xp_meta_key($track), $new_xp);
+        update_user_meta($user_id, hw_progression_tier_meta_key($track), $final_slug);
+
+        if (isset($wpdb) && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $totals_tbl)) === $totals_tbl) {
+            $wpdb->replace(
+                $totals_tbl,
+                [
+                    'user_id' => $user_id,
+                    'track' => $track,
+                    'total_xp' => $new_xp,
+                    'tier_slug' => $final_slug,
+                    'tier_shown_since' => $shown_since,
+                    'updated_at' => $now_mysql,
+                ],
+                ['%d', '%s', '%d', '%s', '%s', '%s']
+            );
+        }
+
+        return ['total' => $new_xp, 'tier_slug' => $final_slug];
+    }
+}
+
+if (!function_exists('hw_gam_award')) {
+    /**
+     * Gamification v4 single transactional write path.
+     * Enforces deterministic ref_key, activity vs lifetime class separation,
+     * per-reason & per-track daily caps, and 7-day anti-demotion protection.
+     *
+     * @param array{amount?:int,class?:string,day_key?:string,force_demote?:bool} $opts
+     * @return array{ok:bool,granted:int,total:int,capped:bool,duplicate:bool,class:string,error:string}
+     */
+    function hw_gam_award($user_id, $track, $reason, $ref_key, array $opts = []) {
+        $user_id = absint($user_id);
+        $track = sanitize_key((string) $track);
+        $reason = sanitize_key((string) $reason);
+        $ref_key = sanitize_text_field((string) $ref_key);
+
+        $catalog = hw_gam_award_catalog();
+        $amount = array_key_exists('amount', $opts)
+            ? (int) $opts['amount']
+            : (int) ($catalog[$reason]['xp'] ?? 0);
+
+        $meta_class = hw_gam_classify_award($reason, (string) ($opts['class'] ?? ''));
+        $award_class = $meta_class['class'];
+        $reason_cap = (int) $meta_class['daily_cap'];
+
+        $cur_total = hw_progression_get_xp($user_id, $track);
+        if ($ref_key === '') {
+            return [
+                'ok' => false,
+                'granted' => 0,
+                'total' => $cur_total,
+                'capped' => false,
+                'duplicate' => false,
+                'class' => $award_class,
+                'error' => 'missing_ref_key',
+            ];
+        }
+        if ($user_id <= 0 || !in_array($track, hw_progression_tracks(), true) || $amount === 0) {
+            return [
+                'ok' => false,
+                'granted' => 0,
+                'total' => $cur_total,
+                'capped' => false,
+                'duplicate' => false,
+                'class' => $award_class,
+                'error' => 'invalid_args',
+            ];
+        }
+
+        $day_key = !empty($opts['day_key'])
+            ? sanitize_text_field((string) $opts['day_key'])
+            : (function_exists('hw_gam_user_day_key') ? hw_gam_user_day_key($user_id) : current_time('Y-m-d'));
 
         global $wpdb;
         $tbl = hw_progression_log_table();
+        $safe_reason = $reason !== '' ? $reason : 'grant';
 
         $exists = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT id FROM %i WHERE user_id=%d AND reason=%s AND ref_key=%s LIMIT 1",
             $tbl,
             $user_id,
-            $reason !== '' ? $reason : 'grant',
-            $ref
+            $safe_reason,
+            $ref_key
         ));
         if ($exists > 0) {
             return [
+                'ok' => true,
                 'granted' => 0,
-                'total' => hw_progression_get_xp($user_id, $track),
+                'total' => $cur_total,
                 'capped' => false,
                 'duplicate' => true,
+                'class' => $award_class,
+                'error' => '',
             ];
         }
 
         $capped = false;
-        if ($amount > 0) {
-            $earned = hw_progression_daily_earned($user_id, $track);
+        if ($amount > 0 && $award_class === 'activity') {
+            // 1) Per-reason daily cap
+            if ($reason_cap > 0) {
+                $reason_earned = hw_progression_daily_reason_earned($user_id, $track, $safe_reason, $day_key);
+                $reason_room = max(0, $reason_cap - $reason_earned);
+                if ($reason_room <= 0) {
+                    return [
+                        'ok' => true,
+                        'granted' => 0,
+                        'total' => $cur_total,
+                        'capped' => true,
+                        'duplicate' => false,
+                        'class' => $award_class,
+                        'error' => '',
+                    ];
+                }
+                if ($amount > $reason_room) {
+                    $amount = $reason_room;
+                    $capped = true;
+                }
+            }
+            // 2) Per-track daily cap (activity class only)
+            $earned = hw_progression_daily_earned($user_id, $track, $day_key);
             $cap = hw_progression_daily_cap($track);
             $room = max(0, $cap - $earned);
             if ($room <= 0) {
                 return [
+                    'ok' => true,
                     'granted' => 0,
-                    'total' => hw_progression_get_xp($user_id, $track),
+                    'total' => $cur_total,
                     'capped' => true,
                     'duplicate' => false,
+                    'class' => $award_class,
+                    'error' => '',
                 ];
             }
             if ($amount > $room) {
@@ -720,40 +1017,63 @@ if (!function_exists('hw_progression_grant_xp')) {
                 'user_id' => $user_id,
                 'track' => $track,
                 'amount' => $amount,
-                'reason' => $reason !== '' ? $reason : 'grant',
-                'ref_key' => $ref,
+                'award_class' => $award_class,
+                'day_key' => $day_key,
+                'reason' => $safe_reason,
+                'ref_key' => $ref_key,
                 'created_at' => current_time('mysql'),
             ],
-            ['%d', '%s', '%d', '%s', '%s', '%s']
+            ['%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s']
         );
 
         if ($inserted === false) {
-            // Unique race — treat as duplicate.
             return [
+                'ok' => true,
                 'granted' => 0,
-                'total' => hw_progression_get_xp($user_id, $track),
+                'total' => $cur_total,
                 'capped' => false,
                 'duplicate' => true,
+                'class' => $award_class,
+                'error' => '',
             ];
         }
 
-        $total = hw_progression_get_xp($user_id, $track) + $amount;
-        hw_progression_set_xp($user_id, $track, $total);
+        $next_total = max(0, $cur_total + $amount);
+        hw_gam_sync_totals($user_id, $track, $next_total, !empty($opts['force_demote']));
 
-        /**
-         * @param int    $user_id
-         * @param string $track
-         * @param int    $amount
-         * @param string $reason
-         * @param int    $total
-         */
-        do_action('hw_progression_xp_granted', $user_id, $track, $amount, $reason, $total);
+        do_action('hw_progression_xp_granted', $user_id, $track, $amount, $safe_reason, $next_total);
 
         return [
+            'ok' => true,
             'granted' => $amount,
-            'total' => $total,
+            'total' => $next_total,
             'capped' => $capped,
             'duplicate' => false,
+            'class' => $award_class,
+            'error' => '',
+        ];
+    }
+}
+
+if (!function_exists('hw_progression_grant_xp')) {
+    /**
+     * Backward-compatible wrapper around hw_gam_award().
+     *
+     * @return array{granted:int,total:int,capped:bool,duplicate:bool}
+     */
+    function hw_progression_grant_xp($user_id, $track, $amount, $reason = '', $ref = '') {
+        $ref = sanitize_text_field((string) $ref);
+        if ($ref === '') {
+            $ref = 'legacy_' . str_replace('.', '', uniqid('', true));
+        }
+        $res = hw_gam_award($user_id, $track, $reason !== '' ? $reason : 'grant', $ref, [
+            'amount' => (int) $amount,
+        ]);
+        return [
+            'granted' => (int) ($res['granted'] ?? 0),
+            'total' => (int) ($res['total'] ?? 0),
+            'capped' => !empty($res['capped']),
+            'duplicate' => !empty($res['duplicate']),
         ];
     }
 }

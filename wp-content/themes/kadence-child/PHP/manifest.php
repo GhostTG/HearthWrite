@@ -241,6 +241,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteProgressionIcons.php' => 'profile-rpg/HearthWriteProgressionIcons.php',
             'HearthWriteProgressionRender.php' => 'profile-rpg/HearthWriteProgressionRender.php',
             'HearthWriteReaderMilestones.php' => 'profile-rpg/HearthWriteReaderMilestones.php',
+            'HearthWriteStreaks.php' => 'profile-rpg/HearthWriteStreaks.php',
 
             // ================================================================
             // 7. monetization
