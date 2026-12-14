@@ -201,7 +201,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   min-height: 60px;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(120deg, rgba(184, 92, 58, 0.1) 0%, transparent 42%);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--hw-flame) 10%, transparent) 0%, transparent 42%);
   padding: 12px 14px 12px 16px;
   box-shadow: none;
   overflow: visible;
@@ -210,7 +210,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-discussion-header:hover,
 .hw-reader-discussion:hover .hw-discussion-header {
   filter: none;
-  background: linear-gradient(120deg, rgba(184, 92, 58, 0.14) 0%, transparent 42%);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--hw-flame) 14%, transparent) 0%, transparent 42%);
   box-shadow: none;
 }
 
@@ -334,7 +334,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border: 0;
   border-top: 1px solid transparent;
   background:
-    radial-gradient(90% 60% at 0% 0%, rgba(184, 92, 58, 0.08), transparent 55%),
+    radial-gradient(90% 60% at 0% 0%, color-mix(in srgb, var(--hw-flame) 8%, transparent), transparent 55%),
     var(--hw-disc-surface-raised);
   border-radius: 0;
   padding: 1.1rem 1rem 1.05rem;
@@ -392,7 +392,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 
 .hw-discussion-composer textarea::placeholder {
   color: var(--hw-disc-ink-muted);
-  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'DM Sans', sans-serif;
 }
 
 .hw-discussion-composer textarea:focus {
@@ -421,7 +421,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--hw-disc-ink-muted);
-  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'DM Sans', sans-serif;
 }
 
 .hw-discussion-composer__count.is-near-limit {
@@ -624,7 +624,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-discussion-sort-shell select option {
-  border-color: rgba(180, 83, 9, 0.45);
+  border-color: color-mix(in srgb, var(--hw-flame) 45%, transparent);
 }
 
 .hw-discussion-comments {
@@ -1031,7 +1031,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   gap: 0.15rem;
   padding: 0.15rem 0.2rem;
   margin: 0;
-  color: rgba(244, 222, 192, 0.75);
+  color: color-mix(in srgb, var(--hw-text-soft) 75%, transparent);
   border-radius: 0;
   border: 0;
   background: transparent;
@@ -1049,7 +1049,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(244, 222, 192, 0.7);
+  color: color-mix(in srgb, var(--hw-text-soft) 70%, transparent);
   font-size: 0.85rem;
   line-height: 1;
   font-family: inherit;
@@ -1091,7 +1091,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-emoji-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: color-mix(in srgb, black 55%, transparent);
 }
 
 .hw-emoji-modal-card {
@@ -1101,12 +1101,12 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   max-height: min(88vh, 640px);
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(var(--hw-flame-rgb),  0.28);
-  background: rgba(10, 5, 4, 0.97);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 28%, transparent);
+  background: color-mix(in srgb, var(--hw-bg-deep) 97%, transparent);
   color: var(--text);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 48px color-mix(in srgb, black 45%, transparent);
 }
 
 .hw-emoji-modal-head {
@@ -1117,8 +1117,8 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   flex: 0 0 auto;
   margin: 0;
   padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(67, 28, 10, 0.96), rgba(24, 10, 6, 0.94));
-  border-bottom: 1px solid rgba(180, 83, 9, 0.38);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-card-2) 96%, transparent), color-mix(in srgb, var(--hw-bg) 94%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--hw-flame) 38%, transparent);
 }
 
 .hw-emoji-modal-head h3 {
@@ -1136,7 +1136,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   height: 38px;
   border-radius: 999px;
   border: 1px solid var(--hw-reader-ui-border);
-  background: rgba(12, 6, 4, 0.72);
+  background: color-mix(in srgb, var(--hw-bg-deep) 72%, transparent);
   color: var(--muted);
   font-size: 1.35rem;
   line-height: 1;
@@ -1159,7 +1159,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   margin: 12px 16px 10px;
   box-sizing: border-box;
   border-radius: 10px;
-  border: 1px solid rgba(180, 83, 9, 0.4);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 40%, transparent);
   background: var(--well);
   color: var(--text);
   padding: 10px 12px;
@@ -1168,13 +1168,13 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-search::placeholder {
-  color: rgba(var(--hw-gold-rgb),  0.55);
+  color: color-mix(in srgb, var(--hw-gold) 55%, transparent);
 }
 
 .hw-emoji-search:focus {
   outline: none;
   border-color: var(--hw-reader-ui-border-strong);
-  box-shadow: inset 0 0 0 1px rgba(var(--hw-text-rgb),  0.05);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-text) 5%, transparent);
 }
 
 .hw-emoji-modal-body {
@@ -1194,8 +1194,8 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-choice {
-  border: 1px solid rgba(180, 83, 9, 0.32);
-  background: rgba(28, 12, 7, 0.65);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 32%, transparent);
+  background: color-mix(in srgb, var(--hw-card) 65%, transparent);
   color: var(--text);
   border-radius: 10px;
   padding: 10px 6px;
@@ -1215,7 +1215,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-choice small {
-  color: rgba(255, 237, 213, 0.78);
+  color: color-mix(in srgb, var(--hw-text) 78%, transparent);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -1224,7 +1224,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border-color: var(--hw-reader-ui-border-strong);
   background: var(--hw-reader-ui-surface-strong);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(var(--hw-text-rgb),  0.06);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-text) 6%, transparent);
 }
 
 /* --- Reader polish v2: progress chrome, TOC, ornament, distraction-free, bottom nav --- */
@@ -1264,8 +1264,8 @@ body.hw-distraction-free .hw-chapter-reader {
   z-index: 1003;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  background: rgba(12, 7, 5, 0.92);
+  border: 1px solid color-mix(in srgb, var(--hw-flame-light) 40%, transparent);
+  background: color-mix(in srgb, var(--hw-bg-deep) 92%, transparent);
   color: var(--gold);
   font-size: 0.78rem;
   font-weight: 600;
@@ -1297,7 +1297,7 @@ body.hw-distraction-free .hw-chapter-reader {
 }
 
 .hw-chapter-reader .hw-reader-discussion ::selection {
-  background: rgba(212, 165, 116, 0.28);
+  background: color-mix(in srgb, var(--hw-muted) 28%, transparent);
   color: var(--text);
 }
 
