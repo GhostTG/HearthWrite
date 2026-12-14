@@ -255,6 +255,9 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_lds_submit_attempt' => ['limit' => 30, 'window' => 60],
             'hw_lds_sync_manuscript_proofs' => ['limit' => 10, 'window' => 300],
             'hw_lds_toggle_evidence_public' => ['limit' => 20, 'window' => 60],
+            'hw_studio_activity_save' => ['limit' => 30, 'window' => 300],
+            'hw_studio_activity_export' => ['limit' => 20, 'window' => 300],
+            'hw_studio_activity_delete' => ['limit' => 30, 'window' => 300],
 
             /* Reader preferences */
             'hw_get_reader_prefs' => ['mutating' => false, 'limit' => 120],

@@ -460,6 +460,9 @@ if (!function_exists('hw_streak_touch')) {
 if (!function_exists('hw_lds_install')) {
     kchw_hw_require_child_php('HearthWriteLdsStudies.php');
 }
+if (!function_exists('hw_studio_activities_install')) {
+    kchw_hw_require_child_php('HearthWriteStudioActivities.php');
+}
 if (!function_exists('hw_reader_tier_from_xp')) {
     kchw_hw_require_child_php('HearthWriteReaderMilestones.php');
 }
