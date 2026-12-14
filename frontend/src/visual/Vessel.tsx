@@ -1,7 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { RoomMark } from "./RoomMark";
-import type { RoomMarkName, VesselMotif } from "./types";
-import "./room-states.css";
+import type { VesselMotif } from "./types";
 import "./vessel.css";
 
 export type VesselTone = "empty" | "error";
@@ -15,11 +13,6 @@ export type VesselProps = {
    * One sentence in `label`, one action in `children`.
    */
   tone?: VesselTone;
-  /**
-   * Set 4b mark (64 px). Omit it and the geometric motif stays.
-   * While the Room flag is off the mark is hidden, so existing vessels do not change.
-   */
-  mark?: RoomMarkName;
   className?: string;
   style?: CSSProperties;
   /** Hide the note role when the vessel sits inside a named slot. */
@@ -76,7 +69,6 @@ export function Vessel({
   motif = "diamond",
   variant = "panel",
   tone = "empty",
-  mark,
   className = "",
   style,
   decorative = false,
@@ -86,7 +78,6 @@ export function Vessel({
     "hw-vessel",
     variant !== "panel" ? `hw-vessel--${variant}` : "",
     tone === "error" ? "hw-vessel--error" : "",
-    mark ? "hw-vessel--marked" : "",
     className.trim(),
   ]
     .filter(Boolean)
@@ -103,7 +94,6 @@ export function Vessel({
     >
       <span className="hw-vessel__grain" aria-hidden="true" />
       <VesselMotifArt motif={motif} />
-      {mark ? <RoomMark name={mark} /> : null}
       {label ? <p className="hw-vessel__copy">{label}</p> : null}
       {children}
     </div>

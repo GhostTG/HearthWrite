@@ -662,27 +662,19 @@ if (!function_exists('hw_settings_shortcode')) {
 
         $uid = get_current_user_id();
         $user = get_userdata($uid);
-        $room_on = function_exists('hw_room_ui_enabled') && hw_room_ui_enabled();
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
         if ($current === 'cinder') { $current = 'ember'; }
-        if ($room_on) {
-            $raw_theme = sanitize_key((string) get_user_meta($uid, 'hw_ui_theme', true));
-            if (in_array($raw_theme, ['ember', 'cinder', 'midnight', 'parchment'], true)) {
-                $current = $raw_theme;
-            }
-        }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
         $scheme_now = function_exists('hw_ui_scheme_get') ? hw_ui_scheme_get($uid, $current) : 'light';
         $tile_now = $scheme_now === 'dark' ? 'dark' : ($current === 'parchment' ? 'sepia' : 'light');
-        /* Settings tiles map onto live packs: Dark = Ember dark clay set (Cinder with Room), Light = Ember light, Sepia = Parchment. */
+        /* Settings tiles map onto live packs: Dark = Ember dark clay set, Light = Ember light, Sepia = Parchment. */
         $theme_tiles = [
-            'dark' => ['label' => __('Dark', 'default'), 'pack' => $room_on ? 'cinder' : 'ember', 'scheme' => 'dark'],
+            'dark' => ['label' => __('Dark', 'default'), 'pack' => 'ember', 'scheme' => 'dark'],
             'light' => ['label' => __('Light', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
             'sepia' => ['label' => __('Sepia', 'default'), 'pack' => 'parchment', 'scheme' => 'light'],
         ];
         foreach ($theme_tiles as $tile_id => $tile) {
-            $base_pack = $tile['pack'] === 'cinder' ? 'ember' : $tile['pack'];
-            if ($catalog && !isset($catalog[$base_pack])) {
+            if ($catalog && !isset($catalog[$tile['pack']])) {
                 unset($theme_tiles[$tile_id]);
             }
         }

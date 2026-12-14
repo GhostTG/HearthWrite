@@ -69,11 +69,11 @@ Read relevant files before implementing or debugging.
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
 | [docs/ci-clay-checks.md](docs/ci-clay-checks.md) | Clay CI ratchets (style-lint, bundle budget, visual) |
 | [docs/design/clay-handoff/README.md](docs/design/clay-handoff/README.md) | Active clay theme handoff |
-| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired direction; flag off by default) |
+| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired; code removed 2026-12-14, docs kept as history) |
 
 Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
 
-Clay is the live visual system. Room remains in the tree as a retired direction unless a later PR removes it; do not revive Room as the site look.
+Clay is the live visual system. The Room stack (flag, PHP, CSS, assets, React, guards, matrix tests) was removed on 2026-12-14; its docs and `.cursor/rules/Hearthwrite-Room-*` stay as history only. Do not revive Room as the site look.
 
 ## Rules (`.cursor/rules/`)
 
@@ -92,7 +92,7 @@ All 16 rule files. **Always on:**
 - [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (refresh with `graphify update .` when the CLI exists and the graph is stale) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
 - [no-buildup.mdc](.cursor/rules/no-buildup.mdc) — replace don’t layer; CI ratchets; PR **Replaces / deleted** section
 
-**Room (attach by file glob or @-mention):**
+**Room (historical; the code they govern was removed 2026-12-14):**
 
 - [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence; clay supersedes Room as the live look)
 - [Hearthwrite-Room-Rollout.mdc](.cursor/rules/Hearthwrite-Room-Rollout.mdc) — one Room slice: scope, flag-off zero diff, guards, PR evidence

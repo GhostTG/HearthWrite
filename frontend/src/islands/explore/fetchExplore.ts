@@ -267,7 +267,6 @@ const EXPLORE_URL_RESERVED = new Set([
   "preview",
   "count_only",
   "preview_n",
-  "hw_room",
   "nocache",
   "theme",
 ]);
@@ -380,7 +379,7 @@ export function syncExploreQueryToUrl(
   const params = url.searchParams;
   /* Drop prior Explore keys (including dynamic tag cats); keep QA/passthrough. */
   for (const key of [...params.keys()]) {
-    if (key === "hw_room" || key === "nocache" || key.startsWith("utm_")) continue;
+    if (key === "nocache" || key.startsWith("utm_")) continue;
     params.delete(key);
   }
   const next = buildExploreStoriesParams(query);

@@ -26,7 +26,7 @@ import {
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { currentTheme } from "../../../shared/h3/reader-theme";
-import { overlayBlurb } from "../../home/roomFormat";
+import { overlayBlurb } from "../../../lib/storyFormat";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import { CollectionsTrending, type CollectionsHeroCard } from "./CollectionsTrending";
 import "../../../tokens/h3-home.css";

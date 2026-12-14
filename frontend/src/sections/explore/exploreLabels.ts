@@ -1,4 +1,4 @@
-import type { ExploreFiltersSchema, ExploreLengthPreset, ExploreQueryState } from "../../../types/explore";
+import type { ExploreFiltersSchema, ExploreLengthPreset, ExploreQueryState } from "../../types/explore";
 
 export const MATURITY_OPTIONS = [
   { key: "everyone", label: "Everyone" },

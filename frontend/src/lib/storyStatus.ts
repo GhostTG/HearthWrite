@@ -1,4 +1,4 @@
-/** Map story_status term label/slug to a Room colour key. */
+/** Map story_status term label/slug to a status colour key. */
 export type StoryStatusKey = "ongoing" | "completed" | "hiatus" | "dropped" | "unknown";
 
 export function storyStatusKey(labelOrSlug: string | undefined | null): StoryStatusKey {

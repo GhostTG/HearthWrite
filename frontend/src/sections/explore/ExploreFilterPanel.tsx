@@ -19,7 +19,7 @@ import {
   UPDATED_OPTIONS,
   compactWords,
   termName,
-} from "./room/exploreRoomLabels";
+} from "./exploreLabels";
 import { Check, Chip, ClaySlider, Group, Seg } from "./exploreFilterPanelBits";
 import {
   CONTENT_FLAG,

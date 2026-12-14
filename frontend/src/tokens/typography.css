@@ -17,9 +17,3 @@
   --hw-leading-meta: 1.4;
   --hw-tracking-kicker: 0.12em;
 }
-
-/* Room headings. P0-08 reads this as --hw-pg-font-display. It exists only
-   while the Room flag is on, so flag-off pages never resolve the family. */
-html[data-hw-room="1"] {
-  --hw-font-heading-room: "Cormorant Garamond", "Lora", Georgia, serif;
-}

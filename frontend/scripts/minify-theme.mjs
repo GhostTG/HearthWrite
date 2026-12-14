@@ -25,7 +25,7 @@ const jobs = [
   { dir: join(themeRoot, "JS"), loader: "js" },
 ];
 
-/** Shared with check-room-guards.mjs. Keep in sync with the CLI loop below. */
+/** Keep in sync with the CLI loop below. */
 export const themeMinifyOptions = {
   minify: true,
   legalComments: "none",

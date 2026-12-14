@@ -95,12 +95,6 @@ body.hw-homepage-react-shell:not(.hw-room) .hw-home-react-shell {
   background: transparent;
 }
 
-body.hw-homepage-react-shell.hw-room {
-  background: var(--hw-canvas-bg, var(--hw-bg));
-  background-color: var(--hw-bg);
-  color: var(--hw-text);
-}
-
 /* t516u: kill leftover Room/Kadence skin under ContentHome */
 body.hw-homepage-react-shell .hw-home-admin-footer-slot,
 body.hw-homepage-react-shell.hw-homepage-react .hw-home-admin-footer-slot {
@@ -108,11 +102,6 @@ body.hw-homepage-react-shell.hw-homepage-react .hw-home-admin-footer-slot {
 }
 
 /* Clay footer lives in #colophon (.foot.cfoot). Do not hide the site footer. */
-
-body.hw-homepage-react-shell .hw-home-react-shell.hw-room-root,
-body.hw-homepage-react-shell main.hw-room-root {
-  background: transparent !important;
-}
 
 /* ---- O3 / identity (S1 Deep Flame + D1 Espresso) ---- */
 @font-face{font-family:"IBM Plex Sans";src:url("./fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}

@@ -1,10 +1,7 @@
 import type { ContinueDTO } from "../types/home";
 import type { CardDTO } from "../types/card";
-import { roomUiEnabled } from "../lib/roomUi";
-import { chapterDisplayName } from "../sections/home/roomFormat";
-import { Vessel } from "../visual";
+import { chapterDisplayName } from "../lib/storyFormat";
 import "./story-book.css";
-import "./room-cards.css";
 
 type StoryBookProps = {
   title: string;
@@ -36,13 +33,6 @@ export function StoryBook({
   isDummy = false,
 }: StoryBookProps) {
   const hasCover = Boolean(cover);
-  if (isDummy && roomUiEnabled()) {
-    return (
-      <div className={`hw-card-vessel-slot ${className}`.trim()} role="img" aria-label="Open slot">
-        <Vessel variant="portrait" motif="diamond" decorative />
-      </div>
-    );
-  }
   const rootClass = [
     "hw-story-book",
     isDummy ? "hw-story-book--dummy" : "",

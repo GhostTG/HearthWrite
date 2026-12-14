@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { getWpBootstrap } from "../../islands/home/bootstrap";
-import { postRegistryAction } from "../../lib/registryAjax";
+import { getWpBootstrap } from "../islands/home/bootstrap";
+import { postRegistryAction } from "../lib/registryAjax";
 
-type RoomFollowButtonProps = {
+type FollowButtonProps = {
   storyId: number;
   title: string;
   initial?: boolean;
@@ -40,14 +40,14 @@ function FollowIcon({ on }: { on: boolean }) {
 }
 
 /** Existing follow toggle. Starts unpressed unless the caller already knows. */
-export function RoomFollowButton({
+export function FollowButton({
   storyId,
   title,
   initial = false,
   boot,
   className = "",
   variant = "text",
-}: RoomFollowButtonProps) {
+}: FollowButtonProps) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
   const label = on ? "Following" : "Follow";
@@ -56,7 +56,7 @@ export function RoomFollowButton({
   return (
     <button
       type="button"
-      className={`hw-room-follow${on ? " is-on" : ""}${icon ? " hw-room-follow--icon" : ""}${className ? ` ${className}` : ""}`}
+      className={`hw-follow-toggle${on ? " is-on" : ""}${icon ? " hw-follow-toggle--icon" : ""}${className ? ` ${className}` : ""}`}
       aria-pressed={on}
       aria-label={`${label} ${title}`}
       title={label}

@@ -62,7 +62,7 @@ export default defineConfig({
   },
   base: "./",
   server: {
-    // RoomDefs imports hw-defs.svg?raw from the theme dist, outside this Vite root (A-04).
+    // Theme CSS/assets are imported from outside this Vite root.
     fs: {
       allow: [dirname, path.resolve(dirname, "..")],
     },

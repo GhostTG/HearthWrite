@@ -1,5 +1,8 @@
 # The Room — design and rollout docs
 
+> [!WARNING]
+> **Retired 2026-12-14.** The Room code was removed (Wave 1C, Tre-approved): `HearthWriteRoom*.php`, `HearthWriteRoom*.css`, `assets/room/`, `frontend/src/**/room/`, `lib/roomUi.ts`, `check-room-guards.mjs`, the Room unit tests and the `room-*` Playwright matrix. Clay is the only visual system. Everything below is historical.
+
 The Room is the Oct 11 HearthWrite redesign. It ships behind a flag, one small PR per slice. With the flag off, nothing changes for anyone.
 
 **Status (2026-10-12):** O1, D1, D2, D5 and D6 are accepted. O2, O3, D3 and D4 stay open. Live status is in [PROGRESS.md](PROGRESS.md).

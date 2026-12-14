@@ -77,10 +77,6 @@
   /* ---- Appearance ---- */
   var appearanceForm = root.querySelector('[data-hw-settings-appearance]');
   if (appearanceForm) {
-    function roomOn() {
-      return document.documentElement.getAttribute('data-hw-room') === '1';
-    }
-
     function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
       return {
@@ -91,7 +87,7 @@
 
     function paintSite(pack, scheme) {
       var html = document.documentElement;
-      html.setAttribute('data-hw-theme', pack === 'cinder' && !roomOn() ? 'ember' : pack);
+      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
       if (scheme !== 'dark' && scheme !== 'light') return;
       html.setAttribute('data-hw-scheme', scheme);
       html.setAttribute('data-hw-palette', scheme);
@@ -123,11 +119,7 @@
       var fields = { theme: choice.pack };
       var saveUrl = ajax;
       if (choice.scheme) fields.scheme = choice.scheme;
-      if (roomOn()) {
-        saveUrl += (saveUrl.indexOf('?') === -1 ? '?' : '&') + 'hw_room=1';
-      }
       var navBtn = document.querySelector('[data-hw-theme-mode]');
-      if (roomOn() && navBtn) navBtn.disabled = true;
       setMsg('appearance', 'Saving…', true);
       post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
