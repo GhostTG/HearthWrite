@@ -108,6 +108,13 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_manager_preview' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_search' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_world_category' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_chapter_craft_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_chapter_goal_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_export_data' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_outline_meta' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_snapshot_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_snapshot_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
+            'hw_story_manager_snapshot_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
 
             /* Author dashboard — community moderation */
             'hw_ad_community_open_story_room' => ['limit' => 20],
