@@ -1053,24 +1053,32 @@ add_shortcode('hw_craft_studies', static function () {
     <section class="hw-lds-desk" data-hw-lds-desk data-nonce="<?php echo esc_attr($nonce); ?>">
         <header class="hw-lds-desk__head">
             <h2><?php esc_html_e('Craft Studies', 'default'); ?></h2>
-            <div class="hw-lds-desk__pills">
+            <div class="hw-lds-desk__pills" role="tablist" aria-label="<?php esc_attr_e('Craft study families', 'default'); ?>">
+                <button type="button" class="hw-lds-pill is-active" data-hw-lds-filter="all" aria-pressed="true">
+                    <span><?php esc_html_e('All Studies', 'default'); ?></span>
+                </button>
                 <?php foreach ($families as $fam => $label) : ?>
-                    <span class="hw-lds-pill">
+                    <button type="button" class="hw-lds-pill" data-hw-lds-filter="<?php echo esc_attr($fam); ?>" aria-pressed="false">
                         <?php
                         if (function_exists('hw_progression_render_faceted_seal')) {
                             $cnt = (int) ($counts[$fam] ?? 0);
-                            echo hw_progression_render_faceted_seal($fam, 'hex', max(1, min(4, $cnt)), $cnt <= 0, 40); // phpcs:ignore
+                            echo hw_progression_render_faceted_seal($fam, 'hex', max(1, min(4, $cnt)), $cnt <= 0, 34); // phpcs:ignore
                         }
                         ?>
                         <span><?php echo esc_html($label . ' · ' . (int) ($counts[$fam] ?? 0)); ?></span>
-                    </span>
+                    </button>
                 <?php endforeach; ?>
             </div>
         </header>
         <div class="hw-lds-grid">
-            <?php foreach ($drills as $d) : ?>
-                <article class="hw-lds-card" data-study="<?php echo esc_attr($d['slug']); ?>">
-                    <h3><?php echo esc_html($d['title']); ?></h3>
+            <?php foreach ($drills as $d) :
+                $dfam = (string) ($d['family'] ?? '');
+                ?>
+                <article class="hw-lds-card" data-study="<?php echo esc_attr($d['slug']); ?>" data-family="<?php echo esc_attr($dfam); ?>">
+                    <div class="hw-lds-card__head">
+                        <h3><?php echo esc_html($d['title']); ?></h3>
+                        <span class="hw-lds-card__family"><?php echo esc_html($families[$dfam] ?? $dfam); ?></span>
+                    </div>
                     <?php foreach ($d['questions'] as $q) : ?>
                         <div class="hw-lds-q" data-qid="<?php echo esc_attr($q['id']); ?>">
                             <blockquote class="hw-lds-excerpt"><?php echo esc_html($q['excerpt']); ?></blockquote>
@@ -1098,6 +1106,19 @@ add_shortcode('hw_craft_studies', static function () {
           if (!desk || desk.dataset.bound) return;
           desk.dataset.bound = '1';
           desk.addEventListener('click', function (ev) {
+            var filterBtn = ev.target && ev.target.closest('[data-hw-lds-filter]');
+            if (filterBtn) {
+              var fam = filterBtn.getAttribute('data-hw-lds-filter') || 'all';
+              desk.querySelectorAll('[data-hw-lds-filter]').forEach(function (p) {
+                var on = p === filterBtn;
+                p.classList.toggle('is-active', on);
+                p.setAttribute('aria-pressed', on ? 'true' : 'false');
+              });
+              desk.querySelectorAll('.hw-lds-card[data-family]').forEach(function (c) {
+                c.hidden = (fam !== 'all' && c.getAttribute('data-family') !== fam);
+              });
+              return;
+            }
             var btn = ev.target && ev.target.closest('[data-hw-lds-submit]');
             if (!btn || btn.disabled) return;
             var slug = btn.getAttribute('data-hw-lds-submit');
