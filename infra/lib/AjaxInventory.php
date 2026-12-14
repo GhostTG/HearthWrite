@@ -314,12 +314,23 @@ final class HwInfra_AjaxInventory {
     }
 
     /**
+     * Resolve HearthWriteAjaxRegistry.php inside $php_dir (domain subdir or flat fallback).
+     */
+    public static function registryPath(string $php_dir): string {
+        $domain_path = $php_dir . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'HearthWriteAjaxRegistry.php';
+        if (is_readable($domain_path)) {
+            return $domain_path;
+        }
+        return $php_dir . DIRECTORY_SEPARATOR . 'HearthWriteAjaxRegistry.php';
+    }
+
+    /**
      * @param string $php_dir
      * @return array<string,true>
      */
     private static function registryActions(string $php_dir): array {
         return array_fill_keys(
-            array_keys(self::registryDescriptors($php_dir . DIRECTORY_SEPARATOR . 'HearthWriteAjaxRegistry.php')),
+            array_keys(self::registryDescriptors(self::registryPath($php_dir))),
             true
         );
     }

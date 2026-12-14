@@ -58,7 +58,7 @@ final class HomeUpdateStampTest extends HearthwriteUnitTestCase {
     }
 
     public function test_latest_chapter_row_reads_post_date_gmt(): void {
-        $src = (string) file_get_contents(dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteDiscoveryHelpers.php');
+        $src = (string) file_get_contents(self::resolve_module('HearthWriteDiscoveryHelpers.php'));
         $fn = strstr($src, 'function hw_home_get_latest_published_chapter_row');
         $this->assertIsString($fn);
         $body = strstr((string) $fn, 'function hw_home_get_first_published_chapter_row', true);

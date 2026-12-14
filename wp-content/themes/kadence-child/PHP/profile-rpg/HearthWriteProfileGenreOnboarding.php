@@ -10,7 +10,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$hw_reader_onboarding_render = __DIR__ . '/HearthWriteReaderOnboardingRender.php';
+$hw_reader_onboarding_render = function_exists('kchw_hw_resolve_php_path')
+    ? kchw_hw_resolve_php_path('HearthWriteReaderOnboardingRender.php')
+    : dirname(__DIR__) . '/story-reader/HearthWriteReaderOnboardingRender.php';
 if (is_readable($hw_reader_onboarding_render)) {
     require_once $hw_reader_onboarding_render;
 }

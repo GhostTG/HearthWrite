@@ -19,13 +19,13 @@ final class StoryManagerTest extends HearthwriteTestCase {
     public function set_up() {
         parent::set_up();
         if (!function_exists('hw_ad_chapter_list_for_story')) {
-            require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardChaptersData.php';
+            require_once hw_tests_resolve_module('HearthWriteAuthorDashboardChaptersData.php');
         }
         if (!function_exists('hw_story_manager_install')) {
-            require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteStoryManager.php';
+            require_once hw_tests_resolve_module('HearthWriteStoryManager.php');
         }
         if (!function_exists('hw_user_is_creator')) {
-            require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php';
+            require_once hw_tests_resolve_module('HearthWriteGlobalNav.php');
         }
         delete_option('hw_story_manager_db_v');
         hw_story_manager_install();

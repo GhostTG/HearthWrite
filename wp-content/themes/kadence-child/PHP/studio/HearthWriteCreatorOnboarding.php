@@ -11,12 +11,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$hw_cs_stepper = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStoryStepper.php';
+$hw_cs_stepper = function_exists('kchw_hw_resolve_php_path')
+    ? kchw_hw_resolve_php_path('HearthWriteAuthorDashboardCreateStoryStepper.php')
+    : __DIR__ . '/HearthWriteAuthorDashboardCreateStoryStepper.php';
 if (is_readable($hw_cs_stepper)) {
     require_once $hw_cs_stepper;
 }
 if (!function_exists('hw_profile_banner_presets')) {
-    $hw_banner_file = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteProfileBanner.php';
+    $hw_banner_file = function_exists('kchw_hw_resolve_php_path')
+        ? kchw_hw_resolve_php_path('HearthWriteProfileBanner.php')
+        : dirname(__DIR__) . '/profile-rpg/HearthWriteProfileBanner.php';
     if (is_readable($hw_banner_file)) {
         require_once $hw_banner_file;
     }

@@ -16,7 +16,7 @@ if (!defined('HW_SCALABLE_STORAGE_VERSION')) {
 }
 
 if (!function_exists('kchw_hw_resolve_php_path')) {
-    $hw_php_manifest = __DIR__ . '/manifest.php';
+    $hw_php_manifest = dirname(__DIR__) . '/manifest.php';
     if (is_readable($hw_php_manifest)) {
         require_once $hw_php_manifest;
     }

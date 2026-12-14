@@ -79,6 +79,8 @@ function hw_infra_run_drift(HwInfra_Report $report, array $opts = []): HwInfra_R
     hw_infra_drift_discovery_ingest_coverage($report, $php_dir);
     hw_infra_drift_ajax_registry_coverage($report, $php_dir);
     hw_infra_drift_wpcode_snapshots($report, $php_dir);
+    hw_infra_drift_module_size($report, $php_dir);
+    hw_infra_drift_interaction_cpt($report, $php_dir);
 
     // WPCode overlap (optional)
     if (!HwInfra_Bootstrap::loadWordPress()) {
@@ -88,11 +90,11 @@ function hw_infra_run_drift(HwInfra_Report $report, array $opts = []): HwInfra_R
     }
 
     $markers = [
-        'hw_table_name' => 'HearthWriteCoreSystems.php',
-        'hw_icon' => 'HearthWriteIconsPack.php',
-        'hw_story_hero_shortcode' => 'HearthWriteStoryHeroShortcode.php',
-        'hw_ajax_track_chapter_open' => 'HearthWriteTracking1.php',
-        'hw_calculate_story_metrics' => 'HearthWriteMetricsEngine.php',
+        'hw_table_name' => 'core/HearthWriteCoreSystems.php',
+        'hw_icon' => 'core/HearthWriteIconsPack.php',
+        'hw_story_hero_shortcode' => 'story-reader/HearthWriteStoryHeroShortcode.php',
+        'hw_ajax_track_chapter_open' => 'story-reader/HearthWriteTracking1.php',
+        'hw_calculate_story_metrics' => 'discovery/HearthWriteMetricsEngine.php',
     ];
     $posts = get_posts([
         'post_type' => 'wpcode',
@@ -149,11 +151,35 @@ function hw_infra_run_drift(HwInfra_Report $report, array $opts = []): HwInfra_R
     );
 
     hw_infra_drift_reader_store_coverage($report);
-    hw_infra_drift_module_size($report, $php_dir);
-    hw_infra_drift_interaction_cpt($report, $php_dir);
     hw_infra_drift_schema_installer_coverage($report, $php_dir);
 
     return $report;
+}
+
+/**
+ * Enumerate every runtime PHP file recursively under kadence-child/PHP/.
+ *
+ * @param string $php_dir
+ * @return list<string>
+ */
+function hw_infra_drift_php_files(string $php_dir): array {
+    $files = [];
+    if (!is_dir($php_dir)) {
+        return $files;
+    }
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($php_dir));
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {
+            continue;
+        }
+        $path = $file->getPathname();
+        if (str_contains(basename($path), '.wpcode-snippet.')) {
+            continue;
+        }
+        $files[] = $path;
+    }
+    sort($files);
+    return $files;
 }
 
 /**
@@ -197,11 +223,7 @@ function hw_infra_drift_interaction_cpt(HwInfra_Report $report, string $php_dir)
     $offenders = [];
     $used = [];
 
-    foreach (glob(rtrim($php_dir, '/\\') . '/*.php') ?: [] as $path) {
-        if (str_contains(basename($path), '.wpcode-snippet.')) {
-            continue;
-        }
-
+    foreach (hw_infra_drift_php_files($php_dir) as $path) {
         $lines = preg_split('/\r\n|\n|\r/', (string) file_get_contents($path)) ?: [];
         $function = '';
 
@@ -285,10 +307,7 @@ function hw_infra_drift_module_size(HwInfra_Report $report, string $php_dir): vo
     $over = [];
     $near = [];
 
-    foreach (glob(rtrim($php_dir, '/\\') . '/*.php') ?: [] as $path) {
-        if (str_contains(basename($path), '.wpcode-snippet.')) {
-            continue;
-        }
+    foreach (hw_infra_drift_php_files($php_dir) as $path) {
         $lines = count(preg_split('/\r\n|\n/', (string) file_get_contents($path)) ?: []);
         if ($lines > $fail_at) {
             $over[basename($path)] = $lines;
@@ -465,7 +484,7 @@ function hw_infra_drift_reader_store_coverage(HwInfra_Report $report): void {
  * This is what stops the 140-action surface from growing unprotected again.
  */
 function hw_infra_drift_ajax_registry_coverage(HwInfra_Report $report, string $php_dir): void {
-    $registry_module = $php_dir . DIRECTORY_SEPARATOR . 'HearthWriteAjaxRegistry.php';
+    $registry_module = HwInfra_AjaxInventory::registryPath($php_dir);
     if (!is_readable($registry_module)) {
         $report->addCheck(
             'ajax_registry_coverage',
@@ -601,7 +620,10 @@ function hw_infra_drift_ajax_registry_coverage(HwInfra_Report $report, string $p
  * DiscoveryIngestTest integration test that asserts the runtime behavior.
  */
 function hw_infra_drift_discovery_ingest_coverage(HwInfra_Report $report, string $php_dir): void {
-    $module = $php_dir . DIRECTORY_SEPARATOR . 'HearthWriteDiscoveryIngest.php';
+    $module = $php_dir . DIRECTORY_SEPARATOR . 'discovery' . DIRECTORY_SEPARATOR . 'HearthWriteDiscoveryIngest.php';
+    if (!is_readable($module)) {
+        $module = $php_dir . DIRECTORY_SEPARATOR . 'HearthWriteDiscoveryIngest.php';
+    }
     if (!is_readable($module)) {
         $report->addCheck(
             'discovery_ingest_coverage',
@@ -684,10 +706,7 @@ function hw_infra_drift_schema_installer_coverage(HwInfra_Report $report, string
     $dbdelta_fns = [];
     $init_install_hooks = [];
 
-    foreach (glob(rtrim($php_dir, '/\\') . '/*.php') ?: [] as $path) {
-        if (str_contains(basename($path), '.wpcode-snippet.')) {
-            continue;
-        }
+    foreach (hw_infra_drift_php_files($php_dir) as $path) {
         $src = (string) file_get_contents($path);
         $src_php = (string) preg_replace('#<script\b[^>]*>.*?</script>#is', '', $src);
 

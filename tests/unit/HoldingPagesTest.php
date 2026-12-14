@@ -7,9 +7,8 @@
 final class HoldingPagesTest extends HearthwriteUnitTestCase {
 
     public function test_holding_pages_are_hidden_without_deletion(): void {
-        $root = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/';
-        $seo = (string) file_get_contents($root . 'PHP/HearthWriteSeoTitles.php');
-        $hold = (string) file_get_contents($root . 'PHP/HearthWriteHoldingPages.php');
+        $seo = (string) file_get_contents(self::resolve_module('HearthWriteSeoTitles.php'));
+        $hold = (string) file_get_contents(self::resolve_module('HearthWriteHoldingPages.php'));
         $this->assertStringContainsString("'contests', 'for-authors'", $seo);
         $this->assertStringContainsString('HearthWriteHoldingPages.php', $seo);
         $this->assertStringContainsString("return ['contests', 'for-authors'];", $hold);

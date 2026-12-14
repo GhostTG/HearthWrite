@@ -13,8 +13,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
  */
 function hw_infra_wpcli_run(array $args): void {
     $cmd = $args[0] ?? 'report';
-    // __DIR__ = kadence-child/PHP → repo root is four levels up.
-    $repo = dirname(__DIR__, 4);
+    // __DIR__ = kadence-child/PHP/core → repo root is five levels up.
+    $repo = dirname(__DIR__, 5);
     $bin = $repo . DIRECTORY_SEPARATOR . 'infra' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'hw-infra.php';
     if (!is_readable($bin)) {
         WP_CLI::error("infra CLI not found: {$bin}");

@@ -370,7 +370,9 @@ function hw_global_nav_enqueue_assets() {
         return;
     }
     if (!function_exists('hw_icon')) {
-        $icons = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteIconsPack.php';
+        $icons = function_exists('kchw_hw_resolve_php_path')
+            ? kchw_hw_resolve_php_path('HearthWriteIconsPack.php')
+            : __DIR__ . '/HearthWriteIconsPack.php';
         if (is_readable($icons)) {
             require_once $icons;
         }
