@@ -456,7 +456,7 @@ function hw_ajax_get_chapter_comments() {
     if (!empty($rows)) {
         $ids = array_map('intval', wp_list_pluck($rows, 'id'));
         $in = implode(',', array_fill(0, count($ids), '%d'));
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $vrows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT comment_id, vote FROM %i WHERE reader_key = %s AND comment_id IN ({$in})",
@@ -464,6 +464,7 @@ function hw_ajax_get_chapter_comments() {
             ),
             ARRAY_A
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         foreach ((array) $vrows as $vr) {
             $mine[(int) $vr['comment_id']] = (int) $vr['vote'];
         }

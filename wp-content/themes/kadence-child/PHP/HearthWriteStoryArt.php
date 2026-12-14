@@ -506,7 +506,7 @@ if (!function_exists('hw_story_art_pending_for_author')) {
         }
         $placeholders = implode(',', array_fill(0, count($ids), '%d'));
         $table = hw_story_art_table('hw_art_submissions');
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT * FROM %i
@@ -517,6 +517,7 @@ if (!function_exists('hw_story_art_pending_for_author')) {
             ),
             ARRAY_A
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         return is_array($rows) ? $rows : [];
     }
 }
