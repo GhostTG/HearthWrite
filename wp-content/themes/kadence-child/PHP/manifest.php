@@ -243,6 +243,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteProgressionRender.php' => 'profile-rpg/HearthWriteProgressionRender.php',
             'HearthWriteReaderMilestones.php' => 'profile-rpg/HearthWriteReaderMilestones.php',
             'HearthWriteStreaks.php' => 'profile-rpg/HearthWriteStreaks.php',
+            'HearthWriteStudioActivities.php' => 'profile-rpg/HearthWriteStudioActivities.php',
 
             // ================================================================
             // 7. monetization

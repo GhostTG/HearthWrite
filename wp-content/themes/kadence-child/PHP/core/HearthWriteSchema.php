@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 10);
+    define('HW_SCHEMA_VERSION', 11);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -106,6 +106,7 @@ if (!function_exists('hw_schema_installers')) {
             'hw_social_v2_install' => ['tables' => 9, 'lazy' => true, 'note' => 'communities/posts; alters legacy topics'],
             'hw_progression_install' => ['tables' => 5, 'lazy' => false, 'note' => 'badges, log, totals, streaks, freeze purchases (v3)'],
             'hw_lds_install' => ['tables' => 3, 'lazy' => false, 'note' => 'lds studies, attempts, verified evidence'],
+            'hw_studio_activities_install' => ['tables' => 1, 'lazy' => false, 'note' => 'solo studio activity private outputs'],
             'hw_install_scalable_tables' => ['tables' => 5, 'lazy' => false, 'note' => 'interactions, votes, likes, lists'],
             'hw_tracking_install_tables' => ['tables' => 8, 'lazy' => false, 'note' => 'marks, state, sessions, events, signals'],
             'hw_ratings_install_tables' => ['tables' => 1, 'lazy' => false, 'note' => 'reviewer profiles'],
