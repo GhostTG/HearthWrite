@@ -220,6 +220,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             // 6. profile-rpg
             // ================================================================
             'HearthWriteAuthorMilestones.php' => 'profile-rpg/HearthWriteAuthorMilestones.php',
+            'HearthWriteLdsStudies.php' => 'profile-rpg/HearthWriteLdsStudies.php',
             'HearthWriteCosmeticPacks.php' => 'profile-rpg/HearthWriteCosmeticPacks.php',
             'HearthWriteCosmetics.php' => 'profile-rpg/HearthWriteCosmetics.php',
             'HearthWriteCosmeticsAjax.php' => 'profile-rpg/HearthWriteCosmeticsAjax.php',

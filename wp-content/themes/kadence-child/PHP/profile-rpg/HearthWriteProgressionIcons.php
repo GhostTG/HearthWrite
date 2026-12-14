@@ -117,10 +117,15 @@ if (!function_exists('hw_progression_ceramic_emblem_slug')) {
             'laurel_prompt' => 'reader_prompt_place',
             'laurel_readers' => 'author_readers',
             'laurel_followers' => 'author_followers',
-            'lds_mechanics' => 'author_chapters',
-            'lds_pov' => 'reader_explorer',
-            'lds_continuity' => 'author_stories',
-            'lds_revision' => 'reader_reviewer',
+            // Live Phase 3 LDS Hexagon Craft Proof medallions.
+            'lds_pov' => 'lds_pov',
+            'lds_continuity' => 'lds_continuity',
+            'lds_revision' => 'lds_revision',
+            'lds_dialogue' => 'lds_dialogue',
+            'lds_form' => 'lds_form',
+            'lds_mechanics' => 'lds_revision',
+            'lds_structure' => 'lds_form',
+            'lds_editorial' => 'lds_pov',
             'lock' => 'lock',
         ];
         return $available[$key] ?? 'reader_chapters';

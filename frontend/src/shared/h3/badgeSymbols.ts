@@ -54,6 +54,11 @@ export type CeramicEmblemSlug =
   | "author_cadence"
   | "author_community"
   | "author_stories"
+  | "lds_pov"
+  | "lds_continuity"
+  | "lds_revision"
+  | "lds_dialogue"
+  | "lds_form"
   | "lock";
 
 /**
@@ -85,14 +90,14 @@ export const CERAMIC_EMBLEM_MAP: Record<BadgeSymbolKey, CeramicEmblemSlug> = {
   author_prompt_votes: "reader_prompt_votes",
   author_prompt_streak: "reader_prompt_streak",
   author_studio_play: "reader_reviewer",
-  lds_mechanics: "author_chapters",
-  lds_pov: "reader_explorer",
-  lds_continuity: "author_stories",
-  lds_revision: "reader_reviewer",
-  lds_dialogue: "reader_community",
-  lds_structure: "reader_completions",
-  lds_form: "author_cadence",
-  lds_editorial: "reader_prompt_place",
+  lds_mechanics: "lds_revision",
+  lds_pov: "lds_pov",
+  lds_continuity: "lds_continuity",
+  lds_revision: "lds_revision",
+  lds_dialogue: "lds_dialogue",
+  lds_structure: "lds_form",
+  lds_form: "lds_form",
+  lds_editorial: "lds_pov",
   laurel_finished_work: "reader_prompt_place",
   laurel_prompt: "reader_prompt_place",
   laurel_readers: "author_readers",
