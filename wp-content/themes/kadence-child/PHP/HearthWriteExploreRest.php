@@ -1,0 +1,420 @@
+<?php
+/**
+ * Explore REST endpoints (hw/v1) and promo slot helpers.
+ * Loaded by HearthWriteExplore.php.
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/**
+ * Controlled (non-random) promo insertion for discovery grids.
+ * Mirrors frontend/src/lib/insertPromoSlots.ts.
+ *
+ * @param array<int,mixed> $organics
+ * @param array<int,array<string,mixed>> $promos
+ * @param array{every?:int,offset?:int,max?:int,section?:string} $rules
+ * @return array<int,array{kind:string,item:mixed,slotIndex?:int}>
+ */
+function hw_explore_insert_promo_slots(array $organics, array $promos, array $rules = []) {
+    $every = max(1, (int) ($rules['every'] ?? 6));
+    $offset = max(0, (int) ($rules['offset'] ?? 2));
+    $max = max(0, (int) ($rules['max'] ?? 3));
+
+    if (empty($organics)) {
+        return [];
+    }
+    if (empty($promos) || $max === 0) {
+        $out = [];
+        foreach ($organics as $item) {
+            $out[] = ['kind' => 'organic', 'item' => $item];
+        }
+        return $out;
+    }
+
+    $out = [];
+    $promo_cursor = 0;
+    $since_last = 0;
+    $organics_seen = 0;
+    $promo_cap = min($max, count($promos));
+
+    foreach ($organics as $organic) {
+        $out[] = ['kind' => 'organic', 'item' => $organic];
+        $organics_seen++;
+        $since_last++;
+
+        if ($promo_cursor < $promo_cap && $organics_seen >= $offset && $since_last >= $every) {
+            $out[] = [
+                'kind' => 'promo',
+                'item' => $promos[$promo_cursor],
+                'slotIndex' => $promo_cursor,
+            ];
+            $promo_cursor++;
+            $since_last = 0;
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * Internal promo cards eligible for Explore grid cells.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function hw_explore_get_grid_promos() {
+    $urls = function_exists('hw_feature_promo_urls') ? hw_feature_promo_urls() : [
+        'contests' => home_url('/writing-arena/'),
+        'quest_board' => home_url('/job-board/'),
+        'guidebook' => home_url('/guidebook/'),
+    ];
+
+    $promos = [
+        [
+            'id' => 'explore-arena',
+            'title' => __('This weekâ€™s Weekly Prompt', 'default'),
+            'url' => (string) ($urls['contests'] ?? home_url('/writing-arena/')),
+            'excerpt' => __('A warm prompt, a shared hearth, and a chance to be discovered.', 'default'),
+            'variant' => 'arena',
+            'cta_label' => __('Open Weekly Prompts', 'default'),
+            'sponsor_label' => __('Weekly Prompts', 'default'),
+        ],
+        [
+            'id' => 'explore-quest',
+            'title' => __('Quest Board is live', 'default'),
+            'url' => (string) ($urls['quest_board'] ?? $urls['job_board'] ?? home_url('/job-board/')),
+            'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
+            'variant' => 'feature',
+            'cta_label' => __('Open board', 'default'),
+            'sponsor_label' => __('Hearthwrite', 'default'),
+        ],
+    ];
+
+    /**
+     * Filter Explore in-grid promo cards (same cell footprint as story cards).
+     *
+     * @param array<int,array<string,mixed>> $promos
+     */
+    return apply_filters('hw_explore_grid_promos', $promos);
+}
+
+/**
+ * @param array<string,mixed> $promo
+ */
+function hw_explore_render_promo_card_html(array $promo) {
+    $variant = sanitize_key((string) ($promo['variant'] ?? 'internal'));
+    if ($variant === '') {
+        $variant = 'internal';
+    }
+    $label = (string) ($promo['sponsor_label'] ?? '');
+    if ($label === '') {
+        $labels = [
+            'external' => __('Sponsored', 'default'),
+            'internal' => __('Hearthwrite', 'default'),
+            'story' => __('Promoted story', 'default'),
+            'arena' => __('Weekly Prompts', 'default'),
+            'competition' => __('Competition', 'default'),
+            'feature' => __('Featured', 'default'),
+        ];
+        $label = $labels[$variant] ?? $labels['internal'];
+    }
+    $title = (string) ($promo['title'] ?? '');
+    $url = (string) ($promo['url'] ?? '#');
+    $excerpt = (string) ($promo['excerpt'] ?? '');
+    $cta = (string) ($promo['cta_label'] ?? '');
+    $cover = (string) ($promo['cover'] ?? '');
+    $is_text = $cover === '';
+    $cover_style = $cover !== '' ? ' style="background-image:url(' . esc_url($cover) . ')"' : '';
+    $card_class = 'hw-promo-card hw-promo-card--' . $variant . ($is_text ? ' hw-promo-card--text' : '');
+
+    ob_start();
+    ?>
+    <a
+      class="<?php echo esc_attr($card_class); ?>"
+      href="<?php echo esc_url($url); ?>"
+      data-hw-promo-id="<?php echo esc_attr((string) ($promo['id'] ?? '')); ?>"
+      data-hw-promo-variant="<?php echo esc_attr($variant); ?>"
+    >
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+      <?php endif; ?>
+      <span class="hw-promo-card__cover<?php echo $is_text ? ' hw-promo-card__cover--text' : ''; ?>"<?php echo $is_text ? '' : ' aria-hidden="true"'; ?><?php echo $cover_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+        <?php if ($is_text) : ?>
+          <span class="hw-promo-card__badge"><?php echo esc_html($label); ?></span>
+          <span class="hw-promo-card__body hw-promo-card__body--stage">
+            <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+            <?php if ($excerpt !== '') : ?>
+              <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+            <?php endif; ?>
+            <?php if ($cta !== '') : ?>
+              <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+            <?php endif; ?>
+          </span>
+        <?php endif; ?>
+      </span>
+      <?php if (!$is_text) : ?>
+        <span class="hw-promo-card__body">
+          <span class="hw-promo-card__title"><?php echo esc_html($title); ?></span>
+          <?php if ($excerpt !== '') : ?>
+            <span class="hw-promo-card__excerpt"><?php echo esc_html($excerpt); ?></span>
+          <?php endif; ?>
+          <?php if ($cta !== '') : ?>
+            <span class="hw-promo-card__cta"><?php echo esc_html($cta); ?></span>
+          <?php endif; ?>
+        </span>
+      <?php endif; ?>
+    </a>
+    <?php
+    return (string) ob_get_clean();
+}
+
+if (!function_exists('hw_explore_skip_story')) {
+    function hw_explore_skip_story(int $story_id): bool {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) return true;
+        if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) hw_home_require_o3_module();
+        if (!function_exists('hw_home_o3_skip_story')) {
+            $t = (string) get_the_title($story_id);
+            return $t !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $t);
+        }
+        $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+        return hw_home_o3_skip_story(is_array($card) ? $card : ['id' => $story_id, 'title' => (string) get_the_title($story_id)]);
+    }
+}
+
+function hw_explore_rest_get_stories(WP_REST_Request $request) {
+    if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
+        return hw_explore_rest_count_only_response($request);
+    }
+    $args = hw_explore_build_story_query_args($request);
+    if (is_wp_error($args)) {
+        return $args;
+    }
+    $q = new WP_Query($args);
+    $items = [];
+    $sort_by = sanitize_key((string) $request->get_param('sort_by'));
+    if ($sort_by === '') {
+        $sort_by = 'recently_updated';
+    }
+    $reader_key = function_exists('hw_current_user_or_guest_key') ? sanitize_text_field((string) hw_current_user_or_guest_key()) : '';
+    $rank = max(0, ((max(1, (int) $request->get_param('page')) - 1) * max(1, (int) ($args['posts_per_page'] ?? 24))));
+    $story_ids = [];
+    foreach ((array) $q->posts as $post_obj) {
+        if ($post_obj instanceof WP_Post) {
+            $story_ids[] = (int) $post_obj->ID;
+        }
+    }
+    if (!empty($story_ids)) {
+        update_postmeta_cache($story_ids);
+        update_object_term_cache($story_ids, 'story');
+    }
+    $status_map = [];
+    if ($reader_key !== '' && function_exists('hw_db_get_reader_statuses_for_stories')) {
+        $status_map = hw_db_get_reader_statuses_for_stories($story_ids, $reader_key, 'reader_status');
+    }
+    foreach ((array) $q->posts as $post_obj) {
+        if (!$post_obj instanceof WP_Post) continue;
+        $sid = (int) $post_obj->ID;
+        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid)) {
+            continue;
+        }
+        $rank++;
+        $reader_status = sanitize_key((string) ($status_map[$sid] ?? 'none'));
+        if ($reader_status === '') {
+            $reader_status = 'none';
+        }
+        $card_data = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($sid) : null;
+        $card_html = '';
+        $chapter_count = hw_explore_count_published_chapters($sid);
+        $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
+        if (is_array($card_data) && !empty($card_data['id'])) {
+            $card_data['views'] = max(0, (int) get_post_meta($sid, 'total_views', true));
+            $card_data['chapter_count'] = $chapter_count;
+            if (!$react && function_exists('hw_home_render_card')) {
+                ob_start();
+                hw_home_render_card($card_data, true, 'explore');
+                $card_html = (string) ob_get_clean();
+            }
+        }
+        if (!$react && $card_html === '') {
+            $title = get_the_title($sid);
+            $url = get_permalink($sid);
+            $author = get_the_author_meta('display_name', (int) get_post_field('post_author', $sid));
+            $excerpt = function_exists('hw_story_card_excerpt')
+                ? hw_story_card_excerpt($sid, 26)
+                : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 26, '…');
+            $card_html = '<article class="hw-home-card hw-home-card--rail">'
+                . '<div class="hw-home-card-body">'
+                . '<h3><a href="' . esc_url($url) . '">' . esc_html((string) $title) . '</a></h3>'
+                . '<div class="hw-home-card-meta"><span class="hw-home-card-author">' . esc_html((string) $author) . '</span></div>'
+                . '<p class="hw-home-card-blurb">' . esc_html((string) $excerpt) . '</p>'
+                . '</div>'
+                . '</article>';
+        }
+        $card_dto = function_exists('hw_explore_card_dto_from_data')
+            ? hw_explore_card_dto_from_data(is_array($card_data) ? $card_data : null, $sid)
+            : null;
+        if ($card_dto === null) {
+            $card_dto = [
+                'id' => $sid,
+                'title' => (string) get_the_title($sid),
+                'url' => (string) get_permalink($sid),
+                'cover' => '',
+                'author' => (string) get_the_author_meta('display_name', (int) get_post_field('post_author', $sid)),
+                'genre' => '',
+                'rating' => (float) get_post_meta($sid, 'rating_weighted', true),
+                'readers' => (int) get_post_meta($sid, 'hw_story_unique_reader_count', true),
+                'views' => (int) get_post_meta($sid, 'total_views', true),
+                'excerpt' => function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($sid, 24)
+                    : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
+                'tags' => [],
+            ];
+        }
+        $item = [
+            'id' => $sid,
+            'title' => (string) get_the_title($sid),
+            'url' => (string) get_permalink($sid),
+            'rating_weighted' => (float) get_post_meta($sid, 'rating_weighted', true),
+            'readers' => (int) get_post_meta($sid, 'hw_story_unique_reader_count', true),
+            'views' => (int) get_post_meta($sid, 'total_views', true),
+            'chapter_count' => $chapter_count,
+            'follow_count' => (int) get_post_meta($sid, 'follow_count', true),
+            'fandom_score' => (float) get_post_meta($sid, 'hw_fandom_score', true),
+            'updates_per_week' => (float) get_post_meta($sid, 'hw_updates_per_week', true),
+            'is_short_story' => (int) get_post_meta($sid, 'hw_story_is_short_story', true) ? 1 : 0,
+            'reader_status' => $reader_status,
+            'is_want_to_read' => $reader_status === 'want_to_read' ? 1 : 0,
+            'sort_context' => $sort_by,
+            'rank' => $rank,
+            'card' => $card_dto,
+        ];
+        if (!$react) {
+            $item['card_html'] = $card_html;
+        }
+        $items[] = $item;
+    }
+    $story_post_type = hw_explore_get_story_post_type();
+    $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
+    $promos = array_map(static function ($promo) use ($react) {
+        if (!is_array($promo)) {
+            return $promo;
+        }
+        if (!$react) {
+            $promo['card_html'] = hw_explore_render_promo_card_html($promo);
+        }
+        return $promo;
+    }, hw_explore_get_grid_promos());
+    $response = [
+        'items' => $items,
+        'promos' => $promos,
+        'promo_rules' => [
+            'every' => 6,
+            'offset' => 2,
+            'max' => 2,
+            'section' => 'explore',
+        ],
+        'pagination' => [
+            'page' => max(1, (int) $request->get_param('page')),
+            'per_page' => max(1, (int) ($args['posts_per_page'] ?? 18)),
+            'total' => (int) $q->found_posts,
+            'total_pages' => (int) $q->max_num_pages,
+        ],
+        'sort_options' => array_keys(hw_explore_sort_map()),
+        'simple_sort_options' => hw_explore_simple_sort_options(),
+        'catalog_sort_options' => hw_explore_catalog_sort_options(),
+        'sort_labels' => hw_explore_sort_labels(),
+        'suggested_lanes' => hw_explore_suggested_lanes(),
+        'tag_category_report' => get_option('hw_story_tag_category_report', []),
+        'flags' => [
+            'react_enabled' => $react,
+        ],
+    ];
+    if (hw_explore_diag_enabled()) {
+        $response['diagnostics'] = [
+            'story_post_type' => $story_post_type,
+            'genre_source' => hw_explore_get_genre_source(),
+            'tag_source' => hw_explore_get_tag_source(),
+        ];
+    }
+    if ((int) $q->found_posts <= 0) {
+        $search_q = sanitize_text_field((string) $request->get_param('search'));
+        if ($search_q !== '') {
+            $response['empty_message'] = sprintf(
+                /* translators: %s: search query */
+                __('No stories match â€œ%sâ€. Try fewer filters or a shorter search.', 'default'),
+                $search_q
+            );
+        } else {
+            $response['empty_message'] = __('No stories match your filters. Try removing a tag or widening length.', 'default');
+        }
+        if (hw_explore_diag_enabled()) {
+            $response['empty_message'] = sprintf(__('No published stories found for post type: %s', 'default'), $story_post_type);
+        }
+    }
+    return rest_ensure_response($response);
+}
+
+function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
+    $cache_key = 'hw_explore_filter_schema_v2';
+    $cached = get_transient($cache_key);
+    if (is_array($cached) && empty($cached['diagnostics'])) {
+        $response = rest_ensure_response($cached);
+        $response->header('X-HW-Cache', 'HIT');
+        return $response;
+    }
+
+    $tags = hw_explore_get_tags();
+    $genres = hw_explore_get_genres();
+    $statuses = [];
+    if (taxonomy_exists('story_status')) {
+        $terms = get_terms(['taxonomy' => 'story_status', 'hide_empty' => false]);
+        if (!is_wp_error($terms)) {
+            foreach ((array) $terms as $term) {
+                if (!$term instanceof WP_Term) continue;
+                $statuses[] = ['slug' => (string) $term->slug, 'name' => (string) $term->name];
+            }
+        }
+    }
+    $story_categories = [];
+    if (taxonomy_exists('story_category')) {
+        $terms = get_terms(['taxonomy' => 'story_category', 'hide_empty' => false]);
+        if (!is_wp_error($terms)) {
+            foreach ((array) $terms as $term) {
+                if (!$term instanceof WP_Term) continue;
+                $story_categories[] = ['slug' => (string) $term->slug, 'name' => (string) $term->name];
+            }
+        }
+    }
+    $payload = [
+        'core_filters' => ['genre', 'story_category', 'short_story', 'status', 'length_words_min', 'length_words_max', 'rating_min', 'sort_by'],
+        'discovery_filters' => ['tone', 'updates_per_week_min', 'updates_per_week_max'],
+        'advanced_filters' => ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'],
+        'excluded_filters' => [],
+        'sort_options' => array_keys(hw_explore_sort_map()),
+        'simple_sort_options' => hw_explore_simple_sort_options(),
+        'catalog_sort_options' => hw_explore_catalog_sort_options(),
+        'sort_labels' => hw_explore_sort_labels(),
+        'suggested_lanes' => hw_explore_suggested_lanes(),
+        'genre_terms' => $genres,
+        'status_terms' => $statuses,
+        'story_category_terms' => $story_categories,
+        'tag_categories' => $tags,
+        'tag_category_labels' => function_exists('hw_story_tag_category_defs') ? hw_story_tag_category_defs() : [],
+        'diagnostics' => hw_explore_diag_enabled() ? [
+            'story_post_type' => hw_explore_get_story_post_type(),
+            'genre_source' => hw_explore_get_genre_source(),
+            'tag_source' => hw_explore_get_tag_source(),
+        ] : null,
+    ];
+
+    // Guest-shared schema; 5 minutes is enough to absorb island remounts without
+    // serving stale taxonomies for long after an editor changes terms.
+    if (empty($payload['diagnostics'])) {
+        set_transient($cache_key, $payload, 5 * MINUTE_IN_SECONDS);
+    }
+
+    $response = rest_ensure_response($payload);
+    $response->header('X-HW-Cache', 'MISS');
+    return $response;
+}
