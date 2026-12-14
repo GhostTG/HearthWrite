@@ -8,6 +8,8 @@ import { currentMap, eventsForMarker, locationForPin, storyMaps, whenLabel } fro
 import { MARKER_NAMES, markerPoint } from "../views/mapMarkers";
 import { LinkRows } from "./LinkRows";
 import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
+import { parsePinPresets, routeDistanceKm, travelEstimates, validHexColor } from "../views/atlas/atlasMeasure";
+import { ColorWheelPicker } from "../views/atlas/ColorWheelPicker";
 import { tick } from "../views/chronology";
 
 function ChildMaps({ parentId, portalId }: { parentId: number; portalId?: number }) {
@@ -33,14 +35,31 @@ function ChildMaps({ parentId, portalId }: { parentId: number; portalId?: number
 export function MapInspector({ entity }: { entity: EntityRow }) {
   const desk = useDesk();
   const [name, setName] = useState(entity.name);
+  const [scaleKm, setScaleKm] = useState(entity.attrs.scale_km || "1000");
   return (
     <Inspector title={name || "Map"} badge="Map">
       <form onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim()) void desk.saveEntity({ ...entity, name: name.trim() }, false).catch(desk.fail);
+        const km = Math.max(1, Math.min(1000000, Number(scaleKm) || 1000));
+        if (name.trim()) {
+          void desk.saveEntity({
+            ...entity,
+            name: name.trim(),
+            attrs: { ...entity.attrs, scale_km: String(km) },
+          }, false).catch(desk.fail);
+        }
       }}>
         <TextField label="Name" value={name} onChange={setName} />
-        <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={!name.trim() || name.trim() === entity.name}>Save name</button>
+        <Field label="Map width (km)">
+          <input type="number" min={1} max={1000000} value={scaleKm} onChange={(e) => setScaleKm(e.target.value)} />
+        </Field>
+        <button
+          type="submit"
+          className="hw-sm-btn hw-sm-btn--primary"
+          disabled={!name.trim() || (name.trim() === entity.name && scaleKm === (entity.attrs.scale_km || "1000"))}
+        >
+          Save map
+        </button>
       </form>
       <ChildMaps parentId={entity.id} />
       <button
@@ -252,14 +271,39 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
       ) : null}
       <div className="field">
         <span>Colour</span>
-        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch })} />
+        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch, custom_color: "" })} />
+        <ColorWheelPicker
+          value={entity.attrs.custom_color || ""}
+          presets={map ? parsePinPresets(map.attrs.pin_presets) : []}
+          onChange={(hex) => save({ custom_color: hex })}
+          onSavePreset={map ? (hex) => {
+            const valid = validHexColor(hex);
+            if (!valid) return;
+            const next = [...new Set([...parsePinPresets(map.attrs.pin_presets), valid])].slice(0, 12);
+            void desk.saveEntity({ ...map, attrs: { ...map.attrs, pin_presets: next.join(",") } }, false).catch(desk.fail);
+          } : undefined}
+          onReset={() => save({ custom_color: "" })}
+        />
       </div>
-      {point.kind === "route" ? <label className="field">
-        <span>Style</span>
-        <select aria-label="Style" value={entity.attrs.style === "dashed" ? "dashed" : "solid"} onChange={(event) => save({ style: event.target.value })}>
-          <option value="solid">Solid</option><option value="dashed">Dashed</option>
-        </select>
-      </label> : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
+      {point.kind === "route" ? (() => {
+        const km = routeDistanceKm(point.points, Number(map?.attrs.scale_km || 1000) || 1000);
+        const est = travelEstimates(km);
+        return (
+          <>
+            <div className="field atlas-measure-box">
+              <span>Distance &amp; travel</span>
+              <strong>{km.toLocaleString()} km</strong>
+              <small>Foot {est.footDays}d · Horse {est.horseDays}d · Ship {est.shipDays}d</small>
+            </div>
+            <label className="field">
+              <span>Style</span>
+              <select aria-label="Style" value={entity.attrs.style === "dashed" ? "dashed" : "solid"} onChange={(event) => save({ style: event.target.value })}>
+                <option value="solid">Solid</option><option value="dashed">Dashed</option>
+              </select>
+            </label>
+          </>
+        );
+      })() : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
       <ChildMaps parentId={entity.parent_id} portalId={entity.id} />
       <button
         type="button"

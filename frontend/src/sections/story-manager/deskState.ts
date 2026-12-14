@@ -11,7 +11,7 @@ import { flattenChapters } from "./format";
 import { parseDeskLocation, readPanes } from "./deskUrl";
 import type { ChapterRow, CreateKind, DeskMode, EntityRow, IndexCategory, NoteRow, SaveState, StoryBrief, StoryLink, StoryManagerPayload, StoryTree } from "./types";
 
-export type Utility = "details" | "publishing" | "import" | "library" | null;
+export type Utility = "details" | "publishing" | "import" | "export" | "library" | null;
 export type RecordsTab = "characters" | "locations" | "threads" | "world" | "outline";
 export type RailTab = "manuscript" | "codex" | "boards";
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { flattenChapters, kindLabel, noteChapterId, noteTitle, publicationLabel, relativeTime } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow, NoteRow } from "../types";
@@ -6,6 +6,9 @@ import { FeatureTag } from "./FeatureTag";
 import { ComponentDossier } from "./ComponentDossier";
 import NoteBody, { type NoteFormat } from "./NoteBody";
 import "./story-pieces.css";
+
+const RelationshipWeb = lazy(() => import("../bible/RelationshipWeb").then((m) => ({ default: m.RelationshipWeb })));
+const CrossRefAudit = lazy(() => import("../bible/CrossRefAudit").then((m) => ({ default: m.CrossRefAudit })));
 
 type PieceKind = "chapter" | "note" | "entity";
 
@@ -70,6 +73,7 @@ export function StoryPieces({ onNewComponent }: { onNewComponent: () => void }) 
   const { payload, categories, chapterHtml, loadedChapter, notesFocusId, entityId } = desk;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [view, setView] = useState<"list" | "web" | "audit">("list");
   const [openKey, setOpenKey] = useState("");
   const pinKey = `hw-sm-note-pins:${desk.boot.storyId}`;
   const [pinned, setPinned] = useState(() => {
@@ -169,24 +173,63 @@ export function StoryPieces({ onNewComponent }: { onNewComponent: () => void }) 
       <header className="hw-sm-pieces-head">
         <div className="hw-sm-pieces-line">
           <h2>Pieces</h2>
+          <div className="seg" role="tablist" aria-label="Pieces view">
+            {([["list", "Entries"], ["web", "Relationship web"], ["audit", "Audit"]] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={view === id}
+                className={view === id ? "on" : undefined}
+                onClick={() => setView(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="hw-sm-pieces-actions">
-            <input
-              type="search"
-              value={query}
-              placeholder="Search pieces"
-              aria-label="Search pieces"
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            {view === "list" && (
+              <input
+                type="search"
+                value={query}
+                placeholder="Search pieces"
+                aria-label="Search pieces"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            )}
             <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onNewComponent}>+ New component</button>
           </div>
         </div>
-        <div className="hw-sm-pieces-segments" role="group" aria-label="Filter by piece type">
-          <button type="button" aria-pressed={activeFilter === "all"} onClick={() => setFilter("all")}>All · {total}</button>
-          {groups.map((group) => (
-            <button key={group.id} type="button" aria-pressed={activeFilter === group.id} onClick={() => setFilter(group.id)}>{group.label} · {group.items.length}</button>
-          ))}
-        </div>
+        {view === "list" && (
+          <div className="hw-sm-pieces-segments" role="group" aria-label="Filter by piece type">
+            <button type="button" aria-pressed={activeFilter === "all"} onClick={() => setFilter("all")}>All · {total}</button>
+            {groups.map((group) => (
+              <button key={group.id} type="button" aria-pressed={activeFilter === group.id} onClick={() => setFilter(group.id)}>{group.label} · {group.items.length}</button>
+            ))}
+          </div>
+        )}
       </header>
+      {view === "web" ? (
+        <Suspense fallback={<p className="hw-sm-pieces-empty" role="status">Loading relationship web…</p>}>
+          <RelationshipWeb
+            onOpenEntity={(kind, id) => {
+              setView("list");
+              setOpenKey(`entity:${id}`);
+              desk.openRecord(kind, id);
+            }}
+          />
+        </Suspense>
+      ) : view === "audit" ? (
+        <Suspense fallback={<p className="hw-sm-pieces-empty" role="status">Running cross-reference audit…</p>}>
+          <CrossRefAudit
+            onOpenEntity={(kind, id) => {
+              setView("list");
+              setOpenKey(`entity:${id}`);
+              desk.openRecord(kind, id);
+            }}
+          />
+        </Suspense>
+      ) : (
       <div className="hw-sm-pieces-board">
         <div className="hw-sm-pieces-groups">
           {shown.length === 0 ? <p className="hw-sm-pieces-empty">Nothing matches.</p> : shown.map((group) => (
@@ -222,6 +265,7 @@ export function StoryPieces({ onNewComponent }: { onNewComponent: () => void }) 
           chapterReady={open?.kind === "chapter" && loadedChapter === open.id}
         />}
       </div>
+      )}
     </div>
   );
 }

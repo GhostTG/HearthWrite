@@ -40,7 +40,7 @@ export function MapIndex({ places }: { places: boolean }) {
           ))}
         </ul>
       ) : null}
-      <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => {
+      <button type="button" className="hw-sm-btn" onClick={() => {
         if (desk.mode !== "map") desk.goMode("map");
         desk.patch({ atlasDraft: {}, ...(desk.phone ? { railCollapsed: true } : {}) });
       }}>New Map</button>

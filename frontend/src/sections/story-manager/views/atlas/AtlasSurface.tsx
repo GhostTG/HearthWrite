@@ -7,17 +7,38 @@ import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
-import { newSeed, presetOf, readLayers, type AtlasBase } from "./presets";
+import {
+  newSeed, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
+  WORLD_THEMES, worldClimateOf, worldSeaLevelOf, worldThemeOf,
+  type AtlasBase,
+} from "./presets";
 import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
+import { validHexColor } from "./atlasMeasure";
 import { TemporalBar } from "./TemporalBar";
 
-const TOOLS = [["select", "↖", "Select"], ["pin", "⌖", "Pin"], ["region", "⬡", "Region"], ["route", "⤳", "Route"], ["label", "T", "Label"]] as const;
+const TOOLS = [["select", "Select"], ["pin", "Pin"], ["region", "Region"], ["route", "Route"], ["label", "Label"]] as const;
 type Tool = typeof TOOLS[number][0];
+
+function ToolIcon({ id }: { id: Tool }) {
+  switch (id) {
+    case "select":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3l14 9-6.5 1.5L9 20z" /></svg>;
+    case "pin":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="11" r="2.2" /></svg>;
+    case "region":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="12 3 20 8 17 19 7 19 4 8" /></svg>;
+    case "route":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2" /><circle cx="19" cy="6" r="2" /><path d="M7 17c3-5 7-2 10-9" /></svg>;
+    case "label":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6" /></svg>;
+  }
+}
 type Geometry = { x: number; y: number; points: MapPoint[] };
 type Gesture = {
   pointer: number; x: number; y: number; origin: { x: number; y: number };
   trace: MapPoint[]; moved: boolean; marker?: EntityRow; geometry?: Geometry;
+  vertexIndex?: number;
   time?: number;
 };
 const pointString = (points: MapPoint[]) => points.map((point) => point.join(",")).join(" ");
@@ -34,9 +55,17 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   temporalDraft: TemporalDraft | null; onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
 }) {
   const desk = useDesk();
-  const frame = useCanvasFrame();
+  const stage = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const frame = useCanvasFrame({
+    min: 1,
+    max: 4,
+    step: 0.25,
+    bounds: () => viewport.current?.getBoundingClientRect() ?? null,
+  });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
+  const [routeStyle, setRouteStyle] = useState<"solid" | "dashed">("solid");
   const [studio, setStudio] = useState(false);
   const [list, setList] = useState(false);
   const [playingEpoch, setPlayingEpoch] = useState<number | null>(null);
@@ -51,17 +80,21 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const lastVertex = useRef<{ x: number; y: number; time: number } | null>(null);
   const saving = useRef(false);
   const preset = presetOf(map.attrs);
   const seed = map.attrs.seed || String(map.id);
+  const mapStyle = styleOf(map.attrs.map_style, preset);
+  const worldTheme = worldThemeOf(map.attrs.map_theme);
+  const worldClimate = worldClimateOf(map.attrs.climate);
+  const worldSeaLevel = worldSeaLevelOf(map.attrs.sea_level);
+  const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
   const floor = Math.max(-5, Math.min(20, Number.parseInt(map.attrs.floor_level || "0", 10) || 0));
   const layers = readLayers(map.attrs.layers, preset);
+  const features = readFeatures(map.attrs.features);
   const image = map.media_url || map.attrs.image_url;
   const sketches = parseSketch(map.attrs.sketch);
   const breadcrumb = mapBreadcrumb(maps, map);
@@ -109,6 +142,28 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     return () => window.clearInterval(timer);
   }, [playing, temporal]);
 
+  const { zoomBy, reclamp } = frame;
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      zoomBy(event.deltaY < 0 ? 1 : -1, {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      });
+    };
+    const resize = new ResizeObserver(() => reclamp());
+    resize.observe(el);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      resize.disconnect();
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [zoomBy, reclamp]);
+
   async function persist(action: () => Promise<unknown>) {
     if (saving.current) return;
     saving.current = true;
@@ -151,7 +206,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const name = location?.name || `New ${kind}`;
     const saved = await desk.saveEntity({
       entity_type: "map_marker", parent_id: map.id, name,
-      attrs: mapMarkerAttrs({ kind, x, y, points, label: name }),
+      attrs: {
+        ...mapMarkerAttrs({ kind, x, y, points, label: name }),
+        ...(kind === "route" ? { style: routeStyle } : {}),
+      },
     }, true);
     if (!saved) throw new Error(`${MARKER_NAMES[kind]} could not be saved.`);
     resetDraft();
@@ -167,6 +225,30 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const rect = stage.current?.getBoundingClientRect();
     if (!rect?.width || !rect.height) return [50, 50];
     return [roundCoord((event.clientX - rect.left) / rect.width * 100), roundCoord((event.clientY - rect.top) / rect.height * 100)];
+  }
+
+  function startVertex(event: PointerEvent, marker: EntityRow, vertexIndex: number) {
+    if (!event.isPrimary || event.button !== 0 || saving.current || tool !== "select") return;
+    event.stopPropagation();
+    viewport.current?.setPointerCapture(event.pointerId);
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (!pt) return;
+    gesture.current = {
+      pointer: event.pointerId, x: event.clientX, y: event.clientY, origin: frame.origin,
+      trace: [coords(event)], moved: false, marker, geometry: pt, vertexIndex,
+    };
+  }
+
+  function removeVertex(marker: EntityRow, vertexIndex: number) {
+    const original = markerPoint(marker);
+    const minPts = original.kind === "region" ? 3 : 2;
+    if (original.points.length <= minPts) return;
+    const points = original.points.filter((_, i) => i !== vertexIndex);
+    const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+    void persist(() => desk.saveEntity({
+      ...marker,
+      attrs: mapMarkerAttrs({ ...original, x: roundCoord(x), y: roundCoord(y), points, attrs: marker.attrs, label: marker.attrs.label }),
+    }, false));
   }
 
   function start(event: PointerEvent, marker?: EntityRow) {
@@ -198,7 +280,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (!current.moved && Math.hypot(dx, dy) < 5) return;
     current.moved = true;
     setDrawing(true);
-    if (current.marker && current.geometry) {
+    if (current.marker && current.geometry && current.vertexIndex !== undefined) {
+      const point = coords(event);
+      const points = current.geometry.points.map((p, i) => (i === current.vertexIndex ? point : p));
+      const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+      setLive({ id: current.marker.id, geometry: { x: roundCoord(x), y: roundCoord(y), points } });
+    } else if (current.marker && current.geometry) {
       const next = movedGeometry(current.geometry, dx, dy);
       const base = current.time === undefined ? null : markerPoint(current.marker);
       const geometry = base ? { ...next, points: shiftPoints(base.points, next.x - base.x, next.y - base.y) } : next;
@@ -232,6 +319,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (event.type === "pointercancel" || event.type === "lostpointercapture") return;
     const point = coords(event);
     const { marker, geometry, moved } = current;
+    if (marker && geometry && current.vertexIndex !== undefined) {
+      if (moved) {
+        const points = geometry.points.map((p, i) => (i === current.vertexIndex ? point : p));
+        const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
+        const original = markerPoint(marker);
+        void persist(() => desk.saveEntity({
+          ...marker,
+          attrs: mapMarkerAttrs({ ...original, x: roundCoord(x), y: roundCoord(y), points, attrs: marker.attrs, label: marker.attrs.label }),
+        }, false));
+      }
+      return;
+    }
     if (marker && geometry) {
       if (moved) {
         const next = movedGeometry(geometry, event.clientX - current.x, event.clientY - current.y);
@@ -304,6 +403,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           {breadcrumb.map((row, i) => i === breadcrumb.length - 1 ? <span key={row.id} aria-current="page">{row.name}</span>
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
+        {styleOptions.length > 0 ? (
+          <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => editMap({ map_style: event.target.value })}>
+            {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        ) : null}
+        {preset === "world" ? (
+          <select aria-label="Cartography" value={worldTheme} disabled={busy} onChange={(event) => editMap({ map_theme: event.target.value })}>
+            {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        ) : null}
         {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => editMap({ seed: newSeed() })}>New seed</button> : null}
         {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
           {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
@@ -342,7 +451,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} floor={floor} layers={map.attrs.layers} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={floor} layers={map.attrs.layers} features={map.attrs.features} /> : null}
                 <svg className="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                   {(preset === "floorplan" || preset === "image") && visible("grid") ? <g className="atlas-grid" opacity={layers.grid.opacity}>
                     {Array.from({ length: 49 }, (_, i) => (i + 1) * 2).map((n) => <path key={n} d={`M ${n},0 V 100 M 0,${n} H 100`} className={n % 10 === 0 ? "major" : undefined} />)}
@@ -360,8 +469,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                     if (!shown || point.kind === "pin" || !visible(point.kind === "region" ? "realms" : "routes")) return null;
                     const shape = live?.id === row.id ? live.geometry : point;
                     const region = point.kind === "region";
-                    const style = { opacity: layers[region ? "realms" : "routes"].opacity };
-                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${desk.entityId === row.id ? " on" : ""}`;
+                    const customHex = validHexColor(row.attrs.custom_color);
+                    const style = {
+                      opacity: layers[region ? "realms" : "routes"].opacity,
+                      ...(customHex ? { "--atlas-swatch": customHex } : {}),
+                    } as React.CSSProperties;
+                    const isSelected = desk.entityId === row.id;
+                    const className = `atlas-vector ${region ? "region" : "atlas-route"} sw-${point.swatch}${isSelected ? " on" : ""}`;
                     const interaction = {
                       className, role: "button", tabIndex: tool === "select" ? 0 : -1, "aria-label": name,
                       onPointerDown: (event: PointerEvent) => start(event, row),
@@ -370,7 +484,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                       },
                     };
                     return <g key={row.id} style={style}>{region ? <polygon {...interaction} points={pointString(shape.points)} />
-                      : <path {...interaction} d={`M ${shape.points.map((p) => p.join(" ")).join(" L ")}`} strokeDasharray={row.attrs.style === "dashed" ? "7 5" : undefined} />}</g>;
+                      : <path {...interaction} d={`M ${shape.points.map((p) => p.join(" ")).join(" L ")}`} strokeDasharray={row.attrs.style === "dashed" ? "7 5" : undefined} />}
+                      {isSelected && tool === "select" && !temporal && shape.points.map(([vx, vy], idx) => (
+                        <circle
+                          key={idx}
+                          className="atlas-vertex"
+                          cx={vx}
+                          cy={vy}
+                          r={1.15}
+                          onPointerDown={(event) => startVertex(event, row, idx)}
+                          onDoubleClick={(event) => { event.stopPropagation(); removeVertex(row, idx); }}
+                        />
+                      ))}
+                    </g>;
                   })}
                   {pathTool && preview.length > 0 ? <polyline className={`atlas-draft ${tool === "region" ? "is-region" : ""}`} points={pointString(preview)} /> : null}
                   {pathTool ? vertices.map(([x, y], i) => <path key={i} className="atlas-node" d={`M ${x},${y} h .1`} />) : null}
@@ -393,10 +519,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                   const selected = desk.entityId === row.id ? " on" : "";
                   const shapeLayer = point.kind === "route" ? "routes" : point.kind === "region" ? "realms" : "pins";
                   if (!shown || !visible(shapeLayer)) return null;
+                  const customHex = validHexColor(row.attrs.custom_color);
+                  const swatchStyle = customHex ? ({ "--atlas-swatch": customHex } as React.CSSProperties) : undefined;
                   const labelClass = `atlas-label sw-${point.swatch}${point.kind === "pin" ? " is-pin" : ""}${shape.x > 74 ? " flip" : ""}`;
-                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity };
+                  const labelStyle = { ...position(shape), opacity: layers.labels.opacity, ...swatchStyle };
                   return <Fragment key={row.id}>
-                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}`} style={{ ...position(shape), opacity: layers.pins.opacity }} aria-label={name}
+                    {point.kind === "pin" ? <button type="button" className={`pin sw-${point.swatch}${selected}`} style={{ ...position(shape), opacity: layers.pins.opacity, ...swatchStyle }} aria-label={name}
                       onPointerDown={(event) => start(event, row)} onClick={() => { if (tool === "select") desk.openRecord("map_marker", row.id); }} /> : null}
                     {visible("labels") && (point.kind !== "pin" && tool === "select"
                       ? <button className={labelClass} type="button" style={labelStyle} onClick={() => desk.openRecord("map_marker", row.id)}>{name}</button>
@@ -415,12 +543,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </div>
           </div>
           <div className="atlas-dock" role="group" aria-label="Atlas tools">
-            {TOOLS.map(([id, icon, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
-              <span aria-hidden="true">{icon}</span>
+            {TOOLS.map(([id, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
+              <ToolIcon id={id} />
             </button>)}
           </div>
-          {tool === "label" || pathTool && vertices.length > 0 || preset === "image" && !image ? <div className="atlas-tool-actions">
+          {tool === "label" || tool === "route" || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
+            {tool === "route" ? (
+              <div className="seg" role="group" aria-label="Route line style">
+                <button type="button" className={routeStyle === "solid" ? "on" : undefined} aria-pressed={routeStyle === "solid"} onClick={() => setRouteStyle("solid")}>Solid</button>
+                <button type="button" className={routeStyle === "dashed" ? "on" : undefined} aria-pressed={routeStyle === "dashed"} onClick={() => setRouteStyle("dashed")}>Dashed</button>
+              </div>
+            ) : null}
             {pathTool && vertices.length ? <>
               <button type="button" className="btn sm" disabled={vertices.length < minimum || busy} onClick={finish}>Finish</button>
               <button type="button" className="btn sm" onClick={resetDraft}>Cancel</button>
@@ -429,18 +563,23 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           </div> : null}
           <div className="atlas-zoom" role="group" aria-label="Map zoom">
             <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
-            <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
+            <button type="button" className="ico" aria-label="Zoom out" disabled={!frame.canZoomOut} onClick={frame.zoomOut}>−</button>
             <span>{Math.round(frame.scale * 100)}%</span>
-            <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
+            <button type="button" className="ico" aria-label="Zoom in" disabled={!frame.canZoomIn} onClick={frame.zoomIn}>+</button>
           </div>
           {preset === "world" ? <>
             <div className="atlas-compass" aria-label="North"><span>N</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 24 16 38 20 24 24 20 38 16 24 2 20 16 16Z M20 2V38 M2 20H38" /></svg></div>
             <div className="atlas-scale"><span>0</span><span>{Math.round(100 / frame.scale)} km</span><i /></div>
           </> : null}
         </div>}
-        {studio ? <AtlasStudio preset={preset} seed={seed} layers={layers} busy={busy}
+        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} worldTheme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
-          onPreset={choosePreset} onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
+          onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
+          onPreset={choosePreset} onStyle={(next) => editMap({ map_style: next })}
+          onWorldTheme={(next) => editMap({ map_theme: next })}
+          onClimate={(next) => editMap({ climate: next })}
+          onSeaLevel={(next) => editMap({ sea_level: next })}
+          onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
         onSeek={(t) => { setPlaying(false); onPlayhead(t); }}

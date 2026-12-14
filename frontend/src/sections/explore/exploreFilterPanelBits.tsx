@@ -1,11 +1,8 @@
 import type { ReactNode } from "react";
-import { H3_CLOTH_BLEND, H3_CLOTH_FALLBACK } from "../../tokens/readerThemeSwatches";
-import type { ExploreCountPreview } from "../../types/explore";
-import { isRealCover } from "../home/h3/h3data";
 
 export function Check() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
       <path d="M5 12.5l4.2 4.2L19 7" />
     </svg>
   );
@@ -14,10 +11,12 @@ export function Check() {
 export function Group({
   title,
   summary,
+  action,
   children,
 }: {
   title: string;
   summary: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -25,6 +24,7 @@ export function Group({
       <div className="hw-e7-panel__gh">
         <span className="hw-e7-panel__gt">{title}</span>
         <span className="hw-e7-panel__sum">{summary || "Any"}</span>
+        {action ? <div className="hw-e7-panel__gact">{action}</div> : null}
       </div>
       {children}
     </section>
@@ -136,29 +136,5 @@ export function Chip({
       {label}
       {hint ? <em>{hint}</em> : null}
     </button>
-  );
-}
-
-export function PreviewCover({ item }: { item: ExploreCountPreview }) {
-  const cloth = item.cloth || [...H3_CLOTH_FALLBACK];
-  const [bg, fg] = cloth;
-  if (isRealCover(item.cover)) {
-    return (
-      <div className="hw-e7-panel__cov" aria-hidden="true">
-        <img src={item.cover} alt="" loading="lazy" decoding="async" />
-      </div>
-    );
-  }
-  return (
-    <div
-      className="hw-e7-panel__cov hw-e7-panel__cov--cloth"
-      aria-hidden="true"
-      style={{
-        background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
-        color: fg,
-      }}
-    >
-      <b>{item.title || "Story"}</b>
-    </div>
   );
 }

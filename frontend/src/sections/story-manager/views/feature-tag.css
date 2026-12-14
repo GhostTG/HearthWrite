@@ -11,16 +11,20 @@
 .hw-sm-feature-tag[data-swatch="bad"],
 .hw-sm-feature-fields [data-swatch="bad"] { --tag-color: var(--bad); }
 .hw-sm-feature-tag {
-  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: fit-content;
   min-width: 0;
-  max-width: 48%;
+  max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 2px 7px;
-  border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--tag-color) 12%, var(--control));
-  color: var(--muted);
+  padding: 2px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--tag-color) 16%, var(--control));
+  color: var(--text);
   font: 500 11px/1.5 var(--ui);
   letter-spacing: normal;
   text-transform: none;

@@ -233,6 +233,30 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
                 $out[$key] = hw_story_manager_swatch_key($value);
                 continue;
             }
+            if ($key === 'custom_color') {
+                $hex = trim((string) $value);
+                $out[$key] = preg_match('/^#[0-9a-fA-F]{6}$/', $hex) ? strtolower($hex) : '';
+                continue;
+            }
+            if ($key === 'pin_presets') {
+                $parts = array_filter(array_map('trim', explode(',', (string) $value)));
+                $valid = [];
+                foreach ($parts as $hex) {
+                    if (preg_match('/^#[0-9a-fA-F]{6}$/', $hex)) {
+                        $valid[] = strtolower($hex);
+                    }
+                    if (count($valid) >= 12) {
+                        break;
+                    }
+                }
+                $out[$key] = implode(',', array_values(array_unique($valid)));
+                continue;
+            }
+            if ($key === 'scale_km') {
+                $km = absint($value);
+                $out[$key] = $km > 0 ? (string) min(1000000, $km) : '';
+                continue;
+            }
             if (is_scalar($value) || $value === null) {
                 $out[$key] = sanitize_text_field((string) $value);
             }

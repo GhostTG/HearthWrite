@@ -316,7 +316,7 @@ export function DeskRail({ manuscript, onNewComponent }: { manuscript: ReactNode
         ) : null}
       </div>
       {railTab === "codex" && <div className="hw-sm-index-footer">
-        <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => onNewComponent(indexCategory?.id)}>+ New component</button>
+        <button type="button" className="hw-sm-btn" onClick={() => onNewComponent(indexCategory?.id)}>+ New component</button>
       </div>}
     </div>
   );
