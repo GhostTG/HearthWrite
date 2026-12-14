@@ -160,7 +160,7 @@ if (!function_exists('hw_ui_scheme_current')) {
         }
         $name = 'hw_ui_scheme_guest';
         if (isset($_COOKIE[$name])) {
-            return hw_ui_scheme_sanitize((string) wp_unslash($_COOKIE[$name]));
+            return hw_ui_scheme_sanitize(sanitize_key(wp_unslash((string) $_COOKIE[$name])));
         }
         // Legacy guest cookie: cinder meant dark ember.
         $guest_theme = function_exists('hw_ui_theme_guest_get') ? hw_ui_theme_guest_get() : '';

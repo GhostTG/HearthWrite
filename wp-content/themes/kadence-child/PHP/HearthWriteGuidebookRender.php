@@ -870,7 +870,9 @@ if (!function_exists('hw_guidebook_render_single')) {
 if (!function_exists('hw_guidebook_shortcode')) {
     function hw_guidebook_shortcode($atts = []) {
         unset($atts);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $q = isset($_GET['hw_gb_q']) ? sanitize_text_field(wp_unslash($_GET['hw_gb_q'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $section = isset($_GET['hw_gb_section']) ? sanitize_title(wp_unslash($_GET['hw_gb_section'])) : '';
         if ($section !== '') {
             $term = get_term_by('slug', $section, HW_GUIDE_SECTION_TAX);

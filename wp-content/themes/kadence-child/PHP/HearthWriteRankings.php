@@ -465,6 +465,7 @@ if (!function_exists('hw_rankings_redirect_to_collections')) {
             return;
         }
         $target = function_exists('hw_home_rankings_url')
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
             ? hw_home_rankings_url(isset($_GET['hw_rank']) ? sanitize_key(wp_unslash((string) $_GET['hw_rank'])) : '')
             : (function_exists('hw_get_page_url_by_path')
                 ? hw_get_page_url_by_path('collections', '/collections/')

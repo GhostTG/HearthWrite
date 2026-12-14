@@ -320,14 +320,18 @@ if (!function_exists('hw_home_r14_most_boosted')) {
         // Rank on that same total (the old query ordered by budget only, displayed
         // max(budget, spent) and kept just the first pool per story).
         $rows = $wpdb->get_results(
-            "SELECT story_id,
-                    SUM(GREATEST(budget_embers, spent_embers)) AS total_embers,
-                    GROUP_CONCAT(meta_json SEPARATOR '\\n') AS metas
-             FROM {$pools}
-             WHERE story_id > 0 AND (budget_embers > 0 OR spent_embers > 0)
-             GROUP BY story_id
-             ORDER BY total_embers DESC, story_id ASC
-             LIMIT " . (int) ($limit * 3),
+            $wpdb->prepare(
+                "SELECT story_id,
+                        SUM(GREATEST(budget_embers, spent_embers)) AS total_embers,
+                        GROUP_CONCAT(meta_json SEPARATOR '\\n') AS metas
+                 FROM %i
+                 WHERE story_id > 0 AND (budget_embers > 0 OR spent_embers > 0)
+                 GROUP BY story_id
+                 ORDER BY total_embers DESC, story_id ASC
+                 LIMIT %d",
+                $pools,
+                (int) ($limit * 3)
+            ),
             ARRAY_A
         );
         if (!is_array($rows)) {

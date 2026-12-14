@@ -44,6 +44,7 @@ if (!function_exists('hw_profile_resolve_user_id')) {
     function hw_profile_resolve_user_id($atts = []) {
         $atts = (array) $atts;
         $uid = isset($atts['user']) ? absint($atts['user']) : 0;
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if ($uid <= 0 && isset($_GET['user'])) {
             $uid = absint($_GET['user']);
         }
@@ -53,6 +54,7 @@ if (!function_exists('hw_profile_resolve_user_id')) {
                 $uid = (int) $by->ID;
             }
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if ($uid <= 0) {
             $uid = get_current_user_id();
         }

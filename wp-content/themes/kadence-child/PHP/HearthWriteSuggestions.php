@@ -202,8 +202,9 @@ if (!function_exists('hw_suggestions_list_topics')) {
             $params[] = $viewer;
         }
 
-        $params[] = $limit;
-        $sql = "SELECT * FROM {$t} WHERE {$where} ORDER BY {$order} LIMIT %d";
+        $params = array_merge([$t], $params, [$limit]);
+        $sql = "SELECT * FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d";
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic WHERE/ORDER built from static clauses; all values bound via $params.
         $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
 
         $catalog = hw_suggestions_category_catalog();
@@ -267,7 +268,9 @@ if (!function_exists('hw_suggestions_count_topics')) {
             $where .= " AND (status='visible' OR status='' OR status IS NULL OR author_user_id=%d)";
             $params[] = $viewer;
         }
-        $sql = "SELECT COUNT(*) FROM {$t} WHERE {$where}";
+        $params = array_merge([$t], $params);
+        $sql = "SELECT COUNT(*) FROM %i WHERE {$where}";
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic WHERE built from static clauses; all values bound via $params.
         return (int) $wpdb->get_var($wpdb->prepare($sql, ...$params));
     }
 }

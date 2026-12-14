@@ -197,7 +197,7 @@ if (!function_exists('hw_global_nav_is_active')) {
         if ($path === '//' || $path === '/') {
             return is_front_page() || is_home();
         }
-        $request = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+        $request = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $current = wp_parse_url($request, PHP_URL_PATH);
         if (!is_string($current) || $current === '') {
             return false;
@@ -740,11 +740,12 @@ function hw_render_global_nav() {
                 </nav>
                 <div class="wnav-tools">
                     <?php
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_global_nav_render_search_shell() escapes all dynamic values internally.
                     echo hw_global_nav_render_search_shell([
                         'search_url' => $urls['explore'],
                         'input_id'   => 'hw-global-nav-search-input',
                         'preview_id' => 'hw-global-nav-search-preview',
-                    ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    ]);
                     ?>
                     <a class="btn write" href="<?php echo esc_url($write_url); ?>">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>

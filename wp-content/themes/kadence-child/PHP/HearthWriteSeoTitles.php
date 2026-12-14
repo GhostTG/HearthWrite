@@ -57,6 +57,7 @@ if (!function_exists('hw_seo_rankings_title_map')) {
 
 if (!function_exists('hw_seo_rankings_active_id')) {
     function hw_seo_rankings_active_id() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $active = isset($_GET['hw_rank']) ? sanitize_key((string) wp_unslash($_GET['hw_rank'])) : 'momentum';
         $map = hw_seo_rankings_title_map();
         if (!isset($map[$active])) {
@@ -122,11 +123,13 @@ if (!function_exists('hw_seo_explore_request_genre_slug')) {
      */
     function hw_seo_explore_request_genre_slug() {
         $raw = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if (isset($_GET['genre'])) {
-            $raw = (string) wp_unslash($_GET['genre']);
+            $raw = sanitize_text_field(wp_unslash((string) $_GET['genre']));
         } elseif (isset($_GET['hw_genre'])) {
-            $raw = (string) wp_unslash($_GET['hw_genre']);
+            $raw = sanitize_text_field(wp_unslash((string) $_GET['hw_genre']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $raw = trim($raw);
         if ($raw === '') {
             return '';
@@ -140,11 +143,13 @@ if (!function_exists('hw_seo_explore_request_genre_slug')) {
 if (!function_exists('hw_seo_explore_request_sort')) {
     function hw_seo_explore_request_sort() {
         $sort = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if (isset($_GET['sort_by'])) {
             $sort = sanitize_key((string) wp_unslash($_GET['sort_by']));
         } elseif (isset($_GET['sort'])) {
             $sort = sanitize_key((string) wp_unslash($_GET['sort']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $labels = hw_seo_explore_sort_title_labels();
         if ($sort === '' || !isset($labels[$sort])) {
             return '';
@@ -156,11 +161,13 @@ if (!function_exists('hw_seo_explore_request_sort')) {
 if (!function_exists('hw_seo_explore_request_search')) {
     function hw_seo_explore_request_search() {
         $q = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if (isset($_GET['search'])) {
-            $q = (string) wp_unslash($_GET['search']);
+            $q = sanitize_text_field(wp_unslash((string) $_GET['search']));
         } elseif (isset($_GET['q'])) {
-            $q = (string) wp_unslash($_GET['q']);
+            $q = sanitize_text_field(wp_unslash((string) $_GET['q']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return trim(wp_strip_all_tags($q));
     }
 }
@@ -254,6 +261,7 @@ if (!function_exists('hw_seo_communities_is_hub')) {
             && !has_shortcode((string) $post->post_content, 'hearthwrite_communities')) {
             return false;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
         return $space === '';
     }
@@ -262,9 +270,11 @@ if (!function_exists('hw_seo_communities_is_hub')) {
 if (!function_exists('hw_seo_communities_title')) {
     function hw_seo_communities_title($genre_slug = null) {
         if ($genre_slug === null) {
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
             $genre_slug = isset($_GET['hw_genre'])
                 ? sanitize_title((string) wp_unslash($_GET['hw_genre']))
                 : '';
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         } else {
             $genre_slug = sanitize_title((string) $genre_slug);
         }
@@ -501,9 +511,11 @@ if (!function_exists('hw_seo_chapter_description')) {
 
 if (!function_exists('hw_seo_profile_user_id')) {
     function hw_seo_profile_user_id() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if (isset($_GET['user'])) {
             return absint(wp_unslash($_GET['user']));
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return is_user_logged_in() ? get_current_user_id() : 0;
     }
 }

@@ -591,7 +591,7 @@ endforeach; ?></div><?php endif; ?>
                             <div class="md-well pf-badges">
                                 <?php if ($earned_author === 0) : ?><p class="pf-empty"><?php esc_html_e('No badges yet.', 'default'); ?></p>
                                 <?php else : foreach ($author_badges as $brow) : if (!empty($brow['locked'])) { continue; } ?>
-                                    <div class="pf-badge"><?php if (function_exists('hw_progression_render_icon')) { echo hw_progression_render_icon((string) ($brow['icon'] ?? 'star')); } ?><span><?php echo esc_html((string) ($brow['title'] ?? '')); ?></span></div>
+                                    <div class="pf-badge"><?php if (function_exists('hw_progression_render_icon')) { echo hw_progression_render_icon((string) ($brow['icon'] ?? 'star')); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG icon markup. ?><span><?php echo esc_html((string) ($brow['title'] ?? '')); ?></span></div>
                                 <?php endforeach; endif; ?>
                             </div>
                         </section>

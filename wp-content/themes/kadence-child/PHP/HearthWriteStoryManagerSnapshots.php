@@ -35,6 +35,7 @@ if (!function_exists('hw_story_manager_read_snapshots')) {
 
 if (!function_exists('hw_story_manager_require_chapter_for_story')) {
     function hw_story_manager_require_chapter_for_story(int $story_id): int {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by caller via hw_story_manager_require_author().
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
         if ($chapter_id <= 0 || !hw_story_manager_endpoint_belongs($story_id, 'chapter', $chapter_id)) {
             wp_send_json_error(['message' => 'Invalid chapter.'], 403);
@@ -92,6 +93,7 @@ if (!function_exists('hw_story_manager_ajax_snapshot_save')) {
         $chapter_id = hw_story_manager_require_chapter_for_story($story_id);
         $label = isset($_POST['label']) ? mb_substr(sanitize_text_field((string) wp_unslash($_POST['label'])), 0, 120) : '';
         $title = isset($_POST['title']) ? mb_substr(sanitize_text_field((string) wp_unslash($_POST['title'])), 0, 200) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- chapter HTML sanitized immediately below via hw_story_manager_kses_chapter() / wp_kses_post().
         $raw_content = isset($_POST['content']) ? (string) wp_unslash($_POST['content']) : '';
         if (strlen($raw_content) > 250000) {
             wp_send_json_error(['message' => 'Chapter snapshot exceeds the size limit.'], 413);

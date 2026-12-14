@@ -473,11 +473,23 @@ if (!function_exists('hw_review_store_rows_for_story')) {
         }
 
         $table = hw_review_store_table();
-        $order_sql = $order === 'score' ? 'net_score DESC, updated_at DESC' : 'updated_at DESC';
+
+        if ($order === 'score') {
+            return (array) $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT * FROM %i WHERE story_id = %d ORDER BY net_score DESC, updated_at DESC LIMIT %d',
+                    $table,
+                    $story_id,
+                    $limit
+                ),
+                ARRAY_A
+            );
+        }
 
         return (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table} WHERE story_id = %d ORDER BY {$order_sql} LIMIT %d",
+                'SELECT * FROM %i WHERE story_id = %d ORDER BY updated_at DESC LIMIT %d',
+                $table,
                 $story_id,
                 $limit
             ),
@@ -555,7 +567,7 @@ if (!function_exists('hw_review_store_all_ids')) {
         global $wpdb;
 
         $table = hw_review_store_table();
-        return array_map('intval', (array) $wpdb->get_col("SELECT review_id FROM {$table}"));
+        return array_map('intval', (array) $wpdb->get_col($wpdb->prepare('SELECT review_id FROM %i', $table)));
     }
 }
 
@@ -738,6 +750,6 @@ if (!function_exists('hw_review_store_count')) {
             );
         }
 
-        return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table}");
+        return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $table));
     }
 }

@@ -369,22 +369,26 @@ if (!function_exists('hw_reader_store_merge')) {
         $stamp = !empty($store['stamp_user_id']) && $user_id > 0 && in_array('user_id', $columns, true);
 
         if ($strategy === 'reassign') {
-            $sets = "{$key}=%s";
-            $params = [$to_key];
             if ($stamp) {
-                $sets .= ', user_id=%d';
-                $params[] = $user_id;
+                $wpdb->query($wpdb->prepare(
+                    'UPDATE %i SET %i = %s, user_id = %d WHERE %i = %s',
+                    $table,
+                    $key,
+                    $to_key,
+                    $user_id,
+                    $key,
+                    $from_key
+                ));
+            } else {
+                $wpdb->query($wpdb->prepare(
+                    'UPDATE %i SET %i = %s WHERE %i = %s',
+                    $table,
+                    $key,
+                    $to_key,
+                    $key,
+                    $from_key
+                ));
             }
-            $params[] = $from_key;
-            $where_value = array_pop($params);
-
-            // $sets is placeholder SQL built above (column=%s). Identifiers use %i.
-            // The prepare() argument is one array whose length matches those placeholders.
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-            $wpdb->query($wpdb->prepare(
-                "UPDATE %i SET {$sets} WHERE %i=%s",
-                array_merge([$table], $params, [$key, $where_value])
-            ));
             return (int) $wpdb->rows_affected;
         }
 

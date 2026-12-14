@@ -674,10 +674,12 @@ function hw_hero_reader_completed_chapters_for_story($story_id) {
     if (empty($chapter_ids)) return 0;
     $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
     $params = array_merge(
+        [$marks_table],
         $chapter_ids,
         [sanitize_text_field($reader_key), $type]
     );
-    $sql = "SELECT COUNT(DISTINCT chapter_id) FROM {$marks_table} WHERE chapter_id IN ({$placeholders}) AND reader_key = %s AND mark_type = %s";
+    $sql = "SELECT COUNT(DISTINCT chapter_id) FROM %i WHERE chapter_id IN ({$placeholders}) AND reader_key = %s AND mark_type = %s";
+    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
     $count = $wpdb->get_var($wpdb->prepare($sql, $params));
     if ($count !== null) return (int) $count;
 
@@ -963,7 +965,7 @@ function hw_story_hero_load_php_render() {
 }
 
 function hw_story_hero_request_needs_render() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
     if ($uri === '') {
         return false;
     }

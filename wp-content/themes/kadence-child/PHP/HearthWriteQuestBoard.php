@@ -983,7 +983,7 @@ function hw_quest_board_load_render() {
 }
 
 function hw_quest_board_request_is_hub() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
     if ($uri === '') {
         return false;
     }
@@ -993,6 +993,7 @@ function hw_quest_board_request_is_hub() {
 }
 
 function hw_quest_board_request_is_ajax() {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch check
     $action = isset($_REQUEST['action']) ? sanitize_key((string) wp_unslash($_REQUEST['action'])) : '';
     return $action === 'hw_calling_claim';
 }

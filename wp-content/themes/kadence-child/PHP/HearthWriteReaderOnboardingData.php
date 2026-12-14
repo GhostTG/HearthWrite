@@ -256,11 +256,12 @@ if (!function_exists('hw_reader_onboarding_follower_counts')) {
             return [];
         }
         $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one grouped count for the writers on this page.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- dynamic IN (...) placeholders bound via array_merge.
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT followee_id, COUNT(*) AS n FROM %i WHERE followee_id IN ($placeholders) GROUP BY followee_id",
             array_merge([$tbl], $ids)
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         $counts = [];
         foreach ((array) $rows as $row) {
             if (!is_array($row)) {

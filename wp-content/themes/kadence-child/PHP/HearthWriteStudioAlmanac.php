@@ -389,12 +389,14 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
      */
     function hw_author_dashboard_render_almanac(int $user_id = 0): string {
         unset($user_id);
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         $topic_slug = isset($_GET['hw_almanac_topic'])
             ? sanitize_title(wp_unslash($_GET['hw_almanac_topic']))
             : '';
         $search = isset($_GET['hw_almanac_q'])
             ? sanitize_text_field(wp_unslash($_GET['hw_almanac_q']))
             : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         $index_url = hw_author_dashboard_panel_url('almanac');
         $gb_home = function_exists('hw_guidebook_home_url') ? hw_guidebook_home_url() : home_url('/guidebook/');
