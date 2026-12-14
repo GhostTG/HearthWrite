@@ -16,18 +16,18 @@ html {
   --ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
   --disp: "Cormorant Garamond", Lora, Georgia, serif;
   --acc: Lora, Georgia, serif;
-  --cbtn: #d45d31;
-  --cbtn-hi: #e87747;
-  --pri-top: #e87747;
-  --pri-bot: #c84f26;
+  --cbtn: #d85d2e;
+  --cbtn-hi: #ef7d45;
+  --pri-top: #ef7d45;
+  --pri-bot: #c94c20;
   --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
   --pri-ink: #fff;
   --ok: #7ed195;
   --bad: #e2786b;
   --info: #78c6d8;
-  --gold: #edc25e;
-  --ember: #f09b69;
-  --flame: #ff8c4c;
+  --gold: #f5ca69;
+  --ember: #f3a46b;
+  --flame: #ff8e47;
   --radius: 22px;
   --jacket: 6px;
   --r-card: 6px;
@@ -37,7 +37,7 @@ html {
   --hw-radius-pill: 999px;
   --r-plank: 2px;
   --r-lip: 14px;
-  --clay-highlight: inset 0 1px 0 rgba(255, 240, 225, 0.06);
+  --clay-highlight: inset 0 1px 0 rgba(255, 236, 210, 0.09);
   --r-bar: 4px;
   --gx: max(48px, calc((100% - 1344px) / 2));
   --hero-gap: 30px;
@@ -83,40 +83,48 @@ a.skip-link {
   font-family: var(--ui);
 }
 
-/* Dark clay (locked W1c walnut). Default when theme attr missing. */
+/* Dark clay (Firelit Cedar & Aged Parchment). Default when theme attr missing. */
 html,
 html[data-theme="dark"],
 html[data-hw-palette="dark"],
 html[data-hw-scheme="dark"] {
-  --room: #2b1a14;
-  --text: #fff4e6;
-  --muted: #e3c7b0;
-  --faint: #caa78d;
-  --clink: #f29d6e;
-  --cline: #e9be634d;
-  --surface: #2b1a14;
-  --well: #21120d;
-  --control: #3e261d;
-  --ledge: #4a2d21;
-  --ledge-edge: #d29a5b;
-  --ledge-shade: #361f16;
-  --ledge-drop: #1a0e09;
-  --adbg: #4a3326;
-  --adfg: #f3d9bd;
+  --room: #150f0c;
+  --nav-bg: #120d0a;
+  --text: #fff6e9;
+  --muted: #e7d0b8;
+  --faint: #c6a88e;
+  --author-ink: #e5caa4;
+  --genre-ink: #e8cfa6;
+  --quiet: #9e816b;
+  --clink: #f3a46b;
+  --cline: rgba(235, 183, 108, 0.28);
+  --cline-soft: rgba(235, 183, 108, 0.13);
+  --surface: #150f0c;
+  --well: #0d0907;
+  --control: #342218;
+  --tray-bg: linear-gradient(155deg, #43291b 0%, #341f15 56%, #281710 100%);
+  --row-tint: rgba(48, 31, 22, 0.45);
+  --prompt-bg: linear-gradient(155deg, #de6634 0%, #bd4b20 62%, #9e3916 100%);
+  --ledge: #623d25;
+  --ledge-edge: #ebb76c;
+  --ledge-shade: #432717;
+  --ledge-drop: #080503;
+  --adbg: #422b1e;
+  --adfg: #f5dbbe;
   --csurf: #fff4e809;
-  --paper: #ffefdc;
-  --lit-clay: #9c6a4e52;
-  --shade-clay: #190d09b3;
-  --clay-shadow: 0 1px 2px var(--shade-clay), 0 18px 40px color-mix(in srgb, var(--shade-clay) 35%, transparent);
+  --paper: #fff3e3;
+  --lit-clay: rgba(206, 136, 82, 0.24);
+  --shade-clay: rgba(6, 3, 1, 0.78);
+  --clay-shadow: 0 2px 4px rgba(5, 2, 1, 0.6), 0 24px 50px -12px rgba(4, 2, 1, 0.85);
   --raised: var(--clay-shadow);
   --recess: inset 6px 6px 13px var(--shade-clay), inset -5px -5px 13px var(--lit-clay);
-  --clay-press: inset 1px 2px 3px #ffe4c342, inset -1px -2px 3px #290f0955, 0 1px 2px var(--shade-clay);
-  --clay-recess: inset 0 8px 16px -6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 240, 225, 0.06);
+  --clay-press: inset 1px 2px 3px rgba(255, 232, 198, 0.22), inset -1px -2px 3px rgba(16, 7, 3, 0.55), 0 1px 2px var(--shade-clay);
+  --clay-recess: inset 0 8px 16px -6px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(255, 238, 215, 0.05);
   --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
-  --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  --clay-cover: -2px -2px 6px var(--lit-clay), 10px 16px 28px -4px rgba(4, 2, 1, 0.92);
   --clay-arrow: inset 1px 1px 0 var(--lit-clay), 2px 3px 0 var(--ledge-drop);
   --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
-  --rank-rest: #26160f;
+  --rank-rest: #20140e;
   --rank-ink: #230e07;
   --lib-shine: var(--pri-shine);
   --lib-ember: var(--cbtn);
@@ -145,14 +153,22 @@ html[data-theme="light"],
 html[data-hw-palette="light"],
 html[data-hw-scheme="light"] {
   --room: #efdbc5;
+  --nav-bg: #efdbc5;
   --text: #352018;
   --muted: #644635;
   --faint: #775645;
+  --author-ink: #644635;
+  --genre-ink: #7a4224;
+  --quiet: #775645;
   --clink: #9a4a2c;
   --cline: #693e2a41;
+  --cline-soft: rgba(105, 62, 42, 0.16);
   --surface: #efdbc5;
   --well: #e9d2b9;
   --control: #f3dfc9;
+  --tray-bg: linear-gradient(160deg, #f3dfc9 0%, #efdbc5 62%, #e9d2b9 100%);
+  --row-tint: rgba(255, 250, 242, 0.56);
+  --prompt-bg: linear-gradient(155deg, #e06b38 0%, #c64e22 62%, #a83c17 100%);
   --ledge: #ddbd9c;
   --ledge-edge: #fff0dc;
   --ledge-shade: #c9a684;

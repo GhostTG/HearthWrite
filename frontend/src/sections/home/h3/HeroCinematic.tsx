@@ -3,14 +3,14 @@
  * and sunken clay spine pocket (with integrated top-right pager) on the right.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { getWpBootstrap } from "../../../islands/home/bootstrap";
-import { postRegistryAction } from "../../../lib/registryAjax";
 import type { ReadingRitualDTO } from "../../../types/home";
 import { Arrow } from "../../../shared/h3/icons";
-import { CoverFaceSpine, Spine } from "../../../shared/h3/spine";
+import { OpenBookIcon as BookIcon } from "../../../shared/h3/discoveryIcons";
+import { CoverFace } from "../../../shared/h3/shelf";
+import { Spine } from "../../../shared/h3/spine";
+import { useWantToReadKit } from "../../../shared/h3/wantToReadKit";
 import {
   decode,
-  isRealCover,
   randInt,
   rng,
   tidyCaps,
@@ -23,7 +23,6 @@ type Props = {
   meta: Record<string, H3HeroMeta>;
   ritual?: ReadingRitualDTO;
   loggedIn?: boolean;
-  loginUrl?: string;
 };
 
 const DAYS = "MTWTFSS".split("");
@@ -45,62 +44,33 @@ function stripExcerpt(raw?: string | null): string {
 }
 
 function publishedLabel(ts?: number): string {
-  // Classics use pre-1970 post_date → negative Unix times. Only treat missing/zero as absent.
   const n = Number(ts);
   if (!Number.isFinite(n) || n === 0) return "";
   const d = new Date(n * 1000);
-  if (Number.isNaN(d.getTime())) return "";
-  return `Published ${d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}`;
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-function BookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 6c-2-1.4-4.6-2-8-2v13c3.4 0 6 .6 8 2 2-1.4 4.6-2 8-2V4c-3.4 0-6 .6-8 2z" />
-      <path d="M12 6v13" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
+function LibIcon({ on }: { on: boolean }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7" />
+      <path d={on ? "M5 12.5l4.5 4.5L19 7" : "M12 5v14M5 12h14"} />
     </svg>
   );
 }
 
 function spineSize(id: number): { w: number; h: number } {
   const r = rng(id * 31 + 7);
-  const w = [42, 44, 46, 48, 50][randInt(r, 0, 4)];
-  const h = randInt(r, 240, 280);
-  return { w, h };
+  return { w: [42, 44, 46, 48, 50][randInt(r, 0, 4)], h: randInt(r, 240, 280) };
 }
 
-/** Logged-in hero streak — always painted (empty marks OK). Guests never mount this. */
-/** Mon=0 … Sun=6. When the server sends streak_days>0 but an empty week row (streak
- *  window fell outside this Mon–Sun), light the last N days ending today so the
- *  count and dots cannot contradict. */
 function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
   const empty = [0, 0, 0, 0, 0, 0, 0];
   const n = Math.max(0, Math.round(Number(streakDays) || 0));
   if (n <= 0) return empty;
-  const marks =
-    Array.isArray(raw) && raw.length === 7 ? raw.map((v) => (v ? 1 : 0)) : empty.slice();
+  const marks = Array.isArray(raw) && raw.length === 7 ? raw.map((v) => (v ? 1 : 0)) : empty.slice();
   if (marks.some((v) => v > 0)) return marks;
   const today = (new Date().getDay() + 6) % 7;
-  const filled = Math.min(7, n);
-  for (let i = 0; i < filled; i++) {
-    marks[(today - i + 7) % 7] = 1;
-  }
+  for (let i = 0; i < Math.min(7, n); i++) marks[(today - i + 7) % 7] = 1;
   return marks;
 }
 
@@ -125,37 +95,23 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
   );
 }
 
-/** Each hero spine slot inside the sunken pocket (.row7 .cs). Count how many fit the well. */
 const HERO_SPINE_SLOT = 48;
 
-export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUrl = "" }: Props) {
+export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props) {
   const [index, setIndex] = useState(0);
-  const baseStatus = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const s of stories) {
-      const k = String(s.id);
-      out[k] = meta[k]?.status || "none";
-    }
-    return out;
-  }, [stories, meta]);
-  const [statusOverride, setStatusOverride] = useState<Record<string, string>>({});
-  const statusMap = useMemo(() => ({ ...baseStatus, ...statusOverride }), [baseStatus, statusOverride]);
-  const [saving, setSaving] = useState(false);
   const [spineCap, setSpineCap] = useState(7);
   const rootRef = useRef<HTMLElement | null>(null);
+  const kit = useWantToReadKit();
   const reduce = useMemo(
     () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
     [],
   );
 
-  // Spine count follows the sunken well width; counter always matches visible spines.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-
     const apply = () => {
-      const well = root.querySelector<HTMLElement>(".row7");
-      const inner = Math.max(0, well?.clientWidth || 0);
+      const inner = Math.max(0, root.querySelector<HTMLElement>(".row7")?.clientWidth || 0);
       const limit = Math.min(10, stories.length);
       const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 4) / HERO_SPINE_SLOT)) : Math.min(7, limit));
       setSpineCap((prev) => (prev === next ? prev : next));
@@ -164,12 +120,9 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
         return nCap ? ((i % nCap) + nCap) % nCap : 0;
       });
     };
-
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
-    const well = root.querySelector(".row7");
-    if (well) ro?.observe(well);
-    else ro?.observe(root);
+    ro?.observe(root.querySelector(".row7") || root);
     window.addEventListener("resize", apply);
     return () => {
       ro?.disconnect();
@@ -177,7 +130,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     };
   }, [stories]);
 
-  // Rotation, spines and counter all run over the same capped spine set so the index can never pass the total shown.
   const n = Math.min(stories.length, spineCap);
   const cur = n ? ((index % n) + n) % n : 0;
   const story = stories[cur];
@@ -189,9 +141,8 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
   const chapters = Math.max(0, Math.round(Number(m?.chapter_count) || 0));
   const published = story ? publishedLabel(story.published_ts) : "";
   const readUrl = m?.read_url || story?.url || "#";
-  const status = story ? statusMap[String(story.id)] || "none" : "none";
-  const inLibrary = LIBRARY_STATUSES.has(status);
-  const boot = useMemo(() => getWpBootstrap(), []);
+  const inLibrary = Boolean(story && (LIBRARY_STATUSES.has(m?.status ?? "none") || kit?.isSaved(story.id)));
+  const saving = Boolean(story && kit?.isBusy(story.id));
 
   // Featured is also the active spine in the sunken pocket.
   const spineStories = useMemo(() => {
@@ -227,18 +178,10 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
     return () => el.removeEventListener("keydown", onKey);
   }, [step]);
 
-  const addToLibrary = useCallback(async () => {
-    if (!story) return;
-    if (!loggedIn) {
-      if (loginUrl) window.location.href = loginUrl;
-      return;
-    }
-    if (saving || inLibrary) return;
-    setSaving(true);
-    const { ok } = await postRegistryAction("hw_set_reader_status", { story_id: story.id, status: "want_to_read" }, boot);
-    if (ok) setStatusOverride((prev) => ({ ...prev, [String(story.id)]: "want_to_read" }));
-    setSaving(false);
-  }, [story, loggedIn, loginUrl, saving, inLibrary, boot]);
+  const addToLibrary = () => {
+    if (!story || saving || inLibrary || !kit) return;
+    kit.toggle({ ...story, rating: story.rating ?? 0, chapters: story.chapters ?? 0, genres: undefined });
+  };
 
   if (!story) return null;
 
@@ -256,11 +199,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
       <div className="reading">
         <div className="fcv chcv" aria-hidden={false}>
           <div className="cov">
-            {isRealCover(story.cover) ? (
-              <img src={story.cover} alt="" decoding="async" />
-            ) : (
-              <CoverFaceSpine s={story} w={236} />
-            )}
+            <CoverFace s={story} w={236} />
             {opened ? <span className="drib" /> : null}
           </div>
         </div>
@@ -312,7 +251,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                 {published ? (
                   <div>
                     <span className="k">Published</span>
-                    <span className="v">{published.replace(/^Published\s+/i, "")}</span>
+                    <span className="v">{published}</span>
                   </div>
                 ) : null}
               </div>
@@ -337,7 +276,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false, loginUr
                   disabled={saving}
                   onClick={() => void addToLibrary()}
                 >
-                  {inLibrary ? <CheckIcon /> : <PlusIcon />}
+                  <LibIcon on={inLibrary} />
                   {inLibrary ? "In Library" : "Add to Library"}
                 </button>
               )}

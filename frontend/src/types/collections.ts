@@ -52,6 +52,15 @@ export type CollectionsFlags = {
   layout?: string;
 };
 
+export type CollectionsH3HeroBoard = {
+  id: string;
+  title: string;
+  href?: string;
+  count: number;
+  stat_kind?: string;
+  stories: CardDTO[];
+};
+
 export type CollectionsH3Section = {
   type: "rail" | "leaders" | "leader";
   id: string;
@@ -64,6 +73,7 @@ export type CollectionsH3Section = {
 
 export type CollectionsH3Payload = {
   layout: string;
+  hero_boards?: CollectionsH3HeroBoard[];
   trending: CardDTO[];
   trending_href?: string;
   sections: CollectionsH3Section[];

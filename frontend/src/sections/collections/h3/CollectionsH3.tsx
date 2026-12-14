@@ -1,43 +1,37 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+/**
+ * Collections H3 hub — locked Firelit Cedar layout.
+ * Order: Tightened Live Collections Hero · Genre spotlight (04 Continuous Mantel Spread) ·
+ * Strongest Fans (Fan Score) · Hidden Gems · Critically Acclaimed · Bingeable · Consistently Updated.
+ * Singular LeadersRow cards and duplicate Trending / Most Views / Most Readers / Want to Read rails removed.
+ */
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import type { CardDTO } from "../../../types/card";
 import type {
   CollectionsH3Payload,
   CollectionsH3Section,
   CollectionsWantToRead,
 } from "../../../types/collections";
-import { RoomFollowButton } from "../../home/RoomFollowButton";
-import { countLine, decode, isRealCover } from "../../home/h3/h3data";
+import { decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
   Cap,
+  CoverFace,
+  formatCompact as compactNum,
   H3ShelfProvider,
   Lnk,
   Sh,
-  Sh3,
   SHELF_VARS,
   ShelfRail,
 } from "../../../shared/h3/shelf";
-import { Plank } from "../../../shared/h3/icons";
-import { fitShelfGap } from "../../../shared/h3/shelfFit";
-
+import { Arrow, Plank } from "../../../shared/h3/icons";
+import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { overlayBlurb } from "../../home/roomFormat";
+import { StoryModalProvider } from "../../../shared/story-modal";
+import { CollectionsTrending, type CollectionsHeroCard } from "./CollectionsTrending";
 import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "./collections-h3.css";
-import { CollectionsTrending } from "./CollectionsTrending";
-import { StoryModalProvider } from "../../../shared/story-modal";
-import { CollectionsWantToReadProvider } from "./WantToReadProvider";
-import { WantToReadShelf } from "./WantToReadShelf";
 
 /** Same face-out size as cinematic Home rails (brief D2). */
 const COVER_W = 156;
@@ -47,7 +41,7 @@ const CIN_SHELF_VARS = {
   ["--sg" as string]: "24px",
 } as typeof SHELF_VARS;
 
-function collectionsStoryVisible(card: RichCard): boolean {
+function collectionsStoryVisible(card: CollectionsHeroCard): boolean {
   const t = decode(card.title);
   if (/\[LOCAL TEST\]/i.test(t) || /\bdelete me\b/i.test(t) || /\bprobe\b/i.test(t)) {
     return false;
@@ -55,80 +49,13 @@ function collectionsStoryVisible(card: RichCard): boolean {
   return true;
 }
 
-type RichCard = CardDTO & {
-  chapters?: number;
-  words?: number;
-  cloth?: [string, string];
-  stat?: number;
-  stat_kind?: string;
-  supporters?: number;
-};
-
 type Props = { h3: CollectionsH3Payload; wantToRead?: CollectionsWantToRead | null };
 
-function fmt(n: number): string {
-  return new Intl.NumberFormat("en-US").format(n);
-}
-
-function synopsis(text: string): string {
-  const t = text.replace(/[\s\u2014\u2013-]+$/u, "");
-  return /[.!?"\u201d']$/u.test(t) ? t : `${t}…`;
-}
-
-function statFacts(s: RichCard) {
-  const f: { v: string; l: string }[] = [];
-  if (s.readers > 0) f.push({ v: fmt(s.readers), l: s.readers === 1 ? "read" : "reads" });
-  if (s.views > 0) f.push({ v: fmt(s.views), l: s.views === 1 ? "view" : "views" });
-  if (s.rating > 0) f.push({ v: s.rating.toFixed(1), l: "rating" });
-  if ((s.chapters ?? 0) > 0) f.push({ v: fmt(s.chapters!), l: (s.chapters ?? 0) === 1 ? "chapter" : "chapters" });
-  if ((s.words ?? 0) > 0) f.push({ v: fmt(s.words!), l: "words" });
-  return f;
-}
-
-function leaderStat(s: RichCard) {
-  const kind = s.stat_kind || "";
-  if (kind === "rating" && s.rating > 0) return { v: s.rating.toFixed(1), l: "rating" };
-  if (kind === "recommend_percent" && (s.recommend_percent ?? 0) > 0) {
-    return { v: `${fmt(Math.round(s.recommend_percent!))}%`, l: "recommend" };
-  }
-  if (kind === "follow_count" && (s.follow_count ?? s.stat ?? 0) > 0) {
-    const n = s.follow_count ?? s.stat ?? 0;
-    return { v: fmt(n), l: n === 1 ? "follower" : "followers" };
-  }
-  if (kind === "embers" && (s.stat ?? 0) > 0) {
-    const sup = s.supporters ?? 0;
-    return { v: fmt(s.stat!), l: sup > 0 ? `Embers from ${countLine(sup, "supporter")}` : "Embers" };
-  }
-  if (kind === "readers" && (s.readers ?? s.stat ?? 0) > 0) {
-    const n = s.readers ?? s.stat ?? 0;
-    return { v: fmt(n), l: n === 1 ? "read" : "reads" };
-  }
-  if (kind === "views" && (s.views ?? s.stat ?? 0) > 0) {
-    const n = s.views ?? s.stat ?? 0;
-    return { v: fmt(n), l: n === 1 ? "view" : "views" };
-  }
-  if (kind === "fandom_score" && (s.stat ?? 0) > 0) {
-    return { v: fmt(Math.round(s.stat!)), l: "fan score" };
-  }
-  if (kind === "momentum" && (s.stat ?? 0) > 0) {
-    return { v: fmt(Math.round(s.stat!)), l: "momentum" };
-  }
-  if (kind === "popularity" && (s.stat ?? 0) > 0) {
-    return { v: fmt(Math.round(s.stat!)), l: "popularity" };
-  }
-  return null;
-}
-
-function FollowText({ card }: { card: CardDTO }) {
-  const boot = getWpCollectionsBootstrap();
-  const title = decode(card.title);
-  return <RoomFollowButton storyId={card.id} title={title} boot={boot} className="fol" variant="text" />;
-}
-
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
-  const stories = ((sec.stories ?? []) as RichCard[]).filter(collectionsStoryVisible);
+  const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
-  const ranked = sec.id === "popular" || /^popular$/i.test(sec.title);
+  const isFandom = sec.id === "strongest_fans" || sec.stat_kind === "fandom_score";
+
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
@@ -136,17 +63,19 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
         <ShelfRail label={sec.title}>
           <div className="rail-track">
             <div className="books books--cin">
-              {stories.map((s, i) => (
-                <div className="bk-col" key={s.id}>
-                  <Book
-                    card={{ ...s, cloth: undefined }}
-                    w={COVER_W}
-                    rank={ranked ? i + 1 : undefined}
-                    wtrPin
-                  />
-                  <Cap card={s} stats />
-                </div>
-              ))}
+              {stories.map((s) => {
+                const fanScore = Math.round(Number(s.stat || s.fandom_score || 0));
+                return (
+                  <div className="bk-col" key={s.id}>
+                    <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                    <Cap card={s} stats>
+                      {isFandom && fanScore > 0 ? (
+                        <div className="fan-chip">Fan {fanScore}</div>
+                      ) : null}
+                    </Cap>
+                  </div>
+                );
+              })}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
           </div>
@@ -156,98 +85,45 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
   );
 }
 
-function LeadersRow({ segments }: { segments: CollectionsH3Section[] }) {
-  const visible = segments
-    .map((seg) => {
-      const s = ((seg.stories ?? []) as RichCard[]).find(collectionsStoryVisible) ?? null;
-      return s ? { seg, s } : null;
-    })
-    .filter((row): row is { seg: CollectionsH3Section; s: RichCard } => row !== null);
-  if (!visible.length) return null;
-  return <LeadersRowInner segments={segments} visible={visible} />;
-}
-
-function LeadersRowInner({
-  segments,
-  visible,
-}: {
-  segments: CollectionsH3Section[];
-  visible: { seg: CollectionsH3Section; s: RichCard }[];
-}) {
-  return (
-    <section className="block leaders" aria-label={segments.map((s) => s.title).join(", ")}>
-      <div className="leaders-track">
-        <div className="lgrid" style={{ ["--segs" as string]: String(visible.length) }}>
-          {visible.map(({ seg, s }) => {
-            const stat = leaderStat(s);
-            const kitCard = { ...s, cloth: undefined };
-            return (
-              <div className="lseg n1" role="group" aria-label={seg.title} key={seg.id}>
-                <div className="lstage">
-                  <Sh3 title={seg.title}>{seg.href ? <Lnk href={seg.href} /> : null}</Sh3>
-                  <div className="lwrap">
-                    <Book card={kitCard} w={112} cls="leader-cover" />
-                    <div className="lcopy">
-                      <div className="lrow">
-                        {stat ? (
-                          <div className="lv">
-                            <b>{stat.v}</b>
-                            <span>{stat.l}</span>
-                          </div>
-                        ) : null}
-                        <div className="t">
-                          <a href={s.url}>{decode(s.title)}</a>
-                        </div>
-                        {s.author ? <div className="a">{decode(s.author)}</div> : null}
-                        <FollowText card={s} />
-                      </div>
-                    </div>
-                  </div>
-                  <Plank l={1} lx="30%" className="cplank" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Prefer snapshot active genre when it has enough stories for a full rail; else richest genre. */
+/** Prefer snapshot active genre when it has enough stories; else richest genre. */
 function pickSpotlightGenreSlug(
-  genres: { slug: string; stories?: RichCard[] }[],
+  genres: { slug: string; stories?: CollectionsHeroCard[] }[],
   preferred?: string,
-  minStories = 6,
+  minStories = 5,
 ): string {
-  const count = (g: { stories?: RichCard[] }) => g.stories?.length ?? 0;
+  const count = (g: { stories?: CollectionsHeroCard[] }) => g.stories?.length ?? 0;
   const preferredHit = genres.find((g) => g.slug === preferred && count(g) >= minStories);
   if (preferredHit) return preferredHit.slug;
   const ranked = [...genres].sort((a, b) => count(b) - count(a));
   return ranked[0]?.slug || preferred || genres[0]?.slug || "";
 }
 
-function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
+/**
+ * Locked Genre Spotlight 04 (Continuous Mantel Spread):
+ * Shared brass plank with oversized #1 pick + 4 companion covers.
+ * Clicking redirects straight to the story page (no Read/Follow buttons, no repeated lower genre label),
+ * and `Open story →` sits right-aligned on #1's stats row.
+ */
+export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
   const spot = payload.genre_spotlight;
   const genres = useMemo(() => {
     return (spot?.genres || [])
       .map((g) => ({
         ...g,
-        stories: ((g.stories || []) as RichCard[]).filter(collectionsStoryVisible),
+        stories: ((g.stories || []) as CollectionsHeroCard[]).filter(collectionsStoryVisible),
       }))
       .filter((g) => (g.stories?.length ?? 0) > 0);
   }, [spot]);
+
   const [active, setActive] = useState(() => pickSpotlightGenreSlug(genres, spot?.active_genre || ""));
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const listRef = useRef<HTMLDivElement>(null);
-  const shelfRef = useRef<HTMLDivElement>(null);
 
   const featuredByGenre = useMemo(() => {
     const used = new Set<number>();
-    const map = new Map<string, RichCard>();
+    const map = new Map<string, CollectionsHeroCard>();
     for (const g of genres) {
-      const pool = (g.stories as RichCard[]).filter((s) => !used.has(s.id));
-      const pick = pool.find((s) => isRealCover(s.cover)) || pool[0];
+      const pool = (g.stories as CollectionsHeroCard[]).filter((s) => !used.has(s.id));
+      const pick = pool.find((s) => isRealCover(s.cover)) || pool[0] || g.stories[0];
       if (pick) {
         used.add(pick.id);
         map.set(g.slug, pick);
@@ -256,181 +132,148 @@ function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
     return map;
   }, [genres]);
 
-  // Never crop covers: full-width rail + distributed --sg so page 0 ends on a cover edge.
-  useLayoutEffect(() => {
-    const shelf = shelfRef.current;
-    if (!shelf) return;
-    const band = shelf.querySelector<HTMLElement>(".shelf-band");
-    if (!band) return;
-
-    const fit = () => {
-      const cs = getComputedStyle(shelf);
-      const kit = parseFloat(cs.getPropertyValue("--kit")) || 110;
-      const pinRaw = parseFloat(cs.getPropertyValue("--pin"));
-      const pin = Number.isFinite(pinRaw) ? pinRaw : 28;
-      const minGap = Math.max(parseFloat(cs.getPropertyValue("--sg-min")) || 18, pin);
-      const rail = band.querySelector<HTMLElement>(":scope > .rail");
-      const trackW = rail?.clientWidth || band.clientWidth;
-      const { cols, gap } = fitShelfGap({
-        trackWidth: trackW,
-        coverW: kit,
-        padL: pin,
-        padR: pin,
-        minGap,
-      });
-      shelf.style.setProperty("--spot-vis", String(cols));
-      shelf.style.setProperty("--sg", `${Math.round(gap * 100) / 100}px`);
-      if (rail && rail.scrollLeft > 0) {
-        const books = [...rail.querySelectorAll<HTMLElement>(".rail-track .books > .bk-col, .rail-track .books > .bk")];
-        if (books.length) {
-          const pad = parseFloat(getComputedStyle(rail).scrollPaddingLeft) || pin;
-          let best = books[0];
-          let bestD = Infinity;
-          for (const bk of books) {
-            const d = Math.abs(bk.offsetLeft - pad - rail.scrollLeft);
-            if (d < bestD) {
-              bestD = d;
-              best = bk;
-            }
-          }
-          rail.scrollLeft = Math.max(0, best.offsetLeft - pad);
-        }
-      }
-    };
-
-    fit();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-    ro?.observe(band);
-    window.addEventListener("resize", fit);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener("resize", fit);
-    };
-  }, [active, genres.length]);
-
   if (!spot?.genres?.length || !genres.length) return null;
 
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, _slug: string, index: number) => {
-    const vertical = false;
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next: number | null = null;
     if (event.key === "Home") next = 0;
     else if (event.key === "End") next = genres.length - 1;
-    else if (event.key === "ArrowRight" || (!vertical && event.key === "ArrowDown")) next = Math.min(genres.length - 1, index + 1);
-    else if (event.key === "ArrowLeft" || (!vertical && event.key === "ArrowUp")) next = Math.max(0, index - 1);
+    else if (event.key === "ArrowRight") next = Math.min(genres.length - 1, index + 1);
+    else if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
     if (next === null) return;
     event.preventDefault();
     const g = genres[next];
     setActive(g.slug);
     tabRefs.current[g.slug]?.focus();
-    const list = listRef.current;
-    if (list && list.scrollWidth > list.clientWidth + 2) {
-      const btn = tabRefs.current[g.slug];
-      if (btn) list.scrollTo({ left: btn.offsetLeft - 24, behavior: "smooth" });
-    }
   };
 
   const panel = genres.find((g) => g.slug === active) || genres[0];
   const feat = featuredByGenre.get(panel.slug);
   if (!feat) return null;
-  const railStories = (panel.stories as RichCard[]).filter((s) => s.id !== feat.id);
-  const facts = statFacts(feat);
-  const title = decode(feat.title);
+
+  const companions = (panel.stories as CollectionsHeroCard[])
+    .filter((s) => s.id !== feat.id)
+    .slice(0, 4);
+  const featTitle = decode(feat.title);
+  const featAuthor = decode(feat.author);
+  const featBlurb = feat.excerpt ? overlayBlurb(feat.excerpt) : "";
+  const featRating = Number(feat.rating) || 0;
+  const featViews = Math.max(0, Math.round(Number(feat.views) || 0));
+  const featCh = Math.max(0, Math.round(Number(feat.chapters) || 0));
+  const growth7d = Math.max(0, Math.round(Number(panel.stats?.growth_7d) || 0));
 
   return (
-    <section className="block spot7 spot8 spot8a" aria-label="Genre spotlight">
-      <Sh title="Genre spotlight">{payload.genres_url ? <Lnk href={payload.genres_url} label="All genres" /> : null}</Sh>
-      <div className="gtabs gserif" role="tablist" aria-label="Genres" ref={listRef}>
-        {genres.map((g, i) => (
-          <button
-            key={g.slug}
-            type="button"
-            role="tab"
-            id={`gt-${g.slug}`}
-            aria-controls={`gp-${g.slug}`}
-            aria-selected={active === g.slug}
-            tabIndex={active === g.slug ? 0 : -1}
-            className={active === g.slug ? "on" : undefined}
-            ref={(el) => {
-              tabRefs.current[g.slug] = el;
-            }}
-            onClick={() => setActive(g.slug)}
-            onKeyDown={(e) => onTabKey(e, g.slug, i)}
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
-      <div className="gpanels">
-        <div className="gpanel" id={`gp-${panel.slug}`} role="tabpanel" aria-labelledby={`gt-${panel.slug}`}>
-          <div className="gfeat">
-            <div className="gstage">
-              <div className="books">
-                <Book card={{ ...feat, cloth: undefined }} w={156} lead overlay={false} />
-              </div>
-              <div className="gcopy-wrap">
-                <div className="gcopy">
-                  <div className="gtop">
-                    <h3 className="gt">
-                      <a href={feat.url}>{title}</a>
-                    </h3>
-                    {feat.author ? <div className="who">{decode(feat.author)}</div> : null}
-                  </div>
-                  <div className="gmore">
-                    {feat.excerpt ? <p className="syn">{synopsis(overlayBlurb(feat.excerpt))}</p> : null}
-                    {facts.length ? (
-                      <div className="strk">
-                        {facts.map((f) => (
-                          <span className="n" key={f.l}>
-                            <b>{f.v}</b>
-                            {f.l}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="gact">
-                      <FollowText card={feat} />
-                      {panel.browse_url ? <Lnk href={panel.browse_url} label={`See all ${panel.label}`} /> : null}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <Plank l={1} lx="30%" className="cplank" />
-          </div>
-          {railStories.length ? (
-            <div
-              className="gshelf"
-              ref={shelfRef}
-              style={{ ["--n" as string]: Math.max(1, railStories.length) }}
-            >
-              <div
-                className="shelf clay-rail"
-                style={
-                  {
-                    ...SHELF_VARS,
-                    ["--cw" as string]: "156px",
-                    ["--sg" as string]: "12px",
-                    ["--pin" as string]: "0px",
-                  } as CSSProperties
-                }
+    <section className="block gs-spot-sec" aria-label="Genre spotlight">
+      <div className="sh gs-spot-hd">
+        <h2 className="st">Genre spotlight</h2>
+        <div className="gs-spot-tools">
+          <div className="seg genre-seg" role="tablist" aria-label="Genres">
+            {genres.map((g, i) => (
+              <button
+                key={g.slug}
+                type="button"
+                role="tab"
+                id={`gt-${g.slug}`}
+                aria-controls={`gp-${g.slug}`}
+                aria-selected={panel.slug === g.slug}
+                tabIndex={panel.slug === g.slug ? 0 : -1}
+                className={panel.slug === g.slug ? "on" : undefined}
+                ref={(el) => {
+                  tabRefs.current[g.slug] = el;
+                }}
+                onClick={() => setActive(g.slug)}
+                onKeyDown={(e) => onTabKey(e, i)}
               >
-                <ShelfRail label={`${panel.label} stories`} className="rail">
-                  <div className="rail-track">
-                    <div className="books books--cin">
-                      {railStories.map((s) => (
-                        <div className="bk-col" key={s.id}>
-                          <Book card={{ ...s, cloth: undefined }} w={156} />
-                          <Cap card={s} stats />
-                        </div>
-                      ))}
-                    </div>
-                    <Plank l={1} lx="30%" className="cplank" />
-                  </div>
-                </ShelfRail>
-              </div>
+                {g.label}
+              </button>
+            ))}
+          </div>
+          {panel.browse_url ? <Lnk href={panel.browse_url} label={`All ${panel.label}`} /> : null}
+        </div>
+      </div>
+
+      <div
+        className="gs-well"
+        id={`gp-${panel.slug}`}
+        role="tabpanel"
+        aria-labelledby={`gt-${panel.slug}`}
+      >
+        <div className="gs-stage">
+          <a className="gs-lead" href={feat.url || "#"}>
+            <span className="gs-lead-cov">
+              <CoverFace s={feat} w={204} />
+            </span>
+            <span className="gs-lead-copy">
+              <span className="gs-lead-k">
+                <span className="gs-pill-tag">Spotlight</span>
+                {growth7d > 0 ? (
+                  <span className="gs-lead-growth">+{compactNum(growth7d)} this week</span>
+                ) : null}
+              </span>
+              <h3>{featTitle}</h3>
+              {featAuthor ? <span className="gs-lead-au">{featAuthor}</span> : null}
+              {featBlurb ? <span className="gs-lead-blurb">{featBlurb}</span> : null}
+              <span className="gs-stat-row">
+                <span className="gs-lead-st">
+                  {featRating > 0 ? (
+                    <>
+                      <i className="star" aria-hidden="true">★</i> {featRating.toFixed(1)}
+                    </>
+                  ) : null}
+                  {featRating > 0 && featViews > 0 ? " · " : ""}
+                  {featViews > 0 ? compactNum(featViews) : ""}
+                  {(featRating > 0 || featViews > 0) && featCh > 0 ? " · " : ""}
+                  {featCh > 0 ? `${featCh} ch` : ""}
+                </span>
+                <span className="gs-open-link">
+                  Open story
+                  <Arrow />
+                </span>
+              </span>
+            </span>
+          </a>
+
+          {companions.length ? (
+            <div className="gs-rest">
+              {companions.map((s) => (
+                <a className="gs-cov" href={s.url || "#"} key={s.id} aria-label={decode(s.title)}>
+                  <CoverFace s={s} w={173} />
+                </a>
+              ))}
             </div>
           ) : null}
         </div>
+
+        <Plank l={1} lx="30%" className="cplank gs-plank" />
+
+        {companions.length ? (
+          <div className="gs-under">
+            <div className="gs-under-spacer" aria-hidden="true" />
+            <div className="gs-a-meta">
+              {companions.map((s) => {
+                const rRating = Number(s.rating) || 0;
+                const rViews = Math.max(0, Math.round(Number(s.views) || 0));
+                const rCh = Math.max(0, Math.round(Number(s.chapters) || 0));
+                return (
+                  <a className="gs-cm" href={s.url || "#"} key={s.id}>
+                    <b>{decode(s.title)}</b>
+                    <span>
+                      {rRating > 0 ? (
+                        <>
+                          <i className="star" aria-hidden="true">★</i> {rRating.toFixed(1)}
+                        </>
+                      ) : null}
+                      {rRating > 0 && (rViews > 0 || rCh > 0) ? " · " : ""}
+                      {rViews > 0 ? compactNum(rViews) : ""}
+                      {rViews > 0 && rCh > 0 ? " · " : ""}
+                      {rCh > 0 ? `${rCh} ch` : ""}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -458,31 +301,41 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
     () => ({ ajaxUrl: boot.ajaxUrl, nonce: boot.nonce, restUrl: boot.restUrl, restNonce: boot.restNonce }),
     [boot],
   );
+  const initialWtrIds = useMemo(() => {
+    const ids = Array.isArray(wantToRead?.ids) ? wantToRead.ids : [];
+    const fromItems = Array.isArray(wantToRead?.items) ? wantToRead.items.map((i) => i.id) : [];
+    return [...new Set([...ids, ...fromItems].map(Number).filter((id) => id > 0))];
+  }, [wantToRead]);
 
   return (
     <H3ShelfProvider value={{ boot: shelfBoot }}>
-      <CollectionsWantToReadProvider initial={wantToRead}>
+      <HubWantToReadProvider
+        loggedIn={Boolean(boot.loggedIn)}
+        loginUrl={boot.loginUrl || "/wp-login.php"}
+        boot={shelfBoot}
+        initialIds={initialWtrIds}
+      >
         <StoryModalProvider>
-        <div className="hw-h3" data-hw-collections="h3-9c">
-          <div className="page">
-            <div className="W">
-              <CollectionsTrending items={h3.trending as RichCard[]} href={h3.trending_href || ""} />
-              <WantToReadShelf />
-              {(h3.sections || []).map((sec) => {
-                if (sec.type === "leaders" && sec.segments) {
-                  return <LeadersRow key="leaders" segments={sec.segments} />;
-                }
-                if (sec.type === "rail") {
-                  return <RailSection key={sec.id} sec={sec} />;
-                }
-                return null;
-              })}
-              <GenreSpotlightH3 payload={h3} />
+          <div className="hw-h3" data-hw-collections="h3-9c">
+            <div className="page">
+              <div className="W">
+                <CollectionsTrending
+                  boards={h3.hero_boards}
+                  items={h3.trending as CollectionsHeroCard[]}
+                  href={h3.trending_href || ""}
+                />
+                <GenreSpotlightH3 payload={h3} />
+                {(h3.sections || []).map((sec) => {
+                  if (sec.type === "rail") {
+                    return <RailSection key={sec.id} sec={sec} />;
+                  }
+                  return null;
+                })}
+              </div>
             </div>
           </div>
-        </div>
         </StoryModalProvider>
-      </CollectionsWantToReadProvider>
+      </HubWantToReadProvider>
     </H3ShelfProvider>
   );
 }

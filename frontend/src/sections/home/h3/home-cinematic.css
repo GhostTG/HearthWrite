@@ -35,7 +35,7 @@
   inset: 16px var(--hero-inset, 48px) 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--control) 36%, var(--surface)), color-mix(in srgb, var(--well) 24%, var(--surface)));
+  background: var(--tray-bg);
   border-radius: 18px;
   box-shadow: var(--clay-highlight), var(--raised);
 }

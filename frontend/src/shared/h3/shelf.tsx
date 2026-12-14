@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
-import { createContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
@@ -13,30 +13,19 @@ import type { WpHomeBootstrap } from "../../islands/home/bootstrap";
 
 export type H3ShelfBoot = Pick<WpHomeBootstrap, "ajaxUrl" | "nonce" | "restUrl" | "restNonce">;
 
-/** Boot reserved for shelf Follow pills elsewhere — small-card click opens M1c when provider is mounted. */
 type ShelfCtx = {
   boot: H3ShelfBoot;
 };
 
-const ShelfCtx = createContext<ShelfCtx | null>(null);
-
 export function H3ShelfProvider({ value, children }: { value: ShelfCtx; children: ReactNode }) {
-  return <ShelfCtx.Provider value={value}>{children}</ShelfCtx.Provider>;
+  void value;
+  return <>{children}</>;
 }
 
 export function Sh({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="sh">
       <h2 className="st">{title}</h2>
-      {children}
-    </div>
-  );
-}
-
-export function Sh3({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="sh">
-      <h3 className="st">{title}</h3>
       {children}
     </div>
   );
@@ -86,7 +75,7 @@ export function CoverFace({ s, w }: { s: Coverable; w: number }) {
   );
 }
 
-function formatCompact(n: number): string {
+export function formatCompact(n: number): string {
   const v = Math.max(0, Math.round(n));
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1).replace(/\.0$/, "")}M`;
   if (v >= 1_000) return `${(v / 1_000).toFixed(v >= 10_000 ? 0 : 1).replace(/\.0$/, "")}k`;
@@ -126,8 +115,6 @@ export function Book({
   cls = "",
   lead = false,
   overlay = false,
-  img = false,
-  h,
   rank,
   wtrPin = true,
 }: {
@@ -135,54 +122,30 @@ export function Book({
   w: number;
   cls?: string;
   lead?: boolean;
-  /**
-   * Deprecated: Hearth scrim hover-reveal was removed; M1c opens on click.
-   * Kept for call-site compatibility (ignored).
-   */
   overlay?: boolean;
-  img?: boolean;
-  h?: number;
-  /** Trending rank tab (1-based). Omit on fallback / unranked rails. */
   rank?: number;
-  /**
-   * Mount shared-kit Want to Read +/check (top-right). Requires WantToReadKitProvider.
-   * Unsaved + appears on hover; saved check stays visible.
-   */
   wtrPin?: boolean;
 }) {
   void overlay;
   const title = decode(card.title);
-  const showWtr = Boolean(wtrPin);
   const modal = useStoryModal();
-  const inner = (
-    <>
-      <a
-        className="cvl"
-        href={card.url || "#"}
-        aria-label={title}
-        onClick={(e) => {
-          if (!openStoryPreview(modal, card, e.currentTarget)) return;
-          e.preventDefault();
-        }}
-      >
-        <CoverFace s={card} w={w} />
-      </a>
-      {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
-      {showWtr ? <WantToReadPin card={card} /> : null}
-    </>
-  );
-  if (img) {
-    return (
-      <div className={`bk ${cls}`.trim()}>
-        <div className="cimg" style={{ width: w, height: h }}>
-          {inner}
-        </div>
-      </div>
-    );
-  }
   return (
     <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""} ${cls}`.trim()}>
-      <div className="cov">{inner}</div>
+      <div className="cov">
+        <a
+          className="cvl"
+          href={card.url || "#"}
+          aria-label={title}
+          onClick={(e) => {
+            if (!openStoryPreview(modal, card, e.currentTarget)) return;
+            e.preventDefault();
+          }}
+        >
+          <CoverFace s={card} w={w} />
+        </a>
+        {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
+        {wtrPin ? <WantToReadPin card={card} /> : null}
+      </div>
     </div>
   );
 }
@@ -202,9 +165,7 @@ export function Cap({
   card: CardDTO;
   stats?: boolean;
   className?: string;
-  /** When false, render title as text (Explore grid). Default: linked title. */
   link?: boolean;
-  /** Optional pre-decoded title (Explore plain()). */
   titlePlain?: string;
   children?: ReactNode;
 }) {
@@ -230,34 +191,6 @@ export function Cap({
       </div>
       {stats ? <CapStats card={card} /> : null}
       {children}
-    </div>
-  );
-}
-
-export function Caps({
-  items,
-  line,
-  cw,
-  sg,
-  stats = false,
-}: {
-  items: (CardDTO & { stat?: number; stat_kind?: string })[];
-  line?: (s: CardDTO & { stat?: number }) => string;
-  cw?: number;
-  sg?: number;
-  /** Show Rating / Views / Chapters under each title (cinematic home). */
-  stats?: boolean;
-}) {
-  return (
-    <div
-      className="caps"
-      style={{ ...(cw ? { ["--cw" as string]: `${cw}px` } : {}), ...(sg ? { ["--sg" as string]: `${sg}px` } : {}) }}
-    >
-      {items.map((s) => (
-        <Cap key={s.id} card={s} stats={stats}>
-          {line && s.stat != null && s.stat > 0 ? <div className="s">{line(s)}</div> : null}
-        </Cap>
-      ))}
     </div>
   );
 }
