@@ -122,7 +122,7 @@ function hw_homepage_shortcode_php($atts = []) {
     $studio_url = !empty($nav_urls['studio']) ? (string) $nav_urls['studio'] : home_url('/studio/');
     $communities_url = !empty($nav_urls['communities']) ? (string) $nav_urls['communities'] : home_url('/communities/');
     $welcome_hearth = function_exists('hw_homepage_ornament_url')
-        ? hw_homepage_ornament_url('assets/hero/hearth.png')
+        ? hw_homepage_ornament_url('assets/hero/hearth.webp')
         : '';
     $cta_mugs = function_exists('hw_homepage_ornament_url')
         ? hw_homepage_ornament_url('assets/hero/mugs.png')

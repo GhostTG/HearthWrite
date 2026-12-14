@@ -196,7 +196,7 @@ function hw_explore_wash_urls() {
     $theme_uri = get_stylesheet_directory_uri();
     $candidates = [
         'assets/backgrounds/hw-hearth-atmosphere.webp',
-        'assets/backgrounds/hw-hearth-quiet-atmosphere.png',
+        'assets/backgrounds/hw-hearth-quiet-atmosphere.webp',
     ];
     foreach ($candidates as $rel) {
         $path = get_stylesheet_directory() . '/' . ltrim($rel, '/');

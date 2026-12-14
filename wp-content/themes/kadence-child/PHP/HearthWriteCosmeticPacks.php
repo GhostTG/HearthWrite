@@ -2,8 +2,8 @@
 /**
  * Profile cosmetic packs — frame, badge, username effect, shell theme.
  * Desk / editorial product chrome (not watercolor wash).
- * Assets: assets/profile/cosmetics/{pack-id}/{frame,badge,username,theme}.png
- * theme.png is the Look-picker preview only — live atmosphere is CSS.
+ * Assets: assets/profile/cosmetics/{pack-id}/{frame,badge,username,theme}.webp
+ * theme.webp is the Look-picker preview only — live atmosphere is CSS.
  *
  * @package Kadence_Child
  */
@@ -33,22 +33,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'ember',
                 ],
                 'frame' => [
-                    'url' => $base . 'emberline/frame.png',
+                    'url' => $base . 'emberline/frame.webp',
                     'label' => __('Ember wing frame', 'default'),
                     'size' => 310,
                     'pad' => 72,
                 ],
                 'badge' => [
-                    'url' => $base . 'emberline/badge.png',
+                    'url' => $base . 'emberline/badge.webp',
                     'label' => __('Flame mark', 'default'),
                 ],
                 'username' => [
                     'effect' => 'emberline',
                     'label' => __('Terracotta gradient', 'default'),
-                    'preview' => $base . 'emberline/username.png',
+                    'preview' => $base . 'emberline/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'emberline/theme.png',
+                    'url' => $base . 'emberline/theme.webp',
                     'tone' => 'light',
                     'label' => __('Ivory desk atmosphere', 'default'),
                 ],
@@ -67,22 +67,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'none',
                 ],
                 'frame' => [
-                    'url' => $base . 'inkline/frame.png',
+                    'url' => $base . 'inkline/frame.webp',
                     'label' => __('Crop-mark brackets', 'default'),
                     'size' => 132,
                     'pad' => 10,
                 ],
                 'badge' => [
-                    'url' => $base . 'inkline/badge.png',
+                    'url' => $base . 'inkline/badge.webp',
                     'label' => __('Ink diamond', 'default'),
                 ],
                 'username' => [
                     'effect' => 'inkline',
                     'label' => __('Solid ink + rule', 'default'),
-                    'preview' => $base . 'inkline/username.png',
+                    'preview' => $base . 'inkline/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'inkline/theme.png',
+                    'url' => $base . 'inkline/theme.webp',
                     'tone' => 'light',
                     'label' => __('Magazine desk atmosphere', 'default'),
                 ],
@@ -101,22 +101,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'silver',
                 ],
                 'frame' => [
-                    'url' => $base . 'steel-night/frame.png',
+                    'url' => $base . 'steel-night/frame.webp',
                     'label' => __('Signal horn frame', 'default'),
                     'size' => 258,
                     'pad' => 48,
                 ],
                 'badge' => [
-                    'url' => $base . 'steel-night/badge.png',
+                    'url' => $base . 'steel-night/badge.webp',
                     'label' => __('Signal chevron', 'default'),
                 ],
                 'username' => [
                     'effect' => 'steel-night',
                     'label' => __('Steel silver glow', 'default'),
-                    'preview' => $base . 'steel-night/username.png',
+                    'preview' => $base . 'steel-night/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'steel-night/theme.png',
+                    'url' => $base . 'steel-night/theme.webp',
                     'tone' => 'dark',
                     'label' => __('Midnight atmosphere', 'default'),
                 ],
@@ -135,22 +135,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'gold',
                 ],
                 'frame' => [
-                    'url' => $base . 'rose-binding/frame.png',
+                    'url' => $base . 'rose-binding/frame.webp',
                     'label' => __('Petal wing frame', 'default'),
                     'size' => 239,
                     'pad' => 40,
                 ],
                 'badge' => [
-                    'url' => $base . 'rose-binding/badge.png',
+                    'url' => $base . 'rose-binding/badge.webp',
                     'label' => __('Heart mark', 'default'),
                 ],
                 'username' => [
                     'effect' => 'rose-binding',
                     'label' => __('Rose gradient', 'default'),
-                    'preview' => $base . 'rose-binding/username.png',
+                    'preview' => $base . 'rose-binding/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'rose-binding/theme.png',
+                    'url' => $base . 'rose-binding/theme.webp',
                     'tone' => 'light',
                     'label' => __('Blush desk atmosphere', 'default'),
                 ],
@@ -169,22 +169,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'gold',
                 ],
                 'frame' => [
-                    'url' => $base . 'archive-brass/frame.png',
+                    'url' => $base . 'archive-brass/frame.webp',
                     'label' => __('Brass horn hex', 'default'),
                     'size' => 209,
                     'pad' => 32,
                 ],
                 'badge' => [
-                    'url' => $base . 'archive-brass/badge.png',
+                    'url' => $base . 'archive-brass/badge.webp',
                     'label' => __('Archive book seal', 'default'),
                 ],
                 'username' => [
                     'effect' => 'archive-brass',
                     'label' => __('Brass cream sheen', 'default'),
-                    'preview' => $base . 'archive-brass/username.png',
+                    'preview' => $base . 'archive-brass/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'archive-brass/theme.png',
+                    'url' => $base . 'archive-brass/theme.webp',
                     'tone' => 'dark',
                     'label' => __('Archive atmosphere', 'default'),
                 ],
@@ -203,22 +203,22 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'frame_fallback' => 'ember',
                 ],
                 'frame' => [
-                    'url' => $base . 'first-flame/frame.png',
+                    'url' => $base . 'first-flame/frame.webp',
                     'label' => __('Twin flame wings', 'default'),
                     'size' => 282,
                     'pad' => 60,
                 ],
                 'badge' => [
-                    'url' => $base . 'first-flame/badge.png',
+                    'url' => $base . 'first-flame/badge.webp',
                     'label' => __('First Flame crest', 'default'),
                 ],
                 'username' => [
                     'effect' => 'first-flame',
                     'label' => __('Founders gold shimmer', 'default'),
-                    'preview' => $base . 'first-flame/username.png',
+                    'preview' => $base . 'first-flame/username.webp',
                 ],
                 'atmosphere' => [
-                    'url' => $base . 'first-flame/theme.png',
+                    'url' => $base . 'first-flame/theme.webp',
                     'tone' => 'dark',
                     'label' => __('Founders atmosphere', 'default'),
                 ],
@@ -536,7 +536,7 @@ if (!function_exists('hw_cosmetic_packs_enqueue_assets')) {
                 $uid = absint(wp_unslash($_GET['user'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             }
         }
-        /* Atmosphere is CSS-only — never paint theme.png (full profile mockups) onto the page. */
+        /* Atmosphere is CSS-only — never paint theme.webp (full profile mockups) onto the page. */
     }
 }
 add_action('wp_enqueue_scripts', 'hw_cosmetic_packs_enqueue_assets', 46);
