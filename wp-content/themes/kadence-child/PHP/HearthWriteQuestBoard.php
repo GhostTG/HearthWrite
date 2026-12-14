@@ -993,7 +993,7 @@ function hw_quest_board_request_is_hub() {
 }
 
 function hw_quest_board_request_is_ajax() {
-    $action = isset($_REQUEST['action']) ? (string) wp_unslash($_REQUEST['action']) : '';
+    $action = isset($_REQUEST['action']) ? sanitize_key((string) wp_unslash($_REQUEST['action'])) : '';
     return $action === 'hw_calling_claim';
 }
 

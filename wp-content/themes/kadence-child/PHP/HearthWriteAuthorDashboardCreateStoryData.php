@@ -345,25 +345,25 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
         }
 
         $payload = [
-            'mode' => isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : 'fresh',
-            'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
-            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field(wp_unslash($_POST['subtitle'])) : '',
-            'content_rating' => isset($_POST['content_rating']) ? sanitize_key(wp_unslash($_POST['content_rating'])) : '',
-            'description' => isset($_POST['description']) ? wp_unslash($_POST['description']) : '',
-            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
-            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
-            'primary_genre' => isset($_POST['primary_genre']) ? wp_unslash($_POST['primary_genre']) : 0,
-            'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
-            'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
-            'warning_ids' => isset($_POST['warning_ids']) ? (array) wp_unslash($_POST['warning_ids']) : [],
+            'mode' => isset($_POST['mode']) ? sanitize_key((string) wp_unslash($_POST['mode'])) : 'fresh',
+            'title' => isset($_POST['title']) ? sanitize_text_field((string) wp_unslash($_POST['title'])) : '',
+            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['subtitle'])) : '',
+            'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'description' => isset($_POST['description']) ? sanitize_textarea_field((string) wp_unslash($_POST['description'])) : '',
+            'context' => isset($_POST['context']) ? sanitize_key((string) wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field((string) wp_unslash($_POST['onboarding_nonce'])) : '',
+            'primary_genre' => isset($_POST['primary_genre']) ? absint($_POST['primary_genre']) : 0,
+            'secondary_genres' => isset($_POST['secondary_genres']) ? array_map('absint', (array) wp_unslash($_POST['secondary_genres'])) : [],
+            'tag_ids' => isset($_POST['tag_ids']) ? array_map('absint', (array) wp_unslash($_POST['tag_ids'])) : [],
+            'warning_ids' => isset($_POST['warning_ids']) ? array_map('absint', (array) wp_unslash($_POST['warning_ids'])) : [],
             'mature_content' => !empty($_POST['mature_content']),
-            'planned_status' => isset($_POST['planned_status']) ? sanitize_key(wp_unslash($_POST['planned_status'])) : 'ongoing',
+            'planned_status' => isset($_POST['planned_status']) ? sanitize_key((string) wp_unslash($_POST['planned_status'])) : 'ongoing',
             'ownership_confirmed' => !empty($_POST['ownership_confirmed']),
-            'import_method' => isset($_POST['import_method']) ? sanitize_key(wp_unslash($_POST['import_method'])) : '',
-            'import_source_url' => isset($_POST['import_source_url']) ? wp_unslash($_POST['import_source_url']) : '',
-            'import_platform' => isset($_POST['import_platform']) ? wp_unslash($_POST['import_platform']) : '',
-            'import_text' => isset($_POST['import_text']) ? wp_unslash($_POST['import_text']) : '',
-            'import_file_name' => isset($_POST['import_file_name']) ? wp_unslash($_POST['import_file_name']) : '',
+            'import_method' => isset($_POST['import_method']) ? sanitize_key((string) wp_unslash($_POST['import_method'])) : '',
+            'import_source_url' => isset($_POST['import_source_url']) ? esc_url_raw((string) wp_unslash($_POST['import_source_url'])) : '',
+            'import_platform' => isset($_POST['import_platform']) ? sanitize_key((string) wp_unslash($_POST['import_platform'])) : '',
+            'import_text' => isset($_POST['import_text']) ? sanitize_textarea_field((string) wp_unslash($_POST['import_text'])) : '',
+            'import_file_name' => isset($_POST['import_file_name']) ? sanitize_text_field((string) wp_unslash($_POST['import_file_name'])) : '',
         ];
 
         $cover_id = 0;
@@ -648,17 +648,17 @@ if (!function_exists('hw_cs_ajax_identity_autosave')) {
         }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
-            'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
-            'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
-            'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
-            'synopsis' => isset($_POST['synopsis']) ? wp_unslash($_POST['synopsis']) : '',
-            'language' => isset($_POST['language']) ? wp_unslash($_POST['language']) : 'english',
-            'story_status' => isset($_POST['story_status']) ? wp_unslash($_POST['story_status']) : 'draft',
-            'content_rating' => isset($_POST['content_rating']) ? wp_unslash($_POST['content_rating']) : '',
-            'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
-            'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
-            'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
-            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field((string) wp_unslash($_POST['title'])) : '',
+            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['subtitle'])) : '',
+            'pitch' => isset($_POST['pitch']) ? sanitize_text_field((string) wp_unslash($_POST['pitch'])) : '',
+            'synopsis' => isset($_POST['synopsis']) ? sanitize_textarea_field((string) wp_unslash($_POST['synopsis'])) : '',
+            'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
+            'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
+            'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
+            'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
+            'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',
+            'context' => isset($_POST['context']) ? sanitize_key((string) wp_unslash($_POST['context'])) : '',
         ];
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
         $existing = hw_cs_get_identity_wizard_state(get_current_user_id());
@@ -679,18 +679,18 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
         }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
-            'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
-            'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
-            'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
-            'synopsis' => isset($_POST['synopsis']) ? wp_unslash($_POST['synopsis']) : '',
-            'language' => isset($_POST['language']) ? wp_unslash($_POST['language']) : 'english',
-            'story_status' => isset($_POST['story_status']) ? wp_unslash($_POST['story_status']) : 'draft',
-            'content_rating' => isset($_POST['content_rating']) ? wp_unslash($_POST['content_rating']) : '',
-            'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
-            'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
-            'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
-            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
-            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field((string) wp_unslash($_POST['title'])) : '',
+            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['subtitle'])) : '',
+            'pitch' => isset($_POST['pitch']) ? sanitize_text_field((string) wp_unslash($_POST['pitch'])) : '',
+            'synopsis' => isset($_POST['synopsis']) ? sanitize_textarea_field((string) wp_unslash($_POST['synopsis'])) : '',
+            'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
+            'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
+            'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
+            'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
+            'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',
+            'context' => isset($_POST['context']) ? sanitize_key((string) wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field((string) wp_unslash($_POST['onboarding_nonce'])) : '',
         ];
         $sanitized = hw_cs_sanitize_identity_payload($payload, false);
         $onboarding_draft = hw_cs_is_onboarding_draft_request($payload);
@@ -861,18 +861,18 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
         }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
-            'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : '',
-            'subtitle' => isset($_POST['subtitle']) ? wp_unslash($_POST['subtitle']) : '',
-            'pitch' => isset($_POST['pitch']) ? wp_unslash($_POST['pitch']) : '',
-            'synopsis' => isset($_POST['synopsis']) ? wp_unslash($_POST['synopsis']) : '',
-            'language' => isset($_POST['language']) ? wp_unslash($_POST['language']) : 'english',
-            'story_status' => isset($_POST['story_status']) ? wp_unslash($_POST['story_status']) : 'draft',
-            'content_rating' => isset($_POST['content_rating']) ? wp_unslash($_POST['content_rating']) : '',
-            'content_warnings' => isset($_POST['content_warnings']) ? (array) wp_unslash($_POST['content_warnings']) : [],
-            'original_language' => isset($_POST['original_language']) ? wp_unslash($_POST['original_language']) : '',
-            'alternate_title' => isset($_POST['alternate_title']) ? wp_unslash($_POST['alternate_title']) : '',
-            'context' => isset($_POST['context']) ? sanitize_key(wp_unslash($_POST['context'])) : '',
-            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field(wp_unslash($_POST['onboarding_nonce'])) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field((string) wp_unslash($_POST['title'])) : '',
+            'subtitle' => isset($_POST['subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['subtitle'])) : '',
+            'pitch' => isset($_POST['pitch']) ? sanitize_text_field((string) wp_unslash($_POST['pitch'])) : '',
+            'synopsis' => isset($_POST['synopsis']) ? sanitize_textarea_field((string) wp_unslash($_POST['synopsis'])) : '',
+            'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
+            'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
+            'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
+            'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
+            'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',
+            'context' => isset($_POST['context']) ? sanitize_key((string) wp_unslash($_POST['context'])) : '',
+            'onboarding_nonce' => isset($_POST['onboarding_nonce']) ? sanitize_text_field((string) wp_unslash($_POST['onboarding_nonce'])) : '',
         ];
         $onboarding_draft = hw_cs_is_onboarding_draft_request($payload);
         // Soft save — navigation is free; Review & Launch gates finish.
@@ -1014,8 +1014,8 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
 
         $payload = [
             'primary_genre' => absint($_POST['primary_genre'] ?? 0),
-            'secondary_genres' => isset($_POST['secondary_genres']) ? (array) wp_unslash($_POST['secondary_genres']) : [],
-            'tag_ids' => isset($_POST['tag_ids']) ? (array) wp_unslash($_POST['tag_ids']) : [],
+            'secondary_genres' => isset($_POST['secondary_genres']) ? array_map('absint', (array) wp_unslash($_POST['secondary_genres'])) : [],
+            'tag_ids' => isset($_POST['tag_ids']) ? array_map('absint', (array) wp_unslash($_POST['tag_ids'])) : [],
         ];
         $result = hw_cs_apply_genre_discovery($story_id, $payload, true);
         if (!$result['ok']) {

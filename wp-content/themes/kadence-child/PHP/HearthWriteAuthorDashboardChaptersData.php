@@ -157,7 +157,7 @@ function hw_ad_ajax_chapter_save() {
     }
     $posted = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : ''; $content = function_exists('hw_story_manager_kses_chapter') ? hw_story_manager_kses_chapter($posted) : wp_kses_post($posted);
     $autosave = isset($_POST['autosave']) && sanitize_text_field(wp_unslash((string) $_POST['autosave'])) === '1';
-    $status = isset($_POST['status']) ? sanitize_key((string) $_POST['status']) : 'draft';
+    $status = isset($_POST['status']) ? sanitize_key((string) wp_unslash($_POST['status'])) : 'draft';
     if (!in_array($status, ['draft', 'publish', 'future'], true)) {
         $status = 'draft';
     }
@@ -324,7 +324,7 @@ function hw_ad_ajax_chapter_reorder() {
     if (!hw_ad_chapter_user_can_edit_story($story_id)) {
         wp_send_json_error(['message' => 'Invalid story.'], 403);
     }
-    $order = isset($_POST['order']) ? (array) $_POST['order'] : [];
+    $order = isset($_POST['order']) ? array_map('absint', (array) wp_unslash($_POST['order'])) : [];
     $i = 1;
     foreach ($order as $cid) {
         $cid = absint($cid);
@@ -840,9 +840,9 @@ function hw_ad_ajax_volume_save() {
     }
     $result = hw_story_save_volume($story_id, [
         'id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
-        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
         'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
-        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+        'description' => isset($_POST['description']) ? sanitize_textarea_field(wp_unslash((string) $_POST['description'])) : '',
     ]);
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()]);
@@ -885,9 +885,9 @@ function hw_ad_ajax_arc_save() {
     $result = hw_story_save_arc($story_id, [
         'id' => isset($_POST['arc_id']) ? absint($_POST['arc_id']) : 0,
         'volume_id' => isset($_POST['volume_id']) ? absint($_POST['volume_id']) : 0,
-        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
         'number' => isset($_POST['number']) ? absint($_POST['number']) : 1,
-        'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
+        'description' => isset($_POST['description']) ? sanitize_textarea_field(wp_unslash((string) $_POST['description'])) : '',
     ]);
     if (is_wp_error($result)) {
         wp_send_json_error(['message' => $result->get_error_message()]);

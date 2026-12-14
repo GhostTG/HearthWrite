@@ -55,6 +55,7 @@ if (!function_exists('hw_story_manager_count_html_words')) {
 
 if (!function_exists('hw_story_manager_ajax_snapshot_list')) {
     function hw_story_manager_ajax_snapshot_list(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = hw_story_manager_require_chapter_for_story($story_id);
         $snapshots = hw_story_manager_read_snapshots($chapter_id);
@@ -86,6 +87,7 @@ if (!function_exists('hw_story_manager_ajax_snapshot_list')) {
 
 if (!function_exists('hw_story_manager_ajax_snapshot_save')) {
     function hw_story_manager_ajax_snapshot_save(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = hw_story_manager_require_chapter_for_story($story_id);
         $label = isset($_POST['label']) ? mb_substr(sanitize_text_field((string) wp_unslash($_POST['label'])), 0, 120) : '';
@@ -125,6 +127,7 @@ if (!function_exists('hw_story_manager_ajax_snapshot_save')) {
 
 if (!function_exists('hw_story_manager_ajax_snapshot_delete')) {
     function hw_story_manager_ajax_snapshot_delete(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = hw_story_manager_require_chapter_for_story($story_id);
         $target_id = isset($_POST['snapshot_id']) ? sanitize_key((string) wp_unslash($_POST['snapshot_id'])) : '';
@@ -142,6 +145,7 @@ if (!function_exists('hw_story_manager_ajax_snapshot_delete')) {
 
 if (!function_exists('hw_story_manager_ajax_chapter_goal_save')) {
     function hw_story_manager_ajax_chapter_goal_save(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = hw_story_manager_require_chapter_for_story($story_id);
         $goal = isset($_POST['word_goal']) ? min(200000, absint($_POST['word_goal'])) : 0;

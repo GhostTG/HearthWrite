@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_story_manager_ajax_export_data')) {
     function hw_story_manager_ajax_export_data(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $post = get_post($story_id);
         if (!$post) {

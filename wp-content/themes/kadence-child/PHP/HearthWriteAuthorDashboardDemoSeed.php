@@ -206,7 +206,7 @@ add_filter('hw_author_dashboard_demo_mode', static function ($on, $author_id, $a
     if ($on || !hw_ad_demo_is_admin_preview()) {
         return (bool) $on;
     }
-    if (isset($_GET['hw_demo']) && (string) wp_unslash($_GET['hw_demo']) === '1') {
+    if (isset($_GET['hw_demo']) && sanitize_text_field((string) wp_unslash($_GET['hw_demo'])) === '1') {
         return true;
     }
     $story_id = 0;
@@ -225,7 +225,7 @@ add_action('init', static function () {
     if (!hw_ad_demo_is_admin_preview()) {
         return;
     }
-    if (!isset($_GET['hw_seed_demo']) || (string) wp_unslash($_GET['hw_seed_demo']) !== '1') {
+    if (!isset($_GET['hw_seed_demo']) || sanitize_text_field((string) wp_unslash($_GET['hw_seed_demo'])) !== '1') {
         return;
     }
     if (!function_exists('hw_author_dashboard_is_studio_page') || !hw_author_dashboard_is_studio_page()) {

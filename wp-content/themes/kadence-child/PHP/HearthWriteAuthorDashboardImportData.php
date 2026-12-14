@@ -165,7 +165,7 @@ if (!function_exists('hw_import_ajax_parse_paste')) {
         hw_import_check_auth();
         hw_import_ensure_parsers();
 
-        $text = isset($_POST['text']) ? wp_unslash($_POST['text']) : '';
+        $text = isset($_POST['text']) ? sanitize_textarea_field((string) wp_unslash($_POST['text'])) : '';
         if (mb_strlen($text) < 30) {
             wp_send_json_error(['message' => __('Please paste more text so chapters can be detected.', 'default')]);
         }
@@ -871,7 +871,7 @@ if (!function_exists('hw_import_compute_publish_gate')) {
 if (!function_exists('hw_import_ajax_save_review')) {
     function hw_import_ajax_save_review() {
         hw_import_check_auth();
-        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        $token = isset($_POST['token']) ? sanitize_text_field((string) wp_unslash($_POST['token'])) : '';
         [$session, $error] = hw_import_get_session($token);
         if (!$session) {
             wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
@@ -924,7 +924,7 @@ if (!function_exists('hw_import_ajax_save_review')) {
 if (!function_exists('hw_import_ajax_attest_rights')) {
     function hw_import_ajax_attest_rights() {
         hw_import_check_auth();
-        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        $token = isset($_POST['token']) ? sanitize_text_field((string) wp_unslash($_POST['token'])) : '';
         [$session, $error] = hw_import_get_session($token);
         if (!$session) {
             wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
@@ -969,7 +969,7 @@ if (!function_exists('hw_import_ajax_start_verification')) {
             wp_send_json_error(['code' => 'rate_limited', 'message' => __('Too many verification attempts. Please try again later.', 'default')], 429);
         }
 
-        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        $token = isset($_POST['token']) ? sanitize_text_field((string) wp_unslash($_POST['token'])) : '';
         [$session, $error] = hw_import_get_session($token);
         if (!$session) {
             wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);
@@ -1021,7 +1021,7 @@ if (!function_exists('hw_import_ajax_check_verification')) {
         if (!hw_import_rate_limit_check('verify_check', 10, DAY_IN_SECONDS)) {
             wp_send_json_error(['code' => 'rate_limited', 'message' => __('Too many verification checks. Please try again later.', 'default')], 429);
         }
-        $token = isset($_POST['token']) ? wp_unslash($_POST['token']) : '';
+        $token = isset($_POST['token']) ? sanitize_text_field((string) wp_unslash($_POST['token'])) : '';
         [$session, $error] = hw_import_get_session($token);
         if (!$session) {
             wp_send_json_error(['code' => 'session_expired', 'message' => $error], 400);

@@ -396,7 +396,7 @@ if (!function_exists('hw_progression_render_seal')) {
             : '';
         ob_start();
         ?>
-        <<?php echo $tag; ?> class="hw-prog-seal hw-prog-seal--<?php echo esc_attr($track); ?><?php echo $active ? ' is-active' : ' is-muted'; ?><?php echo $clickable ? ' is-control' : ''; ?>" data-track="<?php echo esc_attr($track); ?>"<?php echo $open_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+        <<?php echo tag_escape($tag); ?> class="hw-prog-seal hw-prog-seal--<?php echo esc_attr($track); ?><?php echo $active ? ' is-active' : ' is-muted'; ?><?php echo $clickable ? ' is-control' : ''; ?>" data-track="<?php echo esc_attr($track); ?>"<?php echo $open_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
             <div class="hw-prog-seal__ring-wrap" aria-hidden="true">
                 <div class="hw-prog-seal__ring" style="--hw-prog-pct: <?php echo esc_attr((string) $pct); ?>">
                     <span class="hw-prog-seal__ring-fill"></span>
@@ -441,7 +441,7 @@ if (!function_exists('hw_progression_render_seal')) {
                     <p class="hw-prog-seal__open"><?php esc_html_e('View ranks & badges', 'default'); ?></p>
                 <?php endif; ?>
             </div>
-        </<?php echo $tag; ?>>
+        </<?php echo tag_escape($tag); ?>>
         <?php
         return ob_get_clean();
     }

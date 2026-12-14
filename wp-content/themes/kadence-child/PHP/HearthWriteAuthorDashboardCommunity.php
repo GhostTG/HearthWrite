@@ -200,36 +200,66 @@ if (!function_exists('hw_ad_community_list_open_reports')) {
 
         if ($is_admin && $filter_story_id <= 0) {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT r.* FROM {$reports_t} r WHERE r.status='open' ORDER BY r.created_at DESC LIMIT %d",
+                "SELECT r.* FROM %i r WHERE r.status = %s ORDER BY r.created_at DESC LIMIT %d",
+                $reports_t,
+                'open',
                 $limit
             ), ARRAY_A);
         } else {
-            $in = implode(',', array_map('intval', $story_ids));
+            $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
+            if (!$story_ids) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($story_ids), '%d'));
             $art_join = '';
             $art_where = '';
+            $args = [$reports_t, $topics_t, 'topic', $replies_t, 'reply', $topics_t];
+            $has_art = false;
             if (function_exists('hw_story_art_table')) {
                 $art_t = hw_story_art_table('hw_story_art_tab');
                 $art_sub_t = hw_story_art_table('hw_art_submissions');
-                $art_join = "LEFT JOIN {$art_t} a ON r.target_type='story_art' AND r.target_id=a.id
-                 LEFT JOIN {$art_sub_t} asub ON r.target_type='art_sub' AND r.target_id=asub.id";
+                $art_join = 'LEFT JOIN %i a ON r.target_type = %s AND r.target_id = a.id
+                 LEFT JOIN %i asub ON r.target_type = %s AND r.target_id = asub.id';
                 $art_where = " OR (a.story_id IN ({$in})) OR (asub.story_id IN ({$in}))";
+                $args[] = $art_t;
+                $args[] = 'story_art';
+                $args[] = $art_sub_t;
+                $args[] = 'art_sub';
+                $has_art = true;
             }
-            $rows = $wpdb->get_results(
-                "SELECT r.* FROM {$reports_t} r
-                 LEFT JOIN {$topics_t} t ON r.target_type='topic' AND r.target_id=t.id
-                 LEFT JOIN {$replies_t} p ON r.target_type='reply' AND r.target_id=p.id
-                 LEFT JOIN {$topics_t} tp ON p.topic_id=tp.id
+            $args[] = 'open';
+            $args[] = 'story';
+            foreach ($story_ids as $sid) {
+                $args[] = $sid;
+            }
+            $args[] = 'story';
+            foreach ($story_ids as $sid) {
+                $args[] = $sid;
+            }
+            if ($has_art) {
+                foreach ($story_ids as $sid) {
+                    $args[] = $sid;
+                }
+                foreach ($story_ids as $sid) {
+                    $args[] = $sid;
+                }
+            }
+            $args[] = $limit;
+            $sql = "SELECT r.* FROM %i r
+                 LEFT JOIN %i t ON r.target_type = %s AND r.target_id = t.id
+                 LEFT JOIN %i p ON r.target_type = %s AND r.target_id = p.id
+                 LEFT JOIN %i tp ON p.topic_id = tp.id
                  {$art_join}
-                 WHERE r.status='open'
+                 WHERE r.status = %s
                    AND (
-                     (t.scope_type='story' AND t.scope_id IN ({$in}))
-                     OR (tp.scope_type='story' AND tp.scope_id IN ({$in}))
+                     (t.scope_type = %s AND t.scope_id IN ({$in}))
+                     OR (tp.scope_type = %s AND tp.scope_id IN ({$in}))
                      {$art_where}
                    )
                  ORDER BY r.created_at DESC
-                 LIMIT {$limit}",
-                ARRAY_A
-            );
+                 LIMIT %d";
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; identifiers and ids are parameterized.
+            $rows = $wpdb->get_results($wpdb->prepare($sql, ...$args), ARRAY_A);
         }
 
         $out = [];
@@ -317,30 +347,28 @@ if (!function_exists('hw_ad_community_hot_topics')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
             return [];
         }
-        $in = implode(',', $story_ids);
+        $in = implode(',', array_fill(0, count($story_ids), '%d'));
         $since = date('Y-m-d H:i:s', current_time('timestamp') - (14 * DAY_IN_SECONDS));
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- IDs sanitized via absint.
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
-                 FROM {$topics_t}
-                 WHERE scope_type='story' AND scope_id IN ({$in}) AND status='visible'
+        $sql_recent = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+                 FROM %i
+                 WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
                    AND last_activity_at >= %s
                  ORDER BY reply_count DESC, score DESC, last_activity_at DESC
-                 LIMIT %d",
-                $since,
-                $limit
-            ),
+                 LIMIT %d";
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare($sql_recent, $topics_t, 'story', ...$story_ids, ...['visible', $since, $limit]),
             ARRAY_A
         );
         if (!$rows) {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $rows = $wpdb->get_results(
-                "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
-                 FROM {$topics_t}
-                 WHERE scope_type='story' AND scope_id IN ({$in}) AND status='visible'
+            $sql_all = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+                 FROM %i
+                 WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
                  ORDER BY reply_count DESC, score DESC, last_activity_at DESC
-                 LIMIT {$limit}",
+                 LIMIT %d";
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
+            $rows = $wpdb->get_results(
+                $wpdb->prepare($sql_all, $topics_t, 'story', ...$story_ids, ...['visible', $limit]),
                 ARRAY_A
             );
         }
@@ -386,15 +414,16 @@ if (!function_exists('hw_ad_community_unanswered_topics')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
             return [];
         }
-        $in = implode(',', $story_ids);
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $rows = $wpdb->get_results(
-            "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
-             FROM {$topics_t}
-             WHERE scope_type='story' AND scope_id IN ({$in}) AND status='visible'
+        $in = implode(',', array_fill(0, count($story_ids), '%d'));
+        $sql_unanswered = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+             FROM %i
+             WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
                AND reply_count = 0
              ORDER BY last_activity_at DESC
-             LIMIT {$limit}",
+             LIMIT %d";
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare($sql_unanswered, $topics_t, 'story', ...$story_ids, ...['visible', $limit]),
             ARRAY_A
         );
         $out = [];
@@ -518,22 +547,18 @@ add_action('wp_ajax_hw_ad_community_report_resolve', static function () {
         hw_rate_limit_fail_json('ad_community_report', 30, 60);
     }
     $report_id = isset($_POST['report_id']) ? absint($_POST['report_id']) : 0;
-    $hide = !empty($_POST['hide']) && (string) $_POST['hide'] === '1';
-    $target_type = isset($_POST['target_type']) ? sanitize_key((string) $_POST['target_type']) : '';
-    $target_id = isset($_POST['target_id']) ? absint($_POST['target_id']) : 0;
+    $hide = isset($_POST['hide']) && sanitize_text_field((string) wp_unslash($_POST['hide'])) === '1';
     if ($report_id <= 0) {
         wp_send_json_error(['message' => 'Invalid report'], 400);
     }
     global $wpdb;
     $reports_t = hw_community_table('hw_community_reports');
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$reports_t} WHERE id=%d", $report_id), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id=%d', $reports_t, $report_id), ARRAY_A);
     if (!$row) {
         wp_send_json_error(['message' => 'Missing report'], 404);
     }
-    if ($target_type === '' || $target_id <= 0) {
-        $target_type = sanitize_key((string) ($row['target_type'] ?? ''));
-        $target_id = (int) ($row['target_id'] ?? 0);
-    }
+    $target_type = sanitize_key((string) ($row['target_type'] ?? ''));
+    $target_id = absint($row['target_id'] ?? 0);
     $scope = hw_community_scope_for_target($target_type, $target_id);
     $uid = get_current_user_id();
     if (!$scope || !hw_community_can_moderate($scope['scope_type'], $scope['scope_id'], $uid)) {
@@ -547,7 +572,7 @@ add_action('wp_ajax_hw_ad_community_report_resolve', static function () {
             $table = hw_community_target_table($target_type);
             if ($table !== '') {
                 $wpdb->update($table, ['status' => 'hidden'], ['id' => $target_id], ['%s'], ['%d']);
-                $author = (int) $wpdb->get_var($wpdb->prepare("SELECT author_user_id FROM {$table} WHERE id=%d", $target_id));
+                $author = (int) $wpdb->get_var($wpdb->prepare('SELECT author_user_id FROM %i WHERE id=%d', $table, $target_id));
                 if ($author > 0) {
                     hw_community_recalc_user_reputation($author, $scope['scope_type'], $scope['scope_id']);
                 }
