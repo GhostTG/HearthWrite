@@ -38,7 +38,7 @@ button.hw-story-cover {
 }
 
 .hw-story-cover:focus-visible .hw-story-cover__lift {
-  outline: 2px solid var(--hw-accent, #c45a22);
+  outline: 2px solid var(--hw-accent);
   outline-offset: 3px;
 }
 

@@ -199,7 +199,7 @@
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 4;
     padding: 0.35rem 0;
-    background: var(--hw-bg, #f7f3ed);
+    background: var(--hw-bg);
   }
 
   .hw-library-app__tabs button,

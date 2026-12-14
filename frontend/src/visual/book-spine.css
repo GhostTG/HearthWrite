@@ -256,7 +256,7 @@
   overflow: hidden;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-font-display);
   font-size: clamp(0.62rem, 0.55rem + 0.2vw, 0.8rem);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -328,7 +328,7 @@
 }
 
 .hw-book-spine:focus-visible .hw-book-spine__body {
-  outline: 2px solid color-mix(in srgb, var(--hw-accent, #b85c3a) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--hw-accent) 70%, transparent);
   outline-offset: 2px;
 }
 
