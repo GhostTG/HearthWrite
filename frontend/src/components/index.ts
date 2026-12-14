@@ -7,7 +7,6 @@ export { GenreChip } from "./GenreChip";
 export { GenreDiscoveryChip } from "./GenreDiscoveryChip";
 export { GenreIcon, genreBucketFromSlug } from "./GenreIcon";
 export { GenreShowcaseIcon } from "./GenreShowcaseIcon";
-export { GenreStageArt } from "./GenreStageArt";
 export { PromptBand } from "./PromptBand";
 export { ContinueCard } from "./ContinueCard";
 export { BookshelfRow, BookshelfBook } from "./BookshelfRow";
