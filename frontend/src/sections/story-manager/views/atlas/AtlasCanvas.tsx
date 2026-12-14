@@ -28,11 +28,18 @@ export function AtlasCanvas({ preset, seed, floor = 0, layers, features, preview
     const sampler = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     if (!canvas || !ctx || !sampler) return;
     let pending = 0;
-    function paint() {
+    let lastW = 0;
+    let lastH = 0;
+    function paint(force = false) {
       if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(canvas.clientWidth * ratio);
-      canvas.height = Math.round(canvas.clientHeight * ratio);
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const nextW = Math.round(canvas.clientWidth * ratio);
+      const nextH = Math.round(canvas.clientHeight * ratio);
+      if (!force && nextW === lastW && nextH === lastH) return;
+      lastW = nextW;
+      lastH = nextH;
+      canvas.width = nextW;
+      canvas.height = nextH;
       const palette = readPalette(sampler, canvas);
       ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       const scene = { ctx, palette, seed, floor, layers: readLayers(layers, preset), features: readFeatures(features), preview };
@@ -49,23 +56,24 @@ export function AtlasCanvas({ preset, seed, floor = 0, layers, features, preview
         }
       } else renderers[preset](scene);
     }
-    function schedule() {
+    function schedule(force = false) {
       cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(paint);
+      pending = requestAnimationFrame(() => paint(force));
     }
-    const size = new ResizeObserver(schedule);
+    const size = new ResizeObserver(() => schedule(false));
     size.observe(canvas);
-    const theme = new MutationObserver(schedule);
+    const theme = new MutationObserver(() => schedule(true));
     const options = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-hw-palette", "data-hw-scheme", "data-hw-reader-scheme"] };
     theme.observe(document.documentElement, options);
     theme.observe(document.body, options);
-    window.addEventListener("resize", schedule);
-    schedule();
+    const onResize = () => schedule(false);
+    window.addEventListener("resize", onResize);
+    schedule(true);
     return () => {
       cancelAnimationFrame(pending);
       size.disconnect();
       theme.disconnect();
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
     };
   }, [preset, seed, floor, layers, features, preview]);
   return <canvas className="atlas-raster" ref={ref} aria-hidden="true" />;

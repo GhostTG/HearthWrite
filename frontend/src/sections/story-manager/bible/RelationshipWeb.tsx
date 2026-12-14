@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { useDesk } from "../deskContext";
 import { kindLabel } from "../format";
 import { buildRelationshipGraph } from "./bibleGraph";
@@ -13,10 +13,47 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
   const [toId, setToId] = useState<number>(0);
   const [role, setRole] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offsets, setOffsets] = useState<Record<number, { x: number; y: number }>>({});
+  const svgRef = useRef<SVGSVGElement>(null);
+  const dragRef = useRef<{ id: number; pointerId: number } | null>(null);
 
   const graph = useMemo(() => buildRelationshipGraph(entities, links, typeFilter), [entities, links, typeFilter]);
-  const nodeMap = useMemo(() => new Map(graph.nodes.map((n) => [n.entity.id, n])), [graph.nodes]);
+  const positionedNodes = useMemo(
+    () => graph.nodes.map((n) => (offsets[n.entity.id] ? { ...n, x: offsets[n.entity.id].x, y: offsets[n.entity.id].y } : n)),
+    [graph.nodes, offsets],
+  );
+  const nodeMap = useMemo(() => new Map(positionedNodes.map((n) => [n.entity.id, n])), [positionedNodes]);
   const selectedNode = selectedId ? nodeMap.get(selectedId) ?? null : null;
+
+  function toSvgPoint(clientX: number, clientY: number) {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = Math.max(36, Math.min(684, ((clientX - rect.left) / rect.width) * 720));
+    const y = Math.max(36, Math.min(424, ((clientY - rect.top) / rect.height) * 460));
+    return { x, y };
+  }
+
+  function startDrag(event: PointerEvent<SVGGElement>, id: number) {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    setSelectedId(id);
+    dragRef.current = { id, pointerId: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<SVGGElement>) {
+    const current = dragRef.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    const pt = toSvgPoint(event.clientX, event.clientY);
+    if (!pt) return;
+    setOffsets((prev) => ({ ...prev, [current.id]: pt }));
+  }
+
+  function endDrag(event: PointerEvent<SVGGElement>) {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+  }
 
   async function addLink() {
     if (!fromId || !toId || fromId === toId || !role.trim() || busy) return;
@@ -75,7 +112,12 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
         {graph.nodes.length === 0 ? (
           <p className="hw-sm-meta">Add Characters, Places, or Threads to map their relationships.</p>
         ) : (
-          <svg className="hw-sm-web-svg" viewBox="0 0 720 460" role="img" aria-label="Story relationship web">
+          <svg ref={svgRef} className="hw-sm-web-svg" viewBox="0 0 720 460" role="img" aria-label="Story relationship web">
+            <g className="hw-sm-web-guides" aria-hidden="true">
+              <circle cx="360" cy="230" r="88" />
+              <circle cx="360" cy="230" r="168" />
+              <circle cx="360" cy="230" r="248" />
+            </g>
             {graph.edges.map((edge) => {
               const a = nodeMap.get(edge.from);
               const b = nodeMap.get(edge.to);
@@ -90,7 +132,7 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
                 </g>
               );
             })}
-            {graph.nodes.map((node) => {
+            {positionedNodes.map((node) => {
               const isSelected = selectedId === node.entity.id;
               return (
                 <g
@@ -100,7 +142,10 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
                   tabIndex={0}
                   role="button"
                   aria-label={node.entity.name}
-                  onClick={() => setSelectedId(node.entity.id)}
+                  onPointerDown={(e) => startDrag(e, node.entity.id)}
+                  onPointerMove={moveDrag}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();

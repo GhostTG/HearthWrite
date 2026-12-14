@@ -191,15 +191,20 @@
   position: absolute;
   inset-block: 0;
   width: var(--step);
-  padding: 3px 0 0 4px;
-  border-left: 1px solid var(--cline);
+  padding: 4px 0 0 5px;
+  border-left: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
   color: var(--muted);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
 }
-.hw-sm-tl-tick::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 1px; height: 5px; background: var(--cline); }
-.hw-sm-tl-tick.is-end { width: auto; padding-inline: 3px 0; }
+.hw-sm-tl-tick::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 1px; height: 4px; background: color-mix(in srgb, var(--cline) 50%, transparent); }
+.hw-sm-tl-tick.is-end {
+  width: auto;
+  padding-inline: 4px 0;
+  white-space: nowrap;
+}
 .hw-sm-tl-tick.is-end::after { display: none; }
 .hw-sm-tl-head, .hw-sm-tl-tag {
   position: absolute;

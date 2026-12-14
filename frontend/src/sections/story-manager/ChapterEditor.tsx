@@ -92,6 +92,12 @@ export function ChapterEditor({
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(() => (wordGoal ? String(wordGoal) : ""));
   const [sessionBase] = useState(() => chapter.word_count ?? countWords(content));
+  const [liveWords, setLiveWords] = useState<number>(() => chapter.word_count ?? countWords(content));
+  const [liveWordsId, setLiveWordsId] = useState<number>(chapter.id);
+  if (chapter.id !== liveWordsId) {
+    setLiveWordsId(chapter.id);
+    setLiveWords(chapter.word_count ?? countWords(content));
+  }
   const lastRestoreKey = useRef(0);
   const [selection, setSelection] = useState<{ text: string; top: number; left: number } | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
@@ -143,6 +149,7 @@ export function ChapterEditor({
     onUpdate: ({ editor: ed }) => {
       if (!ready.current || quiet.current) return;
       const count = countWords(ed.getHTML());
+      setLiveWords(count);
       if (reportedWords.current !== count) {
         reportedWords.current = count;
         onWordsRef.current?.(count);
@@ -445,11 +452,11 @@ export function ChapterEditor({
 
   const menuAt = menuOpen ? mentionBox() : null;
   const published = chapter.status === "publish";
-  const words = chapter.word_count ?? 0;
+  const words = liveWords;
   const sessionDelta = words - sessionBase;
-  const goalPct = wordGoal > 0 ? Math.min(100, Math.round((words / wordGoal) * 100)) : 0;
-  const ringCircumference = 56.55;
-  const ringDash = wordGoal > 0 ? `${Math.round((goalPct / 100) * ringCircumference)} ${Math.round(ringCircumference)}` : `0 ${Math.round(ringCircumference)}`;
+  const goalRatio = wordGoal > 0 ? Math.min(1, words / wordGoal) : 0;
+  const ringCircumference = 2 * Math.PI * 9;
+  const ringOffset = ringCircumference * (1 - goalRatio);
 
   useEffect(() => {
     if (!restorePayload || restorePayload.key === lastRestoreKey.current || !editor || editor.isDestroyed) return;
@@ -457,6 +464,7 @@ export function ChapterEditor({
     titleRef.current = restorePayload.title;
     editor.commands.setContent(restorePayload.html || "<p></p>");
     const nextCount = countWords(restorePayload.html || "");
+    setLiveWords(nextCount);
     reportedWords.current = nextCount;
     onWordsRef.current?.(nextCount);
     markDirty();
@@ -538,7 +546,7 @@ export function ChapterEditor({
       </div>
       {wordGoal > 0 ? (
         <div className={`hw-sm-goal-hairline${words >= wordGoal ? " is-met" : ""}`} aria-hidden="true">
-          <i style={{ width: `${goalPct}%` }} />
+          <i style={{ transform: `scaleX(${goalRatio})` }} />
         </div>
       ) : null}
       {findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
@@ -628,7 +636,7 @@ export function ChapterEditor({
           >
             <svg className={`hw-sm-goal-ring${wordGoal > 0 && words >= wordGoal ? " is-met" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
               <circle className="track" cx="12" cy="12" r="9" />
-              <circle className="fill" cx="12" cy="12" r="9" strokeDasharray={ringDash} transform="rotate(-90 12 12)" />
+              <circle className="fill" cx="12" cy="12" r="9" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} transform="rotate(-90 12 12)" />
             </svg>
             <span className="hw-sm-goal-nums">
               <strong>{words.toLocaleString()}</strong>
@@ -686,7 +694,7 @@ export function ChapterEditor({
               >
                 <svg className={`hw-sm-goal-ring${wordGoal > 0 && words >= wordGoal ? " is-met" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
                   <circle className="track" cx="12" cy="12" r="9" />
-                  <circle className="fill" cx="12" cy="12" r="9" strokeDasharray={ringDash} transform="rotate(-90 12 12)" />
+                  <circle className="fill" cx="12" cy="12" r="9" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} transform="rotate(-90 12 12)" />
                 </svg>
                 <span className="hw-sm-goal-nums">
                   <strong>{words.toLocaleString()}</strong>

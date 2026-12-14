@@ -46,7 +46,7 @@ export function OutlineBoard({
   treeView,
   onOpenChapter,
 }: OutlineBoardProps) {
-  const [view, setView] = useState<OutlineMode>("tree");
+  const [view, setView] = useState<OutlineMode>("board");
   const [scale, setScale] = useState<BoardScale>("medium");
   const [volumeFilter, setVolumeFilter] = useState("all");
   const [threadFilter, setThreadFilter] = useState("all");
