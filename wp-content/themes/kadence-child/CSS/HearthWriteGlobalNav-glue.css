@@ -431,7 +431,7 @@ button.wnav-av {
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    font-family: var(--hw-font-display, "Playfair Display", Georgia, serif);
+    font-family: var(--hw-font-display, "Cormorant Garamond", Georgia, serif);
     font-size: 1.25rem;
   }
   .hw-phone-more__close {

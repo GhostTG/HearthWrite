@@ -189,7 +189,7 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
 
 .hw-feature-promo-context__title {
   margin: 0 0 0.4rem;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", Georgia, serif);
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.3;

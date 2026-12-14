@@ -31,7 +31,7 @@ body.single-chapter {
 }
 
 .hw-rd[data-hw-rd-font="hearth"] { --rd-prose-font: "Cormorant Garamond", Lora, Georgia, serif; --rd-prose-size: 23px; --rd-prose-weight: 500; }
-.hw-rd[data-hw-rd-font="source"] { --rd-prose-font: "Source Serif 4", "Source Serif Pro", Georgia, serif; --rd-prose-size: 19.5px; }
+.hw-rd[data-hw-rd-font="source"] { --rd-prose-font: Lora, Georgia, serif; --rd-prose-size: 19.5px; }
 .hw-rd[data-hw-rd-font="georgia"] { --rd-prose-font: Georgia, "Times New Roman", serif; --rd-prose-size: 19.5px; }
 .hw-rd[data-hw-rd-font="sans"] { --rd-prose-font: "DM Sans", "Segoe UI", system-ui, sans-serif; --rd-prose-size: 18px; }
 .hw-rd[data-hw-rd-font="clear"] { --rd-prose-font: Verdana, Tahoma, "Segoe UI", system-ui, sans-serif; --rd-prose-size: 17px; }
