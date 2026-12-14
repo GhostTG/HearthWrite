@@ -1,0 +1,161 @@
+/* Explore filter modal — Option A Atelier Rail (desktop) / bottom sheet (phone). */
+
+.hw-e7-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 13050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.hw-e7-panel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--shade-clay) 72%, transparent);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+}
+
+.hw-e7-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 56px));
+  height: min(790px, calc(100dvh - 56px));
+  max-height: calc(100dvh - 56px);
+  overflow: hidden;
+  pointer-events: auto;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--cline) 70%, transparent);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ui);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--ledge-edge) 45%, transparent),
+    inset 0 -5px 0 var(--ledge),
+    0 24px 60px var(--shade-clay);
+  animation: hw-e7-panel-in 160ms ease-out;
+}
+
+@keyframes hw-e7-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-e7-panel { animation: none; }
+}
+
+/* Header */
+.hw-e7-panel .hw-e7-panel__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 24px 14px;
+  border: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+.hw-e7-panel__title {
+  margin: 0;
+  font: 600 32px/1 var(--disp);
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+.hw-e7-panel__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--cbtn) 22%, var(--control));
+  color: var(--clink);
+  font: 700 11.5px/1 var(--ui);
+  letter-spacing: 0.02em;
+}
+.hw-e7-panel__close {
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--control);
+  color: var(--muted);
+  box-shadow: var(--clay-press);
+  cursor: pointer;
+  padding: 0;
+}
+.hw-e7-panel__close:hover {
+  color: var(--text);
+}
+.hw-e7-panel__close svg { width: 16px; height: 16px; }
+
+/* Active Filters Recipe Bar */
+.hw-e7-panel .hw-e7-panel__recipe {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px 14px;
+  box-sizing: border-box;
+}
+.hw-e7-panel__recipe-lbl {
+  font: 600 11px/1 var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  margin-right: 4px;
+}
+.hw-e7-panel .hw-e7-panel__rchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  font: 600 12px/1 var(--ui);
+  color: var(--text);
+  cursor: pointer;
+}
+.hw-e7-panel .hw-e7-panel__rchip.is-in {
+  background: color-mix(in srgb, var(--cbtn) 22%, var(--control));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cbtn) 55%, transparent);
+}
+.hw-e7-panel .hw-e7-panel__rchip.is-out {
+  background: color-mix(in srgb, var(--bad) 14%, var(--well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 50%, transparent);
+  color: var(--muted);
+}
+.hw-e7-panel__rchip s {
+  text-decoration: none;
+  color: var(--bad);
+  font: 800 10px/1 var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hw-e7-panel__rchip i {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--muted);
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1;
+}
+
