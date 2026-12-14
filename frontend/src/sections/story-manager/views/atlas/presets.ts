@@ -23,6 +23,37 @@ export type Layer = typeof LAYERS[number][0];
 export type LayerState = { visible: boolean; opacity: number };
 export type Layers = Record<Layer, LayerState>;
 
+export const WORLD_STYLES = [
+  ["continents", "Continents"],
+  ["single", "Single Continent"],
+  ["archipelago", "Archipelago"],
+  ["inland_sea", "Inland Sea"],
+  ["coast", "Peninsula & Coast"],
+] as const;
+
+export const CITY_STYLES = [
+  ["river_port", "River Port"],
+  ["walled_radial", "Walled Old Town"],
+  ["coastal_bay", "Coastal Bay"],
+  ["crossroads", "Crossroads Town"],
+] as const;
+
+export type WorldStyle = typeof WORLD_STYLES[number][0];
+export type CityStyle = typeof CITY_STYLES[number][0];
+export type MapStyle = WorldStyle | CityStyle;
+
+export function stylesForPreset(preset: AtlasBase): readonly (readonly [string, string])[] {
+  if (preset === "world") return WORLD_STYLES;
+  if (preset === "city") return CITY_STYLES;
+  return [];
+}
+
+export function styleOf(raw: string | undefined, preset: AtlasBase): string {
+  const list = stylesForPreset(preset);
+  if (!list.length) return "";
+  return list.find(([id]) => id === raw)?.[0] ?? list[0][0];
+}
+
 export const WORLD_FEATURES = [
   ["contours", "Elevation contours"],
   ["rivers", "Rivers"],

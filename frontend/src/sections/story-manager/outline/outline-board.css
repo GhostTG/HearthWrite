@@ -98,8 +98,9 @@
 }
 
 .hw-sm-rhythm-col {
-  flex: 1 0 34px;
-  max-width: 52px;
+  flex: 1 1 0;
+  min-width: 24px;
+  max-width: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -109,6 +110,28 @@
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.hw-sm-rhythm-bars.is-scale-10 .hw-sm-rhythm-col {
+  flex: 0 0 calc((100% - 90px) / 10);
+  min-width: 44px;
+  max-width: none;
+}
+
+.hw-sm-rhythm-bars.is-scale-25 .hw-sm-rhythm-col {
+  flex: 0 0 calc((100% - 240px) / 25);
+  min-width: 24px;
+  max-width: none;
+}
+
+.hw-sm-rhythm-bars.is-scale-50 .hw-sm-rhythm-col {
+  flex: 0 0 calc((100% - 490px) / 50);
+  min-width: 14px;
+  max-width: none;
+}
+
+.hw-sm-rhythm-bars.is-scale-50 .hw-sm-rhythm-col small {
+  font-size: 9px;
 }
 
 .hw-sm-rhythm-bar {

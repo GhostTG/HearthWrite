@@ -67,6 +67,7 @@ export type Scene = {
   layers: Layers;
   features: GeneratedFeatures;
   seed: string;
+  style?: string;
   floor: number;
   preview: boolean;
 };

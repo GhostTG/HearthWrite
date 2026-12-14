@@ -113,11 +113,6 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
           <p className="hw-sm-meta">Add Characters, Places, or Threads to map their relationships.</p>
         ) : (
           <svg ref={svgRef} className="hw-sm-web-svg" viewBox="0 0 720 460" role="img" aria-label="Story relationship web">
-            <g className="hw-sm-web-guides" aria-hidden="true">
-              <circle cx="360" cy="230" r="88" />
-              <circle cx="360" cy="230" r="168" />
-              <circle cx="360" cy="230" r="248" />
-            </g>
             {graph.edges.map((edge) => {
               const a = nodeMap.get(edge.from);
               const b = nodeMap.get(edge.to);

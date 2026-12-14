@@ -200,6 +200,26 @@
   pointer-events: none;
 }
 .hw-sm-tl-tick::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 1px; height: 4px; background: color-mix(in srgb, var(--cline) 50%, transparent); }
+.hw-sm-tl-tick.is-chapter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 8px 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-sm-tl-tick.is-chapter strong {
+  color: var(--text);
+  font-weight: 600;
+  flex: none;
+}
+.hw-sm-tl-tick.is-chapter em {
+  color: var(--faint);
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .hw-sm-tl-tick.is-end {
   width: auto;
   padding-inline: 4px 0;

@@ -63,14 +63,6 @@
   touch-action: none;
 }
 
-.hw-sm-web-guides circle {
-  fill: none;
-  stroke: var(--cline);
-  stroke-width: 1;
-  stroke-dasharray: 3 5;
-  opacity: 0.45;
-}
-
 .hw-sm-web-edge line {
   stroke: var(--muted);
   stroke-width: 1.5;

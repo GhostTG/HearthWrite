@@ -207,9 +207,7 @@
   color: var(--hw-sm-muted);
 }
 
-.hw-sm textarea,
-.hw-sm input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-.hw-sm select {
+.hw-sm :where(textarea, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
   width: 100%;
   box-sizing: border-box;
   background: var(--hw-sm-control);
@@ -2935,7 +2933,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 
 .hw-sm-desk.hw-sm-desk--overview .hw-sm-paper2-col { max-width: 52rem; }
 
-.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col,
+.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col { max-width: none; }
 .hw-sm-desk.hw-sm-desk--records .hw-sm-paper2-col { max-width: 46rem; }
 
 .hw-sm-desk.hw-sm-desk--utility .hw-sm-paper2-col { max-width: 58rem; }

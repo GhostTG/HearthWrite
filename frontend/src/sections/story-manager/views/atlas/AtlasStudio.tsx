@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  featuresForPreset, LAYERS, PRESETS,
+  featuresForPreset, LAYERS, PRESETS, stylesForPreset,
   type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
   type Layer, type Layers, type LayerState, type Preset,
 } from "./presets";
@@ -16,13 +16,14 @@ function Opacity({ label, value, onChange }: { label: string; value: number; onC
     onChange={(event) => setDraft(Number(event.target.value) / 100)} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />;
 }
 
-export function AtlasStudio({ preset, seed, layers, features, busy, onLayer, onFeature, onPreset, onSeed, onUpload }: {
-  preset: AtlasBase; seed: string; layers: Layers; features: GeneratedFeatures; busy: boolean;
+export function AtlasStudio({ preset, seed, style, layers, features, busy, onLayer, onFeature, onPreset, onStyle, onSeed, onUpload }: {
+  preset: AtlasBase; seed: string; style: string; layers: Layers; features: GeneratedFeatures; busy: boolean;
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
-  onPreset: (preset: Preset) => void; onSeed: (seed: string) => void; onUpload: () => void;
+  onPreset: (preset: Preset) => void; onStyle: (style: string) => void; onSeed: (seed: string) => void; onUpload: () => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
+  const styles = stylesForPreset(preset);
   return (
     <fieldset className="atlas-studio" disabled={busy}>
       <div className="atlas-settings">
@@ -33,6 +34,11 @@ export function AtlasStudio({ preset, seed, layers, features, busy, onLayer, onF
           {preset === "sketch" ? <option value="sketch">Sketch</option> : null}
           {PRESETS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
+        {styles.length > 0 ? (
+          <label>{preset === "world" ? "Landmass style" : "City layout"} <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={style} onChange={(event) => onStyle(event.target.value)}>
+            {styles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select></label>
+        ) : null}
         {preset !== "image" && preset !== "sketch" ? (
           <form key={seed} onSubmit={(event) => {
             event.preventDefault();

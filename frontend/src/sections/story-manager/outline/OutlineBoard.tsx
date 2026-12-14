@@ -12,7 +12,7 @@ import {
 import "./outline-board.css";
 
 type OutlineMode = "tree" | "board" | "pacing";
-type BoardScale = "compact" | "medium" | "large";
+type GraphScale = "fit" | "10" | "25" | "50";
 
 type OutlineBoardProps = {
   boot: StoryManagerBoot;
@@ -47,7 +47,7 @@ export function OutlineBoard({
   onOpenChapter,
 }: OutlineBoardProps) {
   const [view, setView] = useState<OutlineMode>("board");
-  const [scale, setScale] = useState<BoardScale>("medium");
+  const [graphScale, setGraphScale] = useState<GraphScale>("fit");
   const [volumeFilter, setVolumeFilter] = useState("all");
   const [threadFilter, setThreadFilter] = useState("all");
   const [stageFilter, setStageFilter] = useState("all");
@@ -139,15 +139,15 @@ export function OutlineBoard({
             </button>
           ))}
         </div>
-        {view === "board" && chapters.length > 0 && (
-          <div className="seg" role="group" aria-label="Board scale">
-            {([["compact", "Compact"], ["medium", "Medium"], ["large", "Large"]] as const).map(([id, label]) => (
+        {view !== "tree" && chapters.length > 0 && (
+          <div className="seg" role="group" aria-label="Graph scale">
+            {([["fit", "Fit all"], ["10", "10 ch"], ["25", "25 ch"], ["50", "50 ch"]] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                aria-pressed={scale === id}
-                className={scale === id ? "on" : undefined}
-                onClick={() => setScale(id)}
+                aria-pressed={graphScale === id}
+                className={graphScale === id ? "on" : undefined}
+                onClick={() => setGraphScale(id)}
               >
                 {label}
               </button>
@@ -193,7 +193,7 @@ export function OutlineBoard({
                 <h3>Chapter Word Rhythm</h3>
                 <small>{summary.totalChapters} chapters · {summary.totalWords.toLocaleString()} words · {summary.totalReadMinutes} min</small>
               </div>
-              <div className="hw-sm-rhythm-bars">
+              <div className={`hw-sm-rhythm-bars is-scale-${graphScale}`}>
                 <div className="hw-sm-rhythm-avg" style={{ bottom: `${Math.max(16, Math.round(avgPct * 0.72) + 18)}px` }}>
                   <span>Avg {summary.avgWords.toLocaleString()}w</span>
                 </div>
@@ -219,7 +219,7 @@ export function OutlineBoard({
               {summary.threadTracks.length === 0 ? (
                 <p className="hw-sm-meta">Link plot threads to chapters to see how they weave across your story.</p>
               ) : (
-                <div className="hw-sm-thread-matrix">
+                <div className={`hw-sm-thread-matrix is-scale-${graphScale}`}>
                   {summary.threadTracks.slice(0, 5).map((track, idx) => (
                     <div key={track.id} className="hw-sm-tm-row">
                       <span>{track.name}</span>
@@ -247,7 +247,7 @@ export function OutlineBoard({
                 <h3>{section}</h3>
                 <span>{items.length} {items.length === 1 ? "chapter" : "chapters"} · {items.reduce((s, r) => s + r.words, 0).toLocaleString()} words</span>
               </div>
-              <div className={`hw-sm-board-grid is-${scale}`}>
+              <div className="hw-sm-board-grid">
                 {items.map((row) => (
                   <article key={row.chapter.id} className="hw-sm-beat-card">
                     <div className="hw-sm-beat-top">
@@ -268,7 +268,7 @@ export function OutlineBoard({
                     <button type="button" className="hw-sm-beat-title" onClick={() => onOpenChapter(row.chapter.id)}>
                       {row.chapter.title || "Untitled chapter"}
                     </button>
-                    {scale !== "compact" && (row.chapter.summary || row.chapter.purpose) && (
+                    {(row.chapter.summary || row.chapter.purpose) && (
                       <p className="hw-sm-beat-summary">{row.chapter.summary || row.chapter.purpose}</p>
                     )}
                     {row.threadNames.length > 0 && (
