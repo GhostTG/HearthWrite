@@ -252,6 +252,9 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_progression_opt_in' => ['limit' => 10],
             'hw_streak_buy_freeze' => ['limit' => 10, 'window' => 300],
             'hw_streak_set_timezone' => ['limit' => 5, 'window' => 300],
+            'hw_lds_submit_attempt' => ['limit' => 30, 'window' => 60],
+            'hw_lds_sync_manuscript_proofs' => ['limit' => 10, 'window' => 300],
+            'hw_lds_toggle_evidence_public' => ['limit' => 20, 'window' => 60],
 
             /* Reader preferences */
             'hw_get_reader_prefs' => ['mutating' => false, 'limit' => 120],
