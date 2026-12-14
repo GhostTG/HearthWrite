@@ -1,11 +1,9 @@
 /* Re-export shared H3 shelf primitives (P0 kit). */
 export {
   Book,
-  Caps,
   H3ShelfProvider,
   Lnk,
   Sh,
-  Sh3,
   ShelfRail,
   SHELF_COVER_W,
   SHELF_VARS,

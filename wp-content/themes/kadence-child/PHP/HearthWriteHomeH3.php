@@ -4,8 +4,9 @@
  *
  * Adds `payload.h3` to GET hw/v1/home:
  *  - stories: every published story the page can draw (card fields + spine face),
- *  - hero: up to 5 stories this reader opened most recently, then featured picks to 10,
- *  - genres: the genre stacks (views window, stories, top cover, flats with ≥1 read),
+ *  - hero: last-read story in slot 0 (when opened), then featured picks across the site to 10,
+ *  - continue_reading: per-reader in-progress list when the reader has read ≥2 stories,
+ *  - genres: the genre stacks (views window, stories, ordered ids, top cover, flats),
  *  - authors: Author Collections (authors with ≥2 stories, by total reads),
  *  - follow: real member-follow state for Rising writers and Author Collections.
  *
@@ -19,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_HOME_H3_TRANSIENT')) {
-    define('HW_HOME_H3_TRANSIENT', 'hw_home_h3_lists_v1');
+    define('HW_HOME_H3_TRANSIENT', 'hw_home_h3_lists_v2');
 }
 if (!defined('HW_HOME_H3_WPM')) {
     /** Reading pace for "N min left" (same 225 wpm as the story band). */
@@ -156,6 +157,8 @@ if (!function_exists('hw_home_h3_story_rows')) {
                 'readers' => max(0, (int) ($card['readers'] ?? 0)),
                 'views' => max(0, (int) ($card['views'] ?? 0)),
                 'views_7d' => max(0, (int) get_post_meta($id, 'hw_recent_open_count_7d', true)),
+                'rating' => round(max(0.0, (float) ($card['rating'] ?? 0)), 2),
+                'chapters' => max(0, (int) ($card['chapters'] ?? 0)),
                 'words' => hw_home_h3_story_words($id),
                 'published_ts' => (int) get_post_time('U', true, $id),
                 'slug' => $slug,
@@ -198,12 +201,14 @@ if (!function_exists('hw_home_h3_genre_stacks')) {
         });
         $out = [];
         foreach ($items as $item) {
-            $read = array_values(array_filter($item['ids'], static function ($id) use ($rows) {
+            $ordered = $item['ids'];
+            usort($ordered, static function ($a, $b) use ($rows) {
+                return [$rows[$b]['readers'], $rows[$b]['views'], $rows[$b]['published_ts'], $rows[$a]['title']]
+                    <=> [$rows[$a]['readers'], $rows[$a]['views'], $rows[$a]['published_ts'], $rows[$b]['title']];
+            });
+            $read = array_values(array_filter($ordered, static function ($id) use ($rows) {
                 return (int) $rows[$id]['readers'] > 0;
             }));
-            usort($read, static function ($a, $b) use ($rows) {
-                return [$rows[$b]['readers'], $rows[$b]['views'], $rows[$a]['title']] <=> [$rows[$a]['readers'], $rows[$a]['views'], $rows[$b]['title']];
-            });
             $url = get_term_link($item['slug'], 'genre');
             $out[] = [
                 'slug' => $item['slug'],
@@ -211,6 +216,7 @@ if (!function_exists('hw_home_h3_genre_stacks')) {
                 'views' => (int) $item['views'],
                 'stories' => (int) $item['stories'],
                 'url' => is_wp_error($url) ? '' : (string) $url,
+                'ids' => array_slice(array_map('intval', $ordered), 0, 8),
                 // Top cover + flats: only stories with at least one read.
                 'top' => $read ? (int) $read[0] : 0,
                 'flats' => array_slice(array_slice($read, 1), 0, 6),
@@ -354,7 +360,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
         $lists = hw_home_h3_lists();
         $rows = is_array($lists['rows'] ?? null) ? $lists['rows'] : [];
 
-        // ---- Hero set: recent opens (newest first, max 5), then featured to 10. ----
+        // ---- Hero set: last-read story in slot 0 (when opened), then featured stories sitewide to 10. ----
         $reader_key = function_exists('hw_current_user_or_guest_key') && (is_user_logged_in() || !empty($_COOKIE['hw_guest_key']))
             ? sanitize_text_field((string) hw_current_user_or_guest_key())
             : '';
@@ -367,7 +373,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
                 }
             }
         }
-        $hero = array_slice($opened, 0, 5);
+        $hero = !empty($opened) ? [(int) $opened[0]] : [];
         $pool = [];
         foreach (['featured_stories', 'popular', 'trending'] as $key) {
             foreach ((array) ($payload[$key] ?? []) as $card) {
@@ -406,6 +412,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
         if ($reader_key !== '' && $status_ids && function_exists('hw_db_get_reader_statuses_for_stories')) {
             $status_map = hw_db_get_reader_statuses_for_stories($status_ids, $reader_key, 'reader_status');
         }
+        $continue_cards_cache = [];
         foreach ($hero as $sid) {
             $is_open = in_array($sid, $opened, true);
             $chapter_count = function_exists('hw_home_get_story_chapter_count')
@@ -430,6 +437,7 @@ if (!function_exists('hw_home_h3_extend_payload')) {
             if ($is_open && function_exists('hw_home_build_continue_card')) {
                 $c = hw_home_build_continue_card($sid);
                 if (is_array($c)) {
+                    $continue_cards_cache[$sid] = $c;
                     $pct = function_exists('hw_progress_pct') ? hw_progress_pct($c['progress'] ?? 0) : (int) floor((float) ($c['progress'] ?? 0));
                     $meta['chapter'] = html_entity_decode((string) ($c['last_chapter'] ?? ''), ENT_QUOTES, 'UTF-8');
                     $meta['pct'] = $pct;
@@ -444,6 +452,53 @@ if (!function_exists('hw_home_h3_extend_payload')) {
                 $meta['read_url'] = (string) $rows[$sid]['url'];
             }
             $hero_meta[$sid] = $meta;
+        }
+
+        // ---- Continue reading shelf: only for readers with ≥2 opened stories. ----
+        $continue_reading = [];
+        if (count($opened) >= 2 && function_exists('hw_home_build_continue_card')) {
+            foreach (array_slice($opened, 0, 12) as $sid) {
+                if (!isset($rows[$sid])) {
+                    continue;
+                }
+                $c = $continue_cards_cache[$sid] ?? hw_home_build_continue_card($sid);
+                if (!is_array($c)) {
+                    continue;
+                }
+                $pct = function_exists('hw_progress_pct')
+                    ? hw_progress_pct($c['progress'] ?? 0)
+                    : max(0, min(100, (int) floor((float) ($c['progress'] ?? 0))));
+                $has_new = false;
+                if ($pct < 100 && function_exists('hw_get_last_read_chapter_id') && function_exists('hw_home_get_latest_published_chapter_row')) {
+                    $last_ch = (int) hw_get_last_read_chapter_id($sid);
+                    $latest_row = hw_home_get_latest_published_chapter_row($sid);
+                    $latest_ch = is_array($latest_row) ? (int) ($latest_row['id'] ?? 0) : 0;
+                    if ($last_ch > 0 && $latest_ch > 0 && $latest_ch !== $last_ch) {
+                        $last_ts = (int) get_post_time('U', true, $last_ch);
+                        $latest_ts = (int) get_post_time('U', true, $latest_ch);
+                        if ($latest_ts > $last_ts) {
+                            $has_new = true;
+                        }
+                    }
+                }
+                $read_url = (string) ($c['url'] ?? '');
+                if ($read_url === '') {
+                    $read_url = (string) $rows[$sid]['url'];
+                }
+                $continue_reading[] = [
+                    'id' => $sid,
+                    'title' => (string) $rows[$sid]['title'],
+                    'author' => (string) $rows[$sid]['author'],
+                    'cover' => (string) $rows[$sid]['cover'],
+                    'cloth' => $rows[$sid]['cloth'],
+                    'url' => (string) $rows[$sid]['url'],
+                    'read_url' => $read_url,
+                    'chapter' => html_entity_decode((string) ($c['last_chapter'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                    'pct' => $pct,
+                    'left' => hw_home_h3_minutes_left((int) $rows[$sid]['words'], $pct),
+                    'has_new' => $has_new,
+                ];
+            }
         }
         $saved_ids = [];
         foreach ($status_map as $sid => $st) {
@@ -485,6 +540,8 @@ if (!function_exists('hw_home_h3_extend_payload')) {
             'hero' => $hero,
             'hero_meta' => (object) $hero_meta,
             'opened' => $opened,
+            'continue_reading' => $continue_reading,
+            'library_url' => !empty($nav['library']) ? (string) $nav['library'] : home_url('/library/'),
             'genres' => $lists['genres'] ?? ['window' => 'all', 'items' => []],
             'authors' => $lists['authors'] ?? [],
             'follow' => (object) hw_home_h3_follow_state($uids),

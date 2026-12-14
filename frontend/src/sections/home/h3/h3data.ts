@@ -17,6 +17,8 @@ export type H3Story = {
   readers: number;
   views: number;
   views_7d: number;
+  rating?: number;
+  chapters?: number;
   words: number;
   published_ts: number;
   slug: string;
@@ -36,7 +38,30 @@ export type H3HeroMeta = {
   status?: string;
 };
 
-export type H3Genre = { slug: string; name: string; views: number; stories: number; url: string; top: number; flats: number[] };
+export type H3ContinueItem = {
+  id: number;
+  title: string;
+  author: string;
+  cover: string;
+  url: string;
+  read_url: string;
+  chapter: string;
+  pct: number;
+  left: string;
+  has_new?: boolean;
+  cloth?: [string, string];
+};
+
+export type H3Genre = {
+  slug: string;
+  name: string;
+  views: number;
+  stories: number;
+  url: string;
+  top: number;
+  flats: number[];
+  ids?: number[];
+};
 
 export type H3AuthorSet = { author_id: number; name: string; url: string; stories: number; reads: number; ids: number[] };
 
@@ -46,6 +71,8 @@ export type H3Payload = {
   hero: number[];
   hero_meta: Record<string, H3HeroMeta>;
   opened: number[];
+  continue_reading?: H3ContinueItem[];
+  library_url?: string;
   genres: { window: "7d" | "all"; items: H3Genre[] };
   authors: H3AuthorSet[];
   follow: Record<string, { followable: boolean; following: boolean }>;
@@ -168,28 +195,6 @@ export function spineSpec(s: H3Story, w: number, h: number): SpineSpec {
     coverless: true,
     fg,
   };
-}
-
-/** Most boosted flat colours (nb.py FLATC). */
-export const FLATC: [string, string][] = [
-  ["#24384f", "#efd9a8"],
-  ["#3d4b52", "#e9dfc8"],
-  ["#5a1c18", "#f0cf98"],
-  ["#4a5636", "#efe4c4"],
-  ["#7d2419", "#f3d39a"],
-];
-
-export function countLine(n: number, one: string, many = `${one}s`): string {
-  const v = Math.max(0, Math.round(Number(n) || 0));
-  return `${v.toLocaleString("en-US")} ${v === 1 ? one : many}`;
-}
-
-/** How many fixed-width items fit in `avail` px (no clipping mid-book). */
-export function fitCount(avail: number, itemW: number, gap: number, total: number, reserved = 0): number {
-  if (!(avail > 0)) return total;
-  let n = total;
-  while (n > 1 && reserved + n * itemW + (n - 1) * gap > avail) n -= 1;
-  return n;
 }
 
 const SMALL = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "with"]);

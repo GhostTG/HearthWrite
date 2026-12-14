@@ -1,26 +1,6 @@
 import type { CSSProperties } from "react";
 import { decode, isRealCover, spineSpec, type H3Story } from "../../sections/home/h3/h3data";
-import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
-
-export function CoverFaceSpine({ s, w }: { s: H3Story; w: number }) {
-  if (isRealCover(s.cover)) {
-    return <img src={s.cover} alt="" loading="lazy" decoding="async" />;
-  }
-  const [bg, fg] = s.cloth || [...H3_CLOTH_FALLBACK];
-  return (
-    <div
-      className={`ccov${w < 70 ? " tiny" : ""}`}
-      style={{
-        fontSize: `${Math.max(8, w * 0.125).toFixed(1)}px`,
-        background: `radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,${bg} 80%,${H3_CLOTH_BLEND} 8%),${bg})`,
-        color: fg,
-      }}
-    >
-      <b>{decode(s.title)}</b>
-      {s.author ? <em>{decode(s.author)}</em> : null}
-    </div>
-  );
-}
+import { CoverFace } from "./shelf";
 
 export function Spine({ s, w, h, rib = false }: { s: H3Story; w: number; h: number; rib?: boolean }) {
   const sp = spineSpec(s, w, h);
@@ -101,7 +81,7 @@ export function ShelfSpine({
             <img src={s.cover} alt="" loading="lazy" decoding="async" />
           ) : (
             <div className="cov" style={{ height: "100%" }}>
-              <CoverFaceSpine s={s} w={cw} />
+              <CoverFace s={s} w={cw} />
             </div>
           )}
           {rib ? <span className="drib" /> : null}
