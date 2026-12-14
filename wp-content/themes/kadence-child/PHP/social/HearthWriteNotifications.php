@@ -11,6 +11,60 @@ if (!defined('HW_NOTIFICATIONS_DB_VERSION')) {
     define('HW_NOTIFICATIONS_DB_VERSION', '1.0.0');
 }
 
+if (!defined('HW_NOTIFICATIONS_UNREAD_CACHE_TTL')) {
+    define('HW_NOTIFICATIONS_UNREAD_CACHE_TTL', 30);
+}
+
+if (!function_exists('hw_notifications_unread_cache_key')) {
+    /**
+     * Per-user/reader cache key for unread notification counts.
+     *
+     * @param string $reader_key
+     * @return string
+     */
+    function hw_notifications_unread_cache_key($reader_key) {
+        $reader_key = sanitize_text_field((string) $reader_key);
+        if (strpos($reader_key, 'user_') === 0) {
+            $uid = absint(substr($reader_key, 5));
+            if ($uid > 0) {
+                return 'hw_notif_unread_u_' . $uid;
+            }
+        }
+        return 'hw_notif_unread_' . md5($reader_key);
+    }
+}
+
+if (!function_exists('hw_notifications_invalidate_unread_cache')) {
+    /**
+     * Immediately clear cached unread notification count for a reader key or user ID.
+     *
+     * @param string|int $reader_key_or_user_id Reader key (e.g. 'user_42') or numeric user ID.
+     */
+    function hw_notifications_invalidate_unread_cache($reader_key_or_user_id) {
+        if (is_int($reader_key_or_user_id) || ctype_digit((string) $reader_key_or_user_id)) {
+            $uid = absint($reader_key_or_user_id);
+            if ($uid <= 0) {
+                return;
+            }
+            $reader_key = 'user_' . $uid;
+        } else {
+            $reader_key = sanitize_text_field((string) $reader_key_or_user_id);
+            if ($reader_key === '') {
+                return;
+            }
+        }
+        $cache_key = hw_notifications_unread_cache_key($reader_key);
+        wp_cache_delete($cache_key, 'hw_notifications');
+        delete_transient($cache_key);
+        if (strpos($reader_key, 'user_') === 0) {
+            $uid = absint(substr($reader_key, 5));
+            if ($uid > 0 && function_exists('hw_global_nav_invalidate_badge_cache')) {
+                hw_global_nav_invalidate_badge_cache($uid, 'notifications');
+            }
+        }
+    }
+}
+
 if (!function_exists('hw_notifications_table')) {
     function hw_notifications_table() {
         global $wpdb;
@@ -54,6 +108,12 @@ if (!function_exists('hw_notifications_insert')) {
             return 0;
         }
         $type = sanitize_key((string) $type);
+        if ($type === 'dm_message' && strpos($reader_key, 'user_') === 0) {
+            $dm_uid = absint(substr($reader_key, 5));
+            if ($dm_uid > 0 && function_exists('hw_global_nav_invalidate_dm_cache')) {
+                hw_global_nav_invalidate_dm_cache($dm_uid);
+            }
+        }
         if (!hw_notifications_should_deliver($reader_key, $type)) {
             return 0;
         }
@@ -69,7 +129,11 @@ if (!function_exists('hw_notifications_insert')) {
             ],
             ['%s', '%s', '%d', '%d', '%s', '%s']
         );
-        return (int) $wpdb->insert_id;
+        $insert_id = (int) $wpdb->insert_id;
+        if ($insert_id > 0) {
+            hw_notifications_invalidate_unread_cache($reader_key);
+        }
+        return $insert_id;
     }
 }
 
@@ -458,16 +522,39 @@ if (!function_exists('hw_notifications_maybe_email_new_chapter')) {
 
 if (!function_exists('hw_notifications_unread_count')) {
     function hw_notifications_unread_count($reader_key) {
-        global $wpdb;
-        $t = hw_notifications_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
+        $reader_key = sanitize_text_field((string) $reader_key);
+        if ($reader_key === '') {
             return 0;
         }
-        return (int) $wpdb->get_var($wpdb->prepare(
+        $cache_key = hw_notifications_unread_cache_key($reader_key);
+        $found = false;
+        $cached = wp_cache_get($cache_key, 'hw_notifications', false, $found);
+        if ($found) {
+            return max(0, (int) $cached);
+        }
+        $transient = get_transient($cache_key);
+        if ($transient !== false) {
+            $count = max(0, (int) $transient);
+            wp_cache_set($cache_key, $count, 'hw_notifications', HW_NOTIFICATIONS_UNREAD_CACHE_TTL);
+            return $count;
+        }
+        global $wpdb;
+        $t = hw_notifications_table();
+        static $table_exists = [];
+        if (!array_key_exists($t, $table_exists)) {
+            $table_exists[$t] = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t);
+        }
+        if (!$table_exists[$t]) {
+            return 0;
+        }
+        $count = max(0, (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND read_at IS NULL",
             $t,
             $reader_key
-        ));
+        )));
+        set_transient($cache_key, $count, HW_NOTIFICATIONS_UNREAD_CACHE_TTL);
+        wp_cache_set($cache_key, $count, 'hw_notifications', HW_NOTIFICATIONS_UNREAD_CACHE_TTL);
+        return $count;
     }
 }
 
@@ -821,6 +908,7 @@ add_action('wp_ajax_hw_notifications_mark_read', static function () {
         current_time('mysql'),
         $key
     ));
+    hw_notifications_invalidate_unread_cache($key);
     wp_send_json_success(['unread' => 0]);
 });
 
