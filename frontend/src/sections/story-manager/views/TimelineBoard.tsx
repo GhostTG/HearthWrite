@@ -273,8 +273,8 @@ export function TimelineBoard({
           <button type="button" className="on" aria-label={`Reset zoom, currently ${factor * 100}%`} onClick={() => changeZoom(1)}>{factor * 100}%</button>
           <button type="button" aria-label="Zoom in" disabled={factor === 4} onClick={() => changeZoom(factor * 2)}>+</button>
         </div>
-        {onSplit && <button type="button" className="btn sm hw-sm-tl-split" aria-pressed={split} onClick={onSplit}>Split view</button>}
-        {onCreate && <button type="button" className="btn sm pri" aria-expanded={composer} onClick={() => setComposer(!composer)}>+ New event</button>}
+        {onSplit && <button type="button" className="hw-sm-btn hw-sm-tl-split" aria-pressed={split} onClick={onSplit}>Split view</button>}
+        {onCreate && <button type="button" className="hw-sm-btn hw-sm-btn--primary" aria-expanded={composer} onClick={() => setComposer(!composer)}>+ New event</button>}
       </div>
       {composer && (
         <form className="hw-sm-tl-compose" onSubmit={(ev) => {
@@ -290,8 +290,8 @@ export function TimelineBoard({
           <input name="event" aria-label="Event title" placeholder="Event title" required autoFocus />
           <select name="kind" aria-label="Event type"><option value="point">Point</option><option value="span">Span</option></select>
           <select name="lane" aria-label="Lane" defaultValue={filter || model.lanes[0]?.key}>{model.lanes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select>
-          <button className="btn pri">Add Event</button>
-          <button type="button" className="btn" onClick={() => setComposer(false)}>Cancel</button>
+          <button className="hw-sm-btn hw-sm-btn--primary">Add Event</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setComposer(false)}>Cancel</button>
         </form>
       )}
       {onAddCategory && (
@@ -312,7 +312,7 @@ export function TimelineBoard({
           }}>
             <input name="name" aria-label="Row name" placeholder="Row name" required maxLength={80} />
             <select name="type" aria-label="Row type"><option value="character">Character</option><option value="location">Place</option><option value="note">Note</option></select>
-            <button className="btn" disabled={categoryBusy}>Add Row</button>
+            <button className="hw-sm-btn" disabled={categoryBusy}>Add Row</button>
             {categoryError && <span role="alert">{categoryError}</span>}
           </form>
         </details>

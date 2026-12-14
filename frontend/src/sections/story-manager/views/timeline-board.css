@@ -22,7 +22,7 @@
 .hw-sm-tl-tools :is(button, .seg) { white-space: nowrap; }
 .hw-sm-tl-tools .hw-sm-tl-filters { overflow-x: auto; }
 .hw-sm-tl-filters button { flex: none; }
-.hw-sm-tl-split, .hw-sm-tl-tools > .pri:first-of-type { margin-inline-start: auto; }
+.hw-sm-tl-split, .hw-sm-tl-tools > .hw-sm-btn--primary:first-of-type { margin-inline-start: auto; }
 .hw-sm-tl-tools [aria-pressed="true"].hw-sm-tl-split { background: var(--ledge); }
 
 .hw-sm-tl-compose :is(input, select) {
