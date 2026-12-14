@@ -158,7 +158,7 @@
 
   /* Explore — P-DISCOVER: one vertical stream. Search and Filters share a row. */
   .hw-explore-toolbar--phone .hw-explore-toolbar__title {
-    font-family: var(--hw-font-display, Georgia, serif);
+    font-family: var(--hw-font-display, "Cormorant Garamond", serif);
     font-size: clamp(2rem, 9vw, 2.6rem);
   }
 

@@ -152,7 +152,7 @@
   top: -0.35em;
   z-index: 0;
   pointer-events: none;
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", serif);
   font-size: clamp(3.5rem, 2rem + 5vw, 7rem);
   font-weight: 600;
   line-height: 0.85;

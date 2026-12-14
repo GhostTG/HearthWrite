@@ -486,7 +486,7 @@ body a.hw-btn--primary:active {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  font-family: var(--hw-font-display, "Cormorant Garamond", Lora, Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", Lora, serif);
   font-size: 0.52em;
   font-weight: 650;
   letter-spacing: 0.05em;

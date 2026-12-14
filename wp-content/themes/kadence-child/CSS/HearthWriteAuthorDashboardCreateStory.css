@@ -2,7 +2,7 @@
  * Write flow (creator onboarding + story draft). Clay trays, tokens only.
  */
 
-body:not(.hw-room) .hw-write {
+body .hw-write {
   color: var(--text);
 }
 

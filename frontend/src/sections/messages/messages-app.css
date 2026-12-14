@@ -324,7 +324,7 @@
 
 .hw-messages-app__bubble p {
   margin: 0;
-  font-family: "Lora", Georgia, "Times New Roman", serif;
+  font-family: "Lora", serif;
   font-size: 0.94rem;
   line-height: 1.5;
   white-space: pre-wrap;
