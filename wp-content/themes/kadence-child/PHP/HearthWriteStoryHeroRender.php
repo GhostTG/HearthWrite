@@ -251,6 +251,9 @@ function hw_story_hero_shortcode_html($atts = []) {
                         class="hw-cover"
                         src="<?php echo esc_url($cover_url); ?>"
                         alt="<?php echo esc_attr($title); ?> cover"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
                     >
                 </button>
             </div>

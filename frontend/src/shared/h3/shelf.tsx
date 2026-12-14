@@ -61,15 +61,24 @@ function ClothFace({ s, w }: { s: Coverable; w: number }) {
 }
 
 /** Shared kit cover: real image, or cloth fallback when missing/broken (never a broken-image icon). */
-export function CoverFace({ s, w }: { s: Coverable; w: number }) {
+export function CoverFace({
+  s,
+  w,
+  priority = false,
+}: {
+  s: Coverable;
+  w: number;
+  priority?: boolean;
+}) {
   const [broken, setBroken] = useState(false);
   if (!isRealCover(s.cover) || broken) return <ClothFace s={s} w={w} />;
   return (
     <img
       src={s.cover}
       alt=""
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
       decoding="async"
+      fetchPriority={priority ? "high" : undefined}
       onError={() => setBroken(true)}
     />
   );
@@ -117,6 +126,7 @@ export function Book({
   overlay = false,
   rank,
   wtrPin = true,
+  priority = false,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -125,6 +135,7 @@ export function Book({
   overlay?: boolean;
   rank?: number;
   wtrPin?: boolean;
+  priority?: boolean;
 }) {
   void overlay;
   const title = decode(card.title);
@@ -141,7 +152,7 @@ export function Book({
             e.preventDefault();
           }}
         >
-          <CoverFace s={card} w={w} />
+          <CoverFace s={card} w={w} priority={priority} />
         </a>
         {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
         {wtrPin ? <WantToReadPin card={card} /> : null}
