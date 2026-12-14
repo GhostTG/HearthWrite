@@ -106,7 +106,7 @@ export function MentionCard({
         <FeatureTag attrs={entity.attrs} />
       </div>
       {entity.summary ? <span className="hw-sm-mention-summary">{entity.summary}</span> : null}
-      <button type="button" className="btn sm" onClick={onOpen}>Open dossier</button>
+      <button type="button" className="btn sm" onMouseDown={(event) => event.preventDefault()} onClick={onOpen}>Open dossier</button>
     </div>
   );
 }
