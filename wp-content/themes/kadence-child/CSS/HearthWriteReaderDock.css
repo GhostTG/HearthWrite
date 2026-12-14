@@ -388,11 +388,11 @@
 
 .hw-rd-font__aa { font: 600 22px/1 var(--disp); }
 .hw-rd-font__name { font: 600 11px/1 var(--ui); color: var(--muted); }
-.hw-rd-font[data-hw-rd-font="lora"] .hw-rd-font__aa { font-family: Lora, Georgia, serif; font-size: 19px; }
-.hw-rd-font[data-hw-rd-font="source"] .hw-rd-font__aa { font-family: Lora, Georgia, serif; font-size: 19px; }
-.hw-rd-font[data-hw-rd-font="georgia"] .hw-rd-font__aa { font-family: Georgia, serif; font-size: 19px; }
+.hw-rd-font[data-hw-rd-font="lora"] .hw-rd-font__aa { font-family: Lora, serif; font-size: 19px; }
+.hw-rd-font[data-hw-rd-font="source"] .hw-rd-font__aa { font-family: Lora, serif; font-size: 19px; }
+.hw-rd-font[data-hw-rd-font="georgia"] .hw-rd-font__aa { font-family: ui-serif, serif; font-size: 19px; }
 .hw-rd-font[data-hw-rd-font="sans"] .hw-rd-font__aa { font-family: var(--ui); font-size: 18px; }
-.hw-rd-font[data-hw-rd-font="clear"] .hw-rd-font__aa { font-family: Verdana, Tahoma, sans-serif; font-size: 16px; }
+.hw-rd-font[data-hw-rd-font="clear"] .hw-rd-font__aa { font-family: ui-sans-serif, sans-serif; font-size: 16px; }
 
 .hw-rd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 

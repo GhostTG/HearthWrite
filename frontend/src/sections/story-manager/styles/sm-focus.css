@@ -598,7 +598,7 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-binder__move {
-  font-family: "Segoe UI Symbol", "Apple Color Emoji", "Noto Sans Symbols", sans-serif;
+  font-family: "DM Sans", emoji, sans-serif;
   appearance: none;
   border: 1px solid var(--hw-sm-line);
   background: var(--hw-elevated);

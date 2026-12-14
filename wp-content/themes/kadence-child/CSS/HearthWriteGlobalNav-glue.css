@@ -431,7 +431,7 @@ button.wnav-av {
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    font-family: var(--hw-font-display, "Cormorant Garamond", Georgia, serif);
+    font-family: var(--hw-font-display, "Cormorant Garamond", serif);
     font-size: 1.25rem;
   }
   .hw-phone-more__close {
@@ -503,10 +503,9 @@ button.wnav-av {
   color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
 }
 @media (max-width: 720px) {
-  /* Transparent phone header on profile; preserve theme-aware ink over the wash.
-     Room (P1A-05): :not(.hw-room), matching the desktop guard. Position rules stay. */
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-site-header.hw-global-nav,
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav {
+  /* Transparent phone header on profile; preserve theme-aware ink over the wash. */
+  body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -516,10 +515,10 @@ button.wnav-av {
     -webkit-backdrop-filter: none !important;
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand,
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__brand-text,
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon-btn,
-  body.hw-profile-page.hw-global-nav-active:not(.hw-room) .hw-global-nav__icon {
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__brand-text,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon-btn,
+  body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon {
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
 }

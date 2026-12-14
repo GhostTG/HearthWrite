@@ -416,7 +416,7 @@
 }
 
 .hw-sm-style-sample.is-body {
-  font-family: Georgia, serif;
+  font-family: Lora, serif;
   font-size: 1rem;
   font-weight: 400;
 }
@@ -525,7 +525,7 @@
   border: 1px solid var(--hw-sm-line);
   border-radius: 12px;
   padding: 1.4rem 1.5rem;
-  font-family: Lora, Georgia, serif;
+  font-family: Lora, serif;
   font-size: 1.15rem;
   line-height: 1.7;
   outline: none;

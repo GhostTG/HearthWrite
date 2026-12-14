@@ -201,7 +201,7 @@ button.hw-story-cover:hover .hw-story-cover__lift,
   right: 10%;
   bottom: 12%;
   z-index: 7;
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", serif);
   font-size: clamp(0.72rem, 0.6rem + 0.45vw, 1.05rem);
   line-height: 1.15;
   letter-spacing: 0.02em;

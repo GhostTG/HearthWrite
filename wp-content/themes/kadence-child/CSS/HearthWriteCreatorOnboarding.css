@@ -2,7 +2,7 @@
  * Creator onboarding page canvas. The write flow itself is .hw-write.
  */
 
-body:not(.hw-room).hw-creator-onboarding-page {
+body.hw-creator-onboarding-page {
   overflow-x: clip;
   background: var(--room);
   color: var(--text);

@@ -99,7 +99,7 @@ body.hw-explore-page .hw-explore-shell{
   margin: 0 auto;
   padding: clamp(72px, 7vw, 100px) var(--hw-stage-pad, clamp(16px, 3.6vw, 40px)) 40px;
   color: var(--hw-text);
-  font-family: Lora, Georgia, "Times New Roman", serif;
+  font-family: Lora, serif;
 }
 
 /* Slim toolbar — no bulky card shell */
@@ -119,7 +119,7 @@ body.hw-explore-page .hw-explore-shell{
 }
 .hw-explore-toolbar .hw-explore-title{
   margin: 0;
-  font-family: "Cormorant Garamond", Lora, Georgia, serif;
+  font-family: "Cormorant Garamond", Lora, serif;
   font-size: clamp(1.35rem, 2.4vw, 1.75rem);
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -2471,7 +2471,7 @@ body.hw-explore-page .hw-explore-filters-modal .hw-explore-pill.is-active .hw-ex
   padding: 0.75rem 0.75rem 1rem;
 }
 .hw-explore-results .hw-promo-card__title {
-  font-family: var(--hw-font-display, Georgia, serif);
+  font-family: var(--hw-font-display, "Cormorant Garamond", serif);
   font-size: 1rem;
   line-height: 1.2;
   color: var(--hw-text-strong);

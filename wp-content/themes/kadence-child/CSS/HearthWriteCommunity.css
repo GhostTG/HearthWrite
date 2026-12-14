@@ -176,7 +176,7 @@
   margin: 0 !important;
   line-height: 1.2 !important;
   color: #fff8ec !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.45rem !important;
   transform: none !important;
 }
@@ -731,7 +731,7 @@ a.hw-community__author-link:focus-visible {
 .hw-communities-explore {
   --hw-cex-rail: 220px;
   --hw-cex-ember: var(--hw-flame);
-  font-family: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
 }
 
 .hw-cex__hero {
@@ -791,7 +791,7 @@ a.hw-community__author-link:focus-visible {
 
 .hw-communities-explore h1 {
   margin: 0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: clamp(2rem, 4vw, 2.75rem) !important;
   color: #fff8ec !important;
   line-height: 1.1 !important;
@@ -1034,7 +1034,7 @@ a.hw-community__author-link:focus-visible {
 }
 
 .hw-cex__card-icon--fallback {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -1056,7 +1056,7 @@ a.hw-community__author-link:focus-visible {
 
 .hw-cex__card-title {
   margin: 0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.1rem !important;
   line-height: 1.25 !important;
   color: #fff8ec !important;
@@ -1312,7 +1312,7 @@ a.hw-community__author-link:focus-visible {
 .hw-cex__joined-head h2 {
   margin: 0 0 0.2rem !important;
   font-size: 1.2rem !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   color: #fff4e6 !important;
 }
 
@@ -1364,7 +1364,7 @@ a.hw-community__author-link:focus-visible {
 .hw-cex__joined-avatar--fallback {
   display: grid;
   place-items: center;
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1rem;
   font-weight: 700;
   color: #ffd9a0;
@@ -1801,7 +1801,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-cex__browse-title {
   margin: 0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.35rem !important;
   color: #fff4e6 !important;
   grid-column: 1;
@@ -1934,7 +1934,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 }
 
 .hw-community--polished .hw-community__topic-title strong {
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.08rem !important;
 }
 
@@ -2120,7 +2120,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 }
 
 .hw-community--compact.hw-community--polished .hw-community__pulse-chip strong {
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.28rem !important;
   color: #fff4e4 !important;
   line-height: 1.15 !important;
@@ -2140,7 +2140,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-community--compact.hw-community--polished .hw-community__pulse-hot a {
   color: #ffd4a0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 0.98rem !important;
   line-height: 1.25 !important;
 }
@@ -2188,7 +2188,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-community--compact.hw-community--polished .hw-community__section-title {
   margin: 0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.18rem !important;
   color: #fff4e4 !important;
 }
@@ -2271,12 +2271,12 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 .hw-community--compact.hw-community--polished .hw-community__empty,
 .hw-community--compact.hw-community--polished .hw-community__empty-kicker {
   font-style: normal !important;
-  font-family: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif) !important;
+  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif) !important;
 }
 
 .hw-community--compact.hw-community--polished .hw-community__empty-kicker {
   color: rgba(var(--hw-flame-rgb, 184, 92, 58), 0.95) !important;
-  font-family: var(--hw-font-display, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--hw-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.05rem !important;
   letter-spacing: 0.04em !important;
   text-transform: none !important;
@@ -2690,7 +2690,7 @@ html.hw-community-members-open {
 
 .hw-community--space .hw-community__section-title {
   margin: 0 !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.25rem !important;
   color: #fff4e6 !important;
   font-weight: 650 !important;
@@ -2734,7 +2734,7 @@ html.hw-community-members-open {
 
 .hw-community--space .hw-community__empty-kicker {
   margin: 0 0 0.35rem !important;
-  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.15rem !important;
   color: #e8c49a !important;
 }
@@ -2900,7 +2900,7 @@ html.hw-community-members-open {
   --hw-cex-glass: var(--hw-panel);
   --hw-cex-border: var(--hw-border, rgba(var(--hw-gold-rgb),  0.14));
   --hw-cex-serif: var(--hw-font-display, "Cormorant Garamond", Georgia, "Times New Roman", serif);
-  --hw-cex-ui: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-cex-ui: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   color: var(--hw-cex-ink);
   font-family: var(--hw-cex-ui);
   background: var(--hw-cex-deep);
@@ -3182,7 +3182,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   --hw-cex-accent-2: var(--hw-gold);
   --hw-cex-line: var(--hw-border, rgba(var(--hw-gold-rgb),  0.14));
   --hw-cex-serif: var(--hw-font-display, "Cormorant Garamond", Georgia, "Times New Roman", serif);
-  --hw-cex-ui: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-cex-ui: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   --hw-cex-stage-max: min(var(--hw-stage-max, 1920px), 100%);
   --hw-cex-stage-pad: var(--hw-stage-pad, clamp(1.25rem, 3.5vw, 3.5rem));
   position: relative;
@@ -3909,7 +3909,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   --hw-story-accent-rgb: var(--hw-fe-accent-rgb, 184, 92, 58);
   --hw-story-border: var(--hw-fe-border);
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
   max-width: none;
 }
 
@@ -4013,7 +4013,7 @@ body.hw-community-story-space .entry-content {
 
 .hw-community--story .hw-community__title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: clamp(1.65rem, 3.2vw, 2.35rem) !important;
   font-weight: 600 !important;
   line-height: 1.15 !important;
@@ -4142,7 +4142,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story .hw-community__section-title,
 .hw-community--story.hw-community--space .hw-community__section-title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.2rem !important;
   font-weight: 650 !important;
 }
@@ -4207,7 +4207,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story.hw-community--space .hw-community__empty-kicker,
 .hw-community.hw-community--story .hw-community__empty-kicker {
   color: var(--hw-story-accent) !important;
-  font-family: var(--hw-fe-font-display, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.15rem !important;
   letter-spacing: 0.02em !important;
   text-transform: none !important;
@@ -4256,7 +4256,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story.hw-community--space .hw-community__composer--new .hw-community__form-title,
 .hw-community--story.hw-community--compact.hw-community--polished .hw-community__form-title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
 }
 
 .hw-community--story .hw-community__new-topic label,
