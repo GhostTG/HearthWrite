@@ -56,17 +56,21 @@ if (!function_exists('hw_ad_community_story_stats')) {
         }
 
         $topics = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$topics_t} WHERE scope_type='story' AND scope_id=%d AND status='visible'",
+            "SELECT COUNT(*) FROM %i WHERE scope_type = 'story' AND scope_id = %d AND status = 'visible'",
+            $topics_t,
             $story_id
         ));
         $replies = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$replies_t} r
-             INNER JOIN {$topics_t} t ON t.id = r.topic_id
-             WHERE t.scope_type='story' AND t.scope_id=%d AND r.status='visible'",
+            "SELECT COUNT(*) FROM %i r
+             INNER JOIN %i t ON t.id = r.topic_id
+             WHERE t.scope_type = 'story' AND t.scope_id = %d AND r.status = 'visible'",
+            $replies_t,
+            $topics_t,
             $story_id
         ));
         $last = (string) $wpdb->get_var($wpdb->prepare(
-            "SELECT MAX(last_activity_at) FROM {$topics_t} WHERE scope_type='story' AND scope_id=%d",
+            "SELECT MAX(last_activity_at) FROM %i WHERE scope_type = 'story' AND scope_id = %d",
+            $topics_t,
             $story_id
         ));
         $unanswered = (int) $wpdb->get_var($wpdb->prepare(
@@ -281,7 +285,8 @@ if (!function_exists('hw_ad_community_list_open_reports')) {
                 }
             } elseif ($target_type === 'reply') {
                 $reply = $wpdb->get_row($wpdb->prepare(
-                    "SELECT body, topic_id FROM {$replies_t} WHERE id=%d",
+                    'SELECT body, topic_id FROM %i WHERE id = %d',
+                    $replies_t,
                     $target_id
                 ), ARRAY_A);
                 if ($reply) {
@@ -349,29 +354,33 @@ if (!function_exists('hw_ad_community_hot_topics')) {
         }
         $in = implode(',', array_fill(0, count($story_ids), '%d'));
         $since = date('Y-m-d H:i:s', current_time('timestamp') - (14 * DAY_IN_SECONDS));
-        $sql_recent = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
                  FROM %i
                  WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
                    AND last_activity_at >= %s
                  ORDER BY reply_count DESC, score DESC, last_activity_at DESC
-                 LIMIT %d";
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
-        $rows = $wpdb->get_results(
-            $wpdb->prepare($sql_recent, $topics_t, 'story', ...$story_ids, ...['visible', $since, $limit]),
+                 LIMIT %d",
+                array_merge([$topics_t, 'story'], $story_ids, ['visible', $since, $limit])
+            ),
             ARRAY_A
         );
         if (!$rows) {
-            $sql_all = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
-                 FROM %i
-                 WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
-                 ORDER BY reply_count DESC, score DESC, last_activity_at DESC
-                 LIMIT %d";
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
             $rows = $wpdb->get_results(
-                $wpdb->prepare($sql_all, $topics_t, 'story', ...$story_ids, ...['visible', $limit]),
+                $wpdb->prepare(
+                    "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+                     FROM %i
+                     WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
+                     ORDER BY reply_count DESC, score DESC, last_activity_at DESC
+                     LIMIT %d",
+                    array_merge([$topics_t, 'story'], $story_ids, ['visible', $limit])
+                ),
                 ARRAY_A
             );
         }
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $out = [];
         foreach ($rows ?: [] as $row) {
             $sid = (int) ($row['scope_id'] ?? 0);
@@ -415,17 +424,20 @@ if (!function_exists('hw_ad_community_unanswered_topics')) {
             return [];
         }
         $in = implode(',', array_fill(0, count($story_ids), '%d'));
-        $sql_unanswered = "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
-             FROM %i
-             WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
-               AND reply_count = 0
-             ORDER BY last_activity_at DESC
-             LIMIT %d";
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders only; ids are absint.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
         $rows = $wpdb->get_results(
-            $wpdb->prepare($sql_unanswered, $topics_t, 'story', ...$story_ids, ...['visible', $limit]),
+            $wpdb->prepare(
+                "SELECT id, scope_id, author_user_id, title, reply_count, score, last_activity_at
+                 FROM %i
+                 WHERE scope_type = %s AND scope_id IN ({$in}) AND status = %s
+                   AND reply_count = 0
+                 ORDER BY last_activity_at DESC
+                 LIMIT %d",
+                array_merge([$topics_t, 'story'], $story_ids, ['visible', $limit])
+            ),
             ARRAY_A
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $out = [];
         foreach ($rows ?: [] as $row) {
             $sid = (int) ($row['scope_id'] ?? 0);
@@ -476,10 +488,11 @@ if (!function_exists('hw_ad_community_list_owned_social')) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT id, slug, name, member_count FROM {$table}
+                "SELECT id, slug, name, member_count FROM %i
                  WHERE owner_id = %d AND status = 'active'
                  ORDER BY updated_at DESC, id DESC
                  LIMIT %d",
+                $table,
                 $user_id,
                 $limit
             ),

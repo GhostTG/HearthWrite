@@ -1118,10 +1118,11 @@ function hw_community_load_php_render() {
 }
 
 function hw_community_request_needs_render() {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy render loading.
     if (!empty($_GET['hw_space'])) {
         return true;
     }
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
     if ($uri === '') {
         return false;
     }
@@ -1135,6 +1136,7 @@ if (hw_community_request_needs_render()) {
 }
 
 add_action('wp', static function () {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy render loading.
     if (!empty($_GET['hw_space']) || is_singular('story')) {
         hw_community_load_php_render();
         return;

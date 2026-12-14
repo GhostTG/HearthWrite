@@ -58,7 +58,7 @@ function hw_arena_load_admin() {
 }
 
 function hw_arena_request_is_hub() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
     if ($uri === '') {
         return false;
     }
@@ -68,7 +68,8 @@ function hw_arena_request_is_hub() {
 }
 
 function hw_arena_request_is_ajax() {
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     return $action !== '' && str_starts_with($action, 'hw_arena_');
 }
 
@@ -259,10 +260,13 @@ function hw_arena_migrate_v11_unique_user_prompt() {
     }
 
     $dupes = $wpdb->get_results(
-        "SELECT user_id, prompt_id, COUNT(*) AS c
-         FROM {$subs}
-         GROUP BY user_id, prompt_id
-         HAVING c > 1",
+        $wpdb->prepare(
+            'SELECT user_id, prompt_id, COUNT(*) AS c
+             FROM %i
+             GROUP BY user_id, prompt_id
+             HAVING c > 1',
+            $subs
+        ),
         ARRAY_A
     );
     foreach ((array) $dupes as $row) {
@@ -272,9 +276,10 @@ function hw_arena_migrate_v11_unique_user_prompt() {
             continue;
         }
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM {$subs}
-             WHERE user_id=%d AND prompt_id=%d
+            "SELECT id FROM %i
+             WHERE user_id = %d AND prompt_id = %d
              ORDER BY FIELD(status,'published','draft','hidden','submitted'), id DESC",
+            $subs,
             $uid,
             $pid
         ));
@@ -291,7 +296,7 @@ function hw_arena_migrate_v11_unique_user_prompt() {
         unset($keep);
     }
 
-    $indexes = $wpdb->get_results("SHOW INDEX FROM {$subs}", ARRAY_A);
+    $indexes = $wpdb->get_results($wpdb->prepare('SHOW INDEX FROM %i', $subs), ARRAY_A);
     $has_unique = false;
     $has_old_key = false;
     foreach ((array) $indexes as $idx) {

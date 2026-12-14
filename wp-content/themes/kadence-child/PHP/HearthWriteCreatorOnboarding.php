@@ -283,6 +283,7 @@ if (!function_exists('hw_creator_onboarding_shortcode')) {
         }
         $avatar_url = $logged_in && function_exists('hw_profile_avatar_url') ? hw_profile_avatar_url($user_id, 128) : '';
         $joined = $user ? mysql2date('M Y', $user->user_registered) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only status query param.
         $error = isset($_GET['hw_onboard_error']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_onboard_error'])) : '';
         $become_url = wp_nonce_url(
             admin_url('admin-post.php?action=hw_creator_onboarding_become'),

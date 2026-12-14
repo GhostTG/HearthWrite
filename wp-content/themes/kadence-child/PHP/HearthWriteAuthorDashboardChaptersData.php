@@ -155,7 +155,9 @@ function hw_ad_ajax_chapter_save() {
             'status' => $saved ? (string) $saved->post_status : 'draft',
         ]);
     }
-    $posted = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : ''; $content = function_exists('hw_story_manager_kses_chapter') ? hw_story_manager_kses_chapter($posted) : wp_kses_post($posted);
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized immediately via hw_story_manager_kses_chapter() / wp_kses_post().
+    $posted = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : '';
+    $content = function_exists('hw_story_manager_kses_chapter') ? hw_story_manager_kses_chapter($posted) : wp_kses_post($posted);
     $autosave = isset($_POST['autosave']) && sanitize_text_field(wp_unslash((string) $_POST['autosave'])) === '1';
     $status = isset($_POST['status']) ? sanitize_key((string) wp_unslash($_POST['status'])) : 'draft';
     if (!in_array($status, ['draft', 'publish', 'future'], true)) {
@@ -565,11 +567,13 @@ function hw_ad_ajax_chapter_import_parse() {
             wp_send_json_error(['message' => 'URL import unavailable.']);
         }
         $parsed = hw_import_parse_url($url, ['fill_bodies' => false]);
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- temp upload path validated by is_uploaded_file().
     } elseif (!empty($_FILES['file']['tmp_name']) && is_uploaded_file($_FILES['file']['tmp_name'])) {
-        $name = isset($_FILES['file']['name']) ? (string) $_FILES['file']['name'] : 'upload.txt';
+        $name = isset($_FILES['file']['name']) ? sanitize_file_name(wp_unslash((string) $_FILES['file']['name'])) : 'upload.txt';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- temp upload path validated by is_uploaded_file() above.
         $parsed = hw_import_parse_file($_FILES['file']['tmp_name'], $name);
     } else {
-        $text = isset($_POST['text']) ? (string) wp_unslash($_POST['text']) : '';
+        $text = isset($_POST['text']) ? sanitize_textarea_field(wp_unslash((string) $_POST['text'])) : '';
         $text = trim($text);
         if ($text === '') {
             wp_send_json_error(['message' => 'Paste text, upload a file, or enter a URL.']);

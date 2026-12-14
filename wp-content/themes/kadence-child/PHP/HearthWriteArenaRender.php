@@ -89,7 +89,9 @@ function hw_arena_render_view_body($view, $args = []) {
     $progress = $uid ? hw_arena_user_progress_summary($uid) : null;
 
     $entry_id = isset($args['entry_id']) ? absint($args['entry_id']) : 0;
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
     if ($entry_id <= 0 && isset($_GET['hw_arena_entry'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
         $entry_id = absint($_GET['hw_arena_entry']);
     }
 
@@ -270,7 +272,9 @@ function hw_arena_shortcode($atts = []) {
         'view' => '',
     ], (array) $atts, 'hearthwrite_writing_arena');
 
-    $view = sanitize_key((string) ($atts['view'] ?: ($_GET['hw_arena_view'] ?? 'hub')));
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
+    $raw_view = $atts['view'] ?: (isset($_GET['hw_arena_view']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_view'])) : 'hub');
+    $view = sanitize_key((string) $raw_view);
     if (!in_array($view, ['hub', 'write', 'archive', 'entry', 'leaderboard'], true)) {
         $view = 'hub';
     }
@@ -291,12 +295,14 @@ function hw_arena_shortcode($atts = []) {
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $archive_url = add_query_arg('hw_arena_view', 'archive', hw_arena_url());
     $hub_url = hw_arena_url();
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query params for view rendering.
     $body = hw_arena_render_view_body($view, [
         'sort' => isset($_GET['hw_arena_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_arena_sort'])) : '',
         'page' => isset($_GET['hw_arena_page']) ? absint($_GET['hw_arena_page']) : 0,
         'prompt_id' => isset($_GET['hw_arena_prompt']) ? absint($_GET['hw_arena_prompt']) : 0,
         'entry_id' => isset($_GET['hw_arena_entry']) ? absint($_GET['hw_arena_entry']) : 0,
     ]);
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
     $tab = static function ($key, $label, $url, $active) {
         $cls = 'hw-arena__tab' . ($active ? ' on is-active' : '');
@@ -556,7 +562,8 @@ function hw_arena_render_leaderboard_view($prompt, $meta, $progress = null) {
     $write_url = add_query_arg('hw_arena_view', 'write', hw_arena_url());
     $ends_label = $prompt ? hw_arena_ends_in_label((string) ($meta['ends_at'] ?? '')) : '';
     $week_label = $prompt ? hw_arena_week_of_label((string) ($meta['starts_at'] ?? ''), $prompt) : '';
-    $scope = (isset($_GET['hw_arena_lb']) && (string) $_GET['hw_arena_lb'] === 'alltime') ? 'alltime' : 'week';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param.
+    $scope = (isset($_GET['hw_arena_lb']) && sanitize_key(wp_unslash((string) $_GET['hw_arena_lb'])) === 'alltime') ? 'alltime' : 'week';
     $podium = ($scope === 'week') ? array_slice($rows_week, 0, 3) : [];
 
     ob_start();

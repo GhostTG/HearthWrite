@@ -30,8 +30,9 @@ if (!function_exists('hw_ad_analytics_active_readers_for_range')) {
             $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
             $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
             $count = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
+                "SELECT COUNT(DISTINCT reader_key) FROM %i
                 WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
@@ -101,10 +102,16 @@ if (!function_exists('hw_ad_analytics_count_chapter_likes')) {
         $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
         $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
         $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
-        $sql = "SELECT COUNT(*) FROM {$likes_table}
-            WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s";
-
-        return (int) $wpdb->get_var($wpdb->prepare($sql, array_merge($chapter_ids, [$start, $end])));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
+        $count = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i
+                WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s",
+                array_merge([$likes_table], $chapter_ids, [$start, $end])
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        return $count;
     }
 }
 
@@ -131,13 +138,15 @@ if (!function_exists('hw_ad_analytics_chapter_interaction_rows')) {
         $likes_table = function_exists('hw_table_name') ? hw_table_name('hw_chapter_likes') : '';
         if ($likes_table) {
             $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
             $rows = (array) $wpdb->get_results($wpdb->prepare(
                 "SELECT chapter_id, COUNT(*) AS cnt
-                 FROM {$likes_table}
+                 FROM %i
                  WHERE chapter_id IN ({$placeholders})
                  GROUP BY chapter_id",
-                $chapter_ids
+                array_merge([$likes_table], $chapter_ids)
             ), ARRAY_A);
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             foreach ($rows as $row) {
                 $likes_map[(int) ($row['chapter_id'] ?? 0)] = (int) ($row['cnt'] ?? 0);
             }
@@ -145,6 +154,7 @@ if (!function_exists('hw_ad_analytics_chapter_interaction_rows')) {
 
         $comments_map = [];
         $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- dynamic IN placeholders bound via $chapter_ids.
         $c_rows = (array) $wpdb->get_results($wpdb->prepare(
             "SELECT comment_post_ID AS chapter_id, COUNT(*) AS cnt
              FROM {$wpdb->comments}
@@ -152,6 +162,7 @@ if (!function_exists('hw_ad_analytics_chapter_interaction_rows')) {
              GROUP BY comment_post_ID",
             $chapter_ids
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         foreach ($c_rows as $row) {
             $comments_map[(int) ($row['chapter_id'] ?? 0)] = (int) ($row['cnt'] ?? 0);
         }
@@ -243,12 +254,13 @@ if (!function_exists('hw_ad_analytics_read_depth_display')) {
         $state_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : '';
         if ($state_table) {
             $avg_chapters = $wpdb->get_var($wpdb->prepare(
-                "SELECT AVG(chapter_depth) FROM (
+                'SELECT AVG(chapter_depth) FROM (
                     SELECT COUNT(DISTINCT chapter_id) AS chapter_depth
-                    FROM {$state_table}
+                    FROM %i
                     WHERE story_id = %d AND chapter_id > 0
                     GROUP BY reader_key
-                ) reader_depths",
+                ) reader_depths',
+                $state_table,
                 $story_id
             ));
             $avg_chapters = $avg_chapters !== null ? (float) $avg_chapters : null;
@@ -356,8 +368,9 @@ if (!function_exists('hw_ad_analytics_followers_in_range')) {
             $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
             $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
             return (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$events_table}
+                "SELECT COUNT(*) FROM %i
                 WHERE story_id = %d AND event_type = 'follow' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
@@ -385,8 +398,9 @@ if (!function_exists('hw_ad_analytics_views_in_range')) {
             $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
             $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
             return (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$events_table}
+                "SELECT COUNT(*) FROM %i
                 WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
@@ -421,13 +435,14 @@ if (!function_exists('hw_ad_analytics_avg_chapters_reached_in_range')) {
         $avg = $wpdb->get_var($wpdb->prepare(
             "SELECT AVG(chapter_depth) FROM (
                 SELECT COUNT(DISTINCT chapter_id) AS chapter_depth
-                FROM {$events_table}
+                FROM %i
                 WHERE story_id = %d
                   AND event_type = 'open'
                   AND chapter_id > 0
                   AND created_at BETWEEN %s AND %s
                 GROUP BY reader_key
             ) depths",
+            $events_table,
             $story_id,
             $start,
             $end
@@ -467,13 +482,14 @@ if (!function_exists('hw_ad_analytics_retention_rate_in_range')) {
                 SUM(CASE WHEN chapter_depth >= 2 THEN 1 ELSE 0 END) AS readers_two_plus
             FROM (
                 SELECT reader_key, COUNT(DISTINCT chapter_id) AS chapter_depth
-                FROM {$events_table}
+                FROM %i
                 WHERE story_id = %d
                   AND event_type = 'open'
                   AND chapter_id > 0
                   AND created_at BETWEEN %s AND %s
                 GROUP BY reader_key
             ) depths",
+            $events_table,
             $story_id,
             $start,
             $end

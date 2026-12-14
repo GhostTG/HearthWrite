@@ -113,7 +113,7 @@ function hw_arena_get_submission($id) {
         return null;
     }
     $t = hw_table_name('hw_prompt_submissions');
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE id=%d LIMIT 1", (int) $id), ARRAY_A);
+    $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d LIMIT 1', $t, (int) $id), ARRAY_A);
     return is_array($row) ? $row : null;
 }
 
@@ -127,7 +127,8 @@ function hw_arena_get_user_submission($prompt_id, $user_id) {
     }
     $t = hw_table_name('hw_prompt_submissions');
     $row = $wpdb->get_row($wpdb->prepare(
-        "SELECT * FROM {$t} WHERE prompt_id=%d AND user_id=%d ORDER BY id DESC LIMIT 1",
+        'SELECT * FROM %i WHERE prompt_id = %d AND user_id = %d ORDER BY id DESC LIMIT 1',
+        $t,
         (int) $prompt_id,
         (int) $user_id
     ), ARRAY_A);
@@ -241,7 +242,8 @@ function hw_arena_recount_prompt_submissions($prompt_id) {
     $prompt_id = (int) $prompt_id;
     $t = hw_table_name('hw_prompt_submissions');
     $count = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$t} WHERE prompt_id=%d AND status='published'",
+        "SELECT COUNT(*) FROM %i WHERE prompt_id = %d AND status = 'published'",
+        $t,
         $prompt_id
     ));
     update_post_meta($prompt_id, 'hw_prompt_submission_count', $count);
@@ -255,14 +257,16 @@ function hw_arena_recount_submission_votes($submission_id) {
     $votes = hw_table_name('hw_prompt_votes');
     $subs = hw_table_name('hw_prompt_submissions');
     $count = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$votes} WHERE submission_id=%d",
+        'SELECT COUNT(*) FROM %i WHERE submission_id = %d',
+        $votes,
         $submission_id
     ));
     $wpdb->update($subs, ['vote_count' => $count], ['id' => $submission_id], ['%d'], ['%d']);
-    $prompt_id = (int) $wpdb->get_var($wpdb->prepare("SELECT prompt_id FROM {$subs} WHERE id=%d", $submission_id));
+    $prompt_id = (int) $wpdb->get_var($wpdb->prepare('SELECT prompt_id FROM %i WHERE id = %d', $subs, $submission_id));
     if ($prompt_id > 0) {
         $total = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(vote_count),0) FROM {$subs} WHERE prompt_id=%d AND status='published'",
+            "SELECT COALESCE(SUM(vote_count),0) FROM %i WHERE prompt_id = %d AND status = 'published'",
+            $subs,
             $prompt_id
         ));
         update_post_meta($prompt_id, 'hw_prompt_vote_total', $total);
@@ -305,7 +309,8 @@ function hw_arena_toggle_vote($submission_id, $user_id) {
 
     $votes = hw_table_name('hw_prompt_votes');
     $existing = $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$votes} WHERE submission_id=%d AND user_id=%d LIMIT 1",
+        'SELECT id FROM %i WHERE submission_id = %d AND user_id = %d LIMIT 1',
+        $votes,
         $submission_id,
         $user_id
     ));
@@ -368,10 +373,11 @@ function hw_arena_build_leaderboard($prompt_id, $limit = 25) {
     $t = hw_table_name('hw_prompt_submissions');
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT id, user_id, title, vote_count, points_earned, featured, word_count, submitted_at
-         FROM {$t}
-         WHERE prompt_id=%d AND status='published'
+         FROM %i
+         WHERE prompt_id = %d AND status = 'published'
          ORDER BY vote_count DESC, submitted_at ASC, id ASC
          LIMIT %d",
+        $t,
         $prompt_id,
         $limit
     ), ARRAY_A);
@@ -412,11 +418,12 @@ function hw_arena_build_alltime_leaderboard($limit = 25) {
         "SELECT user_id,
                 SUM(vote_count) AS vote_total,
                 COUNT(*) AS response_count
-         FROM {$t}
-         WHERE status='published' AND user_id > 0
+         FROM %i
+         WHERE status = 'published' AND user_id > 0
          GROUP BY user_id
          ORDER BY vote_total DESC, response_count DESC, user_id ASC
          LIMIT %d",
+        $t,
         $limit
     ), ARRAY_A);
     $out = [];
@@ -452,14 +459,29 @@ function hw_arena_list_submissions($prompt_id, $args = []) {
     $page = max(1, (int) ($args['page'] ?? 1));
     $per = max(1, min(40, (int) ($args['per_page'] ?? 12)));
     $offset = ($page - 1) * $per;
-    $order = ($args['order'] ?? 'votes') === 'recent' ? 'submitted_at DESC, id DESC' : 'vote_count DESC, submitted_at ASC, id ASC';
+    $is_recent = ($args['order'] ?? 'votes') === 'recent';
     $t = hw_table_name('hw_prompt_submissions');
-    $sql = $wpdb->prepare(
-        "SELECT * FROM {$t} WHERE prompt_id=%d AND status='published'",
-        $prompt_id
-    );
-    $sql .= ' ORDER BY ' . $order . ' LIMIT ' . (int) $per . ' OFFSET ' . (int) $offset;
-    $rows = $wpdb->get_results($sql, ARRAY_A);
+    $rows = $is_recent
+        ? $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' ORDER BY submitted_at DESC, id DESC LIMIT %d OFFSET %d",
+                $t,
+                $prompt_id,
+                $per,
+                $offset
+            ),
+            ARRAY_A
+        )
+        : $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' ORDER BY vote_count DESC, submitted_at ASC, id ASC LIMIT %d OFFSET %d",
+                $t,
+                $prompt_id,
+                $per,
+                $offset
+            ),
+            ARRAY_A
+        );
     return is_array($rows) ? $rows : [];
 }
 
@@ -474,7 +496,8 @@ function hw_arena_count_submissions($prompt_id) {
     }
     $t = hw_table_name('hw_prompt_submissions');
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$t} WHERE prompt_id=%d AND status='published'",
+        "SELECT COUNT(*) FROM %i WHERE prompt_id = %d AND status = 'published'",
+        $t,
         $prompt_id
     ));
 }
@@ -486,7 +509,8 @@ function hw_arena_user_voted($submission_id, $user_id) {
     }
     $votes = hw_table_name('hw_prompt_votes');
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$votes} WHERE submission_id=%d AND user_id=%d LIMIT 1",
+        'SELECT id FROM %i WHERE submission_id = %d AND user_id = %d LIMIT 1',
+        $votes,
         (int) $submission_id,
         (int) $user_id
     )) > 0;
@@ -504,7 +528,8 @@ function hw_arena_user_vote_count_for_prompt($prompt_id, $user_id) {
     }
     $votes = hw_table_name('hw_prompt_votes');
     return (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$votes} WHERE prompt_id=%d AND user_id=%d",
+        'SELECT COUNT(*) FROM %i WHERE prompt_id = %d AND user_id = %d',
+        $votes,
         $prompt_id,
         $user_id
     ));
@@ -680,9 +705,10 @@ function hw_arena_validate_submission_content($title, $content, $user_id = 0) {
             $t = hw_table_name('hw_prompt_submissions');
             $hash = md5(strtolower(preg_replace('/\s+/', ' ', $plain)));
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, user_id, content FROM {$t}
-                 WHERE prompt_id=%d AND status='published' AND user_id<>%d
+                "SELECT id, user_id, content FROM %i
+                 WHERE prompt_id = %d AND status = 'published' AND user_id <> %d
                  ORDER BY id DESC LIMIT 40",
+                $t,
                 (int) $prompt->ID,
                 (int) $user_id
             ), ARRAY_A);
@@ -716,8 +742,9 @@ function hw_arena_report_submission($submission_id, $reporter_id, $reason = '') 
     }
     $t = hw_table_name('hw_prompt_reports');
     $existing = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$t}
-         WHERE submission_id=%d AND reporter_user_id=%d AND status='open' LIMIT 1",
+        "SELECT id FROM %i
+         WHERE submission_id = %d AND reporter_user_id = %d AND status = 'open' LIMIT 1",
+        $t,
         $submission_id,
         $reporter_id
     ));
@@ -761,7 +788,8 @@ function hw_arena_list_open_reports($limit = 50) {
     $limit = max(1, min(100, (int) $limit));
     $rows = $wpdb->get_results(
         $wpdb->prepare(
-            "SELECT * FROM {$t} WHERE status='open' ORDER BY created_at DESC LIMIT %d",
+            "SELECT * FROM %i WHERE status = 'open' ORDER BY created_at DESC LIMIT %d",
+            $t,
             $limit
         ),
         ARRAY_A
@@ -879,9 +907,10 @@ function hw_arena_ensure_entry_discussion_topic($submission_id) {
         return 0;
     }
     $existing_id = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$topics_t}
+        "SELECT id FROM %i
          WHERE scope_type = 'prompt_entry' AND scope_id = %d AND status <> 'hidden'
          ORDER BY id ASC LIMIT 1",
+        $topics_t,
         $submission_id
     ));
     if ($existing_id > 0) {

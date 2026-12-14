@@ -34,8 +34,10 @@ if (!function_exists('hw_ad_parse_timeframe')) {
         $custom = false;
         $days = hw_ad_studio_range_day(hw_ad_studio_range_raw_from_args($args));
 
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only timeframe filter query params.
         $start_raw = !empty($args['hw_start']) ? (string) $args['hw_start'] : (isset($_GET['hw_start']) ? sanitize_text_field(wp_unslash($_GET['hw_start'])) : '');
         $end_raw = !empty($args['hw_end']) ? (string) $args['hw_end'] : (isset($_GET['hw_end']) ? sanitize_text_field(wp_unslash($_GET['hw_end'])) : '');
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         if ($start_raw !== '' && $end_raw !== '') {
             $start_ts = strtotime($start_raw . ' 00:00:00');
@@ -162,19 +164,22 @@ if (!function_exists('hw_ad_calculate_story_momentum_velocity')) {
 
         if ($events_table) {
             $opens = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$events_table} WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                "SELECT COUNT(*) FROM %i WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
             ));
             $unique_readers = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(DISTINCT reader_key) FROM {$events_table} WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                "SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
             ));
             $completions = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$events_table} WHERE story_id = %d AND event_type = 'completion' AND created_at BETWEEN %s AND %s",
+                "SELECT COUNT(*) FROM %i WHERE story_id = %d AND event_type = 'completion' AND created_at BETWEEN %s AND %s",
+                $events_table,
                 $story_id,
                 $start,
                 $end
@@ -184,7 +189,8 @@ if (!function_exists('hw_ad_calculate_story_momentum_velocity')) {
         $follows = 0;
         if ($interactions_table) {
             $follows = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$interactions_table} WHERE story_id = %d AND interaction_type = 'follow' AND updated_at BETWEEN %s AND %s",
+                "SELECT COUNT(*) FROM %i WHERE story_id = %d AND interaction_type = 'follow' AND updated_at BETWEEN %s AND %s",
+                $interactions_table,
                 $story_id,
                 $start,
                 $end
@@ -221,9 +227,15 @@ if (!function_exists('hw_ad_calculate_story_momentum_velocity')) {
             }));
             if (!empty($chapter_ids)) {
                 $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
-                $sql = "SELECT COUNT(*) FROM {$likes_table} WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s";
-                $params = array_merge($chapter_ids, [$start, $end]);
-                $engagement += (int) $wpdb->get_var($wpdb->prepare($sql, $params));
+                $params = array_merge([$likes_table], $chapter_ids, [$start, $end]);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $params.
+                $engagement += (int) $wpdb->get_var(
+                    $wpdb->prepare(
+                        "SELECT COUNT(*) FROM %i WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s",
+                        $params
+                    )
+                );
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             }
         }
 
@@ -440,11 +452,18 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
         $interactions_table = function_exists('hw_table_name') ? hw_table_name('hw_reader_interactions') : '';
         if ($interactions_table && !empty($story_ids)) {
             $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-            $sql = "SELECT story_id, interaction_type, updated_at, user_id, reader_key FROM {$interactions_table}
-                WHERE story_id IN ({$placeholders}) AND updated_at BETWEEN %s AND %s
-                ORDER BY updated_at DESC LIMIT 12";
-            $params = array_merge($story_ids, [$start, $end]);
-            $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+            $params = array_merge([$interactions_table], $story_ids, [$start, $end]);
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $params.
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT story_id, interaction_type, updated_at, user_id, reader_key FROM %i
+                    WHERE story_id IN ({$placeholders}) AND updated_at BETWEEN %s AND %s
+                    ORDER BY updated_at DESC LIMIT 12",
+                    $params
+                ),
+                ARRAY_A
+            );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             foreach ((array) $rows as $row) {
                 $type = (string) ($row['interaction_type'] ?? '');
                 $sid = (int) ($row['story_id'] ?? 0);
@@ -470,11 +489,18 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
             }));
             if (!empty($chapter_ids)) {
                 $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
-                $sql = "SELECT chapter_id, created_at, user_id, reader_key FROM {$likes_table}
-                    WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s
-                    ORDER BY created_at DESC LIMIT 8";
-                $params = array_merge($chapter_ids, [$start, $end]);
-                $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+                $params = array_merge([$likes_table], $chapter_ids, [$start, $end]);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $params.
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT chapter_id, created_at, user_id, reader_key FROM %i
+                        WHERE chapter_id IN ({$placeholders}) AND created_at BETWEEN %s AND %s
+                        ORDER BY created_at DESC LIMIT 8",
+                        $params
+                    ),
+                    ARRAY_A
+                );
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
                 foreach ((array) $rows as $row) {
                     $cid = (int) ($row['chapter_id'] ?? 0);
                     $ts = strtotime((string) ($row['created_at'] ?? ''));
@@ -492,11 +518,18 @@ if (!function_exists('hw_ad_get_recent_author_activity')) {
         $events_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_events') : '';
         if ($events_table && !empty($story_ids)) {
             $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-            $sql = "SELECT story_id, event_type, created_at, reader_key FROM {$events_table}
-                WHERE story_id IN ({$placeholders}) AND event_type IN ('follow','review','completion')
-                AND created_at BETWEEN %s AND %s ORDER BY created_at DESC LIMIT 8";
-            $params = array_merge($story_ids, [$start, $end]);
-            $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+            $params = array_merge([$events_table], $story_ids, [$start, $end]);
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $params.
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT story_id, event_type, created_at, reader_key FROM %i
+                    WHERE story_id IN ({$placeholders}) AND event_type IN ('follow','review','completion')
+                    AND created_at BETWEEN %s AND %s ORDER BY created_at DESC LIMIT 8",
+                    $params
+                ),
+                ARRAY_A
+            );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             foreach ((array) $rows as $row) {
                 $type = (string) ($row['event_type'] ?? '');
                 $sid = (int) ($row['story_id'] ?? 0);
@@ -577,18 +610,21 @@ if (!function_exists('hw_ad_build_momentum_chart_data')) {
                 $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
                 $start = $day_range['start_mysql'];
                 $end = $day_range['end_mysql'];
+                $day_params = array_merge([$events_table], $story_ids, [$start, $end]);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $day_params.
                 $views = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$events_table} WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s",
-                    array_merge($story_ids, [$start, $end])
+                    "SELECT COUNT(*) FROM %i WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                    $day_params
                 ));
                 $readers = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(DISTINCT reader_key) FROM {$events_table} WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s",
-                    array_merge($story_ids, [$start, $end])
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                    $day_params
                 ));
                 $reviews = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$events_table} WHERE story_id IN ({$placeholders}) AND event_type = 'review' AND created_at BETWEEN %s AND %s",
-                    array_merge($story_ids, [$start, $end])
+                    "SELECT COUNT(*) FROM %i WHERE story_id IN ({$placeholders}) AND event_type = 'review' AND created_at BETWEEN %s AND %s",
+                    $day_params
                 ));
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
                 if ($reviews >= 3) {
                     $event = __('Review Surge', 'default');
                 } elseif ($readers >= 10) {
@@ -639,9 +675,15 @@ if (!function_exists('hw_ad_count_new_readers_in_range')) {
         $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
         $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
         $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-        $sql = "SELECT COUNT(DISTINCT reader_key) FROM {$events_table}
-            WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s";
-        $count = (int) $wpdb->get_var($wpdb->prepare($sql, array_merge($story_ids, [$start, $end])));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
+        $count = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(DISTINCT reader_key) FROM %i
+                WHERE story_id IN ({$placeholders}) AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                array_merge([$events_table], $story_ids, [$start, $end])
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         return $count;
     }
 }
@@ -1119,9 +1161,16 @@ if (!function_exists('hw_ad_count_reviews_in_range')) {
         $start = $range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start']);
         $end = $range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end']);
         $placeholders = implode(',', array_fill(0, count($story_ids), '%d'));
-        $sql = "SELECT COUNT(*) FROM {$interactions_table}
-            WHERE story_id IN ({$placeholders}) AND interaction_type = 'review' AND updated_at BETWEEN %s AND %s";
-        return (int) $wpdb->get_var($wpdb->prepare($sql, array_merge($story_ids, [$start, $end])));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via array_merge.
+        $count = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i
+                WHERE story_id IN ({$placeholders}) AND interaction_type = 'review' AND updated_at BETWEEN %s AND %s",
+                array_merge([$interactions_table], $story_ids, [$start, $end])
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        return $count;
     }
 }
 

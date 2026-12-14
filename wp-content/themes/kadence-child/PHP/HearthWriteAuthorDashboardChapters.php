@@ -14,6 +14,7 @@ if (!function_exists('hw_ad_chapters_enqueue')) {
         if (!function_exists('hw_author_dashboard_is_studio_page') || !hw_author_dashboard_is_studio_page()) {
             return;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only panel routing query param.
         $panel = isset($_GET['hw_dashboard']) ? sanitize_key((string) wp_unslash($_GET['hw_dashboard'])) : '';
         if ($panel !== 'chapters') {
             return;

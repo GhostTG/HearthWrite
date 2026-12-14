@@ -66,19 +66,30 @@ function hw_infra_run_integrity(HwInfra_Report $report, array $opts = []): HwInf
         }
         $post_type = $col === 'chapter_id' ? 'chapter' : 'story';
         $count = (int) $wpdb->get_var(
-            "SELECT COUNT(*) FROM {$tbl} t
-             LEFT JOIN {$wpdb->posts} p ON p.ID=t.{$col}
-             WHERE p.ID IS NULL OR p.post_type <> '{$post_type}'
-             LIMIT 5000"
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i t
+                 LEFT JOIN {$wpdb->posts} p ON p.ID = t.%i
+                 WHERE p.ID IS NULL OR p.post_type <> %s
+                 LIMIT 5000",
+                $tbl,
+                $col,
+                $post_type
+            )
         );
         // MySQL COUNT ignores LIMIT; use subquery for sample bound
         $count = (int) $wpdb->get_var(
-            "SELECT COUNT(*) FROM (
-                SELECT t.{$col} FROM {$tbl} t
-                LEFT JOIN {$wpdb->posts} p ON p.ID=t.{$col}
-                WHERE p.ID IS NULL OR p.post_type <> '{$post_type}'
-                LIMIT 5000
-             ) x"
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.%i FROM %i t
+                    LEFT JOIN {$wpdb->posts} p ON p.ID = t.%i
+                    WHERE p.ID IS NULL OR p.post_type <> %s
+                    LIMIT 5000
+                 ) x",
+                $col,
+                $tbl,
+                $col,
+                $post_type
+            )
         );
         if ($count > 0) {
             $orphan_rows += $count;
@@ -100,12 +111,16 @@ function hw_infra_run_integrity(HwInfra_Report $report, array $opts = []): HwInf
             && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists)) === $lists
         ) {
             $bad = (int) $wpdb->get_var(
-                "SELECT COUNT(*) FROM (
-                    SELECT i.id FROM {$items} i
-                    LEFT JOIN {$lists} l ON l.id=i.list_id
-                    WHERE l.id IS NULL
-                    LIMIT 5000
-                 ) x"
+                $wpdb->prepare(
+                    'SELECT COUNT(*) FROM (
+                        SELECT i.id FROM %i i
+                        LEFT JOIN %i l ON l.id = i.list_id
+                        WHERE l.id IS NULL
+                        LIMIT 5000
+                     ) x',
+                    $items,
+                    $lists
+                )
             );
             $report->addCheck(
                 'list_items_without_list',

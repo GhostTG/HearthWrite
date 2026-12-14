@@ -100,7 +100,8 @@ if (!function_exists('hw_audience_date_buckets')) {
             $story_id = isset($range['story_id']) ? absint($range['story_id']) : 0;
             if ($events && $story_id > 0) {
                 $first = $wpdb->get_var($wpdb->prepare(
-                    "SELECT MIN(created_at) FROM {$events} WHERE story_id = %d AND event_type = 'open'",
+                    "SELECT MIN(created_at) FROM %i WHERE story_id = %d AND event_type = 'open'",
+                    $events,
                     $story_id
                 ));
                 if ($first) {
@@ -202,8 +203,9 @@ if (!function_exists('hw_audience_metric_value_for_range')) {
                     return null;
                 }
                 return (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(DISTINCT reader_key) FROM {$events}
+                    "SELECT COUNT(DISTINCT reader_key) FROM %i
                      WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s",
+                    $events,
                     $story_id,
                     $start,
                     $end
@@ -217,19 +219,21 @@ if (!function_exists('hw_audience_metric_value_for_range')) {
                         SELECT cur.reader_key
                         FROM (
                             SELECT DISTINCT reader_key
-                            FROM {$events}
+                            FROM %i
                             WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s
                         ) cur
                         LEFT JOIN (
                             SELECT DISTINCT reader_key
-                            FROM {$events}
+                            FROM %i
                             WHERE story_id = %d AND event_type = 'open' AND created_at < %s
                         ) prev ON prev.reader_key = cur.reader_key
                         WHERE prev.reader_key IS NULL
                     ) t",
+                    $events,
                     $story_id,
                     $start,
                     $end,
+                    $events,
                     $story_id,
                     $start
                 ));
@@ -256,8 +260,9 @@ if (!function_exists('hw_audience_metric_value_for_range')) {
                     return null;
                 }
                 return (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$table}
+                    "SELECT COUNT(*) FROM %i
                      WHERE story_id = %d AND interaction_type = 'favorite' AND updated_at BETWEEN %s AND %s",
+                    $table,
                     $story_id,
                     $start,
                     $end
@@ -283,8 +288,9 @@ if (!function_exists('hw_audience_count_lists_in_range')) {
             return null;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$items}
-             WHERE story_id = %d AND created_at BETWEEN %s AND %s",
+            'SELECT COUNT(*) FROM %i
+             WHERE story_id = %d AND created_at BETWEEN %s AND %s',
+            $items,
             absint($story_id),
             $start,
             $end
@@ -310,10 +316,11 @@ if (!function_exists('hw_audience_count_fans_in_range')) {
         $keys = [];
         if ($interactions) {
             $rows = (array) $wpdb->get_col($wpdb->prepare(
-                "SELECT DISTINCT reader_key FROM {$interactions}
+                "SELECT DISTINCT reader_key FROM %i
                  WHERE story_id = %d
                    AND interaction_type IN ('follow','favorite','list_add','custom_list_add')
                    AND updated_at BETWEEN %s AND %s",
+                $interactions,
                 $story_id,
                 $start,
                 $end
@@ -322,8 +329,9 @@ if (!function_exists('hw_audience_count_fans_in_range')) {
         }
         if ($events) {
             $rows = (array) $wpdb->get_col($wpdb->prepare(
-                "SELECT DISTINCT reader_key FROM {$events}
+                "SELECT DISTINCT reader_key FROM %i
                  WHERE story_id = %d AND event_type = 'follow' AND created_at BETWEEN %s AND %s",
+                $events,
                 $story_id,
                 $start,
                 $end
@@ -411,9 +419,10 @@ if (!function_exists('hw_get_reader_composition')) {
                     MIN(created_at) AS first_seen,
                     COUNT(DISTINCT DATE(created_at)) AS active_days,
                     COUNT(*) AS open_events
-             FROM {$events}
+             FROM %i
              WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s
              GROUP BY reader_key",
+            $events,
             $story_id,
             $start,
             $end
@@ -429,10 +438,11 @@ if (!function_exists('hw_get_reader_composition')) {
         if ($interactions) {
             $int_rows = (array) $wpdb->get_results($wpdb->prepare(
                 "SELECT reader_key, GROUP_CONCAT(DISTINCT interaction_type) AS types
-                 FROM {$interactions}
+                 FROM %i
                  WHERE story_id = %d
                    AND interaction_type IN ('follow','favorite','list_add','custom_list_add','review')
                  GROUP BY reader_key",
+                $interactions,
                 $story_id
             ), ARRAY_A);
             foreach ($int_rows as $row) {
@@ -444,10 +454,11 @@ if (!function_exists('hw_get_reader_composition')) {
         $session_counts = [];
         if ($sessions_table) {
             $sess_rows = (array) $wpdb->get_results($wpdb->prepare(
-                "SELECT reader_key, COUNT(*) AS sessions
-                 FROM {$sessions_table}
+                'SELECT reader_key, COUNT(*) AS sessions
+                 FROM %i
                  WHERE story_id = %d AND last_activity_at BETWEEN %s AND %s
-                 GROUP BY reader_key",
+                 GROUP BY reader_key',
+                $sessions_table,
                 $story_id,
                 $start,
                 $end
@@ -464,10 +475,11 @@ if (!function_exists('hw_get_reader_composition')) {
             $depth_rows = (array) $wpdb->get_results($wpdb->prepare(
                 "SELECT reader_key, COUNT(DISTINCT chapter_id) AS chapters_opened,
                         MAX(CASE WHEN chapter_id = %d THEN 1 ELSE 0 END) AS reached_latest
-                 FROM {$events}
+                 FROM %i
                  WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s
                  GROUP BY reader_key",
                 $latest_chapter_id,
+                $events,
                 $story_id,
                 $start,
                 $end
@@ -564,9 +576,10 @@ if (!function_exists('hw_get_reader_activity_heatmap')) {
 
         $rows = (array) $wpdb->get_results($wpdb->prepare(
             "SELECT DAYOFWEEK(created_at) AS dow, HOUR(created_at) AS hr, COUNT(*) AS cnt
-             FROM {$events}
+             FROM %i
              WHERE story_id = %d AND event_type = 'open' AND created_at BETWEEN %s AND %s
              GROUP BY dow, hr",
+            $events,
             $story_id,
             $start,
             $end
@@ -637,11 +650,12 @@ if (!function_exists('hw_get_new_reader_sources')) {
         }
 
         $rows = (array) $wpdb->get_results($wpdb->prepare(
-            "SELECT source_category AS source, SUM(signal_count) AS cnt
-             FROM {$table}
+            'SELECT source_category AS source, SUM(signal_count) AS cnt
+             FROM %i
              WHERE story_id = %d AND first_seen_at BETWEEN %s AND %s
              GROUP BY source_category
-             ORDER BY cnt DESC",
+             ORDER BY cnt DESC',
+            $table,
             $story_id,
             $start,
             $end
@@ -699,8 +713,9 @@ if (!function_exists('hw_audience_total_followers')) {
             return null;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT reader_key) FROM {$table}
+            "SELECT COUNT(DISTINCT reader_key) FROM %i
              WHERE story_id = %d AND interaction_type = 'follow'",
+            $table,
             $story_id
         ));
     }
@@ -907,13 +922,14 @@ if (!function_exists('hw_get_top_countries')) {
         $end = (string) ($range['end_mysql'] ?? '');
         $min_threshold = max(1, (int) apply_filters('hw_audience_country_privacy_threshold', 3));
         $rows = (array) $wpdb->get_results($wpdb->prepare(
-            "SELECT country_code, country_name, SUM(signal_count) AS readers
-             FROM {$table}
+            'SELECT country_code, country_name, SUM(signal_count) AS readers
+             FROM %i
              WHERE story_id = %d AND last_seen_at BETWEEN %s AND %s
              GROUP BY country_code, country_name
              HAVING SUM(signal_count) >= %d
              ORDER BY readers DESC
-             LIMIT 12",
+             LIMIT 12',
+            $table,
             $story_id,
             $start,
             $end,
@@ -960,10 +976,11 @@ if (!function_exists('hw_get_device_breakdown')) {
         $start = (string) ($range['start_mysql'] ?? '');
         $end = (string) ($range['end_mysql'] ?? '');
         $rows = (array) $wpdb->get_results($wpdb->prepare(
-            "SELECT device_type, SUM(signal_count) AS cnt
-             FROM {$table}
+            'SELECT device_type, SUM(signal_count) AS cnt
+             FROM %i
              WHERE story_id = %d AND last_seen_at BETWEEN %s AND %s
-             GROUP BY device_type",
+             GROUP BY device_type',
+            $table,
             $story_id,
             $start,
             $end

@@ -163,11 +163,13 @@ if (!function_exists('hw_cs_handle_cover_upload')) {
      * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
      */
     function hw_cs_handle_cover_upload() {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- helper called after caller verifies nonce; upload validated via is_uploaded_file(), size, finfo MIME, and media screen below.
         if (empty($_FILES['cover']) || !isset($_FILES['cover']['tmp_name']) || !is_uploaded_file($_FILES['cover']['tmp_name'])) {
             return ['ok' => false, 'error' => __('No cover file received.', 'default')];
         }
 
         $file = $_FILES['cover'];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $max_bytes = 5 * 1024 * 1024;
         if ((int) ($file['size'] ?? 0) > $max_bytes) {
             return ['ok' => false, 'error' => __('Cover must be 5MB or smaller.', 'default')];
@@ -431,7 +433,9 @@ if (!function_exists('hw_cs_resolve_fresh_workflow_context')) {
     function hw_cs_resolve_fresh_workflow_context($user_id) {
         $user_id = absint($user_id);
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only story selection query param; ownership checked below.
         if (isset($_GET['story_id'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only story selection query param; ownership checked below.
             $story_id = absint($_GET['story_id']);
             $draft = hw_cs_empty_identity_wizard_state();
             if (

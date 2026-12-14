@@ -223,21 +223,27 @@ if (!function_exists('hw_embers_balance')) {
         // reconciliation CLI, so a spend cannot be authorized against one
         // definition of "balance" and audited against another.
         $case = hw_ledger_balance_sql();
-        // Hard wallet only: purchased / hard-tagged Embers. Soft grants live on Wisps.
-        $sql = "SELECT COALESCE(SUM({$case}), 0) FROM %i
-        WHERE account_id=%d
-        AND account_type IN ({$type_placeholders})
-        AND currency IN ({$cur_placeholders})
-        AND (
-            entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
-            OR meta_json LIKE %s
-            OR meta_json LIKE %s
-        )";
         $params = array_merge([$tbl, $user_id], $types, $currencies, ['%"hard":true%', '%"hard": true%']);
 
         // Clamped for display only. hw_ledger_raw_balance() is the auditable
         // figure — a negative balance here would render as an empty wallet.
-        return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $params)));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $case is static SQL from hw_ledger_balance_sql() and IN placeholders are bound via $params.
+        $balance = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COALESCE(SUM({$case}), 0) FROM %i
+                WHERE account_id = %d
+                AND account_type IN ({$type_placeholders})
+                AND currency IN ({$cur_placeholders})
+                AND (
+                    entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
+                    OR meta_json LIKE %s
+                    OR meta_json LIKE %s
+                )",
+                $params
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        return max(0, $balance);
     }
 }
 

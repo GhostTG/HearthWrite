@@ -168,7 +168,9 @@ if (!function_exists('hw_ajax_rest_invoke_handler')) {
             return new WP_Error('handler_missing', 'No AJAX handler is registered for this action.', ['status' => 500]);
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- saving superglobal before REST-to-AJAX bridge dispatch; target handler verifies nonce.
         $backup_post = $_POST;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- saving superglobal before REST-to-AJAX bridge dispatch; target handler verifies nonce.
         $backup_request = $_REQUEST;
 
         foreach ($params as $key => $value) {

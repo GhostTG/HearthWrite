@@ -171,8 +171,10 @@ if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
         $days = (int) (($ctx['timeframe']['days'] ?? 30));
         ob_start();
         if ($tab === 'readers' && function_exists('hw_ad_render_audience_tab_panel')) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
             echo hw_ad_render_audience_tab_panel($ctx);
         } elseif ($tab === 'chapters') {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
             echo hw_ad_render_analytics_chapters_ledger($ctx);
         } elseif ($tab === 'retention') {
             $chapter_numbers = function_exists('hw_ad_analytics_published_chapter_numbers')
@@ -1026,6 +1028,7 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                         </div>
                     </section>
                 <?php else :
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
                     echo hw_ad_render_analytics_workspace_tab($active, $ctx);
                 endif; ?>
             </div>

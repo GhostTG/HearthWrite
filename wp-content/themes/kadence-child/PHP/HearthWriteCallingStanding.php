@@ -332,9 +332,11 @@ if (!function_exists('hw_calling_bot_gate_ok')) {
     function hw_calling_bot_gate_ok($action, $user_id) {
         $user_id = absint($user_id);
         $action = sanitize_key((string) $action);
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- helper called after caller verifies nonce; token validated against Turnstile API.
         $token = isset($_POST['cf-turnstile-response'])
             ? sanitize_text_field(wp_unslash((string) $_POST['cf-turnstile-response']))
             : (isset($_POST['turnstile_token']) ? sanitize_text_field(wp_unslash((string) $_POST['turnstile_token'])) : '');
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         $required = (bool) apply_filters('hw_calling_bot_gate_required', false, $action, $user_id);
         $secret = function_exists('hw_secret')
