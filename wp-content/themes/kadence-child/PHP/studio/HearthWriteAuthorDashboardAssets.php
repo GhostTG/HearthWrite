@@ -101,6 +101,37 @@ function hw_author_dashboard_enqueue_assets() {
             );
         }
     }
+    if ($panel === 'craft-studies') {
+        $prog_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteProgression.css';
+        if (is_readable($prog_css)) {
+            wp_enqueue_style(
+                'kchw-hw-progression',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteProgression.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($prog_css)
+            );
+        }
+        $lds_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteLdsStudies.css';
+        if (is_readable($lds_css)) {
+            wp_enqueue_style(
+                'kchw-hw-lds-studies',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteLdsStudies.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($lds_css)
+            );
+        }
+    }
+    if ($panel === 'writing-studio') {
+        $studio_act_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteStudioActivities.css';
+        if (is_readable($studio_act_css)) {
+            wp_enqueue_style(
+                'kchw-hw-studio-activities',
+                trailingslashit(get_stylesheet_directory_uri()) . 'CSS/HearthWriteStudioActivities.css',
+                ['kchw-hw-author-dashboard'],
+                (string) filemtime($studio_act_css)
+            );
+        }
+    }
     if ($panel === 'monetization') {
         $mono_css = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteAuthorDashboardMonetization.css';
         if (is_readable($mono_css)) {

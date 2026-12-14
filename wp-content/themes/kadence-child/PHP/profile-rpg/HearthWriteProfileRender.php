@@ -27,6 +27,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         if ($uid <= 0) {
             return '<p class="hw-profile__hint">' . esc_html__('Log in to view your profile, or pass ?user=ID.', 'default') . '</p>';
         }
+        if (function_exists('hw_progression_load_render')) {
+            hw_progression_load_render();
+        }
         $user = get_userdata($uid);
         if (!$user) {
             return '<p class="hw-profile__hint">' . esc_html__('Profile not found.', 'default') . '</p>';
@@ -366,7 +369,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             }
             return '<div class="ccv cov"><img src="' . esc_url($url) . '" alt=""></div>';
         };
-        $ach_html = static function (array $rows, $track) use ($chev) {
+        $ach_html = static function (array $rows, $track) use ($chev, $catalog) {
             $earned = 0;
             foreach ($rows as $row) {
                 if (empty($row['locked'])) {
@@ -389,10 +392,17 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                 <div class="md-well p2c-achs">
                     <?php if (!$visible) : ?>
                         <p class="pf-empty"><?php esc_html_e('No achievements yet.', 'default'); ?></p>
-                    <?php else : foreach ($visible as $row) : ?>
-                        <div class="p2c-ach<?php echo !empty($row['locked']) ? ' locked' : ''; ?>">
+                    <?php else : foreach ($visible as $row) :
+                        $fam = (string) ($row['family'] ?? '');
+                        $shape = (string) ($row['shape'] ?? ($catalog[$fam]['shape'] ?? 'circle'));
+                        $tier = max(1, (int) ($row['tier'] ?? 1));
+                        $is_locked = !empty($row['locked']);
+                        ?>
+                        <div class="p2c-ach<?php echo $is_locked ? ' locked' : ''; ?>">
                             <?php
-                            if (function_exists('hw_progression_render_icon')) {
+                            if (function_exists('hw_progression_render_faceted_seal')) {
+                                echo hw_progression_render_faceted_seal($fam, $shape, $tier, $is_locked, 54); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            } elseif (function_exists('hw_progression_render_icon')) {
                                 echo hw_progression_render_icon((string) ($row['icon'] ?? 'star')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                             }
                             ?>
@@ -500,6 +510,11 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <?php endforeach; elseif (!$reader_genres) : ?><p class="pf-empty"><?php esc_html_e('No genre stats yet.', 'default'); ?></p>
                                 <?php else : foreach ($reader_genres as $gname) : ?><div class="pf-gen"><span><?php echo esc_html((string) $gname); ?></span></div><?php endforeach; endif; ?>
                             </div>
+                            <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
+                                <div class="pf-streak-wrap">
+                                    <?php echo hw_progression_render_streak_freezes_card($uid, 'read'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </div>
+                            <?php endif; ?>
                         </section>
                         <section class="lib-slab pf-blk pf-half pf-b-list" aria-label="<?php esc_attr_e('Lists', 'default'); ?>">
                             <header class="csh"><h2 class="cst"><?php esc_html_e('Lists', 'default'); ?></h2></header>
@@ -585,15 +600,34 @@ endforeach; ?></div><?php endif; ?>
                             <div class="md-well p2c-note"><?php if ($note === '') : ?><p class="pf-empty"><?php esc_html_e('No author’s note yet.', 'default'); ?></p><?php else : ?><p><?php echo esc_html($note); ?></p><?php endif; ?></div>
                         </section>
                         <section class="lib-slab pf-blk pf-half pf-b-badges" aria-label="<?php esc_attr_e('Badges', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Badges', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php
-                                $earned_author = 0;
-                                foreach ($author_badges as $brow) { if (empty($brow['locked'])) { $earned_author++; } }
-                                echo esc_html((string) $earned_author);
-                            ?></span><?php if ($author_badges) : ?><button type="button" class="clay-pill section-link" data-hw-path-open="author"><?php esc_html_e('View all', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button><?php endif; ?></div></header>
+                            <?php
+                            $earned_author_rows = array_values(array_filter($author_badges, static function ($brow) {
+                                return empty($brow['locked']);
+                            }));
+                            $earned_author = count($earned_author_rows);
+                            $display_author_badges = $earned_author > 0
+                                ? array_slice($earned_author_rows, 0, 6)
+                                : array_slice(array_values($author_badges), 0, 6);
+                            $craft_studies_url = function_exists('hw_author_dashboard_panel_url')
+                                ? hw_author_dashboard_panel_url('craft-studies')
+                                : add_query_arg('hw_dashboard', 'craft-studies', $studio);
+                            ?>
+                            <header class="csh"><h2 class="cst"><?php esc_html_e('Badges', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) $earned_author); ?></span><?php if ($is_self) : ?><a class="clay-pill section-link" href="<?php echo esc_url($craft_studies_url); ?>"><?php esc_html_e('Craft Studies', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a><?php endif; ?><?php if ($author_badges) : ?><button type="button" class="clay-pill section-link" data-hw-path-open="author"><?php esc_html_e('View all', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button><?php endif; ?></div></header>
                             <div class="md-well pf-badges">
-                                <?php if ($earned_author === 0) : ?><p class="pf-empty"><?php esc_html_e('No badges yet.', 'default'); ?></p>
-                                <?php else : foreach ($author_badges as $brow) : if (!empty($brow['locked'])) { continue; } ?>
-                                    <div class="pf-badge"><?php if (function_exists('hw_progression_render_icon')) { echo hw_progression_render_icon((string) ($brow['icon'] ?? 'star')); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG icon markup. ?><span><?php echo esc_html((string) ($brow['title'] ?? '')); ?></span></div>
+                                <?php if (!$display_author_badges) : ?><p class="pf-empty"><?php esc_html_e('No badges yet.', 'default'); ?></p>
+                                <?php else : foreach ($display_author_badges as $brow) :
+                                    $bfam = (string) ($brow['family'] ?? '');
+                                    $bshape = (string) ($brow['shape'] ?? ($catalog[$bfam]['shape'] ?? 'circle'));
+                                    $btier = max(1, (int) ($brow['tier'] ?? 1));
+                                    $blocked = !empty($brow['locked']);
+                                    ?>
+                                    <div class="pf-badge<?php echo $blocked ? ' locked' : ''; ?>"><?php
+                                        if (function_exists('hw_progression_render_faceted_seal')) {
+                                            echo hw_progression_render_faceted_seal($bfam, $bshape, $btier, $blocked, 64); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                        } elseif (function_exists('hw_progression_render_icon')) {
+                                            echo hw_progression_render_icon((string) ($brow['icon'] ?? 'star')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                        }
+                                        ?><span><?php echo esc_html((string) ($brow['title'] ?? '')); ?></span></div>
                                 <?php endforeach; endif; ?>
                             </div>
                         </section>
