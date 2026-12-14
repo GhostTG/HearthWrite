@@ -26,16 +26,199 @@ if (!defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP')) {
 }
 
 /**
- * Require a PHP module from kadence-child/PHP/ once.
+ * Load the declarative PHP module manifest (maps HearthWrite*.php => relative path under PHP/).
+ */
+if (!function_exists('kchw_hw_resolve_php_path')) {
+    $kchw_hw_manifest = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . 'manifest.php';
+    if (is_readable($kchw_hw_manifest)) {
+        require_once $kchw_hw_manifest;
+    }
+}
+
+/**
+ * Require a PHP module from kadence-child/PHP/ once, resolving through manifest.php.
  */
 function kchw_hw_require_child_php(string $basename): bool {
-    $basename = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $basename), DIRECTORY_SEPARATOR);
-    $path = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . $basename;
+    if (function_exists('kchw_hw_resolve_php_path')) {
+        $path = kchw_hw_resolve_php_path($basename);
+    } else {
+        $basename = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $basename), DIRECTORY_SEPARATOR);
+        $path = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . $basename;
+    }
     if (!is_readable($path)) {
         return false;
     }
     require_once $path;
     return true;
+}
+
+if (!function_exists('kchw_hw_request_relative_path')) {
+    /**
+     * Normalized request path relative to WordPress home_url('/'), with leading and trailing slash.
+     * Returns '' when REQUEST_URI is unavailable.
+     */
+    function kchw_hw_request_relative_path(): string {
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        if ($uri === '') {
+            return '';
+        }
+        $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
+        if ($path === '') {
+            return '';
+        }
+        $home_path = function_exists('home_url')
+            ? (string) (wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/')
+            : '/';
+        $home_path = '/' . trim($home_path, '/');
+        if ($home_path !== '/' && str_starts_with(strtolower($path), strtolower($home_path))) {
+            $rest = substr($path, strlen($home_path));
+            if ($rest === '' || $rest[0] === '/') {
+                $path = $rest === '' ? '/' : $rest;
+            }
+        }
+        $trimmed = trim($path, '/');
+        return $trimmed === '' ? '/' : '/' . $trimmed . '/';
+    }
+}
+
+if (!function_exists('kchw_hw_can_lazy_skip_frontend_modules')) {
+    /**
+     * True only on normal front-end GET/HEAD HTML page requests where schema is current
+     * and the request cannot be admin, AJAX, REST, cron, CLI, search, preview, or raw ID query.
+     */
+    function kchw_hw_can_lazy_skip_frontend_modules(): bool {
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            return false;
+        }
+        if (defined('WP_CLI') && WP_CLI) {
+            return false;
+        }
+        if (function_exists('is_admin') && is_admin()) {
+            return false;
+        }
+        if ((function_exists('wp_doing_ajax') && wp_doing_ajax()) || (defined('DOING_AJAX') && DOING_AJAX)) {
+            return false;
+        }
+        if ((function_exists('wp_doing_cron') && wp_doing_cron()) || (defined('DOING_CRON') && DOING_CRON)) {
+            return false;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return false;
+        }
+        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+            return false;
+        }
+        // During an unmigrated DB or schema version bump, load eagerly so every installer runs.
+        if (!function_exists('hw_schema_is_current') || !hw_schema_is_current()) {
+            return false;
+        }
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : '';
+        if ($method !== 'GET' && $method !== 'HEAD') {
+            return false;
+        }
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        if ($uri === '') {
+            return false;
+        }
+        $lower_uri = strtolower($uri);
+        foreach (['admin-ajax.php', 'admin-post.php', 'wp-admin', 'wp-json', 'wp-cron.php', 'wp-login.php', 'xmlrpc.php', 'rest_route='] as $special) {
+            if (str_contains($lower_uri, $special)) {
+                return false;
+            }
+        }
+        $query = (string) (wp_parse_url($uri, PHP_URL_QUERY) ?: '');
+        if ($query !== '') {
+            $params = [];
+            parse_str($query, $params);
+            foreach (['p', 'page_id', 'post_type', 'preview', 's', 'rest_route', 'hw_ads_mock', 'hw_guide', 'hw_weekly_prompt'] as $eager_param) {
+                if (array_key_exists($eager_param, $params)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+}
+
+if (!function_exists('kchw_hw_frontend_route_key')) {
+    /**
+     * Conservative allowlist of known HearthWrite front-end HTML routes.
+     * Returns '' for any unknown/custom path so callers fall back to eager loading.
+     */
+    function kchw_hw_frontend_route_key(): string {
+        if (!kchw_hw_can_lazy_skip_frontend_modules()) {
+            return '';
+        }
+        $path = strtolower(kchw_hw_request_relative_path());
+        if ($path === '') {
+            return '';
+        }
+        if ($path === '/') {
+            return 'home';
+        }
+        $prefix_map = [
+            '/explore/' => 'explore',
+            '/collections/' => 'collections',
+            '/rankings/' => 'rankings',
+            '/story/' => 'story',
+            '/chapter/' => 'chapter',
+            '/library/' => 'library',
+            '/communities/' => 'communities',
+            '/social/' => 'communities',
+            '/messages/' => 'messages',
+            '/notifications/' => 'notifications',
+            '/profile/' => 'profile',
+            '/settings/' => 'settings',
+            '/cosmetics/' => 'cosmetics',
+            '/wallet/' => 'wallet',
+            '/premium/' => 'premium',
+            '/studio/' => 'studio',
+            '/write/' => 'studio',
+            '/guidebook/' => 'guidebook',
+            '/help/' => 'guidebook',
+            '/writing-arena/' => 'arena',
+            '/job-board/' => 'quest-board',
+            '/quest-board/' => 'quest-board',
+            '/suggestions/' => 'suggestions',
+            '/creator-onboarding/' => 'creator-onboarding',
+            '/about/' => 'launch',
+            '/guidelines/' => 'launch',
+            '/originality/' => 'launch',
+            '/contests/' => 'launch',
+            '/for-authors/' => 'launch',
+            '/creators/' => 'launch',
+            '/how-rankings-work/' => 'launch',
+            '/migrate-from-royal-road/' => 'launch',
+            '/privacy/' => 'legal',
+            '/terms/' => 'legal',
+            '/login/' => 'auth',
+            '/register/' => 'auth',
+        ];
+        foreach ($prefix_map as $prefix => $key) {
+            if ($path === $prefix || str_starts_with($path, $prefix)) {
+                return $key;
+            }
+        }
+        return '';
+    }
+}
+
+if (!function_exists('kchw_hw_should_load_frontend_module')) {
+    /**
+     * Decide whether a domain-scoped module should load on the current request.
+     *
+     * Always returns true on admin/AJAX/REST/cron/CLI/POST/unmigrated-schema/unknown routes,
+     * and on any known front-end route present in $allowed_routes.
+     *
+     * @param list<string> $allowed_routes
+     */
+    function kchw_hw_should_load_frontend_module(array $allowed_routes): bool {
+        $route = kchw_hw_frontend_route_key();
+        if ($route === '') {
+            return true;
+        }
+        return in_array($route, $allowed_routes, true);
+    }
 }
 
 // Head/footer watermarks (generator, oEmbed chrome, Kadence {theme-credit}).
@@ -108,14 +291,10 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_hero_php')) {
         if (function_exists('hw_story_hero_shortcode') && function_exists('hw_chapter_word_count')) {
             return;
         }
-        $hero_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryHeroShortcode.php';
-        $structure_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryStructure.php';
-        if (!function_exists('hw_story_get_volumes') && is_readable($structure_php)) {
-            require_once $structure_php;
+        if (!function_exists('hw_story_get_volumes')) {
+            kchw_hw_require_child_php('HearthWriteStoryStructure.php');
         }
-        if (is_readable($hero_php)) {
-            require_once $hero_php;
-        }
+        kchw_hw_require_child_php('HearthWriteStoryHeroShortcode.php');
     }
 }
 add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_hero_php', 6);
@@ -126,16 +305,11 @@ add_action('after_setup_theme', 'kchw_hw_bootstrap_hearthwrite_hero_php', 1);
  */
 if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
     function kchw_hw_bootstrap_hearthwrite_core_php() {
-        $dir = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR;
-
         // Ahead of both early returns. WPCode may define hw_table_name, which
         // skips CoreSystems entirely, but the child's Tracking1 and
         // monetization modules still load and still call hw_log().
         if (!function_exists('hw_log')) {
-            $observability = $dir . 'HearthWriteObservability.php';
-            if (is_readable($observability)) {
-                require_once $observability;
-            }
+            kchw_hw_require_child_php('HearthWriteObservability.php');
         }
 
         if (defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP') && KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP) {
@@ -144,17 +318,14 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
         if (function_exists('hw_table_name')) {
             return;
         }
-        $icons = $dir . 'HearthWriteIconsPack.php';
-        $core = $dir . 'HearthWriteCoreSystems.php';
-        if (!function_exists('hw_icon') && is_readable($icons)) {
-            require_once $icons;
+        if (!function_exists('hw_icon')) {
+            kchw_hw_require_child_php('HearthWriteIconsPack.php');
         }
-        if (!function_exists('hw_table_name') && is_readable($core)) {
-            require_once $core;
+        if (!function_exists('hw_table_name')) {
+            kchw_hw_require_child_php('HearthWriteCoreSystems.php');
         }
-        $ratings = $dir . 'HearthWriteRatings.php';
-        if (!function_exists('hw_recalculate_story_ratings') && is_readable($ratings)) {
-            require_once $ratings;
+        if (!function_exists('hw_recalculate_story_ratings')) {
+            kchw_hw_require_child_php('HearthWriteRatings.php');
         }
     }
 }
@@ -169,10 +340,7 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_tracking_php')) {
         if (function_exists('hw_ajax_track_chapter_open')) {
             return;
         }
-        $tracking = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteTracking1.php';
-        if (is_readable($tracking)) {
-            require_once $tracking;
-        }
+        kchw_hw_require_child_php('HearthWriteTracking1.php');
     }
 }
 add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_tracking_php', 7);
@@ -214,21 +382,21 @@ if (!function_exists('hw_monetization_install_tables')) {
 if (!function_exists('hw_monetization_fee_bps_ads')) {
     kchw_hw_require_child_php('HearthWriteMonetizationFees.php');
 }
-// After the ledger: the receiver uses hw_monetization_table().
-if (!function_exists('hw_payment_webhook_verify')) {
+// After the ledger: the receiver uses hw_monetization_table(). REST webhook / schema only.
+if (!function_exists('hw_payment_webhook_verify') && kchw_hw_should_load_frontend_module([])) {
     kchw_hw_require_child_php('HearthWritePaymentWebhooks.php');
 }
-// Stripe Checkout / Connect / webhook fulfillment (always loaded with monetization).
-if (!function_exists('hw_stripe_api_request')) {
+// Stripe Checkout / Connect / webhook fulfillment (route-scoped on front-end GET; always on AJAX/REST/admin).
+if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_module(['wallet', 'premium', 'studio'])) {
     kchw_hw_require_child_php('HearthWriteStripeCheckout.php');
 }
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
 }
-if (!function_exists('hw_story_ads_mock_allowed')) {
+if (!function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteStoryAdsMock.php');
 }
-if (!function_exists('hw_reader_ads_mock_allowed')) {
+if (!function_exists('hw_reader_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['chapter'])) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }
 if (!function_exists('hw_progress_pct')) {
@@ -243,7 +411,7 @@ if (!function_exists('hw_reader_dock_html')) {
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
 }
-if (!function_exists('hw_launch_pages_ensure')) {
+if (!function_exists('hw_launch_pages_ensure') && kchw_hw_should_load_frontend_module(['launch'])) {
     kchw_hw_require_child_php('HearthWriteLaunchPages.php');
 }
 if (!function_exists('hw_legal_ensure_pages')) {
@@ -254,7 +422,9 @@ if (!function_exists('hw_legal_ensure_pages')) {
 if (!function_exists('hw_community_install')) {
     kchw_hw_require_child_php('HearthWriteCommunity.php');
     kchw_hw_require_child_php('HearthWriteCommunityReputation.php');
-    kchw_hw_require_child_php('HearthWriteCommunityAjax.php');
+    if (kchw_hw_should_load_frontend_module([])) {
+        kchw_hw_require_child_php('HearthWriteCommunityAjax.php');
+    }
 }
 
 if (!function_exists('hw_story_art_install')) {
@@ -270,13 +440,13 @@ if (!function_exists('hw_communities_react_enabled')) {
     kchw_hw_require_child_php('HearthWriteSocialReact.php');
 }
 
-// Platform suggestions board (/suggestions/).
-if (!function_exists('hw_suggestions_shortcode')) {
+// Platform suggestions board (/suggestions/) — route-scoped on front-end GET.
+if (!function_exists('hw_suggestions_shortcode') && kchw_hw_should_load_frontend_module(['suggestions', 'communities'])) {
     kchw_hw_require_child_php('HearthWriteSuggestions.php');
 }
 
-// Creator onboarding (/creator-onboarding/) — ensure page + become-a-creator flow.
-if (!function_exists('hw_creator_onboarding_shortcode')) {
+// Creator onboarding (/creator-onboarding/) — route-scoped on front-end GET.
+if (!function_exists('hw_creator_onboarding_shortcode') && kchw_hw_should_load_frontend_module(['creator-onboarding'])) {
     kchw_hw_require_child_php('HearthWriteCreatorOnboarding.php');
 }
 
@@ -326,31 +496,36 @@ if (!function_exists('hw_cosmetics_install')) {
 if (!function_exists('hw_cosmetics_earn_evaluate')) {
     kchw_hw_require_child_php('HearthWriteCosmeticsEarn.php');
 }
-if (!function_exists('hw_cosmetics_shortcode')) {
+if (!function_exists('hw_cosmetics_shortcode') && kchw_hw_should_load_frontend_module(['cosmetics'])) {
     kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
 }
-if (!function_exists('hw_cosmetics_ajax_require')) {
+if (!function_exists('hw_cosmetics_ajax_require') && kchw_hw_should_load_frontend_module([])) {
     kchw_hw_require_child_php('HearthWriteCosmeticsAjax.php');
 }
 if (!function_exists('hw_ad_campaign_placements')) {
     kchw_hw_require_child_php('HearthWriteAdCampaigns.php');
 }
-if (!function_exists('hw_calling_standing_get')) {
-    kchw_hw_require_child_php('HearthWriteCallingStanding.php');
-}
-if (!function_exists('hw_calling_store_install_tables')) {
-    kchw_hw_require_child_php('HearthWriteCallingStore.php');
-}
+if (kchw_hw_should_load_frontend_module(['quest-board'])) {
+    if (!function_exists('hw_calling_standing_get')) {
+        kchw_hw_require_child_php('HearthWriteCallingStanding.php');
+    }
+    if (!function_exists('hw_calling_store_install_tables')) {
+        kchw_hw_require_child_php('HearthWriteCallingStore.php');
+    }
 
-// Quest Board / Callings (Phase 1 platform callings — after Progression for XP).
-// Hub UI is lazy inside HearthWriteQuestBoard.php; quarantine + settle hooks stay always-loaded.
-if (!function_exists('hw_quest_board_url')) {
-    kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    // Quest Board / Callings (Phase 1 platform callings — after Progression for XP).
+    // Hub UI is lazy inside HearthWriteQuestBoard.php; quarantine + settle hooks stay loaded on AJAX/admin/REST/cron/CLI.
+    if (!function_exists('hw_quest_board_url')) {
+        kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    }
 }
 
 // Weekly Prompts (after Progression for XP/badge grants).
-// Hub UI / AJAX / admin are lazy inside HearthWriteArena.php; Data + Progress stay always-loaded.
-if (!function_exists('hw_arena_install_tables')) {
+// Hub UI / AJAX / admin are lazy inside HearthWriteArena.php; skipped on known non-prompt reading/discovery routes.
+if (
+    !function_exists('hw_arena_install_tables')
+    && kchw_hw_should_load_frontend_module(['arena', 'home', 'communities', 'profile', 'quest-board', 'guidebook', 'wallet', 'premium', 'cosmetics', 'launch', 'legal', 'rankings'])
+) {
     kchw_hw_require_child_php('HearthWriteArena.php');
 }
 
@@ -373,10 +548,7 @@ if (!function_exists('hw_feature_promo_render_strip')) {
  * Sitewide global navigation (always from child theme — independent of WPCode Core toggle).
  */
 if (!function_exists('hw_render_global_nav')) {
-    $kchw_global_nav = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteGlobalNav.php';
-    if (is_readable($kchw_global_nav)) {
-        require_once $kchw_global_nav;
-    }
+    kchw_hw_require_child_php('HearthWriteGlobalNav.php');
 }
 
 if (!function_exists('hw_frontend_enqueue_island')) {
@@ -404,10 +576,7 @@ if (!function_exists('kchw_hw_load_author_dashboard')) {
             $loaded = true;
             return;
         }
-        $path = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboard.php';
-        if (is_readable($path)) {
-            require_once $path;
-        }
+        kchw_hw_require_child_php('HearthWriteAuthorDashboard.php');
         if (function_exists('hw_progression_load_render')) {
             hw_progression_load_render();
         }
@@ -928,21 +1097,98 @@ add_action('wp', static function () {
 }, 1);
 
 /**
- * Guidebook — CPT + URLs always; hub UI lazy via hw_guidebook_load_render().
+ * Guidebook — CPT + URLs on guidebook/almanac/help routes; hub UI lazy via hw_guidebook_load_render().
  */
-if (!function_exists('hw_guidebook_home_url')) {
-    $kchw_guidebook = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteGuidebook.php';
-    if (is_readable($kchw_guidebook)) {
-        require_once $kchw_guidebook;
-    }
+if (
+    !function_exists('hw_guidebook_home_url')
+    && kchw_hw_should_load_frontend_module(['guidebook', 'studio', 'settings', 'launch', 'arena', 'communities', 'premium'])
+) {
+    kchw_hw_require_child_php('HearthWriteGuidebook.php');
 }
+
+/**
+ * Safety-net fallback on `wp` (priority 0) for route-scoped front-end modules.
+ * Covers 404s under known route prefixes and any singular page carrying a domain shortcode.
+ */
+add_action('wp', static function () {
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
+    }
+    if (is_404() && !function_exists('hw_launch_pages_ensure')) {
+        kchw_hw_require_child_php('HearthWriteLaunchPages.php');
+    }
+    if (!is_singular()) {
+        return;
+    }
+    $post = get_queried_object();
+    if (!($post instanceof WP_Post)) {
+        return;
+    }
+    $slug = (string) $post->post_name;
+    $content = (string) $post->post_content;
+
+    if (
+        !function_exists('hw_creator_onboarding_shortcode')
+        && ($slug === 'creator-onboarding' || has_shortcode($content, 'hearthwrite_creator_onboarding'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteCreatorOnboarding.php');
+    }
+    if (
+        !function_exists('hw_suggestions_shortcode')
+        && ($slug === 'suggestions' || has_shortcode($content, 'hearthwrite_suggestions'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteSuggestions.php');
+    }
+    if (
+        !function_exists('hw_cosmetics_shortcode')
+        && ($slug === 'cosmetics' || has_shortcode($content, 'hearthwrite_cosmetics'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
+    }
+    if (
+        !function_exists('hw_launch_pages_ensure')
+        && (in_array($slug, ['about', 'guidelines', 'originality'], true) || has_shortcode($content, 'hearthwrite_originality'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteLaunchPages.php');
+    }
+    if (
+        !function_exists('hw_quest_board_url')
+        && (
+            in_array($slug, ['job-board', 'quest-board'], true)
+            || has_shortcode($content, 'hearthwrite_job_board')
+            || has_shortcode($content, 'hearthwrite_quest_board')
+            || has_shortcode($content, 'hearthwrite_callings')
+        )
+    ) {
+        if (!function_exists('hw_calling_standing_get')) {
+            kchw_hw_require_child_php('HearthWriteCallingStanding.php');
+        }
+        if (!function_exists('hw_calling_store_install_tables')) {
+            kchw_hw_require_child_php('HearthWriteCallingStore.php');
+        }
+        kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    }
+    if (
+        !function_exists('hw_arena_install_tables')
+        && (
+            $slug === 'writing-arena'
+            || has_shortcode($content, 'hearthwrite_writing_arena')
+            || has_shortcode($content, 'hearthwrite_weekly_prompt')
+        )
+    ) {
+        kchw_hw_require_child_php('HearthWriteArena.php');
+    }
+    if (
+        !function_exists('hw_guidebook_home_url')
+        && ($slug === 'guidebook' || has_shortcode($content, 'hearthwrite_guidebook'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteGuidebook.php');
+    }
+}, 0);
 
 // WP-CLI platform commands (no-op when WP_CLI is absent).
 if (defined('WP_CLI') && WP_CLI) {
-    $kchw_infra_wpcli = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteInfraWpCli.php';
-    if (is_readable($kchw_infra_wpcli)) {
-        require_once $kchw_infra_wpcli;
-    }
+    kchw_hw_require_child_php('HearthWriteInfraWpCli.php');
 }
 
 /**
