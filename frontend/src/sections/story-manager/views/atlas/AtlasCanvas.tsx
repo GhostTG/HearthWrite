@@ -62,17 +62,17 @@ export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate
     }
     const size = new ResizeObserver(() => schedule(false));
     size.observe(canvas);
-    const theme = new MutationObserver(() => schedule(true));
+    const themeObserver = new MutationObserver(() => schedule(true));
     const options = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-hw-palette", "data-hw-scheme", "data-hw-reader-scheme"] };
-    theme.observe(document.documentElement, options);
-    theme.observe(document.body, options);
+    themeObserver.observe(document.documentElement, options);
+    themeObserver.observe(document.body, options);
     const onResize = () => schedule(false);
     window.addEventListener("resize", onResize);
     schedule(true);
     return () => {
       cancelAnimationFrame(pending);
       size.disconnect();
-      theme.disconnect();
+      themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
     };
   }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, preview]);
