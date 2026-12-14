@@ -5,6 +5,7 @@ import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
 const OutlineBoard = lazy(() => import("./outline/OutlineBoard").then((m) => ({ default: m.OutlineBoard })));
+const ExportPanel = lazy(() => import("./export/ExportPanel").then((m) => ({ default: m.ExportPanel })));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
@@ -317,6 +318,17 @@ export function DeskLayout() {
         desk.patch({ utility: null });
       }}
     />
+  ) : utility === "export" ? (
+    <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading export…</p>}>
+      <ExportPanel
+        boot={boot}
+        details={payload.details}
+        chapters={chapters}
+        entities={payload.entities}
+        links={payload.links}
+        onClose={() => desk.patch({ utility: null })}
+      />
+    </Suspense>
   ) : null;
 
   const lastChapterId = readLastChapter(storyId);
@@ -356,6 +368,7 @@ export function DeskLayout() {
       onPieces={() => desk.goMode("pieces")}
       onDetails={() => desk.patch({ utility: "details", zen: false })}
       onImport={() => desk.patch({ utility: "import", zen: false })}
+      onExport={() => desk.patch({ utility: "export", zen: false })}
       notice={notice}
       search={(
         <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>

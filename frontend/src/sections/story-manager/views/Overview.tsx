@@ -32,6 +32,7 @@ type OverviewProps = {
   onPieces: () => void;
   onDetails: () => void;
   onImport: () => void;
+  onExport?: () => void;
   notice?: string;
   search: ReactNode;
 };
@@ -73,6 +74,7 @@ export function Overview({
   onPieces,
   onDetails,
   onImport,
+  onExport,
   notice = "",
   search,
 }: OverviewProps) {
@@ -205,6 +207,7 @@ export function Overview({
                 <button type="button" className="hw-sm-textbtn" onClick={onPieces}>Pieces</button>
                 <button type="button" className="hw-sm-textbtn" onClick={onDetails}>Story details</button>
                 <button type="button" className="hw-sm-textbtn" onClick={onImport}>Import</button>
+                {onExport ? <button type="button" className="hw-sm-textbtn" onClick={onExport}>Export &amp; health</button> : null}
               </div>
             </section>
             {showChecklist ? (
