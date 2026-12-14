@@ -9,6 +9,7 @@ import { MARKER_NAMES, markerPoint } from "../views/mapMarkers";
 import { LinkRows } from "./LinkRows";
 import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
 import { parsePinPresets, routeDistanceKm, travelEstimates, validHexColor } from "../views/atlas/atlasMeasure";
+import { ColorWheelPicker } from "../views/atlas/ColorWheelPicker";
 import { tick } from "../views/chronology";
 
 function ChildMaps({ parentId, portalId }: { parentId: number; portalId?: number }) {
@@ -271,45 +272,18 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
       <div className="field">
         <span>Colour</span>
         <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch, custom_color: "" })} />
-        <div className="atlas-custom-color">
-          <input
-            type="color"
-            aria-label="Custom marker colour"
-            value={validHexColor(entity.attrs.custom_color) || "#b85c3a"}
-            onChange={(event) => save({ custom_color: event.target.value })}
-          />
-          {map && validHexColor(entity.attrs.custom_color) ? (
-            <button
-              type="button"
-              className="hw-sm-btn"
-              onClick={() => {
-                const hex = validHexColor(entity.attrs.custom_color);
-                if (!hex) return;
-                const next = [...new Set([...parsePinPresets(map.attrs.pin_presets), hex])].slice(0, 12);
-                void desk.saveEntity({ ...map, attrs: { ...map.attrs, pin_presets: next.join(",") } }, false).catch(desk.fail);
-              }}
-            >
-              Save preset
-            </button>
-          ) : null}
-          {validHexColor(entity.attrs.custom_color) ? (
-            <button type="button" className="hw-sm-btn" onClick={() => save({ custom_color: "" })}>Reset</button>
-          ) : null}
-        </div>
-        {map && parsePinPresets(map.attrs.pin_presets).length > 0 ? (
-          <div className="atlas-pin-presets" role="group" aria-label="Saved colour presets">
-            {parsePinPresets(map.attrs.pin_presets).map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                className="atlas-preset-dot"
-                aria-label={`Use preset ${hex}`}
-                style={{ backgroundColor: hex }}
-                onClick={() => save({ custom_color: hex })}
-              />
-            ))}
-          </div>
-        ) : null}
+        <ColorWheelPicker
+          value={entity.attrs.custom_color || ""}
+          presets={map ? parsePinPresets(map.attrs.pin_presets) : []}
+          onChange={(hex) => save({ custom_color: hex })}
+          onSavePreset={map ? (hex) => {
+            const valid = validHexColor(hex);
+            if (!valid) return;
+            const next = [...new Set([...parsePinPresets(map.attrs.pin_presets), valid])].slice(0, 12);
+            void desk.saveEntity({ ...map, attrs: { ...map.attrs, pin_presets: next.join(",") } }, false).catch(desk.fail);
+          } : undefined}
+          onReset={() => save({ custom_color: "" })}
+        />
       </div>
       {point.kind === "route" ? (() => {
         const km = routeDistanceKm(point.points, Number(map?.attrs.scale_km || 1000) || 1000);

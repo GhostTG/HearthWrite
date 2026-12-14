@@ -44,8 +44,10 @@ export const Planning: Story = {
       await expect(canvas.getByRole("region", { name: "Main cast" })).toHaveTextContent("Mara");
       await expect(canvas.queryByRole("region", { name: "Chapters" })).not.toBeInTheDocument();
       await userEvent.click(canvas.getByRole("region", { name: "Main cast" }).querySelector("button")!);
-      await expect(await canvas.findByRole("group", { name: "Chapter appearances chart" })).toBeVisible();
-      await expect(canvas.getByRole("button", { name: "Ash on the stones: 1 link" })).toBeVisible();
+      const mentionsToggle = await canvas.findByRole("button", { name: /Mentions: 1 mention/i });
+      await expect(mentionsToggle).toBeVisible();
+      await userEvent.click(mentionsToggle);
+      await expect(canvas.getByRole("button", { name: /Ash on the stones/i })).toBeVisible();
       await expect(canvas.getAllByRole("textbox", { name: /^Name$/ })).toHaveLength(1);
       await userEvent.click(canvas.getByRole("button", { name: "Notes · 1" }));
       await userEvent.click(canvas.getByRole("button", { name: /Gate revelation/ }));

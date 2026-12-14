@@ -43,21 +43,43 @@ export function renderWorld(scene: Scene) {
   const water = opacity("water");
   const contours = features.contours ? (layers.grid.visible ? layers.grid.opacity : 1) : 0;
   const political = features.borders ? opacity("realms") : 0;
-  const deep = mix(p.ground, p.water, .21), shallows = mix(p.ground, p.water, .58);
-  const loam = mix(p.paper, p.green, .29), upland = mix(p.paper, p.gold, .50), peak = mix(p.ink, p.gold, .19);
+  const deep = mix(p.ground, p.water, .18), midSea = mix(p.ground, p.water, .42), shallows = mix(p.ground, p.water, .68);
+  const coastal = mix(p.paper, p.green, .22), loam = mix(p.paper, p.green, .34), upland = mix(p.paper, p.gold, .44), peak = mix(p.ink, p.paper, .26);
   for (let k = 0; k < count; k++) {
     const h = heights[k];
-    const left = k % cols ? k - 1 : k;
-    const top = k >= cols ? k - cols : k;
+    const col = k % cols;
+    const row = Math.floor(k / cols);
+    const left = col > 0 ? k - 1 : k;
+    const right = col + 1 < cols ? k + 1 : k;
+    const top = row > 0 ? k - cols : k;
+    const bottom = row + 1 < rows ? k + cols : k;
     const sea = h < 0;
-    const band = sea ? .055 : .068;
+    const band = sea ? .052 : .064;
     const contour = Math.floor(h / band) !== Math.floor(heights[left] / band) || Math.floor(h / band) !== Math.floor(heights[top] / band);
-    const slope = Math.max(-.22, Math.min(.22, (heights[left] + heights[top] - h * 2) * (preview ? 6 : 12)));
-    let rgb = sea ? mix(p.ground, mix(deep, shallows, Math.max(0, 1 - Math.floor(-h / band) / 7)), water)
-      : mix(p.ground, h < .38 ? mix(loam, upland, h / .38) : mix(upland, peak, Math.min(1, (h - .38) * 2.1)), base);
-    if (!sea && base) rgb = mix(rgb, slope < 0 ? p.ground : p.ink, Math.abs(slope) * base);
-    if (contour && contours) rgb = mix(rgb, sea ? p.water : p.muted, (sea ? .24 * water : .33) * contours);
-    if (!sea && (heights[left] < 0 || heights[top] < 0)) rgb = mix(rgb, p.gold, .57 * base);
+    // Directional NW hillshading using central differences for crisp ridge relief
+    const dx = heights[right] - heights[left];
+    const dy = heights[bottom] - heights[top];
+    const shade = Math.max(-.32, Math.min(.32, (-dx * 0.72 - dy * 0.72) * (preview ? 8 : 16)));
+    let rgb = sea
+      ? (() => {
+          const depth = Math.min(1, -h / 0.42);
+          const seaTone = depth < 0.35
+            ? mix(shallows, midSea, depth / 0.35)
+            : mix(midSea, deep, (depth - 0.35) / 0.65);
+          return mix(p.ground, seaTone, water);
+        })()
+      : (() => {
+          const landTone = h < .09
+            ? mix(coastal, loam, h / .09)
+            : h < .36
+              ? mix(loam, upland, (h - .09) / .27)
+              : mix(upland, peak, Math.min(1, (h - .36) * 2.2));
+          return mix(p.ground, landTone, base);
+        })();
+    if (!sea && base) rgb = mix(rgb, shade < 0 ? p.ground : p.ink, Math.abs(shade) * base);
+    if (contour && contours) rgb = mix(rgb, sea ? p.water : p.muted, (sea ? .22 * water : .31) * contours);
+    const shoreline = !sea && (heights[left] < 0 || heights[top] < 0 || heights[right] < 0 || heights[bottom] < 0);
+    if (shoreline) rgb = mix(rgb, p.ink, .44 * base);
     if (!sea && political) {
       const r = realms[k];
       const border = (heights[left] >= 0 && realms[left] !== r) || (heights[top] >= 0 && realms[top] !== r);

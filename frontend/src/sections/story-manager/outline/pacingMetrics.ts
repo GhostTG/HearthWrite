@@ -32,6 +32,14 @@ export type EnrichedChapter = {
   readMinutes: number;
   entityLinks: number;
   eventLinks: number;
+  threadIds: number[];
+  threadNames: string[];
+};
+
+export type ThreadTrack = {
+  id: number;
+  name: string;
+  chapterIds: Set<number>;
 };
 
 export type PovShare = {
@@ -50,6 +58,7 @@ export type PacingSummary = {
   maxWords: number;
   totalReadMinutes: number;
   povShares: PovShare[];
+  threadTracks: ThreadTrack[];
   stageCounts: Record<string, number>;
   rows: EnrichedChapter[];
 };
@@ -97,6 +106,8 @@ export function computePacingSummary(
 
   const entityLinkCounts = new Map<number, number>();
   const eventLinkCounts = new Map<number, number>();
+  const chapterThreads = new Map<number, Map<number, string>>();
+  const threadChapters = new Map<number, Set<number>>();
   for (const link of links) {
     const chId = link.from_kind === "chapter" ? link.from_id : link.to_kind === "chapter" ? link.to_id : 0;
     const otherKind = link.from_kind === "chapter" ? link.to_kind : link.from_kind;
@@ -108,6 +119,14 @@ export function computePacingSummary(
       eventLinkCounts.set(chId, (eventLinkCounts.get(chId) ?? 0) + 1);
     } else if (target.entity_type !== "map" && target.entity_type !== "map_marker") {
       entityLinkCounts.set(chId, (entityLinkCounts.get(chId) ?? 0) + 1);
+      if (target.entity_type === "plot_thread") {
+        const map = chapterThreads.get(chId) ?? new Map<number, string>();
+        map.set(target.id, target.name || "Thread");
+        chapterThreads.set(chId, map);
+        const set = threadChapters.get(target.id) ?? new Set<number>();
+        set.add(chId);
+        threadChapters.set(target.id, set);
+      }
     }
   }
 
@@ -155,8 +174,15 @@ export function computePacingSummary(
       readMinutes: Math.max(1, Math.ceil(words / 250)),
       entityLinks: entityLinkCounts.get(chapter.id) ?? 0,
       eventLinks: eventLinkCounts.get(chapter.id) ?? 0,
+      threadIds: [...(chapterThreads.get(chapter.id)?.keys() ?? [])],
+      threadNames: [...(chapterThreads.get(chapter.id)?.values() ?? [])],
     };
   });
+
+  const threadTracks: ThreadTrack[] = entities
+    .filter((e) => e.entity_type === "plot_thread")
+    .map((e) => ({ id: e.id, name: e.name || "Thread", chapterIds: threadChapters.get(e.id) ?? new Set<number>() }))
+    .sort((a, b) => b.chapterIds.size - a.chapterIds.size || a.name.localeCompare(b.name));
 
   const povShares: PovShare[] = [...povTotals.entries()]
     .map(([id, data]) => ({
@@ -176,6 +202,7 @@ export function computePacingSummary(
     maxWords,
     totalReadMinutes: Math.ceil(totalWords / 250),
     povShares,
+    threadTracks,
     stageCounts,
     rows,
   };

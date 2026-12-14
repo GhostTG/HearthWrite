@@ -13,8 +13,23 @@ import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } fr
 import { validHexColor } from "./atlasMeasure";
 import { TemporalBar } from "./TemporalBar";
 
-const TOOLS = [["select", "↖", "Select"], ["pin", "⌖", "Pin"], ["region", "⬡", "Region"], ["route", "⤳", "Route"], ["label", "T", "Label"]] as const;
+const TOOLS = [["select", "Select"], ["pin", "Pin"], ["region", "Region"], ["route", "Route"], ["label", "Label"]] as const;
 type Tool = typeof TOOLS[number][0];
+
+function ToolIcon({ id }: { id: Tool }) {
+  switch (id) {
+    case "select":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3l14 9-6.5 1.5L9 20z" /></svg>;
+    case "pin":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="11" r="2.2" /></svg>;
+    case "region":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="12 3 20 8 17 19 7 19 4 8" /></svg>;
+    case "route":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2" /><circle cx="19" cy="6" r="2" /><path d="M7 17c3-5 7-2 10-9" /></svg>;
+    case "label":
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6" /></svg>;
+  }
+}
 type Geometry = { x: number; y: number; points: MapPoint[] };
 type Gesture = {
   pointer: number; x: number; y: number; origin: { x: number; y: number };
@@ -46,6 +61,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
+  const [routeStyle, setRouteStyle] = useState<"solid" | "dashed">("solid");
   const [studio, setStudio] = useState(false);
   const [list, setList] = useState(false);
   const [playingEpoch, setPlayingEpoch] = useState<number | null>(null);
@@ -181,7 +197,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const name = location?.name || `New ${kind}`;
     const saved = await desk.saveEntity({
       entity_type: "map_marker", parent_id: map.id, name,
-      attrs: mapMarkerAttrs({ kind, x, y, points, label: name }),
+      attrs: {
+        ...mapMarkerAttrs({ kind, x, y, points, label: name }),
+        ...(kind === "route" ? { style: routeStyle } : {}),
+      },
     }, true);
     if (!saved) throw new Error(`${MARKER_NAMES[kind]} could not be saved.`);
     resetDraft();
@@ -505,12 +524,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </div>
           </div>
           <div className="atlas-dock" role="group" aria-label="Atlas tools">
-            {TOOLS.map(([id, icon, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
-              <span aria-hidden="true">{icon}</span>
+            {TOOLS.map(([id, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
+              <ToolIcon id={id} />
             </button>)}
           </div>
-          {tool === "label" || pathTool && vertices.length > 0 || preset === "image" && !image ? <div className="atlas-tool-actions">
+          {tool === "label" || tool === "route" || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
+            {tool === "route" ? (
+              <div className="seg" role="group" aria-label="Route line style">
+                <button type="button" className={routeStyle === "solid" ? "on" : undefined} aria-pressed={routeStyle === "solid"} onClick={() => setRouteStyle("solid")}>Solid</button>
+                <button type="button" className={routeStyle === "dashed" ? "on" : undefined} aria-pressed={routeStyle === "dashed"} onClick={() => setRouteStyle("dashed")}>Dashed</button>
+              </div>
+            ) : null}
             {pathTool && vertices.length ? <>
               <button type="button" className="btn sm" disabled={vertices.length < minimum || busy} onClick={finish}>Finish</button>
               <button type="button" className="btn sm" onClick={resetDraft}>Cancel</button>

@@ -3383,13 +3383,13 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   transition: none;
 }
 
-/* current chapter: same rounded well on Home and the manuscript rail */
+/* current chapter: pure sunken clay recess on Home and the manuscript rail */
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-open,
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
   color: var(--text);
   background: var(--well);
-  box-shadow: inset 2px 0 0 var(--ember);
-  border-radius: 6px;
+  box-shadow: var(--clay-recess);
+  border-radius: var(--r-sm);
   font-weight: 600;
 }
 

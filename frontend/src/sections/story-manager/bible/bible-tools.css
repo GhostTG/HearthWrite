@@ -78,8 +78,8 @@
 
 .hw-sm-web-node.is-character circle { stroke: var(--cbtn); }
 .hw-sm-web-node.is-location circle { stroke: var(--ok); }
-.hw-sm-web-node.is-plot_thread circle { stroke: var(--gold); }
-.hw-sm-web-node.is-world_entry circle { stroke: var(--info); }
+.hw-sm-web-node.is-plot_thread circle { stroke: var(--info); }
+.hw-sm-web-node.is-world_entry circle { stroke: var(--muted); }
 
 .hw-sm-web-node.is-selected circle {
   fill: var(--ledge);

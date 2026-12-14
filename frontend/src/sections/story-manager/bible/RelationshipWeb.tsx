@@ -64,7 +64,7 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
               <option value="" disabled>To…</option>
               {graph.nodes.map((n) => <option key={n.entity.id} value={n.entity.id}>{n.entity.name}</option>)}
             </select>
-            <button type="submit" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || !fromId || !toId || fromId === toId || !role.trim()}>
+            <button type="submit" className="hw-sm-btn" disabled={busy || !fromId || !toId || fromId === toId || !role.trim()}>
               Connect
             </button>
           </form>
@@ -130,7 +130,7 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
             </div>
             <button
               type="button"
-              className="hw-sm-btn hw-sm-btn--primary"
+              className="hw-sm-btn"
               onClick={() => onOpenEntity(selectedNode.entity.entity_type, selectedNode.entity.id)}
             >
               Open dossier
