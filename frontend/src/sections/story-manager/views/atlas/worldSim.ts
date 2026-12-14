@@ -3,13 +3,58 @@ import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 import { buildPlates } from "./worldPlates";
 import { blur2D, classifyBiome } from "./worldClimate";
 import { buildRivers, rasterizeRivers, CHAMFER_INF } from "./worldRivers";
-import type { WorldSimulation } from "./worldSimTypes";
+import { detectInlandLakes, erodeHeightfield } from "./worldErosion";
+import type { LandmassSeed, WorldSimulation } from "./worldSimTypes";
 
 export { BIOME_COLORS } from "./worldSimTypes";
 export type { RiverPath, WorldSimulation } from "./worldSimTypes";
 
 const SIM_CACHE = new Map<string, WorldSimulation>();
-const MAX_SIM_CACHE = 6;
+const MAX_SIM_CACHE = 8;
+
+type ContinentLobe = { x: number; y: number; rx: number; ry: number; angle: number; group: number };
+
+function buildContinentLobes(rand: () => number): { lobes: ContinentLobe[]; seeds: LandmassSeed[] } {
+  // Stratified placement guarantees 3 to 4 clearly separated continents across the canvas
+  const count = 3 + Math.floor(rand() * 2); // 3 or 4 continents
+  const slots: Array<[number, number]> =
+    count === 3
+      ? [
+          [0.24 + (rand() - 0.5) * 0.08, 0.34 + (rand() - 0.5) * 0.14],
+          [0.75 + (rand() - 0.5) * 0.08, 0.32 + (rand() - 0.5) * 0.14],
+          [0.50 + (rand() - 0.5) * 0.14, 0.72 + (rand() - 0.5) * 0.10],
+        ]
+      : [
+          [0.24 + (rand() - 0.5) * 0.07, 0.29 + (rand() - 0.5) * 0.08],
+          [0.75 + (rand() - 0.5) * 0.07, 0.29 + (rand() - 0.5) * 0.08],
+          [0.27 + (rand() - 0.5) * 0.08, 0.72 + (rand() - 0.5) * 0.08],
+          [0.74 + (rand() - 0.5) * 0.08, 0.72 + (rand() - 0.5) * 0.08],
+        ];
+
+  const lobes: ContinentLobe[] = [];
+  const seeds: LandmassSeed[] = [];
+
+  slots.forEach(([cx, cy], g) => {
+    const mainRx = 0.155 + rand() * 0.055;
+    const mainRy = 0.135 + rand() * 0.055;
+    lobes.push({ x: cx, y: cy, rx: mainRx, ry: mainRy, angle: rand() * Math.PI, group: g });
+    seeds.push({ x: cx, y: cy, area: mainRx * mainRy * 3.14 });
+    // 2 asymmetric sub-lobes per continent for organic peninsulas & gulfs
+    for (let s = 0; s < 2; s++) {
+      const a = rand() * Math.PI * 2;
+      const dist = 0.065 + rand() * 0.055;
+      lobes.push({
+        x: Math.max(0.12, Math.min(0.88, cx + Math.cos(a) * dist)),
+        y: Math.max(0.14, Math.min(0.86, cy + Math.sin(a) * dist)),
+        rx: 0.08 + rand() * 0.045,
+        ry: 0.07 + rand() * 0.04,
+        angle: rand() * Math.PI,
+        group: g,
+      });
+    }
+  });
+  return { lobes, seeds };
+}
 
 export function simulateWorld(
   seed: string,
@@ -21,14 +66,14 @@ export function simulateWorld(
   climate: WorldClimate = "temperate",
   seaLevelMode: WorldSeaLevel = "balanced",
 ): WorldSimulation {
-  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}`;
+  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}:p1`;
   const cached = SIM_CACHE.get(key);
   if (cached) return cached;
 
-  const rand = random(`${seed}:${style}:sim2`);
-  const warpNoise = noise2D(`${seed}:warp2`);
-  const detailNoise = noise2D(`${seed}:detail2`);
-  const ridgeNoise = noise2D(`${seed}:ridge2`);
+  const rand = random(`${seed}:${style}:atlas-p1`);
+  const warpNoise = noise2D(`${seed}:warp-p1`);
+  const detailNoise = noise2D(`${seed}:detail-p1`);
+  const ridgeNoise = noise2D(`${seed}:ridge-p1`);
   const plates = buildPlates(style, rand);
   const count = cols * rows;
 
@@ -40,97 +85,165 @@ export function simulateWorld(
   const realms = new Uint8Array(count);
   const seaDist = new Float32Array(count);
 
-  const climateShift = (rand() - 0.5) * 0.16;
+  const climateShift = (rand() - 0.5) * 0.14;
   const baseOceanRatio =
     style === "single" ? 0.52
-      : style === "archipelago" ? 0.78
-        : style === "inland_sea" ? 0.56
+      : style === "archipelago" ? 0.77
+        : style === "inland_sea" ? 0.55
           : style === "coast" ? 0.54
             : 0.58;
-  const seaDelta = seaLevelMode === "low" ? -0.11 : seaLevelMode === "high" ? 0.11 : 0;
+  const seaDelta = seaLevelMode === "low" ? -0.10 : seaLevelMode === "high" ? 0.10 : 0;
   const oceanRatio = Math.max(0.28, Math.min(0.86, baseOceanRatio + seaDelta));
-  const plateSharpness = style === "archipelago" ? 20.0 : style === "continents" ? 16.0 : 12.0;
 
-  // 1. Smooth softmax-blended tectonic plates + narrow fault mountain spines + organic edge falloff
+  // Style-specific guaranteed macro-topology structures
+  const continentData = style === "continents" ? buildContinentLobes(rand) : null;
+  const coastSide = Math.floor(rand() * 4); // 0=West, 1=East, 2=North, 3=South
+  const straitAngle = rand() * Math.PI * 2;
+  const straitAngle2 = straitAngle + Math.PI * (0.7 + rand() * 0.6);
+
+  // Archipelago volcanic island nuclei (18 distinct islands + atolls)
+  const islandNuclei: Array<{ x: number; y: number; r: number }> = [];
+  if (style === "archipelago") {
+    const chains = 3;
+    for (let c = 0; c < chains; c++) {
+      const sx = 0.14 + rand() * 0.25;
+      const sy = 0.18 + (c / chains) * 0.62 + (rand() - 0.5) * 0.1;
+      const ang = (rand() - 0.5) * 0.85;
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const ix = Math.max(0.1, Math.min(0.9, sx + Math.cos(ang) * t * 0.64 + (rand() - 0.5) * 0.08));
+        const iy = Math.max(0.12, Math.min(0.88, sy + Math.sin(ang) * t * 0.44 + Math.sin(t * Math.PI) * 0.09 + (rand() - 0.5) * 0.08));
+        islandNuclei.push({ x: ix, y: iy, r: 0.036 + rand() * 0.044 });
+      }
+    }
+  }
+
+  // Single continent asymmetric lobes
+  const singleLobes: ContinentLobe[] = [];
+  if (style === "single") {
+    const cx = 0.5 + (rand() - 0.5) * 0.06;
+    const cy = 0.5 + (rand() - 0.5) * 0.06;
+    singleLobes.push({ x: cx, y: cy, rx: 0.28, ry: 0.24, angle: rand() * Math.PI, group: 0 });
+    for (let s = 0; s < 4; s++) {
+      const a = (s / 4) * Math.PI * 2 + rand() * 0.6;
+      singleLobes.push({
+        x: cx + Math.cos(a) * (0.14 + rand() * 0.07),
+        y: cy + Math.sin(a) * (0.11 + rand() * 0.06),
+        rx: 0.12 + rand() * 0.06,
+        ry: 0.10 + rand() * 0.05,
+        angle: rand() * Math.PI,
+        group: 0,
+      });
+    }
+  }
+
+  // 1. Topology-First Heightfield + Domain Warping + Selective Tectonic Mountain Spines
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
     for (let i = 0; i < cols; i++) {
       const x = i / cols;
       const k = j * cols + i;
 
-      // Multi-scale domain warp for natural fractured fjords & peninsulas
-      const wx = warpNoise(x * 3.5 + 3.7, y * 3.5 + 1.9, 3) * 0.13 + detailNoise(x * 9 + 1.1, y * 9 + 2.3, 2) * 0.025;
-      const wy = warpNoise(x * 3.5 + 8.3, y * 3.5 + 6.1, 3) * 0.13 + detailNoise(x * 9 + 5.7, y * 9 + 4.9, 2) * 0.025;
+      // Multi-scale domain warp for natural fractured fjords & headlands
+      const wx = warpNoise(x * 3.8 + 3.7, y * 3.8 + 1.9, 3) * 0.095 + detailNoise(x * 11 + 1.1, y * 11 + 2.3, 2) * 0.022;
+      const wy = warpNoise(x * 3.8 + 8.3, y * 3.8 + 6.1, 3) * 0.095 + detailNoise(x * 11 + 5.7, y * 11 + 4.9, 2) * 0.022;
       const px = x + wx;
       const py = y + wy;
 
-      // Smooth inverse-distance softmax blend across plates (eliminates hard Voronoi seam scars!)
-      let weightSum = 0;
-      let elevSum = 0;
-      let d1 = Infinity;
-      let d2 = Infinity;
-      let p1 = 0;
-      let p2 = 0;
-      for (let p = 0; p < plates.length; p++) {
-        const d = Math.hypot(px - plates[p].x, py - plates[p].y);
-        const w = Math.exp(-d * plateSharpness);
-        weightSum += w;
-        elevSum += w * plates[p].elevation;
-        if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = p; }
-        else if (d < d2) { d2 = d; p2 = p; }
-      }
-      const plateElev = elevSum / (weightSum || 1);
-
-      // Narrow convergent tectonic mountain spines (strictly along collision faults!)
-      const plateA = plates[p1];
-      const plateB = plates[p2];
-      const boundaryDist = d2 - d1;
-      const faultBand = Math.exp(-(boundaryDist * boundaryDist) / 0.0014);
-      const nx = plateB.x - plateA.x;
-      const ny = plateB.y - plateA.y;
-      const nLen = Math.hypot(nx, ny) || 1;
-      const convergence = ((plateA.vx - plateB.vx) * nx + (plateA.vy - plateB.vy) * ny) / nLen;
-      const rNoise = 1 - Math.abs(ridgeNoise(px * 8.5 + 2.1, py * 8.5 + 6.3, 3));
-      const tectonicRidge =
-        convergence > 0.08 && (plateA.continental || plateB.continental)
-          ? faultBand * Math.min(1, convergence * 0.85) * (rNoise * rNoise)
-          : 0;
-
-      // Secondary subtle inland highland chain (very selective — only peaks of ridged noise)
-      const inlandSpineRaw = 1 - Math.abs(ridgeNoise(px * 5.2 + 11.4, py * 5.2 + 3.2, 3));
-      const inlandSpine = Math.pow(Math.max(0, inlandSpineRaw - 0.55) / 0.45, 2.2) * 0.45;
-      const totalRidge = Math.min(1, tectonicRidge + inlandSpine);
+      // Selective ridged tectonic mountain spines
+      const r1 = 1 - Math.abs(ridgeNoise(px * 6.4 + 2.1, py * 6.4 + 6.3, 3));
+      const r2 = 1 - Math.abs(ridgeNoise(px * 12.2 + 9.4, py * 12.2 + 3.2, 2));
+      const ridgeMask = Math.pow(Math.max(0, r1 - 0.48) / 0.52, 2.0) * 0.8 + Math.pow(Math.max(0, r2 - 0.58) / 0.42, 2.2) * 0.28;
+      const totalRidge = Math.min(1, ridgeMask);
 
       const fbm =
-        style === "archipelago"
-          ? detailNoise(px * 9.5, py * 9.5, 4) * 0.42 + detailNoise(px * 22 + 4.1, py * 22 + 7.9, 2) * 0.1
-          : detailNoise(px * 5.8, py * 5.8, 4) * 0.28 + detailNoise(px * 16 + 4.1, py * 16 + 7.9, 2) * 0.075;
+        detailNoise(px * 6.2, py * 6.2, 4) * 0.24 +
+        detailNoise(px * 17 + 4.1, py * 17 + 7.9, 2) * 0.075;
 
-      // Smooth elliptical falloff + guaranteed 7.5% ocean frame on all 4 edges so continents NEVER clip off-screen!
-      const ex = (x - 0.5) * 2.15;
-      const ey = (y - 0.5) * 2.15;
-      const radial = Math.sqrt(ex * ex + ey * ey) + warpNoise(x * 4.2, y * 4.2, 2) * 0.14;
+      // Clean 6.5% ocean frame on map borders (except coast anchor edge)
       const border = Math.min(x, 1 - x, y, 1 - y);
-      const marginDrop = border < 0.085 ? Math.pow((0.085 - border) / 0.085, 1.8) * 1.35 : 0;
-      const edgeDrop =
-        style === "coast"
-          ? 0
-          : Math.pow(Math.max(0, radial - 0.68) / 0.42, 2.1) * 0.68 + marginDrop;
+      const marginDrop = border < 0.07 ? Math.pow((0.07 - border) / 0.07, 1.8) * 1.1 : 0;
 
-      if (style === "archipelago") {
-        // Multi-scale island-chain heightfield so Archipelago ALWAYS produces 12-20 distinct separated islands & atolls
-        const isl =
-          detailNoise(px * 6.8 + 1.7, py * 6.8 + 4.3, 4) * 0.62 +
-          detailNoise(px * 15.5 + 8.1, py * 15.5 + 2.9, 3) * 0.28;
-        rawHeights[k] = isl + totalRidge * 0.18 - edgeDrop * 1.15;
+      let macro = -0.5;
+
+      if (style === "continents" && continentData) {
+        // Evaluate best lobe per continent group, then carve guaranteed ocean strait between groups!
+        const groupBest = new Float32Array(4).fill(-2);
+        for (const lobe of continentData.lobes) {
+          const dx = px - lobe.x;
+          const dy = py - lobe.y;
+          const ca = Math.cos(lobe.angle);
+          const sa = Math.sin(lobe.angle);
+          const lx = (dx * ca + dy * sa) / lobe.rx;
+          const ly = (-dx * sa + dy * ca) / lobe.ry;
+          const d = Math.hypot(lx, ly);
+          const val = 0.65 - d * 0.78;
+          if (val > groupBest[lobe.group]) groupBest[lobe.group] = val;
+        }
+        // Find top-1 and top-2 continent influences
+        let g1 = -2;
+        let g2 = -2;
+        for (let g = 0; g < 4; g++) {
+          if (groupBest[g] > g1) { g2 = g1; g1 = groupBest[g]; }
+          else if (groupBest[g] > g2) { g2 = groupBest[g]; }
+        }
+        // Strait trench wherever two continents approach each other!
+        const sep = g1 - g2;
+        const straitCarve = sep < 0.14 ? Math.pow((0.14 - sep) / 0.14, 1.5) * 0.55 : 0;
+        macro = g1 - straitCarve - marginDrop;
+      } else if (style === "single") {
+        let best = -2;
+        for (const lobe of singleLobes) {
+          const dx = px - lobe.x;
+          const dy = py - lobe.y;
+          const ca = Math.cos(lobe.angle);
+          const sa = Math.sin(lobe.angle);
+          const lx = (dx * ca + dy * sa) / lobe.rx;
+          const ly = (-dx * sa + dy * ca) / lobe.ry;
+          const val = 0.66 - Math.hypot(lx, ly) * 0.72;
+          if (val > best) best = val;
+        }
+        macro = best - marginDrop;
+      } else if (style === "archipelago") {
+        let best = -0.65;
+        for (const isl of islandNuclei) {
+          const d = Math.hypot(px - isl.x, py - isl.y) / isl.r;
+          const v = 0.58 - d * 0.68;
+          if (v > best) best = v;
+        }
+        const microIslands = detailNoise(px * 13.5 + 3.1, py * 13.5 + 6.7, 3) * 0.34;
+        macro = best + microIslands - marginDrop * 1.1;
+      } else if (style === "inland_sea") {
+        const dx = (px - 0.5) * 1.08;
+        const dy = (py - 0.5) * 1.15;
+        const r = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        // Ring peak at r ≈ 0.32, deep central sea for r < 0.20, outer ocean for r > 0.44
+        const ring = 0.54 - Math.abs(r - 0.32) * 2.95;
+        // Carve 1-2 navigable ocean straits connecting the inland sea to the outer ocean
+        const aDiff1 = Math.abs(Math.atan2(Math.sin(ang - straitAngle), Math.cos(ang - straitAngle)));
+        const aDiff2 = Math.abs(Math.atan2(Math.sin(ang - straitAngle2), Math.cos(ang - straitAngle2)));
+        const strait1 = aDiff1 < 0.24 ? Math.cos((aDiff1 / 0.24) * (Math.PI / 2)) * 0.62 : 0;
+        const strait2 = aDiff2 < 0.16 ? Math.cos((aDiff2 / 0.16) * (Math.PI / 2)) * 0.44 : 0;
+        macro = ring - strait1 - strait2 - marginDrop;
       } else {
-        rawHeights[k] = plateElev + fbm + totalRidge * 0.28 - edgeDrop;
+        // "coast": sweeping continental shelf anchored to one edge facing open sea + offshore islands
+        const coord =
+          coastSide === 0 ? px
+            : coastSide === 1 ? 1 - px
+              : coastSide === 2 ? py
+                : 1 - py;
+        const shelf = 0.56 - coord * 1.18;
+        const offshore = coord > 0.58 && coord < 0.86 ? Math.max(0, detailNoise(px * 11.2, py * 11.2, 3) - 0.18) * 0.68 : 0;
+        macro = shelf + offshore;
       }
+
+      rawHeights[k] = macro + fbm + totalRidge * 0.30;
       ridges[k] = totalRidge;
     }
   }
 
-  // 2. Percentile sea-level calibration + selective alpine elevation curve
+  // 2. Percentile sea-level calibration + realistic elevation curve
   const samples: number[] = [];
   const stride = Math.max(1, Math.floor(count / 2400));
   for (let k = 0; k < count; k += stride) samples.push(rawHeights[k]);
@@ -144,60 +257,49 @@ export function simulateWorld(
     const rel = rawHeights[k] - seaLevel;
     if (rel >= 0) {
       const norm = Math.min(1, rel / maxLand);
-      // Power 1.75 keeps ~88% of land as fertile lowlands, forests, plains & deserts; ONLY narrow ridges reach alpine (>0.75)
-      heights[k] = Math.min(1, Math.pow(norm, 1.75) * 0.78 + ridges[k] * 0.34);
+      heights[k] = Math.min(1, Math.pow(norm, 1.65) * 0.78 + ridges[k] * 0.32);
     } else {
       heights[k] = -Math.min(1, -rel / maxDepth);
     }
   }
 
-  // 3. Temperature & Orographic Rain-Shadow Moisture sweep
+  // 3. Phase 1 Droplet Hydraulic Erosion (carves valleys, ridges, alluvial fans!)
+  erodeHeightfield(heights, cols, rows, `${seed}:${style}`, style === "archipelago" ? 6000 : 12000);
+
+  // 4. Phase 1 Priority-Flood Inland Lake Detection
+  const lakeMask = detectInlandLakes(heights, cols, rows);
+
+  // 5. Temperature & Orographic Rain-Shadow Moisture sweep
   const tempOffset = climate === "cold" ? -0.24 : climate === "arid" ? 0.15 : climate === "tropical" ? 0.22 : 0;
   const moistMult = climate === "cold" ? 0.92 : climate === "arid" ? 0.54 : climate === "tropical" ? 1.28 : 1.0;
 
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
     const lat = 1 - Math.abs((y - 0.52 + climateShift) * 1.85);
-    const baseTemp = Math.max(0.03, Math.min(0.98, lat * 0.88 + 0.1 + tempOffset));
-    const westToEast = y < 0.34 || y > 0.68;
-    // Resolution-independent wind moisture transport (normalized by cols!)
-    const seaPickup = 4.2 / cols;
-    const landDecay = 1.05 / cols;
-    let airHumidity = Math.max(0.32, Math.min(0.96, 0.76 * moistMult));
-    let prevElev = 0;
-
-    for (let step = 0; step < cols; step++) {
-      const i = westToEast ? step : cols - 1 - step;
+    let airMoist = 0.82 * moistMult;
+    for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
       const h = heights[k];
-      if (h < 0) {
-        airHumidity = Math.min(0.95, airHumidity + seaPickup);
-        prevElev = 0;
-        rawTemp[k] = baseTemp;
-        rawMoist[k] = 0.92;
+      const x = i / cols;
+      const tVar = detailNoise(x * 4.5 + 1.2, y * 4.5 + 3.4, 2) * 0.14;
+      rawTemp[k] = Math.max(0, Math.min(1, lat * 0.96 + tempOffset + tVar - Math.max(0, h) * 0.44));
+      if (h < 0 || lakeMask[k] > 0.2) {
+        airMoist = Math.min(1, airMoist + 0.08 * moistMult);
+        rawMoist[k] = 1;
       } else {
-        const slopeUp = Math.max(0, h - prevElev);
-        const orographic = slopeUp * airHumidity * 5.2;
-        const localRain = (airHumidity * 0.74 + orographic + detailNoise((i / cols) * 4.5 + 7.2, (j / rows) * 4.5 + 2.1, 3) * 0.24) * moistMult;
-        airHumidity = Math.max(0.14, airHumidity - landDecay - slopeUp * 1.45);
-        prevElev = h;
-        rawTemp[k] = Math.max(0, Math.min(1, baseTemp - h * 0.48 + detailNoise((i / cols) * 4, (j / rows) * 4, 2) * 0.08));
-        rawMoist[k] = Math.max(0, Math.min(1, localRain));
+        const drop = (0.008 + Math.max(0, h - 0.32) * 0.105) / Math.max(0.55, moistMult);
+        airMoist = Math.max(0.08, airMoist - drop);
+        const mVar = detailNoise(x * 5.6 + 9.2, y * 5.6 + 2.8, 3) * 0.24;
+        rawMoist[k] = Math.max(0, Math.min(1, airMoist + mVar));
       }
     }
   }
 
-  // Smooth climate fields in 2D so there are ZERO horizontal wind-sweep stripes!
-  const blurRad = Math.max(3, Math.round(cols / 90));
-  const temp = blur2D(rawTemp, cols, rows, blurRad);
-  const moisture = blur2D(rawMoist, cols, rows, blurRad);
-  for (let k = 0; k < count; k++) {
-    if (heights[k] >= 0) {
-      biome[k] = classifyBiome(heights[k], temp[k], moisture[k]);
-    }
-  }
+  const blurR = Math.max(2, Math.round(cols / 95));
+  const temp = blur2D(rawTemp, cols, rows, blurR);
+  const moisture = blur2D(rawMoist, cols, rows, blurR);
 
-  // 4. Chamfer coastal distance for smooth continental shelf & crisp coastal waterlines
+  // 6. Sea-distance Chamfer field (ocean shelf & coastal bathymetry)
   const INF = CHAMFER_INF;
   for (let k = 0; k < count; k++) seaDist[k] = heights[k] >= 0 ? 0 : INF;
   for (let j = 1; j < rows - 1; j++) {
@@ -215,42 +317,80 @@ export function simulateWorld(
     }
   }
 
-  // 5. Political realms on fertile lowlands
-  const capitals: Point[] = [];
-  for (let tries = 0; tries < 90 && capitals.length < 6; tries++) {
-    const cx = 0.1 + rand() * 0.8;
-    const cy = 0.12 + rand() * 0.76;
-    const k = Math.floor(cy * rows) * cols + Math.floor(cx * cols);
-    if (heights[k] < 0.04 || heights[k] > 0.5) continue;
-    if (capitals.some(([ox, oy]) => Math.hypot(cx - ox, cy - oy) < 0.18)) continue;
-    capitals.push([cx, cy]);
+  // 7. Rivers + Riparian Floodplains
+  const rivers = buildRivers(seed, style, cols, rows, W, H, heights, count);
+  const { riverMask, riparian } = rasterizeRivers(rivers, cols, rows, W, H, heights);
+
+  // 8. Final Biome classification (boosted by lakes & riparian floodplains!)
+  for (let k = 0; k < count; k++) {
+    const h = heights[k];
+    if (h < 0) {
+      biome[k] = 0;
+      continue;
+    }
+    const m = Math.min(1, moisture[k] + riparian[k] * 0.42 + lakeMask[k] * 0.35);
+    biome[k] = classifyBiome(h, temp[k], m);
   }
-  if (capitals.length > 0) {
-    for (let j = 0; j < rows; j++) {
-      const y = j / rows;
-      for (let i = 0; i < cols; i++) {
-        const x = i / cols;
-        const k = j * cols + i;
-        if (heights[k] < 0) continue;
-        let best = 0;
-        let bestD = Infinity;
-        for (let r = 0; r < capitals.length; r++) {
-          const d = (x - capitals[r][0]) ** 2 + (y - capitals[r][1]) ** 2;
-          if (d < bestD) { bestD = d; best = r; }
-        }
-        realms[k] = best;
+
+  // 9. Political Realms (seeded strictly on fertile land!)
+  const realmSeeds: Point[] = [];
+  for (let tries = 0; tries < 140 && realmSeeds.length < 7; tries++) {
+    const rx = 0.08 + rand() * 0.84;
+    const ry = 0.1 + rand() * 0.8;
+    const k = Math.floor(ry * rows) * cols + Math.floor(rx * cols);
+    if (heights[k] <= 0.04 || heights[k] > 0.62 || lakeMask[k] > 0.2) continue;
+    if (realmSeeds.some(([ox, oy]) => Math.hypot(rx - ox, ry - oy) < 0.16)) continue;
+    realmSeeds.push([rx, ry]);
+  }
+  for (let j = 0; j < rows; j++) {
+    const y = j / rows;
+    for (let i = 0; i < cols; i++) {
+      const k = j * cols + i;
+      if (heights[k] < 0) continue;
+      const x = i / cols;
+      const bWarp = warpNoise(x * 7.5 + 2.2, y * 7.5 + 8.4, 2) * 0.045;
+      let best = 0;
+      let bestD = Infinity;
+      for (let s = 0; s < realmSeeds.length; s++) {
+        const d = Math.hypot(x + bWarp - realmSeeds[s][0], y - bWarp - realmSeeds[s][1]);
+        if (d < bestD) { bestD = d; best = s + 1; }
       }
+      realms[k] = best;
     }
   }
 
-  const rivers = buildRivers(seed, style, cols, rows, W, H, heights, count);
-  const { riverMask, riparian } = rasterizeRivers(rivers, cols, rows, W, H, heights, count);
+  // Landmass centers for curved cartographic typography
+  const landmasses: LandmassSeed[] =
+    continentData
+      ? continentData.seeds
+      : style === "single"
+        ? [{ x: 0.5, y: 0.5, area: 0.32 }]
+        : style === "archipelago"
+          ? islandNuclei.slice(0, 4).map((n) => ({ x: n.x, y: n.y, area: 0.05 }))
+          : style === "inland_sea"
+            ? [{ x: 0.24, y: 0.36, area: 0.16 }, { x: 0.76, y: 0.64, area: 0.16 }]
+            : [{ x: coastSide === 0 ? 0.24 : coastSide === 1 ? 0.76 : 0.5, y: coastSide === 2 ? 0.26 : coastSide === 3 ? 0.74 : 0.5, area: 0.28 }];
 
-  const sim: WorldSimulation = { cols, rows, heights, ridges, temp, moisture, biome, realms, seaDist, riverMask, riparian, rivers };
+  const result: WorldSimulation = {
+    cols,
+    rows,
+    heights,
+    ridges,
+    temp,
+    moisture,
+    biome,
+    realms,
+    seaDist,
+    riverMask,
+    lakeMask,
+    riparian,
+    rivers,
+    landmasses,
+  };
   if (SIM_CACHE.size >= MAX_SIM_CACHE) {
-    const oldest = SIM_CACHE.keys().next().value;
-    if (oldest) SIM_CACHE.delete(oldest);
+    const first = SIM_CACHE.keys().next().value;
+    if (first !== undefined) SIM_CACHE.delete(first);
   }
-  SIM_CACHE.set(key, sim);
-  return sim;
+  SIM_CACHE.set(key, result);
+  return result;
 }

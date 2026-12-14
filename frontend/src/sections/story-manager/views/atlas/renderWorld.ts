@@ -1,6 +1,32 @@
 import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
+import { drawProceduralLabels } from "./worldLabels";
+
+const NIGHT_BIOME_WASH: Record<number, RGB> = {
+  0: [122, 134, 150],
+  1: [96, 86, 80],
+  2: [72, 68, 62],
+  3: [46, 56, 48],
+  4: [54, 64, 50],
+  5: [42, 60, 52],
+  6: [66, 56, 44],
+  7: [78, 64, 46],
+  8: [84, 58, 42],
+  9: [94, 76, 54],
+  10: [48, 64, 60],
+};
+
+const POLITICAL_REALM_FILLS: RGB[] = [
+  [184, 118, 92],
+  [114, 152, 126],
+  [124, 146, 174],
+  [186, 158, 96],
+  [158, 118, 144],
+  [140, 158, 108],
+  [174, 136, 104],
+  [118, 156, 158],
+];
 
 const PARCHMENT_BIOME_WASH: Record<number, RGB> = {
   0: [224, 222, 212], // Polar Glacier
@@ -343,11 +369,13 @@ export function renderWorld(scene: Scene) {
   const worldClimate = climate as WorldClimate;
   const worldSeaLevel = seaLevel as WorldSeaLevel;
   const parchment = worldTheme === "parchment";
+  const isPoliticalTheme = worldTheme === "political";
+  const isNight = worldTheme === "night";
 
   const cols = preview ? 280 : 960;
   const rows = Math.round((cols * H) / W);
   const sim = simulateWorld(seed, worldStyle, cols, rows, W, H, worldClimate, worldSeaLevel);
-  const { heights, biome, realms, seaDist, riverMask, riparian } = sim;
+  const { heights, biome, realms, seaDist, riverMask, lakeMask, riparian } = sim;
   const count = cols * rows;
 
   const raster = document.createElement("canvas");
@@ -363,23 +391,25 @@ export function renderWorld(scene: Scene) {
   const base = opacity("terrain");
   const water = opacity("water");
   const contours = features.contours ? (layers.grid.visible ? layers.grid.opacity : 1) : 0;
-  const political = features.borders ? opacity("realms") : 0;
+  const political = isPoliticalTheme ? Math.max(0.85, opacity("realms")) : features.borders ? opacity("realms") : 0;
   const showRivers = features.rivers && water > 0;
   const showRelief = features.relief && base > 0;
-  const realmTints: RGB[] = [p.green, p.ember, p.water, p.rose, p.gold, p.muted];
+  const realmTints: RGB[] = isPoliticalTheme
+    ? POLITICAL_REALM_FILLS
+    : [p.green, p.ember, p.water, p.rose, p.gold, p.muted, p.ember, p.water];
 
-  const abyssSea: RGB = parchment ? [178, 166, 144] : [24, 38, 50];
-  const deepSea: RGB = parchment ? [192, 180, 156] : [34, 54, 70];
-  const shelfSea: RGB = parchment ? [206, 194, 170] : [54, 86, 102];
-  const shallowGlow: RGB = parchment ? [218, 206, 182] : [78, 118, 128];
-  const riverWater: RGB = parchment ? [108, 118, 116] : [58, 98, 114];
-  const riverBank: RGB = parchment ? [116, 98, 76] : [42, 58, 44];
-  const riparianGreen: RGB = parchment ? [192, 188, 152] : [86, 124, 74];
-  const coastInk: RGB = parchment ? [48, 34, 22] : [26, 20, 16];
-  const shadowInk: RGB = parchment ? [66, 48, 32] : [22, 18, 15];
-  const sunTint: RGB = parchment ? [246, 238, 218] : [248, 240, 224];
-  const ringInk: RGB = parchment ? [96, 76, 52] : sunTint;
-  const biomePalette = parchment ? PARCHMENT_BIOME_WASH : BIOME_COLORS;
+  const abyssSea: RGB = isNight ? [16, 20, 32] : parchment ? [178, 166, 144] : isPoliticalTheme ? [166, 184, 194] : [24, 38, 50];
+  const deepSea: RGB = isNight ? [22, 28, 44] : parchment ? [192, 180, 156] : isPoliticalTheme ? [182, 198, 208] : [34, 54, 70];
+  const shelfSea: RGB = isNight ? [34, 42, 60] : parchment ? [206, 194, 170] : isPoliticalTheme ? [198, 212, 220] : [54, 86, 102];
+  const shallowGlow: RGB = isNight ? [52, 60, 78] : parchment ? [218, 206, 182] : isPoliticalTheme ? [216, 226, 232] : [78, 118, 128];
+  const riverWater: RGB = isNight ? [68, 92, 116] : parchment ? [108, 118, 116] : isPoliticalTheme ? [126, 156, 174] : [58, 98, 114];
+  const riverBank: RGB = isNight ? [42, 34, 30] : parchment ? [116, 98, 76] : [42, 58, 44];
+  const riparianGreen: RGB = isNight ? [56, 68, 54] : parchment ? [192, 188, 152] : [86, 124, 74];
+  const coastInk: RGB = isNight ? [205, 138, 110] : parchment ? [48, 34, 22] : isPoliticalTheme ? [62, 52, 44] : [26, 20, 16];
+  const shadowInk: RGB = isNight ? [12, 9, 8] : parchment ? [66, 48, 32] : [22, 18, 15];
+  const sunTint: RGB = isNight ? [222, 178, 138] : parchment ? [246, 238, 218] : [248, 240, 224];
+  const ringInk: RGB = isNight ? [205, 138, 110] : parchment ? [96, 76, 52] : sunTint;
+  const biomePalette = isNight ? NIGHT_BIOME_WASH : parchment || isPoliticalTheme ? PARCHMENT_BIOME_WASH : BIOME_COLORS;
 
   const ringScale = preview ? 0.35 : 1;
 
@@ -465,6 +495,15 @@ export function renderWorld(scene: Scene) {
       landTone = mix(landTone, shade < 0 ? shadowInk : sunTint, Math.abs(shade));
       landTone = mix(landTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain));
 
+      // Priority-flood inland lakes blended cleanly into highland basins
+      if (water > 0 && lakeMask[k] > 0.08) {
+        const lDepth = lakeMask[k];
+        const lakeEdge =
+          lakeMask[left] <= 0.08 || lakeMask[right] <= 0.08 || lakeMask[top] <= 0.08 || lakeMask[bottom] <= 0.08;
+        const lakeTone = mix(shallowGlow, riverWater, Math.min(1, 0.35 + lDepth * 0.65));
+        landTone = mix(landTone, lakeEdge ? coastInk : lakeTone, (lakeEdge ? 0.55 : 0.88) * water);
+      }
+
       // Carved river water blended directly into the shaded riverbank
       if (showRivers && riverMask[k] > 0.01) {
         const w = riverMask[k];
@@ -495,7 +534,9 @@ export function renderWorld(scene: Scene) {
         const border =
           (heights[left] >= 0 && realms[left] !== r) ||
           (heights[top] >= 0 && realms[top] !== r);
-        landTone = mix(landTone, realmTints[r], (border ? 0.88 : 0.18) * political);
+        const tint = realmTints[r % realmTints.length];
+        const fillStrength = isPoliticalTheme ? 0.44 : 0.18;
+        landTone = mix(landTone, tint, (border ? 0.88 : fillStrength) * political);
       }
 
       // Subtle coastal inner glow on parchment maps
@@ -518,15 +559,20 @@ export function renderWorld(scene: Scene) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(raster, 0, 0, W, H);
 
-  // Subtle parchment rhumb lines & aged corner vignette in Parchment & Ink mode
-  if (parchment && !preview && water > 0) {
+  // Subtle parchment/starlit rhumb lines
+  if ((parchment || isNight) && !preview && water > 0) {
     drawParchmentRhumbLines(ctx, sim, seed, water);
   }
 
   // Illustrated hand-inked woodland canopies & connected tectonic mountain ranges (when Mountains & forests is ON)
   if (showRelief && !preview) {
-    drawWoodlandCanopies(ctx, sim, seed, parchment, base);
-    drawMountainRange(ctx, sim, seed, parchment, base);
+    drawWoodlandCanopies(ctx, sim, seed, parchment || isPoliticalTheme, base);
+    drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
+  }
+
+  // Phase 1 Curved Procedural Cartographic Typography (when Labels layer is visible)
+  if (!preview && layers.labels.visible) {
+    drawProceduralLabels(ctx, sim, seed, worldTheme, layers.labels.opacity);
   }
 
   // Subtle warm vignette framing in Parchment mode
