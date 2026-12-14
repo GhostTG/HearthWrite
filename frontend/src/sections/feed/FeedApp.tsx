@@ -3,20 +3,16 @@ import { SocialPost } from "../../components/SocialPost";
 import { useToast } from "../../components/Toast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
 import { fetchFeed } from "../../islands/feed/fetchFeed";
-import {
-  fetchCommunitiesDiscovery,
-  fetchCommunityRoom,
-} from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
 import { Icon } from "../../primitives/Icon";
-import type { IconName } from "../../primitives/Icon";
-import { FollowPill } from "../../shared/h3/follow-pill";
 import { PostFocusView } from "../social/PostFocusView";
-import type { HomePayload, RisingWriterDTO } from "../../types/home";
+import { FeedComposer } from "./FeedComposer";
+import { FeedLeftRail } from "./FeedLeftRail";
+import { FeedRightRail } from "./FeedRightRail";
+import { initials } from "./feedUtils";
+import { useFeedSidebar } from "./useFeedSidebar";
 import type {
-  CommunityDTO,
-  CommunityPromptDTO,
   FeedPayload,
   FeedTab,
   PostCommentDTO,
@@ -24,27 +20,6 @@ import type {
 } from "../../types/social";
 import "./feed-app.css";
 
-const FEED_NAV: Array<{ key: string; label: string; icon: IconName; hrefKey: "feedUrl" | "communitiesUrl" | "messagesUrl" | "profileUrl"; fallback: string }> = [
-  { key: "activity", label: "Activity", icon: "flameLine", hrefKey: "feedUrl", fallback: "/social/" },
-  { key: "communities", label: "Communities", icon: "people", hrefKey: "communitiesUrl", fallback: "/communities/" },
-  { key: "messages", label: "Messages", icon: "envelope", hrefKey: "messagesUrl", fallback: "/messages/" },
-  { key: "profile", label: "Profile", icon: "user", hrefKey: "profileUrl", fallback: "/profile/" },
-];
-
-const COMPOSER_TYPES: Array<[string, string]> = [
-  ["writing_update", "Writing update"],
-  ["reading_update", "Reading update"],
-  ["discussion", "Discussion"],
-  ["poll", "Poll"],
-];
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "";
-  const first = parts[0]?.[0] || "";
-  const last = parts.length > 1 ? parts[parts.length - 1]?.[0] || "" : parts[0]?.[1] || "";
-  return `${first}${last}`.toUpperCase();
-}
 type FeedAppProps = {
   boot: WpFeedBootstrap;
 };
@@ -52,12 +27,7 @@ type FeedAppProps = {
 export function FeedApp({ boot }: FeedAppProps) {
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [payload, setPayload] = useState<FeedPayload | null>(null);
-  const [myCommunities, setMyCommunities] = useState<CommunityDTO[]>([]);
-  const [weeklyPrompt, setWeeklyPrompt] = useState<HomePayload["prompt"] | null>(null);
-  const [risingWriters, setRisingWriters] = useState<RisingWriterDTO[]>([]);
-  const [communityPrompts, setCommunityPrompts] = useState<
-    Array<{ prompt: CommunityPromptDTO; community: CommunityDTO }>
-  >([]);
+  const { myCommunities, weeklyPrompt, risingWriters, communityPrompts } = useFeedSidebar(boot);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -96,66 +66,6 @@ export function FeedApp({ boot }: FeedAppProps) {
       cancelled = true;
     };
   }, [boot.restFeed, boot.restNonce, showToast, tab]);
-
-  useEffect(() => {
-    if (!boot.loggedIn || !boot.restCommunities) return;
-    let cancelled = false;
-    void fetchCommunitiesDiscovery(boot.restCommunities, boot.restNonce)
-      .then(async (data) => {
-        const communities = data.my_communities || [];
-        if (cancelled) return;
-        setMyCommunities(communities);
-        const rooms = await Promise.all(
-          communities.slice(0, 3).map((community) =>
-            fetchCommunityRoom(boot.restCommunities!, String(community.id), boot.restNonce)
-              .then((room) => ({ room, community }))
-              .catch(() => null),
-          ),
-        );
-        if (!cancelled) {
-          setCommunityPrompts(
-            rooms
-              .flatMap((entry) =>
-                (entry?.room.prompts || [])
-                  .filter((prompt) => prompt.status === "open")
-                  .map((prompt) => ({ prompt, community: entry!.community })),
-              )
-              .slice(0, 3),
-          );
-        }
-      })
-      .catch(() => {
-        /* sidebar list is optional */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.loggedIn, boot.restCommunities, boot.restNonce]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const endpoint = `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/home`;
-    void fetch(endpoint, { credentials: "include", headers: { Accept: "application/json" } })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Home payload failed: ${response.status}`);
-        return response.json() as Promise<HomePayload>;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setWeeklyPrompt(data.prompt || null);
-          setRisingWriters((data.rising_writers || []).filter((writer) => writer.id > 0 && writer.name));
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setWeeklyPrompt(null);
-          setRisingWriters([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.restUrl]);
 
   useEffect(() => {
     const onPop = () => {
@@ -348,42 +258,7 @@ export function FeedApp({ boot }: FeedAppProps) {
             </div>
           </div>
           <div className="m2f-cols">
-            <aside className="m2-rail m2f-left">
-              <section className="lib-slab">
-                <nav className="m2f-nav" aria-label="Social">
-                  {FEED_NAV.map((item) => {
-                    const href = String(boot[item.hrefKey] || item.fallback);
-                    const on = item.key === "activity";
-                    return (
-                      <a key={item.key} className={on ? "m2f-nv on" : "m2f-nv"} href={href} aria-current={on ? "page" : undefined}>
-                        <Icon name={item.icon} size="sm" />
-                        {item.label}
-                      </a>
-                    );
-                  })}
-                </nav>
-              </section>
-              <section className="lib-slab">
-                <header className="csh">
-                  <h2 className="cst">Communities</h2>
-                  <div className="cshr">
-                    <span className="clay-pill lib-count" aria-label={`${myCommunities.length} communities`}>{myCommunities.length}</span>
-                  </div>
-                </header>
-                <div className="md-well m2f-cms">
-                  {myCommunities.length === 0 ? (
-                    <p className="hw-feed-app__status">Join a community to see it here.</p>
-                  ) : (
-                    myCommunities.slice(0, 8).map((community) => (
-                      <a className="m2f-cm" key={community.id} href={community.url}>
-                        <span>{community.name}</span>
-                        <b>{community.member_count.toLocaleString()}</b>
-                      </a>
-                    ))
-                  )}
-                </div>
-              </section>
-            </aside>
+            <FeedLeftRail boot={boot} myCommunities={myCommunities} />
             <div className="m2f-mid">
               <div className="lib-tabs" role="tablist" aria-label="Feed" data-hw-section="feed.stream">
                 {([
@@ -407,43 +282,16 @@ export function FeedApp({ boot }: FeedAppProps) {
                   </button>
                 ))}
               </div>
-              <div className="md-well m2f-comp" aria-label="Create a post">
-                {mine ? <span className="md-ini" aria-hidden="true">{mine}</span> : <span className="md-ini" aria-hidden="true" />}
-                <div>
-                  <label>
-                    <span className="hw-feed-app__sr-only">Share a writing update</span>
-                    <textarea
-                      className="e-in"
-                      ref={composerFieldRef}
-                      value={composerBody}
-                      onChange={(event) => setComposerBody(event.target.value)}
-                      placeholder="Share a writing update…"
-                      rows={2}
-                    />
-                  </label>
-                  <div className="m2-chips" role="group" aria-label="Post type">
-                    {COMPOSER_TYPES.map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className="md-chip"
-                        aria-pressed={composerType === value}
-                        onClick={() => setComposerType(value)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="cbtn pri"
-                  disabled={posting || !composerBody.trim()}
-                  onClick={() => void submitPost()}
-                >
-                  {posting ? "Posting…" : "Post"}
-                </button>
-              </div>
+              <FeedComposer
+                mine={mine}
+                fieldRef={composerFieldRef}
+                body={composerBody}
+                onBodyChange={setComposerBody}
+                type={composerType}
+                onTypeChange={setComposerType}
+                posting={posting}
+                onSubmit={() => void submitPost()}
+              />
 
               {error ? <p className="hw-feed-app__status" role="alert">{error}</p> : null}
               {loading ? <p className="hw-feed-app__status" role="status">Loading…</p> : null}
@@ -499,73 +347,14 @@ export function FeedApp({ boot }: FeedAppProps) {
                 )
               ) : null}
             </div>
-            <aside className="m2-rail m2f-right">
-              {writers.length > 0 ? (
-                <section className="lib-slab">
-                  <header className="csh">
-                    <h2 className="cst">Suggested writers</h2>
-                    <div className="cshr" />
-                  </header>
-                  <div className="md-well m2f-sg">
-                    {writers.map((writer) => (
-                      <div className="m2f-s" key={writer.id}>
-                        <span className="md-ini sm" aria-hidden="true">{writer.initials || initials(writer.name)}</span>
-                        <div>
-                          <b>{writer.name}</b>
-                          <span>{[writer.story?.genre, `${writer.followers.toLocaleString()} followers`].filter(Boolean).join(" · ")}</span>
-                        </div>
-                        <FollowPill
-                          uid={writer.id}
-                          name={writer.name}
-                          followable
-                          following={false}
-                          loggedIn={!!boot.loggedIn}
-                          loginUrl={boot.loginUrl || "/login/"}
-                          boot={boot}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-              <section className="lib-slab">
-                <header className="csh">
-                  <h2 className="cst">Prompts</h2>
-                  <div className="cshr">
-                    <span className="clay-pill lib-count" aria-label={`${promptCount} open`}>{promptCount}</span>
-                    <a className="clay-pill section-link" href={arenaHref}>
-                      All
-                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-                    </a>
-                  </div>
-                </header>
-                <div className="md-well m2f-prs">
-                  {weeklyPrompt?.has_active ? (
-                    <article className="m2f-pr off">
-                      <div>
-                        <span className="m2f-prsrc off">Official</span>
-                        <h3>{weeklyPrompt.title}</h3>
-                        {weeklyPrompt.time_remaining ? (
-                          <div className="md-meta"><span>{weeklyPrompt.time_remaining}</span></div>
-                        ) : null}
-                      </div>
-                      <a className="cbtn pri sm" href={weeklyPrompt.url}>Write</a>
-                    </article>
-                  ) : null}
-                  {communityPrompts.map(({ prompt, community }) => (
-                    <article className="m2f-pr" key={`${community.id}-${prompt.id}`}>
-                      <div>
-                        <span className="m2f-prsrc">{community.name}</span>
-                        <h3>{prompt.title}</h3>
-                        <div className="md-meta"><span>{prompt.closes_at ? `Closes ${prompt.closes_at}` : "Open"}</span></div>
-                      </div>
-                      <a className="cbtn sm" href={community.url}>Write</a>
-                    </article>
-                  ))}
-                  {promptCount === 0 ? <p className="hw-feed-app__status">No open prompts.</p> : null}
-                </div>
-              </section>
-            </aside>
+            <FeedRightRail
+              boot={boot}
+              writers={writers}
+              weeklyPrompt={weeklyPrompt}
+              communityPrompts={communityPrompts}
+              promptCount={promptCount}
+              arenaHref={arenaHref}
+            />
           </div>
           </>
         )}
