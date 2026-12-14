@@ -250,6 +250,8 @@ if (!function_exists('hw_ajax_action_registry')) {
 
             /* Progression */
             'hw_progression_opt_in' => ['limit' => 10],
+            'hw_streak_buy_freeze' => ['limit' => 10, 'window' => 300],
+            'hw_streak_set_timezone' => ['limit' => 5, 'window' => 300],
 
             /* Reader preferences */
             'hw_get_reader_prefs' => ['mutating' => false, 'limit' => 120],

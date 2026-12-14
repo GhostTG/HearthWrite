@@ -1442,3 +1442,60 @@ button.hw-prog-seal.is-active {
     transition: none;
   }
 }
+
+/* Gamification v4 Phase 2 — Streak Freeze Bank Card (tokens only) */
+.hw-prog-freezes__count {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--hw-text-strong, var(--ink-1));
+}
+
+.hw-prog-freezes__meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--hw-text-muted, var(--ink-3));
+}
+
+.hw-prog-freezes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.hw-prog-freezes__btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle, var(--hw-border));
+  background: var(--surface-raised, var(--bg-raised));
+  color: var(--hw-text-strong, var(--ink-1));
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.38rem 0.72rem;
+  border-radius: var(--radius-pill, var(--hw-radius-pill));
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.hw-prog-freezes__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent, var(--hw-accent));
+}
+
+.hw-prog-freezes__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hw-prog-freezes__btn--embers {
+  border-color: var(--accent, var(--hw-accent));
+  color: var(--accent-soft, var(--hw-accent));
+}
+
+.hw-prog-freezes__msg {
+  margin: 0.4rem 0 0;
+  font-size: 0.74rem;
+  color: var(--accent-soft, var(--hw-accent));
+  min-height: 1em;
+}

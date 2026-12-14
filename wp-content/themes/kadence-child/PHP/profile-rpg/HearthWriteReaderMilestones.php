@@ -184,53 +184,20 @@ if (!function_exists('hw_reader_streak_touch')) {
         if ($user_id <= 0) {
             return 0;
         }
-        try {
-            $tz = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
-            $now = new DateTimeImmutable('now', $tz);
-        } catch (Exception $e) {
-            $today = current_time('Y-m-d');
-            $yesterday = gmdate('Y-m-d', strtotime($today . ' -1 day'));
-            $now = null;
+        if (function_exists('hw_streak_touch')) {
+            $res = hw_streak_touch($user_id, 'read');
+            $days = (int) ($res['current'] ?? 0);
+            if (!empty($res['changed'])) {
+                $today = function_exists('hw_gam_user_day_key') ? hw_gam_user_day_key($user_id) : current_time('Y-m-d');
+                if (function_exists('hw_gam_award')) {
+                    hw_gam_award($user_id, 'reader', 'read_day', 'readday_' . $today);
+                } elseif (function_exists('hw_progression_grant_xp')) {
+                    hw_progression_grant_xp($user_id, 'reader', 10, 'read_day', 'readday_' . $today);
+                }
+            }
+            return $days;
         }
-        if ($now instanceof DateTimeImmutable) {
-            $today = $now->format('Y-m-d');
-            $yesterday = $now->modify('-1 day')->format('Y-m-d');
-        }
-
-        $last = (string) get_user_meta($user_id, 'hw_reader_streak_last_day', true);
-        $days = max(0, (int) get_user_meta($user_id, 'hw_reader_streak_days', true));
-        $longest = max(0, (int) get_user_meta($user_id, 'hw_reader_streak_longest', true));
-
-        if ($last === $today) {
-            return max(1, $days);
-        }
-
-        if ($last === $yesterday) {
-            $days = max(1, $days) + 1;
-        } else {
-            $days = 1;
-        }
-        $longest = max($longest, $days);
-        update_user_meta($user_id, 'hw_reader_streak_days', $days);
-        update_user_meta($user_id, 'hw_reader_streak_longest', $longest);
-        update_user_meta($user_id, 'hw_reader_streak_last_day', $today);
-
-        // Keep a rolling window of active days for the homepage week strip.
-        $log = get_user_meta($user_id, 'hw_reader_streak_day_log', true);
-        $log = is_array($log) ? $log : [];
-        $log[] = $today;
-        $log = array_values(array_unique(array_filter(array_map('strval', $log))));
-        rsort($log);
-        $log = array_slice($log, 0, 60);
-        update_user_meta($user_id, 'hw_reader_streak_day_log', $log);
-
-        if ($days === 1 && function_exists('hw_progression_grant_xp')) {
-            hw_progression_grant_xp($user_id, 'reader', 8, 'streak_tick', 'streak_' . $today);
-        } elseif ($days > 1 && function_exists('hw_progression_grant_xp')) {
-            hw_progression_grant_xp($user_id, 'reader', 12, 'streak_tick', 'streak_' . $today);
-        }
-
-        return $days;
+        return 0;
     }
 }
 

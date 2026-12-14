@@ -695,6 +695,108 @@ if (!function_exists('hw_progression_render_paths_locked')) {
     }
 }
 
+if (!function_exists('hw_progression_render_streak_freezes_card')) {
+    /**
+     * Read-only streak freeze bank & optional purchase card for the profile owner.
+     *
+     * @param int             $user_id
+     * @param 'read'|'write'  $kind
+     */
+    function hw_progression_render_streak_freezes_card($user_id, $kind = 'read') {
+        if (!function_exists('hw_streak_get_status')) {
+            return '';
+        }
+        $user_id = absint($user_id);
+        $kind = $kind === 'write' ? 'write' : 'read';
+        $st = hw_streak_get_status($user_id, $kind);
+        $freezes = (int) ($st['freezes'] ?? 0);
+        $max = (int) ($st['max_freezes'] ?? 2);
+        $next_grace = (int) ($st['next_grace_in'] ?? 7);
+        $can_buy = !empty($st['can_buy_freeze']);
+        $prices = (array) ($st['next_prices'] ?? []);
+        $w_price = isset($prices['wisps']) ? (int) $prices['wisps'] : null;
+        $e_price = isset($prices['embers']) ? (int) $prices['embers'] : null;
+        $nonce = wp_create_nonce('hw_progression_nonce');
+        ob_start();
+        ?>
+        <section class="hw-prog-aside-card hw-prog-freezes" data-hw-streak-freezes data-kind="<?php echo esc_attr($kind); ?>" data-nonce="<?php echo esc_attr($nonce); ?>">
+            <div class="hw-prog-aside-card__head">
+                <span class="hw-prog-aside-card__icon" aria-hidden="true"><?php echo hw_progression_render_icon('fire'); // phpcs:ignore ?></span>
+                <h4><?php echo esc_html($kind === 'write' ? __('Writing Freezes', 'default') : __('Reading Freezes', 'default')); ?></h4>
+            </div>
+            <p class="hw-prog-freezes__count" data-hw-freeze-count>
+                <?php
+                echo esc_html(sprintf(
+                    /* translators: 1: banked freezes, 2: max freezes */
+                    __('%1$d / %2$d banked', 'default'),
+                    $freezes,
+                    $max
+                ));
+                ?>
+            </p>
+            <p class="hw-prog-freezes__meta">
+                <?php
+                echo esc_html(sprintf(
+                    /* translators: %d: days until next earned grace */
+                    __('Next grace: %dd', 'default'),
+                    $next_grace
+                ));
+                ?>
+            </p>
+            <?php if ($can_buy && ($w_price !== null || $e_price !== null)) : ?>
+                <div class="hw-prog-freezes__actions">
+                    <?php if ($w_price !== null) : ?>
+                        <button type="button" class="hw-prog-freezes__btn" data-hw-buy-freeze="wisps">
+                            <?php echo esc_html(sprintf(__('%d Wisps', 'default'), $w_price)); ?>
+                        </button>
+                    <?php endif; ?>
+                    <?php if ($e_price !== null) : ?>
+                        <button type="button" class="hw-prog-freezes__btn hw-prog-freezes__btn--embers" data-hw-buy-freeze="embers">
+                            <?php echo esc_html(sprintf(__('%d Embers', 'default'), $e_price)); ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+                <p class="hw-prog-freezes__msg" data-hw-freeze-msg aria-live="polite"></p>
+                <script>
+                (function () {
+                  var root = document.querySelector('[data-hw-streak-freezes]');
+                  if (!root || root.dataset.bound) return;
+                  root.dataset.bound = '1';
+                  root.addEventListener('click', function (ev) {
+                    var btn = ev.target && ev.target.closest('[data-hw-buy-freeze]');
+                    if (!btn || btn.disabled) return;
+                    var currency = btn.getAttribute('data-hw-buy-freeze');
+                    var msg = root.querySelector('[data-hw-freeze-msg]');
+                    btn.disabled = true;
+                    var fd = new FormData();
+                    fd.append('action', 'hw_streak_buy_freeze');
+                    fd.append('kind', root.getAttribute('data-kind') || 'read');
+                    fd.append('currency', currency || 'wisps');
+                    fd.append('nonce', root.getAttribute('data-nonce') || '');
+                    fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
+                      .then(function (r) { return r.json(); })
+                      .then(function (j) {
+                        if (j && j.success) {
+                          window.location.reload();
+                        } else {
+                          btn.disabled = false;
+                          if (msg) msg.textContent = (j && j.data && j.data.message) ? j.data.message : 'Unable to bank freeze.';
+                        }
+                      })
+                      .catch(function () {
+                        btn.disabled = false;
+                        if (msg) msg.textContent = 'Network error.';
+                      });
+                  });
+                })();
+                </script>
+            <?php endif; ?>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_progression_render_progress_panel')) {
     /**
      * Full Progress tab body (v2).
@@ -746,6 +848,9 @@ if (!function_exists('hw_progression_render_progress_panel')) {
             </div>
             <aside class="hw-prog-progress__aside">
                 <?php echo hw_progression_render_trust_aside($commons_trust); // phpcs:ignore ?>
+                <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
+                    <?php echo hw_progression_render_streak_freezes_card($user_id, $is_author_view ? 'write' : 'read'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php endif; ?>
                 <?php if ($is_self && function_exists('hw_embers_render_wallet_card')) : ?>
                     <?php echo hw_embers_render_wallet_card($user_id, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php endif; ?>

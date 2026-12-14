@@ -499,8 +499,15 @@ add_action('transition_post_status', static function ($new, $old, $post) {
     }
     $uid = (int) $post->post_author;
     if ($uid > 0) {
-        if ($new === 'publish' && $old !== 'publish' && $post->post_type === 'chapter' && function_exists('hw_progression_grant_xp')) {
-            hw_progression_grant_xp($uid, 'author', 35, 'chapter_publish', 'chapter_' . (int) $post->ID);
+        if ($new === 'publish' && $old !== 'publish' && $post->post_type === 'chapter') {
+            if (function_exists('hw_gam_award')) {
+                hw_gam_award($uid, 'author', 'chapter_publish', 'chapter_' . (int) $post->ID);
+            } elseif (function_exists('hw_progression_grant_xp')) {
+                hw_progression_grant_xp($uid, 'author', 30, 'chapter_publish', 'chapter_' . (int) $post->ID);
+            }
+            if (function_exists('hw_streak_touch')) {
+                hw_streak_touch($uid, 'write');
+            }
             if (function_exists('hw_progression_quest_complete')) {
                 hw_progression_quest_complete($uid, 'publish_chapter', 'weekly');
             }
