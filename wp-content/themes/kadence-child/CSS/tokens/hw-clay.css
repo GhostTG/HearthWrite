@@ -146,6 +146,23 @@ html[data-hw-scheme="dark"] {
   --hw-clay-raised: var(--raised);
   --hw-clay-recess: var(--recess);
   --hw-clay-press: var(--clay-press);
+
+  /* Gamification v4 — A1 Faceted Relief Metal Tokens */
+  --seal-well: #1a100c;
+  --seal-locked-hi: #6b5d56;
+  --seal-locked-lo: #453a35;
+  --seal-t1-hi: #b8aea6;
+  --seal-t1-lo: #7a7068;
+  --seal-t1-core: #c9a482;
+  --seal-t2-hi: #e2c088;
+  --seal-t2-lo: #9e7b47;
+  --seal-t2-core: #e89062;
+  --seal-t3-hi: #f2a472;
+  --seal-t3-lo: #b85c3a;
+  --seal-t3-core: #ff9c54;
+  --seal-t4-hi: #fae094;
+  --seal-t4-lo: #c9863c;
+  --seal-t4-core: #ff7e3e;
 }
 
 /* Light clay (locked W1c light). */
@@ -210,6 +227,23 @@ html[data-hw-scheme="light"] {
   --hw-clay-raised: var(--raised);
   --hw-clay-recess: var(--recess);
   --hw-clay-press: var(--clay-press);
+
+  /* Gamification v4 — A1 Faceted Relief Metal Tokens (Light) */
+  --seal-well: #2c1b14;
+  --seal-locked-hi: #8c7b71;
+  --seal-locked-lo: #5c4e46;
+  --seal-t1-hi: #b5aaa2;
+  --seal-t1-lo: #6f665f;
+  --seal-t1-core: #c49266;
+  --seal-t2-hi: #dfb878;
+  --seal-t2-lo: #8f6b38;
+  --seal-t2-core: #e07c4a;
+  --seal-t3-hi: #eb935c;
+  --seal-t3-lo: #a64a28;
+  --seal-t3-core: #f58238;
+  --seal-t4-hi: #f5d276;
+  --seal-t4-lo: #b37128;
+  --seal-t4-core: #f26c2c;
 }
 
 /* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */

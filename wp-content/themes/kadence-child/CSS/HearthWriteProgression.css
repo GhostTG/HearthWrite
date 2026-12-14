@@ -1352,3 +1352,85 @@ button.hw-prog-seal.is-active {
   transform: none;
 }
 
+
+/* Gamification v4 — A1 Faceted Relief Seal & VFX Hooks (tokens only) */
+.hw-a1-seal {
+  --seal-hi: var(--seal-t2-hi);
+  --seal-lo: var(--seal-t2-lo);
+  --seal-core: var(--seal-t2-core);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.hw-a1-seal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hw-a1-seal .hw-a1-hi { fill: var(--seal-hi); }
+.hw-a1-seal .hw-a1-lo { fill: var(--seal-lo); }
+.hw-a1-seal .hw-a1-well { fill: var(--seal-well); }
+.hw-a1-seal .hw-a1-core { fill: var(--seal-core); }
+
+.hw-a1-seal.is-locked {
+  --seal-hi: var(--seal-locked-hi);
+  --seal-lo: var(--seal-locked-lo);
+  opacity: 0.62;
+}
+
+.hw-a1-seal.is-t1 {
+  --seal-hi: var(--seal-t1-hi);
+  --seal-lo: var(--seal-t1-lo);
+  --seal-core: var(--seal-t1-core);
+}
+
+.hw-a1-seal.is-t2 {
+  --seal-hi: var(--seal-t2-hi);
+  --seal-lo: var(--seal-t2-lo);
+  --seal-core: var(--seal-t2-core);
+}
+
+.hw-a1-seal.is-t3 {
+  --seal-hi: var(--seal-t3-hi);
+  --seal-lo: var(--seal-t3-lo);
+  --seal-core: var(--seal-t3-core);
+}
+
+.hw-a1-seal.is-t4 {
+  --seal-hi: var(--seal-t4-hi);
+  --seal-lo: var(--seal-t4-lo);
+  --seal-core: var(--seal-t4-core);
+}
+
+.hw-a1-seal--circle { clip-path: circle(46% at 50% 50%); }
+.hw-a1-seal--hex { clip-path: polygon(50% 4%, 90% 27%, 90% 73%, 50% 96%, 10% 73%, 10% 27%); }
+.hw-a1-seal--oct { clip-path: polygon(31% 4%, 69% 4%, 96% 31%, 96% 69%, 69% 96%, 31% 96%, 4% 69%, 4% 31%); }
+
+.hw-a1-seal::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    color-mix(in srgb, var(--paper) 28%, transparent) 50%,
+    transparent 62%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.55s ease;
+}
+
+.hw-prog-medal--a1:not(.is-locked):hover .hw-a1-seal {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.hw-prog-medal--a1:not(.is-locked):hover .hw-a1-seal::after {
+  transform: translateX(115%);
+}

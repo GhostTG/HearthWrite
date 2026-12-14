@@ -160,7 +160,7 @@ if (!function_exists('hw_progression_render_path_modal')) {
     function hw_progression_render_path_modal($track, array $tier, $streak, array $badges) {
         $track = $track === 'author' ? 'author' : 'reader';
         $is_author = $track === 'author';
-        $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
+        $label = $is_author ? __('Hearthwright', 'default') : __('Hearthside', 'default');
         $modal_id = 'hw-prog-path-' . $track;
         $title_id = $modal_id . '-title';
         $pct = function_exists('hw_progression_seal_pct') ? hw_progression_seal_pct($tier) : 0;
@@ -384,7 +384,7 @@ if (!function_exists('hw_progression_render_seal')) {
      */
     function hw_progression_render_seal($track, array $tier, $streak = 0, $active = true, $clickable = false) {
         $is_author = $track === 'author';
-        $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
+        $label = $is_author ? __('Hearthwright', 'default') : __('Hearthside', 'default');
         $icon = $is_author ? 'quill' : 'compass';
         $xp = (int) ($tier['xp'] ?? 0);
         $pct = hw_progression_seal_pct($tier);
@@ -401,7 +401,7 @@ if (!function_exists('hw_progression_render_seal')) {
                 <div class="hw-prog-seal__ring" style="--hw-prog-pct: <?php echo esc_attr((string) $pct); ?>">
                     <span class="hw-prog-seal__ring-fill"></span>
                     <span class="hw-prog-seal__core">
-                        <?php echo hw_progression_render_icon($icon); // phpcs:ignore ?>
+                        <?php echo hw_progression_render_faceted_seal($is_author ? 'laurel_finished_work' : 'reader_chapters', $is_author ? 'oct' : 'circle', $is_author ? 3 : 2, false, 58); // phpcs:ignore ?>
                     </span>
                 </div>
                 <span class="hw-prog-seal__pct"><?php echo esc_html((int) $pct); ?>%</span>
@@ -459,7 +459,9 @@ if (!function_exists('hw_progression_render_badge_medal')) {
         $metal = hw_progression_metal_slug($tier);
         $prog = hw_progression_badge_row_progress($row);
         $family = (string) ($row['family'] ?? '');
-        $classes = ['hw-prog-medal'];
+        $catalog = function_exists('hw_progression_badge_catalog') ? hw_progression_badge_catalog() : [];
+        $shape = (string) ($row['shape'] ?? ($catalog[$family]['shape'] ?? 'circle'));
+        $classes = ['hw-prog-medal', 'hw-prog-medal--a1'];
         if ($compact) {
             $classes[] = 'hw-prog-medal--compact';
         }
@@ -474,29 +476,9 @@ if (!function_exists('hw_progression_render_badge_medal')) {
         }
         ob_start();
         ?>
-        <article class="<?php echo esc_attr(implode(' ', $classes)); ?>" data-family="<?php echo esc_attr($family); ?>" data-tier="<?php echo esc_attr((string) $tier); ?>">
+        <article class="<?php echo esc_attr(implode(' ', $classes)); ?>" data-family="<?php echo esc_attr($family); ?>" data-tier="<?php echo esc_attr((string) $tier); ?>" data-shape="<?php echo esc_attr($shape); ?>">
             <div class="hw-prog-medal__seal-wrap" aria-hidden="true">
-                <span class="hw-prog-medal__aura"></span>
-                <?php if (!$locked && $metal === 'ember') : ?>
-                    <span class="hw-prog-medal__blaze">
-                        <span class="hw-prog-medal__flame hw-prog-medal__flame--a"></span>
-                        <span class="hw-prog-medal__flame hw-prog-medal__flame--b"></span>
-                        <span class="hw-prog-medal__flame hw-prog-medal__flame--c"></span>
-                    </span>
-                <?php endif; ?>
-                <div class="hw-prog-medal__seal">
-                    <span class="hw-prog-medal__ring"></span>
-                    <span class="hw-prog-medal__core">
-                        <span class="hw-prog-medal__icon">
-                            <?php if ($locked) : ?>
-                                <?php echo hw_progression_render_icon('lock'); // phpcs:ignore ?>
-                            <?php else : ?>
-                                <?php echo hw_progression_render_icon((string) ($row['icon'] ?? 'star')); // phpcs:ignore ?>
-                            <?php endif; ?>
-                        </span>
-                    </span>
-                    <span class="hw-prog-medal__shine"></span>
-                </div>
+                <?php echo hw_progression_render_faceted_seal($family, $shape, $tier > 0 ? $tier : 1, $locked, $compact ? 56 : 68); // phpcs:ignore ?>
             </div>
             <h4 class="hw-prog-medal__title"><?php echo esc_html((string) ($row['title'] ?? '')); ?></h4>
             <?php if ($tier > 0 && !empty($row['metal'])) : ?>
@@ -598,7 +580,7 @@ if (!function_exists('hw_progression_render_quest_panel')) {
                     <?php
                     echo esc_html(sprintf(
                         /* translators: 1: remaining, 2: cap */
-                        __('Wanderer XP today: %1$d / %2$d left', 'default'),
+                        __('Hearthside XP today: %1$d / %2$d left', 'default'),
                         (int) $reader_cap['remaining'],
                         (int) $reader_cap['cap']
                     ));
@@ -628,7 +610,7 @@ if (!function_exists('hw_progression_render_quest_panel')) {
                         <p class="hw-prog-cap hw-prog-cap--author" role="status">
                             <?php
                             echo esc_html(sprintf(
-                                __('Emberwright XP today: %1$d / %2$d left', 'default'),
+                                __('Hearthwright XP today: %1$d / %2$d left', 'default'),
                                 (int) $author_cap['remaining'],
                                 (int) $author_cap['cap']
                             ));
@@ -675,7 +657,7 @@ if (!function_exists('hw_progression_render_paths_locked')) {
             <p><?php
                 echo esc_html(sprintf(
                     /* translators: %d: chapter count */
-                    __('Finish %d chapters (or publish a story) to unlock Wanderer & Emberwright seals — or enable them now.', 'default'),
+                    __('Finish %d chapters (or publish a story) to unlock Hearthside & Hearthwright seals — or enable them now.', 'default'),
                     max(1, $need)
                 ));
             ?></p>

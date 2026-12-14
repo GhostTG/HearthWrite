@@ -31,10 +31,10 @@ if (!function_exists('hw_progression_tier_metal')) {
      */
     function hw_progression_tier_metal($tier) {
         $map = [
-            1 => __('Bronze', 'default'),
-            2 => __('Silver', 'default'),
-            3 => __('Gold', 'default'),
-            4 => __('Ember', 'default'),
+            1 => __('Cast Iron', 'default'),
+            2 => __('Aged Brass', 'default'),
+            3 => __('Burnished Copper', 'default'),
+            4 => __('Gilded Ember', 'default'),
         ];
         $tier = max(1, min(4, (int) $tier));
         return $map[$tier];
@@ -44,7 +44,7 @@ if (!function_exists('hw_progression_tier_metal')) {
 if (!function_exists('hw_progression_daily_cap')) {
     function hw_progression_daily_cap($track) {
         $track = sanitize_key((string) $track);
-        return $track === 'author' ? 400 : 250;
+        return $track === 'author' ? 250 : 200;
     }
 }
 
@@ -280,11 +280,13 @@ if (!function_exists('hw_progression_badge_catalog')) {
             return $cache;
         }
         $cache = [
-            // —— Reader / Wanderer ——
+            // —— Reader / Hearthside ——
             'reader_chapters' => [
                 'track' => 'reader',
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
                 'title' => __('Chapter Path', 'default'),
-                'blurb' => __('Chapters you finished reading.', 'default'),
+                'blurb' => '',
                 'icon' => 'book',
                 'signal' => 'chapters_completed',
                 'tiers' => [
@@ -296,8 +298,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_completions' => [
                 'track' => 'reader',
-                'title' => __('Story Closer', 'default'),
-                'blurb' => __('Stories marked completed on your shelf.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Volume Closed', 'default'),
+                'blurb' => '',
                 'icon' => 'bookmark',
                 'signal' => 'stories_completed',
                 'tiers' => [
@@ -309,8 +313,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_streak' => [
                 'track' => 'reader',
-                'title' => __('Ember Streak', 'default'),
-                'blurb' => __('Consecutive days with real reading.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Fireside Habit', 'default'),
+                'blurb' => '',
                 'icon' => 'fire',
                 'signal' => 'streak_days',
                 'tiers' => [
@@ -322,8 +328,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_explorer' => [
                 'track' => 'reader',
-                'title' => __('Genre Wanderer', 'default'),
-                'blurb' => __('Distinct story authors you have opened.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Wide Shelf', 'default'),
+                'blurb' => '',
                 'icon' => 'compass',
                 'signal' => 'authors_sampled',
                 'tiers' => [
@@ -335,21 +343,25 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_reviewer' => [
                 'track' => 'reader',
-                'title' => __('Thoughtful Critic', 'default'),
-                'blurb' => __('Stories you have rated.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Marginalia', 'default'),
+                'blurb' => '',
                 'icon' => 'star',
                 'signal' => 'ratings_given',
                 'tiers' => [
-                    ['tier' => 1, 'threshold' => 1, 'label' => __('First rating', 'default'), 'xp' => 40],
-                    ['tier' => 2, 'threshold' => 5, 'label' => __('5 ratings', 'default'), 'xp' => 80],
-                    ['tier' => 3, 'threshold' => 20, 'label' => __('20 ratings', 'default'), 'xp' => 160],
-                    ['tier' => 4, 'threshold' => 50, 'label' => __('50 ratings', 'default'), 'xp' => 300],
+                    ['tier' => 1, 'threshold' => 1, 'label' => __('First review', 'default'), 'xp' => 40],
+                    ['tier' => 2, 'threshold' => 5, 'label' => __('5 reviews', 'default'), 'xp' => 80],
+                    ['tier' => 3, 'threshold' => 20, 'label' => __('20 reviews', 'default'), 'xp' => 160],
+                    ['tier' => 4, 'threshold' => 50, 'label' => __('50 reviews', 'default'), 'xp' => 300],
                 ],
             ],
             'reader_community' => [
                 'track' => 'reader',
-                'title' => __('Commons Voice', 'default'),
-                'blurb' => __('Topics and replies you posted (rep-aware).', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Table Voice', 'default'),
+                'blurb' => '',
                 'icon' => 'users',
                 'signal' => 'community_posts',
                 'tiers' => [
@@ -361,8 +373,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_prompts' => [
                 'track' => 'reader',
-                'title' => __('Prompt Quill', 'default'),
-                'blurb' => __('Published Weekly Prompt responses.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Prompt Folio', 'default'),
+                'blurb' => '',
                 'icon' => 'quill',
                 'signal' => 'prompts_published',
                 'tiers' => [
@@ -374,8 +388,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_prompt_votes' => [
                 'track' => 'reader',
-                'title' => __('Prompt Applause', 'default'),
-                'blurb' => __('Votes received on your Weekly Prompt entries.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Warm Reception', 'default'),
+                'blurb' => '',
                 'icon' => 'heart',
                 'signal' => 'prompt_votes_received',
                 'tiers' => [
@@ -387,8 +403,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_prompt_streak' => [
                 'track' => 'reader',
-                'title' => __('Prompt Ember', 'default'),
-                'blurb' => __('Consecutive prompt weeks with a published response.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Weekly Flame', 'default'),
+                'blurb' => '',
                 'icon' => 'fire',
                 'signal' => 'prompt_streak_weeks',
                 'tiers' => [
@@ -400,21 +418,25 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'reader_prompt_place' => [
                 'track' => 'reader',
-                'title' => __('Prompt Laurels', 'default'),
-                'blurb' => __('Leaderboard placements when a prompt closes.', 'default'),
+                'shape' => 'oct',
+                'badge_class' => 'laurel',
+                'title' => __('Prompt Laureate', 'default'),
+                'blurb' => '',
                 'icon' => 'trophy',
                 'tiers' => [
                     ['tier' => 1, 'threshold' => 1, 'label' => __('Top 10', 'default'), 'xp' => 60],
                     ['tier' => 2, 'threshold' => 2, 'label' => __('Top 3', 'default'), 'xp' => 120],
                     ['tier' => 3, 'threshold' => 3, 'label' => __('Champion', 'default'), 'xp' => 200],
-                    ['tier' => 4, 'threshold' => 9999, 'label' => __('Hall reserved', 'default'), 'xp' => 0],
+                    ['tier' => 4, 'threshold' => 9999, 'label' => __('3× Champion', 'default'), 'xp' => 350],
                 ],
             ],
-            // —— Author / Emberwright ——
+            // —— Author / Hearthwright ——
             'author_chapters' => [
                 'track' => 'author',
-                'title' => __('Serial Cadence', 'default'),
-                'blurb' => __('Live chapters you have published.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Serial Press', 'default'),
+                'blurb' => '',
                 'icon' => 'quill',
                 'signal' => 'chapters_live',
                 'tiers' => [
@@ -426,8 +448,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'author_readers' => [
                 'track' => 'author',
-                'title' => __('Gathered Flames', 'default'),
-                'blurb' => __('Unique readers across your stories.', 'default'),
+                'shape' => 'oct',
+                'badge_class' => 'laurel',
+                'title' => __('Gathered Hearth', 'default'),
+                'blurb' => '',
                 'icon' => 'users',
                 'signal' => 'readers',
                 'tiers' => [
@@ -439,8 +463,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'author_followers' => [
                 'track' => 'author',
+                'shape' => 'oct',
+                'badge_class' => 'laurel',
                 'title' => __('Loyal Circle', 'default'),
-                'blurb' => __('Followers across your catalog.', 'default'),
+                'blurb' => '',
                 'icon' => 'heart',
                 'signal' => 'follows',
                 'tiers' => [
@@ -452,8 +478,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'author_cadence' => [
                 'track' => 'author',
-                'title' => __('Publish Rhythm', 'default'),
-                'blurb' => __('Distinct weeks with a published chapter.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Steady Press', 'default'),
+                'blurb' => '',
                 'icon' => 'calendar',
                 'signal' => 'publish_weeks',
                 'tiers' => [
@@ -465,8 +493,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'author_community' => [
                 'track' => 'author',
-                'title' => __('Hearth Keeper', 'default'),
-                'blurb' => __('Topics and replies in story communities.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Hearth Host', 'default'),
+                'blurb' => '',
                 'icon' => 'campfire',
                 'signal' => 'community_posts',
                 'tiers' => [
@@ -478,8 +508,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
             ],
             'author_stories' => [
                 'track' => 'author',
-                'title' => __('Worldsmith', 'default'),
-                'blurb' => __('Story shells you have created.', 'default'),
+                'shape' => 'circle',
+                'badge_class' => 'milestone',
+                'title' => __('Bindery', 'default'),
+                'blurb' => '',
                 'icon' => 'book',
                 'signal' => 'stories',
                 'tiers' => [
