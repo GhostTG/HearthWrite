@@ -60,7 +60,7 @@ add_action('wp_ajax_hw_save_reader_prefs', static function () {
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('save_reader_prefs', 30, 60);
     }
-    $prefs = isset($_POST['prefs']) ? json_decode(wp_unslash((string) $_POST['prefs']), true) : [];
+    $prefs = isset($_POST['prefs']) ? json_decode(sanitize_textarea_field(wp_unslash((string) $_POST['prefs'])), true) : [];
     if (!is_array($prefs)) {
         wp_send_json_error(['message' => 'Invalid prefs'], 400);
     }

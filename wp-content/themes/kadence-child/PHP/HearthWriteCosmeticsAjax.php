@@ -39,11 +39,13 @@ add_action('wp_ajax_hw_cosmetics_shop', static function () {
         'currency' => isset($_POST['currency']) ? sanitize_key(wp_unslash((string) $_POST['currency'])) : '',
         'sort' => isset($_POST['sort']) ? sanitize_key(wp_unslash((string) $_POST['sort'])) : 'rarity',
     ];
-    if (isset($_POST['min_price']) && $_POST['min_price'] !== '') {
-        $args['min_price'] = absint($_POST['min_price']);
+    $min_price_raw = isset($_POST['min_price']) ? sanitize_text_field(wp_unslash((string) $_POST['min_price'])) : '';
+    if ($min_price_raw !== '') {
+        $args['min_price'] = absint($min_price_raw);
     }
-    if (isset($_POST['max_price']) && $_POST['max_price'] !== '') {
-        $args['max_price'] = absint($_POST['max_price']);
+    $max_price_raw = isset($_POST['max_price']) ? sanitize_text_field(wp_unslash((string) $_POST['max_price'])) : '';
+    if ($max_price_raw !== '') {
+        $args['max_price'] = absint($max_price_raw);
     }
     $uid = get_current_user_id();
     $items = function_exists('hw_cosmetics_shop_list_for_hub')
@@ -146,7 +148,11 @@ add_action('wp_ajax_hw_cosmetics_unequip', static function () {
 
 add_action('wp_ajax_hw_cosmetics_showcase_set', static function () {
     $uid = hw_cosmetics_ajax_require();
-    $raw = isset($_POST['item_ids']) ? wp_unslash($_POST['item_ids']) : [];
+    $raw = isset($_POST['item_ids'])
+        ? (is_array($_POST['item_ids'])
+            ? array_map('absint', wp_unslash($_POST['item_ids']))
+            : sanitize_text_field(wp_unslash((string) $_POST['item_ids'])))
+        : [];
     if (is_string($raw)) {
         $decoded = json_decode($raw, true);
         $raw = is_array($decoded) ? $decoded : preg_split('/\s*,\s*/', $raw);

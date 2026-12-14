@@ -419,10 +419,11 @@ function hw_hero_top_fans($story_id, $limit = 3) {
     $rows = (array) $wpdb->get_results(
         $wpdb->prepare(
             "SELECT user_id, fan_strength_score
-             FROM {$table}
+             FROM %i
              WHERE story_id = %d AND user_id > 0 AND fan_strength_score > 0
              ORDER BY fan_strength_score DESC
              LIMIT %d",
+            $table,
             $story_id,
             $limit
         ),

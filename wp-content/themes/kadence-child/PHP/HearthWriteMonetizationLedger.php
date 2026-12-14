@@ -317,15 +317,19 @@ if (!function_exists('hw_ledger_raw_balance')) {
         $case = hw_ledger_balance_sql();
 
         if ($account_type !== '') {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
             return (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COALESCE(SUM({$case}), 0) FROM {$table} WHERE account_id = %d AND account_type = %s",
+                "SELECT COALESCE(SUM({$case}), 0) FROM %i WHERE account_id = %d AND account_type = %s",
+                $table,
                 $account_id,
                 sanitize_key($account_type)
             ));
         }
 
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
         return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM({$case}), 0) FROM {$table} WHERE account_id = %d",
+            "SELECT COALESCE(SUM({$case}), 0) FROM %i WHERE account_id = %d",
+            $table,
             $account_id
         ));
     }

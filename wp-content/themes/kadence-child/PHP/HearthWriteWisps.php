@@ -68,14 +68,19 @@ if (!function_exists('hw_wisps_migrate_soft_balances')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
             return false;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query(
-            "UPDATE {$tbl}
-            SET account_type = 'wisps', currency = 'WSP'
-            WHERE account_type IN ('embers', 'hearthcoin')
-            AND currency IN ('EMB', 'HCN')
-            AND entry_type NOT IN ('purchase', 'webhook_credit', 'stripe_credit', 'premium_stipend')
-            AND (meta_json IS NULL OR meta_json NOT LIKE '%\"hard\":true%' AND meta_json NOT LIKE '%\"hard\": true%')"
+            $wpdb->prepare(
+                "UPDATE %i
+                SET account_type = 'wisps', currency = 'WSP'
+                WHERE account_type IN ('embers', 'hearthcoin')
+                AND currency IN ('EMB', 'HCN')
+                AND entry_type NOT IN ('purchase', 'webhook_credit', 'stripe_credit', 'premium_stipend')
+                AND (meta_json IS NULL OR (meta_json NOT LIKE %s AND meta_json NOT LIKE %s))",
+                $tbl,
+                '%"hard":true%',
+                '%"hard": true%'
+            )
         );
         update_option('hw_wisps_soft_migrated_v1', '1', false);
         return true;

@@ -18,7 +18,8 @@ if (!defined('ABSPATH')) {
 if (!function_exists('hw_reader_fonts')) {
     /**
      * Reading font choices. Keys are stored in localStorage and applied as
-     * data-hw-rd-font on the reader root.
+     * data-hw-rd-font on the reader root. Legacy 'source' (Source Serif, retired
+     * for the 3-font lock) maps to 'lora' via hw_reader_normalize_font() and CSS.
      *
      * @return array<string,string>
      */
@@ -26,11 +27,27 @@ if (!function_exists('hw_reader_fonts')) {
         return [
             'hearth' => __('Hearth', 'default'),
             'lora' => __('Lora', 'default'),
-            'source' => __('Source Serif', 'default'),
             'georgia' => __('Georgia', 'default'),
             'sans' => __('DM Sans', 'default'),
             'clear' => __('Clear', 'default'),
         ];
+    }
+}
+
+if (!function_exists('hw_reader_normalize_font')) {
+    /**
+     * Normalize a stored reader font key, mapping retired 'source' to 'lora'.
+     *
+     * @param string $font
+     * @return string
+     */
+    function hw_reader_normalize_font($font) {
+        $key = sanitize_key((string) $font);
+        if ($key === 'source') {
+            return 'lora';
+        }
+        $fonts = hw_reader_fonts();
+        return isset($fonts[$key]) ? $key : 'lora';
     }
 }
 

@@ -325,7 +325,8 @@ if (!function_exists('hw_profile_activity_feed')) {
             $nt = hw_notifications_table();
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $nt)) === $nt) {
                 $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT type, story_id, payload, read_at, created_at FROM {$nt} WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+                    "SELECT type, story_id, payload, read_at, created_at FROM %i WHERE reader_key=%s ORDER BY created_at DESC LIMIT %d",
+                    $nt,
                     'user_' . $user_id,
                     min(10, $limit)
                 ), ARRAY_A) ?: [];
@@ -358,8 +359,9 @@ if (!function_exists('hw_profile_activity_feed')) {
             $replies_t = hw_community_table('hw_community_replies');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) === $topics_t) {
                 $topics = $wpdb->get_results($wpdb->prepare(
-                    "SELECT id, title, scope_type, scope_id, created_at FROM {$topics_t}
+                    "SELECT id, title, scope_type, scope_id, created_at FROM %i
                      WHERE author_user_id=%d AND status<>'hidden' ORDER BY created_at DESC LIMIT %d",
+                    $topics_t,
                     $user_id,
                     min(8, $limit)
                 ), ARRAY_A) ?: [];
@@ -377,8 +379,9 @@ if (!function_exists('hw_profile_activity_feed')) {
             }
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies_t)) === $replies_t) {
                 $replies = $wpdb->get_results($wpdb->prepare(
-                    "SELECT r.id, r.body, r.created_at FROM {$replies_t} r
+                    "SELECT r.id, r.body, r.created_at FROM %i r
                      WHERE r.author_user_id=%d AND r.status<>'hidden' ORDER BY r.created_at DESC LIMIT %d",
+                    $replies_t,
                     $user_id,
                     min(8, $limit)
                 ), ARRAY_A) ?: [];
@@ -425,7 +428,8 @@ if (!function_exists('hw_profile_activity_feed')) {
             $subs_t = hw_table_name('hw_prompt_submissions');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $subs_t)) === $subs_t) {
                 $subs = $wpdb->get_results($wpdb->prepare(
-                    "SELECT prompt_id, created_at FROM {$subs_t} WHERE user_id=%d ORDER BY created_at DESC LIMIT %d",
+                    "SELECT prompt_id, created_at FROM %i WHERE user_id=%d ORDER BY created_at DESC LIMIT %d",
+                    $subs_t,
                     $user_id,
                     min(6, $limit)
                 ), ARRAY_A) ?: [];

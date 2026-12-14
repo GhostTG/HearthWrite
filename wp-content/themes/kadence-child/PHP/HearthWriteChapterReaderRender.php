@@ -315,7 +315,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         ?>
 <div class="hw-chapter-reader hw-rd hw-reader-theme-ember" id="hw-chapter-layout-top" data-autoadvance="off" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-story-title="<?php echo esc_attr((string) $story_title); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>">
         <?php if ($css !== ''): ?>
-<style id="hw-chapter-reader-css"><?php echo $css; ?></style>
+<style id="hw-chapter-reader-css"><?php echo wp_strip_all_tags($css); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted local stylesheet ?></style>
         <?php endif; ?>
         <div class="hw-rd-top" data-reader-top-progress role="progressbar" aria-label="<?php echo esc_attr__('Chapter reading progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <span class="hw-rd-top__ch" data-hw-rd-top-ch><?php echo esc_html(sprintf(/* translators: 1: chapter ordinal, 2: chapters in story */ __('Chapter %1$d of %2$d', 'default'), $chapter_ord, max(1, $total_chapters))); ?></span>
@@ -339,7 +339,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     </p>
                 </header>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
-                    <?php echo $chapter_content; ?>
+                    <?php echo $chapter_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered chapter post content ?>
                 </div>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">

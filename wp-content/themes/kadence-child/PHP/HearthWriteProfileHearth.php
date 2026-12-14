@@ -180,11 +180,11 @@ if (!function_exists('hw_profile_hearth_stats')) {
             global $wpdb;
             $tbl = hw_table_name('hw_reader_interactions');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $out['authors_supported'] = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(DISTINCT p.post_author) FROM {$tbl} i
+                    "SELECT COUNT(DISTINCT p.post_author) FROM %i i
                      INNER JOIN {$wpdb->posts} p ON p.ID = i.story_id
                      WHERE i.reader_key=%s AND i.interaction_type='follow' AND p.post_type='story'",
+                    $tbl,
                     'user_' . $user_id
                 ));
             }
@@ -355,7 +355,7 @@ add_action('wp_ajax_hw_profile_guestbook_post', static function () {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
     $profile_id = isset($_POST['profile_user_id']) ? absint($_POST['profile_user_id']) : 0;
-    $body = isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : '';
+    $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
     $result = hw_profile_guestbook_add($profile_id, get_current_user_id(), $body);
     if (empty($result['ok'])) {
         wp_send_json_error(['message' => (string) ($result['error'] ?? __('Failed', 'default'))]);

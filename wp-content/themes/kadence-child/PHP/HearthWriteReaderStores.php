@@ -311,9 +311,7 @@ if (!function_exists('hw_reader_store_columns')) {
             return $cache[$table];
         }
 
-        // Table name comes from hw_table_name(); MySQL cannot parameterize identifiers.
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $columns = (array) $wpdb->get_col("SHOW COLUMNS FROM {$table}");
+        $columns = (array) $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $table));
         $cache[$table] = array_values(array_filter(
             array_map('strval', $columns),
             static function ($column) {
@@ -496,8 +494,7 @@ if (!function_exists('hw_reader_store_column_floor')) {
         static $types = [];
         if (!isset($types[$table])) {
             $types[$table] = [];
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            foreach ((array) $wpdb->get_results("SHOW COLUMNS FROM {$table}", ARRAY_A) as $row) {
+            foreach ((array) $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM %i', $table), ARRAY_A) as $row) {
                 $types[$table][(string) $row['Field']] = strtolower((string) $row['Type']);
             }
         }

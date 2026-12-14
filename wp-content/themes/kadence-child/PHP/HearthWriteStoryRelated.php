@@ -226,11 +226,11 @@ if (!function_exists('hw_story_clay_liked_chapter_ids')) {
         }
         $table = hw_table_name('hw_chapter_likes');
         $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
-        $params = array_merge([$reader_key], $chapter_ids);
+        $params = array_merge([$table, $reader_key], $chapter_ids);
         // Dynamic IN list of absint chapter ids; PHPCS cannot count splat replacements.
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQL.NotPrepared
         $sql = $wpdb->prepare(
-            "SELECT chapter_id FROM {$table} WHERE reader_key = %s AND chapter_id IN ($placeholders)",
+            "SELECT chapter_id FROM %i WHERE reader_key = %s AND chapter_id IN ($placeholders)",
             ...$params
         );
         $cols = $wpdb->get_col($sql);

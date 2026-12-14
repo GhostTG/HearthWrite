@@ -109,7 +109,8 @@ if (!function_exists('hw_chapter_discussion_comment_count')) {
         $table = hw_table_name('hw_chapter_comments');
         return (int) $wpdb->get_var(
             $wpdb->prepare(
-                "SELECT COUNT(*) FROM {$table} WHERE chapter_id = %d AND status = 'approved'",
+                "SELECT COUNT(*) FROM %i WHERE chapter_id = %d AND status = 'approved'",
+                $table,
                 $chapter_id
             )
         );
@@ -215,43 +216,51 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
     $interactions_t = hw_table_name('hw_reader_interactions');
 
     $comments_posted = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$comments_t} WHERE story_id = %d AND reader_key = %s",
+        "SELECT COUNT(*) FROM %i WHERE story_id = %d AND reader_key = %s",
+        $comments_t,
         $story_id,
         $reader_key
     ));
 
     $votes_cast = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$votes_t} v INNER JOIN {$comments_t} c ON c.id = v.comment_id WHERE c.story_id = %d AND v.reader_key = %s",
+        "SELECT COUNT(*) FROM %i v INNER JOIN %i c ON c.id = v.comment_id WHERE c.story_id = %d AND v.reader_key = %s",
+        $votes_t,
+        $comments_t,
         $story_id,
         $reader_key
     ));
 
     $votes_received = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COALESCE(SUM(c.up_count + c.down_count),0) FROM {$comments_t} c WHERE c.story_id = %d AND c.reader_key = %s",
+        "SELECT COALESCE(SUM(c.up_count + c.down_count),0) FROM %i c WHERE c.story_id = %d AND c.reader_key = %s",
+        $comments_t,
         $story_id,
         $reader_key
     ));
 
     $chapter_likes = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$likes_t} l INNER JOIN {$wpdb->posts} p ON p.ID = l.chapter_id
+        "SELECT COUNT(*) FROM %i l INNER JOIN {$wpdb->posts} p ON p.ID = l.chapter_id
          WHERE p.post_type = 'chapter' AND p.post_parent = %d AND l.reader_key = %s",
+        $likes_t,
         $story_id,
         $reader_key
     ));
 
     $reviews = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'review'",
+        "SELECT COUNT(*) FROM %i WHERE story_id = %d AND reader_key = %s AND interaction_type = 'review'",
+        $interactions_t,
         $story_id,
         $reader_key
     ));
     $follows = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'follow'",
+        "SELECT COUNT(*) FROM %i WHERE story_id = %d AND reader_key = %s AND interaction_type = 'follow'",
+        $interactions_t,
         $story_id,
         $reader_key
     ));
     // Legacy favorites still count as follow-equivalent patronage for badge scoring.
     $favorites = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$interactions_t} WHERE story_id = %d AND reader_key = %s AND interaction_type = 'favorite'",
+        "SELECT COUNT(*) FROM %i WHERE story_id = %d AND reader_key = %s AND interaction_type = 'favorite'",
+        $interactions_t,
         $story_id,
         $reader_key
     ));
@@ -263,9 +272,11 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
         $replies_t = hw_community_table('hw_community_replies');
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $replies_t)) === $replies_t) {
             $community_replies = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$replies_t} r
-                 INNER JOIN {$topics_t} t ON t.id = r.topic_id
+                "SELECT COUNT(*) FROM %i r
+                 INNER JOIN %i t ON t.id = r.topic_id
                  WHERE r.author_user_id = %d AND t.scope_type = 'story' AND t.scope_id = %d AND r.status <> 'hidden'",
+                $replies_t,
+                $topics_t,
                 $user_id,
                 $story_id
             ));
@@ -276,8 +287,9 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
     if (function_exists('hw_tracking_table')) {
         $marks_t = hw_tracking_table('hw_tracking_marks');
         $chapters_completed = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT chapter_id) FROM {$marks_t}
+            "SELECT COUNT(DISTINCT chapter_id) FROM %i
              WHERE story_id = %d AND reader_key = %s AND mark_type = %s AND chapter_id > 0",
+            $marks_t,
             $story_id,
             $reader_key,
             'hw_chapter_completed_reader_keys'
@@ -288,8 +300,9 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
         $published_chapters = max(0, (int) hw_home_get_story_chapter_count($story_id));
     }
     $reader_status = (string) $wpdb->get_var($wpdb->prepare(
-        "SELECT interaction_value FROM {$interactions_t}
+        "SELECT interaction_value FROM %i
          WHERE story_id = %d AND reader_key = %s AND interaction_type = %s LIMIT 1",
+        $interactions_t,
         $story_id,
         $reader_key,
         'reader_status'
@@ -404,8 +417,8 @@ function hw_chapter_discussion_recount_comment_votes($comment_id) {
         return;
     }
     $t = hw_table_name('hw_chapter_comment_votes');
-    $up = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE comment_id = %d AND vote = 1", $comment_id));
-    $down = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE comment_id = %d AND vote = -1", $comment_id));
+    $up = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE comment_id = %d AND vote = 1", $t, $comment_id));
+    $down = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE comment_id = %d AND vote = -1", $t, $comment_id));
     $wpdb->update(
         hw_table_name('hw_chapter_comments'),
         ['up_count' => $up, 'down_count' => $down, 'updated_at' => hw_now_mysql()],
@@ -428,9 +441,10 @@ function hw_ajax_get_chapter_comments() {
     $rows = $wpdb->get_results(
         $wpdb->prepare(
             "SELECT id, chapter_id, story_id, user_id, reader_key, parent_id, content, up_count, down_count, status, created_at
-             FROM {$table}
+             FROM %i
              WHERE chapter_id = %d AND status = 'approved'
              ORDER BY (parent_id = 0) DESC, created_at ASC, id ASC",
+            $table,
             $chapter_id
         ),
         ARRAY_A
@@ -442,11 +456,14 @@ function hw_ajax_get_chapter_comments() {
     if (!empty($rows)) {
         $ids = array_map('intval', wp_list_pluck($rows, 'id'));
         $in = implode(',', array_fill(0, count($ids), '%d'));
-        $sql = $wpdb->prepare(
-            "SELECT comment_id, vote FROM {$votes_table} WHERE reader_key = %s AND comment_id IN ($in)",
-            array_merge([$reader_key], $ids)
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $vrows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT comment_id, vote FROM %i WHERE reader_key = %s AND comment_id IN ({$in})",
+                array_merge([$votes_table, $reader_key], $ids)
+            ),
+            ARRAY_A
         );
-        $vrows = $wpdb->get_results($sql, ARRAY_A);
         foreach ((array) $vrows as $vr) {
             $mine[(int) $vr['comment_id']] = (int) $vr['vote'];
         }
@@ -489,7 +506,7 @@ function hw_ajax_submit_chapter_comment() {
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $parent_id = isset($_POST['parent_id']) ? absint($_POST['parent_id']) : 0;
-    $content = isset($_POST['content']) ? wp_unslash((string) $_POST['content']) : '';
+    $content = isset($_POST['content']) ? sanitize_textarea_field(wp_unslash((string) $_POST['content'])) : '';
 
     if (!hw_chapter_discussion_can_access_chapter($chapter_id)) {
         wp_send_json_error(['message' => 'Invalid chapter.']);
@@ -513,7 +530,7 @@ function hw_ajax_submit_chapter_comment() {
     if ($parent_id > 0) {
         global $wpdb;
         $ptable = hw_table_name('hw_chapter_comments');
-        $ok = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$ptable} WHERE id = %d AND chapter_id = %d LIMIT 1", $parent_id, $chapter_id));
+        $ok = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id = %d AND chapter_id = %d LIMIT 1", $ptable, $parent_id, $chapter_id));
         if (!$ok) {
             wp_send_json_error(['message' => 'Invalid parent comment.']);
         }
@@ -617,7 +634,8 @@ function hw_ajax_delete_chapter_comment() {
     $table = hw_table_name('hw_chapter_comments');
     $row = $wpdb->get_row(
         $wpdb->prepare(
-            "SELECT id, chapter_id, user_id, reader_key, status FROM {$table} WHERE id = %d AND chapter_id = %d LIMIT 1",
+            "SELECT id, chapter_id, user_id, reader_key, status FROM %i WHERE id = %d AND chapter_id = %d LIMIT 1",
+            $table,
             $comment_id,
             $chapter_id
         ),
@@ -669,7 +687,7 @@ function hw_ajax_vote_chapter_comment() {
 
     $comment_id = isset($_POST['comment_id']) ? absint($_POST['comment_id']) : 0;
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
-    $vote_value = isset($_POST['vote_value']) ? (int) $_POST['vote_value'] : 0;
+    $vote_value = isset($_POST['vote_value']) ? intval($_POST['vote_value']) : 0;
 
     if (!in_array($vote_value, [1, -1], true) || !hw_chapter_discussion_can_access_chapter($chapter_id)) {
         wp_send_json_error(['message' => 'Invalid vote or chapter.']);
@@ -678,7 +696,7 @@ function hw_ajax_vote_chapter_comment() {
     global $wpdb;
     $ctable = hw_table_name('hw_chapter_comments');
     $row = $wpdb->get_row(
-        $wpdb->prepare("SELECT id, chapter_id FROM {$ctable} WHERE id = %d AND chapter_id = %d LIMIT 1", $comment_id, $chapter_id),
+        $wpdb->prepare("SELECT id, chapter_id FROM %i WHERE id = %d AND chapter_id = %d LIMIT 1", $ctable, $comment_id, $chapter_id),
         ARRAY_A
     );
     if (empty($row['id'])) {
@@ -688,7 +706,7 @@ function hw_ajax_vote_chapter_comment() {
     $reader_key = hw_current_user_or_guest_key();
     $vtable = hw_table_name('hw_chapter_comment_votes');
     $existing = $wpdb->get_row(
-        $wpdb->prepare("SELECT id, vote FROM {$vtable} WHERE comment_id = %d AND reader_key = %s LIMIT 1", $comment_id, $reader_key),
+        $wpdb->prepare("SELECT id, vote FROM %i WHERE comment_id = %d AND reader_key = %s LIMIT 1", $vtable, $comment_id, $reader_key),
         ARRAY_A
     );
     $old_vote = !empty($existing) ? (int) $existing['vote'] : 0;
@@ -725,8 +743,8 @@ function hw_ajax_vote_chapter_comment() {
     }
 
     hw_chapter_discussion_recount_comment_votes($comment_id);
-    $r2 = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count, story_id FROM {$ctable} WHERE id = %d", $comment_id), ARRAY_A);
-    $new_row = $wpdb->get_row($wpdb->prepare("SELECT vote FROM {$vtable} WHERE comment_id = %d AND reader_key = %s LIMIT 1", $comment_id, $reader_key), ARRAY_A);
+    $r2 = $wpdb->get_row($wpdb->prepare("SELECT up_count, down_count, story_id FROM %i WHERE id = %d", $ctable, $comment_id), ARRAY_A);
+    $new_row = $wpdb->get_row($wpdb->prepare("SELECT vote FROM %i WHERE comment_id = %d AND reader_key = %s LIMIT 1", $vtable, $comment_id, $reader_key), ARRAY_A);
     $active = !empty($new_row) ? (int) $new_row['vote'] : 0;
 
     /**
@@ -774,14 +792,15 @@ function hw_chapter_discussion_emoji_payload($chapter_id) {
 
     $counts = $wpdb->get_results(
         $wpdb->prepare(
-            "SELECT emoji, COUNT(*) AS c FROM {$etable} WHERE chapter_id = %d GROUP BY emoji ORDER BY c DESC, emoji ASC",
+            "SELECT emoji, COUNT(*) AS c FROM %i WHERE chapter_id = %d GROUP BY emoji ORDER BY c DESC, emoji ASC",
+            $etable,
             $chapter_id
         ),
         ARRAY_A
     );
 
     $mine_row = $wpdb->get_row(
-        $wpdb->prepare("SELECT emoji FROM {$etable} WHERE chapter_id = %d AND reader_key = %s LIMIT 1", $chapter_id, $reader_key),
+        $wpdb->prepare("SELECT emoji FROM %i WHERE chapter_id = %d AND reader_key = %s LIMIT 1", $etable, $chapter_id, $reader_key),
         ARRAY_A
     );
     $mine = !empty($mine_row['emoji']) ? (string) $mine_row['emoji'] : '';
