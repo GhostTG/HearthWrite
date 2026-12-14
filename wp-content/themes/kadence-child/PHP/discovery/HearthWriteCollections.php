@@ -190,7 +190,7 @@ function hw_collections_enqueue_assets() {
         return;
     }
     $loaded = true;
-    $base = dirname(__DIR__);
+    $base = dirname(__DIR__, 2);
     $css_path = $base . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteCollections.css';
     if (file_exists($css_path) && is_readable($css_path)) {
         $css = file_get_contents($css_path);

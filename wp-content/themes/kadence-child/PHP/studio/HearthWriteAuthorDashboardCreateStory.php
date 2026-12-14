@@ -6,12 +6,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$hw_dash_create_story_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStoryData.php';
+$hw_dash_create_story_data = function_exists('kchw_hw_resolve_php_path')
+    ? kchw_hw_resolve_php_path('HearthWriteAuthorDashboardCreateStoryData.php')
+    : __DIR__ . '/HearthWriteAuthorDashboardCreateStoryData.php';
 if (is_readable($hw_dash_create_story_data)) {
     require_once $hw_dash_create_story_data;
 }
 
-$hw_dash_create_story_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStoryRender.php';
+$hw_dash_create_story_render = function_exists('kchw_hw_resolve_php_path')
+    ? kchw_hw_resolve_php_path('HearthWriteAuthorDashboardCreateStoryRender.php')
+    : __DIR__ . '/HearthWriteAuthorDashboardCreateStoryRender.php';
 if (is_readable($hw_dash_create_story_render)) {
     require_once $hw_dash_create_story_render;
 }

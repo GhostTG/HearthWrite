@@ -716,4 +716,6 @@ if (!function_exists('hw_seo_client_payload')) {
     }
 }
 
-require_once __DIR__ . '/HearthWriteHoldingPages.php';
+require_once function_exists('kchw_hw_resolve_php_path')
+    ? kchw_hw_resolve_php_path('HearthWriteHoldingPages.php')
+    : dirname(__DIR__) . '/content/HearthWriteHoldingPages.php';

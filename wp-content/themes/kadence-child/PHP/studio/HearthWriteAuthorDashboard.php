@@ -87,129 +87,57 @@ add_action('template_redirect', static function () {
 require_once __DIR__ . '/HearthWriteAuthorDashboardData.php';
 require_once __DIR__ . '/HearthWriteAuthorDashboardActionData.php';
 
-$hw_dash_overview_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewData.php';
-if (is_readable($hw_dash_overview_data)) {
-    require_once $hw_dash_overview_data;
-}
+$hw_dash_resolve = static function (string $file, string $fallback_domain = 'studio'): string {
+    if (function_exists('kchw_hw_resolve_php_path')) {
+        return kchw_hw_resolve_php_path($file);
+    }
+    return $fallback_domain === 'studio'
+        ? __DIR__ . '/' . $file
+        : dirname(__DIR__) . '/' . $fallback_domain . '/' . $file;
+};
 
-$hw_dash_overview_extended = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewExtended.php';
-if (is_readable($hw_dash_overview_extended)) {
-    require_once $hw_dash_overview_extended;
+foreach ([
+    ['HearthWriteAuthorDashboardOverviewData.php', 'studio'],
+    ['HearthWriteAuthorDashboardOverviewExtended.php', 'studio'],
+    ['HearthWriteAuthorDashboardReliability.php', 'studio'],
+    ['HearthWriteAuthorDashboardStoriesCover.php', 'studio'],
+    ['HearthWriteAuthorDashboardStoriesData.php', 'studio'],
+    ['HearthWriteAuthorDashboardStoriesRender.php', 'studio'],
+    ['HearthWriteAuthorDashboardAnalyticsData.php', 'studio'],
+    ['HearthWriteAuthorDashboardAudienceData.php', 'studio'],
+    ['HearthWriteAuthorDashboardAnalyticsRender.php', 'studio'],
+    ['HearthWriteStudioAlmanac.php', 'studio'],
+    ['HearthWriteAuthorDashboardAudienceRender.php', 'studio'],
+    ['HearthWriteAuthorDashboardCreateStory.php', 'studio'],
+    ['HearthWriteAuthorDashboardChapters.php', 'studio'],
+    ['HearthWriteStoryManager.php', 'studio'],
+    ['HearthWriteAuthorDashboardManage.php', 'studio'],
+    ['HearthWriteAuthorDashboardDemoSeed.php', 'studio'],
+    ['HearthWriteAuthorMilestones.php', 'profile-rpg'],
+    ['HearthWriteAuthorDashboardCommunity.php', 'studio'],
+    ['HearthWriteAuthorDashboardArt.php', 'studio'],
+    ['HearthWriteAuthorDashboardSettings.php', 'studio'],
+    ['HearthWriteAuthorDashboardMonetization.php', 'studio'],
+] as [$hw_dash_mod, $hw_dash_domain]) {
+    $hw_dash_path = $hw_dash_resolve($hw_dash_mod, $hw_dash_domain);
+    if (is_readable($hw_dash_path)) {
+        require_once $hw_dash_path;
+    }
 }
-
-$hw_dash_reliability = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardReliability.php';
-if (is_readable($hw_dash_reliability)) {
-    require_once $hw_dash_reliability;
-}
-
-$hw_dash_stories_cover = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesCover.php';
-if (is_readable($hw_dash_stories_cover)) {
-    require_once $hw_dash_stories_cover;
-}
-
-$hw_dash_stories_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesData.php';
-if (is_readable($hw_dash_stories_data)) {
-    require_once $hw_dash_stories_data;
-}
-
-$hw_dash_stories_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardStoriesRender.php';
-if (is_readable($hw_dash_stories_render)) {
-    require_once $hw_dash_stories_render;
-}
-
-$hw_dash_analytics_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAnalyticsData.php';
-if (is_readable($hw_dash_analytics_data)) {
-    require_once $hw_dash_analytics_data;
-}
-
-$hw_dash_audience_data = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAudienceData.php';
-if (is_readable($hw_dash_audience_data)) {
-    require_once $hw_dash_audience_data;
-}
-
-$hw_dash_analytics_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAnalyticsRender.php';
-if (is_readable($hw_dash_analytics_render)) {
-    require_once $hw_dash_analytics_render;
-}
-
-$hw_studio_almanac = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStudioAlmanac.php';
-if (is_readable($hw_studio_almanac)) {
-    require_once $hw_studio_almanac;
-}
-
-$hw_dash_audience_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardAudienceRender.php';
-if (is_readable($hw_dash_audience_render)) {
-    require_once $hw_dash_audience_render;
-}
-
-$hw_dash_create_story = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCreateStory.php';
-if (is_readable($hw_dash_create_story)) {
-    require_once $hw_dash_create_story;
-}
-
-$hw_dash_chapters = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardChapters.php';
-if (is_readable($hw_dash_chapters)) {
-    require_once $hw_dash_chapters;
-}
-
-$hw_story_manager = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryManager.php';
-if (is_readable($hw_story_manager)) {
-    require_once $hw_story_manager;
-}
-
-$hw_dash_manage = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardManage.php';
-if (is_readable($hw_dash_manage)) {
-    require_once $hw_dash_manage;
-}
-
-$hw_dash_demo = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardDemoSeed.php';
-if (is_readable($hw_dash_demo)) {
-    require_once $hw_dash_demo;
-}
-
-$hw_dash_milestones = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorMilestones.php';
-if (is_readable($hw_dash_milestones)) {
-    require_once $hw_dash_milestones;
-}
-
-$hw_dash_community = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardCommunity.php';
-if (is_readable($hw_dash_community)) {
-    require_once $hw_dash_community;
-}
-
-$hw_dash_art = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardArt.php';
-if (is_readable($hw_dash_art)) {
-    require_once $hw_dash_art;
-}
-
-$hw_dash_settings = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardSettings.php';
-if (is_readable($hw_dash_settings)) {
-    require_once $hw_dash_settings;
-}
-
-$hw_dash_mono = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardMonetization.php';
-if (is_readable($hw_dash_mono)) {
-    require_once $hw_dash_mono;
-}
-
 
 require_once __DIR__ . '/HearthWriteAuthorDashboardPanels.php';
 require_once __DIR__ . '/HearthWriteAuthorDashboardAssets.php';
 require_once __DIR__ . '/HearthWriteAuthorDashboardShellRender.php';
 
-$hw_dash_overview_panels = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStudioOverviewPanels.php';
-if (is_readable($hw_dash_overview_panels)) {
-    require_once $hw_dash_overview_panels;
-}
-
-$hw_dash_top_stories = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStudioTopStories.php';
-if (is_readable($hw_dash_top_stories)) {
-    require_once $hw_dash_top_stories;
-}
-
-$hw_dash_overview_render = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboardOverviewRender.php';
-if (is_readable($hw_dash_overview_render)) {
-    require_once $hw_dash_overview_render;
+foreach ([
+    'HearthWriteStudioOverviewPanels.php',
+    'HearthWriteStudioTopStories.php',
+    'HearthWriteAuthorDashboardOverviewRender.php',
+] as $hw_dash_mod) {
+    $hw_dash_path = $hw_dash_resolve($hw_dash_mod, 'studio');
+    if (is_readable($hw_dash_path)) {
+        require_once $hw_dash_path;
+    }
 }
 
 if (!function_exists('hw_author_dashboard_shortcode')) {

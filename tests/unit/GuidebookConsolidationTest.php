@@ -6,7 +6,7 @@
 final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
 
     private static function theme_php(string $basename): string {
-        $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/' . $basename;
+        $path = self::resolve_module($basename);
         if (!is_readable($path)) {
             self::fail('Module not readable: ' . $basename);
         }

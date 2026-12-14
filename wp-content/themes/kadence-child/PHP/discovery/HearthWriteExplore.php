@@ -338,8 +338,8 @@ function hw_explore_enqueue_assets() {
     static $loaded = false;
     if ($loaded) return;
     $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.css';
-    $js_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.js';
+    $css_file = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.css';
+    $js_file = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'JS' . DIRECTORY_SEPARATOR . 'HearthWriteExplore.js';
     $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
     $script_ver = file_exists($js_file) ? (string) filemtime($js_file) : HW_CORE_VERSION;
     wp_register_style('hw-explore-style', false, ['hw-homepage-style'], $style_ver);

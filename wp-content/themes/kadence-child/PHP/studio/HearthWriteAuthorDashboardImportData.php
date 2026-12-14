@@ -26,12 +26,15 @@ require_once __DIR__ . '/HearthWriteAuthorDashboardImportValidation.php';
 
 if (!function_exists('hw_import_ensure_parsers')) {
     function hw_import_ensure_parsers() {
-        $base = trailingslashit(get_stylesheet_directory()) . 'PHP/';
-        $parsers = $base . 'HearthWriteImportParsers.php';
+        $parsers = function_exists('kchw_hw_resolve_php_path')
+            ? kchw_hw_resolve_php_path('HearthWriteImportParsers.php')
+            : __DIR__ . '/HearthWriteImportParsers.php';
         if (is_readable($parsers)) {
             require_once $parsers;
         }
-        $url = $base . 'HearthWriteImportUrl.php';
+        $url = function_exists('kchw_hw_resolve_php_path')
+            ? kchw_hw_resolve_php_path('HearthWriteImportUrl.php')
+            : __DIR__ . '/HearthWriteImportUrl.php';
         if (is_readable($url)) {
             require_once $url;
         }

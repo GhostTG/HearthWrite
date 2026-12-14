@@ -26,8 +26,13 @@ function hw_metric_clamp($value, $min = 0, $max = 100) {
     return max($min, min($max, $value));
 }
 
-if (!function_exists('hw_score_to_stored') && is_readable(__DIR__ . '/HearthWriteHelpers.php')) {
-    require_once __DIR__ . '/HearthWriteHelpers.php';
+if (!function_exists('hw_score_to_stored')) {
+    $hw_helpers_path = function_exists('kchw_hw_resolve_php_path')
+        ? kchw_hw_resolve_php_path('HearthWriteHelpers.php')
+        : dirname(__DIR__) . '/core/HearthWriteHelpers.php';
+    if (is_readable($hw_helpers_path)) {
+        require_once $hw_helpers_path;
+    }
 }
 
 /**

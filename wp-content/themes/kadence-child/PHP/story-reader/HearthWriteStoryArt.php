@@ -309,7 +309,9 @@ if (!function_exists('hw_story_art_screen_file')) {
      */
     function hw_story_art_screen_file($file_path) {
         if (!function_exists('hw_media_screen_file')) {
-            $path = __DIR__ . '/HearthWriteMediaScreening.php';
+            $path = function_exists('kchw_hw_resolve_php_path')
+                ? kchw_hw_resolve_php_path('HearthWriteMediaScreening.php')
+                : dirname(__DIR__) . '/core/HearthWriteMediaScreening.php';
             if (is_readable($path)) {
                 require_once $path;
             }
@@ -333,7 +335,9 @@ if (!function_exists('hw_story_art_screen_remote')) {
      */
     function hw_story_art_screen_remote($file_path, $url, $api_user, $api_secret, $models) {
         if (!function_exists('hw_media_screen_remote')) {
-            $path = __DIR__ . '/HearthWriteMediaScreening.php';
+            $path = function_exists('kchw_hw_resolve_php_path')
+                ? kchw_hw_resolve_php_path('HearthWriteMediaScreening.php')
+                : dirname(__DIR__) . '/core/HearthWriteMediaScreening.php';
             if (is_readable($path)) {
                 require_once $path;
             }

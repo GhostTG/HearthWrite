@@ -154,7 +154,7 @@ function hw_homepage_enqueue_assets() {
         return;
     }
     $loaded = true;
-    $css_file = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
+    $css_file = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'CSS' . DIRECTORY_SEPARATOR . 'HearthWriteHomepage.css';
     $style_ver = file_exists($css_file) ? (string) filemtime($css_file) : HW_CORE_VERSION;
     wp_register_style('hw-homepage-style', false, [], $style_ver);
     wp_enqueue_style('hw-homepage-style');

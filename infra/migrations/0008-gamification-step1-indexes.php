@@ -16,7 +16,7 @@ return [
         $ran = [];
 
         if (!function_exists('hw_tracking_install_tables')) {
-            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php';
+            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/story-reader/HearthWriteTracking1.php';
             if (is_readable($path)) {
                 require_once $path;
             }
@@ -29,7 +29,7 @@ return [
         $ran[] = 'hw_tracking_install_tables';
 
         if (!function_exists('hw_install_scalable_tables')) {
-            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteCoreFoundation.php';
+            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/core/HearthWriteCoreFoundation.php';
             if (is_readable($path)) {
                 require_once $path;
             }

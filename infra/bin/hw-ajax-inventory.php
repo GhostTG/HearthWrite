@@ -47,7 +47,7 @@ if ($as_json) {
 }
 
 if ($as_markdown || $write_docs) {
-    $registry = HwInfra_AjaxInventory::registryDescriptors($php_dir . '/HearthWriteAjaxRegistry.php');
+    $registry = HwInfra_AjaxInventory::registryDescriptors(HwInfra_AjaxInventory::registryPath($php_dir));
     $table = HwInfra_AjaxInventory::toMarkdown($inventory, $registry);
 
     if (!$write_docs) {

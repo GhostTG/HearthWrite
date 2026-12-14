@@ -108,7 +108,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $continue_cards = $hide_reading ? [] : hw_profile_continue_cards($uid, $is_self ? 4 : 1);
         $joined_spaces = [];
         if (!function_exists('hw_communities_user_joined_spaces')) {
-            $explore = __DIR__ . '/HearthWriteCommunitiesExplore.php';
+            $explore = function_exists('kchw_hw_resolve_php_path')
+                ? kchw_hw_resolve_php_path('HearthWriteCommunitiesExplore.php')
+                : dirname(__DIR__) . '/social/HearthWriteCommunitiesExplore.php';
             if (is_readable($explore)) {
                 require_once $explore;
             }

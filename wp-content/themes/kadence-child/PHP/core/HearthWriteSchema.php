@@ -218,7 +218,7 @@ if (!function_exists('hw_schema_migrations_dir')) {
         // Anchored on this file, not get_stylesheet_directory(): the integration
         // suite loads modules without activating the child theme, so the
         // stylesheet path points at a default theme under vendor/.
-        $default = dirname(__DIR__, 4) . '/infra/migrations';
+        $default = dirname(__DIR__, 5) . '/infra/migrations';
 
         /** @param string $dir */
         return (string) apply_filters('hw_schema_migrations_dir', $default);
