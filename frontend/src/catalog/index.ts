@@ -80,13 +80,7 @@ export const COMPONENTS = [
 ] as const;
 
 export const HOME_SECTIONS = [
-  { id: "home.hero", jsonKey: "hero_slides", component: "FeaturedPosterHero" },
-  { id: "home.discovery", jsonKey: "genres", component: "GenrePosterRow" },
-  { id: "home.streak", jsonKey: "reading_ritual", component: "ReadingStreakSection" },
-  { id: "home.continue", jsonKey: "continue_items", component: "ContinueSection" },
-  { id: "home.latest", jsonKey: "latest", component: "LatestUpdates" },
-  { id: "home.prompt", jsonKey: "prompt", component: "WeeklyPromptPanel" },
-  { id: "home.spine_shelf", jsonKey: "spine (GET hw/v1/home/spine)", component: "StorySpineShelf" },
+  { id: "home.h3", jsonKey: "h3 (HomePayload)", component: "HomeH3" },
 ] as const;
 
 /** Shipped hub: H3 9c (`CollectionsH3.tsx`). Legacy carousel sections removed from registry (Phase 1). */
