@@ -27,9 +27,10 @@ if (!function_exists('hw_library_continue_items')) {
             $tbl = hw_table_name('hw_reader_interactions');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
                 $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT story_id, updated_at FROM {$tbl}
+                    "SELECT story_id, updated_at FROM %i
                      WHERE reader_key=%s AND interaction_type='chapter_progress' AND story_id>0
                      ORDER BY updated_at DESC LIMIT %d",
+                    $tbl,
                     $reader_key,
                     $limit
                 ), ARRAY_A);
@@ -63,9 +64,10 @@ if (!function_exists('hw_library_continue_items')) {
             return $items;
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT story_id, MAX(last_opened_at) AS last_at FROM {$tbl}
+            "SELECT story_id, MAX(last_opened_at) AS last_at FROM %i
              WHERE reader_key=%s AND story_id>0
              GROUP BY story_id ORDER BY last_at DESC LIMIT %d",
+            $tbl,
             $reader_key,
             $limit
         ), ARRAY_A);
@@ -102,9 +104,10 @@ if (!function_exists('hw_library_history_items')) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT story_id, MAX(created_at) AS last_at FROM {$tbl}
+            "SELECT story_id, MAX(created_at) AS last_at FROM %i
              WHERE reader_key=%s AND event_type='open' AND story_id>0
              GROUP BY story_id ORDER BY last_at DESC LIMIT %d",
+            $tbl,
             $reader_key,
             $limit
         ), ARRAY_A);
@@ -142,10 +145,11 @@ if (!function_exists('hw_library_shelf_groups')) {
             return $groups;
         }
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT story_id, interaction_value FROM {$tbl}
+            "SELECT story_id, interaction_value FROM %i
              WHERE reader_key=%s AND interaction_type='reader_status'
              ORDER BY updated_at DESC
              LIMIT 500",
+            $tbl,
             $reader_key
         ), ARRAY_A);
         foreach ($rows ?: [] as $row) {

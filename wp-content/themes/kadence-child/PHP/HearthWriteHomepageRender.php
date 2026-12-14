@@ -212,9 +212,9 @@ function hw_homepage_shortcode_php($atts = []) {
                                         </div>
                                     <?php endif; ?>
                                     <div class="hw-home-update-metrics hw-featured-final-metrics">
-                                        <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n((float) ($story['rating'] ?? 0), 1)); ?></span></span>
+                                        <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n((float) ($story['rating'] ?? 0), 1)); ?></span></span>
                                         <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                                        <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('readers'); ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($story['readers'] ?? 0)))); ?></span> <?php echo esc_html__('readers', 'default'); ?></span>
+                                        <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?><span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($story['readers'] ?? 0)))); ?></span> <?php echo esc_html__('readers', 'default'); ?></span>
                                     </div>
                                     <p class="hw-featured-final-meta-line">
                                         <span><?php echo esc_html($status_label); ?></span>

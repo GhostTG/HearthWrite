@@ -42,7 +42,7 @@ function hw_ajax_toggle_interaction() {
     }
 
     $story_id = hw_get_story_id_from_request();
-    $type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : 'follow';
+    $type = isset($_POST['type']) ? sanitize_text_field(wp_unslash((string) $_POST['type'])) : 'follow';
 
     if (!$story_id) hw_json_fail('Invalid story.');
     if ($type !== 'follow') {
@@ -194,17 +194,17 @@ function hw_ajax_submit_review() {
     $update = [];
     foreach ($fields as $field) {
         if (isset($_POST[$field])) {
-            $update[$field] = hw_clean_rating($_POST[$field]);
+            $update[$field] = hw_clean_rating(sanitize_text_field(wp_unslash((string) $_POST[$field])));
         }
     }
 
     if (isset($_POST['interaction_recommend'])) {
-        $recommend = sanitize_text_field($_POST['interaction_recommend']);
+        $recommend = sanitize_text_field(wp_unslash((string) $_POST['interaction_recommend']));
         $update['interaction_recommend'] = $recommend === '1' ? '1' : '0';
     }
 
     if (isset($_POST['interaction_review'])) {
-        $update['interaction_review'] = wp_kses_post($_POST['interaction_review']);
+        $update['interaction_review'] = wp_kses_post(wp_unslash((string) $_POST['interaction_review']));
     }
 
     $interaction_id = hw_review_upsert($story_id, $reader_key, $update, (int) $legacy_post_id);
@@ -269,9 +269,11 @@ if (!function_exists('hw_react_ui_qa_mode')) {
      * @return string ''|'react'|'php'
      */
     function hw_react_ui_qa_mode() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only QA UI mode query parameter (capability-gated below).
         if (!isset($_GET['hw_ui'])) {
             return '';
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only QA UI mode query parameter (capability-gated below).
         $mode = sanitize_key((string) wp_unslash($_GET['hw_ui']));
         if ($mode !== 'react' && $mode !== 'php') {
             return '';
@@ -330,6 +332,7 @@ if (!function_exists('hw_core_frontend_data_needed')) {
         if (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active()) {
             return false;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation query parameter.
         $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
         if ($space === '' && function_exists('hw_communities_react_shell_active') && hw_communities_react_shell_active()) {
             return false;

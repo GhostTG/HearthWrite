@@ -150,6 +150,7 @@ function hw_is_story($story_id) {
 }
 
 function hw_get_story_id_from_request() {
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify check_ajax_referer('hw_story_nonce', 'nonce') before calling.
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     return hw_is_story($story_id) ? $story_id : 0;
 }
@@ -165,7 +166,7 @@ function hw_current_user_or_guest_key() {
         $_COOKIE['hw_guest_key'] = $key;
     }
 
-    return sanitize_text_field($_COOKIE['hw_guest_key']);
+    return sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key']));
 }
 
 function hw_json_fail($message = 'Something went wrong.') {
@@ -217,14 +218,16 @@ function hw_db_get_reader_statuses_for_stories(array $story_ids, $reader_key, $t
     }
     $table = hw_table_name('hw_reader_interactions');
     $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-    $params = array_merge([$reader_key, $type], $ids);
+    $params = array_merge([$table, $reader_key, $type], $ids);
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
     $rows = $wpdb->get_results(
         $wpdb->prepare(
-            "SELECT story_id, interaction_post_id, interaction_value FROM {$table} WHERE reader_key = %s AND interaction_type = %s AND story_id IN ({$placeholders})",
+            "SELECT story_id, interaction_post_id, interaction_value FROM %i WHERE reader_key = %s AND interaction_type = %s AND story_id IN ({$placeholders})",
             $params
         ),
         ARRAY_A
     );
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
     $map = [];
     $post_ids = [];
     foreach ((array) $rows as $row) {

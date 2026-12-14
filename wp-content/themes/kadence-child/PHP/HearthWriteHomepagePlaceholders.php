@@ -111,11 +111,11 @@ function hw_home_render_placeholder_update_row($slot) {
             <p class="hw-home-update-chapter"><span class="hw-home-update-dummy-chapter">Placeholder row for density tests</span></p>
             <div class="hw-home-update-divider" aria-hidden="true"></div>
             <div class="hw-home-update-metrics">
-                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('eye'); ?><span class="hw-home-metric-value">—</span></span>
+                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('eye'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?><span class="hw-home-metric-value">—</span></span>
                 <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('readers'); ?><span class="hw-home-metric-value">—</span></span>
+                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?><span class="hw-home-metric-value">—</span></span>
                 <span class="hw-home-metric-sep" aria-hidden="true">|</span>
-                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); ?><span class="hw-home-metric-value">—</span></span>
+                <span class="hw-home-metric hw-home-metric--icon"><?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?><span class="hw-home-metric-value">—</span></span>
             </div>
         </div>
     </article>
@@ -162,11 +162,11 @@ function hw_home_render_placeholder_strip_card($slot) {
             <div class="hw-home-card-meta hw-home-card-meta--icons">
                 <span class="hw-home-card-author">—</span>
                 <span class="hw-home-card-stat hw-home-card-stat--readers" aria-hidden="true">
-                    <?php echo hw_home_metric_svg('readers'); ?>
+                    <?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                     <span class="hw-home-card-stat-value">—</span>
                 </span>
                 <span class="hw-home-card-stat hw-home-card-stat--rating" aria-hidden="true">
-                    <?php echo hw_home_metric_svg('star'); ?>
+                    <?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                     <span class="hw-home-card-stat-value">—</span>
                 </span>
             </div>

@@ -59,7 +59,7 @@ function hw_collection_archive_query_vars($vars) {
 add_filter('query_vars', 'hw_collection_archive_query_vars');
 
 function hw_collection_archive_slug_from_request_path() {
-    $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '';
     if ($uri === '') {
         return '';
     }
@@ -90,7 +90,9 @@ function hw_collection_archive_parse_request($wp) {
             $wp->query_vars['hw_collection_slug'] = $slug;
             $wp->query_vars['name'] = '';
             $wp->query_vars['pagename'] = '';
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination query parameter.
             if (isset($_GET['page']) && absint($_GET['page']) > 0) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination query parameter.
                 $wp->query_vars['hwca_page'] = absint($_GET['page']);
             }
         }
@@ -335,17 +337,20 @@ function hw_collections_chapters_published_7d_for_stories(array $story_ids) {
     $story_ids = array_slice($story_ids, 0, 100);
     $since_gmt = gmdate('Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS);
     $in = implode(',', array_fill(0, count($story_ids), '%d'));
-    $sql = "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
-        INNER JOIN {$wpdb->postmeta} m ON p.ID = m.post_id
-        WHERE p.post_type = 'chapter' AND p.post_status = 'publish'
-        AND p.post_date_gmt >= %s
-        AND m.meta_key = 'story' AND CAST(m.meta_value AS UNSIGNED) IN ($in)";
-    $args = array_merge([$since_gmt], $story_ids);
-    $prepared = $wpdb->prepare($sql, $args);
-    if (!is_string($prepared) || $prepared === '') {
-        return 0;
-    }
-    return (int) $wpdb->get_var($prepared);
+    $args = array_merge([$wpdb->posts, $wpdb->postmeta, $since_gmt], $story_ids);
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+    $count = (int) $wpdb->get_var(
+        $wpdb->prepare(
+            "SELECT COUNT(DISTINCT p.ID) FROM %i p
+            INNER JOIN %i m ON p.ID = m.post_id
+            WHERE p.post_type = 'chapter' AND p.post_status = 'publish'
+            AND p.post_date_gmt >= %s
+            AND m.meta_key = 'story' AND CAST(m.meta_value AS UNSIGNED) IN ({$in})",
+            $args
+        )
+    );
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+    return $count;
 }
 
 function hw_collections_load_php_render() {
@@ -519,13 +524,14 @@ function hw_collection_archive_render($slug, array $args = []) {
         ? array_values(array_filter(array_map('absint', $snapshot[$snap_key])))
         : [];
 
-    $q = isset($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '';
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only archive filter/sort/pagination query parameters.
+    $q = isset($_GET['q']) ? sanitize_text_field(wp_unslash((string) $_GET['q'])) : '';
     if ($q === '' && isset($_GET['hwca_q'])) {
-        $q = sanitize_text_field(wp_unslash($_GET['hwca_q']));
+        $q = sanitize_text_field(wp_unslash((string) $_GET['hwca_q']));
     }
-    $sort_raw = isset($_GET['sort']) ? wp_unslash($_GET['sort']) : '';
+    $sort_raw = isset($_GET['sort']) ? sanitize_key(wp_unslash((string) $_GET['sort'])) : '';
     if ($sort_raw === '' && isset($_GET['hwca_sort'])) {
-        $sort_raw = wp_unslash($_GET['hwca_sort']);
+        $sort_raw = sanitize_key(wp_unslash((string) $_GET['hwca_sort']));
     }
     $sort = hw_collection_archive_normalize_sort($sort_raw !== '' ? $sort_raw : 'default');
 
@@ -536,6 +542,7 @@ function hw_collection_archive_render($slug, array $args = []) {
     if (isset($_GET['hwca_page']) && absint($_GET['hwca_page']) > 0) {
         $page = absint($_GET['hwca_page']);
     }
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
     $per_page = 24;
     $sort_opts = hw_collection_archive_sort_options();
 
@@ -706,7 +713,8 @@ function hw_collection_archive_shortcode($atts = []) {
     if (!$base_url) $base_url = home_url('/collections/' . rawurlencode($slug) . '/');
     return hw_collection_archive_render($slug, [
         'base_url' => $base_url,
-        'page' => max(1, (int) (isset($_GET['hwca_page']) ? wp_unslash($_GET['hwca_page']) : 1)),
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive pagination query parameter.
+        'page' => max(1, isset($_GET['hwca_page']) ? absint(wp_unslash($_GET['hwca_page'])) : 1),
     ]);
 }
 add_shortcode('hearthwrite_collection_archive', 'hw_collection_archive_shortcode');
@@ -743,6 +751,7 @@ function hw_collection_archive_template_controller() {
     nocache_headers();
     get_header();
     echo '<main id="primary" class="site-main"><div class="hw-homepage-outer hw-collections-outer">';
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped inside hw_collection_archive_render().
     echo hw_collection_archive_render($slug, [
         'base_url' => hw_collection_archive_route_base_url($slug),
         'page' => max(1, (int) get_query_var('hwca_page')),
