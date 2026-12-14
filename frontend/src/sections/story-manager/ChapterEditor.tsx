@@ -11,11 +11,17 @@ import { FormatBar } from "./FormatBar";
 import { CodexMention, mentionChoices, mentionRange, type MentionChoice } from "./mention";
 import { MentionCard, MentionMenu } from "./mention-ui";
 import { countWords } from "./format";
-import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
+import type { ChapterRow, EntityRow, NoteRow, SaveState, StoryLink } from "./types";
+import { FindReplaceBar } from "./writing/FindReplaceBar";
+import { SnapshotPanel } from "./writing/SnapshotPanel";
+import { SplitReferencePane } from "./writing/SplitReferencePane";
+import "./writing/writing-studio.css";
 
 type ChapterEditorProps = {
   boot: StoryManagerBoot;
   chapter: ChapterRow;
+  chapters?: ChapterRow[];
+  notes?: NoteRow[];
   content: string;
   entities: EntityRow[];
   saveLabel: string;
@@ -54,6 +60,8 @@ export function isEffectivelyEmptyHtml(html: string) {
 export function ChapterEditor({
   boot,
   chapter,
+  chapters = [],
+  notes = [],
   content,
   entities,
   saveLabel,
@@ -75,6 +83,19 @@ export function ChapterEditor({
   const [title, setTitle] = useState(chapter.title || "");
   const titleRef = useRef(title);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [referenceOpen, setReferenceOpen] = useState(false);
+  const [typewriter, setTypewriter] = useState(() => {
+    try { return window.localStorage.getItem("hw-sm-typewriter") === "1"; } catch { return false; }
+  });
+  const [wordGoal, setWordGoal] = useState(() => {
+    try { return Number(window.localStorage.getItem(`hw-sm-goal-${chapter.id}`) || 0) || 0; } catch { return 0; }
+  });
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState(() => (wordGoal ? String(wordGoal) : ""));
+  const [sessionBase] = useState(() => chapter.word_count ?? countWords(content));
   const [selection, setSelection] = useState<{ text: string; top: number; left: number } | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState("https://");
@@ -428,6 +449,63 @@ export function ChapterEditor({
   const menuAt = menuOpen ? mentionBox() : null;
   const published = chapter.status === "publish";
   const words = chapter.word_count ?? 0;
+  const sessionDelta = words - sessionBase;
+  const goalPct = wordGoal > 0 ? Math.min(100, Math.round((words / wordGoal) * 100)) : 0;
+
+  useEffect(() => {
+    if (!typewriter || !editor || editor.isDestroyed) return;
+    const centerCaret = () => {
+      const scroller = canvasRef.current;
+      if (!scroller) return;
+      try {
+        const coords = editor.view.coordsAtPos(editor.state.selection.head);
+        const box = scroller.getBoundingClientRect();
+        const target = scroller.scrollTop + (coords.top - box.top) - box.height * 0.45;
+        if (Math.abs(target - scroller.scrollTop) > 24) {
+          scroller.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+        }
+      } catch {
+        /* position outside viewport */
+      }
+    };
+    editor.on("selectionUpdate", centerCaret);
+    return () => { editor.off("selectionUpdate", centerCaret); };
+  }, [typewriter, editor]);
+
+  function toggleTypewriter() {
+    setTypewriter((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem("hw-sm-typewriter", next ? "1" : "0"); } catch { /* ignore */ }
+      return next;
+    });
+  }
+
+  function saveGoal(raw: string) {
+    const parsed = Math.min(200000, Math.max(0, Math.round(Number(raw) || 0)));
+    setWordGoal(parsed);
+    setGoalInput(parsed ? String(parsed) : "");
+    setEditingGoal(false);
+    try {
+      if (parsed > 0) window.localStorage.setItem(`hw-sm-goal-${chapter.id}`, String(parsed));
+      else window.localStorage.removeItem(`hw-sm-goal-${chapter.id}`);
+    } catch { /* ignore */ }
+    void postManager(boot, "hw_story_manager_chapter_goal_save", {
+      chapter_id: String(chapter.id),
+      word_goal: String(parsed),
+    }).catch(() => { /* local fallback kept */ });
+  }
+
+  function restoreSnapshot(nextTitle: string, nextHtml: string) {
+    if (!editor || editor.isDestroyed) return;
+    setTitle(nextTitle);
+    titleRef.current = nextTitle;
+    editor.commands.setContent(nextHtml || "<p></p>");
+    const nextCount = countWords(nextHtml || "");
+    reportedWords.current = nextCount;
+    onWordsRef.current?.(nextCount);
+    markDirty();
+    setSnapshotsOpen(false);
+  }
 
   return (
     <div
@@ -438,34 +516,75 @@ export function ChapterEditor({
           event.preventDefault();
           if (timer.current) window.clearTimeout(timer.current);
           void save("autosave");
+        } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+          event.preventDefault();
+          setFindOpen(true);
         }
       }}
     >
       <div className="hw-sm-page-tools">
         <FormatBar editor={editor} onLink={setLink} />
-        {onFocusMode && <button type="button" className="btn" onClick={onFocusMode}>Focus mode</button>}
+        <div className="hw-sm-editor-toggles">
+          <button type="button" className={`hw-sm-btn${findOpen ? " is-active" : ""}`} aria-pressed={findOpen} onClick={() => setFindOpen((v) => !v)}>Find</button>
+          <button type="button" className={`hw-sm-btn${typewriter ? " is-active" : ""}`} aria-pressed={typewriter} onClick={toggleTypewriter}>Typewriter</button>
+          <button type="button" className={`hw-sm-btn${snapshotsOpen ? " is-active" : ""}`} aria-pressed={snapshotsOpen} onClick={() => setSnapshotsOpen((v) => !v)}>Snapshots</button>
+          <button type="button" className={`hw-sm-btn${referenceOpen ? " is-active" : ""}`} aria-pressed={referenceOpen} onClick={() => setReferenceOpen((v) => !v)}>Reference</button>
+          {onFocusMode && <button type="button" className="hw-sm-btn" onClick={onFocusMode}>Focus mode</button>}
+        </div>
       </div>
-      <div className="hw-sm-prose-canvas" onScroll={() => setCard(null)}>
-        <input
-          className="hw-sm-page-title"
-          value={title}
-          placeholder="Untitled chapter"
-          aria-label="Chapter title"
-          onChange={(event) => {
-            setTitle(event.target.value);
-            markDirty();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              editor?.commands.focus("start");
+      {findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
+      {snapshotsOpen ? (
+        <SnapshotPanel
+          boot={boot}
+          chapterId={chapter.id}
+          currentTitle={title}
+          currentHtml={editor?.getHTML() || content || ""}
+          onRestore={restoreSnapshot}
+          onWordGoalLoaded={(goal) => {
+            if (goal > 0 && !wordGoal) {
+              setWordGoal(goal);
+              setGoalInput(String(goal));
             }
           }}
-          onBlur={() => {
-            if (dirty.current) void save("autosave");
-          }}
+          onClose={() => setSnapshotsOpen(false)}
         />
-        <EditorContent editor={editor} className="hw-sm-prose-wrap" />
+      ) : null}
+      <div className={`hw-sm-write-stage${referenceOpen ? " is-split" : ""}`}>
+        <div className="hw-sm-write-main">
+          <div ref={canvasRef} className={`hw-sm-prose-canvas${typewriter ? " is-typewriter" : ""}`} onScroll={() => setCard(null)}>
+            <input
+              className="hw-sm-page-title"
+              value={title}
+              placeholder="Untitled chapter"
+              aria-label="Chapter title"
+              onChange={(event) => {
+                setTitle(event.target.value);
+                markDirty();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  editor?.commands.focus("start");
+                }
+              }}
+              onBlur={() => {
+                if (dirty.current) void save("autosave");
+              }}
+            />
+            <EditorContent editor={editor} className="hw-sm-prose-wrap" />
+          </div>
+        </div>
+        {referenceOpen ? (
+          <SplitReferencePane
+            boot={boot}
+            currentChapterId={chapter.id}
+            chapters={chapters}
+            entities={entities}
+            notes={notes}
+            onOpenDossier={onOpenDossier}
+            onClose={() => setReferenceOpen(false)}
+          />
+        ) : null}
       </div>
       {menuAt ? (
         <MentionMenu
@@ -522,6 +641,52 @@ export function ChapterEditor({
       <div className="hw-sm-page-foot">
         <div className="hw-sm-page-stats">
           <span>{words.toLocaleString()} {words === 1 ? "word" : "words"}</span>
+          {sessionDelta > 0 ? <span className="hw-sm-session-delta">+{sessionDelta.toLocaleString()} session</span> : null}
+          <span className="hw-sm-goal-wrap">
+            {editingGoal ? (
+              <form
+                className="hw-sm-goal-pop"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveGoal(goalInput);
+                }}
+              >
+                <input
+                  type="number"
+                  min={0}
+                  max={200000}
+                  step={100}
+                  aria-label="Chapter word target"
+                  placeholder="Target"
+                  value={goalInput}
+                  autoFocus
+                  onChange={(event) => setGoalInput(event.target.value)}
+                />
+                <button type="submit" className="hw-sm-btn">Set</button>
+                <button type="button" className="hw-sm-btn" onClick={() => setEditingGoal(false)}>Cancel</button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="hw-sm-goal-btn"
+                onClick={() => {
+                  setGoalInput(wordGoal ? String(wordGoal) : "");
+                  setEditingGoal(true);
+                }}
+              >
+                {wordGoal > 0 ? (
+                  <>
+                    <span>{goalPct}% of {wordGoal.toLocaleString()}</span>
+                    <span className={`hw-sm-goal-meter${words >= wordGoal ? " is-met" : ""}`} aria-hidden="true">
+                      <i style={{ width: `${goalPct}%` }} />
+                    </span>
+                  </>
+                ) : (
+                  <span>Set target</span>
+                )}
+              </button>
+            )}
+          </span>
           <span>{Math.ceil(words / 250)} min read</span>
           <span role="status">{saveLabel}</span>
         </div>

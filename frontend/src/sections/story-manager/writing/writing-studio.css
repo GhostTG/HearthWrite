@@ -1,0 +1,346 @@
+.hw-sm-write-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.hw-sm-write-stage.is-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 40%);
+  gap: 0;
+}
+
+.hw-sm-write-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.hw-sm-prose-canvas.is-typewriter {
+  padding-bottom: 44vh;
+}
+
+.hw-sm-editor-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.hw-sm-findbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--cline);
+  background: var(--surface);
+}
+
+.hw-sm-findbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hw-sm-findbar input {
+  flex: 1 1 160px;
+  min-width: 120px;
+  padding: 5px 9px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--text);
+  font: 13px var(--ui);
+}
+
+.hw-sm-findbar-count {
+  min-width: 64px;
+  color: var(--muted);
+  font: 12px var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hw-sm-goal-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-sm-goal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--muted);
+  font: 500 12px var(--ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.hw-sm-goal-btn:hover {
+  color: var(--text);
+}
+
+.hw-sm-goal-meter {
+  position: relative;
+  width: 56px;
+  height: 5px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  overflow: hidden;
+}
+
+.hw-sm-goal-meter > i {
+  display: block;
+  height: 100%;
+  background: var(--cbtn);
+}
+
+.hw-sm-goal-meter.is-met > i {
+  background: var(--ok);
+}
+
+.hw-sm-goal-pop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hw-sm-goal-pop input {
+  width: 82px;
+  padding: 3px 7px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--text);
+  font: 12px var(--ui);
+}
+
+.hw-sm-session-delta {
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-sm-ref-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border-inline-start: 1px solid var(--cline);
+  background: var(--surface);
+}
+
+.hw-sm-ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-sm-ref-head select {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--text);
+  font: 12px var(--ui);
+}
+
+.hw-sm-ref-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 14px 16px;
+  color: var(--text);
+}
+
+.hw-sm-ref-body h3 {
+  margin: 0 0 8px;
+  font: 600 20px/1.25 var(--disp);
+}
+
+.hw-sm-ref-prose {
+  font: 15px/1.7 var(--acc);
+}
+
+.hw-sm-ref-prose p {
+  margin: 0 0 12px;
+}
+
+.hw-sm-ref-summary {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--muted);
+  font: 13px/1.55 var(--ui);
+}
+
+.hw-sm-ref-traits {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font: 12px/1.45 var(--ui);
+}
+
+.hw-sm-ref-traits dt {
+  color: var(--muted);
+}
+
+.hw-sm-ref-traits dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.hw-sm-snap-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--cline);
+  background: var(--surface);
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.hw-sm-snap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-sm-snap-head h3 {
+  margin: 0;
+  font: 600 14px var(--ui);
+}
+
+.hw-sm-snap-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.hw-sm-snap-save input {
+  width: 190px;
+  padding: 4px 8px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--text);
+  font: 12px var(--ui);
+}
+
+.hw-sm-snap-grid {
+  display: grid;
+  grid-template-columns: minmax(190px, 34%) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.hw-sm-snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hw-sm-snap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--text);
+  text-align: left;
+  font: 12px var(--ui);
+  cursor: pointer;
+}
+
+.hw-sm-snap-item.is-on {
+  border-color: var(--cbtn);
+  background: var(--ledge);
+}
+
+.hw-sm-snap-item small {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-sm-snap-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-sm-snap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hw-sm-diff {
+  font: 13px/1.65 var(--acc);
+  white-space: pre-wrap;
+  max-height: 22vh;
+  overflow: auto;
+}
+
+.hw-sm-diff ins {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  color: var(--text);
+  text-decoration: none;
+  padding: 0 2px;
+  border-radius: var(--r-sm);
+}
+
+.hw-sm-diff del {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  color: var(--muted);
+  padding: 0 2px;
+  border-radius: var(--r-sm);
+}
+
+@media (max-width: 1080px) {
+  .hw-sm-write-stage.is-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(220px, 40%);
+  }
+  .hw-sm-ref-pane {
+    border-inline-start: 0;
+    border-top: 1px solid var(--cline);
+  }
+  .hw-sm-snap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

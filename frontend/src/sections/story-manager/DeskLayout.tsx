@@ -173,6 +173,8 @@ export function DeskLayout() {
       key={chapter.id}
       boot={boot}
       chapter={chapter}
+      chapters={chapters}
+      notes={payload.notes}
       content={chapterHtml}
       entities={payload.entities}
       saveLabel={saveLabel(saveState)}
