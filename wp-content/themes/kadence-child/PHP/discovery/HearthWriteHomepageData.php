@@ -7,6 +7,108 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_discovery_prime_story_caches')) {
+    /**
+     * Bulk-prime post, postmeta, term, thumbnail attachment, and author caches
+     * for a batch of story IDs to eliminate N+1 queries in card enrichment loops.
+     *
+     * @param array<int,int|string> $story_ids
+     * @param string                $post_type
+     * @return void
+     */
+    function hw_discovery_prime_story_caches(array $story_ids, $post_type = 'story') {
+        $ids = array_values(array_unique(array_filter(array_map('absint', $story_ids))));
+        if (empty($ids)) {
+            return;
+        }
+        $post_type = sanitize_key((string) $post_type);
+        if ($post_type === '') {
+            $post_type = 'story';
+        }
+        foreach (array_chunk($ids, 200) as $chunk) {
+            if (function_exists('_prime_post_caches')) {
+                _prime_post_caches($chunk, true, true);
+            }
+            if (function_exists('update_meta_cache')) {
+                update_meta_cache('post', $chunk);
+            }
+            if (function_exists('update_object_term_cache')) {
+                update_object_term_cache($chunk, $post_type);
+            }
+            $thumb_ids = [];
+            $author_ids = [];
+            foreach ($chunk as $sid) {
+                $tid = absint(get_post_meta($sid, '_thumbnail_id', true));
+                if ($tid > 0) {
+                    $thumb_ids[$tid] = $tid;
+                }
+                $aid = (int) get_post_field('post_author', $sid);
+                if ($aid > 0) {
+                    $author_ids[$aid] = $aid;
+                }
+            }
+            if (!empty($thumb_ids)) {
+                $thumb_list = array_values($thumb_ids);
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($thumb_list, false, true);
+                }
+                if (function_exists('update_meta_cache')) {
+                    update_meta_cache('post', $thumb_list);
+                }
+            }
+            if (!empty($author_ids) && function_exists('cache_users')) {
+                cache_users(array_values($author_ids));
+            }
+        }
+    }
+}
+
+if (!function_exists('hw_discovery_guest_cache_version')) {
+    /**
+     * Version token for short-TTL unauthenticated guest discovery REST caches.
+     *
+     * @return int
+     */
+    function hw_discovery_guest_cache_version() {
+        return max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+    }
+}
+
+if (!function_exists('hw_discovery_bump_guest_cache_version')) {
+    /**
+     * Bump the guest discovery cache version when a story or chapter is saved or deleted
+     * so published changes appear immediately.
+     *
+     * @param int          $post_id
+     * @param WP_Post|null $post
+     * @return void
+     */
+    function hw_discovery_bump_guest_cache_version($post_id = 0, $post = null) {
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+        $post_id = absint($post_id);
+        if ($post_id > 0 && function_exists('wp_is_post_revision') && wp_is_post_revision($post_id)) {
+            return;
+        }
+        if ($post instanceof WP_Post) {
+            if (!in_array((string) $post->post_type, ['story', 'chapter'], true)) {
+                return;
+            }
+        } elseif ($post_id > 0) {
+            $pt = (string) get_post_type($post_id);
+            if ($pt !== '' && !in_array($pt, ['story', 'chapter'], true)) {
+                return;
+            }
+        }
+        update_option('hw_discovery_guest_cache_ver', hw_discovery_guest_cache_version() + 1, false);
+    }
+
+    add_action('save_post_story', 'hw_discovery_bump_guest_cache_version', 20, 2);
+    add_action('save_post_chapter', 'hw_discovery_bump_guest_cache_version', 20, 2);
+    add_action('deleted_post', 'hw_discovery_bump_guest_cache_version', 20, 2);
+}
+
 if (!function_exists('hw_story_card_excerpt')) {
     /**
      * Hover-card blurb text: subtitle/hook first, then legacy post_excerpt.
@@ -81,8 +183,7 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
     $ids = array_values(array_filter(array_map('absint', (array) $ids)));
     if ($limit > 0) $ids = array_slice($ids, 0, $limit);
     if (!empty($ids)) {
-        update_postmeta_cache($ids);
-        update_object_term_cache($ids, 'story');
+        hw_discovery_prime_story_caches($ids, 'story');
     }
     $rows = [];
     foreach ($ids as $id) {
@@ -173,6 +274,9 @@ function hw_home_discovery_pool_ids(array $keys, $per_key = 8) {
  */
 function hw_home_reader_affinity_story_ids($limit = 16) {
     $limit = max(1, min(40, (int) $limit));
+    if (!is_user_logged_in() && empty($_COOKIE['hw_guest_key'])) {
+        return [];
+    }
     if (!function_exists('hw_current_user_or_guest_key')) {
         return [];
     }
@@ -206,6 +310,9 @@ function hw_home_reader_affinity_genres($limit = 3) {
     $ids = hw_home_reader_affinity_story_ids(16);
     if (empty($ids) || !taxonomy_exists('genre')) {
         return [];
+    }
+    if (function_exists('update_object_term_cache')) {
+        update_object_term_cache($ids, 'story');
     }
     $counts = [];
     foreach ($ids as $sid) {
@@ -290,6 +397,9 @@ function hw_home_pick_score_rail(array $exclude_ids, $limit = 6) {
             'new_noteworthy_ids',
             'hidden_gem_ids',
         ], 8));
+        if (!empty($candidates) && function_exists('update_object_term_cache')) {
+            update_object_term_cache($candidates, 'story');
+        }
         $matched = [];
         $rest = [];
         foreach ($candidates as $id) {
@@ -411,6 +521,9 @@ function hw_home_pick_start_here_stories(array $pools, $featured = null, $limit 
 
 function hw_home_reader_followed_story_ids($limit = 20) {
     $limit = max(1, min(40, (int) $limit));
+    if (!is_user_logged_in() && empty($_COOKIE['hw_guest_key'])) {
+        return [];
+    }
     if (!function_exists('hw_current_user_or_guest_key')) {
         return [];
     }
@@ -454,9 +567,16 @@ function hw_home_get_followed_update_stories($limit = 5) {
         return [];
     }
     $stories = hw_home_hydrate_snapshot_ids($ids, 20);
-    usort($stories, static function ($a, $b) {
-        $tb = hw_home_story_update_ts((int) ($b['id'] ?? 0));
-        $ta = hw_home_story_update_ts((int) ($a['id'] ?? 0));
+    $ts_map = [];
+    foreach ($stories as $story) {
+        $sid = (int) ($story['id'] ?? 0);
+        if ($sid > 0 && !isset($ts_map[$sid])) {
+            $ts_map[$sid] = hw_home_story_update_ts($sid);
+        }
+    }
+    usort($stories, static function ($a, $b) use ($ts_map) {
+        $tb = (int) ($ts_map[(int) ($b['id'] ?? 0)] ?? 0);
+        $ta = (int) ($ts_map[(int) ($a['id'] ?? 0)] ?? 0);
         return $tb <=> $ta;
     });
     return array_slice(array_values($stories), 0, $limit);
@@ -535,9 +655,16 @@ function hw_home_get_popular_tags($limit = 24) {
  */
 function hw_home_pick_start_tonight_stories(array $hidden_gems, $featured, array $trending, array $recent) {
     $collections = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];
-    $consistency = hw_home_hydrate_snapshot_ids((array) ($collections['consistently_updated_ids'] ?? []), 4);
-    $newnw = hw_home_hydrate_snapshot_ids((array) ($collections['new_noteworthy_ids'] ?? []), 4);
-    $binge = hw_home_hydrate_snapshot_ids((array) ($collections['bingeable_ids'] ?? []), 4);
+    $cons_ids = array_slice(array_values(array_filter(array_map('absint', (array) ($collections['consistently_updated_ids'] ?? [])))), 0, 4);
+    $newnw_ids = array_slice(array_values(array_filter(array_map('absint', (array) ($collections['new_noteworthy_ids'] ?? [])))), 0, 4);
+    $binge_ids = array_slice(array_values(array_filter(array_map('absint', (array) ($collections['bingeable_ids'] ?? [])))), 0, 4);
+    $prime_ids = array_values(array_unique(array_merge($cons_ids, $newnw_ids, $binge_ids)));
+    if (!empty($prime_ids)) {
+        hw_discovery_prime_story_caches($prime_ids, 'story');
+    }
+    $consistency = hw_home_hydrate_snapshot_ids($cons_ids, 4);
+    $newnw = hw_home_hydrate_snapshot_ids($newnw_ids, 4);
+    $binge = hw_home_hydrate_snapshot_ids($binge_ids, 4);
     $slots = [
         ['label' => __('Hidden Gem', 'default'), 'pool' => $hidden_gems],
         ['label' => __('Consistency', 'default'), 'pool' => $consistency],
