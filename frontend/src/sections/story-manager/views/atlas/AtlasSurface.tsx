@@ -20,6 +20,10 @@ import { ToolIcon, ModeToggle } from "./atlasSurfaceShared";
 import { TOOLS, type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
+import {
+  parseSculptOps, SCULPT_BIOMES, SCULPT_BRUSHES, serializeSculptOps,
+  type SculptBrush, type SculptOp,
+} from "./worldSculpt";
 
 export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, temporalDraft, onDraft }: {
   map: EntityRow; maps: EntityRow[]; playhead: number; playbackEpoch: number; onPlayhead: (t: number) => void;
@@ -51,6 +55,21 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  const [sculptMode, setSculptMode] = useState(false);
+  const [sculptBrush, setSculptBrush] = useState<SculptBrush>("raise");
+  const [sculptRadius, setSculptRadius] = useState(0.055);
+  const [sculptBiome, setSculptBiome] = useState(4);
+  const savedSculptOps = useMemo(() => parseSculptOps(map.attrs.sculpt_ops), [map.attrs.sculpt_ops]);
+  const [sculptOps, setSculptOps] = useState<SculptOp[]>(savedSculptOps);
+  const [sculptRedo, setSculptRedo] = useState<SculptOp[][]>([]);
+  const sculptingRef = useRef(false);
+  const sculptOpsRef = useRef<SculptOp[]>(savedSculptOps);
+  const lastSculptPt = useRef<{ x: number; y: number } | null>(null);
+  sculptOpsRef.current = sculptOps;
+  useEffect(() => {
+    setSculptOps(savedSculptOps);
+    setSculptRedo([]);
+  }, [map.id, savedSculptOps]);
   const file = useRef<HTMLInputElement>(null);
   const lastVertex = useRef<{ x: number; y: number; time: number } | null>(null);
   const saving = useRef(false);
@@ -152,6 +171,90 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     void persist(() => saveMap(attrs));
   }
 
+  function mapNormCoords(event: React.PointerEvent): { x: number; y: number } | null {
+    const el = stage.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    return { x, y };
+  }
+
+  function applyBrushAt(x: number, y: number) {
+    const op: SculptOp = {
+      k: sculptBrush,
+      x,
+      y,
+      r: sculptRadius,
+      s: 0.65,
+      ...(sculptBrush === "biome" ? { b: sculptBiome } : {}),
+    };
+    const next = [...sculptOpsRef.current, op];
+    sculptOpsRef.current = next;
+    setSculptOps(next);
+    setSculptRedo([]);
+    lastSculptPt.current = { x, y };
+  }
+
+  function onViewportPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (sculptMode && preset === "world" && event.button === 0) {
+      const pt = mapNormCoords(event);
+      if (pt) {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        sculptingRef.current = true;
+        applyBrushAt(pt.x, pt.y);
+      }
+      return;
+    }
+    start(event);
+  }
+
+  function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (sculptingRef.current && sculptMode && preset === "world") {
+      const pt = mapNormCoords(event);
+      if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= 0.016)) {
+        applyBrushAt(pt.x, pt.y);
+      }
+      return;
+    }
+    move(event);
+  }
+
+  function onViewportPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (sculptingRef.current) {
+      sculptingRef.current = false;
+      lastSculptPt.current = null;
+      editMap({ sculpt_ops: serializeSculptOps(sculptOpsRef.current) });
+      return;
+    }
+    end(event);
+  }
+
+  function undoSculpt() {
+    if (!sculptOps.length) return;
+    const prev = sculptOps.slice(0, -1);
+    setSculptRedo((r) => [...r, sculptOps]);
+    setSculptOps(prev);
+    editMap({ sculpt_ops: serializeSculptOps(prev) });
+  }
+
+  function redoSculpt() {
+    if (!sculptRedo.length) return;
+    const next = sculptRedo[sculptRedo.length - 1];
+    setSculptRedo((r) => r.slice(0, -1));
+    setSculptOps(next);
+    editMap({ sculpt_ops: serializeSculptOps(next) });
+  }
+
+  function resetSculpt() {
+    if (!sculptOps.length) return;
+    setSculptRedo((r) => [...r, sculptOps]);
+    setSculptOps([]);
+    editMap({ sculpt_ops: "" });
+  }
+
   function choosePreset(next: AtlasBase) {
     if (next === "image" && !image) { file.current?.click(); return; }
     editMap({ preset: next, seed, base: next === "image" ? "image" : "sketch" });
@@ -203,6 +306,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         </select> : null}
         <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
         <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
+          {preset === "world" ? (
+            <ModeToggle label="Sculpt" pressed={sculptMode} disabled={busy} onClick={() => setSculptMode(!sculptMode)} />
+          ) : null}
           <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
             setPlaying(false); setCompare(null); onDraft(null);
             editMap({ temporal_enabled: temporal ? "0" : "1" });
@@ -227,15 +333,15 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </li>
           ))}
         </ul> : <div className="atlas-board">
-          <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" ? " is-marking" : ""}${drawing ? " is-dragging" : ""}`}
-            tabIndex={0} aria-label="Map surface" onKeyDown={onKey} onPointerDown={start}
-            onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
+          <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" || sculptMode ? " is-marking" : ""}${drawing ? " is-dragging" : ""}`}
+            tabIndex={0} aria-label="Map surface" onKeyDown={onKey} onPointerDown={onViewportPointerDown}
+            onPointerMove={onViewportPointerMove} onPointerUp={onViewportPointerUp} onPointerCancel={onViewportPointerUp} onLostPointerCapture={onViewportPointerUp}
             onPointerLeave={() => setHover(null)}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={floor} layers={map.attrs.layers} features={map.attrs.features} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={floor} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   start={start} startVertex={startVertex} removeVertex={removeVertex} />
@@ -261,6 +367,42 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </> : null}
             {preset === "image" && !image ? <button type="button" className="btn sm" onClick={() => file.current?.click()}>Upload image</button> : null}
           </div> : null}
+          {preset === "world" && sculptMode ? (
+            <div className="atlas-sculpt-bar" role="toolbar" aria-label="Terrain sculpting brushes">
+              <div className="seg" role="group" aria-label="Sculpt brush">
+                {SCULPT_BRUSHES.map(([id, name]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    className={sculptBrush === id ? "on" : undefined}
+                    aria-pressed={sculptBrush === id}
+                    onClick={() => setSculptBrush(id)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {sculptBrush === "biome" ? (
+                <select aria-label="Paint biome" value={sculptBiome} onChange={(e) => setSculptBiome(Number(e.target.value))}>
+                  {SCULPT_BIOMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              ) : null}
+              <label className="atlas-sculpt-size">
+                <span>Size</span>
+                <input
+                  type="range"
+                  aria-label="Brush size"
+                  min={20}
+                  max={120}
+                  value={Math.round(sculptRadius * 1000)}
+                  onChange={(e) => setSculptRadius(Number(e.target.value) / 1000)}
+                />
+              </label>
+              <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={undoSculpt}>Undo</button>
+              <button type="button" className="btn sm" disabled={!sculptRedo.length} onClick={redoSculpt}>Redo</button>
+              <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={resetSculpt}>Reset to Seed</button>
+            </div>
+          ) : null}
           <div className="atlas-zoom" role="group" aria-label="Map zoom">
             <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
             <button type="button" className="ico" aria-label="Zoom out" disabled={!frame.canZoomOut} onClick={frame.zoomOut}>−</button>

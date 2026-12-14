@@ -2,6 +2,7 @@ import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
 import { drawProceduralLabels } from "./worldLabels";
+import { applySculptOps } from "./worldSculpt";
 
 const NIGHT_BIOME_WASH: Record<number, RGB> = {
   0: [122, 134, 150],
@@ -363,7 +364,7 @@ function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSimulatio
 }
 
 export function renderWorld(scene: Scene) {
-  const { ctx, palette: p, layers, features, seed, style, theme = "biome", climate = "temperate", seaLevel = "balanced", preview } = scene;
+  const { ctx, palette: p, layers, features, seed, style, theme = "biome", climate = "temperate", seaLevel = "balanced", sculptOps, preview } = scene;
   const worldStyle = (style || "continents") as WorldStyle;
   const worldTheme = theme as WorldTheme;
   const worldClimate = climate as WorldClimate;
@@ -374,7 +375,8 @@ export function renderWorld(scene: Scene) {
 
   const cols = preview ? 280 : 960;
   const rows = Math.round((cols * H) / W);
-  const sim = simulateWorld(seed, worldStyle, cols, rows, W, H, worldClimate, worldSeaLevel);
+  const baseSim = simulateWorld(seed, worldStyle, cols, rows, W, H, worldClimate, worldSeaLevel);
+  const sim = sculptOps && sculptOps.length ? applySculptOps(baseSim, sculptOps) : baseSim;
   const { heights, biome, realms, seaDist, riverMask, lakeMask, riparian } = sim;
   const count = cols * rows;
 

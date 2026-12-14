@@ -1,4 +1,5 @@
 import type { GeneratedFeatures, Layer, Layers, WorldClimate, WorldSeaLevel, WorldTheme } from "./presets";
+import type { SculptOp } from "./worldSculpt";
 
 export const W = 960;
 export const H = 600;
@@ -73,6 +74,7 @@ export type Scene = {
   seaLevel?: WorldSeaLevel;
   floor: number;
   preview: boolean;
+  sculptOps?: SculptOp[];
 };
 
 export function layer(scene: Scene, id: Layer, draw: () => void) {

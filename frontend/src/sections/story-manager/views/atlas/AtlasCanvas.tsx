@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldTheme } from "./presets";
+import type { SculptOp } from "./worldSculpt";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderSector } from "./renderSector";
@@ -18,8 +19,8 @@ function imagePreview({ ctx, palette }: Scene) {
   ctx.lineTo(425, 280); ctx.moveTo(480, 225); ctx.lineTo(535, 280); ctx.stroke();
 }
 
-export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate = "temperate", seaLevel = "balanced", floor = 0, layers, features, preview = false }: {
-  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; preview?: boolean;
+export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate = "temperate", seaLevel = "balanced", floor = 0, layers, features, sculptOps, preview = false }: {
+  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; preview?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate
       canvas.height = nextH;
       const palette = readPalette(sampler, canvas);
       ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-      const scene = { ctx, palette, seed, style, theme, climate, seaLevel, floor, layers: readLayers(layers, preset), features: readFeatures(features), preview };
+      const scene = { ctx, palette, seed, style, theme, climate, seaLevel, floor, layers: readLayers(layers, preset), features: readFeatures(features), sculptOps, preview };
       if (preview || preset !== "image") {
         ctx.fillStyle = color(palette.ground);
         ctx.fillRect(0, 0, W, H);
@@ -75,6 +76,6 @@ export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, preview]);
+  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview]);
   return <canvas className="atlas-raster" ref={ref} aria-hidden="true" />;
 }
