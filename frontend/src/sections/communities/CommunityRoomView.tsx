@@ -5,7 +5,7 @@ import type {
   PostCommentDTO,
   PostDTO,
 } from "../../types/social";
-import { communityHasStaffAccess } from "./CommunityManagePanel";
+import { communityHasStaffAccess } from "./communityPermissions";
 import {
   initials,
   isCoverArt,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SocialPost } from "../../components/SocialPost";
-import { useToast } from "../../components/Toast";
+import { useToast } from "../../components/useToast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
 import { fetchFeed } from "../../islands/feed/fetchFeed";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";

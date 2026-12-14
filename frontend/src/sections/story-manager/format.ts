@@ -153,8 +153,8 @@ export function linkedTo(
 ): NamedRef[] {
   const out: NamedRef[] = [];
   for (const link of links) {
-    let otherKind = "";
-    let otherId = 0;
+    let otherKind: string;
+    let otherId: number;
     if (link.from_kind === kind && link.from_id === id) {
       otherKind = link.to_kind;
       otherId = link.to_id;

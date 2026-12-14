@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const COACH_KEY = "hw-sm-coach-dismissed-v1";
 
@@ -25,20 +25,18 @@ const TIPS = [
   },
 ] as const;
 
-export function SmCoach() {
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
-  const [mounted, setMounted] = useState(false);
+function readInitialCoachOpen(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(COACH_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
 
-  useEffect(() => {
-    setMounted(true);
-    try {
-      if (window.localStorage.getItem(COACH_KEY) === "1") return;
-    } catch {
-      return;
-    }
-    setOpen(true);
-  }, []);
+export function SmCoach() {
+  const [open, setOpen] = useState(readInitialCoachOpen);
+  const [step, setStep] = useState(0);
 
   function dismiss() {
     try {
@@ -53,7 +51,7 @@ export function SmCoach() {
     setStep((n) => Math.min(n + 1, TIPS.length - 1));
   }
 
-  if (!open || !mounted || typeof document === "undefined") return null;
+  if (!open || typeof document === "undefined") return null;
   const tip = TIPS[step];
   const last = step >= TIPS.length - 1;
 

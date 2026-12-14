@@ -33,7 +33,7 @@ export function ImportPanel({ boot, onClose, onDone }: ImportPanelProps) {
       else if (file) fields.file = file;
       else fields.text = text;
       let data = await postManager(boot, "hw_ad_chapter_import_parse", fields, "chapters");
-      let nextToken = String(data.token || "");
+      const nextToken = String(data.token || "");
       let pending = Number(data.bodies_pending || 0);
       let guard = 0;
       while (pending > 0 && nextToken && guard < 40) {

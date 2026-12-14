@@ -140,32 +140,34 @@ export function ExploreApp({
 
   useEffect(() => {
     if (fixture) return undefined;
+    let cancelled = false;
     void fetchExploreFilters(boot.restFilters, boot.restNonce)
-      .then(setSchema)
+      .then((loadedSchema) => {
+        if (cancelled) return;
+        setSchema(loadedSchema);
+        /* Deep-link ?tag=slug from homepage heatmap / popular tags once schema is known. */
+        const urlTags = readExploreUrlTagSlugs();
+        if (!urlTags.length) return;
+        const placed = placeTagSlugsInCategories(urlTags, loadedSchema);
+        const apply = (q: ExploreQueryState): ExploreQueryState => {
+          const existing = Object.values(q.tags).flat();
+          if (urlTags.every((slug) => existing.includes(slug))) return q;
+          const nextTags = { ...q.tags };
+          for (const [cat, slugs] of Object.entries(placed)) {
+            const merged = new Set([...(nextTags[cat] ?? []), ...slugs]);
+            nextTags[cat] = [...merged];
+          }
+          return { ...q, tags: nextTags, page: 1 };
+        };
+        urlHistoryRef.current = "replace";
+        setQuery(apply);
+        setDraft(apply);
+      })
       .catch((err) => console.error(err));
-    return undefined;
-  }, [boot.restFilters, boot.restNonce, fixture]);
-
-  /* Deep-link ?tag=slug from homepage heatmap / popular tags once schema is known. */
-  useEffect(() => {
-    if (!schema) return;
-    const urlTags = readExploreUrlTagSlugs();
-    if (!urlTags.length) return;
-    const placed = placeTagSlugsInCategories(urlTags, schema);
-    const apply = (q: ExploreQueryState): ExploreQueryState => {
-      const existing = Object.values(q.tags).flat();
-      if (urlTags.every((slug) => existing.includes(slug))) return q;
-      const nextTags = { ...q.tags };
-      for (const [cat, slugs] of Object.entries(placed)) {
-        const merged = new Set([...(nextTags[cat] ?? []), ...slugs]);
-        nextTags[cat] = [...merged];
-      }
-      return { ...q, tags: nextTags, page: 1 };
+    return () => {
+      cancelled = true;
     };
-    urlHistoryRef.current = "replace";
-    setQuery(apply);
-    setDraft(apply);
-  }, [schema]);
+  }, [boot.restFilters, boot.restNonce, fixture]);
 
   /* Back/forward: restore applied query from the URL (brief §4.5 / §10.7). */
   useEffect(() => {
@@ -201,14 +203,20 @@ export function ExploreApp({
     return () => window.removeEventListener("popstate", onPopState);
   }, [boot.defaultSort, fixture, schema]);
 
-  useEffect(() => {
-    const pendingUrlTags = readExploreUrlTagSlugs();
-    if (pendingUrlTags.length && !schema) return;
+  const pendingUrlTags = !fixture && !schema && readExploreUrlTagSlugs().length > 0;
+  const fetchKey = fixture || pendingUrlTags ? null : JSON.stringify(query);
+  const [prevFetchKey, setPrevFetchKey] = useState<string | null>(fetchKey);
+  if (fetchKey !== prevFetchKey) {
+    setPrevFetchKey(fetchKey);
+    if (fetchKey !== null) {
+      setLoading(true);
+      setError("");
+    }
+  }
 
-    if (fixture) return undefined;
+  useEffect(() => {
+    if (fetchKey === null) return undefined;
     let cancelled = false;
-    setLoading(true);
-    setError("");
     const mode = urlHistoryRef.current;
     urlHistoryRef.current = "replace";
     if (skipUrlSyncRef.current) {
@@ -232,7 +240,7 @@ export function ExploreApp({
     return () => {
       cancelled = true;
     };
-  }, [boot.restNonce, boot.restStories, fixture, query, schema]);
+  }, [boot.restNonce, boot.restStories, fetchKey, query]);
 
   const applyQuery = useCallback((next: ExploreQueryState, history: "push" | "replace" = "push") => {
     const normalized = { ...next, page: next.page > 0 ? next.page : 1 };
@@ -286,14 +294,7 @@ export function ExploreApp({
 
   /* Debounced count_only while the panel is open. First open is seeded — skip until draft changes. */
   useEffect(() => {
-    if (!filtersOpen) return undefined;
-    if (fixture) {
-      setMatchCount(fixture.payload.pagination?.total ?? 0);
-      setMatchPreview(previewFromPayload(fixture.payload));
-      setMatchPending(false);
-      setMatchFailed(false);
-      return undefined;
-    }
+    if (!filtersOpen || fixture) return undefined;
     const draftKey = JSON.stringify(draft);
     if (draftKey === seedKeyRef.current) return undefined;
 
@@ -389,10 +390,10 @@ export function ExploreApp({
         filterPanel={{
           draft,
           schema,
-          matchCount,
-          matchPending,
-          matchFailed,
-          preview: matchPreview,
+          matchCount: fixture ? (fixture.payload.pagination?.total ?? 0) : matchCount,
+          matchPending: fixture ? false : matchPending,
+          matchFailed: fixture ? false : matchFailed,
+          preview: fixture ? previewFromPayload(fixture.payload) : matchPreview,
           onClose: closeFilters,
           onChange: setDraft,
           onApply: () => {

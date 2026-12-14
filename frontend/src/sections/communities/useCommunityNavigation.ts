@@ -18,8 +18,12 @@ export function useCommunityNavigation(boot: WpCommunitiesBootstrap) {
   const [roomSlug, setRoomSlug] = useState(() => boot.communitySlug || "");
   const [postId, setPostId] = useState(() => Number(boot.postId || 0) || readPostIdFromUrl());
   const [focusPost, setFocusPost] = useState<PostDTO | null>(null);
-  const [focusLoading, setFocusLoading] = useState(false);
+  const [focusLoading, setFocusLoading] = useState(
+    () => (Number(boot.postId || 0) || readPostIdFromUrl()) > 0,
+  );
   const [focusError, setFocusError] = useState("");
+  const [prevRoomSlug, setPrevRoomSlug] = useState(roomSlug);
+  const [prevPostId, setPrevPostId] = useState(postId);
   const [discovery, setDiscovery] = useState<CommunitiesDiscoveryPayload | null>(null);
   const [room, setRoom] = useState<CommunityRoomPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,9 +68,35 @@ export function useCommunityNavigation(boot: WpCommunitiesBootstrap) {
     [boot.restCommunities, boot.restNonce],
   );
 
+  if (roomSlug !== prevRoomSlug) {
+    setPrevRoomSlug(roomSlug);
+    if (!roomSlug) {
+      setRoom(null);
+      setLoading(false);
+    } else {
+      setLoading(true);
+      setError("");
+    }
+  }
+
+  if (postId !== prevPostId) {
+    setPrevPostId(postId);
+    if (postId <= 0) {
+      setFocusPost(null);
+      setFocusError("");
+      setFocusLoading(false);
+    } else {
+      setFocusLoading(true);
+      setFocusError("");
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
-    void reloadDiscovery()
+    void fetchCommunitiesDiscovery(boot.restCommunities, boot.restNonce)
+      .then((data) => {
+        if (!cancelled) setDiscovery(data);
+      })
       .catch((err) => {
         console.error(err);
         if (!cancelled) setError("Could not load communities.");
@@ -77,20 +107,17 @@ export function useCommunityNavigation(boot: WpCommunitiesBootstrap) {
     return () => {
       cancelled = true;
     };
-  }, [reloadDiscovery]);
+  }, [boot.restCommunities, boot.restNonce]);
 
   useEffect(() => {
+    if (!roomSlug) return;
     let cancelled = false;
-    if (!roomSlug) {
-      setRoom(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError("");
-    void reloadRoom(roomSlug)
-      .then(() => {
-        if (!cancelled) setLoading(false);
+    void fetchCommunityRoom(boot.restCommunities, roomSlug, boot.restNonce)
+      .then((data) => {
+        if (!cancelled) {
+          setRoom(data);
+          setLoading(false);
+        }
       })
       .catch((err) => {
         console.error(err);
@@ -102,7 +129,7 @@ export function useCommunityNavigation(boot: WpCommunitiesBootstrap) {
     return () => {
       cancelled = true;
     };
-  }, [reloadRoom, roomSlug]);
+  }, [boot.restCommunities, boot.restNonce, roomSlug]);
 
   useEffect(() => {
     const onPop = () => {
@@ -125,15 +152,8 @@ export function useCommunityNavigation(boot: WpCommunitiesBootstrap) {
   }, []);
 
   useEffect(() => {
-    if (postId <= 0) {
-      setFocusPost(null);
-      setFocusError("");
-      setFocusLoading(false);
-      return;
-    }
+    if (postId <= 0) return;
     let cancelled = false;
-    setFocusLoading(true);
-    setFocusError("");
     const restPosts = boot.restPosts || "";
     void fetchSocialPost(restPosts, postId, boot.restNonce)
       .then((post) => {

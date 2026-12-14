@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "../primitives/Button";
 import { Text } from "../primitives/Text";
 import type { PostCommentDTO, PostDTO } from "../types/social";
@@ -88,12 +88,14 @@ export function SocialPost({
   const [threadOpen, setThreadOpen] = useState(!collapseThread);
   const [fetchedComments, setFetchedComments] = useState<PostCommentDTO[] | null>(null);
   const [threadLoading, setThreadLoading] = useState(false);
+  const [prevThreadKey, setPrevThreadKey] = useState({ postId: post.id, collapseThread });
 
-  useEffect(() => {
+  if (prevThreadKey.postId !== post.id || prevThreadKey.collapseThread !== collapseThread) {
+    setPrevThreadKey({ postId: post.id, collapseThread });
     setFetchedComments(null);
     setThreadOpen(!collapseThread);
     setThreadLoading(false);
-  }, [post.id, collapseThread]);
+  }
 
   const comments = fetchedComments ?? post.comments ?? [];
   const tree = useMemo(() => buildCommentTree(comments), [comments]);
