@@ -49,6 +49,8 @@ describe("computePacingSummary", () => {
     expect(summary.rows[0].sectionLabel).toBe("Volume I › The Gate");
     expect(summary.rows[0].entityLinks).toBe(1);
     expect(summary.rows[0].eventLinks).toBe(1);
+    expect(summary.rows[0].events.map((e) => e.name)).toEqual(["Door forced"]);
+    expect(summary.rows[0].tags.map((t) => t.name)).toEqual(["Mara"]);
     expect(summary.rows[2].sectionLabel).toBe("Ungrouped");
     expect(summary.povShares.map((s) => `${s.name}:${s.chapters}`)).toEqual(["Kael:1", "Mara:1", "Unassigned:1"]);
   });

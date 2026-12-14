@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { StoryManagerBoot } from "../../../islands/story-manager/bootstrap";
 import { postManager } from "../api";
+import { useDesk } from "../deskContext";
 import type { ChapterRow, EntityRow, StoryLink, StoryTree } from "../types";
 import {
   computePacingSummary,
@@ -12,7 +13,6 @@ import {
 import "./outline-board.css";
 
 type OutlineMode = "tree" | "pacing";
-type GraphScale = "fit" | "10" | "25" | "50";
 
 type OutlineBoardProps = {
   boot: StoryManagerBoot;
@@ -24,16 +24,20 @@ type OutlineBoardProps = {
   onOpenChapter: (id: number) => void;
 };
 
-function storageKey(storyId: number) {
-  return `hw-sm-outline-craft-${storyId}`;
-}
-
 function readLocalCraft(storyId: number): ChapterCraftMap {
   try {
-    const raw = window.localStorage.getItem(storageKey(storyId));
+    const raw = window.localStorage.getItem(`hw-sm-craft-${storyId}`);
     return raw ? (JSON.parse(raw) as ChapterCraftMap) : {};
   } catch {
     return {};
+  }
+}
+
+function writeLocalCraft(storyId: number, map: ChapterCraftMap) {
+  try {
+    window.localStorage.setItem(`hw-sm-craft-${storyId}`, JSON.stringify(map));
+  } catch {
+    /* ignore */
   }
 }
 
@@ -46,8 +50,8 @@ export function OutlineBoard({
   treeView,
   onOpenChapter,
 }: OutlineBoardProps) {
+  const desk = useDesk();
   const [view, setView] = useState<OutlineMode>("tree");
-  const [graphScale, setGraphScale] = useState<GraphScale>("fit");
   const [volumeFilter, setVolumeFilter] = useState("all");
   const [threadFilter, setThreadFilter] = useState("all");
   const [stageFilter, setStageFilter] = useState("all");
@@ -67,9 +71,13 @@ export function OutlineBoard({
             pov_id: Number(v?.pov_id || 0),
           };
         }
-        setCraftMap((prev) => ({ ...prev, ...incoming }));
+        setCraftMap((prev) => {
+          const merged = { ...prev, ...incoming };
+          writeLocalCraft(boot.storyId, merged);
+          return merged;
+        });
       })
-      .catch(() => { /* keep local fallback */ });
+      .catch(() => { /* local fallback kept */ });
     return () => { cancelled = true; };
   }, [boot]);
 
@@ -78,13 +86,14 @@ export function OutlineBoard({
       const current = prev[chapterId] ?? { stage: "", pov_id: 0 };
       const next: ChapterCraft = { ...current, ...patch };
       const updated = { ...prev, [chapterId]: next };
-      try { window.localStorage.setItem(storageKey(boot.storyId), JSON.stringify(updated)); } catch { /* ignore */ }
+      writeLocalCraft(boot.storyId, updated);
+      void postManager(boot, "hw_story_manager_chapter_craft_save", {
+        chapter_id: String(chapterId),
+        stage: next.stage,
+        pov_id: String(next.pov_id),
+      }).catch(() => { /* local fallback kept */ });
       return updated;
     });
-    const fields: Record<string, string> = { chapter_id: String(chapterId) };
-    if (patch.stage !== undefined) fields.stage = patch.stage;
-    if (patch.pov_id !== undefined) fields.pov_id = String(patch.pov_id);
-    void postManager(boot, "hw_story_manager_chapter_craft_save", fields).catch(() => { /* local fallback kept */ });
   }
 
   const summary = useMemo(
@@ -95,21 +104,21 @@ export function OutlineBoard({
   const volumeOptions = useMemo(() => {
     const names = new Set<string>();
     for (const row of summary.rows) {
-      names.add(row.volumeTitle || "Ungrouped");
+      if (row.volumeTitle) names.add(row.volumeTitle);
     }
     return [...names];
   }, [summary.rows]);
 
   const filteredRows = useMemo(() => {
     return summary.rows.filter((row) => {
-      if (volumeFilter !== "all" && (row.volumeTitle || "Ungrouped") !== volumeFilter) return false;
+      if (volumeFilter !== "all" && row.volumeTitle !== volumeFilter) return false;
       if (stageFilter !== "all" && row.stage !== stageFilter) return false;
       if (threadFilter !== "all" && !row.threadIds.includes(Number(threadFilter))) return false;
       return true;
     });
   }, [summary.rows, volumeFilter, stageFilter, threadFilter]);
 
-  const groupedBoard = useMemo(() => {
+  const groupedSections = useMemo(() => {
     const groups = new Map<string, typeof filteredRows>();
     for (const row of filteredRows) {
       const list = groups.get(row.sectionLabel) ?? [];
@@ -119,7 +128,10 @@ export function OutlineBoard({
     return [...groups.entries()];
   }, [filteredRows]);
 
-  const avgPct = summary.maxWords > 0 ? Math.min(100, Math.round((summary.avgWords / summary.maxWords) * 100)) : 0;
+  const totalEvents = useMemo(
+    () => filteredRows.reduce((sum, r) => sum + r.events.length, 0),
+    [filteredRows],
+  );
 
   return (
     <section className="hw-sm-outline-board" aria-label="Outline">
@@ -140,41 +152,31 @@ export function OutlineBoard({
           ))}
         </div>
         {view === "pacing" && chapters.length > 0 && (
-          <div className="seg" role="group" aria-label="Graph scale">
-            {([["fit", "Fit all"], ["10", "10 ch"], ["25", "25 ch"], ["50", "50 ch"]] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={graphScale === id}
-                className={graphScale === id ? "on" : undefined}
-                onClick={() => setGraphScale(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        {view !== "tree" && chapters.length > 0 && (
-          <div className="hw-sm-outline-filters">
-            {volumeOptions.length > 1 && (
-              <select aria-label="Filter by volume" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}>
-                <option value="all">All volumes</option>
-                {volumeOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+          <>
+            <span className="hw-sm-outline-totals">
+              {filteredRows.length} {filteredRows.length === 1 ? "chapter" : "chapters"} · {summary.totalWords.toLocaleString()} words · {summary.totalReadMinutes} min{totalEvents > 0 ? ` · ${totalEvents} ${totalEvents === 1 ? "event" : "events"}` : ""}
+            </span>
+            <div className="hw-sm-outline-filters">
+              {volumeOptions.length > 1 && (
+                <select aria-label="Filter by volume" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}>
+                  <option value="all">All volumes</option>
+                  {volumeOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+                </select>
+              )}
+              {summary.threadTracks.length > 0 && (
+                <select aria-label="Filter by plot thread" value={threadFilter} onChange={(e) => setThreadFilter(e.target.value)}>
+                  <option value="all">All threads</option>
+                  {summary.threadTracks.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+                </select>
+              )}
+              <select aria-label="Filter by stage" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+                <option value="all">All stages</option>
+                {EDITORIAL_STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                <option value="scheduled">Scheduled</option>
+                <option value="published">Published</option>
               </select>
-            )}
-            {summary.threadTracks.length > 0 && (
-              <select aria-label="Filter by plot thread" value={threadFilter} onChange={(e) => setThreadFilter(e.target.value)}>
-                <option value="all">All threads</option>
-                {summary.threadTracks.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
-              </select>
-            )}
-            <select aria-label="Filter by stage" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
-              <option value="all">All stages</option>
-              {EDITORIAL_STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              <option value="scheduled">Scheduled</option>
-              <option value="published">Published</option>
-            </select>
-          </div>
+            </div>
+          </>
         )}
       </header>
 
@@ -186,116 +188,104 @@ export function OutlineBoard({
       ) : view === "tree" ? (
         <div className="hw-sm-outline-tree-well">{treeView}</div>
       ) : (
-        <div className="hw-sm-board-groups">
-          <div className="hw-sm-pacing-kpis">
-            <div className="hw-sm-kpi"><span>Chapters</span><strong>{summary.totalChapters}</strong></div>
-            <div className="hw-sm-kpi"><span>Total words</span><strong>{summary.totalWords.toLocaleString()}</strong></div>
-            <div className="hw-sm-kpi"><span>Avg / chapter</span><strong>{summary.avgWords.toLocaleString()}</strong></div>
-            <div className="hw-sm-kpi"><span>Read time</span><strong>{summary.totalReadMinutes} min</strong></div>
-          </div>
-          <div className="hw-sm-rhythm-grid">
-            <section className="hw-sm-rhythm-well" aria-label="Chapter Word Rhythm">
-              <div className="hw-sm-rhythm-head">
-                <h3>Chapter Word Rhythm</h3>
-                <small>{summary.totalChapters} chapters · {summary.totalWords.toLocaleString()} words · {summary.totalReadMinutes} min</small>
-              </div>
-              <div className={`hw-sm-rhythm-bars is-scale-${graphScale}`}>
-                <div className="hw-sm-rhythm-avg" style={{ bottom: `${Math.max(16, Math.round(avgPct * 0.72) + 18)}px` }}>
-                  <span>Avg {summary.avgWords.toLocaleString()}w</span>
-                </div>
-                {filteredRows.map((row) => (
-                  <button
-                    key={row.chapter.id}
-                    type="button"
-                    className="hw-sm-rhythm-col"
-                    title={`${row.chapter.title || `Chapter ${row.order}`} · ${row.words.toLocaleString()} words`}
-                    onClick={() => onOpenChapter(row.chapter.id)}
-                  >
-                    <span className="hw-sm-rhythm-bar" style={{ height: `${Math.max(6, Math.round(row.wordRatio * 0.72))}px` }} />
-                    <small>Ch. {row.order}</small>
-                  </button>
-                ))}
-              </div>
-            </section>
-            <section className="hw-sm-rhythm-well" aria-label="Plot Thread Weave">
-              <div className="hw-sm-rhythm-head">
-                <h3>Plot Thread Weave</h3>
-                <small>Chapters 1–{filteredRows.length}</small>
-              </div>
-              {summary.threadTracks.length === 0 ? (
-                <p className="hw-sm-meta">Link plot threads to chapters to see how they weave across your story.</p>
-              ) : (
-                <div className={`hw-sm-thread-matrix is-scale-${graphScale}`}>
-                  {summary.threadTracks.slice(0, 5).map((track, idx) => (
-                    <div key={track.id} className="hw-sm-tm-row">
-                      <span>{track.name}</span>
-                      <div className="hw-sm-tm-dots">
-                        {filteredRows.map((row) => (
-                          <i
-                            key={row.chapter.id}
-                            className={`hw-sm-tm-dot${track.chapterIds.has(row.chapter.id) ? ` is-on-${idx % 3}` : ""}`}
-                            title={`${track.name} · Ch. ${row.order}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {groupedBoard.length === 0 ? (
+        <div className="hw-sm-pacing-spine">
+          {groupedSections.length === 0 ? (
             <p className="hw-sm-meta">No chapters match the current filter.</p>
-          ) : groupedBoard.map(([section, items]) => (
-            <section key={section} className="hw-sm-board-section" aria-label={section}>
-              <div className="hw-sm-board-sec-head">
-                <h3>{section}</h3>
-                <span>{items.length} {items.length === 1 ? "chapter" : "chapters"} · {items.reduce((s, r) => s + r.words, 0).toLocaleString()} words</span>
-              </div>
-              <div className="hw-sm-board-grid">
-                {items.map((row) => (
-                  <article key={row.chapter.id} className="hw-sm-beat-card">
-                    <div className="hw-sm-beat-top">
-                      <span className="hw-sm-beat-num">Chapter {row.order}</span>
-                      {row.chapter.status === "publish" || row.chapter.status === "future" ? (
-                        <span className={`hw-sm-stage-pill is-${row.stage}`}>{row.stageLabel}</span>
-                      ) : (
-                        <select
-                          aria-label={`Stage for ${row.chapter.title || `Chapter ${row.order}`}`}
-                          className="hw-sm-stage-select"
-                          value={craftMap[row.chapter.id]?.stage || "draft"}
-                          onChange={(e) => updateCraft(row.chapter.id, { stage: e.target.value as EditorialStage })}
-                        >
-                          {EDITORIAL_STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                        </select>
-                      )}
-                    </div>
-                    <button type="button" className="hw-sm-beat-title" onClick={() => onOpenChapter(row.chapter.id)}>
-                      {row.chapter.title || "Untitled chapter"}
-                    </button>
-                    {(row.chapter.summary || row.chapter.purpose) && (
-                      <p className="hw-sm-beat-summary">{row.chapter.summary || row.chapter.purpose}</p>
-                    )}
-                    {row.threadNames.length > 0 && (
-                      <div className="hw-sm-beat-threads">
-                        {row.threadNames.map((name) => <span key={name} className="hw-sm-stage-pill is-ember">{name}</span>)}
-                      </div>
-                    )}
-                    <div className="hw-sm-beat-foot">
-                      <div className="hw-sm-beat-bar" aria-hidden="true">
-                        <i style={{ width: `${row.wordRatio}%` }} />
-                      </div>
-                      <div className="hw-sm-beat-meta">
-                        <span>{row.words.toLocaleString()} words · {row.readMinutes} min</span>
-                        <span>{row.entityLinks} Index · {row.eventLinks} Events</span>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          ))}
+          ) : groupedSections.map(([section, items]) => {
+            const sectionWords = items.reduce((s, r) => s + r.words, 0);
+            const sectionEvents = items.reduce((s, r) => s + r.events.length, 0);
+            return (
+              <section key={section} className="hw-sm-arc-block" aria-label={section}>
+                <header className="hw-sm-arc-head">
+                  <h3>{section}</h3>
+                  <span>
+                    {items.length} {items.length === 1 ? "chapter" : "chapters"} · {sectionWords.toLocaleString()} words
+                    {sectionEvents > 0 ? ` · ${sectionEvents} ${sectionEvents === 1 ? "event" : "events"}` : ""}
+                  </span>
+                </header>
+                <ol className="hw-sm-arc-chapters">
+                  {items.map((row) => {
+                    const summaryText = (row.chapter.summary || row.chapter.purpose || "").trim();
+                    return (
+                      <li key={row.chapter.id} className="hw-sm-spine-item">
+                        <div className="hw-sm-spine-rail" aria-hidden="true">
+                          <span className="hw-sm-spine-num">{row.order}</span>
+                          <i className="hw-sm-spine-line" />
+                        </div>
+                        <article className="hw-sm-spine-card">
+                          <div className="hw-sm-spine-top">
+                            <button
+                              type="button"
+                              className="hw-sm-spine-title"
+                              onClick={() => onOpenChapter(row.chapter.id)}
+                            >
+                              {row.chapter.title || "Untitled chapter"}
+                            </button>
+                            <div className="hw-sm-spine-meta">
+                              <span className="hw-sm-spine-words">{row.words.toLocaleString()} words · {row.readMinutes} min</span>
+                              {row.chapter.status === "publish" || row.chapter.status === "future" ? (
+                                <span className={`hw-sm-stage-pill is-${row.stage}`}>{row.stageLabel}</span>
+                              ) : (
+                                <select
+                                  aria-label={`Stage for ${row.chapter.title || `Chapter ${row.order}`}`}
+                                  className="hw-sm-stage-select"
+                                  value={craftMap[row.chapter.id]?.stage || "draft"}
+                                  onChange={(e) => updateCraft(row.chapter.id, { stage: e.target.value as EditorialStage })}
+                                >
+                                  {EDITORIAL_STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                                </select>
+                              )}
+                            </div>
+                          </div>
+
+                          {summaryText ? (
+                            <p className="hw-sm-spine-summary">{summaryText}</p>
+                          ) : (
+                            <p className="hw-sm-spine-summary is-empty">No chapter summary yet.</p>
+                          )}
+
+                          {(row.events.length > 0 || row.tags.length > 0) && (
+                            <div className="hw-sm-spine-tags">
+                              {row.events.map((ev) => (
+                                <button
+                                  key={`ev-${ev.id}`}
+                                  type="button"
+                                  className="hw-sm-spine-chip is-event"
+                                  title={`Timeline event · ${ev.name}${ev.era ? ` (${ev.era})` : ""}`}
+                                  onClick={() => {
+                                    desk.goMode("timeline", { entityId: ev.id });
+                                    desk.openRecord("timeline_event", ev.id);
+                                  }}
+                                >
+                                  <i aria-hidden="true" />
+                                  <span>{ev.name}</span>
+                                  {ev.era ? <small>{ev.era}</small> : null}
+                                </button>
+                              ))}
+                              {row.tags.map((tag) => (
+                                <button
+                                  key={`tag-${tag.id}`}
+                                  type="button"
+                                  className={`hw-sm-spine-chip is-${tag.kind}`}
+                                  onClick={() => {
+                                    desk.goMode("pieces", { railTab: "codex" });
+                                    desk.openRecord(tag.kind, tag.id);
+                                  }}
+                                >
+                                  <span>{tag.name}</span>
+                                  {tag.featureTag ? <small>{tag.featureTag}</small> : null}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            );
+          })}
         </div>
       )}
     </section>

@@ -17,6 +17,22 @@ export type ChapterCraft = {
 
 export type ChapterCraftMap = Record<number, ChapterCraft>;
 
+export type ChapterEventTag = {
+  id: number;
+  name: string;
+  axisStart: number;
+  axisEnd: number;
+  era: string;
+};
+
+export type ChapterEntityTag = {
+  id: number;
+  name: string;
+  kind: string;
+  featureTag: string;
+  swatch: string;
+};
+
 export type EnrichedChapter = {
   chapter: ChapterRow;
   order: number;
@@ -34,6 +50,9 @@ export type EnrichedChapter = {
   eventLinks: number;
   threadIds: number[];
   threadNames: string[];
+  events: ChapterEventTag[];
+  tags: ChapterEntityTag[];
+  timelinePct: number;
 };
 
 export type ThreadTrack = {
@@ -108,6 +127,8 @@ export function computePacingSummary(
   const eventLinkCounts = new Map<number, number>();
   const chapterThreads = new Map<number, Map<number, string>>();
   const threadChapters = new Map<number, Set<number>>();
+  const chapterEvents = new Map<number, Map<number, ChapterEventTag>>();
+  const chapterTags = new Map<number, Map<number, ChapterEntityTag>>();
   for (const link of links) {
     const chId = link.from_kind === "chapter" ? link.from_id : link.to_kind === "chapter" ? link.to_id : 0;
     const otherKind = link.from_kind === "chapter" ? link.to_kind : link.from_kind;
@@ -117,8 +138,32 @@ export function computePacingSummary(
     if (!target) continue;
     if (target.entity_type === "timeline_event") {
       eventLinkCounts.set(chId, (eventLinkCounts.get(chId) ?? 0) + 1);
+      const evMap = chapterEvents.get(chId) ?? new Map<number, ChapterEventTag>();
+      if (!evMap.has(target.id)) {
+        const start = Number(target.attrs?.axis_start ?? 0) || 0;
+        const end = Number(target.attrs?.axis_end ?? start) || start;
+        evMap.set(target.id, {
+          id: target.id,
+          name: target.name || "Untitled event",
+          axisStart: start,
+          axisEnd: end,
+          era: (target.attrs?.era || "").trim(),
+        });
+        chapterEvents.set(chId, evMap);
+      }
     } else if (target.entity_type !== "map" && target.entity_type !== "map_marker") {
       entityLinkCounts.set(chId, (entityLinkCounts.get(chId) ?? 0) + 1);
+      const tagMap = chapterTags.get(chId) ?? new Map<number, ChapterEntityTag>();
+      if (!tagMap.has(target.id)) {
+        tagMap.set(target.id, {
+          id: target.id,
+          name: target.name || "Untitled",
+          kind: target.entity_type,
+          featureTag: (target.attrs?.feature_tag || "").trim(),
+          swatch: (target.attrs?.feature_tag_swatch || "").trim(),
+        });
+        chapterTags.set(chId, tagMap);
+      }
       if (target.entity_type === "plot_thread") {
         const map = chapterThreads.get(chId) ?? new Map<number, string>();
         map.set(target.id, target.name || "Thread");
@@ -159,6 +204,11 @@ export function computePacingSummary(
     const sec = sectionMap.get(chapter.id) ?? { volumeTitle: "", arcTitle: "" };
     const sectionLabel = [sec.volumeTitle, sec.arcTitle].filter(Boolean).join(" › ") || "Ungrouped";
 
+    const events = [...(chapterEvents.get(chapter.id)?.values() ?? [])].sort((a, b) => a.axisStart - b.axisStart);
+    const tags = [...(chapterTags.get(chapter.id)?.values() ?? [])];
+    const fallbackPct = chapters.length > 1 ? Math.round((idx / (chapters.length - 1)) * 100) : 0;
+    const timelinePct = events.length > 0 ? Math.round(events[0].axisStart) : fallbackPct;
+
     return {
       chapter,
       order: idx + 1,
@@ -176,6 +226,9 @@ export function computePacingSummary(
       eventLinks: eventLinkCounts.get(chapter.id) ?? 0,
       threadIds: [...(chapterThreads.get(chapter.id)?.keys() ?? [])],
       threadNames: [...(chapterThreads.get(chapter.id)?.values() ?? [])],
+      events,
+      tags,
+      timelinePct,
     };
   });
 
