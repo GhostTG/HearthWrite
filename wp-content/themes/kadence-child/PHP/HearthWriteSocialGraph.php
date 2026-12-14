@@ -384,8 +384,8 @@ if (!function_exists('hw_user_friendship_create')) {
         $now = current_time('mysql');
         foreach ([[$user_a, $user_b], [$user_b, $user_a]] as $pair) {
             $wpdb->query($wpdb->prepare(
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                "INSERT IGNORE INTO {$tbl} (user_id, friend_id, created_at) VALUES (%d, %d, %s)",
+                "INSERT IGNORE INTO %i (user_id, friend_id, created_at) VALUES (%d, %d, %s)",
+                $tbl,
                 $pair[0],
                 $pair[1],
                 $now

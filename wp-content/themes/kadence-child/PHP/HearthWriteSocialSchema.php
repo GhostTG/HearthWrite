@@ -215,10 +215,10 @@ if (!function_exists('hw_social_v2_install')) {
         // Optional community_id on legacy discussion topics.
         $topics = hw_social_v2_table('hw_community_topics');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $col = $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM `' . esc_sql($topics) . '` LIKE %s', 'community_id'));
+        $col = $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $topics, 'community_id'));
         if (empty($col)) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-            $wpdb->query("ALTER TABLE `{$topics}` ADD COLUMN community_id bigint(20) unsigned NOT NULL DEFAULT 0 AFTER scope_id, ADD KEY community_id (community_id)");
+            $wpdb->query($wpdb->prepare('ALTER TABLE %i ADD COLUMN community_id bigint(20) unsigned NOT NULL DEFAULT 0 AFTER scope_id, ADD KEY community_id (community_id)', $topics));
         }
 
         update_option('hw_social_v2_db_v', HW_SOCIAL_V2_DB_VERSION, false);
@@ -329,7 +329,7 @@ if (!function_exists('hw_social_v2_migrate_genre_communities')) {
         $now = current_time('mysql');
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $rows = $wpdb->get_results("SELECT id, settings FROM {$communities}", ARRAY_A);
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT id, settings FROM %i', $communities), ARRAY_A);
         if (!is_array($rows)) {
             $rows = [];
         }

@@ -24,7 +24,7 @@ add_action('wp_ajax_hw_moderation_resolve', static function () {
         wp_send_json_error(['message' => __('Forbidden', 'default')], 403);
     }
     $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-    $decision = isset($_POST['decision']) ? sanitize_key((string) $_POST['decision']) : '';
+    $decision = isset($_POST['decision']) ? sanitize_key(wp_unslash((string) $_POST['decision'])) : '';
     $res = hw_moderation_resolve($id, $decision, get_current_user_id());
     if (empty($res['ok'])) {
         wp_send_json_error(['message' => $res['message'] ?: __('Failed', 'default')], 400);
@@ -37,8 +37,10 @@ add_action('wp_ajax_hw_moderation_resolve_bulk', static function () {
     if (!current_user_can('manage_options')) {
         wp_send_json_error(['message' => __('Forbidden', 'default')], 403);
     }
-    $decision = isset($_POST['decision']) ? sanitize_key((string) $_POST['decision']) : '';
-    $ids_raw = isset($_POST['ids']) ? wp_unslash($_POST['ids']) : [];
+    $decision = isset($_POST['decision']) ? sanitize_key(wp_unslash((string) $_POST['decision'])) : '';
+    $ids_raw = isset($_POST['ids'])
+        ? (is_array($_POST['ids']) ? array_map('absint', wp_unslash($_POST['ids'])) : sanitize_text_field(wp_unslash((string) $_POST['ids'])))
+        : [];
     if (is_string($ids_raw)) {
         $ids_raw = array_filter(array_map('trim', explode(',', $ids_raw)));
     }
@@ -92,8 +94,8 @@ function hw_moderation_admin_render_queue() {
         return;
     }
     hw_moderation_install();
-    $source = isset($_GET['hw_source']) ? sanitize_key(wp_unslash((string) $_GET['hw_source'])) : '';
-    $ctype = isset($_GET['hw_type']) ? sanitize_key(wp_unslash((string) $_GET['hw_type'])) : '';
+    $source = isset($_GET['hw_source']) ? sanitize_key(wp_unslash((string) $_GET['hw_source'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin queue filter query argument.
+    $ctype = isset($_GET['hw_type']) ? sanitize_key(wp_unslash((string) $_GET['hw_type'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin queue filter query argument.
     $items = hw_moderation_list_open([
         'source' => $source,
         'content_type' => $ctype,

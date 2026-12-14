@@ -375,7 +375,6 @@ if (!function_exists('hw_dm_mark_read')) {
         }
         if ($message_id <= 0) {
             $msg_tbl = hw_messages_table('hw_dm_messages');
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $message_id = (int) $wpdb->get_var($wpdb->prepare(
                 "SELECT MAX(id) FROM %i WHERE conversation_id=%d",
                 $msg_tbl,
@@ -385,8 +384,8 @@ if (!function_exists('hw_dm_mark_read')) {
         $read_tbl = hw_messages_table('hw_dm_read_state');
         $now = current_time('mysql');
         $existing = $wpdb->get_var($wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            "SELECT id FROM {$read_tbl} WHERE conversation_id=%d AND user_id=%d",
+            "SELECT id FROM %i WHERE conversation_id=%d AND user_id=%d",
+            $read_tbl,
             $conversation_id,
             $user_id
         ));
@@ -420,14 +419,21 @@ if (!function_exists('hw_dm_unread_count_for_user')) {
         $conv_tbl = hw_messages_table('hw_dm_conversations');
         $msg_tbl = hw_messages_table('hw_dm_messages');
         $read_tbl = hw_messages_table('hw_dm_read_state');
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $sql = "SELECT COUNT(*) FROM {$msg_tbl} m
-            INNER JOIN {$conv_tbl} c ON c.id = m.conversation_id
-            LEFT JOIN {$read_tbl} r ON r.conversation_id = c.id AND r.user_id = %d
+        return max(0, (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM %i m
+            INNER JOIN %i c ON c.id = m.conversation_id
+            LEFT JOIN %i r ON r.conversation_id = c.id AND r.user_id = %d
             WHERE (c.user_a = %d OR c.user_b = %d)
               AND m.sender_id <> %d
-              AND m.id > IFNULL(r.last_read_message_id, 0)";
-        return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $user_id, $user_id, $user_id, $user_id)));
+              AND m.id > IFNULL(r.last_read_message_id, 0)",
+            $msg_tbl,
+            $conv_tbl,
+            $read_tbl,
+            $user_id,
+            $user_id,
+            $user_id,
+            $user_id
+        )));
     }
 }
 
@@ -535,7 +541,7 @@ add_action('wp_ajax_hw_dm_send', static function () {
     }
     $recipient = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
     $conv_id = isset($_POST['conversation_id']) ? absint($_POST['conversation_id']) : 0;
-    $body = isset($_POST['body']) ? wp_unslash((string) $_POST['body']) : '';
+    $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
     $result = hw_dm_send_message($uid, $recipient, $body, $conv_id);
     if (empty($result['ok'])) {
         wp_send_json_error(['message' => (string) ($result['error'] ?? __('Failed', 'default'))]);

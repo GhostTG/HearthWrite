@@ -116,8 +116,8 @@ if (!function_exists('hw_messages_shortcode_php')) {
         }
 
         $uid = get_current_user_id();
-        $active_conv = isset($_GET['c']) ? absint($_GET['c']) : 0;
-        $start_user = isset($_GET['u']) ? absint($_GET['u']) : 0;
+        $active_conv = isset($_GET['c']) ? absint(wp_unslash((string) $_GET['c'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable conversation deep-link query argument.
+        $start_user = isset($_GET['u']) ? absint(wp_unslash((string) $_GET['u'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Profile Message deep-link.
         if ($start_user > 0 && $active_conv <= 0 && hw_dm_can_message($uid, $start_user, false)) {
             $conv = hw_dm_conversation_find_or_create($uid, $start_user);
             if ($conv) {

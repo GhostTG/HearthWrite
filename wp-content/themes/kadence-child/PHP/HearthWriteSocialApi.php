@@ -191,7 +191,7 @@ add_action('wp_ajax_hw_social_post_delete', static function () {
     hw_social_ajax_require_login();
     $uid = get_current_user_id();
     $pid = absint($_POST['post_id'] ?? 0);
-    $mode = sanitize_key((string) ($_POST['mode'] ?? 'delete'));
+    $mode = isset($_POST['mode']) ? sanitize_key(wp_unslash((string) $_POST['mode'])) : 'delete';
     $status = $mode === 'archive' ? 'archived' : 'hidden';
     $result = hw_social_post_set_status($uid, $pid, $status);
     if (is_wp_error($result)) {
@@ -631,7 +631,7 @@ if (!function_exists('hw_social_register_rest_routes')) {
             }
             $conversation_id = absint($req->get_param('conversation_id') ?: $req->get_param('c'));
             $recipient = absint($req->get_param('user_id') ?: $req->get_param('u'));
-            $body = (string) ($req->get_param('body') ?? '');
+            $body = sanitize_textarea_field((string) ($req->get_param('body') ?? ''));
             if (!function_exists('hw_dm_send_message')) {
                 return new WP_Error('unavailable', __('Messaging unavailable.', 'default'), ['status' => 503]);
             }
