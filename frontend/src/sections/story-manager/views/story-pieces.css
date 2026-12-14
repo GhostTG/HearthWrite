@@ -124,6 +124,11 @@
   color: var(--text);
   font: 600 32px/1.15 var(--disp);
 }
+.hw-sm-pieces-line > .hw-sm-pieces-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  width: auto;
+}
 .hw-sm-pieces-meta,
 .hw-sm-pieces-empty { margin: 0; color: var(--muted); font: 500 12px var(--ui); }
 .hw-sm-note-prose { color: var(--text); font: 400 15px/1.78 var(--acc); overflow-wrap: anywhere; }

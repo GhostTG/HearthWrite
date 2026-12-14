@@ -186,7 +186,7 @@
   font: 10px var(--ui);
   cursor: pointer;
 }
-.hw-sm-tl-axis { height: 32px; touch-action: none; cursor: ew-resize; }
+.hw-sm-tl-axis { height: 38px; touch-action: none; cursor: ew-resize; }
 .hw-sm-tl-tick {
   position: absolute;
   inset-block: 0;
@@ -237,12 +237,12 @@
 }
 .hw-desk .hw-sm-chronology .hw-sm-tl-head,
 .hw-sm-tl-head {
-  top: 8px;
+  top: 16px;
   translate: -50% 0;
   min-width: 28px;
-  height: 22px;
+  height: 20px;
   min-height: 0;
-  padding: 2px 4px 6px;
+  padding: 1px 5px 5px;
   border: 0;
   box-shadow: none;
   clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);

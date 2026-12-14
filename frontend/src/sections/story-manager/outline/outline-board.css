@@ -13,14 +13,20 @@
 
 .hw-sm-outline-filters {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
   margin-inline-start: auto;
 }
 
+.hw-sm .hw-sm-outline-filters select,
+.hw-sm .hw-sm-stage-select,
 .hw-sm-outline-filters select,
 .hw-sm-stage-select {
-  padding: 4px 9px;
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 4px 10px;
   border: 1px solid color-mix(in srgb, var(--faint) 24%, transparent);
   border-radius: var(--r-sm);
   background: var(--well);
@@ -76,8 +82,8 @@
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  height: 92px;
-  padding-top: 12px;
+  height: 110px;
+  padding-top: 26px;
   overflow-x: auto;
 }
 
@@ -253,6 +259,7 @@
   color: var(--faint);
   font: 500 12px var(--ui);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .hw-sm-beat-title {
