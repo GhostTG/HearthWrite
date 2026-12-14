@@ -64,7 +64,7 @@ add_action('wp_ajax_hw_save_support_url', static function () {
     if (!hw_author_can_edit_story_support($story_id)) {
         wp_send_json_error(['message' => 'Forbidden'], 403);
     }
-    $raw = isset($_POST['support_url']) ? wp_unslash((string) $_POST['support_url']) : '';
+    $raw = isset($_POST['support_url']) ? sanitize_text_field(wp_unslash((string) $_POST['support_url'])) : '';
     $raw = trim($raw);
     if ($raw === '') {
         delete_post_meta($story_id, 'hw_support_url');

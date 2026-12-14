@@ -120,14 +120,15 @@ if (!function_exists('hw_embers_daily_earned')) {
         $type_placeholders = implode(',', array_fill(0, count($types), '%s'));
         $cur_placeholders = implode(',', array_fill(0, count($currencies), '%s'));
         $day = current_time('Y-m-d');
-        $sql = "SELECT COALESCE(SUM(amount_cents), 0) FROM {$tbl}
+        $sql = "SELECT COALESCE(SUM(amount_cents), 0) FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_placeholders})
             AND currency IN ({$cur_placeholders})
             AND entry_type IN ('grant','escrow_refund','escrow_release')
             AND amount_cents > 0
             AND DATE(created_at)=%s";
-        $params = array_merge([$user_id], $types, $currencies, [$day]);
+        $params = array_merge([$tbl, $user_id], $types, $currencies, [$day]);
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
         return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $params)));
     }
 }
@@ -223,16 +224,16 @@ if (!function_exists('hw_embers_balance')) {
         // definition of "balance" and audited against another.
         $case = hw_ledger_balance_sql();
         // Hard wallet only: purchased / hard-tagged Embers. Soft grants live on Wisps.
-        $sql = "SELECT COALESCE(SUM({$case}), 0) FROM {$tbl}
+        $sql = "SELECT COALESCE(SUM({$case}), 0) FROM %i
         WHERE account_id=%d
         AND account_type IN ({$type_placeholders})
         AND currency IN ({$cur_placeholders})
         AND (
             entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
-            OR meta_json LIKE '%\"hard\":true%'
-            OR meta_json LIKE '%\"hard\": true%'
+            OR meta_json LIKE %s
+            OR meta_json LIKE %s
         )";
-        $params = array_merge([$user_id], $types, $currencies);
+        $params = array_merge([$tbl, $user_id], $types, $currencies, ['%"hard":true%', '%"hard": true%']);
 
         // Clamped for display only. hw_ledger_raw_balance() is the auditable
         // figure — a negative balance here would render as an empty wallet.
@@ -488,12 +489,13 @@ if (!function_exists('hw_embers_recent_activity')) {
         $currencies = hw_embers_legacy_currencies();
         $type_placeholders = implode(',', array_fill(0, count($types), '%s'));
         $cur_placeholders = implode(',', array_fill(0, count($currencies), '%s'));
-        $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM {$tbl}
+        $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_placeholders})
             AND currency IN ({$cur_placeholders})
             ORDER BY id DESC LIMIT %d";
-        $params = array_merge([$user_id], $types, $currencies, [$limit]);
+        $params = array_merge([$tbl, $user_id], $types, $currencies, [$limit]);
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
         $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
         if (!is_array($rows)) {
             return [];
@@ -839,7 +841,7 @@ add_action('wp_ajax_hw_wisps_lookup_user', static function () {
         wp_send_json_error(['message' => __('Log in required.', 'default')], 403);
     }
     check_ajax_referer('hw_story_nonce', 'nonce');
-    $query = isset($_POST['username']) ? (string) wp_unslash($_POST['username']) : '';
+    $query = isset($_POST['username']) ? sanitize_text_field(wp_unslash((string) $_POST['username'])) : '';
     $result = function_exists('hw_wisps_lookup_user')
         ? hw_wisps_lookup_user($query, get_current_user_id())
         : ['ok' => false, 'message' => __('Lookup unavailable.', 'default')];

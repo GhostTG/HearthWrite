@@ -12,7 +12,7 @@ if (!function_exists('hw_ajax_set_reader_status')) {
         check_ajax_referer('hw_story_nonce', 'nonce');
 
         $story_id = hw_get_story_id_from_request();
-        $status = isset($_POST['status']) ? sanitize_text_field($_POST['status']) : '';
+        $status = isset($_POST['status']) ? sanitize_text_field(wp_unslash((string) $_POST['status'])) : '';
 
         $allowed = ['want_to_read', 'currently_reading', 'on_hold', 'dropped', 'completed', 'none'];
 

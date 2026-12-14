@@ -121,13 +121,15 @@ if (!function_exists('hw_reader_milestones_gather_signals')) {
         if (function_exists('hw_tracking_table')) {
             $state = hw_tracking_table('hw_tracking_state');
             $out['chapters_completed'] = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$state} WHERE reader_key=%s AND completed=1",
+                "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND completed=1",
+                $state,
                 $rk
             ));
             $authors = $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(DISTINCT p.post_author) FROM {$state} s
+                "SELECT COUNT(DISTINCT p.post_author) FROM %i s
                  INNER JOIN {$wpdb->posts} p ON p.ID = s.story_id AND p.post_type = 'story'
                  WHERE s.reader_key=%s AND (s.completed=1 OR s.milestone_reached >= 25)",
+                $state,
                 $rk
             ));
             $out['authors_sampled'] = (int) $authors;
@@ -138,19 +140,22 @@ if (!function_exists('hw_reader_milestones_gather_signals')) {
             $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ix));
             if ($exists === $ix) {
                 $out['stories_completed'] = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$ix} WHERE reader_key=%s AND interaction_type=%s AND interaction_value=%s",
+                    "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND interaction_type=%s AND interaction_value=%s",
+                    $ix,
                     $rk,
                     'reader_status',
                     'completed'
                 ));
                 $out['ratings_given'] = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$ix} WHERE reader_key=%s AND interaction_type=%s",
+                    "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND interaction_type=%s",
+                    $ix,
                     $rk,
                     'review'
                 ));
                 if ($out['ratings_given'] <= 0) {
                     $out['ratings_given'] = (int) $wpdb->get_var($wpdb->prepare(
-                        "SELECT COUNT(*) FROM {$ix} WHERE reader_key=%s AND interaction_type=%s",
+                        "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND interaction_type=%s",
+                        $ix,
                         $rk,
                         'rating'
                     ));

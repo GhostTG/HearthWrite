@@ -118,9 +118,9 @@ if (!function_exists('hw_profile_public_stats')) {
         if (function_exists('hw_table_name')) {
             global $wpdb;
             $tbl = hw_table_name('hw_reader_interactions');
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from helper
             $following = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$tbl} WHERE reader_key=%s AND interaction_type=%s",
+                "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND interaction_type=%s",
+                $tbl,
                 'user_' . $user_id,
                 'follow'
             ));
@@ -287,9 +287,9 @@ if (!function_exists('hw_profile_reader_stats')) {
         if (function_exists('hw_table_name')) {
             global $wpdb;
             $tbl = hw_table_name('hw_reader_interactions');
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $following = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$tbl} WHERE reader_key=%s AND interaction_type=%s",
+                "SELECT COUNT(*) FROM %i WHERE reader_key=%s AND interaction_type=%s",
+                $tbl,
                 'user_' . $user_id,
                 'follow'
             ));
@@ -344,12 +344,14 @@ if (!function_exists('hw_profile_reading_card_from_story')) {
             global $wpdb;
             $tbl = hw_tracking_table('hw_tracking_state');
             $mil = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT MAX(milestone_reached) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                "SELECT MAX(milestone_reached) FROM %i WHERE reader_key=%s AND story_id=%d",
+                $tbl,
                 'user_' . $user_id,
                 $story_id
             ));
             $done = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT MAX(completed) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                "SELECT MAX(completed) FROM %i WHERE reader_key=%s AND story_id=%d",
+                $tbl,
                 'user_' . $user_id,
                 $story_id
             ));
@@ -434,12 +436,14 @@ if (!function_exists('hw_profile_continue_cards')) {
                 global $wpdb;
                 $tbl = hw_tracking_table('hw_tracking_state');
                 $mil = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT MAX(milestone_reached) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                    "SELECT MAX(milestone_reached) FROM %i WHERE reader_key=%s AND story_id=%d",
+                    $tbl,
                     'user_' . $user_id,
                     $sid
                 ));
                 $done = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT MAX(completed) FROM {$tbl} WHERE reader_key=%s AND story_id=%d",
+                    "SELECT MAX(completed) FROM %i WHERE reader_key=%s AND story_id=%d",
+                    $tbl,
                     'user_' . $user_id,
                     $sid
                 ));
@@ -475,16 +479,18 @@ if (!function_exists('hw_profile_favorite_genres')) {
         global $wpdb;
         $tbl = hw_tracking_table('hw_tracking_state');
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT story_id FROM {$tbl}
+            "SELECT story_id FROM %i
              WHERE reader_key=%s AND story_id>0
              GROUP BY story_id
              ORDER BY MAX(COALESCE(last_opened_at, updated_at)) DESC
              LIMIT 40",
+            $tbl,
             'user_' . $user_id
         ));
         if (!$ids) {
             $ids = $wpdb->get_col($wpdb->prepare(
-                "SELECT DISTINCT story_id FROM {$tbl} WHERE reader_key=%s AND story_id>0 LIMIT 40",
+                "SELECT DISTINCT story_id FROM %i WHERE reader_key=%s AND story_id>0 LIMIT 40",
+                $tbl,
                 'user_' . $user_id
             ));
         }

@@ -19,8 +19,8 @@ add_action('wp_ajax_hw_save_reader_genres', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
-    $genres = isset($_POST['genres']) ? (array) wp_unslash($_POST['genres']) : [];
-    $genres = array_slice(array_values(array_filter(array_map('sanitize_key', $genres))), 0, 3);
+    $genres = isset($_POST['genres']) ? array_map('sanitize_key', (array) wp_unslash($_POST['genres'])) : [];
+    $genres = array_slice(array_values(array_filter($genres)), 0, 3);
     update_user_meta(get_current_user_id(), 'hw_reader_genre_prefs', $genres);
     wp_send_json_success(['genres' => $genres]);
 });
@@ -98,7 +98,7 @@ add_action('wp_ajax_hw_profile_save', static function () {
         }
     }
 
-    $digest = isset($_POST['digest']) && (string) $_POST['digest'] === '1' ? '1' : '0';
+    $digest = isset($_POST['digest']) && sanitize_key(wp_unslash((string) $_POST['digest'])) === '1' ? '1' : '0';
     update_user_meta($uid, 'hw_email_community_digest', $digest);
     $user = get_userdata($uid);
     wp_send_json_success([
@@ -129,25 +129,25 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
     $currently = isset($_POST['currently_writing']) ? sanitize_text_field(wp_unslash((string) $_POST['currently_writing'])) : '';
     update_user_meta($uid, 'hw_profile_currently_writing', mb_substr($currently, 0, 120));
 
-    $theme = isset($_POST['theme']) ? sanitize_key((string) $_POST['theme']) : 'ember';
+    $theme = isset($_POST['theme']) ? sanitize_key(wp_unslash((string) $_POST['theme'])) : 'ember';
     if (!in_array($theme, ['ember', 'ink', 'night', 'hearth'], true)) {
         $theme = 'ember';
     }
     update_user_meta($uid, 'hw_profile_theme', $theme);
 
-    $accent = isset($_POST['accent']) ? sanitize_key((string) $_POST['accent']) : 'flame';
+    $accent = isset($_POST['accent']) ? sanitize_key(wp_unslash((string) $_POST['accent'])) : 'flame';
     if (!in_array($accent, ['flame', 'gold', 'rose', 'jade'], true)) {
         $accent = 'flame';
     }
     update_user_meta($uid, 'hw_profile_accent', $accent);
 
-    $frame = isset($_POST['frame']) ? sanitize_key((string) $_POST['frame']) : 'gold';
+    $frame = isset($_POST['frame']) ? sanitize_key(wp_unslash((string) $_POST['frame'])) : 'gold';
     if (!in_array($frame, ['gold', 'silver', 'ember', 'none'], true)) {
         $frame = 'gold';
     }
     update_user_meta($uid, 'hw_profile_frame', $frame);
 
-    if (function_exists('hw_cosmetic_pack_set') && array_key_exists('cosmetic_pack', $_POST)) {
+    if (function_exists('hw_cosmetic_pack_set') && isset($_POST['cosmetic_pack'])) {
         $pack_id = sanitize_key((string) wp_unslash($_POST['cosmetic_pack']));
         if ($pack_id !== '' && function_exists('hw_cosmetic_pack_user_owns') && !hw_cosmetic_pack_user_owns($uid, $pack_id)) {
             wp_send_json_error(['message' => __('That cosmetic pack is locked.', 'default')], 403);
@@ -159,7 +159,7 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
         hw_profile_banner_config_save($uid, [
             'source' => isset($_POST['banner_source']) ? sanitize_key((string) wp_unslash($_POST['banner_source'])) : 'none',
             'preset' => isset($_POST['banner_preset']) ? sanitize_key((string) wp_unslash($_POST['banner_preset'])) : '',
-            'focal_y' => isset($_POST['banner_focal_y']) ? (int) wp_unslash($_POST['banner_focal_y']) : 40,
+            'focal_y' => isset($_POST['banner_focal_y']) ? intval(wp_unslash($_POST['banner_focal_y'])) : 40,
             'veil' => isset($_POST['banner_veil']) ? sanitize_key((string) wp_unslash($_POST['banner_veil'])) : 'medium',
         ]);
     } elseif (isset($_POST['banner'])) {
@@ -174,7 +174,7 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
     update_user_meta($uid, 'hw_profile_show_shelf', !empty($_POST['show_shelf']) ? '1' : '0');
 
     update_user_meta($uid, 'hw_profile_show_progression_title', !empty($_POST['show_progression_title']) ? '1' : '0');
-    $title_source = isset($_POST['progression_title_source']) ? sanitize_key((string) $_POST['progression_title_source']) : 'display';
+    $title_source = isset($_POST['progression_title_source']) ? sanitize_key(wp_unslash((string) $_POST['progression_title_source'])) : 'display';
     if (!in_array($title_source, ['display', 'reader', 'author'], true)) {
         $title_source = 'display';
     }
@@ -272,7 +272,7 @@ add_action('wp_ajax_hw_profile_set_display_mode', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
-    $mode = isset($_POST['mode']) ? sanitize_key((string) $_POST['mode']) : '';
+    $mode = isset($_POST['mode']) ? sanitize_key(wp_unslash((string) $_POST['mode'])) : '';
     if (!hw_profile_display_mode_set(get_current_user_id(), $mode)) {
         wp_send_json_error(['message' => 'Invalid mode'], 400);
     }
@@ -349,7 +349,7 @@ add_action('wp_ajax_hw_profile_upload_banner', static function () {
         hw_profile_banner_config_save($uid, [
             'source' => 'upload',
             'preset' => '',
-            'focal_y' => isset($_POST['banner_focal_y']) ? (int) wp_unslash($_POST['banner_focal_y']) : 40,
+            'focal_y' => isset($_POST['banner_focal_y']) ? intval(wp_unslash($_POST['banner_focal_y'])) : 40,
             'veil' => isset($_POST['banner_veil']) ? sanitize_key((string) wp_unslash($_POST['banner_veil'])) : 'medium',
         ]);
     }

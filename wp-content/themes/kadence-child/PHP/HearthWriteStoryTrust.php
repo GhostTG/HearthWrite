@@ -752,11 +752,11 @@ if (!function_exists('hw_story_trust_ajax_reverify_start')) {
         if (!is_user_logged_in()) {
             wp_send_json_error(['message' => __('Login required.', 'default')], 401);
         }
-        $nonce = isset($_POST['nonce']) ? (string) wp_unslash($_POST['nonce']) : '';
+        $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['nonce'])) : '';
         if (!wp_verify_nonce($nonce, 'hw_ad_chapters') && !wp_verify_nonce($nonce, 'hw_story_nonce') && !wp_verify_nonce($nonce, 'hw_create_story')) {
             wp_send_json_error(['message' => __('Invalid security token.', 'default')], 403);
         }
-        $story_id = absint($_POST['story_id'] ?? 0);
+        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
         if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
             wp_send_json_error(['message' => __('Invalid story.', 'default')]);
         }
@@ -770,14 +770,14 @@ if (!function_exists('hw_story_trust_ajax_reverify_start')) {
         if (function_exists('hw_rate_limit_fail_json')) {
             hw_rate_limit_fail_json('story_reverify_start', 5, DAY_IN_SECONDS);
         }
-        $platform = sanitize_key((string) wp_unslash($_POST['platform'] ?? 'royalroad'));
+        $platform = isset($_POST['platform']) ? sanitize_key(wp_unslash((string) $_POST['platform'])) : 'royalroad';
         $allowed = function_exists('hw_import_allowed_verification_platforms')
             ? hw_import_allowed_verification_platforms()
             : ['wordpress', 'royalroad', 'scribblehub'];
         if (!in_array($platform, $allowed, true)) {
             wp_send_json_error(['message' => __('Unsupported platform.', 'default')]);
         }
-        $evidence_url = esc_url_raw((string) wp_unslash($_POST['evidence_url'] ?? ''));
+        $evidence_url = isset($_POST['evidence_url']) ? esc_url_raw(wp_unslash((string) $_POST['evidence_url'])) : '';
         if ($evidence_url === '') {
             wp_send_json_error(['message' => __('Evidence URL required.', 'default')]);
         }
@@ -808,11 +808,11 @@ if (!function_exists('hw_story_trust_ajax_reverify_check')) {
         if (!is_user_logged_in()) {
             wp_send_json_error(['message' => __('Login required.', 'default')], 401);
         }
-        $nonce = isset($_POST['nonce']) ? (string) wp_unslash($_POST['nonce']) : '';
+        $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['nonce'])) : '';
         if (!wp_verify_nonce($nonce, 'hw_ad_chapters') && !wp_verify_nonce($nonce, 'hw_story_nonce') && !wp_verify_nonce($nonce, 'hw_create_story')) {
             wp_send_json_error(['message' => __('Invalid security token.', 'default')], 403);
         }
-        $story_id = absint($_POST['story_id'] ?? 0);
+        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
         if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
             wp_send_json_error(['message' => __('Invalid story.', 'default')]);
         }
@@ -833,7 +833,7 @@ if (!function_exists('hw_story_trust_ajax_reverify_check')) {
         if ($url === '' || $needle === '') {
             wp_send_json_error(['message' => __('Start verification first.', 'default')]);
         }
-        $response = wp_remote_get($url, [
+        $response = wp_safe_remote_get($url, [
             'timeout' => 12,
             'redirection' => 3,
             'user-agent' => 'HearthWrite-Import-Verification/1.0',
@@ -866,7 +866,7 @@ if (!function_exists('hw_story_trust_ajax_report')) {
         if (function_exists('hw_rate_limit_fail_json')) {
             hw_rate_limit_fail_json('story_trust_report', 5, DAY_IN_SECONDS);
         }
-        $story_id = absint($_POST['story_id'] ?? 0);
+        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
         $evidence = isset($_POST['evidence_url']) ? esc_url_raw(wp_unslash((string) $_POST['evidence_url'])) : '';
         $notes = isset($_POST['notes']) ? sanitize_textarea_field(wp_unslash((string) $_POST['notes'])) : '';
         $reason = isset($_POST['reason']) ? sanitize_key(wp_unslash((string) $_POST['reason'])) : 'stolen_work';
@@ -885,7 +885,7 @@ if (!function_exists('hw_story_trust_ajax_staff_lookup')) {
             wp_send_json_error(['message' => __('Unauthorized.', 'default')], 403);
         }
         check_ajax_referer('hw_story_nonce', 'nonce');
-        $q = sanitize_text_field(wp_unslash((string) ($_POST['q'] ?? '')));
+        $q = isset($_POST['q']) ? sanitize_text_field(wp_unslash((string) $_POST['q'])) : '';
         $results = [];
         if ($q !== '') {
             if (preg_match('#^https?://#i', $q)) {

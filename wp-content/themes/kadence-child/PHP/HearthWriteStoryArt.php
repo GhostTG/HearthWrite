@@ -504,13 +504,17 @@ if (!function_exists('hw_story_art_pending_for_author')) {
         if (!$ids) {
             return [];
         }
-        $in = implode(',', $ids);
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
         $table = hw_story_art_table('hw_art_submissions');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $rows = $wpdb->get_results(
-            "SELECT * FROM {$table}
-             WHERE story_id IN ({$in}) AND status='pending' AND screen_status='pass'
-             ORDER BY submitted_at ASC
-             LIMIT {$limit}",
+            $wpdb->prepare(
+                "SELECT * FROM %i
+                 WHERE story_id IN ({$placeholders}) AND status = %s AND screen_status = %s
+                 ORDER BY submitted_at ASC
+                 LIMIT %d",
+                array_merge([$table], $ids, ['pending', 'pass', (int) $limit])
+            ),
             ARRAY_A
         );
         return is_array($rows) ? $rows : [];
@@ -1001,7 +1005,7 @@ add_action('wp_ajax_hw_story_art_submit', static function () {
     if (empty($quota['ok'])) {
         wp_send_json_error(['message' => $quota['message']], 429);
     }
-    $agreed = isset($_POST['license_agreed']) && (string) $_POST['license_agreed'] === '1';
+    $agreed = isset($_POST['license_agreed']) && sanitize_key(wp_unslash((string) $_POST['license_agreed'])) === '1';
     if (!$agreed) {
         wp_send_json_error(['message' => __('You must agree to the display license.', 'default')], 400);
     }
@@ -1027,7 +1031,7 @@ add_action('wp_ajax_hw_story_art_submit', static function () {
     $pattern = function_exists('hw_moderation_scan_text')
         ? hw_moderation_scan_text($caption)
         : ['flagged' => false, 'reason' => '', 'matches' => []];
-    $is_nsfw = isset($_POST['is_nsfw']) && (string) $_POST['is_nsfw'] === '1' ? 1 : 0;
+    $is_nsfw = isset($_POST['is_nsfw']) && sanitize_key(wp_unslash((string) $_POST['is_nsfw'])) === '1' ? 1 : 0;
     $status = 'pending';
     $screen_status = 'pass';
     $screen_reason = sanitize_text_field((string) ($screen['reason'] ?? ''));
@@ -1105,7 +1109,7 @@ add_action('wp_ajax_hw_story_art_review', static function () {
     }
     $uid = get_current_user_id();
     $submission_id = isset($_POST['submission_id']) ? absint($_POST['submission_id']) : 0;
-    $decision = isset($_POST['decision']) ? sanitize_key((string) $_POST['decision']) : '';
+    $decision = isset($_POST['decision']) ? sanitize_key(wp_unslash((string) $_POST['decision'])) : '';
     $row = hw_story_art_get_submission($submission_id);
     if (!$row) {
         wp_send_json_error(['message' => __('Missing submission', 'default')], 404);
@@ -1146,7 +1150,7 @@ add_action('wp_ajax_hw_story_art_notify_pref', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
-    $cadence = isset($_POST['cadence']) ? sanitize_key((string) $_POST['cadence']) : 'immediate';
+    $cadence = isset($_POST['cadence']) ? sanitize_key(wp_unslash((string) $_POST['cadence'])) : 'immediate';
     if (!in_array($cadence, ['immediate', 'digest'], true)) {
         wp_send_json_error(['message' => __('Invalid cadence', 'default')], 400);
     }
@@ -1164,12 +1168,12 @@ add_action('wp_ajax_hw_story_art_mod', static function () {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
     $uid = get_current_user_id();
-    $mod = isset($_POST['mod']) ? sanitize_key((string) $_POST['mod']) : '';
+    $mod = isset($_POST['mod']) ? sanitize_key(wp_unslash((string) $_POST['mod'])) : '';
     $submission_id = isset($_POST['submission_id']) ? absint($_POST['submission_id']) : 0;
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $user_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
     $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash((string) $_POST['reason'])) : '';
-    $decline = !empty($_POST['decline']) && (string) $_POST['decline'] === '1';
+    $decline = isset($_POST['decline']) && sanitize_key(wp_unslash((string) $_POST['decline'])) === '1';
 
     if ($submission_id > 0) {
         $row = hw_story_art_get_submission($submission_id);

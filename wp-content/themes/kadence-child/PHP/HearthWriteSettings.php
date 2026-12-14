@@ -362,8 +362,11 @@ add_action('wp_ajax_hw_settings_change_password', static function () {
     if (!$user) {
         wp_send_json_error(['message' => __('User not found.', 'default')], 404);
     }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passwords must not be altered
     $current = isset($_POST['current_password']) ? (string) wp_unslash($_POST['current_password']) : '';
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passwords must not be altered
     $new = isset($_POST['new_password']) ? (string) wp_unslash($_POST['new_password']) : '';
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passwords must not be altered
     $confirm = isset($_POST['confirm_password']) ? (string) wp_unslash($_POST['confirm_password']) : '';
     if ($current === '' || $new === '') {
         wp_send_json_error(['message' => __('Fill in all password fields.', 'default')], 400);
@@ -391,6 +394,7 @@ add_action('wp_ajax_hw_settings_request_email_change', static function () {
         hw_rate_limit_fail_json('settings_email_change', 3, HOUR_IN_SECONDS);
     }
     $email = isset($_POST['email']) ? sanitize_email(wp_unslash((string) $_POST['email'])) : '';
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password must not be altered
     $password = isset($_POST['password']) ? (string) wp_unslash($_POST['password']) : '';
     $user = get_userdata($uid);
     if (!$user || $email === '' || !is_email($email)) {
@@ -522,6 +526,7 @@ add_action('wp_ajax_hw_settings_request_delete', static function () {
     if (user_can($uid, 'manage_options')) {
         wp_send_json_error(['message' => __('Admin accounts cannot use self-serve deletion.', 'default')], 403);
     }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password must not be altered
     $password = isset($_POST['password']) ? (string) wp_unslash($_POST['password']) : '';
     $user = get_userdata($uid);
     if (!$user || !wp_check_password($password, $user->user_pass, $uid)) {
@@ -531,7 +536,7 @@ add_action('wp_ajax_hw_settings_request_delete', static function () {
     if ($stories !== 'unpublish') {
         $stories = 'keep';
     }
-    $confirm = isset($_POST['confirm_phrase']) ? trim((string) wp_unslash($_POST['confirm_phrase'])) : '';
+    $confirm = isset($_POST['confirm_phrase']) ? sanitize_text_field(wp_unslash((string) $_POST['confirm_phrase'])) : '';
     if (strcasecmp($confirm, 'DELETE') !== 0) {
         wp_send_json_error(['message' => __('Type DELETE to confirm.', 'default')], 400);
     }
