@@ -18,7 +18,18 @@ html.hw-h3-home .hw-h3 .csh > .cst {
 .hw-h3 .crown-open .cr-gn { font: 600 12.5px / 1 var(--ui); color: var(--genre-ink); }
 
 /* ---- Continue reading horizontal row (2+ stories read, above New this week) ---- */
-.hw-h3 .cr-band { position: relative; }
+.hw-h3 .cr-band { position: relative; margin-inline: 10px; }
+.hw-h3 .cr-band .snav {
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text, var(--h3-text));
+  box-shadow: var(--clay-arrow);
+}
+.hw-h3 .cr-band .snav--prev { left: -44px; }
+.hw-h3 .cr-band .snav--next { right: auto; left: calc(100% + 8px); }
 .hw-h3 .cr-well {
   width: 100%;
   background: var(--well);
