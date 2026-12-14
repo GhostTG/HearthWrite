@@ -136,6 +136,7 @@ html[data-hw-palette] .hw-h3 .grain { mix-blend-mode: normal; }
   min-width: 0;
 }
 .hw-h3 .gs-lead-cov {
+  position: relative;
   display: block;
   width: 204px;
   aspect-ratio: 2 / 3;
@@ -219,6 +220,7 @@ html[data-hw-palette] .hw-h3 .grain { mix-blend-mode: normal; }
   align-items: end;
 }
 .hw-h3 .gs-cov {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;

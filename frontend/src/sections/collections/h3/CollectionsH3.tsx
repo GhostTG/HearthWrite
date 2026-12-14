@@ -1,5 +1,5 @@
 /**
- * Collections H3 hub — locked Firelit Cedar layout.
+ * Collections H3 hub — locked clay discovery layout.
  * Order: Tightened Live Collections Hero · Genre spotlight (04 Continuous Mantel Spread) ·
  * Strongest Fans (Fan Score) · Hidden Gems · Critically Acclaimed · Bingeable · Consistently Updated.
  * Singular LeadersRow cards and duplicate Trending / Most Views / Most Readers / Want to Read rails removed.

@@ -89,10 +89,10 @@ final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
             $react
         );
 
-        // Batch 2 locked Collections hub omits Strongest Fans (archive + React registry stay wired).
+        // Locked Collections H3 hub surfaces Strongest Fans in both hero boards and curated rails.
         $h3 = self::theme_php('HearthWriteCollectionsH3.php');
-        $this->assertStringNotContainsString("\$def('strongest_fans'", $h3);
-        $this->assertStringContainsString('Strongest Fans stays on its archive page', $h3);
+        $this->assertStringContainsString("'id' => 'strongest_fans'", $h3);
+        $this->assertStringContainsString('hw_collections_h3_strongest_fans_stories', $h3);
 
         $rankings = self::theme_php('HearthWriteRankings.php');
         $this->assertStringContainsString("'id' => 'fandom'", $rankings);

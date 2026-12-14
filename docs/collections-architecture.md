@@ -37,13 +37,13 @@ The shell renders global nav only; Kadence entry titles are suppressed. Collecti
 
 Rails require at least `HW_COLLECTIONS_H3_RAIL_MIN` (4) real stories. Singular `LeadersRow` cards (`hw_collections_h3_build_leaders_row`), `WantToReadShelf` (moved to Library only; cover pins stay wired via `HubWantToReadProvider`), and duplicate `Trending` / `Most Views` / `Most Readers` / `Popular` rails were removed from the hub.
 
-### Interaction + layout locks (Firelit Cedar Collections)
+### Interaction + layout locks (Collections H3 hub)
 
 | Lock | Rule |
 |------|------|
 | Content width | Same as Home: `--gx: max(48px, calc((100vw - 1344px) / 2))` → **1344px** column. |
 | Breakpoints | **1260 / 960 / 720 / 640** for responsive Hero + Spotlight collapse. |
-| Surfaces | **Firelit Cedar & Aged Parchment** dark clay via `h3-home.css` → `hw-clay.css` (`--room`, `--well`, `--control`, `--tray-bg`, `--ledge`, `--ledge-edge`). Light theme preserved with matched contrast tokens. |
+| Surfaces | Locked **W1c walnut** dark and light clay tokens via `h3-home.css` → `hw-clay.css` (`--room`, `--well`, `--control`, `--tray-bg`, `--ledge`, `--ledge-edge`). |
 | Live Hero #1 | `224×336` cover tightly aligned to naturally spaced copy (no `space-between` vertical voids). Open gilded Crown `No. 1` lockup sits off the cover art. Right `446px` 2×3 mini shelves (`92×138` covers) match `#1` height cleanly and keep single-line titles uncramped. |
 | Genre spotlight 04 | Continuous brass plank inside `.gs-well`. No `Read` or `Follow` buttons, no repeated genre label below the shelf, and **`Open story →`** right-aligned on `#1`'s stats row. Direct link navigation to story pages. |
 | Shared kit | `Book`, `Cap`, `CapStats`, `Plank`, `ShelfRail`, `HubWantToReadProvider`, `CrownIcon`, `OpenBookIcon` — shared from `frontend/src/shared/h3/`. |
