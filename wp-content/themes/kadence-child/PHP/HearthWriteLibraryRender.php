@@ -63,8 +63,8 @@ if (!function_exists('hw_library_render_cover_face')) {
             printf(
                 '<img class="hw-lib-cover-img%4$s" src="%1$s" alt="" loading="lazy" width="%2$d" height="%3$d" />',
                 esc_url($cover),
-                $w,
-                $h,
+                absint($w),
+                absint($h),
                 $is_stock ? ' is-stock' : ''
             );
         } else {

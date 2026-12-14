@@ -164,11 +164,11 @@ function hw_collections_shortcode_php($atts = []) {
 
     ob_start(); ?>
     <div class="hw-homepage-outer hw-collections-outer" data-hw-collections-root>
-        <?php echo hw_collections_render_page_hero($snapshot); ?>
+        <?php echo hw_collections_render_page_hero($snapshot); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped inside hw_collections_render_page_hero(). ?>
         <div class="hw-homepage-shell hw-collections-shell" data-hw-collections-shell>
             <?php
-            echo hw_collections_render_tier1_carousel(__('Critically Acclaimed', 'default'), 'critically-acclaimed', $crit, $tier1);
-            echo hw_collections_render_tier1_carousel(__('Hidden Gems', 'default'), 'hidden-gems', $gems, $tier1);
+            echo hw_collections_render_tier1_carousel(__('Critically Acclaimed', 'default'), 'critically-acclaimed', $crit, $tier1); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped inside hw_collections_render_tier1_carousel().
+            echo hw_collections_render_tier1_carousel(__('Hidden Gems', 'default'), 'hidden-gems', $gems, $tier1); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped inside hw_collections_render_tier1_carousel().
             ?>
 
             <section class="hw-collections-genre" aria-labelledby="hw-collections-genre-heading">
@@ -180,7 +180,6 @@ function hw_collections_shortcode_php($atts = []) {
                     <div class="hw-collections-genre-tabs" role="tablist" aria-label="<?php echo esc_attr__('Genres', 'default'); ?>">
                         <?php foreach ($genre_slugs as $slug) :
                             $is_active = ($slug === $active_genre);
-                            $ic = function_exists('hw_icon') ? hw_icon(hw_collections_genre_icon_name($slug), 'hw-collections-genre-tab__hw-icon') : '';
                             ?>
                             <button type="button"
                                 class="hw-collections-genre-tab<?php echo $is_active ? ' is-active' : ''; ?>"
@@ -188,7 +187,7 @@ function hw_collections_shortcode_php($atts = []) {
                                 aria-selected="<?php echo $is_active ? 'true' : 'false'; ?>"
                                 data-hw-collections-genre-tab="<?php echo esc_attr($slug); ?>"
                                 id="hw-collections-tab-<?php echo esc_attr($slug); ?>">
-                                <span class="hw-collections-genre-tab__icon" aria-hidden="true"><?php echo $ic; ?></span>
+                                <span class="hw-collections-genre-tab__icon" aria-hidden="true"><?php echo function_exists('hw_icon') ? hw_icon(hw_collections_genre_icon_name($slug), 'hw-collections-genre-tab__hw-icon') : ''; ?></span>
                                 <span class="hw-collections-genre-tab__label"><?php echo esc_html(hw_collections_genre_label($slug)); ?></span>
                             </button>
                         <?php endforeach; ?>

@@ -30,7 +30,7 @@ function hw_lists_reader_key() {
         $_COOKIE['hw_guest_key'] = $key;
     }
 
-    return sanitize_text_field($_COOKIE['hw_guest_key']);
+    return sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key']));
 }
 
 /* ============================================================
@@ -61,8 +61,10 @@ function hw_get_user_custom_lists() {
     if (empty($rows)) return [];
     $ids = array_map(function($r){ return (int) $r['id']; }, $rows);
     $in = implode(',', array_fill(0, count($ids), '%d'));
+    $item_params = array_merge([$items_table], $ids);
     $items = $wpdb->get_results(
-        $wpdb->prepare("SELECT list_id, story_id FROM {$items_table} WHERE list_id IN ({$in})", $ids),
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+        $wpdb->prepare("SELECT list_id, story_id FROM %i WHERE list_id IN ({$in})", $item_params),
         ARRAY_A
     );
     $stories_by_list = [];
@@ -189,7 +191,7 @@ function hw_ajax_create_custom_list() {
         hw_rate_limit_fail_json('create_list', 15, 300);
     }
 
-    $name = isset($_POST['name']) ? sanitize_text_field($_POST['name']) : '';
+    $name = isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '';
 
     if ($name === '') {
         wp_send_json_error(['message' => 'Please enter a list name.']);

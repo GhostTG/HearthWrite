@@ -787,7 +787,9 @@ function hw_collections_admin_screen() {
     if (!current_user_can('manage_options')) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin redirect notice flag.
     if (isset($_GET['hw_collections_rebuilt'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin redirect notice flag.
         $st = sanitize_key((string) wp_unslash($_GET['hw_collections_rebuilt']));
         if ($st === '1') {
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Collections snapshot rebuilt.', 'default') . '</p></div>';

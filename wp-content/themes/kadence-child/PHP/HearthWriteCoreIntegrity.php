@@ -10,37 +10,92 @@ if (!defined('ABSPATH')) {
 function hw_dedupe_follow_interactions($story_id = 0) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
-    $story_where = ((int) $story_id > 0) ? $wpdb->prepare(" AND t.story_id = %d", (int) $story_id) : '';
+    $story_id_int = (int) $story_id;
 
-    $before_rows = (int) $wpdb->get_var(
-        "SELECT COUNT(*) FROM (
-            SELECT t.story_id, t.reader_key
-            FROM {$table} t
-            WHERE t.interaction_type = 'follow' {$story_where}
-            GROUP BY t.story_id, t.reader_key
-            HAVING COUNT(*) > 1
-        ) d"
-    );
+    if ($story_id_int > 0) {
+        $before_rows = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = 'follow' AND t.story_id = %d
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $story_id_int
+            )
+        );
 
-    $deleted_rows = (int) $wpdb->query(
-        "DELETE t1 FROM {$table} t1
-         INNER JOIN {$table} t2
-            ON t1.story_id = t2.story_id
-           AND t1.reader_key = t2.reader_key
-           AND t1.interaction_type = t2.interaction_type
-           AND t1.id > t2.id
-         WHERE t1.interaction_type = 'follow'{$story_where}"
-    );
+        $deleted_rows = (int) $wpdb->query(
+            $wpdb->prepare(
+                "DELETE t1 FROM %i t1
+                 INNER JOIN %i t2
+                    ON t1.story_id = t2.story_id
+                   AND t1.reader_key = t2.reader_key
+                   AND t1.interaction_type = t2.interaction_type
+                   AND t1.id > t2.id
+                 WHERE t1.interaction_type = 'follow' AND t1.story_id = %d",
+                $table,
+                $table,
+                $story_id_int
+            )
+        );
 
-    $after_rows = (int) $wpdb->get_var(
-        "SELECT COUNT(*) FROM (
-            SELECT t.story_id, t.reader_key
-            FROM {$table} t
-            WHERE t.interaction_type = 'follow' {$story_where}
-            GROUP BY t.story_id, t.reader_key
-            HAVING COUNT(*) > 1
-        ) d"
-    );
+        $after_rows = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = 'follow' AND t.story_id = %d
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $story_id_int
+            )
+        );
+    } else {
+        $before_rows = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = 'follow'
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table
+            )
+        );
+
+        $deleted_rows = (int) $wpdb->query(
+            $wpdb->prepare(
+                "DELETE t1 FROM %i t1
+                 INNER JOIN %i t2
+                    ON t1.story_id = t2.story_id
+                   AND t1.reader_key = t2.reader_key
+                   AND t1.interaction_type = t2.interaction_type
+                   AND t1.id > t2.id
+                 WHERE t1.interaction_type = 'follow'",
+                $table,
+                $table
+            )
+        );
+
+        $after_rows = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = 'follow'
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table
+            )
+        );
+    }
 
     $query_args = [
         'post_type' => 'story_interaction',
@@ -118,37 +173,94 @@ function hw_dedupe_interaction_rows_by_type($type, $story_id = 0) {
     $type = sanitize_text_field((string) $type);
     if ($type === '') return ['before' => 0, 'deleted' => 0, 'after' => 0];
     $table = hw_table_name('hw_reader_interactions');
-    $where = '';
-    if ((int) $story_id > 0) {
-        $where = $wpdb->prepare(" AND t.story_id = %d", (int) $story_id);
+    $story_id_int = (int) $story_id;
+
+    if ($story_id_int > 0) {
+        $before = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = %s AND t.story_id = %d
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $type,
+                $story_id_int
+            )
+        );
+        $deleted = (int) $wpdb->query(
+            $wpdb->prepare(
+                "DELETE t1 FROM %i t1
+                 INNER JOIN %i t2
+                    ON t1.story_id = t2.story_id
+                   AND t1.reader_key = t2.reader_key
+                   AND t1.interaction_type = t2.interaction_type
+                   AND t1.id > t2.id
+                 WHERE t1.interaction_type = %s AND t1.story_id = %d",
+                $table,
+                $table,
+                $type,
+                $story_id_int
+            )
+        );
+        $after = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = %s AND t.story_id = %d
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $type,
+                $story_id_int
+            )
+        );
+    } else {
+        $before = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = %s
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $type
+            )
+        );
+        $deleted = (int) $wpdb->query(
+            $wpdb->prepare(
+                "DELETE t1 FROM %i t1
+                 INNER JOIN %i t2
+                    ON t1.story_id = t2.story_id
+                   AND t1.reader_key = t2.reader_key
+                   AND t1.interaction_type = t2.interaction_type
+                   AND t1.id > t2.id
+                 WHERE t1.interaction_type = %s",
+                $table,
+                $table,
+                $type
+            )
+        );
+        $after = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM (
+                    SELECT t.story_id, t.reader_key
+                    FROM %i t
+                    WHERE t.interaction_type = %s
+                    GROUP BY t.story_id, t.reader_key
+                    HAVING COUNT(*) > 1
+                ) d",
+                $table,
+                $type
+            )
+        );
     }
-    $before = (int) $wpdb->get_var(
-        "SELECT COUNT(*) FROM (
-            SELECT t.story_id, t.reader_key
-            FROM {$table} t
-            WHERE t.interaction_type = '{$type}' {$where}
-            GROUP BY t.story_id, t.reader_key
-            HAVING COUNT(*) > 1
-        ) d"
-    );
-    $deleted = (int) $wpdb->query(
-        "DELETE t1 FROM {$table} t1
-         INNER JOIN {$table} t2
-            ON t1.story_id = t2.story_id
-           AND t1.reader_key = t2.reader_key
-           AND t1.interaction_type = t2.interaction_type
-           AND t1.id > t2.id
-         WHERE t1.interaction_type = '{$type}'{$where}"
-    );
-    $after = (int) $wpdb->get_var(
-        "SELECT COUNT(*) FROM (
-            SELECT t.story_id, t.reader_key
-            FROM {$table} t
-            WHERE t.interaction_type = '{$type}' {$where}
-            GROUP BY t.story_id, t.reader_key
-            HAVING COUNT(*) > 1
-        ) d"
-    );
     return ['before' => $before, 'deleted' => $deleted, 'after' => $after];
 }
 
@@ -385,7 +497,7 @@ function hw_merge_reader_identity($guest_key, $user_key) {
 
 function hw_merge_guest_identity_on_login($user_login, $user) {
     if (!($user instanceof WP_User)) return;
-    $guest_key = !empty($_COOKIE['hw_guest_key']) ? sanitize_text_field((string) $_COOKIE['hw_guest_key']) : '';
+    $guest_key = !empty($_COOKIE['hw_guest_key']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : '';
     if ($guest_key === '' || strpos($guest_key, 'guest_') !== 0) return;
     $user_key = 'user_' . (int) $user->ID;
     $result = hw_merge_reader_identity($guest_key, $user_key);

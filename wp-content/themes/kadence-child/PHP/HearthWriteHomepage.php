@@ -218,9 +218,9 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
     $cover_url = (string) ($story['cover'] ?? '');
     $cover_alt = (string) ($story['title'] ?? '');
     ?>
-    <article class="hw-home-card<?php echo $rail . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
+    <article class="hw-home-card<?php echo esc_attr($rail) . ($rising_card ? ' hw-home-card--rising' : '') . ($extra_class !== '' ? esc_attr($extra_class) : ''); ?><?php echo $rank > 0 ? ' hw-home-card--ranked' : ''; ?>">
         <a class="hw-home-card-cover" href="<?php echo esc_url($story['url']); ?>">
-            <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); ?><?php endif; ?>
+            <?php if ($rank > 0): ?><?php echo hw_home_card_rank_markup($rank); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped inside hw_home_card_rank_markup(). ?><?php endif; ?>
             <?php if ($cover_url === ''): $cloth_style = hw_home_card_cloth_style($story); ?>
                 <span class="hw-home-card-imprint"<?php echo $cloth_style !== '' ? ' style="' . esc_attr($cloth_style) . '"' : ''; ?>><b><?php echo esc_html((string) ($story['title'] ?? '')); ?></b><?php if (!empty($story['author'])): ?><em><?php echo esc_html((string) $story['author']); ?></em><?php endif; ?></span>
             <?php else: ?>
@@ -252,25 +252,25 @@ function hw_home_render_card($story, $for_rail = false, $variant = '', $rank = 0
                 <?php if ($explore_rail): ?>
                     <div class="hw-explore-card-statline" role="group" aria-label="<?php echo esc_attr__('Story stats', 'default'); ?>">
                         <span class="hw-home-card-stat hw-home-card-stat--views" title="<?php echo esc_attr__('Story views', 'default'); ?>">
-                            <?php echo hw_home_metric_svg('eye'); ?>
+                            <?php echo hw_home_metric_svg('eye'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                             <span class="hw-home-card-stat-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($story['views'] ?? 0)))); ?></span>
                         </span>
                         <span class="hw-home-card-stat hw-home-card-stat--readers" title="<?php echo esc_attr__('Readers', 'default'); ?>">
-                            <?php echo hw_home_metric_svg('readers'); ?>
+                            <?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                             <span class="hw-home-card-stat-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($story['readers'] ?? 0)))); ?></span>
                         </span>
                         <span class="hw-home-card-stat hw-home-card-stat--rating" title="<?php echo esc_attr__('Rating', 'default'); ?>">
-                            <?php echo hw_home_metric_svg('star'); ?>
+                            <?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                             <span class="hw-home-card-stat-value"><?php echo esc_html(number_format_i18n((float) ($story['rating'] ?? 0), 1)); ?></span>
                         </span>
                     </div>
                 <?php elseif ($for_rail): ?>
                     <span class="hw-home-card-stat hw-home-card-stat--readers" title="<?php echo esc_attr__('Readers', 'default'); ?>">
-                        <?php echo hw_home_metric_svg('readers'); ?>
+                        <?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                         <span class="hw-home-card-stat-value"><?php echo esc_html(number_format_i18n(max(0, (int) ($story['readers'] ?? 0)))); ?></span>
                     </span>
                     <span class="hw-home-card-stat hw-home-card-stat--rating" title="<?php echo esc_attr__('Rating', 'default'); ?>">
-                        <?php echo hw_home_metric_svg('star'); ?>
+                        <?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                         <span class="hw-home-card-stat-value"><?php echo esc_html(number_format_i18n((float) ($story['rating'] ?? 0), 1)); ?></span>
                     </span>
                 <?php else: ?>
@@ -329,17 +329,17 @@ function hw_home_render_latest_update_row($story) {
             <div class="hw-home-update-divider" aria-hidden="true"></div>
             <div class="hw-home-update-metrics">
                 <span class="hw-home-metric hw-home-metric--icon" title="<?php echo esc_attr__('Story views', 'default'); ?>">
-                    <?php echo hw_home_metric_svg('eye'); ?>
+                    <?php echo hw_home_metric_svg('eye'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                     <span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n($views)); ?></span>
                 </span>
                 <span class="hw-home-metric-sep" aria-hidden="true">|</span>
                 <span class="hw-home-metric hw-home-metric--icon" title="<?php echo esc_attr__('Unique readers', 'default'); ?>">
-                    <?php echo hw_home_metric_svg('readers'); ?>
+                    <?php echo hw_home_metric_svg('readers'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                     <span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n($readers)); ?></span>
                 </span>
                 <span class="hw-home-metric-sep" aria-hidden="true">|</span>
                 <span class="hw-home-metric hw-home-metric--icon" title="<?php echo esc_attr__('Rating', 'default'); ?>">
-                    <?php echo hw_home_metric_svg('star'); ?>
+                    <?php echo hw_home_metric_svg('star'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup from hw_home_metric_svg(). ?>
                     <span class="hw-home-metric-value"><?php echo esc_html(number_format_i18n($rating, 1)); ?></span>
                 </span>
             </div>
