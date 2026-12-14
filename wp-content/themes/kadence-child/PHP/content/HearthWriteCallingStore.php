@@ -669,6 +669,17 @@ if (!function_exists('hw_calling_settle_peer_claim')) {
             ]);
         }
 
+        /**
+         * Decoupled post-settlement event. Marketplace code never calls gamification directly.
+         */
+        do_action(
+            'hw_calling_peer_claim_settled',
+            (int) ($calling['poster_id'] ?? 0),
+            (int) $claimer_id,
+            (int) ($calling['id'] ?? 0),
+            (int) $claim_id
+        );
+
         return ['ok' => true, 'message' => __('Reward released.', 'default')];
     }
 }

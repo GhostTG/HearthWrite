@@ -1789,3 +1789,19 @@ if (!function_exists('hw_progression_request_needs_render')) {
 if (hw_progression_request_needs_render()) {
     hw_progression_load_render();
 }
+
+// Phase 5: One-time verified Jobs Board milestone (max once per role; never grants LDS Craft Proofs).
+add_action('hw_calling_peer_claim_settled', static function ($poster_id, $claimer_id, $calling_id, $claim_id) {
+    unset($calling_id, $claim_id);
+    if (!function_exists('hw_gam_award')) {
+        return;
+    }
+    $poster_id = absint($poster_id);
+    $claimer_id = absint($claimer_id);
+    if ($poster_id > 0 && $poster_id !== $claimer_id) {
+        hw_gam_award($poster_id, 'author', 'job_first_verified', 'job_first_client');
+    }
+    if ($claimer_id > 0) {
+        hw_gam_award($claimer_id, 'author', 'job_first_verified', 'job_first_provider');
+    }
+}, 20, 4);
