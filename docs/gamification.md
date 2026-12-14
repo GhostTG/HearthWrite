@@ -1,8 +1,13 @@
-# Gamification — hardened spec (v3)
+# Gamification — Unified Spec & Shipped Architecture (v4)
 
-> Status: **DECIDED 2026-12-01** (Tre answered D1–D13). **Step 1 safety fixes are shipping** (self-read / self-review / guest-review guards, streak touch sources, read-only renders, indexes, dead dampener removal). Steps 2–8 remain unimplemented. Supersedes the rules part of `progression-system.md`.
-> Numbers in the **Decided** columns follow Tre's decisions. **(now)** marks verified current code values. **(P)** marks the few numbers that are still proposals (mainly freeze prices and limits, §4.4) and need sign-off before build.
-> Decision tags **[D#]** point to the decision log at the end of this doc.
+> **Status (2026-12-14): ALL 5 PHASES SHIPPED ON `develop`**
+> - **Phase 1 — Brand & Visual Craft:** Genre-neutral **Hearthside** (`First Light` → `Keeper of Volumes`) & **Hearthwright** (`Draftsman` → `Master of the Hearth`) tracks, **Bronze · Silver · Gold · Ember** metals, and **84 Naturalized v2 Satin Glazed Ceramic & Metal Inlay** `256×256` die-cut WebP badges (64 Milestone/Laurel + 20 LDS Hexagon Craft Proofs) in `assets/progression/ceramic/badges/`, rendered single-layer with silhouette-masked hover sheen in `HearthWriteProgressionIcons.php` and `frontend/src/shared/h3/BadgeSeal.tsx`.
+> - **Phase 2 — Hardened Ledger & Daily Streaks (`0009-gamification-ledger-streaks.php`, `HW_SCHEMA_VERSION = 9`):** `hw_gam_award()` with deterministic `ref_key`, `activity` (`200`/`250` daily caps + per-reason caps) vs `lifetime` class separation, 7-day anti-demotion grace (`hw_progression_totals`), and `HearthWriteStreaks.php` (`hw_streaks`, `hw_streak_freeze_purchases`, 7-day earned graces, max 2 banked, auto 1-day bridge, `100/200 Wisps` or `50/100 Embers` max 2/month, 7-day TZ lockout).
+> - **Phase 3 — LDS Craft Studies (`0010-lds-craft-studies.php`, `HW_SCHEMA_VERSION = 10`):** `HearthWriteLdsStudies.php` with 15 self-verifying Tier A literary drills (`lds_pov`, `lds_continuity`, `lds_revision`, `lds_dialogue`, `lds_form`), Tier B automated Story Manager manuscript proofs, `hw_lds_evidence` provenance/opt-in visibility, and `[hw_craft_studies]`.
+> - **Phase 4 — Solo Writing Studio MVP 6 (`0011-solo-studio-activities.php`, `HW_SCHEMA_VERSION = 11`):** `HearthWriteStudioActivities.php` with **Piece Distiller**, **Remix Room**, **Character Crucible**, **The Cut Room**, **Epistolary Desk**, and **Flow Sprint**, private `hw_activity_outputs` archive, 1-click Story Manager export, capped discovery XP, and `[hw_solo_studio]`.
+> - **Phase 5 — Jobs Board Boundary & Firewalls:** Decoupled `hw_calling_peer_claim_settled` hook (`job_first_verified`, once per role, never grants LDS proofs) and automated `GamFirewallTest` (`gam_firewall`, `gam_lds_firewall`, `gam_paid_touchpoint`).
+>
+> Below is the original v3 hardened reference contract & decision log (`D1–D13`) preserved for full historical traceability.
 
 ## 0. What this system is for
 
