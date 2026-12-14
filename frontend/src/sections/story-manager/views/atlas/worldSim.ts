@@ -1,5 +1,5 @@
 import { noise2D, random, type Point, type RGB } from "./engine";
-import type { WorldStyle } from "./presets";
+import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 
 // Harmonious, rich illustrated fantasy-atlas biome palette (inspired by classic hand-tinted atlases)
 export const BIOME_COLORS: Record<number, RGB> = {
@@ -140,17 +140,25 @@ function buildPlates(style: WorldStyle, rand: () => number): Plate[] {
     return plates;
   }
 
-  // Default: "continents" — 3 to 4 spaced continental seeds + surrounding ocean plates
+  // Default: "continents" — 3 to 4 clearly separated continental masses + intervening ocean plates
   const count = 3 + Math.floor(rand() * 2);
   const landCenters: Point[] = [];
-  for (let tries = 0; tries < 60 && landCenters.length < count; tries++) {
-    const x = 0.18 + rand() * 0.64;
-    const y = 0.2 + rand() * 0.6;
-    if (landCenters.some(([ox, oy]) => Math.hypot(x - ox, y - oy) < 0.26)) continue;
+  for (let tries = 0; tries < 80 && landCenters.length < count; tries++) {
+    const x = 0.16 + rand() * 0.68;
+    const y = 0.18 + rand() * 0.64;
+    if (landCenters.some(([ox, oy]) => Math.hypot(x - ox, y - oy) < 0.32)) continue;
     landCenters.push([x, y]);
-    plates.push(makePlate(x, y, true, 0.04));
-    // Add a companion lobe for natural continental asymmetry
-    plates.push(makePlate(x + (rand() - 0.5) * 0.14, y + (rand() - 0.5) * 0.14, true, -0.02));
+    plates.push(makePlate(x, y, true, 0.06));
+    // Add a tight companion lobe for organic coastline asymmetry
+    plates.push(makePlate(x + (rand() - 0.5) * 0.1, y + (rand() - 0.5) * 0.1, true, -0.02));
+  }
+  // Place explicit ocean trench plates at midpoints between continents so straits stay open
+  for (let a = 0; a < landCenters.length; a++) {
+    for (let b = a + 1; b < landCenters.length; b++) {
+      const mx = (landCenters[a][0] + landCenters[b][0]) * 0.5;
+      const my = (landCenters[a][1] + landCenters[b][1]) * 0.5;
+      plates.push(makePlate(mx, my, false, -0.14));
+    }
   }
   for (let i = 0; i < 12; i++) {
     plates.push(makePlate(0.05 + rand() * 0.9, 0.05 + rand() * 0.9, false));
@@ -214,8 +222,17 @@ function classifyBiome(h: number, temp: number, moist: number): number {
   return 9; // Sand Desert / Erg
 }
 
-export function simulateWorld(seed: string, style: WorldStyle, cols: number, rows: number, W: number, H: number): WorldSimulation {
-  const key = `${seed}:${style}:${cols}x${rows}`;
+export function simulateWorld(
+  seed: string,
+  style: WorldStyle,
+  cols: number,
+  rows: number,
+  W: number,
+  H: number,
+  climate: WorldClimate = "temperate",
+  seaLevelMode: WorldSeaLevel = "balanced",
+): WorldSimulation {
+  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}`;
   const cached = SIM_CACHE.get(key);
   if (cached) return cached;
 
@@ -235,13 +252,15 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
   const seaDist = new Float32Array(count);
 
   const climateShift = (rand() - 0.5) * 0.16;
-  const oceanRatio =
+  const baseOceanRatio =
     style === "single" ? 0.52
       : style === "archipelago" ? 0.78
         : style === "inland_sea" ? 0.56
           : style === "coast" ? 0.54
             : 0.58;
-  const plateSharpness = style === "archipelago" ? 20.0 : 12.0;
+  const seaDelta = seaLevelMode === "low" ? -0.11 : seaLevelMode === "high" ? 0.11 : 0;
+  const oceanRatio = Math.max(0.28, Math.min(0.86, baseOceanRatio + seaDelta));
+  const plateSharpness = style === "archipelago" ? 20.0 : style === "continents" ? 16.0 : 12.0;
 
   // 1. Smooth softmax-blended tectonic plates + narrow fault mountain spines + organic edge falloff
   for (let j = 0; j < rows; j++) {
@@ -344,15 +363,18 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
   }
 
   // 3. Temperature & Orographic Rain-Shadow Moisture sweep
+  const tempOffset = climate === "cold" ? -0.24 : climate === "arid" ? 0.15 : climate === "tropical" ? 0.22 : 0;
+  const moistMult = climate === "cold" ? 0.92 : climate === "arid" ? 0.54 : climate === "tropical" ? 1.28 : 1.0;
+
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
     const lat = 1 - Math.abs((y - 0.52 + climateShift) * 1.85);
-    const baseTemp = Math.max(0.05, Math.min(0.96, lat * 0.88 + 0.1));
+    const baseTemp = Math.max(0.03, Math.min(0.98, lat * 0.88 + 0.1 + tempOffset));
     const westToEast = y < 0.34 || y > 0.68;
     // Resolution-independent wind moisture transport (normalized by cols!)
     const seaPickup = 4.2 / cols;
     const landDecay = 1.05 / cols;
-    let airHumidity = 0.76;
+    let airHumidity = Math.max(0.32, Math.min(0.96, 0.76 * moistMult));
     let prevElev = 0;
 
     for (let step = 0; step < cols; step++) {
@@ -367,7 +389,7 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
       } else {
         const slopeUp = Math.max(0, h - prevElev);
         const orographic = slopeUp * airHumidity * 5.2;
-        const localRain = airHumidity * 0.74 + orographic + detailNoise((i / cols) * 4.5 + 7.2, (j / rows) * 4.5 + 2.1, 3) * 0.24;
+        const localRain = (airHumidity * 0.74 + orographic + detailNoise((i / cols) * 4.5 + 7.2, (j / rows) * 4.5 + 2.1, 3) * 0.24) * moistMult;
         airHumidity = Math.max(0.14, airHumidity - landDecay - slopeUp * 1.45);
         prevElev = h;
         rawTemp[k] = Math.max(0, Math.min(1, baseTemp - h * 0.48 + detailNoise((i / cols) * 4, (j / rows) * 4, 2) * 0.08));
@@ -503,6 +525,68 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
     if (reachedSea && pts.length >= 8) {
       const sub = pts.filter((_, idx) => idx === 0 || idx === pts.length - 1 || idx % 2 === 0);
       rivers.push({ points: sub, strength: Math.min(1, pts.length / 42) });
+    }
+  }
+
+  // Add branching tributary creeks that join main river trunks for authentic dendritic watersheds
+  const mainCount = rivers.length;
+  for (let t = 0; t < 50 && rivers.length < mainCount + 9; t++) {
+    let cx = W * (0.1 + riverRand() * 0.8);
+    let cy = H * (0.1 + riverRand() * 0.8);
+    const startK = idxOf(cx, cy);
+    if (heights[startK] < 0.24 || landDist[startK] < cols * 0.04) continue;
+    if (rivers.some((rv) => Math.hypot(rv.points[0][0] - cx, rv.points[0][1] - cy) < 34)) continue;
+
+    const pts: Point[] = [[cx, cy]];
+    let vx = 0;
+    let vy = 0;
+    let joined = false;
+    const stepPx = 5.5;
+
+    for (let step = 0; step < 65; step++) {
+      const k = idxOf(cx, cy);
+      if (heights[k] < 0) break;
+      const col = k % cols;
+      const row = (k / cols) | 0;
+      if (col <= 3 || col >= cols - 4 || row <= 3 || row >= rows - 4) break;
+
+      // Check if we reached an existing main river channel
+      if (step >= 5) {
+        let hitPt: Point | null = null;
+        for (let m = 0; m < mainCount && !hitPt; m++) {
+          const mPts = rivers[m].points;
+          for (let p = 1; p < mPts.length - 1; p++) {
+            if (Math.hypot(mPts[p][0] - cx, mPts[p][1] - cy) < 9.5) {
+              hitPt = mPts[p];
+              break;
+            }
+          }
+        }
+        if (hitPt) {
+          pts.push(hitPt);
+          joined = true;
+          break;
+        }
+      }
+
+      const gx = flowElev[k + 3] - flowElev[k - 3];
+      const gy = flowElev[k + cols * 3] - flowElev[k - cols * 3];
+      const glen = Math.hypot(gx, gy) || 1;
+      const dx = -gx / glen;
+      const dy = -gy / glen;
+      const meander = Math.sin(step * 0.48 + t * 1.7) * 0.26;
+      vx = vx * 0.5 + (dx - dy * meander) * 0.5;
+      vy = vy * 0.5 + (dy + dx * meander) * 0.5;
+      const vlen = Math.hypot(vx, vy) || 1;
+      cx += (vx / vlen) * stepPx;
+      cy += (vy / vlen) * stepPx;
+      if (cx < 4 || cx > W - 4 || cy < 4 || cy > H - 4) break;
+      pts.push([cx, cy]);
+    }
+
+    if (joined && pts.length >= 6) {
+      const sub = pts.filter((_, idx) => idx === 0 || idx === pts.length - 1 || idx % 2 === 0);
+      rivers.push({ points: sub, strength: 0.34 });
     }
   }
 

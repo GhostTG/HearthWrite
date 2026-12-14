@@ -7,7 +7,11 @@ import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
-import { newSeed, presetOf, readFeatures, readLayers, styleOf, stylesForPreset, type AtlasBase } from "./presets";
+import {
+  newSeed, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
+  WORLD_THEMES, worldClimateOf, worldSeaLevelOf, worldThemeOf,
+  type AtlasBase,
+} from "./presets";
 import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
 import { validHexColor } from "./atlasMeasure";
@@ -83,6 +87,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const preset = presetOf(map.attrs);
   const seed = map.attrs.seed || String(map.id);
   const mapStyle = styleOf(map.attrs.map_style, preset);
+  const worldTheme = worldThemeOf(map.attrs.map_theme);
+  const worldClimate = worldClimateOf(map.attrs.climate);
+  const worldSeaLevel = worldSeaLevelOf(map.attrs.sea_level);
   const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
   const floor = Math.max(-5, Math.min(20, Number.parseInt(map.attrs.floor_level || "0", 10) || 0));
@@ -401,6 +408,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         ) : null}
+        {preset === "world" ? (
+          <select aria-label="Cartography" value={worldTheme} disabled={busy} onChange={(event) => editMap({ map_theme: event.target.value })}>
+            {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        ) : null}
         {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => editMap({ seed: newSeed() })}>New seed</button> : null}
         {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
           {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
@@ -439,7 +451,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} floor={floor} layers={map.attrs.layers} features={map.attrs.features} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={floor} layers={map.attrs.layers} features={map.attrs.features} /> : null}
                 <svg className="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                   {(preset === "floorplan" || preset === "image") && visible("grid") ? <g className="atlas-grid" opacity={layers.grid.opacity}>
                     {Array.from({ length: 49 }, (_, i) => (i + 1) * 2).map((n) => <path key={n} d={`M ${n},0 V 100 M 0,${n} H 100`} className={n % 10 === 0 ? "major" : undefined} />)}
@@ -560,10 +572,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="atlas-scale"><span>0</span><span>{Math.round(100 / frame.scale)} km</span><i /></div>
           </> : null}
         </div>}
-        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} layers={layers} features={features} busy={busy}
+        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} worldTheme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
           onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
-          onPreset={choosePreset} onStyle={(next) => editMap({ map_style: next })} onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
+          onPreset={choosePreset} onStyle={(next) => editMap({ map_style: next })}
+          onWorldTheme={(next) => editMap({ map_theme: next })}
+          onClimate={(next) => editMap({ climate: next })}
+          onSeaLevel={(next) => editMap({ sea_level: next })}
+          onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
         onSeek={(t) => { setPlaying(false); onPlayhead(t); }}

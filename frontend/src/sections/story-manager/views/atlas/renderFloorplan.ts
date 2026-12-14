@@ -1,184 +1,257 @@
-import { color, dot, grid, H, layer, mix, path, random, W, type Scene } from "./engine";
+import { dot, grid, H, layer, mix, path, random, W, type Scene } from "./engine";
 
-type Room = { x: number; y: number; w: number; h: number; tint: number; open?: boolean; hall?: boolean };
+type Rect = { x: number; y: number; w: number; h: number };
+type Room = Rect & { id: number; open?: boolean; hall?: boolean };
+
+function bspSplit(rect: Rect, rand: () => number, minSize: number, depth: number): Rect[] {
+  if (depth <= 0 || (rect.w < minSize * 2 && rect.h < minSize * 2)) return [rect];
+  const canSplitV = rect.w >= minSize * 2;
+  const canSplitH = rect.h >= minSize * 2;
+  if (!canSplitV && !canSplitH) return [rect];
+
+  const splitV = canSplitV && canSplitH ? (rect.w > rect.h * 1.25 ? true : rect.h > rect.w * 1.25 ? false : rand() > 0.5) : canSplitV;
+  if (splitV) {
+    const cut = Math.round((rect.x + minSize + rand() * (rect.w - minSize * 2)) / 12) * 12;
+    if (cut <= rect.x + minSize * 0.7 || cut >= rect.x + rect.w - minSize * 0.7) return [rect];
+    return [
+      ...bspSplit({ x: rect.x, y: rect.y, w: cut - rect.x, h: rect.h }, rand, minSize, depth - 1),
+      ...bspSplit({ x: cut, y: rect.y, w: rect.x + rect.w - cut, h: rect.h }, rand, minSize, depth - 1),
+    ];
+  } else {
+    const cut = Math.round((rect.y + minSize + rand() * (rect.h - minSize * 2)) / 12) * 12;
+    if (cut <= rect.y + minSize * 0.7 || cut >= rect.y + rect.h - minSize * 0.7) return [rect];
+    return [
+      ...bspSplit({ x: rect.x, y: rect.y, w: rect.w, h: cut - rect.y }, rand, minSize, depth - 1),
+      ...bspSplit({ x: rect.x, y: cut, w: rect.w, h: rect.y + rect.h - cut }, rand, minSize, depth - 1),
+    ];
+  }
+}
 
 export function renderFloorplan(scene: Scene) {
   const { ctx, palette: p, seed, floor, preview } = scene;
-  const rand = random(`${seed}:${floor}:arch2`);
-  const archetype = Math.floor(rand() * 3);
+  const rand = random(`${seed}:${floor}:bsp`);
 
-  const rooms: Room[] = [];
-  if (archetype === 0) {
-    const lx = 155, rx = 805, ty = 86, by = 514;
-    const wSide = 148 + Math.round(rand() * 3) * 14;
-    const hSide = 114 + Math.round(rand() * 2) * 14;
-    rooms.push(
-      { x: lx, y: ty, w: wSide, h: hSide, tint: 0 },
-      { x: lx + wSide, y: ty, w: rx - lx - wSide * 2, h: hSide, tint: 1, hall: true },
-      { x: rx - wSide, y: ty, w: wSide, h: hSide, tint: 2 },
-      { x: lx, y: ty + hSide, w: wSide, h: by - ty - hSide * 2, tint: 2 },
-      { x: lx + wSide, y: ty + hSide, w: rx - lx - wSide * 2, h: by - ty - hSide * 2, tint: 0, open: true },
-      { x: rx - wSide, y: ty + hSide, w: wSide, h: by - ty - hSide * 2, tint: 1 },
-      { x: lx, y: by - hSide, w: wSide, h: hSide, tint: 1 },
-      { x: lx + wSide, y: by - hSide, w: rx - lx - wSide * 2, h: hSide, tint: 0 },
-      { x: rx - wSide, y: by - hSide, w: wSide, h: hSide, tint: 2 },
-    );
-  } else if (archetype === 1) {
-    const lx = 148, ty = 92;
-    const splitX = 425 + Math.round(rand() * 3) * 16;
-    const midY = 278 + Math.round(rand() * 2) * 14;
-    rooms.push(
-      { x: lx, y: ty, w: splitX - lx, h: midY - ty, tint: 0, hall: true },
-      { x: splitX, y: ty, w: 812 - splitX, h: midY - ty, tint: 1 },
-      { x: lx, y: midY, w: 256, h: 508 - midY, tint: 2 },
-      { x: lx + 256, y: midY, w: splitX - lx - 256, h: 508 - midY, tint: 1 },
-    );
-  } else {
-    const left = 135, right = 825, top = 95, bottom = 505;
-    const col1 = 325 + Math.round(rand() * 4) * 16;
-    const col2 = 595 + Math.round(rand() * 4) * 16;
-    const hallTop = 248 + Math.round(rand() * 2) * 12;
-    const hallBot = hallTop + 92;
-    rooms.push(
-      { x: left, y: top, w: col1 - left, h: hallTop - top, tint: 0 },
-      { x: col1, y: top, w: col2 - col1, h: hallTop - top, tint: 1 },
-      { x: col2, y: top, w: right - col2, h: hallTop - top, tint: 2 },
-      { x: left, y: hallTop, w: right - left, h: hallBot - hallTop, tint: 0, hall: true },
-      { x: left, y: hallBot, w: col1 - left, h: bottom - hallBot, tint: 2 },
-      { x: col1, y: hallBot, w: col2 - col1, h: bottom - hallBot, tint: 0 },
-      { x: col2, y: hallBot, w: right - col2, h: bottom - hallBot, tint: 1 },
-    );
+  // Generate genuinely varied outer architectural footprint per seed via BSP + selective wing carving
+  const padX = 108 + Math.round(rand() * 5) * 12;
+  const padY = 72 + Math.round(rand() * 3) * 12;
+  const outer: Rect = {
+    x: padX,
+    y: padY,
+    w: Math.round((W - padX * 2) / 12) * 12,
+    h: Math.round((H - padY * 2) / 12) * 12,
+  };
+
+  const rawRects = bspSplit(outer, rand, 108, 4);
+  // Carve 0–2 exterior corner rooms to create L-wings, U-wings, T-wings, or courtyards!
+  const dropCount = rawRects.length > 6 ? Math.floor(rand() * 3) : 0;
+  const cornerIndices = rawRects
+    .map((r, i) => ({
+      i,
+      isCorner: (r.x === outer.x || r.x + r.w === outer.x + outer.w) && (r.y === outer.y || r.y + r.h === outer.y + outer.h),
+    }))
+    .filter((c) => c.isCorner)
+    .map((c) => c.i);
+  const dropped = new Set<number>();
+  for (let d = 0; d < dropCount && cornerIndices.length > 0; d++) {
+    const pick = cornerIndices.splice(Math.floor(rand() * cornerIndices.length), 1)[0];
+    dropped.add(pick);
   }
 
-  layer(scene, "terrain", () => {
-    // Subtle blueprint grid background
-    ctx.fillStyle = color([34, 29, 25]);
-    ctx.fillRect(0, 0, W, H);
-    grid(ctx, [150, 138, 124], 24);
+  const rooms: Room[] = rawRects
+    .filter((_, i) => !dropped.has(i))
+    .map((r, id) => ({ ...r, id }));
 
-    // Building drop shadow
-    ctx.fillStyle = color([16, 12, 10], 0.55);
+  // Mark the largest room as a Great Hall (pillars) and optionally an interior room as an open Courtyard
+  const largest = rooms.reduce((best, r) => (r.w * r.h > best.w * best.h ? r : best), rooms[0]);
+  if (largest) largest.hall = true;
+  const courtyard = rooms.find(
+    (r) =>
+      r !== largest &&
+      r.x > outer.x &&
+      r.x + r.w < outer.x + outer.w &&
+      r.y > outer.y &&
+      r.y + r.h < outer.y + outer.h,
+  );
+  if (courtyard && rand() < 0.65) courtyard.open = true;
+
+  // Build adjacency edges along shared walls + Minimum Spanning Tree + 2 architectural loop doors
+  type WallEdge = { a: number; b: number; horiz: boolean; coord: number; span0: number; span1: number };
+  const allEdges: WallEdge[] = [];
+  for (let i = 0; i < rooms.length; i++) {
+    const a = rooms[i];
+    for (let j = i + 1; j < rooms.length; j++) {
+      const b = rooms[j];
+      if (Math.abs(a.y + a.h - b.y) < 2 || Math.abs(b.y + b.h - a.y) < 2) {
+        const x0 = Math.max(a.x, b.x);
+        const x1 = Math.min(a.x + a.w, b.x + b.w);
+        if (x1 - x0 >= 48) {
+          allEdges.push({ a: i, b: j, horiz: true, coord: Math.abs(a.y + a.h - b.y) < 2 ? b.y : a.y, span0: x0, span1: x1 });
+        }
+      } else if (Math.abs(a.x + a.w - b.x) < 2 || Math.abs(b.x + b.w - a.x) < 2) {
+        const y0 = Math.max(a.y, b.y);
+        const y1 = Math.min(a.y + a.h, b.y + b.h);
+        if (y1 - y0 >= 48) {
+          allEdges.push({ a: i, b: j, horiz: false, coord: Math.abs(a.x + a.w - b.x) < 2 ? b.x : a.x, span0: y0, span1: y1 });
+        }
+      }
+    }
+  }
+
+  // MST via union-find so every room is connected, plus 2 extra doors for natural architectural circulation
+  const parent = rooms.map((_, i) => i);
+  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const doors: WallEdge[] = [];
+  const shuffled = [...allEdges].sort(() => rand() - 0.5);
+  const extras: WallEdge[] = [];
+  for (const edge of shuffled) {
+    const ra = find(edge.a);
+    const rb = find(edge.b);
+    if (ra !== rb) {
+      parent[ra] = rb;
+      doors.push(edge);
+    } else {
+      extras.push(edge);
+    }
+  }
+  doors.push(...extras.slice(0, 2));
+
+  layer(scene, "terrain", () => {
+    ctx.fillStyle = "rgb(32 27 23)";
+    ctx.fillRect(0, 0, W, H);
+    grid(ctx, [148, 136, 122], 24);
+
+    // Cast architectural drop shadow
+    ctx.fillStyle = "rgb(14 11 9 / 0.58)";
     for (const r of rooms) ctx.fillRect(r.x + 8, r.y + 8, r.w, r.h);
 
     for (const room of rooms) {
-      ctx.fillStyle = color(room.open ? [56, 72, 52] : [64, 56, 48]);
+      ctx.fillStyle = room.open ? "rgb(56 74 52)" : "rgb(66 58 50)";
       ctx.fillRect(room.x, room.y, room.w, room.h);
 
       if (room.open) {
-        // Cloister courtyard paths & central garden basin
         const mx = room.x + room.w / 2;
         const my = room.y + room.h / 2;
-        ctx.strokeStyle = color([122, 110, 96], 0.45);
+        ctx.strokeStyle = "rgb(126 114 98 / 0.45)";
         ctx.lineWidth = 3;
         path(ctx, [[room.x + 12, my], [room.x + room.w - 12, my]]);
         ctx.stroke();
         path(ctx, [[mx, room.y + 12], [mx, room.y + room.h - 12]]);
         ctx.stroke();
-        ctx.fillStyle = color([64, 98, 112], 0.85);
-        dot(ctx, mx, my, 18);
-        ctx.strokeStyle = color([164, 152, 136], 0.8);
-        ctx.lineWidth = 2;
+        ctx.fillStyle = "rgb(62 96 112 / 0.88)";
+        dot(ctx, mx, my, Math.min(18, Math.min(room.w, room.h) * 0.22));
+        ctx.strokeStyle = "rgb(172 160 144 / 0.82)";
+        ctx.lineWidth = 1.8;
         ctx.stroke();
       } else {
-        // Flagstone floor tiling + subtle inner wall shadow
         ctx.save();
         ctx.beginPath();
         ctx.rect(room.x, room.y, room.w, room.h);
         ctx.clip();
-        ctx.strokeStyle = color([120, 108, 96], 0.16);
+        ctx.strokeStyle = "rgb(122 110 96 / 0.16)";
         ctx.lineWidth = 0.8;
-        for (let x = room.x + 22; x < room.x + room.w; x += 22) {
+        for (let x = room.x + 24; x < room.x + room.w; x += 24) {
           path(ctx, [[x, room.y], [x, room.y + room.h]]);
           ctx.stroke();
         }
-        for (let y = room.y + 22; y < room.y + room.h; y += 22) {
+        for (let y = room.y + 24; y < room.y + room.h; y += 24) {
           path(ctx, [[room.x, y], [room.x + room.w, y]]);
           ctx.stroke();
         }
-        // Hall pillars along long galleries
-        if (room.hall && room.w > 220) {
-          const cols = Math.floor(room.w / 72);
+        if (room.hall && room.w > 180 && room.h > 130) {
+          const cols = Math.max(2, Math.floor(room.w / 76));
           for (let c = 1; c < cols; c++) {
             const px = room.x + (c * room.w) / cols;
-            ctx.fillStyle = color([172, 160, 144], 0.85);
-            dot(ctx, px, room.y + 22, 5.5);
-            dot(ctx, px, room.y + room.h - 22, 5.5);
+            ctx.fillStyle = "rgb(176 164 148 / 0.88)";
+            dot(ctx, px, room.y + 40, 5.0);
+            dot(ctx, px, room.y + room.h - 40, 5.0);
           }
         }
         ctx.restore();
       }
 
-      // Thick architectural stone walls (outer dark stroke + light stone core)
-      ctx.strokeStyle = color([20, 16, 14], 0.95);
+      // Thick masonry walls
+      ctx.strokeStyle = "rgb(18 14 12 / 0.96)";
       ctx.lineWidth = 8;
       ctx.strokeRect(room.x, room.y, room.w, room.h);
-      ctx.strokeStyle = color([176, 164, 148], 0.9);
+      ctx.strokeStyle = "rgb(178 166 150 / 0.92)";
       ctx.lineWidth = 3;
       ctx.strokeRect(room.x, room.y, room.w, room.h);
     }
 
-    // Spiral staircase in corner room
-    const stairRoom = rooms[0];
+    // Spiral staircase in a seed-varied enclosed room & corner
+    const enclosed = rooms.filter((r) => !r.open && !r.hall);
+    const stairRoom = enclosed.length ? enclosed[Math.floor(rand() * enclosed.length)] : rooms[0];
     if (stairRoom && !stairRoom.open) {
-      const sx = stairRoom.x + 28;
-      const sy = stairRoom.y + 28;
-      ctx.fillStyle = color([46, 40, 34]);
-      dot(ctx, sx, sy, 18);
-      ctx.strokeStyle = color([176, 164, 148], 0.8);
+      const rightCorner = rand() < 0.5;
+      const bottomCorner = rand() < 0.5;
+      const sx = rightCorner ? stairRoom.x + stairRoom.w - 30 : stairRoom.x + 30;
+      const sy = bottomCorner ? stairRoom.y + stairRoom.h - 30 : stairRoom.y + 30;
+      ctx.fillStyle = "rgb(46 40 34)";
+      dot(ctx, sx, sy, 17);
+      ctx.strokeStyle = "rgb(178 166 150 / 0.85)";
       ctx.lineWidth = 1.2;
       ctx.stroke();
       for (let a = 0; a < 10; a++) {
         const ang = (a / 10) * Math.PI * 2;
-        path(ctx, [[sx, sy], [sx + Math.cos(ang) * 18, sy + Math.sin(ang) * 18]]);
+        path(ctx, [[sx, sy], [sx + Math.cos(ang) * 17, sy + Math.sin(ang) * 17]]);
         ctx.stroke();
       }
-      ctx.fillStyle = color([176, 164, 148]);
-      dot(ctx, sx, sy, 4);
+      ctx.fillStyle = "rgb(178 166 150)";
+      dot(ctx, sx, sy, 3.8);
     }
 
-    // Crisp door openings & swing arcs along shared walls
-    for (let i = 0; i < rooms.length; i++) {
-      const a = rooms[i];
-      for (let j = i + 1; j < rooms.length; j++) {
-        const b = rooms[j];
-        if (Math.abs(a.y + a.h - b.y) < 2) {
-          const x0 = Math.max(a.x, b.x);
-          const x1 = Math.min(a.x + a.w, b.x + b.w);
-          if (x1 - x0 > 56) {
-            const doorX = (x0 + x1) / 2 - 14;
-            const y = b.y;
-            ctx.strokeStyle = color([64, 56, 48]);
-            ctx.lineWidth = 9;
-            path(ctx, [[doorX, y], [doorX + 28, y]]);
-            ctx.stroke();
-            ctx.strokeStyle = color([194, 108, 72], 0.9);
-            ctx.lineWidth = 1.5;
-            path(ctx, [[doorX, y], [doorX, y + 26]]);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(doorX, y, 26, 0, Math.PI / 2);
-            ctx.stroke();
-          }
-        }
-        if (Math.abs(a.x + a.w - b.x) < 2) {
-          const y0 = Math.max(a.y, b.y);
-          const y1 = Math.min(a.y + a.h, b.y + b.h);
-          if (y1 - y0 > 56) {
-            const doorY = (y0 + y1) / 2 - 14;
-            const x = b.x;
-            ctx.strokeStyle = color([64, 56, 48]);
-            ctx.lineWidth = 9;
-            path(ctx, [[x, doorY], [x, doorY + 28]]);
-            ctx.stroke();
-            ctx.strokeStyle = color([194, 108, 72], 0.9);
-            ctx.lineWidth = 1.5;
-            path(ctx, [[x, doorY], [x + 26, doorY]]);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(x, doorY, 26, 0, Math.PI / 2);
-            ctx.stroke();
-          }
-        }
+    // Grand double-door exterior entrance on the south-most room
+    const southRoom = rooms.reduce((best, r) => (r.y + r.h > best.y + best.h ? r : best), rooms[0]);
+    if (southRoom && southRoom.w > 90) {
+      const ex = southRoom.x + southRoom.w * 0.5;
+      const ey = southRoom.y + southRoom.h;
+      ctx.strokeStyle = "rgb(66 58 50)";
+      ctx.lineWidth = 9;
+      path(ctx, [[ex - 20, ey], [ex + 20, ey]]);
+      ctx.stroke();
+      ctx.strokeStyle = "rgb(196 108 72 / 0.92)";
+      ctx.lineWidth = 1.6;
+      path(ctx, [[ex - 20, ey], [ex - 20, ey - 18]]);
+      ctx.stroke();
+      path(ctx, [[ex + 20, ey], [ex + 20, ey - 18]]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ex - 20, ey, 18, -Math.PI / 2, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ex + 20, ey, 18, Math.PI, Math.PI * 1.5);
+      ctx.stroke();
+    }
+
+    // Connected doors with crisp terracotta swing arcs
+    for (const d of doors) {
+      const mid = (d.span0 + d.span1) * 0.5;
+      if (d.horiz) {
+        const dx = mid - 14;
+        ctx.strokeStyle = "rgb(66 58 50)";
+        ctx.lineWidth = 9;
+        path(ctx, [[dx, d.coord], [dx + 28, d.coord]]);
+        ctx.stroke();
+        ctx.strokeStyle = "rgb(196 108 72 / 0.92)";
+        ctx.lineWidth = 1.5;
+        path(ctx, [[dx, d.coord], [dx, d.coord + 26]]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(dx, d.coord, 26, 0, Math.PI / 2);
+        ctx.stroke();
+      } else {
+        const dy = mid - 14;
+        ctx.strokeStyle = "rgb(66 58 50)";
+        ctx.lineWidth = 9;
+        path(ctx, [[d.coord, dy], [d.coord, dy + 28]]);
+        ctx.stroke();
+        ctx.strokeStyle = "rgb(196 108 72 / 0.92)";
+        ctx.lineWidth = 1.5;
+        path(ctx, [[d.coord, dy], [d.coord + 26, dy]]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(d.coord, dy, 26, 0, Math.PI / 2);
+        ctx.stroke();
       }
     }
   });

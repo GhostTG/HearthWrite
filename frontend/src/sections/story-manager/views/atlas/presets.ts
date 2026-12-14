@@ -31,6 +31,24 @@ export const WORLD_STYLES = [
   ["coast", "Peninsula & Coast"],
 ] as const;
 
+export const WORLD_THEMES = [
+  ["biome", "Painted Biomes"],
+  ["parchment", "Parchment & Ink"],
+] as const;
+
+export const WORLD_CLIMATES = [
+  ["temperate", "Temperate"],
+  ["cold", "Frozen"],
+  ["arid", "Arid"],
+  ["tropical", "Tropical"],
+] as const;
+
+export const WORLD_SEA_LEVELS = [
+  ["low", "Low"],
+  ["balanced", "Balanced"],
+  ["high", "High"],
+] as const;
+
 export const CITY_STYLES = [
   ["river_port", "River Port"],
   ["walled_radial", "Walled Old Town"],
@@ -39,8 +57,23 @@ export const CITY_STYLES = [
 ] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
+export type WorldTheme = typeof WORLD_THEMES[number][0];
+export type WorldClimate = typeof WORLD_CLIMATES[number][0];
+export type WorldSeaLevel = typeof WORLD_SEA_LEVELS[number][0];
 export type CityStyle = typeof CITY_STYLES[number][0];
 export type MapStyle = WorldStyle | CityStyle;
+
+export function worldThemeOf(raw: string | undefined): WorldTheme {
+  return WORLD_THEMES.find(([id]) => id === raw)?.[0] ?? "biome";
+}
+
+export function worldClimateOf(raw: string | undefined): WorldClimate {
+  return WORLD_CLIMATES.find(([id]) => id === raw)?.[0] ?? "temperate";
+}
+
+export function worldSeaLevelOf(raw: string | undefined): WorldSeaLevel {
+  return WORLD_SEA_LEVELS.find(([id]) => id === raw)?.[0] ?? "balanced";
+}
 
 export function stylesForPreset(preset: AtlasBase): readonly (readonly [string, string])[] {
   if (preset === "world") return WORLD_STYLES;

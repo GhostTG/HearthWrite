@@ -1,14 +1,353 @@
-import { H, mix, W, type RGB, type Scene } from "./engine";
-import type { WorldStyle } from "./presets";
-import { BIOME_COLORS, simulateWorld } from "./worldSim";
+import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
+import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
+import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
+
+const PARCHMENT_BIOME_WASH: Record<number, RGB> = {
+  0: [224, 222, 212], // Polar Glacier
+  1: [198, 186, 162], // Alpine Ridge
+  2: [208, 198, 174], // Tundra
+  3: [188, 184, 154], // Boreal Taiga (olive-vellum wash)
+  4: [196, 192, 156], // Temperate Forest
+  5: [182, 184, 148], // Rainforest
+  6: [220, 208, 176], // Plains / Vellum
+  7: [222, 204, 164], // Steppe
+  8: [212, 188, 150], // Badlands
+  9: [228, 212, 172], // Sand Desert
+  10: [194, 194, 168], // Coastal Marsh
+};
+
+type ReliefPeak = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  elev: number;
+  lean: number;
+};
+
+type ForestClump = {
+  x: number;
+  y: number;
+  r: number;
+  biome: number;
+  seed: number;
+};
+
+function drawParchmentRhumbLines(ctx: CanvasRenderingContext2D, sim: WorldSimulation, seed: string, waterAlpha: number) {
+  const { cols, rows, heights } = sim;
+  const rand = random(`${seed}:rhumb`);
+  // Pick a calm open-ocean focal point for antique cartographer rhumb lines
+  let rx = W * 0.16;
+  let ry = H * 0.78;
+  for (let tries = 0; tries < 40; tries++) {
+    const cx = W * (0.12 + rand() * 0.76);
+    const cy = H * (0.14 + rand() * 0.72);
+    const k = Math.floor((cy / H) * rows) * cols + Math.floor((cx / W) * cols);
+    if (heights[k] < -0.25) {
+      rx = cx;
+      ry = cy;
+      break;
+    }
+  }
+  ctx.save();
+  ctx.strokeStyle = `rgba(92, 72, 48, ${0.13 * waterAlpha})`;
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(rx + Math.cos(a) * 14, ry + Math.sin(a) * 14);
+    ctx.lineTo(rx + Math.cos(a) * 1100, ry + Math.sin(a) * 1100);
+    ctx.stroke();
+  }
+  // Delicate double ring around the rhumb hub
+  ctx.beginPath();
+  ctx.arc(rx, ry, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMountainRange(ctx: CanvasRenderingContext2D, sim: WorldSimulation, seed: string, parchment: boolean, alpha: number) {
+  const { cols, rows, heights, ridges, riverMask } = sim;
+  const rand = random(`${seed}:mtn-chains-v2`);
+  const peaks: ReliefPeak[] = [];
+
+  // Sample strictly along narrow tectonic ridges & true alpine spines (~8-12% of land, NEVER a pyramid carpet!)
+  const stepX = 9;
+  const stepY = 8;
+  for (let py = 22; py < H - 22; py += stepY) {
+    for (let px = 22; px < W - 22; px += stepX) {
+      const jx = px + (rand() - 0.5) * 7;
+      const jy = py + (rand() - 0.5) * 6;
+      const col = Math.max(0, Math.min(cols - 1, Math.floor((jx / W) * cols)));
+      const row = Math.max(0, Math.min(rows - 1, Math.floor((jy / H) * rows)));
+      const k = row * cols + col;
+      const h = heights[k];
+      const r = ridges[k];
+      if (h < 0.54 || riverMask[k] > 0.08) continue;
+      // Strict spine filter: only true alpine summits (h > 0.72) or sharp convergent ridge lines (r > 0.54 && h > 0.58)
+      const isMainPeak = h > 0.72 || (r > 0.54 && h > 0.58);
+      const isFoothill = !isMainPeak && r > 0.44 && h > 0.54 && rand() < 0.28;
+      if (!isMainPeak && !isFoothill) continue;
+
+      const minGap = isMainPeak ? 10.5 : 14.0;
+      if (peaks.some((p) => Math.hypot(p.x - jx, p.y - jy) < minGap)) continue;
+
+      const baseScale = isMainPeak
+        ? 0.58 + Math.min(1, (h - 0.56) / 0.34) * 0.52 + (rand() - 0.5) * 0.14
+        : 0.42 + rand() * 0.18;
+      peaks.push({
+        x: jx,
+        y: jy,
+        w: (11 + rand() * 4) * baseScale,
+        h: (8.5 + rand() * 3.8) * baseScale,
+        elev: h,
+        lean: (rand() - 0.5) * 0.36,
+      });
+    }
+  }
+
+  // Y-sort back-to-front so foreground peaks naturally overlap background ridges
+  peaks.sort((a, b) => a.y - b.y);
+
+  const litFill = parchment ? "rgba(222, 208, 182, 0.92)" : "rgba(182, 172, 158, 0.88)";
+  const snowFill = parchment ? "rgba(244, 236, 220, 0.94)" : "rgba(240, 240, 236, 0.92)";
+  const shadowFill = parchment ? "rgba(132, 110, 82, 0.88)" : "rgba(86, 78, 70, 0.86)";
+  const inkStroke = parchment ? "rgba(56, 40, 26, 0.56)" : "rgba(32, 26, 22, 0.54)";
+  const hachureStroke = parchment ? "rgba(62, 44, 28, 0.34)" : "rgba(28, 22, 18, 0.32)";
+  const baseShadow = parchment ? "rgba(74, 56, 36, 0.14)" : "rgba(20, 16, 14, 0.16)";
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (const pk of peaks) {
+    const { x, y, w, h, elev, lean } = pk;
+    const tipX = x + w * lean;
+    const tipY = y - h;
+    const leftX = x - w * 1.08;
+    const rightX = x + w * 1.12;
+    const baseY = y + h * 0.2;
+    const ridgeMidX = tipX + (x - tipX) * 0.45 + w * 0.08;
+    const ridgeMidY = tipY + h * 0.56;
+
+    // Soft grounded valley shadow so ridge sits inside the terrain
+    ctx.fillStyle = baseShadow;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.12, baseY + 1.0, w * 1.05, h * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sunlit NW slope (gentle concave mountain shoulder)
+    ctx.fillStyle = litFill;
+    ctx.beginPath();
+    ctx.moveTo(leftX, baseY);
+    ctx.quadraticCurveTo(x - w * 0.46, tipY + h * 0.58, tipX, tipY);
+    ctx.quadraticCurveTo(ridgeMidX, ridgeMidY, x + w * 0.05, baseY + 0.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shaded SE slope
+    ctx.fillStyle = shadowFill;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(x + w * 0.48, tipY + h * 0.56, rightX, baseY);
+    ctx.quadraticCurveTo(x + w * 0.5, baseY + 1.2, x + w * 0.05, baseY + 0.8);
+    ctx.quadraticCurveTo(ridgeMidX, ridgeMidY, tipX, tipY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp alpine snow crown strictly on highest summits
+    if (elev > 0.77) {
+      const snowRatio = Math.min(0.42, (elev - 0.73) * 1.35);
+      const sy = tipY + h * snowRatio;
+      const sxL = tipX - w * snowRatio * 0.48;
+      const sxR = tipX + w * snowRatio * 0.44;
+      ctx.fillStyle = snowFill;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(sxL, sy + 0.8);
+      ctx.lineTo(tipX - w * 0.06, sy - 0.6);
+      ctx.lineTo(tipX + w * 0.05, sy + 1.1);
+      ctx.lineTo(sxR, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Delicate hand-inked diagonal hachure shading strokes on the SE slope
+    ctx.strokeStyle = hachureStroke;
+    ctx.lineWidth = 0.65;
+    for (let s = 1; s <= 3; s++) {
+      const t = s / 4;
+      const hx = tipX + (x + w * 0.05 - tipX) * t;
+      const hy = tipY + (baseY - tipY) * t;
+      ctx.beginPath();
+      ctx.moveTo(hx + 0.5, hy);
+      ctx.lineTo(hx + w * (0.26 + t * 0.24), hy + h * 0.14);
+      ctx.stroke();
+    }
+
+    // Delicate hand-inked outer ridge silhouette & crest spine
+    ctx.strokeStyle = inkStroke;
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(leftX, baseY);
+    ctx.quadraticCurveTo(x - w * 0.46, tipY + h * 0.58, tipX, tipY);
+    ctx.quadraticCurveTo(x + w * 0.48, tipY + h * 0.56, rightX, baseY);
+    ctx.stroke();
+
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(ridgeMidX, ridgeMidY, x + w * 0.05, baseY + 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSimulation, seed: string, parchment: boolean, alpha: number) {
+  const { cols, rows, heights, biome, riverMask } = sim;
+  const rand = random(`${seed}:woodlands-v2`);
+  const clumps: ForestClump[] = [];
+
+  // Tight organic woodland clustering so forests read as continuous groves, not spaced-out dots!
+  const stepX = 8;
+  const stepY = 7;
+  for (let py = 16; py < H - 16; py += stepY) {
+    for (let px = 16; px < W - 16; px += stepX) {
+      const jx = px + (rand() - 0.5) * 6.5;
+      const jy = py + (rand() - 0.5) * 5.5;
+      const col = Math.max(0, Math.min(cols - 1, Math.floor((jx / W) * cols)));
+      const row = Math.max(0, Math.min(rows - 1, Math.floor((jy / H) * rows)));
+      const k = row * cols + col;
+      const h = heights[k];
+      const b = biome[k];
+      if (h < 0.04 || h > 0.52 || riverMask[k] > 0.1) continue;
+      if (b !== 3 && b !== 4 && b !== 5) continue;
+
+      const minGap = b === 3 ? 7.5 : 8.5;
+      if (clumps.some((c) => Math.hypot(c.x - jx, c.y - jy) < minGap)) continue;
+
+      clumps.push({
+        x: jx,
+        y: jy,
+        r: (b === 5 ? 6.2 : b === 4 ? 5.6 : 4.8) * (0.82 + rand() * 0.34),
+        biome: b,
+        seed: rand(),
+      });
+    }
+  }
+
+  clumps.sort((a, b) => a.y - b.y);
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Pass 1: Soft continuous forest under-shadow footprint so neighboring canopies fuse into lush woodland groves
+  for (const c of clumps) {
+    ctx.fillStyle = parchment ? "rgba(86, 72, 46, 0.14)" : "rgba(18, 30, 18, 0.2)";
+    ctx.beginPath();
+    ctx.ellipse(c.x + 1.2, c.y + 1.8, c.r * 1.25, c.r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Pass 2: Overlapping Y-sorted canopy crowns & conifer spires
+  for (const c of clumps) {
+    if (c.biome === 3) {
+      const lit = parchment ? "#9e9878" : "#4b7252";
+      const dark = parchment ? "#726c52" : "#2f4e37";
+      const ink = parchment ? "rgba(54, 42, 28, 0.48)" : "rgba(20, 32, 22, 0.46)";
+      const offsets: [number, number, number][] = [
+        [-c.r * 0.54, 0.9, 0.82],
+        [c.r * 0.52, 1.2, 0.78],
+        [0, 0, 1.05],
+      ];
+      for (const [ox, oy, sc] of offsets) {
+        const tx = c.x + ox;
+        const ty = c.y + oy;
+        const th = c.r * 1.55 * sc;
+        const tw = c.r * 0.48 * sc;
+        ctx.fillStyle = lit;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - th);
+        ctx.lineTo(tx - tw, ty + 0.5);
+        ctx.lineTo(tx, ty + 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = dark;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - th);
+        ctx.lineTo(tx + tw, ty + 0.5);
+        ctx.lineTo(tx, ty + 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 0.62;
+        ctx.beginPath();
+        ctx.moveTo(tx - tw, ty + 0.5);
+        ctx.lineTo(tx, ty - th);
+        ctx.lineTo(tx + tw, ty + 0.5);
+        ctx.stroke();
+      }
+    } else {
+      const isRain = c.biome === 5;
+      const baseFill = parchment
+        ? (isRain ? "#94906c" : "#a8a07a")
+        : (isRain ? "#2f6244" : "#4c7844");
+      const litFill = parchment
+        ? (isRain ? "#b2ad88" : "#c2ba94")
+        : (isRain ? "#48845c" : "#6b9658");
+      const ink = parchment ? "rgba(56, 44, 28, 0.44)" : "rgba(20, 34, 20, 0.42)";
+
+      const lobes: [number, number, number][] = [
+        [-c.r * 0.52, 0.35, c.r * 0.62],
+        [c.r * 0.52, 0.45, c.r * 0.58],
+        [-c.r * 0.16, -c.r * 0.3, c.r * 0.72],
+        [c.r * 0.22, -c.r * 0.22, c.r * 0.64],
+      ];
+      ctx.fillStyle = baseFill;
+      ctx.beginPath();
+      for (const [lx, ly, lr] of lobes) {
+        ctx.moveTo(c.x + lx + lr, c.y + ly);
+        ctx.arc(c.x + lx, c.y + ly, lr, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = litFill;
+      ctx.beginPath();
+      ctx.arc(c.x - c.r * 0.26, c.y - c.r * 0.34, c.r * 0.46, 0, Math.PI * 2);
+      ctx.arc(c.x + c.r * 0.1, c.y - c.r * 0.26, c.r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 0.68;
+      ctx.beginPath();
+      ctx.arc(c.x - c.r * 0.52, c.y + 0.35, c.r * 0.62, Math.PI * 0.25, Math.PI * 0.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(c.x + c.r * 0.52, c.y + 0.45, c.r * 0.58, Math.PI * 0.1, Math.PI * 0.76);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 
 export function renderWorld(scene: Scene) {
-  const { ctx, palette: p, layers, features, seed, style, preview } = scene;
+  const { ctx, palette: p, layers, features, seed, style, theme = "biome", climate = "temperate", seaLevel = "balanced", preview } = scene;
   const worldStyle = (style || "continents") as WorldStyle;
+  const worldTheme = theme as WorldTheme;
+  const worldClimate = climate as WorldClimate;
+  const worldSeaLevel = seaLevel as WorldSeaLevel;
+  const parchment = worldTheme === "parchment";
+
   const cols = preview ? 280 : 960;
   const rows = Math.round((cols * H) / W);
-  const sim = simulateWorld(seed, worldStyle, cols, rows, W, H);
-  const { heights, ridges, biome, realms, seaDist, riverMask, riparian } = sim;
+  const sim = simulateWorld(seed, worldStyle, cols, rows, W, H, worldClimate, worldSeaLevel);
+  const { heights, biome, realms, seaDist, riverMask, riparian } = sim;
   const count = cols * rows;
 
   const raster = document.createElement("canvas");
@@ -29,17 +368,18 @@ export function renderWorld(scene: Scene) {
   const showRelief = features.relief && base > 0;
   const realmTints: RGB[] = [p.green, p.ember, p.water, p.rose, p.gold, p.muted];
 
-  const abyssSea: RGB = [24, 38, 50];
-  const deepSea: RGB = [34, 54, 70];
-  const shelfSea: RGB = [54, 86, 102];
-  const shallowGlow: RGB = [78, 118, 128];
-  const riverWater: RGB = [58, 98, 114];
-  const riverBank: RGB = [42, 58, 44];
-  const riparianGreen: RGB = [86, 124, 74];
-  const coastInk: RGB = [26, 20, 16];
-  const shadowInk: RGB = [22, 18, 15];
-  const sunTint: RGB = [248, 240, 224];
-  const forestCanopy: RGB = [42, 68, 44];
+  const abyssSea: RGB = parchment ? [178, 166, 144] : [24, 38, 50];
+  const deepSea: RGB = parchment ? [192, 180, 156] : [34, 54, 70];
+  const shelfSea: RGB = parchment ? [206, 194, 170] : [54, 86, 102];
+  const shallowGlow: RGB = parchment ? [218, 206, 182] : [78, 118, 128];
+  const riverWater: RGB = parchment ? [108, 118, 116] : [58, 98, 114];
+  const riverBank: RGB = parchment ? [116, 98, 76] : [42, 58, 44];
+  const riparianGreen: RGB = parchment ? [192, 188, 152] : [86, 124, 74];
+  const coastInk: RGB = parchment ? [48, 34, 22] : [26, 20, 16];
+  const shadowInk: RGB = parchment ? [66, 48, 32] : [22, 18, 15];
+  const sunTint: RGB = parchment ? [246, 238, 218] : [248, 240, 224];
+  const ringInk: RGB = parchment ? [96, 76, 52] : sunTint;
+  const biomePalette = parchment ? PARCHMENT_BIOME_WASH : BIOME_COLORS;
 
   const ringScale = preview ? 0.35 : 1;
 
@@ -57,9 +397,9 @@ export function renderWorld(scene: Scene) {
     const bottom = row + 1 < rows ? k + cols : k;
     const sea = h < 0;
 
-    // Fine organic hash for parchment tooth & integrated woodland/rock texture
+    // Fine organic hash for parchment paper tooth
     const hash = (((col * 73856093) ^ (row * 19349663)) & 255) / 255;
-    const grain = (hash - 0.5) * 0.024;
+    const grain = (hash - 0.5) * (parchment ? 0.048 : 0.024);
 
     let rgb: RGB;
     if (sea) {
@@ -70,12 +410,14 @@ export function renderWorld(scene: Scene) {
           ? mix(shallowGlow, shelfSea, d / 24)
           : mix(shelfSea, mix(deepSea, abyssSea, depth), Math.min(1, (d - 24) / 96));
 
-      const onRing =
-        (d >= 4.0 && d <= 5.0) ||
-        (d >= 11.0 && d <= 11.9) ||
-        (d >= 20.5 && d <= 21.3);
+      const onRing = parchment
+        ? (d >= 3.5 && d <= 4.3) || (d >= 8.5 && d <= 9.2) || (d >= 14.5 && d <= 15.1) || (d >= 22.0 && d <= 22.6)
+        : (d >= 4.0 && d <= 5.0) || (d >= 11.0 && d <= 11.9) || (d >= 20.5 && d <= 21.3);
       if (onRing) {
-        seaTone = mix(seaTone, sunTint, d < 8 ? 0.2 : d < 16 ? 0.12 : 0.06);
+        const ringAlpha = parchment
+          ? (d < 6 ? 0.34 : d < 12 ? 0.22 : d < 18 ? 0.14 : 0.08)
+          : (d < 8 ? 0.2 : d < 16 ? 0.12 : 0.06);
+        seaTone = mix(seaTone, ringInk, ringAlpha);
       }
 
       if (contours) {
@@ -83,24 +425,25 @@ export function renderWorld(scene: Scene) {
         const onBand =
           Math.floor(h / band) !== Math.floor(heights[left] / band) ||
           Math.floor(h / band) !== Math.floor(heights[top] / band);
-        if (onBand) seaTone = mix(seaTone, sunTint, 0.09 * contours);
+        if (onBand) seaTone = mix(seaTone, ringInk, (parchment ? 0.14 : 0.09) * contours);
       }
+      seaTone = mix(seaTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain) * (parchment ? 1.1 : 0.6));
       rgb = mix(p.ground, seaTone, water);
     } else {
-      const b0 = BIOME_COLORS[biome[k]] ?? BIOME_COLORS[6];
-      const bL = heights[left] >= 0 ? (BIOME_COLORS[biome[left]] ?? b0) : b0;
-      const bR = heights[right] >= 0 ? (BIOME_COLORS[biome[right]] ?? b0) : b0;
-      const bT = heights[top] >= 0 ? (BIOME_COLORS[biome[top]] ?? b0) : b0;
-      const bB = heights[bottom] >= 0 ? (BIOME_COLORS[biome[bottom]] ?? b0) : b0;
+      const b0 = biomePalette[biome[k]] ?? biomePalette[6];
+      const bL = heights[left] >= 0 ? (biomePalette[biome[left]] ?? b0) : b0;
+      const bR = heights[right] >= 0 ? (biomePalette[biome[right]] ?? b0) : b0;
+      const bT = heights[top] >= 0 ? (biomePalette[biome[top]] ?? b0) : b0;
+      const bB = heights[bottom] >= 0 ? (biomePalette[biome[bottom]] ?? b0) : b0;
       let landTone: RGB = [
         b0[0] * 0.52 + (bL[0] + bR[0] + bT[0] + bB[0]) * 0.12,
         b0[1] * 0.52 + (bL[1] + bR[1] + bT[1] + bB[1]) * 0.12,
         b0[2] * 0.52 + (bL[2] + bR[2] + bT[2] + bB[2]) * 0.12,
       ];
 
-      // Lush fertile riparian valley greening along carved rivers (blends rivers organically into deserts & plains!)
+      // Lush fertile riparian valley greening along carved rivers
       if (showRivers && riparian[k] > 0.02) {
-        landTone = mix(landTone, riparianGreen, riparian[k] * 0.52);
+        landTone = mix(landTone, riparianGreen, riparian[k] * (parchment ? 0.3 : 0.52));
       }
 
       // Subtle wind-blown sand dunes in desert biome
@@ -109,36 +452,16 @@ export function renderWorld(scene: Scene) {
         landTone = mix(landTone, dune > 0 ? sunTint : shadowInk, Math.abs(dune));
       }
 
-      // Integrated organic forest canopy texture & craggy alpine rock relief (part of the terrain, NOT pasted icons!)
-      if (showRelief) {
-        const b = biome[k];
-        if ((b === 3 || b === 4 || b === 5) && h > 0.04 && h < 0.58) {
-          // Dappled micro-canopy shading directly in the woodland terrain
-          const canopyWave = Math.sin(col * 0.72 + Math.cos(row * 0.58) * 1.9) * Math.cos(row * 0.68 - Math.sin(col * 0.52) * 1.7);
-          if (canopyWave > 0.18) {
-            landTone = mix(landTone, forestCanopy, (canopyWave - 0.18) * 0.45);
-          } else if (canopyWave < -0.25) {
-            landTone = mix(landTone, sunTint, (-canopyWave - 0.25) * 0.14);
-          }
-        }
-        // Crisp rocky alpine ridge strata on tectonic spines
-        if (h > 0.62 || ridges[k] > 0.38) {
-          const rockStrength = Math.min(1, Math.max((h - 0.62) * 3.2, (ridges[k] - 0.38) * 2.1));
-          const crag = Math.sin((col - row) * 0.48 + h * 18) * 0.16 * rockStrength;
-          landTone = mix(landTone, crag > 0 ? sunTint : shadowInk, Math.abs(crag));
-        }
-      }
-
       // Snow caps on the highest alpine peaks (> 0.80)
-      if (h > 0.8) {
-        landTone = mix(landTone, sunTint, Math.min(0.72, (h - 0.8) * 4.4));
+      if (h > 0.8 && !parchment) {
+        landTone = mix(landTone, sunTint, Math.min(0.68, (h - 0.8) * 4.2));
       }
 
-      // Crisp directional NW topographic hillshading (amplified when relief is on, plus carved river valley shadows!)
+      // Crisp directional NW topographic hillshading (amplified slightly with carved river valley shadows)
       const dx = elevAt(right) - elevAt(left);
       const dy = elevAt(bottom) - elevAt(top);
-      const gain = (preview ? 8 : 22) * (showRelief ? 1.45 : 1.0);
-      const shade = Math.max(-0.42, Math.min(0.32, (-dx * 0.72 - dy * 0.72) * gain));
+      const gain = (preview ? 8 : 20) * (parchment ? 0.72 : 1.05);
+      const shade = Math.max(-0.38, Math.min(0.28, (-dx * 0.72 - dy * 0.72) * gain));
       landTone = mix(landTone, shade < 0 ? shadowInk : sunTint, Math.abs(shade));
       landTone = mix(landTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain));
 
@@ -146,9 +469,9 @@ export function renderWorld(scene: Scene) {
       if (showRivers && riverMask[k] > 0.01) {
         const w = riverMask[k];
         if (w < 0.45) {
-          landTone = mix(landTone, riverBank, w * 0.7);
+          landTone = mix(landTone, riverBank, w * 0.68);
         } else {
-          const waterBlend = Math.min(1, (w - 0.25) / 0.65);
+          const waterBlend = Math.min(1, (w - 0.22) / 0.68);
           landTone = mix(landTone, riverWater, waterBlend * water);
         }
       }
@@ -164,7 +487,7 @@ export function renderWorld(scene: Scene) {
       const isCoast =
         heights[left] < 0 || heights[right] < 0 || heights[top] < 0 || heights[bottom] < 0;
       if (isCoast) {
-        landTone = mix(landTone, coastInk, 0.8);
+        landTone = mix(landTone, coastInk, parchment ? 0.86 : 0.8);
       }
 
       if (political) {
@@ -173,6 +496,11 @@ export function renderWorld(scene: Scene) {
           (heights[left] >= 0 && realms[left] !== r) ||
           (heights[top] >= 0 && realms[top] !== r);
         landTone = mix(landTone, realmTints[r], (border ? 0.88 : 0.18) * political);
+      }
+
+      // Subtle coastal inner glow on parchment maps
+      if (parchment && h < 0.045) {
+        landTone = mix(landTone, shadowInk, (0.045 - h) * 2.2);
       }
 
       rgb = mix(p.ground, landTone, base);
@@ -189,4 +517,24 @@ export function renderWorld(scene: Scene) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(raster, 0, 0, W, H);
+
+  // Subtle parchment rhumb lines & aged corner vignette in Parchment & Ink mode
+  if (parchment && !preview && water > 0) {
+    drawParchmentRhumbLines(ctx, sim, seed, water);
+  }
+
+  // Illustrated hand-inked woodland canopies & connected tectonic mountain ranges (when Mountains & forests is ON)
+  if (showRelief && !preview) {
+    drawWoodlandCanopies(ctx, sim, seed, parchment, base);
+    drawMountainRange(ctx, sim, seed, parchment, base);
+  }
+
+  // Subtle warm vignette framing in Parchment mode
+  if (parchment && !preview) {
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.64);
+    vg.addColorStop(0, "rgba(62, 44, 24, 0)");
+    vg.addColorStop(1, color([58, 42, 24], 0.24));
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
 }

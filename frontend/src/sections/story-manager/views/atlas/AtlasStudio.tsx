@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
-  featuresForPreset, LAYERS, PRESETS, stylesForPreset,
+  featuresForPreset, LAYERS, PRESETS, stylesForPreset, WORLD_CLIMATES, WORLD_SEA_LEVELS, WORLD_THEMES,
   type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
   type Layer, type Layers, type LayerState, type Preset,
+  type WorldClimate, type WorldSeaLevel, type WorldTheme,
 } from "./presets";
 
 function Opacity({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
@@ -16,11 +17,13 @@ function Opacity({ label, value, onChange }: { label: string; value: number; onC
     onChange={(event) => setDraft(Number(event.target.value) / 100)} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />;
 }
 
-export function AtlasStudio({ preset, seed, style, layers, features, busy, onLayer, onFeature, onPreset, onStyle, onSeed, onUpload }: {
-  preset: AtlasBase; seed: string; style: string; layers: Layers; features: GeneratedFeatures; busy: boolean;
+export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel, layers, features, busy, onLayer, onFeature, onPreset, onStyle, onWorldTheme, onClimate, onSeaLevel, onSeed, onUpload }: {
+  preset: AtlasBase; seed: string; style: string; worldTheme: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
-  onPreset: (preset: Preset) => void; onStyle: (style: string) => void; onSeed: (seed: string) => void; onUpload: () => void;
+  onPreset: (preset: Preset) => void; onStyle: (style: string) => void;
+  onWorldTheme: (theme: WorldTheme) => void; onClimate: (climate: WorldClimate) => void; onSeaLevel: (seaLevel: WorldSeaLevel) => void;
+  onSeed: (seed: string) => void; onUpload: () => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
   const styles = stylesForPreset(preset);
@@ -38,6 +41,19 @@ export function AtlasStudio({ preset, seed, style, layers, features, busy, onLay
           <label>{preset === "world" ? "Landmass style" : "City layout"} <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={style} onChange={(event) => onStyle(event.target.value)}>
             {styles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select></label>
+        ) : null}
+        {preset === "world" ? (
+          <>
+            <label>Cartography <select aria-label="Cartography" value={worldTheme} onChange={(event) => onWorldTheme(event.target.value as WorldTheme)}>
+              {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <label>Climate <select aria-label="Climate" value={climate} onChange={(event) => onClimate(event.target.value as WorldClimate)}>
+              {WORLD_CLIMATES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <label>Sea level <select aria-label="Sea level" value={seaLevel} onChange={(event) => onSeaLevel(event.target.value as WorldSeaLevel)}>
+              {WORLD_SEA_LEVELS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+          </>
         ) : null}
         {preset !== "image" && preset !== "sketch" ? (
           <form key={seed} onSubmit={(event) => {

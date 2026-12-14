@@ -1,4 +1,4 @@
-import type { GeneratedFeatures, Layer, Layers } from "./presets";
+import type { GeneratedFeatures, Layer, Layers, WorldClimate, WorldSeaLevel, WorldTheme } from "./presets";
 
 export const W = 960;
 export const H = 600;
@@ -68,6 +68,9 @@ export type Scene = {
   features: GeneratedFeatures;
   seed: string;
   style?: string;
+  theme?: WorldTheme;
+  climate?: WorldClimate;
+  seaLevel?: WorldSeaLevel;
   floor: number;
   preview: boolean;
 };
