@@ -11,7 +11,7 @@ import {
 } from "./pacingMetrics";
 import "./outline-board.css";
 
-type OutlineMode = "tree" | "board" | "pacing";
+type OutlineMode = "tree" | "pacing";
 type GraphScale = "fit" | "10" | "25" | "50";
 
 type OutlineBoardProps = {
@@ -46,7 +46,7 @@ export function OutlineBoard({
   treeView,
   onOpenChapter,
 }: OutlineBoardProps) {
-  const [view, setView] = useState<OutlineMode>("board");
+  const [view, setView] = useState<OutlineMode>("tree");
   const [graphScale, setGraphScale] = useState<GraphScale>("fit");
   const [volumeFilter, setVolumeFilter] = useState("all");
   const [threadFilter, setThreadFilter] = useState("all");
@@ -126,7 +126,7 @@ export function OutlineBoard({
       <header className="hw-sm-outline-head hw-sm-outline-bar">
         <h2>Outline</h2>
         <div className="seg" role="tablist" aria-label="Outline view">
-          {([["tree", "Tree"], ["board", "Board"], ["pacing", "Pacing"]] as const).map(([id, label]) => (
+          {([["tree", "Tree"], ["pacing", "Pacing"]] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -139,7 +139,7 @@ export function OutlineBoard({
             </button>
           ))}
         </div>
-        {view !== "tree" && chapters.length > 0 && (
+        {view === "pacing" && chapters.length > 0 && (
           <div className="seg" role="group" aria-label="Graph scale">
             {([["fit", "Fit all"], ["10", "10 ch"], ["25", "25 ch"], ["50", "50 ch"]] as const).map(([id, label]) => (
               <button
@@ -179,14 +179,20 @@ export function OutlineBoard({
       </header>
 
       {chapters.length === 0 ? (
-        <>
+        <div className="hw-sm-outline-tree-well">
           <p className="hw-sm-meta">Outline shows the volumes, arcs, and chapters of this story.</p>
           {treeView}
-        </>
+        </div>
       ) : view === "tree" ? (
-        treeView
-      ) : view === "board" ? (
+        <div className="hw-sm-outline-tree-well">{treeView}</div>
+      ) : (
         <div className="hw-sm-board-groups">
+          <div className="hw-sm-pacing-kpis">
+            <div className="hw-sm-kpi"><span>Chapters</span><strong>{summary.totalChapters}</strong></div>
+            <div className="hw-sm-kpi"><span>Total words</span><strong>{summary.totalWords.toLocaleString()}</strong></div>
+            <div className="hw-sm-kpi"><span>Avg / chapter</span><strong>{summary.avgWords.toLocaleString()}</strong></div>
+            <div className="hw-sm-kpi"><span>Read time</span><strong>{summary.totalReadMinutes} min</strong></div>
+          </div>
           <div className="hw-sm-rhythm-grid">
             <section className="hw-sm-rhythm-well" aria-label="Chapter Word Rhythm">
               <div className="hw-sm-rhythm-head">
@@ -290,53 +296,6 @@ export function OutlineBoard({
               </div>
             </section>
           ))}
-        </div>
-      ) : (
-        <div className="hw-sm-pacing">
-          <div className="hw-sm-pacing-kpis">
-            <div className="hw-sm-kpi"><span>Chapters</span><strong>{summary.totalChapters}</strong></div>
-            <div className="hw-sm-kpi"><span>Total words</span><strong>{summary.totalWords.toLocaleString()}</strong></div>
-            <div className="hw-sm-kpi"><span>Avg / chapter</span><strong>{summary.avgWords.toLocaleString()}</strong></div>
-            <div className="hw-sm-kpi"><span>Read time</span><strong>{summary.totalReadMinutes} min</strong></div>
-          </div>
-
-          <div className="hw-sm-pacing-table-wrap">
-            <table className="hw-sm-pacing-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Chapter</th>
-                  <th>Section</th>
-                  <th>Stage</th>
-                  <th>Threads</th>
-                  <th>Words</th>
-                  <th>Links</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRows.map((row) => (
-                  <tr key={row.chapter.id}>
-                    <td>{row.order}</td>
-                    <td>
-                      <button type="button" className="hw-sm-textbtn" onClick={() => onOpenChapter(row.chapter.id)}>
-                        {row.chapter.title || "Untitled chapter"}
-                      </button>
-                    </td>
-                    <td>{row.sectionLabel}</td>
-                    <td><span className={`hw-sm-stage-pill is-${row.stage}`}>{row.stageLabel}</span></td>
-                    <td>{row.threadNames.join(", ") || "—"}</td>
-                    <td>
-                      <div className="hw-sm-table-words">
-                        <span>{row.words.toLocaleString()}</span>
-                        <span className="hw-sm-beat-bar" aria-hidden="true"><i style={{ width: `${row.wordRatio}%` }} /></span>
-                      </div>
-                    </td>
-                    <td>{row.entityLinks + row.eventLinks}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       )}
     </section>

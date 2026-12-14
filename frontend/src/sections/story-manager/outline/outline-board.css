@@ -35,6 +35,22 @@
   font: 500 12px var(--ui);
 }
 
+.hw-sm-outline-tree-well {
+  padding: 16px 18px;
+  border-radius: var(--r-well);
+  border: 1px solid color-mix(in srgb, var(--faint) 16%, transparent);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-sm-outline-tree-well .hw-sm-tree--outline .hw-sm-tree-chapter.is-current {
+  background: var(--surface);
+  border: 0;
+  box-shadow: var(--raised);
+  border-radius: var(--r-well);
+  padding-inline: 6px;
+}
+
 .hw-sm-board-groups {
   display: flex;
   flex-direction: column;

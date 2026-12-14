@@ -148,145 +148,183 @@ function renderWalledRadial(scene: Scene, rand: () => number) {
   const { ctx, palette: p, features, preview } = scene;
   const cx = W * (0.48 + (rand() - 0.5) * 0.1);
   const cy = H * (0.5 + (rand() - 0.5) * 0.08);
-  const spokes = 7 + Math.floor(rand() * 3);
-  const rings = [56, 120, 190, 256];
-  const baseRot = rand() * Math.PI * 2;
-  const angles = Array.from({ length: spokes }, (_, i) =>
-    baseRot + (i / spokes) * Math.PI * 2 + (rand() - 0.5) * 0.15,
-  ).sort((a, b) => a - b);
+  const rx = 250 + rand() * 34;
+  const ry = 195 + rand() * 24;
+  const rot = (rand() - 0.5) * 0.55;
+  const phase = rand() * Math.PI * 2;
+  const wallVerts = 16;
 
-  const ringPt = (rIdx: number, aIdx: number): Point => {
-    const r = rings[rIdx] * (0.93 + Math.sin(angles[aIdx] * 2 + baseRot) * 0.08);
-    return [cx + Math.cos(angles[aIdx]) * r, cy + Math.sin(angles[aIdx]) * r];
+  // Organic irregular fortified medieval curtain wall (NO symmetric spiderweb funnel!)
+  const wallPts: Point[] = Array.from({ length: wallVerts }, (_, i) => {
+    const a = (i / wallVerts) * Math.PI * 2;
+    const wobble = 0.88 + Math.sin(a * 3 + phase) * 0.09 + Math.cos(a * 2 - phase) * 0.06;
+    const lx = Math.cos(a) * rx * wobble;
+    const ly = Math.sin(a) * ry * wobble;
+    return [
+      cx + lx * Math.cos(rot) - ly * Math.sin(rot),
+      cy + lx * Math.sin(rot) + ly * Math.cos(rot),
+    ];
+  });
+
+  // Point-in-polygon helper to clip internal city blocks cleanly inside the fortified wall
+  const insideWall = (pt: Point): boolean => {
+    let inside = false;
+    for (let i = 0, j = wallPts.length - 1; i < wallVerts; j = i++) {
+      const [xi, yi] = wallPts[i];
+      const [xj, yj] = wallPts[j];
+      const hit = (yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi + 1e-6) + xi;
+      if (hit) inside = !inside;
+    }
+    return inside;
   };
 
+  // Organic curved street mesh inside the walled town (rotated independently per seed!)
+  const angle = rot + (rand() - 0.5) * 0.4;
+  const ca = Math.cos(angle);
+  const sa = Math.sin(angle);
+  const toWorld = (x: number, y: number): Point => [
+    cx + x * ca - y * sa,
+    cy + x * sa + y * ca,
+  ];
+  const colX = [-260, -192, -124, -56, 12, 82, 152, 222, 286].map((v) => v + (rand() - 0.5) * 14);
+  const rowY = [-220, -152, -88, -22, 44, 110, 176, 238].map((v) => v + (rand() - 0.5) * 12);
+  const nodes: Point[][] = rowY.map((y) =>
+    colX.map((x) => toWorld(x + Math.sin(y / 110 + phase) * 14, y + Math.cos(x / 130 + phase) * 12)),
+  );
+  const marketR = 3;
+  const marketC = 4;
+
   layer(scene, "terrain", () => {
-    // Warm countryside pasture ground
-    ctx.fillStyle = color([48, 54, 42]);
+    // Organic countryside pasture with soft irregular agricultural patches & hedgerows
+    ctx.fillStyle = color([48, 56, 42]);
+    ctx.fillRect(0, 0, W, H);
+    for (let f = 0; f < 22; f++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const fw = 70 + rand() * 110;
+      const fh = 50 + rand() * 85;
+      const fa = (rand() - 0.5) * 0.6;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(fa);
+      ctx.fillStyle = color(f % 3 === 0 ? [58, 68, 48] : f % 3 === 1 ? [66, 66, 46] : [52, 62, 46], 0.65);
+      ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
+      ctx.strokeStyle = color([36, 44, 32], 0.5);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-fw / 2, -fh / 2, fw, fh);
+      ctx.restore();
+    }
+
+    // Scattered countryside trees outside the walls
+    for (let t = 0; t < 65; t++) {
+      const tx = 14 + rand() * (W - 28);
+      const ty = 14 + rand() * (H - 28);
+      if (insideWall([tx, ty])) continue;
+      const r = 3 + rand() * 4.5;
+      ctx.fillStyle = color([22, 28, 20], 0.32);
+      dot(ctx, tx + 1.5, ty + 1.5, r);
+      ctx.fillStyle = color([54, 80, 48], 0.78);
+      dot(ctx, tx, ty, r);
+    }
+
+    // 4 curving countryside trade roads leading into the 4 cardinal city gates
+    const gateIndices = [0, 4, 8, 12];
+    for (const gi of gateIndices) {
+      const [gx, gy] = wallPts[gi];
+      const dx = gx - cx;
+      const dy = gy - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const mid: Point = [gx + ux * 160 - uy * 35 * (gi % 8 === 0 ? 1 : -1), gy + uy * 160 + ux * 35 * (gi % 8 === 0 ? 1 : -1)];
+      const far: Point = [gx + ux * 520, gy + uy * 520];
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.quadraticCurveTo(mid[0], mid[1], far[0], far[1]);
+      ctx.strokeStyle = color([26, 22, 18], 0.7);
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = color([112, 100, 84], 0.62);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Clip walled city interior cleanly inside the fortified curtain wall
+    ctx.save();
+    path(ctx, wallPts, true);
+    ctx.clip();
+
+    ctx.fillStyle = color([44, 38, 34]);
     ctx.fillRect(0, 0, W, H);
 
-    // Patchwork countryside agricultural fields outside the city walls
-    for (let i = 0; i < spokes; i++) {
-      const next = (i + 1) % spokes;
-      for (let f = 0; f < 2; f++) {
-        const r0 = rings[rings.length - 1] + 10 + f * 120;
-        const r1 = r0 + 112;
-        const field: Point[] = [
-          [cx + Math.cos(angles[i]) * r0, cy + Math.sin(angles[i]) * r0],
-          [cx + Math.cos(angles[next]) * r0, cy + Math.sin(angles[next]) * r0],
-          [cx + Math.cos(angles[next]) * r1, cy + Math.sin(angles[next]) * r1],
-          [cx + Math.cos(angles[i]) * r1, cy + Math.sin(angles[i]) * r1],
-        ];
-        path(ctx, field, true);
-        const fieldTone: RGB = f % 2 === 0 ? [58, 66, 48] : [68, 66, 48];
-        ctx.fillStyle = color(fieldTone, 0.72);
-        ctx.fill();
-        ctx.strokeStyle = color([36, 42, 32], 0.55);
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-    }
-
-    // Scattered countryside woodland groves outside walls
-    for (let t = 0; t < 48; t++) {
-      const a = rand() * Math.PI * 2;
-      const r = 278 + rand() * 210;
-      const tx = cx + Math.cos(a) * r;
-      const ty = cy + Math.sin(a) * r;
-      if (tx < 8 || tx > W - 8 || ty < 8 || ty > H - 8) continue;
-      ctx.fillStyle = color([52, 76, 48], 0.7);
-      dot(ctx, tx, ty, 3 + rand() * 4.5);
-    }
-
-    // Cobblestone city ground inside the fortified wall
-    const wallPts = angles.map((_, i) => ringPt(rings.length - 1, i));
-    path(ctx, wallPts, true);
-    ctx.fillStyle = color([44, 38, 34]);
-    ctx.fill();
-
-    // Radial wedge blocks strictly inset between rings and spokes
-    for (let r = 0; r < rings.length - 1; r++) {
-      for (let i = 0; i < spokes; i++) {
-        const next = (i + 1) % spokes;
+    // Architectural blocks strictly inset inside the curved internal street cells
+    for (let r = 0; r < rowY.length - 1; r++) {
+      for (let c = 0; c < colX.length - 1; c++) {
         const cell: [Point, Point, Point, Point] = [
-          ringPt(r, i),
-          ringPt(r, next),
-          ringPt(r + 1, next),
-          ringPt(r + 1, i),
+          nodes[r][c],
+          nodes[r][c + 1],
+          nodes[r + 1][c + 1],
+          nodes[r + 1][c],
         ];
-        const block = insetQuad(cell, r === 0 ? 7.5 : 6.4);
+        const center: Point = [(cell[0][0] + cell[2][0]) / 2, (cell[0][1] + cell[2][1]) / 2];
+        if (!insideWall(center)) continue;
+        const block = insetQuad(cell, r === marketR || c === marketC ? 7.5 : 5.8);
         if (!block) continue;
-        drawArchitecturalBlock(ctx, block, rand, preview, rand() < 0.14, r === 0 && i === 0);
+        const isMarket = r === marketR && c === marketC;
+        if (isMarket) {
+          // Open cobbled market square with central fountain/monument
+          path(ctx, block, true);
+          ctx.fillStyle = color([92, 82, 70]);
+          ctx.fill();
+          ctx.strokeStyle = color([30, 24, 20], 0.65);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = color([168, 92, 62]);
+          dot(ctx, center[0], center[1], 6);
+        } else {
+          drawArchitecturalBlock(ctx, block, rand, preview, rand() < 0.12, r === marketR - 1 && c === marketC);
+        }
       }
     }
 
-    // Concentric cobblestone ring streets
-    for (let r = 0; r < rings.length; r++) {
-      const pts = angles.map((_, i) => ringPt(r, i));
-      path(ctx, pts, true);
-      ctx.strokeStyle = color([26, 22, 18], 0.85);
-      ctx.lineWidth = r === 0 ? 6.5 : 4.6;
+    // Internal cobblestone streets
+    const drawStreet = (pts: Point[], major: boolean) => {
+      path(ctx, pts);
+      ctx.strokeStyle = color([24, 20, 17], 0.88);
+      ctx.lineWidth = major ? 6.5 : 4.2;
       ctx.stroke();
-      ctx.strokeStyle = color([108, 96, 84], r === 0 ? 0.65 : 0.45);
-      ctx.lineWidth = r === 0 ? 3.4 : 2.2;
+      ctx.strokeStyle = color(major ? [122, 108, 92] : [86, 76, 66], major ? 0.72 : 0.46);
+      ctx.lineWidth = major ? 3.6 : 2;
       ctx.stroke();
-    }
+    };
+    for (let c = 0; c < colX.length; c++) drawStreet(nodes.map((row) => row[c]), c === marketC);
+    for (let r = 0; r < rowY.length; r++) drawStreet(nodes[r], r === marketR);
+    ctx.restore();
 
-    // Radial spoke avenues + countryside trade roads
-    for (let i = 0; i < spokes; i++) {
-      const inner = ringPt(0, i);
-      const outer = ringPt(rings.length - 1, i);
-      const far: Point = [cx + Math.cos(angles[i]) * 560, cy + Math.sin(angles[i]) * 560];
-      path(ctx, [inner, outer, far]);
-      ctx.strokeStyle = color([26, 22, 18], 0.8);
-      ctx.lineWidth = i % 2 === 0 ? 6.2 : 4.2;
-      ctx.stroke();
-      ctx.strokeStyle = color([118, 104, 88], i % 2 === 0 ? 0.68 : 0.42);
-      ctx.lineWidth = i % 2 === 0 ? 3.2 : 1.9;
-      ctx.stroke();
-    }
-
-    // Central Citadel / Market Plaza
-    const plaza = angles.map((_, i) => ringPt(0, i));
-    path(ctx, plaza, true);
-    ctx.fillStyle = color([88, 78, 68]);
-    ctx.fill();
-    ctx.strokeStyle = color([30, 24, 20], 0.7);
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    // Grand keep / citadel
-    ctx.fillStyle = color([20, 16, 14], 0.45);
-    ctx.fillRect(cx - 14, cy - 10, 32, 24);
-    ctx.fillStyle = color([172, 92, 62]);
-    ctx.fillRect(cx - 16, cy - 12, 32, 24);
-    ctx.strokeStyle = color([30, 24, 20], 0.8);
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(cx - 16, cy - 12, 32, 24);
-
-    // Fortified stone city wall + watchtowers
+    // Fortified stone curtain wall + bastion towers & gatehouses
     path(ctx, wallPts, true);
-    ctx.strokeStyle = color([22, 18, 15], 0.9);
-    ctx.lineWidth = 6.5;
+    ctx.strokeStyle = color([20, 16, 14], 0.92);
+    ctx.lineWidth = 7.5;
     ctx.stroke();
-    ctx.strokeStyle = color([154, 142, 128], 0.92);
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = color([156, 144, 130], 0.94);
+    ctx.lineWidth = 3.6;
     ctx.stroke();
-    for (const [wx, wy] of wallPts) {
-      ctx.fillStyle = color([168, 156, 140]);
-      dot(ctx, wx, wy, 5.5);
-      ctx.strokeStyle = color([26, 20, 16], 0.85);
+    wallPts.forEach(([wx, wy], i) => {
+      const isGate = gateIndices.includes(i);
+      ctx.fillStyle = color(isGate ? [174, 96, 64] : [168, 156, 140]);
+      dot(ctx, wx, wy, isGate ? 6.5 : 4.6);
+      ctx.strokeStyle = color([24, 20, 16], 0.88);
       ctx.lineWidth = 1.2;
       ctx.stroke();
-    }
+    });
   });
 
   if (features.districts) {
     layer(scene, "realms", () => {
-      for (let i = 0; i < 3; i++) {
-        const a0 = i * 2;
-        const a1 = (a0 + 2) % spokes;
-        const poly: Point[] = [ringPt(0, a0), ringPt(0, a1), ringPt(2, a1), ringPt(2, a0)];
-        const tint = [p.green, p.ember, p.water][i];
+      const polyA: Point[] = [nodes[1][2], nodes[1][4], nodes[3][4], nodes[3][2]];
+      const polyB: Point[] = [nodes[3][4], nodes[3][6], nodes[5][6], nodes[5][4]];
+      [polyA, polyB].forEach((poly, i) => {
+        const tint = [p.green, p.ember][i];
         path(ctx, poly, true);
         ctx.fillStyle = color(tint, 0.14);
         ctx.fill();
@@ -294,19 +332,18 @@ function renderWalledRadial(scene: Scene, rand: () => number) {
         ctx.strokeStyle = color(tint, 0.78);
         ctx.lineWidth = 1.8;
         ctx.stroke();
-      }
+      });
       ctx.setLineDash([]);
     });
   }
 
   if (features.transit) {
     layer(scene, "routes", () => {
-      const ring = angles.map((_, i) => ringPt(1, i));
-      path(ctx, ring, true);
+      path(ctx, nodes[marketR].slice(1, -1));
       ctx.strokeStyle = color(p.ember, 0.9);
       ctx.lineWidth = 2.4;
       ctx.stroke();
-      ring.forEach(([x, y]) => {
+      nodes[marketR].slice(2, -2).forEach(([x, y]) => {
         ctx.fillStyle = color(p.ember);
         dot(ctx, x, y, 4);
         ctx.fillStyle = color(p.ground);

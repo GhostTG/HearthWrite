@@ -11,8 +11,12 @@
 .hw-sm-feature-tag[data-swatch="bad"],
 .hw-sm-feature-fields [data-swatch="bad"] { --tag-color: var(--bad); }
 .hw-sm-feature-tag {
+  display: inline-flex;
+  align-items: center;
   flex: 0 0 auto;
-  min-width: fit-content;
+  align-self: flex-start;
+  width: fit-content;
+  min-width: 0;
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;

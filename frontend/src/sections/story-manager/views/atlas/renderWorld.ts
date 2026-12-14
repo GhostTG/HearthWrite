@@ -1,36 +1,6 @@
-import { color, H, layer, mix, random, W, type Point, type RGB, type Scene } from "./engine";
+import { H, mix, W, type RGB, type Scene } from "./engine";
 import type { WorldStyle } from "./presets";
 import { BIOME_COLORS, simulateWorld } from "./worldSim";
-
-function drawRiverSpline(
-  ctx: CanvasRenderingContext2D,
-  pts: Point[],
-  startWidth: number,
-  endWidth: number,
-  strokeStyle: string,
-) {
-  if (pts.length < 2) return;
-  ctx.strokeStyle = strokeStyle;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const segs = pts.length - 1;
-  for (let i = 0; i < segs; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(segs, i + 2)];
-    const t = i / segs;
-    ctx.lineWidth = startWidth + (endWidth - startWidth) * Math.pow(t, 1.35);
-    ctx.beginPath();
-    ctx.moveTo(p1[0], p1[1]);
-    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
-    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2[0], p2[1]);
-    ctx.stroke();
-  }
-}
 
 export function renderWorld(scene: Scene) {
   const { ctx, palette: p, layers, features, seed, style, preview } = scene;
@@ -38,9 +8,8 @@ export function renderWorld(scene: Scene) {
   const cols = preview ? 280 : 960;
   const rows = Math.round((cols * H) / W);
   const sim = simulateWorld(seed, worldStyle, cols, rows, W, H);
-  const { heights, ridges, biome, realms, seaDist, rivers } = sim;
+  const { heights, ridges, biome, realms, seaDist, riverMask, riparian } = sim;
   const count = cols * rows;
-  const rand = random(`${seed}:${worldStyle}:art2`);
 
   const raster = document.createElement("canvas");
   raster.width = cols;
@@ -56,17 +25,27 @@ export function renderWorld(scene: Scene) {
   const water = opacity("water");
   const contours = features.contours ? (layers.grid.visible ? layers.grid.opacity : 1) : 0;
   const political = features.borders ? opacity("realms") : 0;
+  const showRivers = features.rivers && water > 0;
+  const showRelief = features.relief && base > 0;
   const realmTints: RGB[] = [p.green, p.ember, p.water, p.rose, p.gold, p.muted];
 
   const abyssSea: RGB = [24, 38, 50];
   const deepSea: RGB = [34, 54, 70];
   const shelfSea: RGB = [54, 86, 102];
   const shallowGlow: RGB = [78, 118, 128];
+  const riverWater: RGB = [58, 98, 114];
+  const riverBank: RGB = [42, 58, 44];
+  const riparianGreen: RGB = [86, 124, 74];
   const coastInk: RGB = [26, 20, 16];
   const shadowInk: RGB = [22, 18, 15];
   const sunTint: RGB = [248, 240, 224];
+  const forestCanopy: RGB = [42, 68, 44];
 
   const ringScale = preview ? 0.35 : 1;
+
+  // Helper to get effective elevation (with carved river valleys when rivers are enabled)
+  const elevAt = (k: number) =>
+    showRivers ? heights[k] - riparian[k] * 0.055 - riverMask[k] * 0.08 : heights[k];
 
   for (let k = 0; k < count; k++) {
     const h = heights[k];
@@ -78,7 +57,9 @@ export function renderWorld(scene: Scene) {
     const bottom = row + 1 < rows ? k + cols : k;
     const sea = h < 0;
 
-    const grain = ((((col * 73856093) ^ (row * 19349663)) & 255) / 255 - 0.5) * 0.024;
+    // Fine organic hash for parchment tooth & integrated woodland/rock texture
+    const hash = (((col * 73856093) ^ (row * 19349663)) & 255) / 255;
+    const grain = (hash - 0.5) * 0.024;
 
     let rgb: RGB;
     if (sea) {
@@ -89,7 +70,6 @@ export function renderWorld(scene: Scene) {
           ? mix(shallowGlow, shelfSea, d / 24)
           : mix(shelfSea, mix(deepSea, abyssSea, depth), Math.min(1, (d - 24) / 96));
 
-      // 3 fine crisp cartographic coastal contour rings
       const onRing =
         (d >= 4.0 && d <= 5.0) ||
         (d >= 11.0 && d <= 11.9) ||
@@ -107,7 +87,6 @@ export function renderWorld(scene: Scene) {
       }
       rgb = mix(p.ground, seaTone, water);
     } else {
-      // Soft 5-point biome blend for painterly natural transitions
       const b0 = BIOME_COLORS[biome[k]] ?? BIOME_COLORS[6];
       const bL = heights[left] >= 0 ? (BIOME_COLORS[biome[left]] ?? b0) : b0;
       const bR = heights[right] >= 0 ? (BIOME_COLORS[biome[right]] ?? b0) : b0;
@@ -119,23 +98,60 @@ export function renderWorld(scene: Scene) {
         b0[2] * 0.52 + (bL[2] + bR[2] + bT[2] + bB[2]) * 0.12,
       ];
 
-      // Subtle sand-dune ripples in desert biome
+      // Lush fertile riparian valley greening along carved rivers (blends rivers organically into deserts & plains!)
+      if (showRivers && riparian[k] > 0.02) {
+        landTone = mix(landTone, riparianGreen, riparian[k] * 0.52);
+      }
+
+      // Subtle wind-blown sand dunes in desert biome
       if (biome[k] === 9) {
         const dune = Math.sin(col * 0.34 + Math.sin(row * 0.11) * 3.2) * 0.04;
         landTone = mix(landTone, dune > 0 ? sunTint : shadowInk, Math.abs(dune));
       }
 
-      // Snow caps ONLY on the very highest alpine crests (> 0.84)
-      if (h > 0.84) {
-        landTone = mix(landTone, sunTint, Math.min(0.68, (h - 0.84) * 4.2));
+      // Integrated organic forest canopy texture & craggy alpine rock relief (part of the terrain, NOT pasted icons!)
+      if (showRelief) {
+        const b = biome[k];
+        if ((b === 3 || b === 4 || b === 5) && h > 0.04 && h < 0.58) {
+          // Dappled micro-canopy shading directly in the woodland terrain
+          const canopyWave = Math.sin(col * 0.72 + Math.cos(row * 0.58) * 1.9) * Math.cos(row * 0.68 - Math.sin(col * 0.52) * 1.7);
+          if (canopyWave > 0.18) {
+            landTone = mix(landTone, forestCanopy, (canopyWave - 0.18) * 0.45);
+          } else if (canopyWave < -0.25) {
+            landTone = mix(landTone, sunTint, (-canopyWave - 0.25) * 0.14);
+          }
+        }
+        // Crisp rocky alpine ridge strata on tectonic spines
+        if (h > 0.62 || ridges[k] > 0.38) {
+          const rockStrength = Math.min(1, Math.max((h - 0.62) * 3.2, (ridges[k] - 0.38) * 2.1));
+          const crag = Math.sin((col - row) * 0.48 + h * 18) * 0.16 * rockStrength;
+          landTone = mix(landTone, crag > 0 ? sunTint : shadowInk, Math.abs(crag));
+        }
       }
 
-      // Crisp directional NW topographic hillshading
-      const dx = heights[right] - heights[left];
-      const dy = heights[bottom] - heights[top];
-      const shade = Math.max(-0.34, Math.min(0.26, (-dx * 0.72 - dy * 0.72) * (preview ? 8 : 22)));
+      // Snow caps on the highest alpine peaks (> 0.80)
+      if (h > 0.8) {
+        landTone = mix(landTone, sunTint, Math.min(0.72, (h - 0.8) * 4.4));
+      }
+
+      // Crisp directional NW topographic hillshading (amplified when relief is on, plus carved river valley shadows!)
+      const dx = elevAt(right) - elevAt(left);
+      const dy = elevAt(bottom) - elevAt(top);
+      const gain = (preview ? 8 : 22) * (showRelief ? 1.45 : 1.0);
+      const shade = Math.max(-0.42, Math.min(0.32, (-dx * 0.72 - dy * 0.72) * gain));
       landTone = mix(landTone, shade < 0 ? shadowInk : sunTint, Math.abs(shade));
       landTone = mix(landTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain));
+
+      // Carved river water blended directly into the shaded riverbank
+      if (showRivers && riverMask[k] > 0.01) {
+        const w = riverMask[k];
+        if (w < 0.45) {
+          landTone = mix(landTone, riverBank, w * 0.7);
+        } else {
+          const waterBlend = Math.min(1, (w - 0.25) / 0.65);
+          landTone = mix(landTone, riverWater, waterBlend * water);
+        }
+      }
 
       if (contours) {
         const band = 0.2;
@@ -145,7 +161,6 @@ export function renderWorld(scene: Scene) {
         if (onBand) landTone = mix(landTone, shadowInk, 0.24 * contours);
       }
 
-      // Crisp dark-ink coastline border
       const isCoast =
         heights[left] < 0 || heights[right] < 0 || heights[top] < 0 || heights[bottom] < 0;
       if (isCoast) {
@@ -174,113 +189,4 @@ export function renderWorld(scene: Scene) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(raster, 0, 0, W, H);
-
-  const idxOf = (x: number, y: number) =>
-    Math.min(rows - 1, Math.max(0, Math.floor((y * rows) / H))) * cols +
-    Math.min(cols - 1, Math.max(0, Math.floor((x * cols) / W)));
-
-  // Opt-in Rivers: smooth tapering Catmull-Rom river systems
-  if (features.rivers && rivers.length > 0) {
-    layer(scene, "water", () => {
-      const riverBank = color([26, 48, 60], 0.72);
-      const riverBody = color([68, 114, 134], 0.92);
-      for (const rv of rivers) {
-        drawRiverSpline(ctx, rv.points, 1.3, 2.6 + rv.strength * 2.4, riverBank);
-        drawRiverSpline(ctx, rv.points, 0.75, 1.6 + rv.strength * 1.7, riverBody);
-      }
-    });
-  }
-
-  // Opt-in Mountains & Forests: delicate, selective cartographic ridge crests & woodland groves
-  if (features.relief) {
-    layer(scene, "terrain", () => {
-      const placedPeaks: { x: number; y: number; h: number }[] = [];
-      const placedTrees: { x: number; y: number; pine: boolean; r: number }[] = [];
-      const step = preview ? 26 : 18;
-
-      for (let y = 18; y < H - 18; y += step) {
-        for (let x = 18; x < W - 18; x += step) {
-          const jx = x + (rand() - 0.5) * step * 0.8;
-          const jy = y + (rand() - 0.5) * step * 0.8;
-          const k = idxOf(jx, jy);
-          const h = heights[k];
-          const b = biome[k];
-
-          // Strict alpine ridge placement: ONLY true narrow mountain spines (~6-8% of land!)
-          if ((h > 0.76 || (ridges[k] > 0.52 && h > 0.58)) && !placedPeaks.some((o) => Math.hypot(o.x - jx, o.y - jy) < 16)) {
-            placedPeaks.push({ x: jx, y: jy, h });
-          } else if ((b === 3 || b === 4 || b === 5) && h > 0.05 && h < 0.52 && rand() < 0.45) {
-            if (!placedTrees.some((o) => Math.hypot(o.x - jx, o.y - jy) < 12)) {
-              placedTrees.push({ x: jx, y: jy, pine: b === 3, r: 2.5 + rand() * 1.8 });
-            }
-          }
-        }
-      }
-
-      // Draw fine cartographic woodland groves
-      for (const tr of placedTrees) {
-        if (tr.pine) {
-          ctx.fillStyle = color([38, 60, 44], 0.75);
-          for (const [ox, oy, sc] of [[-2.6, 1.4, 0.82], [2.5, 1.1, 0.86], [0, 0, 1]]) {
-            const s = tr.r * 1.35 * sc;
-            ctx.beginPath();
-            ctx.moveTo(tr.x + ox, tr.y + oy - s);
-            ctx.lineTo(tr.x + ox + s * 0.5, tr.y + oy + s * 0.55);
-            ctx.lineTo(tr.x + ox - s * 0.5, tr.y + oy + s * 0.55);
-            ctx.closePath();
-            ctx.fill();
-          }
-        } else {
-          ctx.fillStyle = color([22, 32, 22], 0.28);
-          ctx.beginPath();
-          ctx.arc(tr.x + 1.1, tr.y + 1.3, tr.r * 1.1, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = color([64, 98, 58], 0.65);
-          ctx.beginPath();
-          ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
-          ctx.arc(tr.x - tr.r * 0.62, tr.y + tr.r * 0.22, tr.r * 0.72, 0, Math.PI * 2);
-          ctx.arc(tr.x + tr.r * 0.6, tr.y + tr.r * 0.16, tr.r * 0.7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = color([28, 40, 26], 0.34);
-          ctx.lineWidth = 0.55;
-          ctx.stroke();
-        }
-      }
-
-      // Delicate, hand-inked cartographic mountain crests (subtle shaded hachures, NOT giant stamped cones!)
-      for (const pk of placedPeaks) {
-        const s = 5 + (pk.h - 0.58) * 14;
-        const lean = (rand() - 0.5) * s * 0.35;
-        const leftFoot: Point = [pk.x - s * 1.45, pk.y + s * 0.42];
-        const crest: Point = [pk.x + lean, pk.y - s * 0.68];
-        const rightFoot: Point = [pk.x + s * 1.48, pk.y + s * 0.45];
-        const spineFoot: Point = [pk.x + s * 0.18, pk.y + s * 0.44];
-
-        // Soft east shadow wash
-        ctx.beginPath();
-        ctx.moveTo(crest[0], crest[1]);
-        ctx.quadraticCurveTo(pk.x + s * 0.55, pk.y - s * 0.05, rightFoot[0], rightFoot[1]);
-        ctx.lineTo(spineFoot[0], spineFoot[1]);
-        ctx.closePath();
-        ctx.fillStyle = color([38, 32, 28], 0.42);
-        ctx.fill();
-
-        // Crisp delicate ink ridge line + subtle snow-lit west stroke
-        ctx.beginPath();
-        ctx.moveTo(leftFoot[0], leftFoot[1]);
-        ctx.quadraticCurveTo(pk.x - s * 0.48, pk.y - s * 0.12, crest[0], crest[1]);
-        ctx.quadraticCurveTo(pk.x + s * 0.55, pk.y - s * 0.05, rightFoot[0], rightFoot[1]);
-        ctx.strokeStyle = color([28, 22, 18], 0.62);
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(crest[0], crest[1]);
-        ctx.quadraticCurveTo(pk.x + lean * 0.5 + s * 0.12, pk.y + s * 0.08, spineFoot[0], spineFoot[1]);
-        ctx.strokeStyle = color([28, 22, 18], 0.45);
-        ctx.lineWidth = 0.7;
-        ctx.stroke();
-      }
-    });
-  }
 }

@@ -31,6 +31,8 @@ export type WorldSimulation = {
   biome: Uint8Array;
   realms: Uint8Array;
   seaDist: Float32Array;
+  riverMask: Float32Array;  // [0..1] carved river water channel
+  riparian: Float32Array;   // [0..1] lush valley floodplain moisture along rivers
   rivers: RiverPath[];
 };
 
@@ -296,11 +298,16 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
           ? detailNoise(px * 9.5, py * 9.5, 4) * 0.42 + detailNoise(px * 22 + 4.1, py * 22 + 7.9, 2) * 0.1
           : detailNoise(px * 5.8, py * 5.8, 4) * 0.28 + detailNoise(px * 16 + 4.1, py * 16 + 7.9, 2) * 0.075;
 
-      // Smooth organic elliptical frame falloff (NEVER creates flat straight canvas-edge cutoffs!)
-      const ex = (x - 0.5) * 2.05;
-      const ey = (y - 0.5) * 2.05;
-      const radial = Math.sqrt(ex * ex + ey * ey) + warpNoise(x * 4.2, y * 4.2, 2) * 0.16;
-      const edgeDrop = style === "coast" ? 0 : Math.pow(Math.max(0, radial - 0.72) / 0.45, 2.2) * 0.55;
+      // Smooth elliptical falloff + guaranteed 7.5% ocean frame on all 4 edges so continents NEVER clip off-screen!
+      const ex = (x - 0.5) * 2.15;
+      const ey = (y - 0.5) * 2.15;
+      const radial = Math.sqrt(ex * ex + ey * ey) + warpNoise(x * 4.2, y * 4.2, 2) * 0.14;
+      const border = Math.min(x, 1 - x, y, 1 - y);
+      const marginDrop = border < 0.085 ? Math.pow((0.085 - border) / 0.085, 1.8) * 1.35 : 0;
+      const edgeDrop =
+        style === "coast"
+          ? 0
+          : Math.pow(Math.max(0, radial - 0.68) / 0.42, 2.1) * 0.68 + marginDrop;
 
       if (style === "archipelago") {
         // Multi-scale island-chain heightfield so Archipelago ALWAYS produces 12-20 distinct separated islands & atolls
@@ -499,7 +506,58 @@ export function simulateWorld(seed: string, style: WorldStyle, cols: number, row
     }
   }
 
-  const sim: WorldSimulation = { cols, rows, heights, ridges, temp, moisture, biome, realms, seaDist, rivers };
+  // Rasterize rivers directly into riverMask & riparian valley fields so rivers are CARVED into the terrain!
+  const riverMask = new Float32Array(count);
+  const riparian = new Float32Array(count);
+  const scaleX = cols / W;
+  const scaleY = rows / H;
+
+  for (const rv of rivers) {
+    const pts = rv.points;
+    const totalSegs = pts.length - 1;
+    for (let s = 0; s < totalSegs; s++) {
+      const p0 = pts[Math.max(0, s - 1)];
+      const p1 = pts[s];
+      const p2 = pts[s + 1];
+      const p3 = pts[Math.min(totalSegs, s + 2)];
+      const samplesPerSeg = 10;
+      for (let m = 0; m <= samplesPerSeg; m++) {
+        const u = m / samplesPerSeg;
+        const t = (s + u) / totalSegs;
+        // Catmull-Rom point
+        const u2 = u * u;
+        const u3 = u2 * u;
+        const rx = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3);
+        const ry = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
+        const gx = rx * scaleX;
+        const gy = ry * scaleY;
+        const waterRad = (0.55 + Math.pow(t, 1.35) * (1.25 + rv.strength * 1.1)) * scaleX;
+        const valleyRad = waterRad * 4.5 + 3.2 * scaleX;
+        const rCeil = Math.ceil(valleyRad);
+        const cx0 = Math.max(0, Math.floor(gx - rCeil));
+        const cx1 = Math.min(cols - 1, Math.ceil(gx + rCeil));
+        const cy0 = Math.max(0, Math.floor(gy - rCeil));
+        const cy1 = Math.min(rows - 1, Math.ceil(gy + rCeil));
+        for (let py = cy0; py <= cy1; py++) {
+          for (let px = cx0; px <= cx1; px++) {
+            const k = py * cols + px;
+            if (heights[k] < 0) continue;
+            const d = Math.hypot(px - gx, py - gy);
+            if (d < waterRad + 0.9) {
+              const w = Math.max(0, Math.min(1, (waterRad + 0.9 - d) / 1.15));
+              if (w > riverMask[k]) riverMask[k] = w;
+            }
+            if (d < valleyRad) {
+              const v = Math.pow(1 - d / valleyRad, 1.6);
+              if (v > riparian[k]) riparian[k] = v;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const sim: WorldSimulation = { cols, rows, heights, ridges, temp, moisture, biome, realms, seaDist, riverMask, riparian, rivers };
   if (SIM_CACHE.size >= MAX_SIM_CACHE) {
     const oldest = SIM_CACHE.keys().next().value;
     if (oldest) SIM_CACHE.delete(oldest);
