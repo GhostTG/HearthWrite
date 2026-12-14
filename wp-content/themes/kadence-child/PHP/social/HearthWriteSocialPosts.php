@@ -136,6 +136,75 @@ if (!function_exists('hw_social_feed_event_record')) {
     }
 }
 
+if (!function_exists('hw_social_prime_user_caches')) {
+    /**
+     * Bulk-prime user and usermeta object caches before DTO shaping loops.
+     *
+     * @param array<int,int|string> $user_ids
+     */
+    function hw_social_prime_user_caches(array $user_ids) {
+        $ids = array_values(array_unique(array_filter(array_map('absint', $user_ids))));
+        if ($ids === []) {
+            return;
+        }
+        if (function_exists('cache_users')) {
+            cache_users($ids);
+        }
+        if (function_exists('update_meta_cache')) {
+            update_meta_cache('user', $ids);
+        }
+    }
+}
+
+if (!function_exists('hw_social_posts_prime_caches')) {
+    /**
+     * Bulk-prime referenced authors, linked stories, story terms/meta, and cover attachments.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     */
+    function hw_social_posts_prime_caches(array $rows) {
+        if ($rows === []) {
+            return;
+        }
+        $author_ids = [];
+        $story_ids = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $aid = absint($row['author_id'] ?? 0);
+            if ($aid > 0) {
+                $author_ids[$aid] = $aid;
+            }
+            $sid = absint($row['story_id'] ?? 0);
+            if ($sid > 0) {
+                $story_ids[$sid] = $sid;
+            }
+        }
+        if ($author_ids !== []) {
+            hw_social_prime_user_caches(array_values($author_ids));
+        }
+        if ($story_ids !== []) {
+            $story_ids = array_values($story_ids);
+            if (function_exists('_prime_post_caches')) {
+                _prime_post_caches($story_ids, true, true);
+            }
+            if (function_exists('get_post_thumbnail_id')) {
+                $thumb_ids = [];
+                foreach ($story_ids as $sid) {
+                    $tid = (int) get_post_thumbnail_id($sid);
+                    if ($tid > 0) {
+                        $thumb_ids[$tid] = $tid;
+                    }
+                }
+                if ($thumb_ids !== [] && function_exists('_prime_post_caches')) {
+                    _prime_post_caches(array_values($thumb_ids), false, true);
+                }
+            }
+        }
+    }
+}
+
 if (!function_exists('hw_social_post_dto')) {
     /**
      * @param array<string,mixed> $row
@@ -716,6 +785,13 @@ if (!function_exists('hw_social_post_comments_list')) {
             ),
             ARRAY_A
         );
+        $comment_author_ids = [];
+        foreach ((array) $rows as $row) {
+            if (is_array($row) && !empty($row['author_id'])) {
+                $comment_author_ids[] = (int) $row['author_id'];
+            }
+        }
+        hw_social_prime_user_caches($comment_author_ids);
         $out = [];
         foreach ((array) $rows as $row) {
             $out[] = hw_social_comment_dto($row, $viewer_id, $community_id);
@@ -864,6 +940,7 @@ if (!function_exists('hw_social_feed_build')) {
                 ),
                 ARRAY_A
             );
+            hw_social_posts_prime_caches((array) $rows);
             foreach ((array) $rows as $row) {
                 $author = hw_social_user_card((int) $row['author_id']);
                 $items[] = hw_social_post_dto($row, $viewer_id, sprintf('Because you follow %s', $author['name']), 'follow_user');
@@ -885,6 +962,7 @@ if (!function_exists('hw_social_feed_build')) {
                 ),
                 ARRAY_A
             );
+            hw_social_posts_prime_caches((array) $rows);
             foreach ((array) $rows as $row) {
                 $dto = hw_social_post_dto($row, $viewer_id, '', 'community');
                 $cname = $dto['community']['name'] ?? 'a community';
@@ -926,6 +1004,7 @@ if (!function_exists('hw_social_feed_build')) {
                     ARRAY_A
                 );
             }
+            hw_social_posts_prime_caches((array) $rows);
             foreach ((array) $rows as $row) {
                 $reason = 'Recommended for you';
                 $code = 'recommend';
@@ -974,6 +1053,7 @@ if (!function_exists('hw_social_user_posts_list')) {
             ),
             ARRAY_A
         );
+        hw_social_posts_prime_caches((array) $rows);
         $out = [];
         foreach ((array) $rows as $row) {
             $audience = (string) ($row['audience'] ?? 'public');
@@ -1059,6 +1139,7 @@ if (!function_exists('hw_social_community_room_payload')) {
             ),
             ARRAY_A
         );
+        hw_social_posts_prime_caches((array) $rows);
         $discussion = [];
         foreach ((array) $rows as $row) {
             $discussion[] = hw_social_post_dto($row, $viewer_id, sprintf('From %s', $dto['name']), 'community', true);
@@ -1073,6 +1154,13 @@ if (!function_exists('hw_social_community_room_payload')) {
             ),
             ARRAY_A
         );
+        $member_user_ids = [];
+        foreach ((array) $member_rows as $m) {
+            if (is_array($m) && !empty($m['user_id'])) {
+                $member_user_ids[] = (int) $m['user_id'];
+            }
+        }
+        hw_social_prime_user_caches($member_user_ids);
         $members = [];
         foreach ((array) $member_rows as $m) {
             $card = hw_social_user_card((int) $m['user_id']);

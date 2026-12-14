@@ -142,18 +142,134 @@ if (!function_exists('hw_global_nav_write_url')) {
         return $urls['creator_onboarding'];
     }
 }
+if (!defined('HW_GLOBAL_NAV_BADGE_CACHE_TTL')) {
+    define('HW_GLOBAL_NAV_BADGE_CACHE_TTL', 30);
+}
+if (!function_exists('hw_global_nav_badge_cache_key')) {
+    /**
+     * Per-user cache key for global nav unread badge counts.
+     *
+     * @param int    $user_id
+     * @param string $scope   'notifications'|'dm'
+     * @return string
+     */
+    function hw_global_nav_badge_cache_key($user_id, $scope) {
+        $scope = sanitize_key((string) $scope);
+        return 'hw_nav_' . $scope . '_u_' . absint($user_id);
+    }
+}
+if (!function_exists('hw_global_nav_invalidate_badge_cache')) {
+    /**
+     * Immediately clear cached unread badge count(s) for a user.
+     *
+     * @param int    $user_id
+     * @param string $scope   'all'|'notifications'|'dm'
+     */
+    function hw_global_nav_invalidate_badge_cache($user_id, $scope = 'all') {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return;
+        }
+        $scopes = ($scope === 'notifications' || $scope === 'dm') ? [$scope] : ['notifications', 'dm'];
+        foreach ($scopes as $s) {
+            $key = hw_global_nav_badge_cache_key($user_id, $s);
+            wp_cache_delete($key, 'hw_global_nav');
+            delete_transient($key);
+        }
+    }
+}
+if (!function_exists('hw_global_nav_invalidate_dm_cache')) {
+    /**
+     * Lightweight helper callable from DM writes/reads to invalidate a user's DM badge cache.
+     *
+     * @param int $user_id
+     */
+    function hw_global_nav_invalidate_dm_cache($user_id) {
+        hw_global_nav_invalidate_badge_cache($user_id, 'dm');
+    }
+}
 if (!function_exists('hw_global_nav_notification_count')) {
     /**
-     * Unread notifications — filterable placeholder for V2 inbox.
+     * Unread notifications — short-TTL (30s) per-user cached count for global nav.
+     *
+     * @param int $user_id
+     * @return int
      */
     function hw_global_nav_notification_count($user_id = 0) {
         $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
         if ($user_id <= 0) {
             return 0;
         }
-        return max(0, (int) apply_filters('hw_global_nav_notification_count', 0, $user_id));
+        $cache_key = hw_global_nav_badge_cache_key($user_id, 'notifications');
+        $found = false;
+        $cached = wp_cache_get($cache_key, 'hw_global_nav', false, $found);
+        if ($found) {
+            return max(0, (int) $cached);
+        }
+        $transient = get_transient($cache_key);
+        if ($transient !== false) {
+            $count = max(0, (int) $transient);
+            wp_cache_set($cache_key, $count, 'hw_global_nav', HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+            return $count;
+        }
+        $count = max(0, (int) apply_filters('hw_global_nav_notification_count', 0, $user_id));
+        set_transient($cache_key, $count, HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+        wp_cache_set($cache_key, $count, 'hw_global_nav', HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+        return $count;
     }
 }
+if (!function_exists('hw_global_nav_dm_unread_count_cached')) {
+    /**
+     * Unread DM badge count — short-TTL (30s) per-user cached count for global nav.
+     *
+     * @param int $user_id
+     * @return int
+     */
+    function hw_global_nav_dm_unread_count_cached($user_id = 0) {
+        $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
+        if ($user_id <= 0 || !function_exists('hw_global_nav_dm_unread_count')) {
+            return 0;
+        }
+        $cache_key = hw_global_nav_badge_cache_key($user_id, 'dm');
+        $found = false;
+        $cached = wp_cache_get($cache_key, 'hw_global_nav', false, $found);
+        if ($found) {
+            return max(0, (int) $cached);
+        }
+        $transient = get_transient($cache_key);
+        if ($transient !== false) {
+            $count = max(0, (int) $transient);
+            wp_cache_set($cache_key, $count, 'hw_global_nav', HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+            return $count;
+        }
+        $count = max(0, (int) hw_global_nav_dm_unread_count($user_id));
+        set_transient($cache_key, $count, HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+        wp_cache_set($cache_key, $count, 'hw_global_nav', HW_GLOBAL_NAV_BADGE_CACHE_TTL);
+        return $count;
+    }
+}
+add_action('wp_ajax_hw_dm_mark_read', static function () {
+    $uid = get_current_user_id();
+    if ($uid > 0) {
+        hw_global_nav_invalidate_dm_cache($uid);
+    }
+}, 5);
+add_action('wp_ajax_hw_dm_messages', static function () {
+    $uid = get_current_user_id();
+    if ($uid > 0) {
+        hw_global_nav_invalidate_dm_cache($uid);
+    }
+}, 5);
+add_filter('rest_post_dispatch', static function ($result, $server, $request) {
+    unset($server);
+    if ($request instanceof WP_REST_Request && $request->get_route() === '/hw-social/v1/messages') {
+        $uid = get_current_user_id();
+        if ($uid > 0) {
+            hw_global_nav_invalidate_dm_cache($uid);
+        }
+    }
+    return $result;
+}, 10, 3);
 if (!function_exists('hw_global_nav_user_role_label')) {
     function hw_global_nav_user_role_label($user_id = 0) {
         $user_id = $user_id > 0 ? (int) $user_id : get_current_user_id();
@@ -657,7 +773,7 @@ function hw_render_global_nav() {
     $user_id = get_current_user_id();
     $logged_in = $user_id > 0;
     $notif_count = hw_global_nav_notification_count($user_id);
-    $dm_count = function_exists('hw_global_nav_dm_unread_count') ? hw_global_nav_dm_unread_count($user_id) : 0;
+    $dm_count = hw_global_nav_dm_unread_count_cached($user_id);
     $write_url = hw_global_nav_write_url();
     $studio_nav_url = hw_global_nav_studio_url();
     $nav_display_mode = (function_exists('hw_profile_display_mode_get') && $user_id > 0)
