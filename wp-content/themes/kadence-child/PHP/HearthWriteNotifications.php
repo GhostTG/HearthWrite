@@ -698,6 +698,12 @@ if (!function_exists('hw_notifications_enqueue_card_styles')) {
         if ($done) {
             return;
         }
+        if (
+            function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()
+            && function_exists('hw_notifications_is_page') && hw_notifications_is_page()
+        ) {
+            return;
+        }
         $dir = trailingslashit(get_stylesheet_directory());
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $css = $dir . 'CSS/HearthWriteNotifications.css';

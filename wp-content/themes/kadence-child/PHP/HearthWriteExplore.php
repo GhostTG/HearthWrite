@@ -325,7 +325,10 @@ add_filter('body_class', 'hw_explore_body_class');
 add_action('wp', static function () { hw_explore_is_page(); }, 0);
 
 function hw_explore_enqueue_assets() {
-    if (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active()) {
+    if (
+        (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active())
+        || (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled())
+    ) {
         return;
     }
     if (wp_style_is('kchw-hw-explore', 'enqueued') || wp_script_is('kchw-hw-explore', 'enqueued') || wp_style_is('kchw-hw-explore', 'registered') || wp_script_is('kchw-hw-explore', 'registered')) {

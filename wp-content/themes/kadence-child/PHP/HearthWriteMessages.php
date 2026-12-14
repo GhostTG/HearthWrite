@@ -685,6 +685,12 @@ if (!function_exists('hw_messages_enqueue_styles')) {
         if ($done) {
             return;
         }
+        if (
+            function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()
+            && function_exists('hw_messages_is_page') && hw_messages_is_page()
+        ) {
+            return;
+        }
         $dir = trailingslashit(get_stylesheet_directory());
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $css = $dir . 'CSS/HearthWriteMessages.css';

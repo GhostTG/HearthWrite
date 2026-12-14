@@ -141,10 +141,15 @@ function hw_homepage_ornament_url($rel) {
 function hw_homepage_enqueue_assets() {
     static $loaded = false;
     if ($loaded) return;
-    if ((function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active()) || (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled())) {
+    if (
+        (function_exists('hw_homepage_react_shell_active') && hw_homepage_react_shell_active())
+        || (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled())
+        || (function_exists('hw_explore_react_shell_active') && hw_explore_react_shell_active())
+        || (function_exists('hw_collections_react_shell_active') && hw_collections_react_shell_active())
+    ) {
         return;
     }
-    if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
+    if (wp_style_is('kchw-hw-homepage', 'enqueued') || wp_style_is('kchw-hw-homepage', 'registered')) {
         $loaded = true;
         return;
     }
