@@ -5,7 +5,6 @@ import { BookSpine } from "./BookSpine";
 import { ShelfScene } from "./ShelfScene";
 import { deriveBookPresentation, layoutSpineOffsets } from "./deriveBookPresentation";
 import type { BookMaterial } from "./types";
-import "../../../wp-content/themes/kadence-child/assets/room/dist/room-tokens.css";
 
 const MATERIALS: BookMaterial[] = ["cloth", "hardback", "paperback", "vintage", "minimal"];
 
@@ -123,11 +122,6 @@ export const ShelfComposition: Story = {
   },
 };
 
-function spineDye(spine: HTMLElement): string {
-  const body = spine.querySelector(".hw-book-spine__body");
-  return body ? getComputedStyle(body).backgroundColor : "";
-}
-
 function SpineRow({ title }: { title: string }) {
   const presentation = deriveBookPresentation({
     id: 13,
@@ -141,38 +135,8 @@ function SpineRow({ title }: { title: string }) {
   );
 }
 
-export const RoomSpineRecolour: Story = {
-  tags: ["room"],
-  globals: { room: "on", theme: "cinder", scheme: "dark", time: "night" },
-  render: () => (
-    <div style={{ padding: "2rem", background: "var(--hw-pg-bg, var(--hw-bg))" }}>
-      <SpineRow title="Salt and Cinders" />
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const spine = canvas.getByRole("button", { name: "Salt and Cinders" });
-    const slot = spine.getAttribute("data-hw-spine");
-    expect(slot).toMatch(/^(?:[0-9]|1[01])$/);
-    const root = document.documentElement;
-    const token = getComputedStyle(root).getPropertyValue(`--hw-spine-${slot}`).trim();
-    expect(token).not.toBe("");
-    const cinder = spineDye(spine);
-    expect(cinder).not.toBe("");
-    expect(cinder).not.toBe("rgba(0, 0, 0, 0)");
-    root.setAttribute("data-hw-theme", "ember");
-    const ember = spineDye(spine);
-    root.setAttribute("data-hw-theme", "cinder");
-    expect(ember).not.toBe(cinder);
-    root.setAttribute("data-hw-time", "day");
-    const dayToken = getComputedStyle(root).getPropertyValue(`--hw-spine-${slot}`).trim();
-    root.setAttribute("data-hw-time", "night");
-    expect(dayToken).not.toBe("");
-  },
-};
-
-export const FlagOffSpine: Story = {
-  globals: { room: "off", theme: "ember", scheme: "light" },
+export const SpineDye: Story = {
+  globals: { theme: "ember", scheme: "light" },
   render: () => (
     <div style={{ padding: "2rem", background: "var(--hw-bg)" }}>
       <SpineRow title="Salt and Cinders" />
@@ -185,6 +149,5 @@ export const FlagOffSpine: Story = {
     expect(lift).toBeTruthy();
     const dye = getComputedStyle(lift as HTMLElement).getPropertyValue("--hw-book-dye");
     expect(dye.includes("--hw-spine-")).toBe(false);
-    expect(document.documentElement.getAttribute("data-hw-room")).not.toBe("1");
   },
 };

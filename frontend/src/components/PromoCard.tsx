@@ -1,6 +1,5 @@
 import { Text } from "../primitives/Text";
 import "./promo-card.css";
-import "./room-cards.css";
 
 export type PromoCardVariant =
   | "external"

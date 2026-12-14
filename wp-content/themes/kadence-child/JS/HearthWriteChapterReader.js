@@ -35,16 +35,16 @@
   var SHORT_CHAPTER_DWELL_MS = 2800;
 
   /**
-   * Reader root. The chapter page uses .hw-chapter-reader; the Room story page
-   * (Band A) embeds the continue chapter under the story with
-   * data-hw-reader-embed="story" on its own wrapper.
+   * Reader root. The chapter page uses .hw-chapter-reader. The
+   * data-hw-reader-embed wrapper was the retired Room story band; no live
+   * template emits it today.
    */
   var READER_ROOT_SEL = '.hw-chapter-reader[data-hw-chapter-layout-v1], [data-hw-reader-embed][data-hw-chapter-layout-v1]';
 
   /**
    * Embedded on the story page and the reader has not reached the chapter yet.
    * While idle the stream does not touch the URL or title, does not prefetch,
-   * append or run the short-chapter dwell. HearthWriteRoomStoryBand.js flips
+   * append or run the short-chapter dwell. The embed owner flips
    * data-hw-reading to "1" when the chapter reaches eye level and back to "0"
    * when the reader scrolls up to the story.
    */

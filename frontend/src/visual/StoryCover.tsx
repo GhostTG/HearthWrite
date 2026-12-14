@@ -1,10 +1,8 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import type { BookPresentation } from "./types";
-import { roomUiEnabled } from "../lib/roomUi";
 import "./tokens/object.css";
 import "./lighting.css";
 import "./story-cover.css";
-import "../components/room-cards.css";
 
 type SharedCoverProps = {
   title: string;
@@ -41,9 +39,7 @@ export function StoryCover(props: StoryCoverProps) {
   const { title, presentation, cover = "", className = "", style, children, ...rest } = props;
   const p = presentation;
   const hasArt = Boolean(cover);
-  const room = roomUiEnabled();
-  const artAlt = room ? `Cover of ${title}` : "";
-  const accessibleName = room ? `Cover of ${title}` : title;
+  const accessibleName = title;
   const rootClass = [
     "hw-story-cover",
     `hw-story-cover--${p.material}`,
@@ -66,7 +62,7 @@ export function StoryCover(props: StoryCoverProps) {
       <span className="hw-story-cover__shadow hw-object-contact-shadow" aria-hidden="true" />
       <span className="hw-story-cover__pages" aria-hidden="true" />
       <span className="hw-story-cover__body" aria-hidden={hasArt ? true : undefined}>
-        {hasArt ? <img className="hw-story-cover__art" src={cover} alt={artAlt} /> : null}
+        {hasArt ? <img className="hw-story-cover__art" src={cover} alt="" /> : null}
         <span className="hw-story-cover__grain" />
       </span>
       <span className="hw-story-cover__thickness" aria-hidden="true" />
@@ -74,7 +70,7 @@ export function StoryCover(props: StoryCoverProps) {
       <span className="hw-story-cover__ao hw-object-ao" aria-hidden="true" />
       <span className="hw-story-cover__ornament" aria-hidden="true" />
       {!hasArt ? (
-        <span className="hw-story-cover__imprint" aria-hidden={room ? true : undefined}>
+        <span className="hw-story-cover__imprint">
           {title}
         </span>
       ) : null}

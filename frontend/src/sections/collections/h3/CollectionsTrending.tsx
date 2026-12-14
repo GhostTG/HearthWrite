@@ -8,9 +8,9 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import type { CollectionsH3HeroBoard } from "../../../types/collections";
-import { RoomFollowButton } from "../../home/RoomFollowButton";
+import { FollowButton } from "../../../components/FollowButton";
 import { decode } from "../../home/h3/h3data";
-import { overlayBlurb } from "../../home/roomFormat";
+import { overlayBlurb } from "../../../lib/storyFormat";
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
 import { CoverFace, formatCompact as compact } from "../../../shared/h3/shelf";
@@ -267,7 +267,7 @@ export function CollectionsTrending({
                   <OpenBookIcon />
                   Start reading
                 </a>
-                <RoomFollowButton storyId={lead.id} title={leadTitle} boot={boot} className="ch-btn fol" variant="text" />
+                <FollowButton storyId={lead.id} title={leadTitle} boot={boot} className="ch-btn fol" variant="text" />
               </div>
             </div>
           </div>

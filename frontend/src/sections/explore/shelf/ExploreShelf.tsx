@@ -23,7 +23,7 @@ import {
   ExploreFilterPanel,
   type ExploreFilterPanelProps,
 } from "../ExploreFilterPanel";
-import { activeChips } from "../room/exploreRoomLabels";
+import { activeChips } from "../exploreLabels";
 import {
   EXPLORE_GRID_COV,
   exploreFitRow,

@@ -1,7 +1,7 @@
 name: HearthWrite Frontend CI
 
 # Path-filtered so Actions minutes stay on pull requests that can affect the
-# Room gates. `npm run lint` is already red on develop (60 pre-existing ESLint
+# frontend gates. `npm run lint` is already red on develop (60 pre-existing ESLint
 # errors). This workflow does not fail on that backlog. The ratchet fails only
 # when a per-file, per-rule count grows. See frontend/scripts/eslint-ratchet.mjs
 # and frontend/eslint-baseline.json.
@@ -47,12 +47,8 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Room guards
-        run: node frontend/scripts/check-room-guards.mjs --all
-
       # `npm run test:storybook:a11y` is already red on develop. Primitives/Gallery
       # and Components/StoryCard Default fail axe color-contrast (about 4.2:1 and
       # 3.4:1). Those stories set test: error themselves. Gating CI on that
       # command would fail every frontend pull request for unrelated files.
-      # Room stories opt into test: error from .storybook/preview.tsx. Run
-      # `npm run test:storybook:a11y` locally when that contrast backlog is fixed.
+      # Run `npm run test:storybook:a11y` locally when that contrast backlog is fixed.

@@ -1,7 +1,5 @@
 import type { CardDTO } from "../types/card";
 import type { ExploreItem, ExploreStoriesPayload } from "../types/explore";
-import { applyRoomExploreSlots } from "./roomCardSlots";
-import { exploreRoomPadRequested } from "./roomUi";
 
 function dummyCover(from: string, mid: string, to: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="480" height="720" fill="url(#g)"/><rect x="22" y="22" width="436" height="676" rx="18" fill="none" stroke="#ead6c2" stroke-width="1.25" opacity=".28"/><circle cx="240" cy="248" r="78" fill="none" stroke="#ead6c2" stroke-width="1.2" opacity=".2"/><path d="M108 528h264" stroke="#ead6c2" stroke-width="1.1" opacity=".18"/></svg>`;
@@ -157,8 +155,8 @@ export function fillExploreCardSlots(
   payload: ExploreStoriesPayload,
   target = 24,
 ): ExploreStoriesPayload {
-  if (!shouldPreviewFill(payload) && !exploreRoomPadRequested()) {
-    return applyRoomExploreSlots(payload);
+  if (!shouldPreviewFill(payload)) {
+    return payload;
   }
 
   const catalogTotal = payload.pagination?.total ?? 0;
@@ -184,7 +182,7 @@ export function fillExploreCardSlots(
   }
 
   const total = Math.max(payload.pagination?.total ?? 0, items.length);
-  return applyRoomExploreSlots({
+  return {
     ...payload,
     items,
     pagination: {
@@ -199,5 +197,5 @@ export function fillExploreCardSlots(
       catalog_total: catalogTotal,
       catalog_pages: catalogPages,
     },
-  });
+  };
 }

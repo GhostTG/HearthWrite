@@ -140,13 +140,11 @@ function isTokenCss(rel) {
   if (rel === "frontend/src/theme/packs.css") return true;
   if (rel === "frontend/src/shared/h3/h3-tokens.css") return true;
   if (rel.startsWith("wp-content/themes/kadence-child/CSS/tokens/")) return true;
-  if (rel.startsWith("wp-content/themes/kadence-child/assets/room/dist/")) return true;
   const base = path.posix.basename(rel);
   return (
     base === "HearthWriteDesignTokens.css" ||
     base === "HearthWriteFrontendTokens.css" ||
     base === "HearthWriteThemePacks.css" ||
-    base === "HearthWriteRoomTokens.css" ||
     base === "HearthWriteReaderPalettes.css"
   );
 }

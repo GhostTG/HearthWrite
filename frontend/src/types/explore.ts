@@ -27,38 +27,6 @@ export type ExploreItem = {
   sort_context: string;
   rank: number;
   card: CardDTO;
-  /** Room flag only. Cached story word count for the cover overlay and preview. */
-  word_count?: number;
-  /** Room flag only. */
-  rating_count?: number;
-  /** Room flag only. story_status term label. */
-  status_label?: string;
-  /** Room flag only. story_status term slug (ongoing|completed|hiatus|...). */
-  status_slug?: string;
-};
-
-/** `GET hw/v1/explore/stories?preview={id}` when the Room flag is on. */
-export type ExplorePreviewChapter = {
-  label: string;
-  title: string;
-  text: string;
-};
-
-export type ExplorePreview = {
-  id: number;
-  synopsis: string;
-  author_url: string;
-  continue_url: string;
-  following: boolean;
-  chapter: ExplorePreviewChapter | null;
-  status_label?: string;
-  status_slug?: string;
-  chapter_count?: number;
-  word_count?: number;
-  follow_count?: number;
-  rating_weighted?: number;
-  rating_count?: number;
-  readers?: number;
 };
 
 export type ExploreStoriesPayload = {

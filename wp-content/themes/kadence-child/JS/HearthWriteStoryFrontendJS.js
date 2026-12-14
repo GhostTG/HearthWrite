@@ -224,7 +224,7 @@ function hwStoryHeroHasMetaPalette(root) {
 function hwApplyCoverDye(root) {
   /* P1B-02 stamps this when hw_cover_palette is in use. Until then the sampler runs. */
   if (hwStoryHeroHasMetaPalette(root)) return;
-  if (root.classList && (root.classList.contains("hw-story-page--clay") || (document.documentElement.getAttribute("data-hw-room") === "1" && root.classList.contains("hw-story-page--room")))) return;
+  if (root.classList && root.classList.contains("hw-story-page--clay")) return;
   const img = root.querySelector("img.hw-cover");
   if (!img) return;
   const src = img.getAttribute("src") || "";
