@@ -191,7 +191,7 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
     if (isset($_POST['featured']) && is_array($_POST['featured'])) {
         $featured = array_map('sanitize_key', wp_unslash($_POST['featured']));
     } elseif (isset($_POST['featured_csv'])) {
-        $featured = array_filter(array_map('sanitize_key', explode(',', (string) wp_unslash($_POST['featured_csv']))));
+        $featured = array_filter(array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['featured_csv'])))));
     }
     if (function_exists('hw_progression_featured_set')) {
         $highest = function_exists('hw_progression_highest_tiers') ? hw_progression_highest_tiers($uid) : [];
@@ -215,7 +215,7 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
     }
     if (isset($_POST['identity_tags'])) {
         $tags = array_slice(
-            array_values(array_filter(array_map('sanitize_text_field', array_map('trim', explode(',', (string) wp_unslash($_POST['identity_tags'])))))),
+            array_values(array_filter(array_map('sanitize_text_field', array_map('trim', explode(',', sanitize_text_field(wp_unslash((string) $_POST['identity_tags']))))))),
             0,
             5
         );

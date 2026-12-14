@@ -199,10 +199,12 @@ if (!function_exists('hw_profile_handle_avatar_upload')) {
      * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
      */
     function hw_profile_handle_avatar_upload() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by AJAX caller; upload validated via is_uploaded_file and finfo_file.
         if (empty($_FILES['avatar']) || !isset($_FILES['avatar']['tmp_name']) || !is_uploaded_file($_FILES['avatar']['tmp_name'])) {
             return ['ok' => false, 'error' => __('No photo received.', 'default')];
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by AJAX caller; validated below before wp_handle_upload.
         $file = $_FILES['avatar'];
         $max_bytes = 2 * 1024 * 1024;
         if ((int) ($file['size'] ?? 0) > $max_bytes) {

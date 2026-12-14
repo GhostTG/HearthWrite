@@ -593,11 +593,12 @@ if (!function_exists('hw_profile_render_hearth_overview')) {
                                 <article class="hw-profile__guestbook-note">
                                     <?php
                                     if (function_exists('hw_cosmetics_flair_avatar_html') && !empty($note['avatar'])) {
+                                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_cosmetics_flair_avatar_html() escapes all dynamic values internally.
                                         echo hw_cosmetics_flair_avatar_html((int) $note['author_id'], (string) $note['avatar'], [
                                             'class' => 'hw-flair-avatar hw-profile__guestbook-avatar',
                                             'alt' => (string) $note['author_name'],
                                             'size' => 40,
-                                        ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                        ]);
                                     } elseif ($note['avatar'] !== '') {
                                         echo '<img class="hw-profile__guestbook-avatar" src="' . esc_url($note['avatar']) . '" alt="" width="40" height="40" loading="lazy" />';
                                     }
@@ -1148,11 +1149,12 @@ if (!function_exists('hw_profile_render_hearth_author_overview')) {
                                 <article class="hw-profile__guestbook-note">
                                     <?php
                                     if (function_exists('hw_cosmetics_flair_avatar_html') && !empty($note['avatar'])) {
+                                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_cosmetics_flair_avatar_html() escapes all dynamic values internally.
                                         echo hw_cosmetics_flair_avatar_html((int) $note['author_id'], (string) $note['avatar'], [
                                             'class' => 'hw-flair-avatar hw-profile__guestbook-avatar',
                                             'alt' => (string) $note['author_name'],
                                             'size' => 40,
-                                        ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                        ]);
                                     } elseif ($note['avatar'] !== '') {
                                         echo '<img class="hw-profile__guestbook-avatar" src="' . esc_url($note['avatar']) . '" alt="" width="40" height="40" loading="lazy" />';
                                     }

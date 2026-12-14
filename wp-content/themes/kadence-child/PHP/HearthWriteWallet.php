@@ -181,6 +181,7 @@ if (!function_exists('hw_wallet_shortcode')) {
         $packs = function_exists('hw_ember_packs') ? hw_ember_packs() : [];
         $stripe_live = function_exists('hw_monetization_stripe_configured') && hw_monetization_stripe_configured();
         $recent = isset($wallet['recent']) && is_array($wallet['recent']) ? $wallet['recent'] : [];
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $purchase = isset($_GET['purchase']) ? sanitize_key(wp_unslash((string) $_GET['purchase'])) : '';
         $gift = function_exists('hw_embers_gift_hearth_amount') ? (int) hw_embers_gift_hearth_amount($uid) : 5;
         $peer_bps = function_exists('hw_monetization_fee_bps_peer_embers') ? (int) hw_monetization_fee_bps_peer_embers() : 500;

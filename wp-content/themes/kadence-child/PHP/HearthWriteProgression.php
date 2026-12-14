@@ -644,7 +644,8 @@ if (!function_exists('hw_progression_daily_earned')) {
         $tbl = hw_progression_log_table();
         $day = current_time('Y-m-d');
         $sum = $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(amount),0) FROM {$tbl} WHERE user_id=%d AND track=%s AND created_at >= %s AND amount > 0",
+            "SELECT COALESCE(SUM(amount),0) FROM %i WHERE user_id=%d AND track=%s AND created_at >= %s AND amount > 0",
+            $tbl,
             (int) $user_id,
             sanitize_key((string) $track),
             $day . ' 00:00:00'
@@ -679,7 +680,8 @@ if (!function_exists('hw_progression_grant_xp')) {
         $tbl = hw_progression_log_table();
 
         $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE user_id=%d AND reason=%s AND ref_key=%s LIMIT 1",
+            "SELECT id FROM %i WHERE user_id=%d AND reason=%s AND ref_key=%s LIMIT 1",
+            $tbl,
             $user_id,
             $reason !== '' ? $reason : 'grant',
             $ref
@@ -784,7 +786,8 @@ if (!function_exists('hw_progression_award_badge')) {
         global $wpdb;
         $tbl = hw_progression_badges_table();
         $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$tbl} WHERE user_id=%d AND family=%s AND tier=%d LIMIT 1",
+            "SELECT id FROM %i WHERE user_id=%d AND family=%s AND tier=%d LIMIT 1",
+            $tbl,
             $user_id,
             $family,
             $tier
@@ -850,13 +853,15 @@ if (!function_exists('hw_progression_user_badges')) {
         }
         if ($track !== '') {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT family, tier, track, unlocked_at FROM {$tbl} WHERE user_id=%d AND track=%s ORDER BY family ASC, tier ASC",
+                "SELECT family, tier, track, unlocked_at FROM %i WHERE user_id=%d AND track=%s ORDER BY family ASC, tier ASC",
+                $tbl,
                 $user_id,
                 sanitize_key($track)
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT family, tier, track, unlocked_at FROM {$tbl} WHERE user_id=%d ORDER BY track ASC, family ASC, tier ASC",
+                "SELECT family, tier, track, unlocked_at FROM %i WHERE user_id=%d ORDER BY track ASC, family ASC, tier ASC",
+                $tbl,
                 $user_id
             ), ARRAY_A);
         }
@@ -952,14 +957,16 @@ if (!function_exists('hw_progression_recent_log')) {
         $limit = max(1, min(40, (int) $limit));
         if ($track !== '') {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT amount, reason, ref_key, created_at, track FROM {$tbl} WHERE user_id=%d AND track=%s ORDER BY id DESC LIMIT %d",
+                "SELECT amount, reason, ref_key, created_at, track FROM %i WHERE user_id=%d AND track=%s ORDER BY id DESC LIMIT %d",
+                $tbl,
                 $user_id,
                 sanitize_key($track),
                 $limit
             ), ARRAY_A);
         } else {
             $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT amount, reason, ref_key, created_at, track FROM {$tbl} WHERE user_id=%d ORDER BY id DESC LIMIT %d",
+                "SELECT amount, reason, ref_key, created_at, track FROM %i WHERE user_id=%d ORDER BY id DESC LIMIT %d",
+                $tbl,
                 $user_id,
                 $limit
             ), ARRAY_A);
@@ -1128,7 +1135,8 @@ if (!function_exists('hw_progression_quest_complete')) {
                 $tbl = hw_progression_log_table();
                 $day_start = current_time('Y-m-d') . ' 00:00:00';
                 $has_arena = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT id FROM {$tbl} WHERE user_id=%d AND reason=%s AND created_at >= %s LIMIT 1",
+                    "SELECT id FROM %i WHERE user_id=%d AND reason=%s AND created_at >= %s LIMIT 1",
+                    $tbl,
                     $user_id,
                     'arena_submit',
                     $day_start
@@ -1372,7 +1380,7 @@ if (!function_exists('hw_progression_load_render')) {
 
 if (!function_exists('hw_progression_request_needs_render')) {
     function hw_progression_request_needs_render() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         if ($uri === '') {
             return false;
         }

@@ -141,6 +141,7 @@ if (!function_exists('hw_premium_shortcode')) {
         $stripe_live = function_exists('hw_monetization_stripe_configured') && hw_monetization_stripe_configured();
         $has_reader = $uid && function_exists('hw_user_has_reader_premium') && hw_user_has_reader_premium($uid);
         $has_author = $uid && function_exists('hw_user_has_author_premium') && hw_user_has_author_premium($uid);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $sub = isset($_GET['sub']) ? sanitize_key(wp_unslash((string) $_GET['sub'])) : '';
         $login = wp_login_url(home_url('/premium/'));
 

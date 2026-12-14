@@ -258,7 +258,7 @@ add_action('template_redirect', static function () {
     if (is_admin()) {
         return;
     }
-    $req = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
+    $req = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
     $path = (string) wp_parse_url($req, PHP_URL_PATH);
     if ($path === '' ) {
         return;
@@ -632,7 +632,7 @@ if (!function_exists('hw_guidebook_load_render')) {
 
 if (!function_exists('hw_guidebook_request_is_hub')) {
     function hw_guidebook_request_is_hub() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         if ($uri === '') {
             return false;
         }

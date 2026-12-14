@@ -52,6 +52,7 @@ if (!function_exists('hw_story_manager_focus_enabled')) {
      * QA: ?hw_sm_focus=0|1
      */
     function hw_story_manager_focus_enabled() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query param
         if (isset($_GET['hw_sm_focus'])) {
             $v = sanitize_key((string) wp_unslash($_GET['hw_sm_focus']));
             if ($v === '0' || $v === 'off' || $v === 'false') {
@@ -61,6 +62,7 @@ if (!function_exists('hw_story_manager_focus_enabled')) {
                 return true;
             }
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if (defined('HW_STORY_MANAGER_FOCUS')) {
             return (bool) HW_STORY_MANAGER_FOCUS;
         }
@@ -1011,6 +1013,7 @@ if (!function_exists('hw_story_manager_ajax_preview')) {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- chapter HTML sanitized by hw_story_manager_preview_html().
         $content = isset($_POST['content']) ? (string) wp_unslash($_POST['content']) : '';
         $preview = hw_story_manager_preview_html($chapter_id, $story_id, $content);
         if (is_wp_error($preview)) {
@@ -1150,7 +1153,7 @@ add_action('template_redirect', static function () {
     if (!is_user_logged_in()) {
         $login = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('login', '/login/')
-            : wp_login_url(home_url(isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '/studio/write/'));
+            : wp_login_url(home_url(isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '/studio/write/'));
         wp_safe_redirect($login);
         exit;
     }
@@ -1162,6 +1165,7 @@ add_action('template_redirect', static function () {
         exit;
     }
     if (function_exists('hw_story_manager_focus_enabled') && !hw_story_manager_focus_enabled()) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
         $dest = function_exists('hw_story_manager_manage_url')
             ? hw_story_manager_manage_url($story_id)
@@ -1199,6 +1203,7 @@ if (!function_exists('hw_story_manager_shortcode_focus')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             return '';
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $story_id = isset($_GET['story_id']) ? absint($_GET['story_id']) : 0;
         if ($story_id <= 0 || !function_exists('hw_ad_chapter_user_can_edit_story') || !hw_ad_chapter_user_can_edit_story($story_id)) {
             $stories = function_exists('hw_author_dashboard_panel_url')

@@ -19,7 +19,8 @@ if (!function_exists('hw_rate_limit_reader_key')) {
         if (is_user_logged_in()) {
             return 'user_' . (int) get_current_user_id();
         }
-        return 'anon_' . substr(md5((string) ($_SERVER['REMOTE_ADDR'] ?? 'x')), 0, 16);
+        $remote_addr = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : 'x';
+        return 'anon_' . substr(md5($remote_addr), 0, 16);
     }
 }
 

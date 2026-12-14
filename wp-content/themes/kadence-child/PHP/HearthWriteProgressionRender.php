@@ -306,6 +306,7 @@ if (!function_exists('hw_progression_render_path_modal')) {
                 </p>
                 <div class="hw-prog-path-modal__body">
                     <?php
+                    // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_progression_render_badge_lane() escapes all dynamic values internally.
                     echo hw_progression_render_badge_lane(
                         __('In progress', 'default'),
                         __('Closest badge upgrades on this path.', 'default'),
@@ -324,6 +325,7 @@ if (!function_exists('hw_progression_render_path_modal')) {
                         $parts['locked'],
                         'hw-prog-lane--locked'
                     );
+                    // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
                     if ($in_count + $earned_count + $locked_count === 0) {
                         echo '<p class="hw-prog-hint">' . esc_html__('Badges unlock as you read, write, and engage.', 'default') . '</p>';
                     }
@@ -515,6 +517,7 @@ if (!function_exists('hw_progression_render_badge_wall')) {
             echo '<h3 class="hw-prog-wall-caption">' . esc_html($caption) . '</h3>';
         }
         echo '<div class="hw-prog-journey-lanes">';
+        // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_progression_render_badge_lane() escapes all dynamic values internally.
         echo hw_progression_render_badge_lane(
             __('In progress', 'default'),
             __('Closest upgrades — progress bars show your next metal.', 'default'),
@@ -533,6 +536,7 @@ if (!function_exists('hw_progression_render_badge_wall')) {
             $parts['locked'],
             'hw-prog-lane--locked'
         );
+        // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
         echo '</div>';
         return ob_get_clean();
     }

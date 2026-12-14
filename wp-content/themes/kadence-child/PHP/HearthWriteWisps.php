@@ -179,7 +179,7 @@ if (!function_exists('hw_wisps_balance')) {
         $cur_ph = implode(',', array_fill(0, count($currencies), '%s'));
         $case = hw_ledger_balance_sql();
         // Exclude hard Embers rows still on account_type=embers with hard meta / purchase types.
-        $sql = "SELECT COALESCE(SUM({$case}), 0) FROM {$tbl}
+        $sql = "SELECT COALESCE(SUM({$case}), 0) FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_ph})
             AND currency IN ({$cur_ph})
@@ -191,8 +191,8 @@ if (!function_exists('hw_wisps_balance')) {
                     OR meta_json LIKE '%\"hard\": true%'
                 )
             )";
-        $params = array_merge([$user_id], $types, $currencies);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $params = array_merge([$tbl, $user_id], $types, $currencies);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $case bound via $params.
         return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $params)));
     }
 }
@@ -554,12 +554,13 @@ if (!function_exists('hw_wisps_recent_activity')) {
         $currencies = hw_wisps_soft_currencies();
         $type_ph = implode(',', array_fill(0, count($types), '%s'));
         $cur_ph = implode(',', array_fill(0, count($currencies), '%s'));
-        $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM {$tbl}
+        $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_ph})
             AND currency IN ({$cur_ph})
             ORDER BY id DESC LIMIT %d";
-        $params = array_merge([$user_id], $types, $currencies, [$limit]);
+        $params = array_merge([$tbl, $user_id], $types, $currencies, [$limit]);
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
         $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
         if (!is_array($rows)) {
             return [];

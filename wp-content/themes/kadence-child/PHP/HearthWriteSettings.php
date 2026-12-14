@@ -693,7 +693,9 @@ if (!function_exists('hw_settings_shortcode')) {
         $cooloff = hw_account_delete_cooloff_days();
         $story_count = count(hw_account_author_story_ids($uid));
         $pending_email = sanitize_email((string) get_user_meta($uid, 'hw_email_pending', true));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $email_flash = isset($_GET['hw_email_confirmed']) ? true : false;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $email_verified_flash = isset($_GET['hw_email_verified']) ? true : false;
         $email_verified_flag = (string) get_user_meta($uid, 'hw_email_verified', true);
         $needs_email_verify = ($email_verified_flag === '0');
@@ -1087,14 +1089,16 @@ if (!function_exists('hw_settings_shortcode')) {
                         </div>
                         <div class="hw-settings__card hw-settings__card--notif">
                             <?php
+                            // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_notifications_render_prefs_form() escapes all dynamic values internally.
                             echo function_exists('hw_notifications_render_prefs_form')
                                 ? hw_notifications_render_prefs_form([
                                     'id' => 'hw-settings-notif-prefs',
                                     'id_prefix' => 'hw-settings-notif',
                                     'show_heading' => false,
                                     'class' => 'hw-settings__notif-form',
-                                ]) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                ])
                                 : '';
+                            // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
                             ?>
                         </div>
                     </section>

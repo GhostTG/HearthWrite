@@ -468,14 +468,13 @@ if (!function_exists('hw_clay_footer_html')) {
     function hw_clay_footer_html() {
         $home = function_exists('home_url') ? home_url('/') : '/';
         $year = function_exists('wp_date') ? wp_date('Y') : gmdate('Y');
-        $label = esc_attr__('Footer', 'default');
         echo '<footer class="foot cfoot">';
         echo '<a class="flogo" href="' . esc_url($home) . '">';
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static flame mark; fills use --cbtn.
         echo '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="var(--cbtn)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/><path fill="none" stroke="var(--cbtn)" stroke-width="1.6" d="M4 21.5h16"/></svg>';
         echo esc_html('Hearthwrite');
         echo '</a>';
-        echo '<nav aria-label="' . $label . '">';
+        echo '<nav aria-label="' . esc_attr__('Footer', 'default') . '">';
         foreach (hw_clay_footer_links() as $link) {
             $text = isset($link['label']) ? (string) $link['label'] : '';
             $url = isset($link['url']) ? (string) $link['url'] : '';

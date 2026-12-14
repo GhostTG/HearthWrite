@@ -54,7 +54,7 @@ function hw_metric_count_interactions($story_id, $type = '') {
 
     if ($type === '') {
         return (int) $wpdb->get_var(
-            $wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE story_id = %d", $story_id)
+            $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id = %d", $table, $story_id)
         );
     }
 
@@ -80,10 +80,11 @@ function hw_metric_count_distinct_fans($story_id) {
     return (int) $wpdb->get_var(
         $wpdb->prepare(
             "SELECT COUNT(DISTINCT reader_key)
-             FROM {$table}
+             FROM %i
              WHERE story_id = %d
                AND interaction_type IN ('follow', 'favorite', 'reader_status', 'review', 'chapter_progress')
                AND reader_key <> ''",
+            $table,
             $story_id
         )
     );

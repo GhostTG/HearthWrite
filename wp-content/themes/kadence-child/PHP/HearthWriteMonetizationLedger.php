@@ -317,8 +317,8 @@ if (!function_exists('hw_ledger_raw_balance')) {
         $case = hw_ledger_balance_sql();
 
         if ($account_type !== '') {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
             return (int) $wpdb->get_var($wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
                 "SELECT COALESCE(SUM({$case}), 0) FROM %i WHERE account_id = %d AND account_type = %s",
                 $table,
                 $account_id,
@@ -326,8 +326,8 @@ if (!function_exists('hw_ledger_raw_balance')) {
             ));
         }
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
         return (int) $wpdb->get_var($wpdb->prepare(
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
             "SELECT COALESCE(SUM({$case}), 0) FROM %i WHERE account_id = %d",
             $table,
             $account_id
@@ -408,12 +408,12 @@ if (!function_exists('hw_ledger_debit')) {
 
         // The derived-table wrapper is required: MySQL refuses a subquery on the
         // table being inserted into unless it is materialized first.
-        $sql = "INSERT INTO {$table}
+        $sql = "INSERT INTO %i
                     (account_type, account_id, entry_type, amount_cents, currency, idempotency_key, meta_json, created_at)
                 SELECT %s, %d, %s, %d, %s, %s, %s, %s
                 FROM (
                     SELECT COALESCE(SUM({$case}), 0) AS balance
-                    FROM {$table}
+                    FROM %i
                     WHERE account_id = %d
                       AND account_type IN ({$type_slots})
                       AND currency IN ({$currency_slots})
@@ -423,6 +423,7 @@ if (!function_exists('hw_ledger_debit')) {
 
         $params = array_merge(
             [
+                $table,
                 $account_type,
                 $account_id,
                 $entry_type,
@@ -431,6 +432,7 @@ if (!function_exists('hw_ledger_debit')) {
                 $key,
                 $meta ? wp_json_encode($meta) : null,
                 current_time('mysql'),
+                $table,
                 $account_id,
             ],
             $account_types,
@@ -439,6 +441,7 @@ if (!function_exists('hw_ledger_debit')) {
         );
 
         $suppressed = $wpdb->suppress_errors(true);
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $case/$balance_extra bound via $params.
         $affected = $wpdb->query($wpdb->prepare($sql, $params));
         $insert_error = (string) $wpdb->last_error;
         $wpdb->suppress_errors($suppressed);

@@ -1010,9 +1010,11 @@ add_action('wp_ajax_hw_story_art_submit', static function () {
     if (!$agreed) {
         wp_send_json_error(['message' => __('You must agree to the display license.', 'default')], 400);
     }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- upload validated via is_uploaded_file, hw_story_art_screen_file, and media_handle_upload.
     if (empty($_FILES['artwork']) || !isset($_FILES['artwork']['tmp_name']) || !is_uploaded_file($_FILES['artwork']['tmp_name'])) {
         wp_send_json_error(['message' => __('No image received.', 'default')], 400);
     }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- upload array validated below and handled by media_handle_upload.
     $file = $_FILES['artwork'];
     if ((int) ($file['size'] ?? 0) > 8 * 1024 * 1024) {
         wp_send_json_error(['message' => __('Image must be 8MB or smaller.', 'default')], 400);

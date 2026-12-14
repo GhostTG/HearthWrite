@@ -184,8 +184,9 @@ function hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key = '')
         global $wpdb;
         $marks = hw_tracking_table('hw_tracking_marks');
         $completed = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT chapter_id) FROM {$marks}
+            "SELECT COUNT(DISTINCT chapter_id) FROM %i
              WHERE story_id = %d AND reader_key = %s AND mark_type = 'hw_chapter_completed_reader_keys' AND chapter_id > 0",
+            $marks,
             $story_id,
             $reader_key
         ));
@@ -259,7 +260,7 @@ function hw_ratings_get_reviewer_profile_row($user_id) {
         return null;
     }
     $table = hw_table_name('hw_reviewer_profiles');
-    return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE user_id = %d LIMIT 1", $user_id), ARRAY_A);
+    return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE user_id = %d LIMIT 1", $table, $user_id), ARRAY_A);
 }
 
 function hw_ratings_ensure_reviewer_profile($user_id) {
@@ -407,8 +408,9 @@ function hw_calculate_anti_spam_modifier($review_id, $story_id, $user_id) {
         global $wpdb;
         $table = hw_table_name('hw_reader_interactions');
         $recent = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$table}
+            "SELECT COUNT(*) FROM %i
              WHERE reader_key = %s AND interaction_type = 'review' AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)",
+            $table,
             'user_' . $user_id
         ));
         if ($recent >= 8) {
