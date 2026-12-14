@@ -4,6 +4,10 @@ import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
+const OutlineBoard = lazy(() => import("./outline/OutlineBoard").then((m) => ({ default: m.OutlineBoard })));
+const ExportPanel = lazy(() => import("./export/ExportPanel").then((m) => ({ default: m.ExportPanel })));
+const SplitReferencePane = lazy(() => import("./writing/SplitReferencePane").then((m) => ({ default: m.SplitReferencePane })));
+const SnapshotPanel = lazy(() => import("./writing/SnapshotPanel").then((m) => ({ default: m.SnapshotPanel })));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
@@ -101,6 +105,8 @@ export function DeskLayout() {
   const [split, setSplit] = useState(false);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [piecesEpoch, setPiecesEpoch] = useState(0);
+  const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "snapshots">("chapter");
+  const [restorePayload, setRestorePayload] = useState<{ key: number; title: string; html: string } | null>(null);
   const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
     t = roundAxis(t);
@@ -173,6 +179,8 @@ export function DeskLayout() {
       key={chapter.id}
       boot={boot}
       chapter={chapter}
+      zen={zen}
+      restorePayload={restorePayload}
       content={chapterHtml}
       entities={payload.entities}
       saveLabel={saveLabel(saveState)}
@@ -220,13 +228,17 @@ export function DeskLayout() {
     />
   );
   const outlineSurface = (
-    <section className="hw-sm-outline-board" aria-label="Outline">
-      <header className="hw-sm-outline-head">
-        <h2>Outline</h2>
-      </header>
-      {noChapters ? <p>Outline shows the volumes, arcs, and chapters of this story.</p> : null}
-      {outlineBody}
-    </section>
+    <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading outline…</p>}>
+      <OutlineBoard
+        boot={boot}
+        chapters={chapters}
+        tree={payload.tree}
+        entities={payload.entities}
+        links={payload.links}
+        treeView={outlineBody}
+        onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
+      />
+    </Suspense>
   );
 
   const timelineSurface = (
@@ -310,6 +322,17 @@ export function DeskLayout() {
         desk.patch({ utility: null });
       }}
     />
+  ) : utility === "export" ? (
+    <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading export…</p>}>
+      <ExportPanel
+        boot={boot}
+        details={payload.details}
+        chapters={chapters}
+        entities={payload.entities}
+        links={payload.links}
+        onClose={() => desk.patch({ utility: null })}
+      />
+    </Suspense>
   ) : null;
 
   const lastChapterId = readLastChapter(storyId);
@@ -349,6 +372,7 @@ export function DeskLayout() {
       onPieces={() => desk.goMode("pieces")}
       onDetails={() => desk.patch({ utility: "details", zen: false })}
       onImport={() => desk.patch({ utility: "import", zen: false })}
+      onExport={() => desk.patch({ utility: "export", zen: false })}
       notice={notice}
       search={(
         <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
@@ -364,7 +388,92 @@ export function DeskLayout() {
 
   const mapSurface = <MapView playhead={playhead} playbackEpoch={playbackEpoch} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
 
-  const inspectorNode = (
+  const showWriteTabs = mode === "write" && !activeUtility && Boolean(chapter) && !entity;
+  const inspectorNode = showWriteTabs ? (
+    <>
+      <div className="hw-sm-ins-tabs" role="tablist" aria-label="Chapter sidebar">
+        {([["chapter", "Chapter"], ["reference", "Reference"], ["snapshots", "Snapshots"]] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={writeTab === id}
+            className={writeTab === id ? "on" : undefined}
+            onClick={() => setWriteTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {writeTab === "reference" && chapter ? (
+        <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading reference…</p>}>
+          <SplitReferencePane
+            boot={boot}
+            currentChapterId={chapter.id}
+            chapters={chapters}
+            entities={payload.entities}
+            notes={payload.notes}
+            onOpenDossier={(kind, id) => {
+              desk.goMode("pieces", { railTab: "codex" });
+              desk.openRecord(kind, id);
+            }}
+            onClose={() => setWriteTab("chapter")}
+          />
+        </Suspense>
+      ) : writeTab === "snapshots" && chapter ? (
+        <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading snapshots…</p>}>
+          <SnapshotPanel
+            boot={boot}
+            chapterId={chapter.id}
+            currentTitle={chapter.title || ""}
+            currentHtml={chapterHtml}
+            onRestore={(nextTitle, nextHtml) => {
+              setRestorePayload({ key: Date.now(), title: nextTitle, html: nextHtml });
+              setWriteTab("chapter");
+            }}
+            onClose={() => setWriteTab("chapter")}
+          />
+        </Suspense>
+      ) : (
+        <DeskInspector
+          mode={mode}
+          playhead={undefined}
+          onContinuityJump={undefined}
+          temporalDraft={temporalDraft}
+          onDraft={setTemporalDraft}
+          storyTitle={storyTitle}
+          storyBadge={storyStatusLabel(payload.story.story_status)}
+          chapter={chapter || null}
+          chapters={chapters}
+          entities={payload.entities}
+          notes={payload.notes}
+          links={payload.links}
+          addToken={notesAddToken}
+          focusNoteId={notesFocusId}
+          entity={null}
+          stages={stages}
+          onSaveMeta={(id, summary, purpose) => void desk.saveChapterMeta(id, summary, purpose).catch(desk.fail)}
+          onSaveNote={(note, id) => desk.saveChapterNote(note, id)}
+          onDeleteNote={desk.deleteNote}
+          onJump={(targetChapterId, noteId) => {
+            desk.patch({ notesFocusId: noteId });
+            if (targetChapterId !== chapterId) void desk.openChapter(targetChapterId).catch(desk.fail);
+          }}
+          onOpen={desk.openRecord}
+          onLink={(fromKind, fromId, toKind, toId, role) => {
+            void desk.linkPair(fromKind, fromId, toKind, toId, role).catch(desk.fail);
+          }}
+          onUnlink={(id) => void desk.unlink(id).catch(desk.fail)}
+          onSaveEntity={(next) => void desk.saveEntity(next, false).catch(desk.fail)}
+          onDeleteEntity={() => undefined}
+          onShowChapter={() => desk.patch({ entityId: null, inspectorCollapsed: false })}
+          onUpload={() => undefined}
+          onAddPlot={(name) => void desk.addPlotForCharacter(name).catch(desk.fail)}
+          onConvert={() => undefined}
+        />
+      )}
+    </>
+  ) : (
     <DeskInspector
       mode={mode}
       playhead={spatialMode && !activeUtility ? playhead : undefined}

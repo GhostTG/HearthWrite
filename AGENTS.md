@@ -114,7 +114,20 @@ Supporting reference: [hearthwrite-reference.md](.cursor/skills/debug-wordpress-
 
 **UI precedence:** [`hard/LOCKED.md`](hard/LOCKED.md) and [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults. Clay tokens beat the Nov-26 Guidelines where they disagree.
 
-## Subagents (`.cursor/agents/`)
+## Antigravity Orchestration (`.agents/`)
+
+Reusable multi-agent configuration for ongoing HearthWrite development (reconciled with global `hearthwrite-orchestrator` rules and 4-tier `resource-routing`):
+
+- **Specialist subagents (`.agents/agents/`):**
+  - `hw-architect` — read-only technical architecture, `graphify`/vault research, contract impact & planning
+  - `hw-frontend` — Vite/React/TypeScript & Clay token CSS builder (`frontend/src/**`)
+  - `hw-backend` — WordPress/Kadence-child PHP, Pods, custom tables & AJAX/REST builder
+  - `hw-security-auditor` — read-only DB query, nonce, capability, escaping & contract-guard auditor
+  - `hw-qa-reviewer` — read-only test/gate runner, diff review & Playwright visual QA reviewer
+- **Project skills (`.agents/skills/`):** `hearthwrite-architecture`, `hearthwrite-wordpress`, `hearthwrite-frontend`, `hearthwrite-testing`, `hearthwrite-git-worktrees`, `hearthwrite-code-review`, `hearthwrite-security-audit` (plus global `hearthwrite-design`, `homepage-design-principles`, `resource-routing`).
+- **Native `run_workflow` scripts (`.agents/workflows/`):** `feature_implement.py`, `bug_diagnose.py`, `release_readiness.py`.
+
+## Subagents (`.cursor/agents/` — legacy reference)
 
 Delegate for focused reviews (Task tool):
 

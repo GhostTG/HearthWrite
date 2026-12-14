@@ -9,6 +9,21 @@ import { FeatureTag, FeatureTagFields } from "./FeatureTag";
 
 const systemRoles = new Set(["related", "appears", "timeline", "timeline_flow", "flow", "plot", "chapter_note", "drafted", "pin_of", "placed"]);
 
+type CustomField = { label: string; value: string };
+
+function readCustomFields(raw: string | undefined): CustomField[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is CustomField => item && typeof item.label === "string" && typeof item.value === "string")
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
 export function ComponentDossier({ entity }: { entity: EntityRow }) {
   const desk = useDesk();
   const { entities, links, notes, tree } = desk.payload;
@@ -25,6 +40,11 @@ export function ComponentDossier({ entity }: { entity: EntityRow }) {
   const targets = entities.filter((row) => row.id !== entity.id && ["character", "location", "plot_thread", "world_entry"].includes(row.entity_type));
   const changed = draft !== entity || !!file;
   const attrs = (next: Record<string, string>) => setDraft((current) => ({ ...current, attrs: next }));
+  const customFields = readCustomFields(draft.attrs.custom_fields);
+  const setCustomFields = (next: CustomField[]) => {
+    const clean = next.slice(0, 20);
+    attrs({ ...draft.attrs, custom_fields: clean.length ? JSON.stringify(clean) : "" });
+  };
 
   async function save() {
     if (busy || !draft.name.trim()) return;
@@ -121,6 +141,45 @@ export function ComponentDossier({ entity }: { entity: EntityRow }) {
               </label>
             </div>
           </div>
+          <section className="hw-sm-component-well hw-sm-custom-fields" aria-label="Custom fields">
+            <div className="hw-sm-pieces-line">
+              <h3>Custom fields</h3>
+              <button
+                type="button"
+                className="hw-sm-textbtn"
+                disabled={customFields.length >= 20}
+                onClick={() => setCustomFields([...customFields, { label: "", value: "" }])}
+              >
+                + Add field
+              </button>
+            </div>
+            {customFields.map((field, idx) => (
+              <div key={idx} className="hw-sm-custom-field-row">
+                <input
+                  aria-label={`Field ${idx + 1} label`}
+                  placeholder="Field name"
+                  maxLength={48}
+                  value={field.label}
+                  onChange={(event) => setCustomFields(customFields.map((f, i) => (i === idx ? { ...f, label: event.target.value } : f)))}
+                />
+                <input
+                  aria-label={`Field ${idx + 1} value`}
+                  placeholder="Value"
+                  maxLength={240}
+                  value={field.value}
+                  onChange={(event) => setCustomFields(customFields.map((f, i) => (i === idx ? { ...f, value: event.target.value } : f)))}
+                />
+                <button
+                  type="button"
+                  className="hw-sm-btn"
+                  aria-label={`Remove field ${idx + 1}`}
+                  onClick={() => setCustomFields(customFields.filter((_, i) => i !== idx))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </section>
         </fieldset>
       </form>
       {relationships}

@@ -207,9 +207,7 @@
   color: var(--hw-sm-muted);
 }
 
-.hw-sm textarea,
-.hw-sm input,
-.hw-sm select {
+.hw-sm :where(textarea, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
   width: 100%;
   box-sizing: border-box;
   background: var(--hw-sm-control);
@@ -218,6 +216,55 @@
   border-radius: 8px;
   padding: 0.55rem 0.7rem;
   font: 0.95rem/1.45 var(--hw-font-ui, "DM Sans", sans-serif);
+}
+
+.hw-sm input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.hw-sm input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-sm input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border: 2px solid var(--pri-ink);
+  border-radius: var(--hw-radius-pill);
+  background: var(--cbtn-hi);
+  box-shadow: var(--raised);
+}
+
+.hw-sm input[type="range"]::-moz-range-track {
+  height: 5px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-sm input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pri-ink);
+  border-radius: var(--hw-radius-pill);
+  background: var(--cbtn-hi);
+  box-shadow: var(--raised);
 }
 
 .hw-sm input[type="checkbox"],
@@ -2886,7 +2933,7 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 
 .hw-sm-desk.hw-sm-desk--overview .hw-sm-paper2-col { max-width: 52rem; }
 
-.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col,
+.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col { max-width: none; }
 .hw-sm-desk.hw-sm-desk--records .hw-sm-paper2-col { max-width: 46rem; }
 
 .hw-sm-desk.hw-sm-desk--utility .hw-sm-paper2-col { max-width: 58rem; }
@@ -3282,10 +3329,18 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-binder2 .hw-sm-tree-grip,
 .hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-grip,
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-grip {
-  width: 16px;
-  min-height: 42px;
+  width: 14px;
+  min-height: 36px;
   padding: 0;
-  opacity: 1;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.hw-sm-desk .hw-sm-binder2 .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter:hover .hw-sm-tree-grip,
+.hw-sm-desk .hw-sm-tree-chapter.is-dragging .hw-sm-tree-grip {
+  opacity: 0.6;
 }
 
 .hw-sm-desk .hw-sm-binder2 .hw-sm-tree-open,
@@ -3383,13 +3438,15 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   transition: none;
 }
 
-/* current chapter: same rounded well on Home and the manuscript rail */
+/* current chapter: pure sunken clay recess on Home and the manuscript rail */
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-open,
 .hw-sm-desk .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
   color: var(--text);
   background: var(--well);
-  box-shadow: inset 2px 0 0 var(--ember);
-  border-radius: 6px;
+  border: 0;
+  box-shadow: var(--clay-recess);
+  border-radius: var(--r-well);
+  padding-inline: 6px;
   font-weight: 600;
 }
 
@@ -4386,7 +4443,8 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter.is-current {
   background: var(--well);
-  box-shadow: var(--recess), inset 2px 0 0 var(--ember);
+  border: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--ground) 50%, transparent);
   border-radius: var(--r-card);
 }
 .hw-sm-desk .hw-sm-tree--outline .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
@@ -4489,4 +4547,35 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
 .hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter-main {
   min-height: 42px;
   height: 42px;
+}
+
+.hw-sm-ins-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 4px;
+  margin: 10px 10px 4px 44px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-desk .hw-sm-ins-tabs button,
+.hw-sm-ins-tabs button {
+  min-height: 0;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font: 600 12px var(--ui);
+  cursor: pointer;
+}
+
+.hw-desk .hw-sm-ins-tabs button.on,
+.hw-sm-ins-tabs button.on {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-highlight), 0 2px 5px var(--shade-clay);
 }
