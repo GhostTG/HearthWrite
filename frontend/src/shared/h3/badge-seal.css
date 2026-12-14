@@ -1,109 +1,94 @@
-/* HearthWrite Gamification v4 — A1 Faceted Relief Seal & VFX Hooks (tokens only) */
+/* HearthWrite Gamification v4 — Satin Glazed Ceramic & Metal Inlay 2-layer Seals (tokens only) */
 
-.hw-a1-seal {
-  --seal-hi: var(--seal-t2-hi);
-  --seal-lo: var(--seal-t2-lo);
-  --seal-core: var(--seal-t2-core);
+.hw-ceramic-seal {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  overflow: hidden;
-  transition: transform 0.22s ease, filter 0.22s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+  will-change: transform;
 }
 
-.hw-a1-seal svg {
+.hw-ceramic-seal__frame {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base)) 48%, transparent));
 }
 
-.hw-a1-seal .hw-a1-hi {
-  fill: var(--seal-hi);
+.hw-ceramic-seal__emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52%;
+  height: 52%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ink-0, var(--bg-base)) 55%, transparent));
 }
 
-.hw-a1-seal .hw-a1-lo {
-  fill: var(--seal-lo);
+.hw-ceramic-seal.is-t3 .hw-ceramic-seal__emblem,
+.hw-ceramic-seal.is-t4 .hw-ceramic-seal__emblem {
+  top: 53%;
+  width: 46%;
+  height: 46%;
 }
 
-.hw-a1-seal .hw-a1-well {
-  fill: var(--seal-well);
+.hw-ceramic-seal.is-locked .hw-ceramic-seal__frame {
+  filter: grayscale(0.82) brightness(0.62) contrast(0.92);
+  opacity: 0.72;
 }
 
-.hw-a1-seal .hw-a1-core {
-  fill: var(--seal-core);
+.hw-ceramic-seal.is-locked .hw-ceramic-seal__emblem {
+  width: 44%;
+  height: 44%;
+  opacity: 0.88;
 }
 
-.hw-a1-seal.is-locked {
-  --seal-hi: var(--seal-locked-hi);
-  --seal-lo: var(--seal-locked-lo);
-  opacity: 0.62;
-}
-
-.hw-a1-seal.is-t1 {
-  --seal-hi: var(--seal-t1-hi);
-  --seal-lo: var(--seal-t1-lo);
-  --seal-core: var(--seal-t1-core);
-}
-
-.hw-a1-seal.is-t2 {
-  --seal-hi: var(--seal-t2-hi);
-  --seal-lo: var(--seal-t2-lo);
-  --seal-core: var(--seal-t2-core);
-}
-
-.hw-a1-seal.is-t3 {
-  --seal-hi: var(--seal-t3-hi);
-  --seal-lo: var(--seal-t3-lo);
-  --seal-core: var(--seal-t3-core);
-}
-
-.hw-a1-seal.is-t4 {
-  --seal-hi: var(--seal-t4-hi);
-  --seal-lo: var(--seal-t4-lo);
-  --seal-core: var(--seal-t4-core);
-}
-
-/* Silhouette clipping for diagonal specular sheen sweep */
-.hw-a1-seal--circle {
-  clip-path: circle(46% at 50% 50%);
-}
-
-.hw-a1-seal--hex {
-  clip-path: polygon(50% 4%, 90% 27%, 90% 73%, 50% 96%, 10% 73%, 10% 27%);
-}
-
-.hw-a1-seal--oct {
-  clip-path: polygon(31% 4%, 69% 4%, 96% 31%, 96% 69%, 69% 96%, 31% 96%, 4% 69%, 4% 31%);
-}
-
-.hw-a1-seal::after {
+/* Masked diagonal metallic sheen sweep across the exact die-cut frame silhouette */
+.hw-ceramic-seal::after {
   content: "";
   position: absolute;
-  inset: -25%;
+  inset: 0;
   pointer-events: none;
   background: linear-gradient(
     115deg,
-    transparent 38%,
-    color-mix(in srgb, var(--paper) 28%, transparent) 50%,
-    transparent 62%
+    transparent 34%,
+    color-mix(in srgb, var(--paper) 34%, transparent) 50%,
+    transparent 66%
   );
-  transform: translateX(-115%);
-  transition: transform 0.55s ease;
+  background-size: 240% 240%;
+  background-position: 160% 0%;
+  opacity: 0;
+  -webkit-mask-image: var(--hw-seal-mask);
+  mask-image: var(--hw-seal-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: background-position 0.65s ease, opacity 0.25s ease;
 }
 
-.hw-a1-seal:not(.is-locked):hover {
-  transform: translateY(-1px) scale(1.03);
+.hw-ceramic-seal:not(.is-locked):hover {
+  transform: translateY(-2px) scale(1.045);
 }
 
-.hw-a1-seal:not(.is-locked):hover::after {
-  transform: translateX(115%);
+.hw-ceramic-seal:not(.is-locked):hover::after {
+  opacity: 1;
+  background-position: -60% 0%;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-a1-seal,
-  .hw-a1-seal::after {
+  .hw-ceramic-seal,
+  .hw-ceramic-seal::after {
     transition: none;
   }
 }
