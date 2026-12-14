@@ -4,6 +4,7 @@ import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
+const OutlineBoard = lazy(() => import("./outline/OutlineBoard").then((m) => ({ default: m.OutlineBoard })));
 import { StructureTree } from "./StructureTree";
 import { postManager } from "./api";
 import { useDesk } from "./deskContext";
@@ -222,13 +223,17 @@ export function DeskLayout() {
     />
   );
   const outlineSurface = (
-    <section className="hw-sm-outline-board" aria-label="Outline">
-      <header className="hw-sm-outline-head">
-        <h2>Outline</h2>
-      </header>
-      {noChapters ? <p>Outline shows the volumes, arcs, and chapters of this story.</p> : null}
-      {outlineBody}
-    </section>
+    <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading outline…</p>}>
+      <OutlineBoard
+        boot={boot}
+        chapters={chapters}
+        tree={payload.tree}
+        entities={payload.entities}
+        links={payload.links}
+        treeView={outlineBody}
+        onOpenChapter={(id) => void desk.openChapter(id).catch(desk.fail)}
+      />
+    </Suspense>
   );
 
   const timelineSurface = (

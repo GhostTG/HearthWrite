@@ -26,6 +26,7 @@ if (is_readable($hw_story_manager_maps)) {
 
 require_once __DIR__ . '/HearthWriteStoryManagerIndexCategories.php';
 require_once __DIR__ . '/HearthWriteStoryManagerSnapshots.php';
+require_once __DIR__ . '/HearthWriteStoryManagerOutline.php';
 
 if (!defined('HW_STORY_MANAGER_DB_VERSION')) {
     define('HW_STORY_MANAGER_DB_VERSION', '1');
