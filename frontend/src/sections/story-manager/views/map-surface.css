@@ -39,7 +39,7 @@
 }
 .hw-desk .atlas-body { display: flex; position: relative; flex: 1; min-height: 0; margin: 0 14px 12px; }
 .hw-desk .atlas-board { position: relative; display: flex; flex: 1; min-width: 0; isolation: isolate; }
-.hw-desk .atlas-viewport { cursor: grab; touch-action: none; background: var(--well); border-radius: var(--r-well); }
+.hw-desk .atlas-viewport { cursor: grab; touch-action: none; overflow: hidden; background: var(--well); border-radius: var(--r-well); }
 .hw-desk .atlas-board::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-well); box-shadow: var(--clay-recess); pointer-events: none; }
 .hw-desk .atlas-viewport.is-marking { cursor: crosshair; }
 .hw-desk .atlas-viewport.is-dragging .canvas-world { transition: none; }

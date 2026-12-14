@@ -34,7 +34,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   temporalDraft: TemporalDraft | null; onDraft: Dispatch<SetStateAction<TemporalDraft | null>>;
 }) {
   const desk = useDesk();
-  const frame = useCanvasFrame();
+  const stage = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const frame = useCanvasFrame({
+    min: 1,
+    max: 4,
+    step: 0.25,
+    bounds: () => viewport.current?.getBoundingClientRect() ?? null,
+  });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
   const [studio, setStudio] = useState(false);
@@ -51,8 +58,6 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const lastVertex = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -108,6 +113,28 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const timer = window.setInterval(() => advance(), 50);
     return () => window.clearInterval(timer);
   }, [playing, temporal]);
+
+  const { zoomBy, reclamp } = frame;
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      zoomBy(event.deltaY < 0 ? 1 : -1, {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      });
+    };
+    const resize = new ResizeObserver(() => reclamp());
+    resize.observe(el);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      resize.disconnect();
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [zoomBy, reclamp]);
 
   async function persist(action: () => Promise<unknown>) {
     if (saving.current) return;
@@ -429,9 +456,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           </div> : null}
           <div className="atlas-zoom" role="group" aria-label="Map zoom">
             <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
-            <button type="button" className="ico" aria-label="Zoom out" onClick={frame.zoomOut}>−</button>
+            <button type="button" className="ico" aria-label="Zoom out" disabled={!frame.canZoomOut} onClick={frame.zoomOut}>−</button>
             <span>{Math.round(frame.scale * 100)}%</span>
-            <button type="button" className="ico" aria-label="Zoom in" onClick={frame.zoomIn}>+</button>
+            <button type="button" className="ico" aria-label="Zoom in" disabled={!frame.canZoomIn} onClick={frame.zoomIn}>+</button>
           </div>
           {preset === "world" ? <>
             <div className="atlas-compass" aria-label="North"><span>N</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 24 16 38 20 24 24 20 38 16 24 2 20 16 16Z M20 2V38 M2 20H38" /></svg></div>
