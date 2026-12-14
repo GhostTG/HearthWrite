@@ -70,7 +70,7 @@
     "wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css": {
       "hwFe": 123
     },
-    "wp-content/themes/kadence-child/PHP/HearthWriteLibraryRender.php": {
+    "wp-content/themes/kadence-child/PHP/story-reader/HearthWriteLibraryRender.php": {
       "storyBook": 28,
       "storiesShelf": 11
     },
