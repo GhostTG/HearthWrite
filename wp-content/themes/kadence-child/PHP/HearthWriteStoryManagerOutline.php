@@ -17,6 +17,7 @@ if (!function_exists('hw_story_manager_chapter_stages')) {
 
 if (!function_exists('hw_story_manager_ajax_outline_meta')) {
     function hw_story_manager_ajax_outline_meta(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapters = function_exists('hw_ad_chapter_list_for_story') ? hw_ad_chapter_list_for_story($story_id) : [];
         $allowed = hw_story_manager_chapter_stages();
@@ -44,6 +45,7 @@ if (!function_exists('hw_story_manager_ajax_outline_meta')) {
 
 if (!function_exists('hw_story_manager_ajax_chapter_craft_save')) {
     function hw_story_manager_ajax_chapter_craft_save(): void {
+        hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
         if ($chapter_id <= 0 || !hw_story_manager_endpoint_belongs($story_id, 'chapter', $chapter_id)) {

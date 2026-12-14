@@ -177,17 +177,19 @@ if (!function_exists('hw_calling_list_open_peer')) {
             return [];
         }
         $now = current_time('mysql');
-        $sql = $wpdb->prepare(
-            "SELECT * FROM %i
-            WHERE source IN ('user','community') AND status='open' AND slots_filled < slots
-            AND (expires_at IS NULL OR expires_at > %s)
-            ORDER BY created_at DESC
-            LIMIT %d",
-            $tbl,
-            $now,
-            $limit
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i
+                WHERE source IN ('user','community') AND status='open' AND slots_filled < slots
+                AND (expires_at IS NULL OR expires_at > %s)
+                ORDER BY created_at DESC
+                LIMIT %d",
+                $tbl,
+                $now,
+                $limit
+            ),
+            ARRAY_A
         );
-        $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : [];
     }
 }
@@ -899,19 +901,21 @@ if (!function_exists('hw_calling_list_pending_for_poster')) {
         }
         $claims = hw_calling_store_table('hw_calling_claims');
         $callings = hw_calling_store_table('hw_callings');
-        $sql = $wpdb->prepare(
-            "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline, cl.claimer_id, cl.reject_reason
-             FROM %i cl
-             INNER JOIN %i c ON c.id = cl.calling_id
-             WHERE c.poster_id=%d AND cl.status='pending_settle'
-             ORDER BY cl.settle_deadline ASC
-             LIMIT %d",
-            $claims,
-            $callings,
-            $poster_id,
-            $limit
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline, cl.claimer_id, cl.reject_reason
+                 FROM %i cl
+                 INNER JOIN %i c ON c.id = cl.calling_id
+                 WHERE c.poster_id=%d AND cl.status='pending_settle'
+                 ORDER BY cl.settle_deadline ASC
+                 LIMIT %d",
+                $claims,
+                $callings,
+                $poster_id,
+                $limit
+            ),
+            ARRAY_A
         );
-        $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : [];
     }
 }
@@ -929,19 +933,21 @@ if (!function_exists('hw_calling_list_active_for_claimer')) {
         }
         $claims = hw_calling_store_table('hw_calling_claims');
         $callings = hw_calling_store_table('hw_callings');
-        $sql = $wpdb->prepare(
-            "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline
-             FROM %i cl
-             INNER JOIN %i c ON c.id = cl.calling_id
-             WHERE cl.claimer_id=%d AND cl.status IN ('claimed','submitted','pending_settle')
-             ORDER BY cl.updated_at DESC
-             LIMIT %d",
-            $claims,
-            $callings,
-            $claimer_id,
-            $limit
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.evidence_json, cl.settle_deadline
+                 FROM %i cl
+                 INNER JOIN %i c ON c.id = cl.calling_id
+                 WHERE cl.claimer_id=%d AND cl.status IN ('claimed','submitted','pending_settle')
+                 ORDER BY cl.updated_at DESC
+                 LIMIT %d",
+                $claims,
+                $callings,
+                $claimer_id,
+                $limit
+            ),
+            ARRAY_A
         );
-        $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : [];
     }
 }
@@ -961,19 +967,21 @@ if (!function_exists('hw_calling_list_history_for_claimer')) {
         }
         $claims = hw_calling_store_table('hw_calling_claims');
         $callings = hw_calling_store_table('hw_callings');
-        $sql = $wpdb->prepare(
-            "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.settled_at, cl.reject_reason, cl.updated_at
-             FROM %i cl
-             INNER JOIN %i c ON c.id = cl.calling_id
-             WHERE cl.claimer_id=%d AND cl.status IN ('verified','rejected')
-             ORDER BY COALESCE(cl.settled_at, cl.updated_at) DESC
-             LIMIT %d",
-            $claims,
-            $callings,
-            $claimer_id,
-            $limit
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT c.*, cl.id AS claim_id, cl.status AS claim_status, cl.settled_at, cl.reject_reason, cl.updated_at
+                 FROM %i cl
+                 INNER JOIN %i c ON c.id = cl.calling_id
+                 WHERE cl.claimer_id=%d AND cl.status IN ('verified','rejected')
+                 ORDER BY COALESCE(cl.settled_at, cl.updated_at) DESC
+                 LIMIT %d",
+                $claims,
+                $callings,
+                $claimer_id,
+                $limit
+            ),
+            ARRAY_A
         );
-        $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : [];
     }
 }
@@ -992,16 +1000,18 @@ if (!function_exists('hw_calling_list_posted_for_poster')) {
             return [];
         }
         $callings = hw_calling_store_table('hw_callings');
-        $sql = $wpdb->prepare(
-            "SELECT * FROM %i
-             WHERE poster_id=%d AND source='user'
-             ORDER BY created_at DESC
-             LIMIT %d",
-            $callings,
-            $poster_id,
-            $limit
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i
+                 WHERE poster_id=%d AND source='user'
+                 ORDER BY created_at DESC
+                 LIMIT %d",
+                $callings,
+                $poster_id,
+                $limit
+            ),
+            ARRAY_A
         );
-        $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : [];
     }
 }
@@ -1077,8 +1087,8 @@ add_action('wp_ajax_hw_calling_post_peer', static function () {
     }
     $result = hw_calling_create_peer($uid, [
         'template_key' => isset($_POST['template_key']) ? sanitize_key(wp_unslash((string) $_POST['template_key'])) : '',
-        'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-        'brief' => isset($_POST['brief']) ? wp_unslash((string) $_POST['brief']) : '',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+        'brief' => isset($_POST['brief']) ? sanitize_textarea_field(wp_unslash((string) $_POST['brief'])) : '',
         'reward_coins' => isset($_POST['reward_coins']) ? absint($_POST['reward_coins']) : 0,
         'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
         'community_id' => isset($_POST['community_id']) ? absint($_POST['community_id']) : 0,
@@ -1128,7 +1138,7 @@ add_action('wp_ajax_hw_calling_submit_peer', static function () {
         wp_send_json_error(['message' => __('Sign in.', 'default')], 401);
     }
     $claim_id = isset($_POST['claim_id']) ? absint($_POST['claim_id']) : 0;
-    $evidence = isset($_POST['evidence']) ? wp_unslash((string) $_POST['evidence']) : '';
+    $evidence = isset($_POST['evidence']) ? sanitize_textarea_field(wp_unslash((string) $_POST['evidence'])) : '';
     $result = hw_calling_submit_peer_claim($uid, $claim_id, $evidence);
     if (empty($result['ok'])) {
         wp_send_json_error(['message' => $result['message'] ?? __('Submit failed.', 'default')]);

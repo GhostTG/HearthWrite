@@ -1150,7 +1150,7 @@ if (!function_exists('hw_ad_ajax_audience_data')) {
         }
 
         $days = isset($_POST['range_days']) ? absint($_POST['range_days']) : 30;
-        if (isset($_POST['range']) && $_POST['range'] === 'all') {
+        if (isset($_POST['range']) && sanitize_key((string) wp_unslash($_POST['range'])) === 'all') {
             $days = 0;
         }
         $range = hw_audience_parse_range(['range_days' => $days]);

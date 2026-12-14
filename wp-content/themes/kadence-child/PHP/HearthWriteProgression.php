@@ -222,25 +222,35 @@ if (!function_exists('hw_progression_install')) {
 
         // v2: enforce idempotency — normalize empty refs, drop duplicates, then UNIQUE.
         if ($ver < 2 && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $log)) === $log) {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $wpdb->query(
-                "UPDATE {$log} SET ref_key = CONCAT('legacy_', id) WHERE ref_key = '' OR ref_key IS NULL"
+                $wpdb->prepare(
+                    "UPDATE %i SET ref_key = CONCAT('legacy_', id) WHERE ref_key = '' OR ref_key IS NULL",
+                    $log
+                )
             );
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $wpdb->query(
-                "DELETE t1 FROM {$log} t1
-                 INNER JOIN {$log} t2
-                 ON t1.user_id = t2.user_id
-                 AND t1.reason = t2.reason
-                 AND t1.ref_key = t2.ref_key
-                 AND t1.id > t2.id"
+                $wpdb->prepare(
+                    'DELETE t1 FROM %i t1
+                     INNER JOIN %i t2
+                     ON t1.user_id = t2.user_id
+                     AND t1.reason = t2.reason
+                     AND t1.ref_key = t2.ref_key
+                     AND t1.id > t2.id',
+                    $log,
+                    $log
+                )
             );
-            $idx = $wpdb->get_results("SHOW INDEX FROM {$log} WHERE Key_name = 'uniq_user_reason_ref'", ARRAY_A);
+            $idx = $wpdb->get_results(
+                $wpdb->prepare('SHOW INDEX FROM %i WHERE Key_name = %s', $log, 'uniq_user_reason_ref'),
+                ARRAY_A
+            );
             if (empty($idx)) {
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $wpdb->query(
-                    "ALTER TABLE {$log}
-                     ADD UNIQUE KEY uniq_user_reason_ref (user_id, reason, ref_key)"
+                    $wpdb->prepare(
+                        'ALTER TABLE %i
+                         ADD UNIQUE KEY uniq_user_reason_ref (user_id, reason, ref_key)',
+                        $log
+                    )
                 );
             }
         }

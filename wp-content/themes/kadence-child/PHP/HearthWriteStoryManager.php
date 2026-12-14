@@ -711,7 +711,7 @@ if (!function_exists('hw_story_manager_ajax_entity_list')) {
     function hw_story_manager_ajax_entity_list() {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
-        $type = isset($_POST['entity_type']) ? sanitize_key((string) $_POST['entity_type']) : '';
+        $type = isset($_POST['entity_type']) ? sanitize_key((string) wp_unslash($_POST['entity_type'])) : '';
         wp_send_json_success(['entities' => hw_story_manager_entities_for_story($story_id, $type)]);
     }
 }
@@ -760,7 +760,7 @@ if (!function_exists('hw_story_manager_ajax_note_list')) {
     function hw_story_manager_ajax_note_list() {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
-        $state = isset($_POST['note_state']) ? sanitize_key((string) $_POST['note_state']) : '';
+        $state = isset($_POST['note_state']) ? sanitize_key((string) wp_unslash($_POST['note_state'])) : '';
         wp_send_json_success(['notes' => hw_story_manager_notes_for_story($story_id, $state)]);
     }
 }
@@ -787,11 +787,11 @@ if (!function_exists('hw_story_manager_ajax_note_save')) {
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_notes');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $category = isset($_POST['category']) ? sanitize_key((string) $_POST['category']) : 'general';
+        $category = isset($_POST['category']) ? sanitize_key((string) wp_unslash($_POST['category'])) : 'general';
         if (!in_array($category, hw_story_manager_note_categories(), true)) {
             $category = 'general';
         }
-        $state = isset($_POST['note_state']) ? sanitize_key((string) $_POST['note_state']) : 'open';
+        $state = isset($_POST['note_state']) ? sanitize_key((string) wp_unslash($_POST['note_state'])) : 'open';
         if (!in_array($state, hw_story_manager_note_states(), true)) {
             $state = 'open';
         }
@@ -856,8 +856,8 @@ if (!function_exists('hw_story_manager_ajax_link_set')) {
     function hw_story_manager_ajax_link_set() {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
-        $from_kind = isset($_POST['from_kind']) ? sanitize_key((string) $_POST['from_kind']) : '';
-        $to_kind = isset($_POST['to_kind']) ? sanitize_key((string) $_POST['to_kind']) : '';
+        $from_kind = isset($_POST['from_kind']) ? sanitize_key((string) wp_unslash($_POST['from_kind'])) : '';
+        $to_kind = isset($_POST['to_kind']) ? sanitize_key((string) wp_unslash($_POST['to_kind'])) : '';
         $from_id = isset($_POST['from_id']) ? absint($_POST['from_id']) : 0;
         $to_id = isset($_POST['to_id']) ? absint($_POST['to_id']) : 0;
         $role = isset($_POST['link_role']) ? sanitize_text_field(wp_unslash((string) $_POST['link_role'])) : 'related';
@@ -908,7 +908,7 @@ if (!function_exists('hw_story_manager_ajax_search')) {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
         $q = isset($_POST['q']) ? sanitize_text_field(wp_unslash((string) $_POST['q'])) : '';
-        $filter = isset($_POST['kind']) ? sanitize_key((string) $_POST['kind']) : '';
+        $filter = isset($_POST['kind']) ? sanitize_key((string) wp_unslash($_POST['kind'])) : '';
         if (strlen($q) < 2) {
             wp_send_json_success(['results' => []]);
         }
@@ -1239,7 +1239,7 @@ if (!function_exists('hw_story_manager_ajax_world_category')) {
     function hw_story_manager_ajax_world_category() {
         hw_story_manager_require_author();
         $story_id = hw_story_manager_story_id();
-        $op = isset($_POST['op']) ? sanitize_key((string) $_POST['op']) : '';
+        $op = isset($_POST['op']) ? sanitize_key((string) wp_unslash($_POST['op'])) : '';
         $name = isset($_POST['name']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['name']))) : '';
         $name = function_exists('mb_substr') ? mb_substr($name, 0, 80) : substr($name, 0, 80);
         if ($name === '' || !in_array($op, ['add', 'delete'], true)) {

@@ -17,7 +17,7 @@ function hw_author_dashboard_enqueue_assets() {
     $dash_deps = [];
     $panel = function_exists('hw_author_dashboard_get_active_panel')
         ? hw_author_dashboard_get_active_panel()
-        : (isset($_GET['hw_dashboard']) ? sanitize_key((string) $_GET['hw_dashboard']) : 'overview');
+        : (isset($_GET['hw_dashboard']) ? sanitize_key((string) wp_unslash($_GET['hw_dashboard'])) : 'overview');
     $fe = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteFrontendTokens.css';
     if (is_readable($fe)) {
         wp_enqueue_style(
