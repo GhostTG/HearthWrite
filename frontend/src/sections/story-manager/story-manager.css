@@ -86,7 +86,7 @@
 .hw-sm-card,
 .hw-sm-panel,
 .hw-sm-editor {
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 14px;
 }
@@ -345,7 +345,7 @@
 
 .hw-sm-toolbar {
   padding: 0.35rem;
-  background: var(--hw-bg, #f7f3ed);
+  background: var(--hw-bg);
   border: 1px solid var(--hw-sm-line);
   border-radius: 10px;
 }
@@ -388,7 +388,7 @@
 }
 
 .hw-sm-tool.is-active {
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border-color: var(--hw-sm-line);
   color: var(--hw-sm-ember-deep);
   box-shadow: inset 0 -2px 0 var(--hw-sm-ember);
@@ -420,7 +420,7 @@
   left: 0;
   min-width: 12rem;
   padding: 0.35rem;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(33, 27, 22, 0.08);
@@ -500,7 +500,7 @@
   flex-direction: column;
   gap: 0.8rem;
   padding: 1.25rem;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(33, 27, 22, 0.16);
@@ -793,7 +793,7 @@
 
 .hw-sm-facts button,
 .hw-sm-facts div {
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 12px;
   padding: 0.9rem 1rem;
@@ -850,7 +850,7 @@
   padding: 0.95rem 1rem 1.05rem;
   text-align: left;
   color: inherit;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 12px;
   border-left: 3px solid var(--hw-sm-ember);
@@ -922,7 +922,7 @@
   display: flex;
   flex-direction: column;
   margin-top: 0.75rem;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 12px;
   overflow: hidden;
@@ -1074,7 +1074,7 @@
   gap: 0.75rem 1rem;
   margin: 0.2rem 0 1rem;
   padding: 0.9rem 1rem;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 12px;
 }
@@ -1106,7 +1106,7 @@
 .hw-sm-volume {
   margin-top: 0.9rem;
   padding: 0.85rem 1rem 0.4rem;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid var(--hw-sm-line);
   border-radius: 14px;
 }
@@ -1277,7 +1277,7 @@
   padding: 0.32rem 0.65rem;
   border: 1px solid var(--hw-sm-line);
   border-radius: 999px;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   font-size: 0.88rem;
   line-height: 1.2;
 }
@@ -1356,7 +1356,7 @@
   min-height: 100dvh;
   max-height: 100dvh;
   padding: 0;
-  background: var(--hw-bg, #f7f3ed);
+  background: var(--hw-bg);
   overflow: hidden;
 }
 
@@ -1394,7 +1394,7 @@ body.admin-bar .hw-sm--focus {
   gap: 0.55rem 0.75rem;
   padding: 0.55rem max(0.85rem, env(safe-area-inset-left, 0)) 0.55rem max(0.85rem, env(safe-area-inset-right, 0));
   border-bottom: 1px solid var(--hw-sm-line);
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 92%, var(--hw-sm-ember) 8%);
+  background: color-mix(in srgb, var(--hw-elevated) 92%, var(--hw-sm-ember) 8%);
   position: relative;
   top: auto;
   flex: 0 0 auto;
@@ -1457,7 +1457,7 @@ body.admin-bar .hw-sm--focus {
   width: var(--hw-sm-binder-w, 16.5rem);
   max-width: var(--hw-sm-binder-w, 16.5rem);
   border-right: 1px solid var(--hw-sm-line);
-  background: color-mix(in srgb, var(--hw-bg, #f7f3ed) 88%, var(--hw-elevated, #fffaf4) 12%);
+  background: color-mix(in srgb, var(--hw-bg) 88%, var(--hw-elevated) 12%);
   padding: 0.65rem 0.55rem 1.25rem;
   overflow: auto;
   min-height: 0;
@@ -1544,7 +1544,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--hw-sm-line);
   border-radius: 8px;
-  background: var(--hw-sm-control, var(--hw-elevated, #fffaf4));
+  background: var(--hw-sm-control, var(--hw-elevated));
   color: var(--hw-sm-ink, #211b16);
   font: 700 0.84rem/1.25 var(--hw-font-ui, "DM Sans", sans-serif);
   box-shadow: 0 1px 0 rgba(33, 27, 22, 0.04);
@@ -1614,7 +1614,7 @@ body.admin-bar .hw-sm--focus {
 /* Writing â€” hero prose measure ~65â€“75ch on paper surface */
 .hw-sm--focus.hw-sm--writing .hw-sm-hero {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hw-elevated, #fffaf4) 92%, var(--hw-sm-ember) 8%), var(--hw-elevated, #fffaf4) 48%);
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-elevated) 92%, var(--hw-sm-ember) 8%), var(--hw-elevated) 48%);
 }
 
 .hw-sm--focus.hw-sm--writing .hw-sm-work {
@@ -1628,7 +1628,7 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-paper {
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 85%, var(--hw-sm-ember) 15%);
   border-radius: 1rem;
   box-shadow:
@@ -1703,7 +1703,7 @@ body.admin-bar .hw-sm--focus {
   max-width: 100%;
   height: auto;
   max-height: none;
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border: 0;
   border-left: 1px solid var(--hw-sm-line);
   border-radius: 0;
@@ -1748,7 +1748,7 @@ body.admin-bar .hw-sm--focus {
   appearance: none;
   border: 1px solid var(--hw-sm-line);
   border-radius: 999px;
-  background: var(--hw-sm-control, var(--hw-elevated, #fffaf4));
+  background: var(--hw-sm-control, var(--hw-elevated));
   color: var(--hw-sm-ink, #211b16);
   font: 700 0.78rem/1.2 var(--hw-font-ui, "DM Sans", sans-serif);
   padding: 0.35rem 0.7rem;
@@ -1786,7 +1786,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--hw-sm-line);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 92%, var(--hw-bg, #f7f3ed) 8%);
+  background: color-mix(in srgb, var(--hw-elevated) 92%, var(--hw-bg) 8%);
   color: var(--hw-sm-ink, #211b16);
   cursor: pointer;
   font: inherit;
@@ -1839,13 +1839,13 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-btn--ember {
   border-color: color-mix(in srgb, var(--hw-sm-ember) 55%, var(--hw-sm-line));
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 82%, var(--hw-sm-ember) 18%);
+  background: color-mix(in srgb, var(--hw-elevated) 82%, var(--hw-sm-ember) 18%);
   color: var(--hw-sm-ember-deep);
   font-weight: 700;
 }
 
 .hw-sm-btn--ember:hover {
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 70%, var(--hw-sm-ember) 30%);
+  background: color-mix(in srgb, var(--hw-elevated) 70%, var(--hw-sm-ember) 30%);
 }
 
 
@@ -1858,7 +1858,7 @@ body.admin-bar .hw-sm--focus {
   flex: 0 0 auto;
   z-index: 8;
   border-bottom: 1px solid var(--hw-sm-line);
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 92%, var(--hw-sm-ember) 8%);
+  background: color-mix(in srgb, var(--hw-elevated) 92%, var(--hw-sm-ember) 8%);
 }
 
 .hw-sm-chrome-stack .hw-sm-chrome {
@@ -1890,13 +1890,13 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-focus-seg button:hover,
 .hw-sm-focus-seg button:focus-visible {
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 70%, var(--hw-sm-ember) 30%);
+  background: color-mix(in srgb, var(--hw-elevated) 70%, var(--hw-sm-ember) 30%);
   outline: none;
 }
 
 .hw-sm-focus-seg button.is-active {
   border-color: color-mix(in srgb, var(--hw-sm-ember) 45%, var(--hw-sm-line));
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 78%, var(--hw-sm-ember) 22%);
+  background: color-mix(in srgb, var(--hw-elevated) 78%, var(--hw-sm-ember) 22%);
   color: var(--hw-sm-ember-deep, #7a3b1e);
 }
 
@@ -1925,7 +1925,7 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-binder__row:hover .hw-sm-binder__chapter,
 .hw-sm-binder__row.is-active .hw-sm-binder__chapter {
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 72%, var(--hw-sm-ember) 28%);
+  background: color-mix(in srgb, var(--hw-elevated) 72%, var(--hw-sm-ember) 28%);
 }
 
 .hw-sm-binder__row.is-active .hw-sm-binder__chapter {
@@ -1948,7 +1948,7 @@ body.admin-bar .hw-sm--focus {
   font-family: "Segoe UI Symbol", "Apple Color Emoji", "Noto Sans Symbols", sans-serif;
   appearance: none;
   border: 1px solid var(--hw-sm-line);
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   border-radius: 0.3rem;
   width: 1.35rem;
   height: 1.1rem;
@@ -2034,7 +2034,7 @@ body.admin-bar .hw-sm--focus {
     border-right: 0;
     border-top: 1px solid var(--hw-sm-line);
     border-radius: 1rem 1rem 0 0;
-    background: var(--hw-elevated, #fffaf4);
+    background: var(--hw-elevated);
     z-index: 18;
     transform: translateY(110%);
     transition: transform 160ms ease;
@@ -2080,7 +2080,7 @@ body.admin-bar .hw-sm--focus {
     z-index: 16;
     gap: 0.4rem;
     padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0));
-    background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 94%, var(--hw-sm-ember) 6%);
+    background: color-mix(in srgb, var(--hw-elevated) 94%, var(--hw-sm-ember) 6%);
     border-top: 1px solid var(--hw-sm-line);
   }
 
@@ -2147,7 +2147,7 @@ body.admin-bar .hw-sm--focus {
     max-height: min(70dvh, 28rem);
     border-radius: 1rem 1rem 0 0;
     border-top: 1px solid var(--hw-sm-line);
-    background: var(--hw-elevated, #fffaf4);
+    background: var(--hw-elevated);
     padding: 0.85rem 0.75rem calc(1.25rem + env(safe-area-inset-bottom, 0));
     transform: translateY(110%);
     transition: transform 160ms ease;
@@ -2173,7 +2173,7 @@ body.admin-bar .hw-sm--focus {
   .hw-sm-sections-sheet__list button {
     appearance: none;
     border: 1px solid var(--hw-sm-line);
-    background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 90%, var(--hw-sm-ember) 10%);
+    background: color-mix(in srgb, var(--hw-elevated) 90%, var(--hw-sm-ember) 10%);
     border-radius: 0.65rem;
     padding: 0.75rem 0.85rem;
     text-align: left;
@@ -2186,7 +2186,7 @@ body.admin-bar .hw-sm--focus {
 
   .hw-sm-sections-sheet__list button.is-active {
     border-color: color-mix(in srgb, var(--hw-sm-ember) 50%, var(--hw-sm-line));
-    background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 75%, var(--hw-sm-ember) 25%);
+    background: color-mix(in srgb, var(--hw-elevated) 75%, var(--hw-sm-ember) 25%);
   }
 
   .hw-sm-binder__moves {
@@ -2223,7 +2223,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.85rem 0.9rem;
   border-radius: 0.75rem;
   border: 1px dashed color-mix(in srgb, var(--hw-sm-ember) 35%, var(--hw-sm-line));
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 80%, var(--hw-sm-ember) 20%);
+  background: color-mix(in srgb, var(--hw-elevated) 80%, var(--hw-sm-ember) 20%);
 }
 
 .hw-sm-binder__empty p {
@@ -2283,7 +2283,7 @@ body.admin-bar .hw-sm--focus {
   padding: 1rem 1.1rem;
   border-radius: 0.9rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-ember) 28%, var(--hw-sm-line));
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 88%, var(--hw-sm-ember) 12%);
+  background: color-mix(in srgb, var(--hw-elevated) 88%, var(--hw-sm-ember) 12%);
   box-shadow: 0 10px 28px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
   max-width: 36rem;
 }
@@ -2303,7 +2303,7 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 80%, var(--hw-sm-ember) 20%);
   background:
     radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--hw-sm-ember) 16%, transparent), transparent 55%),
-    var(--hw-elevated, #fffaf4);
+    var(--hw-elevated);
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 60%, transparent),
     0 22px 48px color-mix(in srgb, var(--hw-sm-ink, #211b16) 8%, transparent);
@@ -2350,14 +2350,14 @@ body.admin-bar .hw-sm--focus {
   padding: 1.1rem 1.15rem 1.25rem;
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 88%, var(--hw-sm-ember) 12%);
-  background: color-mix(in srgb, var(--hw-elevated, #fffaf4) 94%, var(--hw-bg, #f7f3ed) 6%);
+  background: color-mix(in srgb, var(--hw-elevated) 94%, var(--hw-bg) 6%);
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 50%, transparent),
     0 14px 32px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
 }
 
 .hw-sm-canvas-volume--flat {
-  background: color-mix(in srgb, var(--hw-bg, #f7f3ed) 35%, var(--hw-elevated, #fffaf4) 65%);
+  background: color-mix(in srgb, var(--hw-bg) 35%, var(--hw-elevated) 65%);
 }
 
 .hw-sm-canvas-volume__head,
@@ -2392,7 +2392,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.75rem 0.85rem 0.9rem;
   border-radius: 0.8rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 75%, transparent);
-  background: color-mix(in srgb, var(--hw-bg, #f7f3ed) 55%, var(--hw-elevated, #fffaf4) 45%);
+  background: color-mix(in srgb, var(--hw-bg) 55%, var(--hw-elevated) 45%);
   border-left: 3px solid color-mix(in srgb, var(--hw-sm-ember) 55%, var(--hw-sm-line));
 }
 
@@ -2406,7 +2406,7 @@ body.admin-bar .hw-sm--focus {
   margin: 0;
   padding: 0.65rem 0.75rem;
   border-radius: 0.65rem;
-  background: color-mix(in srgb, var(--hw-bg, #f7f3ed) 70%, transparent);
+  background: color-mix(in srgb, var(--hw-bg) 70%, transparent);
   color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 68%, transparent);
   font-size: 0.92rem;
 }
@@ -2429,7 +2429,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.7rem 0.8rem;
   border-radius: 0.75rem;
   border: 1px solid var(--hw-sm-line);
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--hw-sm-ink, #211b16) 4%, transparent);
 }
 
@@ -2451,7 +2451,7 @@ body.admin-bar .hw-sm--focus {
   font-size: 0.75rem;
   font-weight: 750;
   color: var(--hw-sm-ember-deep, #7a3b1e);
-  background: color-mix(in srgb, var(--hw-sm-ember) 18%, var(--hw-elevated, #fffaf4));
+  background: color-mix(in srgb, var(--hw-sm-ember) 18%, var(--hw-elevated));
 }
 
 .hw-sm-canvas-chapter__copy {
@@ -2480,7 +2480,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.3rem 0.45rem;
   border-radius: 0.45rem;
   border: 1px solid var(--hw-sm-line);
-  background: var(--hw-sm-control, var(--hw-elevated, #fffaf4));
+  background: var(--hw-sm-control, var(--hw-elevated));
   color: inherit;
 }
 
@@ -2501,7 +2501,7 @@ body.admin-bar .hw-sm--focus {
   padding: 1.35rem 1.5rem;
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 80%, var(--hw-sm-ember) 20%);
-  background: var(--hw-elevated, #fffaf4);
+  background: var(--hw-elevated);
   box-shadow: 0 14px 32px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
 }
 

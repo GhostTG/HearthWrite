@@ -40,7 +40,7 @@
 
 .hw-toast--err {
   background: var(--hw-control-danger, var(--hw-error));
-  color: var(--hw-accent-ink, #fff6ea);
+  color: var(--hw-accent-ink);
 }
 
 .hw-toast--neutral {

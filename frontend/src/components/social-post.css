@@ -567,7 +567,7 @@
 .hw-social-post__confirm-danger.hw-btn {
   background: var(--hw-error);
   border-color: var(--hw-error);
-  color: var(--hw-ambient-cream, #f4ead8);
+  color: var(--hw-ambient-cream);
 }
 
 /* P-SOCIALS-MOBILE: feed post phone polish */
