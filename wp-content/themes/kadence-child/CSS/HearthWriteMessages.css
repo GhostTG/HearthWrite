@@ -80,15 +80,15 @@ body.hw-messages-page #wrapper {
 /* ---- Shell ---- */
 
 .hw-messages {
-  --hw-msg-accent: var(--hw-accent, var(--hw-flame, #b85c3a));
-  --hw-msg-gold: var(--hw-gold, #fdba74);
-  --hw-msg-ink: var(--hw-text-strong, var(--hw-text, #211b16));
-  --hw-msg-muted: var(--hw-muted, #8a8379);
-  --hw-msg-soft: var(--hw-text-soft, #5c564e);
-  --hw-msg-line: var(--hw-hairline, var(--hw-border, #e2dbd0));
+  --hw-msg-accent: var(--hw-accent, var(--hw-flame));
+  --hw-msg-gold: var(--hw-gold);
+  --hw-msg-ink: var(--hw-text-strong, var(--hw-text));
+  --hw-msg-muted: var(--hw-muted);
+  --hw-msg-soft: var(--hw-text-soft);
+  --hw-msg-line: var(--hw-hairline, var(--hw-border));
   --hw-msg-panel: var(--hw-surface-1, #fcfaf7);
   --hw-msg-panel-deep: var(--hw-surface-2, #ede6da);
-  --hw-msg-serif: var(--hw-font-display, "Playfair Display", Georgia, serif);
+  --hw-msg-serif: var(--hw-font-display, "Cormorant Garamond", Georgia, serif);
   --hw-msg-ui: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
   --hw-msg-sidebar-w: min(360px, 38vw);
   position: relative;

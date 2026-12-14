@@ -740,7 +740,7 @@ body.hw-profile-page.hw-cosmetic-pack--emberline {
   --hw-cosmetic-theme-wash:
     linear-gradient(135deg, #c45a32 0 11%, transparent 11.08%),
     linear-gradient(135deg, transparent 0 56%, #c45a32 56.08%),
-    radial-gradient(ellipse 28% 22% at 8% 18%, rgba(201, 114, 79, 0.12), transparent 70%),
+    radial-gradient(ellipse 28% 22% at 8% 18%, rgba(var(--hw-flame-light-rgb), 0.12), transparent 70%),
     linear-gradient(180deg, #f7f3ed 0%, #f3ebe3 100%);
 }
 body.hw-profile-page.hw-cosmetic-pack--emberline,

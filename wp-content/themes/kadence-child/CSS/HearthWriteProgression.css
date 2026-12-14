@@ -68,7 +68,7 @@
 .hw-prog-track-tab.is-active {
   border-color: rgba(196, 120, 58, 0.5);
   background: rgba(196, 120, 58, 0.2);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 /* Seal cards */
@@ -149,7 +149,7 @@
 
 .hw-prog-seal--reader .hw-prog-seal__ring {
   background: conic-gradient(
-    var(--hw-gold, #fdba74) calc(var(--hw-prog-pct) * 1%),
+    var(--hw-gold) calc(var(--hw-prog-pct) * 1%),
     rgba(var(--hw-text-rgb),  0.08) 0
   );
 }
@@ -205,10 +205,10 @@
 
 .hw-prog-seal__name {
   margin: 0 0 0.25rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.2rem;
   font-weight: 600;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-seal__xp,
@@ -229,7 +229,7 @@
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.04em;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-paths-hint {
@@ -242,10 +242,10 @@
 /* Badge wall — circular seals + progressive metal effects */
 .hw-prog-wall-caption {
   margin: 0 0 0.75rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-wall {
@@ -496,7 +496,7 @@
   width: 14px;
   height: 22px;
   border-radius: 50% 50% 40% 40%;
-  background: linear-gradient(180deg, #ffd090 0%, var(--hw-flame, #f97316) 45%, rgba(180, 40, 10, 0) 100%);
+  background: linear-gradient(180deg, #ffd090 0%, var(--hw-flame) 45%, rgba(180, 40, 10, 0) 100%);
   filter: blur(0.4px);
   opacity: 0.55;
   transform-origin: 50% 100%;
@@ -667,7 +667,7 @@
   place-items: center;
   vertical-align: -0.15em;
   margin-right: 0.2rem;
-  color: var(--hw-flame, #f97316);
+  color: var(--hw-flame);
 }
 
 .hw-prog-seal__streak-flame svg {
@@ -680,7 +680,7 @@
   font-size: 0.82rem;
   line-height: 1.25;
   font-weight: 650;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-medal__metal {
@@ -813,7 +813,7 @@
   margin: 0;
   font-size: 0.92rem;
   font-weight: 650;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   flex: 1;
 }
 
@@ -827,7 +827,7 @@
 
 .hw-prog-trust__score {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 2rem;
   color: #e8a05a;
 }
@@ -868,8 +868,8 @@
 
 .hw-prog-locked h2 {
   margin: 0 0 0.5rem;
-  font-family: "Playfair Display", Georgia, serif;
-  color: var(--hw-gold-hover, #fde68a);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  color: var(--hw-gold-hover);
 }
 
 .hw-prog-locked p {
@@ -986,7 +986,7 @@
 
 .hw-profile__toast-copy {
   font-size: 0.88rem;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 /* Path control modal */
@@ -1038,14 +1038,14 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__title {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-path-modal__meta {
@@ -1062,7 +1062,7 @@
   border-radius: 999px;
   border: 1px solid rgba(232, 196, 150, 0.28);
   background: rgba(0, 0, 0, 0.35);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
@@ -1070,7 +1070,7 @@
 
 .hw-prog-path-modal__close:hover {
   border-color: rgba(var(--hw-flame-rgb),  0.5);
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__xp {
@@ -1085,7 +1085,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--hw-flame, #f97316), var(--hw-gold, #fdba74));
+  background: linear-gradient(90deg, var(--hw-flame), var(--hw-gold));
 }
 
 .hw-prog-path-modal__ranks {
@@ -1120,20 +1120,20 @@
 .hw-prog-path-modal__rank-btn:hover,
 .hw-prog-path-modal__rank-btn:focus-visible {
   border-color: rgba(var(--hw-gold-rgb),  0.45);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
   outline: none;
 }
 
 .hw-prog-path-modal__rank.is-earned .hw-prog-path-modal__rank-btn {
   border-color: rgba(var(--hw-gold-rgb),  0.28);
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__rank.is-current .hw-prog-path-modal__rank-btn,
 .hw-prog-path-modal__rank-btn.is-previewing {
   border-color: rgba(var(--hw-text-rgb),  0.32);
   background: rgba(var(--hw-text-rgb),  0.1);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
   font-weight: 650;
 }
 
@@ -1169,14 +1169,14 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__rank-preview-name {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.15rem;
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-path-modal__rank-preview-xp {
@@ -1232,9 +1232,9 @@
 
 .hw-prog-lane__title {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 0.98rem;
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-lane__desc {
