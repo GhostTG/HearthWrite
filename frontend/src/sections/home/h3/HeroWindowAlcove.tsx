@@ -81,8 +81,8 @@ export function HeroWindowAlcove() {
             <stop offset="52%" stopColor="#e6d3be" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#e6d3be" stopOpacity="0" />
           </linearGradient>
-          <filter id={id("bs")} x="-60%" y="-20%" width="220%" height="140%">
-            <feGaussianBlur stdDeviation="2.8" />
+          <filter id={id("bs")} x="-80%" y="-60%" width="260%" height="220%">
+            <feGaussianBlur stdDeviation="2.4" />
           </filter>
           <filter id={id("bsoft")} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="5" />
@@ -111,19 +111,20 @@ export function HeroWindowAlcove() {
           <rect x="108" y="84" width="120" height="272" fill={`url(#${id("sky")})`} />
           <circle className="alcove-moon-halo" cx="182" cy="148" r="50" fill={`url(#${id("moonB")})`} />
           <circle cx="182" cy="148" r="18" fill={`url(#${id("moonD")})`} opacity="0.9" />
-          <g className="alcove-rain alcove-rain--a" stroke="#d8e4f0" strokeLinecap="round" opacity="0.18" strokeWidth="1">
-            <line x1="138" y1="88" x2="128" y2="124" />
-            <line x1="168" y1="112" x2="158" y2="150" />
-            <line x1="204" y1="94" x2="194" y2="130" />
-            <line x1="130" y1="178" x2="118" y2="220" />
-            <line x1="176" y1="186" x2="165" y2="228" />
-            <line x1="214" y1="172" x2="203" y2="214" />
+          <g className="alcove-rain alcove-rain--a" stroke="#dce8f5" strokeLinecap="round" strokeWidth="1.25">
+            <line x1="138" y1="88" x2="126" y2="128" />
+            <line x1="168" y1="112" x2="156" y2="154" />
+            <line x1="204" y1="94" x2="192" y2="134" />
+            <line x1="130" y1="178" x2="116" y2="222" />
+            <line x1="176" y1="186" x2="163" y2="230" />
+            <line x1="214" y1="172" x2="201" y2="216" />
           </g>
-          <g className="alcove-rain alcove-rain--b" stroke="#d8e4f0" strokeLinecap="round" opacity="0.13" strokeWidth="0.9">
-            <line x1="150" y1="96" x2="141" y2="128" />
-            <line x1="190" y1="124" x2="181" y2="158" />
-            <line x1="146" y1="202" x2="136" y2="238" />
-            <line x1="198" y1="204" x2="188" y2="240" />
+          <g className="alcove-rain alcove-rain--b" stroke="#dce8f5" strokeLinecap="round" strokeWidth="1.05">
+            <line x1="150" y1="96" x2="139" y2="134" />
+            <line x1="190" y1="124" x2="179" y2="164" />
+            <line x1="146" y1="202" x2="134" y2="242" />
+            <line x1="198" y1="204" x2="186" y2="244" />
+            <line x1="122" y1="136" x2="112" y2="172" />
           </g>
           <rect x="108" y="256" width="120" height="100" fill={`url(#${id("mist")})`} />
           <path

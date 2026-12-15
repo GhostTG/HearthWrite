@@ -413,3 +413,183 @@ a.clink:hover {
   min-height: min(40rem, calc(100vh - 11rem));
   max-height: min(40rem, calc(100vh - 11rem));
 }
+
+/* ==========================================================================
+   Sitewide Motion, Tactile Press Physics & Ambient Effects (Phases 1–5)
+   GPU-composited only; zero card tilting; prefers-reduced-motion compliant.
+   ========================================================================== */
+:root {
+  --hw-duration-press: 90ms;
+  --hw-duration-fast: 180ms;
+  --hw-duration-med: 280ms;
+  --hw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --hw-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --hw-lift-sm: -3px;
+  --hw-lift-card: -6px;
+}
+
+/* Smooth palette/theme cross-fade across Dark, Light, and Cosmetics Theme Packs */
+html,
+body,
+.wnav,
+.wnav-bar,
+.hw-h3,
+.hw-library-app,
+.hw-qb,
+.hw-author-dash,
+.hw-cosmetics,
+.wp2,
+.lib-slab,
+.md-well,
+.hw-studio-slab,
+.hw-studio-well,
+.hw-author-dash__sidebar {
+  transition:
+    background-color 280ms var(--hw-ease-out),
+    color 220ms var(--hw-ease-out),
+    border-color 260ms var(--hw-ease-out);
+}
+
+/* Tactile button, tab & nav control press physics */
+:is(.cbtn, .cfol, .clay-pill, .hw-btn, .lib-tab, .ch-nav-item, .hw-author-dash__nav-link, .wp2-tab, .wnav-btn, .wnav-link) {
+  transition:
+    transform var(--hw-duration-fast) var(--hw-ease-out),
+    filter var(--hw-duration-fast) ease,
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out),
+    background-color var(--hw-duration-fast) ease,
+    color var(--hw-duration-fast) ease;
+}
+:is(.cbtn, .cfol, .clay-pill, .hw-btn, .lib-tab, .ch-nav-item, .hw-author-dash__nav-link, .wp2-tab, .wnav-btn):active:not(:disabled) {
+  transform: translateY(1.5px) scale(0.985);
+}
+
+/* Crisp dropdown reveal on real .wnav-flyout menus */
+@keyframes hw-dropdown-reveal-center {
+  0% { opacity: 0; transform: translate3d(-50%, -6px, 0); }
+  100% { opacity: 1; transform: translate3d(-50%, 0, 0); }
+}
+@keyframes hw-dropdown-reveal {
+  0% { opacity: 0; transform: translate3d(0, -6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.wnav-item.is-open > .wnav-flyout {
+  animation: hw-dropdown-reveal-center 180ms var(--hw-ease-out) both;
+}
+.wnav-account.is-open > .wnav-flyout,
+.wnav-q.is-open > .wnav-flyout {
+  animation: hw-dropdown-reveal 180ms var(--hw-ease-out) both;
+}
+
+/* Studio panel settle when switching sidebar tabs */
+@keyframes hw-panel-settle {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hw-author-dash__main > *,
+.hw-author-dash__panel,
+.hw-studio-slab {
+  animation: hw-panel-settle 220ms var(--hw-ease-out) both;
+}
+
+/* Vertical cover & card lift (strictly zero tilt/rotation) */
+.hw-cosmetics .m2c-pk,
+.hw-cosmetics .m2c-it {
+  transition:
+    transform var(--hw-duration-fast) var(--hw-ease-out),
+    box-shadow var(--hw-duration-fast) var(--hw-ease-out);
+}
+.hw-cosmetics .m2c-pk:hover,
+.hw-cosmetics .m2c-it:hover {
+  transform: translateY(var(--hw-lift-sm));
+}
+
+/* Floating embers & boosted sparkles (shared with PHP templates: Story Page, Podiums) */
+@keyframes hw-ember-rise {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.75); }
+  22% { opacity: 0.92; }
+  74% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate3d(var(--ember-drift, 6px), -26px, 0) scale(0.35); }
+}
+@keyframes hw-sparkle-twinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.55); }
+  50% { opacity: 0.96; transform: scale(1.15); }
+}
+
+.hw-fx-embers { position: relative; }
+.hw-fx-embers__layer {
+  position: absolute;
+  inset: -14px -4px auto -4px;
+  height: 36px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+.hw-fx-embers__mote {
+  position: absolute;
+  bottom: 4px;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--flame) 75%, transparent);
+  opacity: 0;
+  animation: hw-ember-rise 3.4s var(--hw-ease-out) infinite;
+}
+.hw-fx-embers__mote:nth-child(1) { left: 16%; --ember-drift: -5px; animation-delay: 0s; animation-duration: 3.2s; }
+.hw-fx-embers__mote:nth-child(2) { left: 38%; --ember-drift: 7px; animation-delay: 0.9s; animation-duration: 3.8s; width: 4px; height: 4px; background: var(--flame); }
+.hw-fx-embers__mote:nth-child(3) { left: 62%; --ember-drift: -4px; animation-delay: 1.7s; animation-duration: 3.1s; }
+.hw-fx-embers__mote:nth-child(4) { left: 82%; --ember-drift: 6px; animation-delay: 2.3s; animation-duration: 3.6s; width: 3px; height: 3px; }
+
+.hw-fx-sparkles { position: relative; }
+.hw-fx-sparkles__layer {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+.hw-fx-sparkles__glint {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 72%, transparent));
+  opacity: 0;
+  animation: hw-sparkle-twinkle 2.8s ease-in-out infinite;
+}
+.hw-fx-sparkles__glint:nth-child(1) { top: -2px; right: 6px; animation-delay: 0s; }
+.hw-fx-sparkles__glint:nth-child(2) { top: 24%; left: -3px; width: 8px; height: 8px; animation-delay: 0.95s; animation-duration: 3.2s; }
+.hw-fx-sparkles__glint:nth-child(3) { bottom: 18%; right: -3px; width: 7px; height: 7px; background: var(--flame); animation-delay: 1.85s; animation-duration: 2.5s; }
+.hw-fx-sparkles__glint:nth-child(4) { top: -3px; left: 16%; width: 7px; height: 7px; animation-delay: 1.4s; animation-duration: 3.5s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .wnav,
+  .wnav-bar,
+  .hw-h3,
+  .hw-library-app,
+  .hw-qb,
+  .hw-author-dash,
+  .hw-cosmetics,
+  .wp2,
+  .lib-slab,
+  .md-well,
+  .hw-studio-slab,
+  .hw-studio-well,
+  .hw-author-dash__sidebar,
+  :is(.cbtn, .cfol, .clay-pill, .hw-btn, .lib-tab, .ch-nav-item, .hw-author-dash__nav-link, .wp2-tab, .wnav-btn, .wnav-link),
+  .hw-cosmetics .m2c-pk,
+  .hw-cosmetics .m2c-it {
+    transition: none !important;
+  }
+  .wnav-flyout,
+  .hw-author-dash__main > *,
+  .hw-author-dash__panel,
+  .hw-studio-slab,
+  .hw-fx-embers__mote,
+  .hw-fx-sparkles__glint {
+    animation: none !important;
+  }
+}

@@ -202,14 +202,14 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
     >
       {/* Left Card: Soft Ambient Story Spotlight (Locked Mockup 44 / 39) */}
       <div className="reading">
-        <div className="fcv chcv" aria-hidden={false}>
+        <div className="fcv chcv" key={`cov-${story.id}`} aria-hidden={false}>
           <div className="cov">
             <CoverFace s={story} w={214} />
             {opened ? <span className="drib" /> : null}
           </div>
         </div>
 
-        <div className="fcol">
+        <div className="fcol" key={`col-${story.id}`}>
           <div className="ftop">
             <h1 className="chtl" style={titleStyle(title)}>
               {title}
