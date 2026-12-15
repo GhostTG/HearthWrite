@@ -581,6 +581,40 @@ html.hw-h3-home .hw-h3 .page {
   transform-origin: 50% 50%;
   animation: hw-alcove-eclipse-pulse 5.2s ease-in-out infinite;
 }
+.hw-h3 .hero.cin .alcove-eclipse-rays {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-eclipse-pulse 7.4s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-wax-subsurface {
+  transition: opacity 0.35s ease;
+  opacity: 0.72;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-subsurface {
+  opacity: 1;
+}
+.hw-h3 .hero.cin .alcove-lightning-bolt {
+  opacity: 0;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-lightning-bolt {
+  animation: hw-alcove-lightning 0.75s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-roof-glint {
+  animation: hw-alcove-lightning 0.9s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-moonbeam {
+  transition: opacity 0.55s ease;
+  opacity: 0.85;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-moonbeam {
+  opacity: 1;
+}
+.hw-h3 .hero.cin .alcove-vine-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: hw-alcove-fern-sway 6.2s ease-in-out infinite;
+}
 .hw-h3 .hero.cin .alcove-twinkle--a { animation: hw-alcove-twinkle 3.4s ease-in-out infinite; }
 .hw-h3 .hero.cin .alcove-twinkle--b { animation: hw-alcove-twinkle 4.6s ease-in-out 1.4s infinite; }
 
