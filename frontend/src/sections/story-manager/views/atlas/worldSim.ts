@@ -168,9 +168,16 @@ export function simulateWorld(
       const ridgeMask = Math.pow(Math.max(0, r1 - 0.46) / 0.54, 2.1) * 0.82 + Math.pow(Math.max(0, r2 - 0.56) / 0.44, 2.2) * 0.26;
       const totalRidge = Math.min(1, ridgeMask);
 
-      // Clean ocean frame on map borders so landmasses never slam into the walls (except coast style)
-      const border = Math.min(x, 1 - x, y, 1 - y);
-      const marginDrop = border < 0.115 ? Math.pow((0.115 - border) / 0.115, 1.55) * 2.15 : 0;
+      // Organic noise-warped radial ocean falloff (NEVER a rectangular wall box!)
+      const edgeWarp = warpA(x * 3.2 + offX + 11.4, y * 3.2 + offY + 7.2, 2) * 0.18;
+      const radialEdge = Math.hypot((x - 0.5) * 2.04, (y - 0.5) * 2.08) + edgeWarp;
+      const finalBorderDrop =
+        style === "coast"
+          ? 0
+          : radialEdge > 0.72
+            ? Math.pow((radialEdge - 0.72) / 0.28, 1.85) * 1.95
+            : 0;
+      const marginDrop = 0;
 
       let macro = 0;
 
@@ -247,7 +254,7 @@ export function simulateWorld(
         macro = shelf + offshore;
       }
 
-      rawHeights[k] = macro + fbm + totalRidge * 0.26;
+      rawHeights[k] = macro + fbm + totalRidge * 0.26 - finalBorderDrop;
       ridges[k] = totalRidge;
     }
   }
