@@ -1,6 +1,6 @@
-/* HearthWrite Gamification v4 — Satin Glazed Ceramic & Metal Inlay 2-layer Seals (tokens only) */
+/* HearthWrite Gamification v5 — Unified Satin-Heirloom 3D SVG Seals (tokens only) */
 
-.hw-ceramic-seal {
+.hw-satin-seal {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -10,79 +10,26 @@
   will-change: transform;
 }
 
-.hw-ceramic-seal__art,
-.hw-ceramic-seal__frame {
+.hw-satin-seal__svg {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base)) 48%, transparent));
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base, var(--well))) 56%, transparent));
 }
 
-.hw-ceramic-seal__emblem {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 44%;
-  height: 44%;
-  transform: translate(-50%, -50%);
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ink-0, var(--bg-base)) 55%, transparent));
+.hw-satin-seal.is-locked .hw-satin-seal__svg {
+  opacity: 0.76;
 }
 
-.hw-ceramic-seal.is-locked .hw-ceramic-seal__frame {
-  filter: grayscale(0.82) brightness(0.62) contrast(0.92);
-  opacity: 0.72;
-}
-
-.hw-ceramic-seal.is-locked .hw-ceramic-seal__emblem {
-  width: 44%;
-  height: 44%;
-  opacity: 0.88;
-}
-
-/* Masked diagonal metallic sheen sweep across the exact die-cut frame silhouette */
-.hw-ceramic-seal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 34%,
-    color-mix(in srgb, var(--paper) 34%, transparent) 50%,
-    transparent 66%
-  );
-  background-size: 240% 240%;
-  background-position: 160% 0%;
-  opacity: 0;
-  -webkit-mask-image: var(--hw-seal-mask);
-  mask-image: var(--hw-seal-mask);
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  transition: background-position 0.65s ease, opacity 0.25s ease;
-}
-
-.hw-ceramic-seal:not(.is-locked):hover {
+.hw-satin-seal:not(.is-locked):hover {
   transform: translateY(-2px) scale(1.045);
-}
-
-.hw-ceramic-seal:not(.is-locked):hover::after {
-  opacity: 1;
-  background-position: -60% 0%;
+  filter: brightness(1.06);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-ceramic-seal,
-  .hw-ceramic-seal::after {
+  .hw-satin-seal {
     transition: none;
   }
 }

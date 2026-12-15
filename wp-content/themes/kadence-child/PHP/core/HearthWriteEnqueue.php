@@ -434,6 +434,15 @@ add_action('wp_enqueue_scripts', static function () {
             'window.HearthwriteCore = Object.assign(window.HearthwriteCore || {}, ' . $hw_story_core_json . ');',
             'before'
         );
+        $hw_story_id = (int) get_queried_object_id();
+        if (
+            $hw_story_id > 0
+            && function_exists('hw_story_has_reader_atlas')
+            && hw_story_has_reader_atlas($hw_story_id)
+            && function_exists('hw_frontend_enqueue_island')
+        ) {
+            hw_frontend_enqueue_island('reader-atlas');
+        }
     }
 
     if (is_singular('chapter')) {

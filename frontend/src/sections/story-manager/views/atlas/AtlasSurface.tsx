@@ -4,7 +4,7 @@ import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
 import type { EntityRow } from "../../types";
 import { locationForPin, mapBreadcrumb } from "../mapLinks";
-import { markerPoint, MARKER_NAMES, parseSketch, type MapPoint } from "../mapMarkers";
+import { markerPoint, MARKER_NAMES, parseSketch, ROUTE_LINE_STYLES, type MapPoint, type RouteLineStyle } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
 import {
@@ -43,7 +43,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
-  const [routeStyle, setRouteStyle] = useState<"solid" | "dashed">("solid");
+  const [routeStyle, setRouteStyle] = useState<RouteLineStyle>("solid");
+  const [routeCurved, setRouteCurved] = useState(true);
   const [studio, setStudio] = useState(false);
   const [list, setList] = useState(false);
   const [playingEpoch, setPlayingEpoch] = useState<number | null>(null);
@@ -88,7 +89,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const worldSeaLevel = worldSeaLevelOf(map.attrs.sea_level);
   const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
-  const floor = Math.max(-5, Math.min(20, Number.parseInt(map.attrs.floor_level || "0", 10) || 0));
+  const mapWidthKm = Math.max(1, Number(map.attrs.scale_km || map.attrs.width_km || 1000) || 1000);
   const layers = readLayers(map.attrs.layers, preset);
   const features = readFeatures(map.attrs.features);
   const image = map.media_url || map.attrs.image_url;
@@ -332,7 +333,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function resetDraft() { lastVertex.current = null; setVertices([]); setHover(null); setTrace([]); }
 
   const { finish, start, startVertex, removeVertex, move, end, drop, onKey } = useAtlasGestures({
-    map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, temporal, playhead, setPlaying, onDraft,
+    map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
     persist, saveMap, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
     label, setLabel, sketches, pathTool, minimum,
   });
@@ -349,7 +350,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
         {styleOptions.length > 0 ? (
-          <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => {
+          <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => {
             setSculptOps([]);
             setSculptRedo([]);
             editMap({ map_style: event.target.value, sculpt_ops: "" });
@@ -367,9 +368,6 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           setSculptRedo([]);
           editMap({ seed: newSeed(), sculpt_ops: "" });
         }}>New seed</button> : null}
-        {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
-          {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
-        </select> : null}
         <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
         <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
           {preset === "world" ? (
@@ -407,10 +405,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={floor} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} interactive={isSculpting} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
-                  start={start} startVertex={startVertex} removeVertex={removeVertex} />
+                  mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />
               </div>
             </div>
           </div>
@@ -422,10 +420,17 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           {tool === "label" || tool === "route" || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
             {tool === "route" ? (
-              <div className="seg" role="group" aria-label="Route line style">
-                <button type="button" className={routeStyle === "solid" ? "on" : undefined} aria-pressed={routeStyle === "solid"} onClick={() => setRouteStyle("solid")}>Solid</button>
-                <button type="button" className={routeStyle === "dashed" ? "on" : undefined} aria-pressed={routeStyle === "dashed"} onClick={() => setRouteStyle("dashed")}>Dashed</button>
-              </div>
+              <>
+                <div className="seg" role="group" aria-label="Route path shape">
+                  <button type="button" className={routeCurved ? "on" : undefined} aria-pressed={routeCurved} onClick={() => setRouteCurved(true)}>Curved</button>
+                  <button type="button" className={!routeCurved ? "on" : undefined} aria-pressed={!routeCurved} onClick={() => setRouteCurved(false)}>Straight</button>
+                </div>
+                <div className="seg" role="group" aria-label="Route line style">
+                  {ROUTE_LINE_STYLES.map(({ id, label: styleLabel }) => (
+                    <button key={id} type="button" className={routeStyle === id ? "on" : undefined} aria-pressed={routeStyle === id} onClick={() => setRouteStyle(id)}>{styleLabel}</button>
+                  ))}
+                </div>
+              </>
             ) : null}
             {pathTool && vertices.length ? <>
               <button type="button" className="btn sm" disabled={vertices.length < minimum || busy} onClick={finish}>Finish</button>

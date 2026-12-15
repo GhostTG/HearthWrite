@@ -1,11 +1,9 @@
 export const PRESETS = [
   { id: "image", name: "Image Upload" },
-  { id: "floorplan", name: "Floorplan" },
   { id: "city", name: "City" },
   { id: "world", name: "Regional World" },
   { id: "dungeon", name: "Cave" },
   { id: "orbital", name: "Solar System" },
-  { id: "tactical", name: "Battlefield" },
 ] as const;
 
 export type Preset = typeof PRESETS[number]["id"];
@@ -61,15 +59,12 @@ export const CITY_STYLES = [
   ["canal_city", "Canal City"],
 ] as const;
 
-export const FLOORPLAN_STYLES = [] as const;
-
 export type WorldStyle = typeof WORLD_STYLES[number][0];
 export type WorldTheme = typeof WORLD_THEMES[number][0];
 export type WorldClimate = typeof WORLD_CLIMATES[number][0];
 export type WorldSeaLevel = typeof WORLD_SEA_LEVELS[number][0];
 export type CityStyle = typeof CITY_STYLES[number][0];
-export type FloorplanStyle = string;
-export type MapStyle = WorldStyle | CityStyle | FloorplanStyle;
+export type MapStyle = WorldStyle | CityStyle;
 
 export function worldThemeOf(raw: string | undefined): WorldTheme {
   return WORLD_THEMES.find(([id]) => id === raw)?.[0] ?? "biome";
@@ -86,7 +81,6 @@ export function worldSeaLevelOf(raw: string | undefined): WorldSeaLevel {
 export function stylesForPreset(preset: AtlasBase): readonly (readonly [string, string])[] {
   if (preset === "world") return WORLD_STYLES;
   if (preset === "city") return CITY_STYLES;
-  if (preset === "floorplan") return FLOORPLAN_STYLES;
   return [];
 }
 
@@ -137,6 +131,8 @@ export function readFeatures(raw: string | undefined): GeneratedFeatures {
 }
 
 export function presetOf(attrs: Record<string, string>): AtlasBase {
+  if (attrs.preset === "floorplan") return "city";
+  if (attrs.preset === "tactical") return "world";
   if (attrs.preset === "sector") return "orbital";
   return PRESETS.find(({ id }) => id === attrs.preset)?.id ?? (attrs.base === "image" ? "image" : "sketch");
 }

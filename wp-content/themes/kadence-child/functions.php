@@ -396,6 +396,9 @@ if (!function_exists('hw_external_ad_units')) {
 if (!function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteStoryAdsMock.php');
 }
+if (!function_exists('hw_story_has_reader_atlas') && kchw_hw_should_load_frontend_module(['story'])) {
+    kchw_hw_require_child_php('HearthWriteReaderAtlas.php');
+}
 if (!function_exists('hw_reader_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['chapter'])) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }

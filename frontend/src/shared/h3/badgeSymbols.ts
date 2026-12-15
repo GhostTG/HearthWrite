@@ -1,5 +1,7 @@
 export type BadgeShape = "circle" | "hex" | "oct";
 export type BadgeTier = 0 | 1 | 2 | 3 | 4;
+export type BadgeLine = "hearthside" | "hearthwright" | "lds" | "laurel" | "community";
+export type BadgeFxMode = "none" | "sheen" | "molten" | "foil" | "aura";
 
 export type BadgeSymbolKey =
   | "reader_chapters"
@@ -37,73 +39,32 @@ export type BadgeSymbolKey =
   | "laurel_followers"
   | "lock";
 
-export type CeramicEmblemSlug =
-  | "reader_chapters"
-  | "reader_completions"
-  | "reader_streak"
-  | "reader_explorer"
-  | "reader_reviewer"
-  | "reader_community"
-  | "reader_prompts"
-  | "reader_prompt_votes"
-  | "reader_prompt_streak"
-  | "reader_prompt_place"
-  | "author_chapters"
-  | "author_readers"
-  | "author_followers"
-  | "author_cadence"
-  | "author_community"
-  | "author_stories"
-  | "lds_pov"
-  | "lds_continuity"
-  | "lds_revision"
-  | "lds_dialogue"
-  | "lds_form"
-  | "lock";
+export type BadgeEmblemId =
+  | "open_tome"
+  | "clasp_volume"
+  | "hearth_arch"
+  | "compass_rose"
+  | "wax_seal"
+  | "hearth_lantern"
+  | "nib_inkwell"
+  | "ballot_scales"
+  | "hourglass"
+  | "manuscript_stack"
+  | "reading_lamp"
+  | "heraldic_pennant"
+  | "metronome"
+  | "optical_loupe"
+  | "clockwork_gears"
+  | "drafting_dividers"
+  | "resonant_chimes"
+  | "armillary_sphere"
+  | "padlock";
 
-/**
- * Maps every Gamification v4 badge family key to its die-cut Satin Glazed Ceramic WebP emblem.
- * Mirrors wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteProgressionIcons.php.
- */
-export const CERAMIC_EMBLEM_MAP: Record<BadgeSymbolKey, CeramicEmblemSlug> = {
-  // Live Launch Set — Hearthside (Reader)
-  reader_chapters: "reader_chapters",
-  reader_completions: "reader_completions",
-  reader_streak: "reader_streak",
-  reader_explorer: "reader_explorer",
-  reader_reviewer: "reader_reviewer",
-  reader_community: "reader_community",
-  reader_prompts: "reader_prompts",
-  reader_prompt_votes: "reader_prompt_votes",
-  reader_prompt_streak: "reader_prompt_streak",
-  reader_prompt_place: "reader_prompt_place",
-  // Live Launch Set — Hearthwright (Author)
-  author_chapters: "author_chapters",
-  author_readers: "author_readers",
-  author_followers: "author_followers",
-  author_cadence: "author_cadence",
-  author_community: "author_community",
-  author_stories: "author_stories",
-  // Aliases for upcoming v4 LDS / Studio / Laurel families (Phases 3–4)
-  author_writing_streak: "reader_streak",
-  author_prompts: "reader_prompts",
-  author_prompt_votes: "reader_prompt_votes",
-  author_prompt_streak: "reader_prompt_streak",
-  author_studio_play: "reader_reviewer",
-  lds_mechanics: "lds_revision",
-  lds_pov: "lds_pov",
-  lds_continuity: "lds_continuity",
-  lds_revision: "lds_revision",
-  lds_dialogue: "lds_dialogue",
-  lds_structure: "lds_form",
-  lds_form: "lds_form",
-  lds_editorial: "lds_pov",
-  laurel_finished_work: "reader_prompt_place",
-  laurel_prompt: "reader_prompt_place",
-  laurel_readers: "author_readers",
-  laurel_followers: "author_followers",
-  lock: "lock",
-};
+export interface BadgeFamilyMeta {
+  emblem: BadgeEmblemId;
+  line: BadgeLine;
+  defaultShape: BadgeShape;
+}
 
 export const METAL_NAMES: Record<1 | 2 | 3 | 4, string> = {
   1: "Bronze",
@@ -112,56 +73,57 @@ export const METAL_NAMES: Record<1 | 2 | 3 | 4, string> = {
   4: "Ember",
 };
 
-const DEFAULT_CERAMIC_BASE = "/wp-content/themes/kadence-child/assets/progression/ceramic";
-
-let cachedBaseUrl: string | null = null;
-
 /**
- * Resolve the kadence-child ceramic progression asset directory in both
- * subdirectory installs (e.g. /WordPressWebsite/wp-content/...) and root deploys.
+ * Maps every Gamification v5 badge family key to its 3D sculptural SVG centerpiece,
+ * per-line center-well engraving pattern, and default track silhouette.
+ * Mirrors wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteProgressionIcons.php.
  */
-export function resolveCeramicAssetBase(override?: string): string {
-  if (override) {
-    return override.replace(/\/+$/, "");
-  }
-  if (cachedBaseUrl) {
-    return cachedBaseUrl;
-  }
-  if (typeof document !== "undefined") {
-    const el = document.querySelector<HTMLLinkElement | HTMLScriptElement>(
-      'link[href*="/themes/kadence-child/"], script[src*="/themes/kadence-child/"]'
-    );
-    const raw = el ? ("href" in el ? el.href : el.src) : "";
-    const match = raw.match(/^(https?:\/\/[^/]+)?(.*\/themes\/kadence-child)\//i);
-    if (match) {
-      cachedBaseUrl = `${match[2]}/assets/progression/ceramic`;
-      return cachedBaseUrl;
-    }
-  }
-  return DEFAULT_CERAMIC_BASE;
-}
+export const BADGE_FAMILY_META: Record<BadgeSymbolKey, BadgeFamilyMeta> = {
+  // Hearthside (Reader Milestones)
+  reader_chapters: { emblem: "open_tome", line: "hearthside", defaultShape: "circle" },
+  reader_completions: { emblem: "clasp_volume", line: "hearthside", defaultShape: "circle" },
+  reader_streak: { emblem: "hearth_arch", line: "hearthside", defaultShape: "circle" },
+  reader_explorer: { emblem: "compass_rose", line: "hearthside", defaultShape: "circle" },
+  reader_reviewer: { emblem: "wax_seal", line: "hearthside", defaultShape: "circle" },
+  reader_community: { emblem: "hearth_lantern", line: "community", defaultShape: "circle" },
+  reader_prompts: { emblem: "nib_inkwell", line: "community", defaultShape: "circle" },
+  reader_prompt_votes: { emblem: "ballot_scales", line: "community", defaultShape: "circle" },
+  reader_prompt_streak: { emblem: "hourglass", line: "community", defaultShape: "circle" },
+  reader_prompt_place: { emblem: "nib_inkwell", line: "laurel", defaultShape: "oct" },
 
-export function getCeramicBadgeUrl(
-  symbol: BadgeSymbolKey,
-  tier: BadgeTier,
-  assetBase?: string
-): string {
-  const safeTier = Math.max(1, Math.min(4, tier || 1));
-  const slug: CeramicEmblemSlug = CERAMIC_EMBLEM_MAP[symbol] ?? "reader_chapters";
-  const resolvedSlug = slug === "lock" ? "reader_chapters" : slug;
-  return `${resolveCeramicAssetBase(assetBase)}/badges/${resolvedSlug}-t${safeTier}.webp`;
-}
+  // Hearthwright (Author Milestones)
+  author_chapters: { emblem: "manuscript_stack", line: "hearthwright", defaultShape: "circle" },
+  author_readers: { emblem: "reading_lamp", line: "hearthwright", defaultShape: "circle" },
+  author_followers: { emblem: "heraldic_pennant", line: "hearthwright", defaultShape: "circle" },
+  author_writing_streak: { emblem: "hearth_arch", line: "hearthwright", defaultShape: "circle" },
+  author_cadence: { emblem: "metronome", line: "hearthwright", defaultShape: "circle" },
+  author_stories: { emblem: "open_tome", line: "hearthwright", defaultShape: "circle" },
+  author_prompts: { emblem: "nib_inkwell", line: "community", defaultShape: "circle" },
+  author_prompt_votes: { emblem: "ballot_scales", line: "community", defaultShape: "circle" },
+  author_prompt_streak: { emblem: "hourglass", line: "community", defaultShape: "circle" },
+  author_community: { emblem: "hearth_lantern", line: "community", defaultShape: "circle" },
+  author_studio_play: { emblem: "wax_seal", line: "hearthwright", defaultShape: "circle" },
 
-export function getCeramicFrameUrl(shape: BadgeShape, tier: BadgeTier, assetBase?: string): string {
-  const safeTier = Math.max(1, Math.min(4, tier || 1));
-  return `${resolveCeramicAssetBase(assetBase)}/frames/${shape}-t${safeTier}.webp`;
-}
+  // LDS Craft Proofs (Hexagon)
+  lds_pov: { emblem: "optical_loupe", line: "lds", defaultShape: "hex" },
+  lds_continuity: { emblem: "clockwork_gears", line: "lds", defaultShape: "hex" },
+  lds_revision: { emblem: "drafting_dividers", line: "lds", defaultShape: "hex" },
+  lds_dialogue: { emblem: "resonant_chimes", line: "lds", defaultShape: "hex" },
+  lds_form: { emblem: "armillary_sphere", line: "lds", defaultShape: "hex" },
+  lds_mechanics: { emblem: "drafting_dividers", line: "lds", defaultShape: "hex" },
+  lds_structure: { emblem: "armillary_sphere", line: "lds", defaultShape: "hex" },
+  lds_editorial: { emblem: "optical_loupe", line: "lds", defaultShape: "hex" },
 
-export function getCeramicEmblemUrl(
-  symbol: BadgeSymbolKey,
-  locked = false,
-  assetBase?: string
-): string {
-  const slug: CeramicEmblemSlug = locked ? "lock" : (CERAMIC_EMBLEM_MAP[symbol] ?? "reader_chapters");
-  return `${resolveCeramicAssetBase(assetBase)}/emblems/${slug}.webp`;
+  // Rare Laurels (Octagon)
+  laurel_finished_work: { emblem: "open_tome", line: "laurel", defaultShape: "oct" },
+  laurel_prompt: { emblem: "nib_inkwell", line: "laurel", defaultShape: "oct" },
+  laurel_readers: { emblem: "reading_lamp", line: "laurel", defaultShape: "oct" },
+  laurel_followers: { emblem: "heraldic_pennant", line: "laurel", defaultShape: "oct" },
+
+  lock: { emblem: "padlock", line: "hearthside", defaultShape: "circle" },
+};
+
+export function resolveBadgeMeta(symbol: string): BadgeFamilyMeta {
+  const key = symbol as BadgeSymbolKey;
+  return BADGE_FAMILY_META[key] ?? BADGE_FAMILY_META.reader_chapters;
 }

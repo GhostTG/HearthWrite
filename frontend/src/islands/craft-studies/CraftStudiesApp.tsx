@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { BadgeSeal } from "../../shared/h3/BadgeSeal";
+import type { BadgeSymbolKey, BadgeTier } from "../../shared/h3/badgeSymbols";
 import "./craft-studies.css";
 
 export interface CraftFamily {
@@ -6,8 +8,8 @@ export interface CraftFamily {
   label: string;
   count: number;
   totalDrills: number;
+  tier?: number;
   tierName: string;
-  sealUrl: string;
   locked: boolean;
 }
 
@@ -213,7 +215,13 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
               ← Exit Study
             </button>
             <div className="hw-cs__stage-prog">
-              <img src={activeFamily.sealUrl} alt="" />
+              <BadgeSeal
+                symbol={activeFamily.slug as BadgeSymbolKey}
+                shape="hex"
+                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
+                locked={activeFamily.locked}
+                size={44}
+              />
               <div className="hw-cs__stage-prog-col">
                 <div className="hw-cs__stage-prog-labels">
                   <span>{activeFamily.label}</span>
@@ -318,7 +326,13 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
         <div className="hw-cs__summary">
           <div className="hw-cs__well" style={{ display: "grid", gap: "22px" }}>
             <div className="hw-cs__modal-head">
-              <img src={activeFamily.sealUrl} alt="" />
+              <BadgeSeal
+                symbol={activeFamily.slug as BadgeSymbolKey}
+                shape="hex"
+                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
+                locked={activeFamily.locked}
+                size={68}
+              />
               <div>
                 <h2 className="hw-cs__modal-title">{activeFamily.label}</h2>
                 <div className="hw-cs__tile-meta">
@@ -381,7 +395,13 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
                 }}
               >
                 <div className="hw-cs__seal-box">
-                  <img className="hw-cs__seal-img" src={fam.sealUrl} alt="" />
+                  <BadgeSeal
+                    symbol={fam.slug as BadgeSymbolKey}
+                    shape="hex"
+                    tier={Math.max(1, Math.min(4, fam.tier ?? (fam.count || 1))) as BadgeTier}
+                    locked={fam.locked}
+                    size={76}
+                  />
                 </div>
                 <div>
                   <h3 className="hw-cs__tile-title">{fam.label}</h3>
@@ -409,7 +429,13 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="hw-cs__modal-head">
-              <img src={activeFamily.sealUrl} alt="" />
+              <BadgeSeal
+                symbol={activeFamily.slug as BadgeSymbolKey}
+                shape="hex"
+                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
+                locked={activeFamily.locked}
+                size={68}
+              />
               <div>
                 <h2 className="hw-cs__modal-title">{activeFamily.label}</h2>
                 <div className="hw-cs__tile-meta">

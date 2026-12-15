@@ -5,7 +5,10 @@ import { flattenChapters, linkedTo } from "../format";
 import { useDesk } from "../deskContext";
 import type { EntityRow } from "../types";
 import { currentMap, eventsForMarker, locationForPin, storyMaps, whenLabel } from "../views/mapLinks";
-import { MARKER_NAMES, markerPoint } from "../views/mapMarkers";
+import {
+  LABEL_FONT_SIZES, LABEL_FONT_STYLES, MARKER_NAMES, markerPoint, PIN_ICONS, ROUTE_LINE_STYLES,
+} from "../views/mapMarkers";
+import { PinGlyph } from "../views/atlas/atlasSurfaceShared";
 import { LinkRows } from "./LinkRows";
 import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
 import { parsePinPresets, routeDistanceKm, travelEstimates, validHexColor } from "../views/atlas/atlasMeasure";
@@ -269,24 +272,44 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
           </select>
         </label>
       ) : null}
+      {point.kind === "pin" ? (
+        <div className="field">
+          <span>Icon</span>
+          <div className="atlas-icon-grid" role="group" aria-label="Pin icon">
+            {PIN_ICONS.map(({ id, label: iconLabel }) => (
+              <button
+                key={id}
+                type="button"
+                className={`atlas-icon-btn${point.icon === id ? " is-active" : ""}`}
+                aria-pressed={point.icon === id}
+                aria-label={iconLabel}
+                title={iconLabel}
+                onClick={() => save({ icon: id })}
+              >
+                <PinGlyph icon={id} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="field">
         <span>Colour</span>
-        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch, custom_color: "" })} />
+        <SwatchField value={state?.swatch ?? point.swatch} onChange={(swatch) => state ? editFrame({ swatch }) : save({ swatch, custom_color: "", color: "" })} />
         <ColorWheelPicker
-          value={entity.attrs.custom_color || ""}
+          value={entity.attrs.custom_color || entity.attrs.color || ""}
           presets={map ? parsePinPresets(map.attrs.pin_presets) : []}
-          onChange={(hex) => save({ custom_color: hex })}
+          onChange={(hex) => save({ custom_color: hex, color: hex })}
           onSavePreset={map ? (hex) => {
             const valid = validHexColor(hex);
             if (!valid) return;
             const next = [...new Set([...parsePinPresets(map.attrs.pin_presets), valid])].slice(0, 12);
             void desk.saveEntity({ ...map, attrs: { ...map.attrs, pin_presets: next.join(",") } }, false).catch(desk.fail);
           } : undefined}
-          onReset={() => save({ custom_color: "" })}
+          onReset={() => save({ custom_color: "", color: "" })}
         />
       </div>
       {point.kind === "route" ? (() => {
-        const km = routeDistanceKm(point.points, Number(map?.attrs.scale_km || 1000) || 1000);
+        const km = routeDistanceKm(point.points, Number(map?.attrs.scale_km || map?.attrs.width_km || 1000) || 1000);
         const est = travelEstimates(km);
         return (
           <>
@@ -295,15 +318,86 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
               <strong>{km.toLocaleString()} km</strong>
               <small>Foot {est.footDays}d · Horse {est.horseDays}d · Ship {est.shipDays}d</small>
             </div>
-            <label className="field">
-              <span>Style</span>
-              <select aria-label="Style" value={entity.attrs.style === "dashed" ? "dashed" : "solid"} onChange={(event) => save({ style: event.target.value })}>
-                <option value="solid">Solid</option><option value="dashed">Dashed</option>
-              </select>
-            </label>
+            <div className="field">
+              <span>Path</span>
+              <div className="seg atlas-seg-full" role="group" aria-label="Route path">
+                <button type="button" className={point.curve ? "on" : undefined} aria-pressed={point.curve} onClick={() => save({ curve: "1" })}>Curved</button>
+                <button type="button" className={!point.curve ? "on" : undefined} aria-pressed={!point.curve} onClick={() => save({ curve: "0" })}>Straight</button>
+              </div>
+            </div>
+            <div className="field">
+              <span>Line style</span>
+              <div className="seg atlas-seg-full" role="group" aria-label="Line style">
+                {ROUTE_LINE_STYLES.map(({ id, label: styleLabel }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={point.lineStyle === id ? "on" : undefined}
+                    aria-pressed={point.lineStyle === id}
+                    onClick={() => save({ line_style: id, style: id === "dashed" ? "dashed" : "solid" })}
+                  >
+                    {styleLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
           </>
         );
-      })() : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
+      })() : point.kind === "label" ? (
+        <>
+          <div className="field">
+            <span>Size</span>
+            <div className="seg atlas-seg-full" role="group" aria-label="Label size">
+              {LABEL_FONT_SIZES.map(({ id, label: sizeLabel }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={point.fontSize === id ? "on" : undefined}
+                  aria-pressed={point.fontSize === id}
+                  onClick={() => save({ font_size: id })}
+                >
+                  {sizeLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span>Style</span>
+            <div className="seg atlas-seg-full" role="group" aria-label="Label style">
+              {LABEL_FONT_STYLES.map(({ id, label: styleLabel }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={point.fontStyle === id ? "on" : undefined}
+                  aria-pressed={point.fontStyle === id}
+                  onClick={() => save({ font_style: id })}
+                >
+                  {styleLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span className="atlas-rot-head">
+              <span>Rotation</span>
+              <strong>{point.rotation}°</strong>
+              {point.rotation !== 0 ? (
+                <button type="button" className="hw-sm-textbtn" onClick={() => save({ rotation: "0" })}>Reset</button>
+              ) : null}
+            </span>
+            <input
+              className="atlas-rot-slider"
+              type="range"
+              aria-label="Label rotation"
+              min={-45}
+              max={45}
+              step={1}
+              value={point.rotation}
+              onChange={(event) => save({ rotation: event.target.value })}
+            />
+          </div>
+        </>
+      ) : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
       <ChildMaps parentId={entity.parent_id} portalId={entity.id} />
       <button
         type="button"

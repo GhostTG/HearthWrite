@@ -8,8 +8,126 @@ export type SketchLabel = { type: "label"; x: number; y: number; text: string; s
 export type SketchPath = { type: "polygon" | "line"; points: MapPoint[]; swatch: DeskSwatch };
 export type SketchShape = SketchLabel | SketchPath;
 
-export type MapMarkerKind = "pin" | "region" | "route";
-export const MARKER_NAMES = { pin: "Pin", region: "Region", route: "Route" };
+export type MapMarkerKind = "pin" | "region" | "route" | "label";
+export const MARKER_NAMES: Record<MapMarkerKind, string> = { pin: "Pin", region: "Region", route: "Route", label: "Label" };
+
+export const PIN_ICONS = [
+  { id: "city", label: "City" },
+  { id: "keep", label: "Keep" },
+  { id: "port", label: "Port" },
+  { id: "ruin", label: "Ruin" },
+  { id: "camp", label: "Camp" },
+  { id: "peak", label: "Peak" },
+  { id: "shrine", label: "Shrine" },
+  { id: "hazard", label: "Hazard" },
+] as const;
+export type PinIcon = typeof PIN_ICONS[number]["id"];
+
+export const ROUTE_LINE_STYLES = [
+  { id: "solid", label: "Solid" },
+  { id: "dashed", label: "Dashed" },
+  { id: "dotted", label: "Dotted" },
+] as const;
+export type RouteLineStyle = typeof ROUTE_LINE_STYLES[number]["id"];
+
+export const LABEL_FONT_SIZES = [
+  { id: "sm", label: "S" },
+  { id: "md", label: "M" },
+  { id: "lg", label: "L" },
+] as const;
+export type LabelFontSize = typeof LABEL_FONT_SIZES[number]["id"];
+
+export const LABEL_FONT_STYLES = [
+  { id: "serif", label: "Serif" },
+  { id: "italic", label: "Italic" },
+  { id: "caps", label: "Caps" },
+] as const;
+export type LabelFontStyle = typeof LABEL_FONT_STYLES[number]["id"];
+
+export function pinIconOf(raw: string | undefined): PinIcon {
+  return PIN_ICONS.find(({ id }) => id === raw)?.id ?? "city";
+}
+
+export function routeLineStyleOf(attrs: Record<string, string> | undefined): RouteLineStyle {
+  const raw = attrs?.line_style || attrs?.style;
+  return raw === "dashed" || raw === "dotted" ? raw : "solid";
+}
+
+export function routeCurvedOf(attrs: Record<string, string> | undefined): boolean {
+  return attrs?.curve !== "0";
+}
+
+export function labelFontSizeOf(raw: string | undefined): LabelFontSize {
+  return raw === "sm" || raw === "lg" ? raw : "md";
+}
+
+export function labelFontStyleOf(raw: string | undefined): LabelFontStyle {
+  return raw === "italic" || raw === "caps" ? raw : "serif";
+}
+
+export function labelRotationOf(raw: string | undefined): number {
+  const n = Number.parseFloat(raw || "0");
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(Math.max(-45, Math.min(45, n)));
+}
+
+export function straightRoutePath(points: MapPoint[]): string {
+  if (points.length < 2) return "";
+  return `M ${points.map((p) => `${p[0]} ${p[1]}`).join(" L ")}`;
+}
+
+/**
+ * Converts waypoints into a smooth Catmull-Rom cubic Bezier SVG path that passes
+ * directly through every author-placed vertex.
+ */
+export function smoothRoutePath(points: MapPoint[]): string {
+  if (points.length < 2) return "";
+  if (points.length === 2) return straightRoutePath(points);
+  const fmt = (n: number) => Math.round(n * 100) / 100;
+  let d = `M ${fmt(points[0][0])} ${fmt(points[0][1])}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${fmt(cp1x)} ${fmt(cp1y)}, ${fmt(cp2x)} ${fmt(cp2y)}, ${fmt(p2[0])} ${fmt(p2[1])}`;
+  }
+  return d;
+}
+
+/**
+ * Computes the midpoint at 50% of the route's visual arc length (accounting for 8:5 stage aspect).
+ */
+export function routeMidpoint(points: MapPoint[]): MapPoint {
+  if (points.length === 0) return [50, 50];
+  if (points.length === 1) return points[0];
+  const aspectY = 600 / 960;
+  const segs: number[] = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const len = Math.hypot(points[i][0] - points[i - 1][0], (points[i][1] - points[i - 1][1]) * aspectY);
+    segs.push(len);
+    total += len;
+  }
+  if (total <= 0) return points[0];
+  const target = total * 0.5;
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    if (acc + segs[i] >= target && segs[i] > 0) {
+      const t = (target - acc) / segs[i];
+      return [
+        roundCoord(points[i][0] + (points[i + 1][0] - points[i][0]) * t),
+        roundCoord(points[i][1] + (points[i + 1][1] - points[i][1]) * t),
+      ];
+    }
+    acc += segs[i];
+  }
+  return points[Math.floor(points.length / 2)];
+}
 
 const SWATCH_IDS = new Set<string>(DESK_SWATCHES.map((swatch) => swatch.id));
 
@@ -85,12 +203,23 @@ export function mapMarkerAttrs(marker: {
     label: marker.label || "",
     on_timeline: marker.onTimeline === false ? "0" : "1",
   };
-  if (marker.kind !== "pin") attrs.points = JSON.stringify(marker.points || []);
+  if (marker.kind === "region" || marker.kind === "route") attrs.points = JSON.stringify(marker.points || []);
+  if (marker.kind === "pin") attrs.icon = pinIconOf(attrs.icon);
+  if (marker.kind === "route") {
+    attrs.curve = attrs.curve === "0" ? "0" : "1";
+    attrs.line_style = routeLineStyleOf(attrs);
+  }
+  if (marker.kind === "label") {
+    attrs.font_size = labelFontSizeOf(attrs.font_size);
+    attrs.font_style = labelFontStyleOf(attrs.font_style);
+    attrs.rotation = String(labelRotationOf(attrs.rotation));
+  }
   return attrs;
 }
 
 export function markerPoint(row: EntityRow) {
-  const kind: MapMarkerKind = row.attrs.kind === "region" || row.attrs.kind === "route" ? row.attrs.kind : "pin";
+  const rawKind = row.attrs.kind;
+  const kind: MapMarkerKind = rawKind === "region" || rawKind === "route" || rawKind === "label" ? rawKind : "pin";
   return {
     x: roundCoord(Number.parseFloat(row.attrs.x || "50") || 0),
     y: roundCoord(Number.parseFloat(row.attrs.y || "50") || 0),
@@ -98,6 +227,12 @@ export function markerPoint(row: EntityRow) {
     points: parsePoints(row.attrs.points),
     swatch: swatchOf(row.attrs.swatch),
     onTimeline: row.attrs.on_timeline !== "0",
+    icon: pinIconOf(row.attrs.icon),
+    curve: routeCurvedOf(row.attrs),
+    lineStyle: routeLineStyleOf(row.attrs),
+    fontSize: labelFontSizeOf(row.attrs.font_size),
+    fontStyle: labelFontStyleOf(row.attrs.font_style),
+    rotation: labelRotationOf(row.attrs.rotation),
   };
 }
 

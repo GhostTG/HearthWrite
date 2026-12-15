@@ -1043,7 +1043,6 @@ add_shortcode('hw_craft_studies', static function () {
     $drills = hw_lds_drill_catalog();
     $counts = hw_lds_user_evidence_counts($uid);
     $nonce = wp_create_nonce('hw_lds_nonce');
-    $base_uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/progression/ceramic/badges/';
     $family_labels = [
         'lds_pov' => __('Steady Lens · POV', 'default'),
         'lds_continuity' => __('Continuity Eye', 'default'),
@@ -1064,8 +1063,8 @@ add_shortcode('hw_craft_studies', static function () {
             'label' => $label,
             'count' => $cnt,
             'totalDrills' => 3,
+            'tier' => $tier,
             'tierName' => $cnt > 0 ? ($tier_names[$tier] ?? 'Bronze') : 'Unranked',
-            'sealUrl' => $base_uri . $fam . '-t' . $tier . '.webp',
             'locked' => $cnt <= 0,
         ];
     }

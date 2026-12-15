@@ -114,9 +114,9 @@ export const StableTimeline: Story = {
     await expect(lanes.slice(0, 3).map((lane) => lane.dataset.lane)).toEqual(["character", "location", "note"]);
     const point = canvas.getByRole("button", { name: "Arrival" });
     const plot = canvas.getByRole("region", { name: "Timeline plot" });
-    await expect(canvas.getByText("T100", { exact: true })).toBeVisible();
-    await expect(canvas.getByText("Start T74", { exact: true })).toBeVisible();
-    const tag = canvas.getByText("End T75", { exact: true }).getBoundingClientRect();
+    await expect(canvas.getByText("End", { exact: true })).toBeVisible();
+    await expect(canvas.getByText("Start Climax", { exact: true })).toBeVisible();
+    const tag = canvas.getByText("End Climax", { exact: true }).getBoundingClientRect();
     const guide = plot.querySelectorAll<HTMLElement>(".hw-sm-tl-guide")[1].getBoundingClientRect();
     await expect(guide.x).toBeCloseTo(tag.left, 0);
     await expect(guide.top).toBeCloseTo(lanes[0].getBoundingClientRect().top, 0);
@@ -141,7 +141,7 @@ export const StableTimeline: Story = {
     await expect(plot.scrollTop).toBeGreaterThan(0);
     await expect(rulerLabel.getBoundingClientRect().top).toBeCloseTo(rulerTop, 0);
     const actBand = canvas.getByText("Book", { exact: true });
-    const playhead = canvas.getByRole("button", { name: "Playhead T0" });
+    const playhead = canvas.getByRole("button", { name: "Playhead Start" });
     await expect(playhead.getBoundingClientRect().top).toBeGreaterThan(actBand.getBoundingClientRect().bottom);
     await userEvent.click(canvas.getByRole("button", { name: /^Places$/, pressed: false }));
     await expect(point).not.toBeInTheDocument();

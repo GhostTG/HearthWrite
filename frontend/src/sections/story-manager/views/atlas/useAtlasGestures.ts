@@ -2,7 +2,7 @@ import { useRef, type Dispatch, type DragEvent, type KeyboardEvent, type Mutable
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { useDesk } from "../../deskContext";
 import type { EntityRow } from "../../types";
-import { mapMarkerAttrs, markerPoint, MARKER_NAMES, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint, type SketchShape } from "../mapMarkers";
+import { mapMarkerAttrs, markerPoint, MARKER_NAMES, roundCoord, shiftPoints, simplifyFreehand, type MapMarkerKind, type MapPoint, type RouteLineStyle, type SketchShape } from "../mapMarkers";
 import type { TemporalDraft } from "./temporal";
 import type { Geometry, Gesture, Tool } from "./atlasSurfaceTypes";
 
@@ -15,7 +15,8 @@ export type AtlasGestureParams = {
   entities: EntityRow[];
   tool: Tool;
   setTool: (tool: Tool) => void;
-  routeStyle: "solid" | "dashed";
+  routeStyle: RouteLineStyle;
+  routeCurved: boolean;
   temporal: boolean;
   playhead: number;
   setPlaying: (next: boolean) => void;
@@ -41,22 +42,22 @@ export type AtlasGestureParams = {
 export function useAtlasGestures(p: AtlasGestureParams) {
   const desk = useDesk();
   const {
-    map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, temporal, playhead, setPlaying, onDraft,
-    persist, saveMap, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
-    label, setLabel, sketches, pathTool, minimum,
+    map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
+    persist, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
+    label, setLabel, pathTool, minimum,
   } = p;
   const gesture = useRef<Gesture | null>(null);
 
-  async function createMarker(kind: MapMarkerKind, points: MapPoint[], location?: EntityRow) {
+  async function createMarker(kind: MapMarkerKind, points: MapPoint[], location?: EntityRow, customName?: string) {
     if (points.length < (kind === "region" ? 3 : kind === "route" ? 2 : 1)) return;
     const [x, y] = points.reduce(([a, b], [u, v]) => [a + u / points.length, b + v / points.length], [0, 0]);
-    const name = location?.name || `New ${kind}`;
+    const name = customName || location?.name || `New ${kind}`;
+    const extraAttrs: Record<string, string> = kind === "route"
+      ? { curve: routeCurved ? "1" : "0", line_style: routeStyle, style: routeStyle === "dashed" ? "dashed" : "solid" }
+      : {};
     const saved = await desk.saveEntity({
       entity_type: "map_marker", parent_id: map.id, name,
-      attrs: {
-        ...mapMarkerAttrs({ kind, x, y, points, label: name }),
-        ...(kind === "route" ? { style: routeStyle } : {}),
-      },
+      attrs: mapMarkerAttrs({ kind, x, y, points, label: name, attrs: extraAttrs }),
     }, true);
     if (!saved) throw new Error(`${MARKER_NAMES[kind]} could not be saved.`);
     resetDraft();
@@ -217,11 +218,10 @@ export function useAtlasGestures(p: AtlasGestureParams) {
       const last = vertices[vertices.length - 1];
       if (vertices.length < 200 && (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > .6)) setVertices(vertices.concat([point]));
     } else if (tool === "label" && label.trim()) {
+      const text = label.trim();
       void persist(async () => {
-        if (sketches.length >= 40) throw new Error("A map can have up to 40 sketch labels and shapes.");
-        await saveMap({ sketch: JSON.stringify([...sketches, { type: "label", x: point[0], y: point[1], text: label.trim(), swatch: "accent" }]) });
+        await createMarker("label", [point], undefined, text);
         setLabel("");
-        setTool("select");
       });
     }
   }

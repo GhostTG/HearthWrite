@@ -63,22 +63,11 @@
   box-shadow: var(--recess);
 }
 
-.hw-lds-pill .hw-ceramic-seal {
+.hw-lds-pill .hw-satin-seal {
   position: relative;
   display: inline-grid;
   place-items: center;
   overflow: visible;
-}
-
-.hw-lds-pill .hw-ceramic-seal__emblem {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  top: 0;
-  left: 0;
-  transform: none;
-  width: 44%;
-  height: 44%;
 }
 
 .hw-lds-grid {

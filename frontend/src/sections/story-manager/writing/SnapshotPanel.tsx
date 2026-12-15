@@ -38,6 +38,7 @@ export function SnapshotPanel({
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +74,17 @@ export function SnapshotPanel({
   }, [boot, chapterId, selectedId]);
 
   const activeBody = selectedId && selectedBody?.id === selectedId ? selectedBody : null;
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
 
   async function saveSnapshot() {
     if (busy) return;
@@ -181,6 +193,13 @@ export function SnapshotPanel({
                 <button
                   type="button"
                   className="hw-sm-btn"
+                  onClick={() => setExpanded(true)}
+                >
+                  Expand diff
+                </button>
+                <button
+                  type="button"
+                  className="hw-sm-btn"
                   disabled={busy}
                   onClick={() => void removeSnapshot(activeBody.id)}
                 >
@@ -198,6 +217,55 @@ export function SnapshotPanel({
           ) : null}
         </div>
       )}
+      {expanded && activeBody ? (
+        <div
+          className="hw-sm-snap-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded snapshot diff"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setExpanded(false);
+          }}
+        >
+          <div className="hw-sm-snap-modal">
+            <header className="hw-sm-snap-modal-head">
+              <div className="hw-sm-snap-modal-title">
+                <h4>{activeBody.label || activeBody.title || "Untitled snapshot"}</h4>
+                <small>{activeBody.word_count.toLocaleString()}w · {relativeTime(activeBody.created_gmt)}</small>
+              </div>
+              <div className="hw-sm-snap-actions">
+                <button
+                  type="button"
+                  className="hw-sm-btn hw-sm-btn--primary"
+                  disabled={busy}
+                  onClick={() => {
+                    onRestore(activeBody.title || currentTitle, activeBody.content || "<p></p>");
+                    setExpanded(false);
+                  }}
+                >
+                  Restore snapshot
+                </button>
+                <button
+                  type="button"
+                  className="hw-sm-btn"
+                  onClick={() => setExpanded(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </header>
+            <div className="hw-sm-snap-modal-body">
+              <div className="hw-sm-diff is-expanded" aria-label="Changes since snapshot">
+                {diffChunks.map((chunk, i) => (
+                  chunk.type === "add" ? <ins key={i}>{chunk.text} </ins>
+                    : chunk.type === "del" ? <del key={i}>{chunk.text} </del>
+                      : <span key={i}>{chunk.text} </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

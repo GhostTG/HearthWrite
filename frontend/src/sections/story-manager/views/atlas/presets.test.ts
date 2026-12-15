@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { featuresForPreset, readFeatures, readLayers } from "./presets";
+import { featuresForPreset, PRESETS, presetOf, readFeatures, readLayers } from "./presets";
 
 describe("atlas bare-minimum defaults", () => {
   it("disables all optional procedural features by default", () => {
@@ -28,6 +28,13 @@ describe("atlas bare-minimum defaults", () => {
   it("exposes optional generated features for world and city presets", () => {
     expect(featuresForPreset("world").map(([id]) => id)).toEqual(["contours", "rivers", "borders", "relief"]);
     expect(featuresForPreset("city").map(([id]) => id)).toEqual(["grid", "piers", "districts", "transit"]);
-    expect(featuresForPreset("floorplan")).toEqual([]);
+    expect(featuresForPreset("dungeon")).toEqual([]);
+  });
+
+  it("trims legacy presets while keeping backward-compatible presetOf mapping", () => {
+    expect(PRESETS.map((p) => p.id)).toEqual(["image", "city", "world", "dungeon", "orbital"]);
+    expect(presetOf({ preset: "floorplan" })).toBe("city");
+    expect(presetOf({ preset: "tactical" })).toBe("world");
+    expect(presetOf({ preset: "sector" })).toBe("orbital");
   });
 });

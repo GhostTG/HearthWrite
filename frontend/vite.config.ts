@@ -134,6 +134,7 @@ export default defineConfig({
         "studio-shelf": path.resolve(dirname, "src/islands/studio-shelf/main.tsx"),
         "craft-studies": path.resolve(dirname, "src/islands/craft-studies/main.tsx"),
         "solo-studio": path.resolve(dirname, "src/islands/solo-studio/main.tsx"),
+        "reader-atlas": path.resolve(dirname, "src/islands/reader-atlas/main.tsx"),
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {

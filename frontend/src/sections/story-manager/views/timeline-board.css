@@ -363,3 +363,63 @@
 .hw-sm-tl-resize.is-start { left: 0; }
 .hw-sm-tl-resize.is-end { right: 0; }
 .hw-sm-tl-ev:is(.is-on, :hover, :focus-within) .hw-sm-tl-resize { opacity: 1; pointer-events: auto; }
+
+.hw-sm-tl-compose-slot {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+  color: var(--clink);
+  font: 600 11px/1.2 var(--ui);
+  white-space: nowrap;
+}
+
+.hw-sm-tl-tick.is-beat {
+  width: 25%;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hw-sm-tl-tick.is-beat.is-end {
+  width: auto;
+  translate: -100% 0;
+  padding-inline: 0 6px;
+  border-left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
+}
+
+.hw-sm-tl-track.is-clickable {
+  cursor: pointer;
+}
+
+.hw-sm-tl-track.is-clickable:hover {
+  background: color-mix(in srgb, var(--cbtn-hi) 5%, transparent);
+}
+
+.hw-sm-tl-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: min(320px, 48dvh);
+  padding: 24px;
+}
+
+.hw-sm-tl-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 34px;
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  text-align: center;
+}
+
+.hw-sm-tl-empty-card h3 {
+  margin: 0;
+  color: var(--text);
+  font: 600 22px/1.2 var(--disp);
+}

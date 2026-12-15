@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { Editor } from "@tiptap/react";
-import { mentionChoices, mentionRange, type MentionChoice } from "../mention";
+import { mentionChoices, mentionRange, mentionable, type MentionChoice } from "../mention";
+import type { QuickCreateKind } from "../mention-ui";
 import type { EntityRow } from "../types";
 
 type UseChapterMentionsParams = {
@@ -9,7 +10,8 @@ type UseChapterMentionsParams = {
   quietRef: MutableRefObject<boolean>;
   onEditorKeyRef: MutableRefObject<(event: KeyboardEvent) => boolean>;
   onOpenEntry: (kind: string, id: number) => void;
-  onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
+  onCreateEntry: (name: string, type: QuickCreateKind) => Promise<EntityRow | undefined>;
+  onCreatedEntity?: (entity: EntityRow) => Promise<void> | void;
 };
 
 export function useChapterMentions({
@@ -19,9 +21,11 @@ export function useChapterMentions({
   onEditorKeyRef,
   onOpenEntry,
   onCreateEntry,
+  onCreatedEntity,
 }: UseChapterMentionsParams) {
   const [mentionIndex, setMentionIndex] = useState(0);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
   const [card, setCard] = useState<{ entity: EntityRow; rect: DOMRect } | null>(null);
   const cardTimer = useRef(0);
 
@@ -61,8 +65,13 @@ export function useChapterMentions({
   }, [editor, entities, onOpenEntry]);
 
   const range = mentionRange(editor);
-  const choices = range ? mentionChoices(entities, range.query) : [];
-  const menuOpen = !!range && dismissedAt !== range.from && choices.length > 0;
+  const query = range?.query.trim() ?? "";
+  const choices = range ? mentionChoices(entities, range.query).filter((item) => !item.create) : [];
+  const exactMatch = query.length > 0 && entities.filter(mentionable).some(
+    (row) => (row.name || "").trim().toLowerCase() === query.toLowerCase(),
+  );
+  const canCreate = query.length >= 2 && !exactMatch;
+  const menuOpen = !!range && dismissedAt !== range.from && (choices.length > 0 || canCreate);
   const activeIndex = choices.length ? Math.min(Math.max(mentionIndex, 0), choices.length - 1) : 0;
 
   function mentionBox() {
@@ -70,13 +79,13 @@ export function useChapterMentions({
     const coords = editor.view.coordsAtPos(range.to);
     return {
       top: coords.bottom + 8,
-      left: Math.max(8, Math.min(coords.left, window.innerWidth - 248)),
+      left: Math.max(8, Math.min(coords.left, window.innerWidth - 280)),
     };
   }
 
-  function insertMention(entity: EntityRow) {
-    if (!editor || !range) return;
-    editor.chain().focus().insertContentAt({ from: range.from, to: range.to }, [
+  function insertMention(entity: EntityRow, atRange = range) {
+    if (!editor || editor.isDestroyed || !atRange) return;
+    editor.chain().focus().insertContentAt({ from: atRange.from, to: atRange.to }, [
       { type: "mention", attrs: { id: String(entity.id), label: entity.name, kind: entity.entity_type } },
       { type: "text", text: " " },
     ]).run();
@@ -85,28 +94,42 @@ export function useChapterMentions({
 
   async function pickMention(item: MentionChoice) {
     if (item.create) {
-      const saved = await onCreateEntry(item.label, item.create);
-      if (saved) insertMention(saved);
+      await quickCreate(item.create);
       return;
     }
     const entity = entities.find((row) => row.id === item.entityId);
     if (entity) insertMention(entity);
   }
 
+  async function quickCreate(kind: QuickCreateKind) {
+    if (creating || !range || !query) return;
+    const activeRange = { ...range };
+    setCreating(true);
+    try {
+      const saved = await onCreateEntry(query, kind);
+      if (saved) {
+        insertMention(saved, activeRange);
+        await onCreatedEntity?.(saved);
+      }
+    } finally {
+      setCreating(false);
+    }
+  }
+
   useEffect(() => {
     onEditorKeyRef.current = (event) => {
-      if (!menuOpen || !choices.length) return false;
-      if (event.key === "ArrowDown") {
+      if (!menuOpen) return false;
+      if (event.key === "ArrowDown" && choices.length > 0) {
         event.preventDefault();
         setMentionIndex((index) => (index + 1) % choices.length);
         return true;
       }
-      if (event.key === "ArrowUp") {
+      if (event.key === "ArrowUp" && choices.length > 0) {
         event.preventDefault();
         setMentionIndex((index) => (index - 1 + choices.length) % choices.length);
         return true;
       }
-      if (event.key === "Enter" || event.key === "Tab") {
+      if ((event.key === "Enter" || event.key === "Tab") && choices.length > 0) {
         event.preventDefault();
         const item = choices[activeIndex] || choices[0];
         if (item) void pickMention(item);
@@ -125,11 +148,15 @@ export function useChapterMentions({
 
   return {
     choices,
+    query,
+    canCreate,
+    creating,
     menuOpen,
     activeIndex,
     menuAt,
     setMentionIndex,
     pickMention,
+    quickCreate,
     card,
     setCard,
     cardTimer,

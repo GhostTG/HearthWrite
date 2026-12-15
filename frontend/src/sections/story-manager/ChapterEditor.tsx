@@ -9,7 +9,7 @@ import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
 import { postManager } from "./api";
 import { FormatBar } from "./FormatBar";
 import { CodexMention } from "./mention";
-import { MentionCard, MentionMenu } from "./mention-ui";
+import { MentionCard, MentionMenu, type QuickCreateKind } from "./mention-ui";
 import { countWords } from "./format";
 import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
 import { FindReplaceBar } from "./writing/FindReplaceBar";
@@ -33,7 +33,7 @@ type ChapterEditorProps = {
   onCapture: (name: string, type: "character" | "location") => void;
   onOpenEntry: (kind: string, id: number) => void;
   onOpenDossier: (kind: string, id: number) => void;
-  onCreateEntry: (name: string, type: "character" | "location") => Promise<EntityRow | undefined>;
+  onCreateEntry: (name: string, type: QuickCreateKind) => Promise<EntityRow | undefined>;
   onPreview: (html: string, title: string) => void;
   /** Live count of the text in the editor, same rules as the chapter list. */
   onWords?: (count: number) => void;
@@ -137,11 +137,15 @@ export function ChapterEditor({
 
   const {
     choices,
+    query: mentionQuery,
+    canCreate: canQuickCreate,
+    creating: creatingMention,
     menuOpen,
     activeIndex,
     menuAt,
     setMentionIndex,
     pickMention,
+    quickCreate,
     card,
     setCard,
     cardTimer,
@@ -152,6 +156,21 @@ export function ChapterEditor({
     onEditorKeyRef,
     onOpenEntry,
     onCreateEntry,
+    onCreatedEntity: async (saved) => {
+      if (!saved.id || !chapter.id) return;
+      try {
+        const linked = await postManager(boot, "hw_story_manager_link_set", {
+          from_kind: "chapter",
+          from_id: String(chapter.id),
+          to_kind: "entity",
+          to_id: String(saved.id),
+          link_role: "appears",
+        });
+        if (Array.isArray(linked.links)) onLinks?.(linked.links as StoryLink[]);
+      } catch {
+        /* chapter autosave will also sync mention links */
+      }
+    },
   });
 
   useEffect(() => {
@@ -322,8 +341,12 @@ export function ChapterEditor({
           index={activeIndex}
           top={menuAt.top}
           left={menuAt.left}
+          query={mentionQuery}
+          canCreate={canQuickCreate}
+          creating={creatingMention}
           onHover={setMentionIndex}
           onPick={(item) => void pickMention(item)}
+          onCreate={(kind) => void quickCreate(kind)}
         />
       ) : null}
       {card ? (

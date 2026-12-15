@@ -758,6 +758,25 @@ function hw_story_hero_shortcode_html($atts = []) {
     </div><!-- .hw-tab-panels -->
     </div><!-- .hw-story-stage -->
 
+    <?php if (function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id)) :
+        $hw_atlas_progress = function_exists('hw_reader_atlas_story_progress')
+            ? hw_reader_atlas_story_progress((int) $story_id)
+            : ['max_published' => (int) $chapter_count, 'reader_progress' => 0];
+        if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
+            hw_frontend_enqueue_island('reader-atlas');
+        }
+        ?>
+        <section
+            class="hw-reader-atlas-section"
+            data-hw-island="reader-atlas"
+            data-story-id="<?php echo esc_attr((string) (int) $story_id); ?>"
+            data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
+            data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
+            data-max-published="<?php echo esc_attr((string) (int) $hw_atlas_progress['max_published']); ?>"
+            data-reader-progress="<?php echo esc_attr((string) (int) $hw_atlas_progress['reader_progress']); ?>"
+        ></section>
+    <?php endif; ?>
+
     <?php echo hw_story_clay_related_html($story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 </section>

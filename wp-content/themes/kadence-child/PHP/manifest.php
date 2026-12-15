@@ -174,6 +174,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteLibraryRender.php' => 'story-reader/HearthWriteLibraryRender.php',
             'HearthWriteProgress.php' => 'story-reader/HearthWriteProgress.php',
             'HearthWriteRatings.php' => 'story-reader/HearthWriteRatings.php',
+            'HearthWriteReaderAtlas.php' => 'story-reader/HearthWriteReaderAtlas.php',
             'HearthWriteReaderChrome.php' => 'story-reader/HearthWriteReaderChrome.php',
             'HearthWriteReaderOnboardingData.php' => 'story-reader/HearthWriteReaderOnboardingData.php',
             'HearthWriteReaderOnboardingRender.php' => 'story-reader/HearthWriteReaderOnboardingRender.php',

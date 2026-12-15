@@ -1,12 +1,12 @@
-import type { CSSProperties } from "react";
+import { useId, useMemo } from "react";
 import {
-  getCeramicBadgeUrl,
-  getCeramicEmblemUrl,
-  getCeramicFrameUrl,
+  resolveBadgeMeta,
+  type BadgeFxMode,
   type BadgeShape,
   type BadgeSymbolKey,
   type BadgeTier,
 } from "./badgeSymbols";
+import { renderBadgeSvg } from "./badgeSvgEngine";
 import "./badge-seal.css";
 
 export type BadgeSealProps = {
@@ -16,85 +16,52 @@ export type BadgeSealProps = {
   locked?: boolean;
   size?: number;
   label?: string;
-  /** Optional override for ceramic WebP directory (useful in Storybook/tests). */
-  assetBaseUrl?: string;
+  fx?: BadgeFxMode;
 };
 
 /**
- * HearthWrite Gamification v4 — Satin Glazed Ceramic & Metal Inlay Bespoke Badge Seal.
- * Unlocked badges render their unique per-achievement tier WebP (`badges/{slug}-t{1..4}.webp`)
- * with silhouette-masked diagonal hover sheen; locked badges show the track shape + ceramic padlock.
+ * HearthWrite Gamification v5 — Unified Satin-Heirloom 3D SVG Badge Seal.
+ * Pure inline SVG with geometrically exact angular outer frames, per-line
+ * center-well engraving patterns, 4-tier structural progression (Bronze -> Ember),
+ * and composable special-effects hooks.
  */
 export function BadgeSeal({
   symbol,
-  shape = "circle",
+  shape,
   tier = 2,
   locked = false,
   size = 78,
   label,
-  assetBaseUrl,
+  fx = "none",
 }: BadgeSealProps) {
+  const reactId = useId();
+  const safeUid = useMemo(() => `hw-b-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`, [reactId]);
+  const meta = resolveBadgeMeta(symbol);
+  const resolvedShape = shape ?? meta.defaultShape;
   const safeTier = Math.max(1, Math.min(4, tier || 1)) as 1 | 2 | 3 | 4;
 
-  if (locked) {
-    const frameUrl = getCeramicFrameUrl(shape, 1, assetBaseUrl);
-    const lockUrl = getCeramicEmblemUrl(symbol, true, assetBaseUrl);
-    const lockSize = Math.round(size * 0.44);
-
-    return (
-      <span
-        className={`hw-ceramic-seal hw-ceramic-seal--${shape} is-locked`}
-        style={{ width: size, height: size }}
-        role={label ? "img" : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
-      >
-        <img
-          className="hw-ceramic-seal__frame"
-          src={frameUrl}
-          alt=""
-          width={size}
-          height={size}
-          loading="lazy"
-          decoding="async"
-        />
-        <img
-          className="hw-ceramic-seal__emblem"
-          src={lockUrl}
-          alt=""
-          width={lockSize}
-          height={lockSize}
-          loading="lazy"
-          decoding="async"
-        />
-      </span>
-    );
-  }
-
-  const badgeUrl = getCeramicBadgeUrl(symbol, safeTier, assetBaseUrl);
-  const style = {
-    width: size,
-    height: size,
-    "--hw-seal-mask": `url("${badgeUrl}")`,
-  } as CSSProperties;
+  const svgMarkup = useMemo(
+    () =>
+      renderBadgeSvg({
+        uid: safeUid,
+        symbol,
+        shape: resolvedShape,
+        tier: safeTier,
+        locked,
+        fx,
+        size,
+      }),
+    [safeUid, symbol, resolvedShape, safeTier, locked, fx, size]
+  );
 
   return (
     <span
-      className={`hw-ceramic-seal hw-ceramic-seal--${shape} is-t${safeTier}`}
-      style={style}
+      className={`hw-satin-seal hw-satin-seal--${resolvedShape} ${locked ? "is-locked" : `is-t${safeTier}`}${fx !== "none" ? ` has-fx-${fx}` : ""}`}
+      style={{ width: size, height: size }}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-    >
-      <img
-        className="hw-ceramic-seal__art"
-        src={badgeUrl}
-        alt=""
-        width={size}
-        height={size}
-        loading="lazy"
-        decoding="async"
-      />
-    </span>
+      dangerouslySetInnerHTML={{ __html: svgMarkup }}
+    />
   );
 }

@@ -98,6 +98,9 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_manager_entity_get' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_entity_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_entity_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+
+            /* Reader Atlas — public spoiler-stripped story maps */
+            'hw_reader_atlas_payload' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120],
             'hw_story_manager_index_category' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_link_set' => ['nonce' => 'hw_story_manager', 'limit' => 60],
             'hw_story_manager_link_unset' => ['nonce' => 'hw_story_manager', 'limit' => 60],

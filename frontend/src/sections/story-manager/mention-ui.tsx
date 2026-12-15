@@ -40,24 +40,47 @@ export function MentionChip({ node, extension }: NodeViewProps) {
   );
 }
 
+export type QuickCreateKind = "character" | "location" | "world_entry" | "plot_thread";
+
+const QUICK_CREATE_KINDS: Array<{ kind: QuickCreateKind; label: string }> = [
+  { kind: "character", label: "Character" },
+  { kind: "location", label: "Location" },
+  { kind: "world_entry", label: "Note" },
+  { kind: "plot_thread", label: "Thread" },
+];
+
 export function MentionMenu({
   items,
   index,
   top,
   left,
+  query = "",
+  canCreate = false,
+  creating = false,
   onPick,
+  onCreate,
   onHover,
 }: {
   items: MentionChoice[];
   index: number;
   top: number;
   left: number;
+  query?: string;
+  canCreate?: boolean;
+  creating?: boolean;
   onPick: (item: MentionChoice) => void;
+  onCreate?: (kind: QuickCreateKind) => void;
   onHover: (index: number) => void;
 }) {
-  if (!items.length) return null;
+  const showCreate = Boolean(canCreate && query.trim() && onCreate);
+  if (!items.length && !showCreate) return null;
   return (
-    <div className="pop anchor hw-sm-mention-menu" role="listbox" aria-label="Index entries" style={{ top, left }}>
+    <div
+      className={`pop anchor hw-sm-mention-menu${showCreate ? " has-create" : ""}`}
+      role="listbox"
+      aria-label="Index entries"
+      style={{ top, left }}
+    >
       {items.map((item, i) => (
         <button
           key={item.id}
@@ -73,6 +96,25 @@ export function MentionMenu({
           <span className="kind">{item.kind}</span>
         </button>
       ))}
+      {showCreate && onCreate ? (
+        <div className="hw-sm-mention-create" role="group" aria-label={`Create ${query.trim()}`}>
+          <div className="hw-sm-mention-create-label">+ Create “{query.trim()}”</div>
+          <div className="hw-sm-mention-create-kinds">
+            {QUICK_CREATE_KINDS.map(({ kind, label }) => (
+              <button
+                key={kind}
+                type="button"
+                className="hw-sm-mention-kind-btn"
+                disabled={creating}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onCreate(kind)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
