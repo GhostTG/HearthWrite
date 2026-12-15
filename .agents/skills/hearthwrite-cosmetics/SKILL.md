@@ -28,6 +28,7 @@ Never generate hyperrealistic 3D CGI, glossy plastic metal, photorealistic rende
    - Extract transparent PNG via BFS flood-fill from outer corners + empty circle center with 2px feathered anti-aliasing (preserves dark interior ink lines without eating them), then center-crop into a square canvas with ~8% uniform margin.
 
 ### Prompt Hygiene
+- **Homepage Hero window scenes & ledge props MUST be pure sculpted vector SVG** matching the default rainy-night window's crisp geometric/gradient style — **NEVER** put painterly AI raster illustrations inside the Hero window (they break the Clay/vector page cohesion).
 - **Never write "6 o'clock" or "12 o'clock"** in raster image prompts (models draw literal clock hands!). Write `"bottom center"` and `"top center"` instead.
 - Always specify `"completely empty solid flat #1a1411 circle in the center, zero text, zero portrait, not 3D, not photorealistic"`.
 - Keep avatar frame silhouettes **balanced 360°** — avoid tall lopsided top spikes or scattered floating dots that look tacky at small sizes.

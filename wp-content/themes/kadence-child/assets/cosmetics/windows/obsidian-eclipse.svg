@@ -1,0 +1,31 @@
+<svg viewBox="0 0 240 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="obS" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#030306"/>
+      <stop offset="60%" stop-color="#0d0e15"/>
+      <stop offset="100%" stop-color="#191b26"/>
+    </linearGradient>
+    <radialGradient id="obC" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff5e0" stop-opacity="0.52"/>
+      <stop offset="38%" stop-color="#d88b6c" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="obM" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#20222f" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#20222f" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#obS)"/>
+  <g fill="#f5efe6" opacity="0.65">
+    <circle cx="34" cy="24" r="1"/><circle cx="68" cy="18" r="1.2"/><circle cx="198" cy="22" r="1"/>
+    <circle cx="216" cy="48" r="0.9"/><circle cx="46" cy="54" r="0.8"/><circle cx="102" cy="36" r="0.9"/>
+  </g>
+  <circle cx="152" cy="52" r="42" fill="url(#obC)"/>
+  <circle cx="152" cy="52" r="15.5" stroke="#fff4de" stroke-width="1.8" opacity="0.92"/>
+  <circle cx="152" cy="52" r="14.2" fill="#050508"/>
+  <path d="M0 160 L0 112 L34 86 L68 106 L112 72 L152 98 L196 66 L240 94 L240 160 Z" fill="#10121b"/>
+  <path d="M0 160 L0 124 L48 98 L94 122 L144 88 L188 114 L240 90 L240 160 Z" fill="#090a10"/>
+  <rect y="94" width="240" height="66" fill="url(#obM)"/>
+  <path d="M0 160 L0 136 L58 114 L118 134 L174 106 L240 132 L240 160 Z" fill="#050508"/>
+  <path d="M112 72 L152 98 L196 66 L240 94" stroke="#e4ddd4" stroke-opacity="0.18" stroke-width="1"/>
+</svg>
