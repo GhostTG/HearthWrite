@@ -1,6 +1,7 @@
-import { noise2D, random, type Point } from "./engine";
+import { noise2D, random } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
-import { blur2D, classifyBiome } from "./worldClimate";
+import { classifyBiome, simulateClimate } from "./worldClimate";
+import { simulateGeopolitics } from "./worldGeopolitics";
 import { buildRivers, rasterizeRivers, CHAMFER_INF } from "./worldRivers";
 import { detectInlandLakes, erodeHeightfield } from "./worldErosion";
 import type { LandmassSeed, WorldSimulation } from "./worldSimTypes";
@@ -85,10 +86,7 @@ export function simulateWorld(
 
   const rawHeights = new Float32Array(count);
   const ridges = new Float32Array(count);
-  const rawTemp = new Float32Array(count);
-  const rawMoist = new Float32Array(count);
   const biome = new Uint8Array(count);
-  const realms = new Uint8Array(count);
   const seaDist = new Float32Array(count);
 
   const climateShift = (rand() - 0.5) * 0.16;
@@ -316,37 +314,18 @@ export function simulateWorld(
   // 4. Phase 1 Priority-Flood Inland Lake Detection
   const lakeMask = detectInlandLakes(heights, cols, rows);
 
-  // 5. Temperature & Orographic Rain-Shadow Moisture sweep
-  const tempOffset = climate === "cold" ? -0.24 : climate === "arid" ? 0.15 : climate === "tropical" ? 0.22 : 0;
-  const moistMult = climate === "cold" ? 0.92 : climate === "arid" ? 0.54 : climate === "tropical" ? 1.28 : 1.0;
-
-  for (let j = 0; j < rows; j++) {
-    const y = j / rows;
-    let airMoist = 0.84 * moistMult;
-    for (let i = 0; i < cols; i++) {
-      const k = j * cols + i;
-      const h = heights[k];
-      const x = i / cols;
-      const latWarp = warpA(x * 2.8 + 4.1, y * 2.8 + 7.3, 2) * 0.16;
-      const lat = 1 - Math.abs((y + latWarp - 0.52 + climateShift) * 1.65);
-      const tVar = detailNoise(x * 4.2 + 1.2, y * 4.2 + 3.4, 3) * 0.22;
-      rawTemp[k] = Math.max(0, Math.min(1, lat * 0.94 + tempOffset + tVar - Math.max(0, h) * 0.44));
-      if (h < 0 || lakeMask[k] > 0.2) {
-        airMoist = Math.min(1, airMoist + 0.08 * moistMult);
-        rawMoist[k] = 1;
-      } else {
-        const drop = (0.0055 + Math.max(0, h - 0.34) * 0.085) / Math.max(0.55, moistMult);
-        airMoist = Math.max(0.14, airMoist - drop);
-        const mMacro = macroNoise(x * 3.4 + 5.7, y * 3.4 + 2.1, 3) * 0.28;
-        const mVar = detailNoise(x * 6.0 + 9.2, y * 6.0 + 2.8, 3) * 0.18;
-        rawMoist[k] = Math.max(0, Math.min(1, airMoist * 0.72 + 0.22 * moistMult + mMacro + mVar));
-      }
-    }
-  }
-
-  const blurR = Math.max(3, Math.round(cols / 48));
-  const temp = blur2D(rawTemp, cols, rows, blurR);
-  const moisture = blur2D(rawMoist, cols, rows, blurR);
+  // 5. Causal 3-belt Wind & Orographic Rain-Shadow Climate
+  const { temp, moisture } = simulateClimate(
+    heights,
+    lakeMask,
+    cols,
+    rows,
+    climate,
+    climateShift,
+    warpA,
+    macroNoise,
+    detailNoise,
+  );
 
   // 6. Sea-distance Chamfer field (ocean shelf & coastal bathymetry)
   const INF = CHAMFER_INF;
@@ -381,32 +360,22 @@ export function simulateWorld(
     biome[k] = classifyBiome(h, temp[k], m);
   }
 
-  // 9. Political Realms (seeded strictly on fertile land!)
-  const realmSeeds: Point[] = [];
-  for (let tries = 0; tries < 140 && realmSeeds.length < 7; tries++) {
-    const rx = 0.08 + rand() * 0.84;
-    const ry = 0.1 + rand() * 0.8;
-    const k = Math.floor(ry * rows) * cols + Math.floor(rx * cols);
-    if (heights[k] <= 0.04 || heights[k] > 0.62 || lakeMask[k] > 0.2) continue;
-    if (realmSeeds.some(([ox, oy]) => Math.hypot(rx - ox, ry - oy) < 0.16)) continue;
-    realmSeeds.push([rx, ry]);
-  }
-  for (let j = 0; j < rows; j++) {
-    const y = j / rows;
-    for (let i = 0; i < cols; i++) {
-      const k = j * cols + i;
-      if (heights[k] < 0) continue;
-      const x = i / cols;
-      const bWarp = warpA(x * 7.5 + 2.2, y * 7.5 + 8.4, 2) * 0.045;
-      let best = 0;
-      let bestD = Infinity;
-      for (let s = 0; s < realmSeeds.length; s++) {
-        const d = Math.hypot(x + bWarp - realmSeeds[s][0], y - bWarp - realmSeeds[s][1]);
-        if (d < bestD) { bestD = d; best = s + 1; }
-      }
-      realms[k] = best;
-    }
-  }
+  // 9. Causal Cost-Surface Political Realms, Natural Capitals & Trade Corridors
+  const { realms, capitals, tradeRoutes } = simulateGeopolitics(
+    heights,
+    ridges,
+    temp,
+    moisture,
+    biome,
+    riverMask,
+    lakeMask,
+    riparian,
+    cols,
+    rows,
+    W,
+    H,
+    rand,
+  );
 
   // Landmass centers for curved cartographic typography
   const landmasses: LandmassSeed[] =
@@ -435,6 +404,8 @@ export function simulateWorld(
     riparian,
     rivers,
     landmasses,
+    capitals,
+    tradeRoutes,
   };
   if (SIM_CACHE.size >= MAX_SIM_CACHE) {
     const first = SIM_CACHE.keys().next().value;

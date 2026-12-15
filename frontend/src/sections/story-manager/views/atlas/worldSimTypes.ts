@@ -26,6 +26,14 @@ export type LandmassSeed = {
   area: number;
 };
 
+export type CapitalSite = {
+  x: number; // [0..1]
+  y: number; // [0..1]
+  realmId: number;
+  habitability: number;
+  kind: "harbor" | "river" | "heartland";
+};
+
 export type WorldSimulation = {
   cols: number;
   rows: number;
@@ -41,6 +49,8 @@ export type WorldSimulation = {
   riparian: Float32Array;   // [0..1] lush valley floodplain moisture along rivers
   rivers: RiverPath[];
   landmasses: LandmassSeed[];
+  capitals?: CapitalSite[];
+  tradeRoutes?: Point[][];
 };
 
 export type Plate = {

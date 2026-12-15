@@ -584,6 +584,50 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
   }
 
+  // Natural overland trade corridors & unlabeled capital emblems in Political Atlas / Borders mode
+  if (political > 0 && !preview && !scene.interactive) {
+    ctx.save();
+    ctx.globalAlpha *= political;
+    if (sim.tradeRoutes?.length) {
+      ctx.strokeStyle = isNight ? "rgba(214, 178, 132, 0.42)" : "rgba(68, 44, 28, 0.42)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const route of sim.tradeRoutes) {
+        if (route.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(route[0][0], route[0][1]);
+        for (let r = 1; r < route.length; r++) {
+          ctx.lineTo(route[r][0], route[r][1]);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    if (sim.capitals?.length) {
+      const capFill = isNight ? "#e8c89c" : "#f6eedc";
+      const capStroke = isNight ? "#241914" : "#3a2618";
+      const capRing = isNight ? "rgba(205, 138, 110, 0.72)" : "rgba(184, 92, 58, 0.65)";
+      for (const cap of sim.capitals) {
+        const cx = cap.x * W;
+        const cy = cap.y * H;
+        ctx.fillStyle = capRing;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = capFill;
+        ctx.strokeStyle = capStroke;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   // Author-placed vector stamps (from Stamp Brush — always visible and Y-sorted)
   if (sculptOps && sculptOps.length && !preview) {
     const stampOps = sculptOps

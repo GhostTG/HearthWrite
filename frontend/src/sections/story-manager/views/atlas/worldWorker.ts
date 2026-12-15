@@ -46,6 +46,8 @@ self.onmessage = (event: MessageEvent<WorldWorkerRequest>) => {
       riparian,
       rivers: sim.rivers,
       landmasses: sim.landmasses,
+      capitals: sim.capitals,
+      tradeRoutes: sim.tradeRoutes,
     },
   };
 

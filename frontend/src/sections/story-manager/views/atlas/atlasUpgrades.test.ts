@@ -55,4 +55,32 @@ describe("Atlas Upgrades A & B invariants", () => {
     expect(down.d).toContain("Q 0 ");
     expect(up.width).toBeGreaterThan(100);
   });
+
+  it("places natural capitals strictly on habitable land and computes cost-surface realms & trade corridors", () => {
+    const seeds = ["causal-alpha", "causal-beta", "causal-gamma"];
+    for (const seed of seeds) {
+      const sim = simulateWorld(seed, "continents", 200, 125, 960, 600, "temperate", "balanced", 6000);
+      expect(sim.capitals && sim.capitals.length).toBeGreaterThanOrEqual(3);
+      for (const cap of sim.capitals || []) {
+        const ci = Math.min(sim.cols - 1, Math.max(0, Math.round(cap.x * sim.cols)));
+        const cj = Math.min(sim.rows - 1, Math.max(0, Math.round(cap.y * sim.rows)));
+        const k = cj * sim.cols + ci;
+        // Capitals must never sit in water or on extreme alpine peaks
+        expect(sim.heights[k]).toBeGreaterThan(0);
+        expect(sim.heights[k]).toBeLessThan(0.65);
+        // Never in deep sand desert or polar glacier on a temperate world
+        expect(sim.biome[k]).not.toBe(0);
+        expect(sim.biome[k]).not.toBe(9);
+      }
+      // Every ocean cell must have realm 0; land cells must be claimed
+      let oceanNonZero = 0;
+      let landClaimed = 0;
+      for (let k = 0; k < sim.heights.length; k++) {
+        if (sim.heights[k] < 0 && sim.realms[k] !== 0) oceanNonZero++;
+        if (sim.heights[k] >= 0 && sim.realms[k] > 0) landClaimed++;
+      }
+      expect(oceanNonZero).toBe(0);
+      expect(landClaimed).toBeGreaterThan(500);
+    }
+  });
 });
