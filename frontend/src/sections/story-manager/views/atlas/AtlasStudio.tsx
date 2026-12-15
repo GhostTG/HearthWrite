@@ -133,17 +133,17 @@ export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel
         </div>
       ) : null}
       {onReaderVisible ? (
-        <div className="atlas-settings">
+        <>
           <strong>Reader Atlas</strong>
           <div className="atlas-layer">
             <label>
               <input type="checkbox" checked={Boolean(readerVisible)} onChange={(e) => onReaderVisible(e.target.checked)} /> Share Atlas with Readers
             </label>
           </div>
-        </div>
+        </>
       ) : null}
       {onExportPrint ? (
-        <div className="atlas-settings">
+        <>
           <strong>300 DPI Print Export</strong>
           <div className="atlas-layer"><label><input type="checkbox" checked={printCartouche} onChange={(e) => setPrintCartouche(e.target.checked)} /> Title cartouche</label></div>
           <div className="atlas-layer"><label><input type="checkbox" checked={printGrayscale} onChange={(e) => setPrintGrayscale(e.target.checked)} /> Grayscale ink (KDP)</label></div>
@@ -155,7 +155,7 @@ export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel
           >
             Export 300 DPI PNG
           </button>
-        </div>
+        </>
       ) : null}
     </fieldset>
   );
