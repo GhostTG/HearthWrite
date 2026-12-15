@@ -4,6 +4,25 @@
   var root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
 
+  /* Viewport-proportional cinematic zoom (matches shared cinematicViewport.ts). */
+  function applyCinematicZoom() {
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    if (vw >= 1560) {
+      var byWidth = (vw - 112) / 1600;
+      var byHeight = Math.max(0.95, (vh - 64) / 985);
+      var z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
+      root.style.setProperty("--cin-zoom", z.toFixed(4));
+    } else if (vw > 1180 && vh < 960) {
+      var z2 = Math.max(0.9, Math.min(1, (vh - 64) / 915));
+      root.style.setProperty("--cin-zoom", z2.toFixed(4));
+    } else {
+      root.style.removeProperty("--cin-zoom");
+    }
+  }
+  applyCinematicZoom();
+  window.addEventListener("resize", applyCinematicZoom, { passive: true });
+
   /* Contents pager: shows PAGE_SIZE visible chapter rows at a time. The story
      script owns search/sort/volume visibility through the `hidden` attribute;
      this only toggles .is-paged-out, so the two never fight. */

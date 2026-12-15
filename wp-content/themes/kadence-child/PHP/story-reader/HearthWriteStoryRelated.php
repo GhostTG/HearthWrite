@@ -102,7 +102,7 @@ if (!function_exists('hw_story_related_ids')) {
      * @param int $limit
      * @return int[]
      */
-    function hw_story_related_ids($story_id, $limit = 6) {
+    function hw_story_related_ids($story_id, $limit = 8) {
         $story_id = (int) $story_id;
         $limit = max(1, min(12, (int) $limit));
         if ($story_id <= 0) {
@@ -147,6 +147,22 @@ if (!function_exists('hw_story_related_ids')) {
                 $ids = array_merge($ids, array_map('absint', (array) $fill));
             }
         }
+        if (count($ids) < $limit) {
+            $site_fill = get_posts([
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => $limit - count($ids),
+                'post__not_in' => array_merge([$story_id], $ids),
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'ignore_sticky_posts' => true,
+                'update_post_term_cache' => false,
+                'meta_key' => 'hw_popularity_score',
+                'orderby' => 'meta_value_num',
+                'order' => 'DESC',
+            ]);
+            $ids = array_merge($ids, array_map('absint', (array) $site_fill));
+        }
         $ids = array_values(array_unique(array_filter($ids)));
         set_transient($cache_key, $ids, 15 * MINUTE_IN_SECONDS);
         return $ids;
@@ -161,7 +177,7 @@ if (!function_exists('hw_story_clay_related_html')) {
      * @return string Empty when there is nothing related.
      */
     function hw_story_clay_related_html($story_id) {
-        $ids = hw_story_related_ids((int) $story_id, 6);
+        $ids = hw_story_related_ids((int) $story_id, 8);
         if (empty($ids)) {
             return '';
         }
