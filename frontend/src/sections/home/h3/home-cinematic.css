@@ -426,12 +426,14 @@ html.hw-h3-home .hw-h3 .page {
   align-items: flex-end;
   pointer-events: none;
   position: relative;
-  z-index: 2;
+  z-index: 4;
+  overflow: visible;
 }
 .hw-h3 .hero.cin .alcove-scene-svg {
   display: block;
   width: 226px;
   height: 354px;
+  overflow: visible;
 }
 .hw-h3 .hero.cin .alcove-incense-hit {
   pointer-events: auto;
@@ -649,6 +651,114 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .alcove-firefly-burst { opacity: 0; }
 .hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-firefly-burst {
   animation: hw-alcove-firefly-burst 1.35s ease-out 1;
+}
+
+/* Physical prop click animations: candle wax drip, 180° hourglass flip, falling fern leaves */
+@keyframes hw-alcove-wax-drop {
+  0% { opacity: 0; transform: translateY(0) scale(0.7); }
+  12% { opacity: 1; transform: translateY(2px) scale(1.1); }
+  72% { opacity: 1; transform: translateY(74px) scale(0.95); }
+  88% { opacity: 0.6; transform: translateY(78px) scale(1.3, 0.45); }
+  100% { opacity: 0; transform: translateY(78px) scale(1.5, 0.3); }
+}
+@keyframes hw-alcove-wax-trail {
+  0% { opacity: 0; transform: scaleY(0); }
+  15% { opacity: 0.85; transform: scaleY(0.12); }
+  75% { opacity: 0.85; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+@keyframes hw-alcove-wax-puddle {
+  0%, 62% { opacity: 0; transform: scale(0.4); }
+  82% { opacity: 0.85; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes hw-alcove-flame-dip {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  22% { transform: scaleY(0.72) scaleX(1.15) rotate(-5deg); }
+  55% { transform: scaleY(1.14) scaleX(0.92) rotate(3deg); }
+}
+@keyframes hw-alcove-hg-flip {
+  0% { transform: translateY(0) rotate(0deg); }
+  22% { transform: translateY(-16px) rotate(24deg); }
+  62% { transform: translateY(-18px) rotate(168deg); }
+  84% { transform: translateY(1px) rotate(182deg); }
+  100% { transform: translateY(0) rotate(180deg); }
+}
+@keyframes hw-alcove-hg-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.82; }
+  42% { transform: scale(0.76); opacity: 0.42; }
+}
+@keyframes hw-alcove-leaf-a {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  12% { opacity: 1; }
+  45% { opacity: 1; transform: translate(-16px, 34px) rotate(-42deg); }
+  76% { opacity: 1; transform: translate(-6px, 70px) rotate(14deg); }
+  90% { opacity: 0.9; transform: translate(-8px, 71px) rotate(6deg); }
+  100% { opacity: 0; transform: translate(-8px, 71px) rotate(6deg); }
+}
+@keyframes hw-alcove-leaf-b {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 1; }
+  48% { opacity: 1; transform: translate(14px, 38px) rotate(48deg); }
+  78% { opacity: 1; transform: translate(8px, 72px) rotate(-12deg); }
+  92% { opacity: 0.9; transform: translate(10px, 73px) rotate(-4deg); }
+  100% { opacity: 0; transform: translate(10px, 73px) rotate(-4deg); }
+}
+@keyframes hw-alcove-leaf-c {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  18% { opacity: 1; }
+  52% { opacity: 1; transform: translate(-10px, 44px) rotate(56deg); }
+  80% { opacity: 1; transform: translate(6px, 84px) rotate(-18deg); }
+  94% { opacity: 0.85; transform: translate(6px, 85px) rotate(-8deg); }
+  100% { opacity: 0; transform: translate(6px, 85px) rotate(-8deg); }
+}
+
+.hw-h3 .hero.cin .alcove-wax-drop,
+.hw-h3 .hero.cin .alcove-wax-trail,
+.hw-h3 .hero.cin .alcove-wax-puddle,
+.hw-h3 .hero.cin .alcove-leaf-fall {
+  opacity: 0;
+  transform-box: fill-box;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .alcove-wax-trail { transform-origin: 50% 0%; }
+.hw-h3 .hero.cin .alcove-wax-puddle { transform-origin: 50% 50%; }
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-drop {
+  animation: hw-alcove-wax-drop 2.2s ease-in 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-trail {
+  animation: hw-alcove-wax-trail 2.2s ease-in 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-puddle {
+  animation: hw-alcove-wax-puddle 2.2s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-candle-flame {
+  animation: hw-alcove-flame-dip 1.1s ease-in-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-hg-body {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-hg-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-hg-body {
+  animation: hw-alcove-hg-flip 1.15s cubic-bezier(0.34, 1.25, 0.64, 1) 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-hg-shadow {
+  animation: hw-alcove-hg-shadow 1.15s ease-in-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--a {
+  animation: hw-alcove-leaf-a 2.1s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--b {
+  animation: hw-alcove-leaf-b 2.25s ease-out 0.1s 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--c {
+  animation: hw-alcove-leaf-c 2.35s ease-out 0.2s 1;
 }
 
 .hw-h3 .hero.cin .alcove-candle-flame {

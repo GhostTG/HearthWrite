@@ -55,7 +55,7 @@ export function HeroWindowAlcove() {
       propTimer.current = window.setTimeout(() => {
         setPropActive(false);
         propTimer.current = null;
-      }, 1400);
+      }, 2400);
     });
   };
 
@@ -536,16 +536,17 @@ export function HeroWindowAlcove() {
 
         {/* ========== SCULPTED LEDGE PROPS (built to react physically with their animations) ========== */}
 
-        {/* 1. OBSIDIAN — Sculpted Fluted Basalt Pillar Candle with Melted Wax Drips & Subsurface Glow */}
+        {/* 1. OBSIDIAN — Sculpted Fluted Basalt Pillar Candle (click → physical molten wax drip down side + pooling) */}
         {propTheme === "obsidian" && (
           <g className="alcove-incense-hit alcove-prop--candle" onClick={triggerProp}>
-            <rect x="10" y="188" width="76" height="166" fill="transparent" />
-            {/* Soft shelf shadow */}
+            <rect x="14" y="196" width="68" height="158" fill="transparent" />
             <ellipse cx="48" cy="352" rx="31" ry="5" fill="#000000" opacity="0.82" filter={`url(#${id("b2")})`} />
             {/* Stepped hammered-iron dish */}
             <path d="M 18 338 L 78 338 L 71 350 C 60 353 36 353 25 350 Z" fill={`url(#${id("obDish")})`} />
             <ellipse cx="48" cy="338" rx="30" ry="4.5" fill="#1d1d25" stroke="#7d7872" strokeOpacity="0.55" strokeWidth="1.1" />
             <ellipse cx="48" cy="338" rx="22" ry="3" fill="#0f0f14" />
+            {/* Expanding melted wax pool at base on click */}
+            <ellipse className="alcove-wax-puddle" cx="38" cy="338" rx="8" ry="2.2" fill="#3a3744" />
             {/* Fluted basalt wax body */}
             <path
               d="M 31 256 C 31 253 65 253 65 256 L 65 337 C 56 340 40 340 31 337 Z"
@@ -553,17 +554,16 @@ export function HeroWindowAlcove() {
               stroke="#444452"
               strokeWidth="0.9"
             />
-            {/* Subsurface warm amber glow through upper wax (brightens on click!) */}
             <path
-              className="alcove-wax-subsurface"
-              d="M 31 256 C 31 253 65 253 65 256 L 65 294 L 31 294 Z"
+              d="M 31 256 C 31 253 65 253 65 256 L 65 288 L 31 288 Z"
               fill={`url(#${id("obWaxGlow")})`}
+              opacity="0.55"
             />
             {/* Carved vertical flutes */}
             <line x1="38" y1="262" x2="38" y2="335" stroke="#ffffff" strokeOpacity="0.10" strokeWidth="1.1" />
             <line x1="48" y1="264" x2="48" y2="336" stroke="#ffffff" strokeOpacity="0.07" strokeWidth="1.1" />
             <line x1="58" y1="262" x2="58" y2="335" stroke="#000000" strokeOpacity="0.5" strokeWidth="1.2" />
-            {/* Melted wax crater rim & sculpted drips */}
+            {/* Melted wax crater rim & existing static drips */}
             <ellipse cx="48" cy="256" rx="17" ry="4.2" fill="#18151b" stroke="#857b74" strokeOpacity="0.48" strokeWidth="0.9" />
             <ellipse cx="48" cy="256.5" rx="11" ry="2.4" fill="#3b261d" opacity="0.85" />
             <path
@@ -576,141 +576,112 @@ export function HeroWindowAlcove() {
               fill="#25242e"
               opacity="0.9"
             />
+            {/* Animated melting wax trail + rolling droplet on click */}
+            <rect className="alcove-wax-trail" x="38.5" y="258" width="3.2" height="78" rx="1.6" fill="#3c3a47" />
+            <path
+              className="alcove-wax-drop"
+              d="M 40.1 255 C 42.4 258.5 42.6 262 40.1 263.5 C 37.6 262 37.8 258.5 40.1 255 Z"
+              fill="#5a5666"
+              stroke="#9a93a6"
+              strokeOpacity="0.5"
+              strokeWidth="0.6"
+            />
             {/* Curled charred wick */}
             <path d="M 48 256 Q 47 250 49 245" stroke="#1f1714" strokeWidth="1.7" strokeLinecap="round" />
-            {/* Blurred heat wisp */}
-            <g filter={`url(#${id("bs")})`}>
-              <path
-                className="alcove-smoke alcove-smoke--b"
-                d="M 48 214 C 42 198 54 182 46 164"
-                stroke={`url(#${id("smoke")})`}
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                opacity="0.45"
-              />
-            </g>
-            {/* Multi-layered breathing flame + click surge */}
-            <circle className="alcove-ember-halo" cx="48" cy="236" r="38" fill={`url(#${id("ember")})`} />
+            {/* Quiet flame (dips & recovers on click instead of generic glow blast) */}
             <g className="alcove-candle-flame">
-              <path d="M 48 212 C 56 226 57 239 48 248 C 39 239 40 226 48 212 Z" fill="#e87747" />
-              <path d="M 48 221 C 53 230 53 239 48 245 C 43 239 43 230 48 221 Z" fill="#ffd98a" />
-              <ellipse cx="48" cy="242" rx="2.6" ry="3.2" fill="#8cb4ff" opacity="0.65" />
-              <ellipse cx="48" cy="236" rx="2.2" ry="4.5" fill="#fffaf0" />
-            </g>
-            <g className="alcove-prop-sparks">
-              <circle cx="40" cy="218" r="1.6" fill="#ffe7ad" />
-              <circle cx="56" cy="212" r="1.4" fill="#f3a45b" />
-              <circle cx="48" cy="200" r="1.5" fill="#fff4cf" />
+              <path d="M 48 216 C 55 228 56 239 48 248 C 40 239 41 228 48 216 Z" fill="#e87747" />
+              <path d="M 48 224 C 52.5 231 52.5 239 48 245 C 43.5 239 43.5 231 48 224 Z" fill="#ffd98a" />
+              <ellipse cx="48" cy="242" rx="2.4" ry="3" fill="#8cb4ff" opacity="0.62" />
+              <ellipse cx="48" cy="237" rx="2.0" ry="4.2" fill="#fffaf0" />
             </g>
           </g>
         )}
 
-        {/* 2. MIDNIGHT SLATE — Sculpted Turned-Steel & Blown-Glass Desk Hourglass */}
+        {/* 2. MIDNIGHT SLATE — Turned-Steel & Blown-Glass Hourglass (click → 180° physical flip + sand reset, zero glow) */}
         {propTheme === "midnight" && (
           <g className="alcove-incense-hit alcove-prop--hourglass" onClick={triggerProp}>
-            <rect x="12" y="228" width="74" height="126" fill="transparent" />
-            <ellipse cx="49" cy="352" rx="30" ry="4.8" fill="#03060c" opacity="0.82" filter={`url(#${id("b2")})`} />
-            {/* Turned stepped base & cap with corner finial bolts */}
-            <path d="M 20 344 L 78 344 L 75 351 L 23 351 Z" fill={`url(#${id("msMetal")})`} />
-            <rect x="23" y="339" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
-            <rect x="23" y="247" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
-            <path d="M 20 242 L 78 242 L 75 247 L 23 247 Z" fill={`url(#${id("msMetal")})`} />
-            {/* Corner finial knobs */}
-            <circle cx="27" cy="240.5" r="2.2" fill="#a8c4ed" />
-            <circle cx="71" cy="240.5" r="2.2" fill="#a8c4ed" />
-            {/* Turned vertical support columns with collars */}
-            <line x1="27" y1="252" x2="27" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
-            <line x1="71" y1="252" x2="71" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
-            <rect x="24.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
-            <rect x="68.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
-            {/* Blown glass bulbs with neck pinch & curved specular highlights */}
-            <path
-              d="M 32 252 C 32 276 45.5 287 46 295 C 45.5 303 32 314 32 339 L 66 339 C 66 314 52.5 303 52 295 C 52.5 287 66 276 66 252 Z"
-              fill={`url(#${id("msGlass")})`}
-              stroke="#b7d2f7"
-              strokeOpacity="0.52"
-              strokeWidth="1.2"
-            />
-            {/* Sculpted upper sand funnel + lower accumulating sand cone */}
-            <path d="M 36.5 272 Q 49 276 61.5 272 C 58 282 52 288 49 294 C 46 288 40 282 36.5 272 Z" fill={`url(#${id("msSand")})`} />
-            <ellipse cx="49" cy="272" rx="12.5" ry="2.2" fill="#f7dea6" opacity="0.82" />
-            <line className="alcove-sand-stream" x1="49" y1="295" x2="49" y2="332" stroke="#fff2c9" strokeWidth="1.6" strokeDasharray="2 3" />
-            <path d="M 34 338 C 39 322 45 316 49 316 C 53 316 59 322 64 338 Z" fill={`url(#${id("msSand")})`} />
-            {/* Curved glass specular reflections */}
-            <path d="M 36 258 C 36 270 40 278 43 283" stroke="#ffffff" strokeOpacity="0.38" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M 36 332 C 36 320 40 312 43 307" stroke="#ffffff" strokeOpacity="0.28" strokeWidth="1.3" strokeLinecap="round" />
-            {/* Click golden sand aura */}
-            <circle className="alcove-ember-halo" cx="49" cy="296" r="22" fill={`url(#${id("bsFly")})`} opacity="0.38" />
+            <rect x="14" y="230" width="70" height="124" fill="transparent" />
+            <ellipse className="alcove-hg-shadow" cx="49" cy="352" rx="30" ry="4.8" fill="#03060c" opacity="0.82" filter={`url(#${id("b2")})`} />
+            <g className="alcove-hg-body">
+              <path d="M 20 344 L 78 344 L 75 351 L 23 351 Z" fill={`url(#${id("msMetal")})`} />
+              <rect x="23" y="339" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
+              <rect x="23" y="247" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
+              <path d="M 20 242 L 78 242 L 75 247 L 23 247 Z" fill={`url(#${id("msMetal")})`} />
+              <circle cx="27" cy="240.5" r="2.2" fill="#a8c4ed" />
+              <circle cx="71" cy="240.5" r="2.2" fill="#a8c4ed" />
+              <circle cx="27" cy="352" r="1.8" fill="#7d96ba" />
+              <circle cx="71" cy="352" r="1.8" fill="#7d96ba" />
+              <line x1="27" y1="252" x2="27" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
+              <line x1="71" y1="252" x2="71" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
+              <rect x="24.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
+              <rect x="68.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
+              <path
+                d="M 32 252 C 32 276 45.5 287 46 295 C 45.5 303 32 314 32 339 L 66 339 C 66 314 52.5 303 52 295 C 52.5 287 66 276 66 252 Z"
+                fill={`url(#${id("msGlass")})`}
+                stroke="#b7d2f7"
+                strokeOpacity="0.52"
+                strokeWidth="1.2"
+              />
+              <path d="M 36.5 272 Q 49 276 61.5 272 C 58 282 52 288 49 294 C 46 288 40 282 36.5 272 Z" fill={`url(#${id("msSand")})`} />
+              <ellipse cx="49" cy="272" rx="12.5" ry="2.2" fill="#f7dea6" opacity="0.82" />
+              <line className="alcove-sand-stream" x1="49" y1="295" x2="49" y2="332" stroke="#fff2c9" strokeWidth="1.6" strokeDasharray="2 3" />
+              <path d="M 34 338 C 39 322 45 316 49 316 C 53 316 59 322 64 338 Z" fill={`url(#${id("msSand")})`} />
+              <path d="M 36 258 C 36 270 40 278 43 283" stroke="#ffffff" strokeOpacity="0.38" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M 36 332 C 36 320 40 312 43 307" stroke="#ffffff" strokeOpacity="0.28" strokeWidth="1.3" strokeLinecap="round" />
+            </g>
           </g>
         )}
 
-        {/* 3. BOTANICAL STUDY — Sculpted Feathery Fern in Terracotta Pot + Companion Brass Tea-Lantern */}
+        {/* 3. BOTANICAL STUDY — Sculpted Terracotta Fern (click → fronds shake & shed 3 green leaves onto the shelf) */}
         {propTheme === "botanical" && (
           <g className="alcove-incense-hit alcove-prop--fern" onClick={triggerProp}>
-            <rect x="6" y="226" width="88" height="128" fill="transparent" />
-            {/* Cast shadows for pot & companion lantern */}
-            <ellipse cx="38" cy="352" rx="24" ry="4.5" fill="#040906" opacity="0.8" filter={`url(#${id("b2")})`} />
-            <ellipse cx="74" cy="352" rx="13" ry="3.4" fill="#040906" opacity="0.76" filter={`url(#${id("b2")})`} />
+            <rect x="12" y="226" width="76" height="128" fill="transparent" />
+            <ellipse cx="50" cy="352" rx="25" ry="4.6" fill="#040906" opacity="0.82" filter={`url(#${id("b2")})`} />
 
-            {/* Layered feathery fern fronds (individual alternating leaflets in 3 greens) */}
+            {/* Layered feathery fern fronds in 3 greens */}
             <g className="alcove-fern-fronds">
-              {/* Back dark-emerald fronds */}
               <g fill="#2b573b">
-                <path d="M 38 304 C 30 280 22 258 18 242 C 26 254 34 274 40 304 Z" />
-                <path d="M 38 304 C 46 278 54 256 60 242 C 52 256 44 276 38 304 Z" />
+                <path d="M 50 304 C 42 280 34 258 30 242 C 38 254 46 274 52 304 Z" />
+                <path d="M 50 304 C 58 278 66 256 72 242 C 64 256 56 276 50 304 Z" />
               </g>
-              {/* Left arching frond + leaflets */}
-              <path d="M 38 306 C 28 286 18 274 8 268" stroke="#5c946e" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M 50 306 C 40 286 30 274 20 268" stroke="#5c946e" strokeWidth="1.5" strokeLinecap="round" />
               <g fill="#467d59">
-                <ellipse cx="14" cy="272" rx="5.5" ry="2.2" transform="rotate(-24 14 272)" />
-                <ellipse cx="20" cy="278" rx="6.5" ry="2.5" transform="rotate(-38 20 278)" />
-                <ellipse cx="26" cy="286" rx="7" ry="2.6" transform="rotate(-48 26 286)" />
-                <ellipse cx="22" cy="271" rx="6" ry="2.3" transform="rotate(14 22 271)" />
-                <ellipse cx="29" cy="280" rx="6.5" ry="2.5" transform="rotate(8 29 280)" />
+                <ellipse cx="26" cy="272" rx="5.5" ry="2.2" transform="rotate(-24 26 272)" />
+                <ellipse cx="32" cy="278" rx="6.5" ry="2.5" transform="rotate(-38 32 278)" />
+                <ellipse cx="38" cy="286" rx="7" ry="2.6" transform="rotate(-48 38 286)" />
+                <ellipse cx="34" cy="271" rx="6" ry="2.3" transform="rotate(14 34 271)" />
+                <ellipse cx="41" cy="280" rx="6.5" ry="2.5" transform="rotate(8 41 280)" />
               </g>
-              {/* Center upright frond + leaflets */}
-              <path d="M 38 306 C 37 282 36 260 39 240" stroke="#76b087" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M 50 306 C 49 282 48 260 51 240" stroke="#76b087" strokeWidth="1.5" strokeLinecap="round" />
               <g fill="#5b966e">
-                <ellipse cx="33" cy="254" rx="6.2" ry="2.3" transform="rotate(-22 33 254)" />
-                <ellipse cx="43" cy="252" rx="6.2" ry="2.3" transform="rotate(20 43 252)" />
-                <ellipse cx="32" cy="266" rx="7" ry="2.6" transform="rotate(-20 32 266)" />
-                <ellipse cx="44" cy="265" rx="7" ry="2.6" transform="rotate(20 44 265)" />
-                <ellipse cx="32" cy="279" rx="7.2" ry="2.7" transform="rotate(-16 32 279)" />
-                <ellipse cx="44" cy="278" rx="7.2" ry="2.7" transform="rotate(16 44 278)" />
-                <ellipse cx="38" cy="242" rx="4.5" ry="2" transform="rotate(-82 38 242)" />
+                <ellipse cx="45" cy="254" rx="6.2" ry="2.3" transform="rotate(-22 45 254)" />
+                <ellipse cx="55" cy="252" rx="6.2" ry="2.3" transform="rotate(20 55 252)" />
+                <ellipse cx="44" cy="266" rx="7" ry="2.6" transform="rotate(-20 44 266)" />
+                <ellipse cx="56" cy="265" rx="7" ry="2.6" transform="rotate(20 56 265)" />
+                <ellipse cx="44" cy="279" rx="7.2" ry="2.7" transform="rotate(-16 44 279)" />
+                <ellipse cx="56" cy="278" rx="7.2" ry="2.7" transform="rotate(16 56 278)" />
+                <ellipse cx="50" cy="242" rx="4.5" ry="2" transform="rotate(-82 50 242)" />
               </g>
-              {/* Right arching frond + leaflets */}
-              <path d="M 39 306 C 48 286 58 274 68 268" stroke="#6aa37b" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M 51 306 C 60 286 70 274 80 268" stroke="#6aa37b" strokeWidth="1.5" strokeLinecap="round" />
               <g fill="#4f8a63">
-                <ellipse cx="62" cy="272" rx="5.5" ry="2.2" transform="rotate(24 62 272)" />
-                <ellipse cx="56" cy="278" rx="6.5" ry="2.5" transform="rotate(38 56 278)" />
-                <ellipse cx="50" cy="286" rx="7" ry="2.6" transform="rotate(48 50 286)" />
-                <ellipse cx="54" cy="271" rx="6" ry="2.3" transform="rotate(-14 54 271)" />
+                <ellipse cx="74" cy="272" rx="5.5" ry="2.2" transform="rotate(24 74 272)" />
+                <ellipse cx="68" cy="278" rx="6.5" ry="2.5" transform="rotate(38 68 278)" />
+                <ellipse cx="62" cy="286" rx="7" ry="2.6" transform="rotate(48 62 286)" />
+                <ellipse cx="66" cy="271" rx="6" ry="2.3" transform="rotate(-14 66 271)" />
               </g>
             </g>
 
             {/* Aged terracotta pot with rolled rim & dark soil */}
-            <ellipse cx="38" cy="303" rx="20" ry="4" fill="#1e130d" />
-            <path d="M 19 306 L 57 306 L 52 348 C 45 351 31 351 24 348 Z" fill={`url(#${id("bsPot")})`} />
-            <path d="M 20 314 Q 38 318 56 314" stroke="#3a160c" strokeOpacity="0.4" strokeWidth="1.2" />
-            <rect x="16" y="299" width="44" height="9" rx="3" fill={`url(#${id("bsPot")})`} stroke="#e8a47c" strokeOpacity="0.4" strokeWidth="0.9" />
+            <ellipse cx="50" cy="303" rx="20" ry="4" fill="#1e130d" />
+            <path d="M 31 306 L 69 306 L 64 348 C 57 351 43 351 36 348 Z" fill={`url(#${id("bsPot")})`} />
+            <path d="M 32 314 Q 50 318 68 314" stroke="#3a160c" strokeOpacity="0.4" strokeWidth="1.2" />
+            <rect x="28" y="299" width="44" height="9" rx="3" fill={`url(#${id("bsPot")})`} stroke="#e8a47c" strokeOpacity="0.4" strokeWidth="0.9" />
 
-            {/* Companion Brass Tea-Lantern beside the pot */}
-            <circle className="alcove-ember-halo" cx="74" cy="332" r="24" fill={`url(#${id("bsFly")})`} opacity="0.58" />
-            <rect x="65" y="344" width="18" height="6" rx="2" fill={`url(#${id("bsBrass")})`} />
-            <rect x="67" y="320" width="14" height="24" rx="2" fill="#2c2416" stroke={`url(#${id("bsBrass")})`} strokeWidth="1.5" />
-            <rect x="69.5" y="324" width="9" height="16" rx="1" fill="#f5c96e" opacity="0.72" />
-            <path className="alcove-candle-flame" d="M 74 326 C 76.5 330 76.5 335 74 338 C 71.5 335 71.5 330 74 326 Z" fill="#fff7d6" />
-            <path d="M 65 320 L 74 312 L 83 320 Z" fill={`url(#${id("bsBrass")})`} />
-            <circle cx="74" cy="310.5" r="2.2" stroke="#e8c784" strokeWidth="1.2" fill="none" />
-
-            {/* Click golden dewdrop / pollen sparkles */}
-            <g className="alcove-prop-sparks">
-              <circle cx="24" cy="264" r="1.8" fill="#fff6c4" />
-              <circle cx="52" cy="256" r="2.1" fill="#ffe596" />
-              <circle cx="38" cy="238" r="1.6" fill="#fff6c4" />
-              <circle cx="74" cy="302" r="1.7" fill="#ffe596" />
-            </g>
+            {/* Detached fern leaflets that flutter down and land on the shelf on click */}
+            <ellipse className="alcove-leaf-fall alcove-leaf-fall--a" cx="32" cy="278" rx="5.5" ry="2.3" fill="#5b966e" />
+            <ellipse className="alcove-leaf-fall alcove-leaf-fall--b" cx="68" cy="276" rx="5.2" ry="2.2" fill="#467d59" />
+            <ellipse className="alcove-leaf-fall alcove-leaf-fall--c" cx="56" cy="264" rx="4.8" ry="2.0" fill="#76b087" />
           </g>
         )}
 
