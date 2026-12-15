@@ -156,7 +156,7 @@
   position: relative;
   clip-path: inset(0 calc(var(--tail) * -1) 0 calc(var(--lead) * -1));
 }
-.hw-sm-tl-eras { height: 26px; border-bottom: 1px solid var(--cline); }
+.hw-sm-tl-eras { height: 26px; border-bottom: 1px solid var(--cline); background: color-mix(in srgb, var(--well) 45%, transparent); }
 .hw-sm-tl-eras > div {
   position: absolute;
   inset-block: 0;
@@ -171,6 +171,7 @@
   overflow: hidden;
   font-size: 11px;
 }
+.hw-sm-tl-eras > div:last-child { border-right: 0; }
 .hw-sm-tl-eras b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .hw-desk .hw-sm-chronology .hw-sm-tl-eras select,
 .hw-sm-tl-eras select {
@@ -204,9 +205,17 @@
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  padding: 5px 8px 0 6px;
+  padding: 5px 8px 0 8px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.hw-sm-tl-tick.is-chapter:first-of-type,
+.hw-sm-tl-tick.is-beat:first-of-type {
+  border-left: 0;
+}
+.hw-sm-tl-tick.is-chapter::after,
+.hw-sm-tl-tick.is-beat::after {
+  display: none;
 }
 .hw-sm-tl-tick.is-chapter strong {
   color: var(--text);

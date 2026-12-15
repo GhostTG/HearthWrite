@@ -268,8 +268,7 @@ export function TimelineBoard({
     );
   }
 
-  const visibleWidth = viewport.width * viewport.span / 100;
-  const step = (visibleWidth < 420 ? 10 : 4) / factor;
+  const gridStep = hasChapters ? 100 / model.chapterTicks.length : 25;
   function openChapter(id: number, at: number) {
     (onPlayhead ?? setLocalHead)(at);
     onChapter?.(id);
@@ -367,7 +366,7 @@ export function TimelineBoard({
         const edge = control?.dataset.edge;
         if (marker && (edge === "move" || edge === "start" || edge === "end")) begin(ev, marker, edge);
       }}>
-        <div className="hw-sm-tl-grid" style={{ "--zoom": factor, "--step": pct(step) } as React.CSSProperties}>
+        <div className="hw-sm-tl-grid" style={{ "--zoom": factor, "--step": pct(gridStep) } as React.CSSProperties}>
           <div className="hw-sm-tl-ruler">
             <div className="hw-sm-tl-name hw-sm-tl-corner"><strong>Tracks</strong><small>{placed.length} events</small></div>
             <div className="hw-sm-tl-scale" ref={axis}>
