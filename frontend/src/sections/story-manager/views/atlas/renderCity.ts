@@ -163,6 +163,13 @@ export function renderCity(scene: Scene) {
       const [lx, ly] = riverLocal(pt[0], pt[1]);
       return Math.abs(ly - riverCurveY(lx)) < riverWidth * 0.56;
     }
+    if (cityStyle === "canal_city") {
+      const [lx, ly] = riverLocal(pt[0], pt[1]);
+      const mainCanal = Math.abs(ly - Math.sin(lx / 130 + riverPhase) * 32) < 22;
+      const crossCanal1 = Math.abs(lx - 110 + Math.sin(ly / 95) * 18) < 16;
+      const crossCanal2 = Math.abs(lx + 115 + Math.cos(ly / 100) * 18) < 16;
+      return mainCanal || crossCanal1 || crossCanal2;
+    }
     if (cityStyle === "coastal_bay") {
       const wave = Math.sin((baySide < 2 ? pt[0] : pt[1]) / 160 + riverPhase) * 34;
       if (baySide === 0) return pt[1] > H * 0.68 + wave;
@@ -192,8 +199,9 @@ export function renderCity(scene: Scene) {
   const { sites, cells } = computeVoronoi(seeds, 0, 0, W, H, 1);
 
   // Classify each Voronoi cell: water, urban ward (walled/core), suburb, or countryside field
-  const urbanRadiusX = cityStyle === "walled_radial" ? 235 + rand() * 36 : cityStyle === "crossroads" ? 215 + rand() * 35 : 390;
-  const urbanRadiusY = cityStyle === "walled_radial" ? 185 + rand() * 26 : cityStyle === "crossroads" ? 175 + rand() * 28 : 285;
+  const isWalledType = cityStyle === "walled_radial" || cityStyle === "hilltop_citadel" || cityStyle === "besieged";
+  const urbanRadiusX = isWalledType ? 235 + rand() * 36 : cityStyle === "crossroads" ? 215 + rand() * 35 : 390;
+  const urbanRadiusY = isWalledType ? 185 + rand() * 26 : cityStyle === "crossroads" ? 175 + rand() * 28 : 285;
   const urbanFlags = cells.map((cell, idx) => {
     if (cell.length < 3) return "none";
     const c = sites[idx];
@@ -288,8 +296,37 @@ export function renderCity(scene: Scene) {
       }
     }
 
-    // 4. For Walled Old Town: trace the EXACT organic outer boundary of the urban Voronoi cluster!
-    if (cityStyle === "walled_radial") {
+    // 4. For Walled Old Town, Hilltop Citadel & Besieged City: trace organic fortified perimeter!
+    if (isWalledType) {
+      if (cityStyle === "hilltop_citadel") {
+        // Concentric stone elevation terrace rings + inner keep crown
+        ctx.save();
+        for (const [rx, ry, a] of [[190, 148, 0.22], [128, 98, 0.32], [68, 54, 0.45]] as const) {
+          ctx.beginPath();
+          ctx.ellipse(coreX, coreY, rx, ry, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgb(232 214 188 / ${a})`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgb(142 128 112)";
+        ctx.fillRect(coreX - 24, coreY - 18, 48, 36);
+        ctx.strokeStyle = "rgb(28 22 18)";
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(coreX - 24, coreY - 18, 48, 36);
+        ctx.restore();
+      }
+      if (cityStyle === "besieged") {
+        // Outer concentric siege earthworks & opposing camp rings
+        ctx.save();
+        ctx.setLineDash([12, 8]);
+        ctx.strokeStyle = "rgb(184 92 58 / 0.72)";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.ellipse(coreX, coreY, urbanRadiusX + 52, urbanRadiusY + 46, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       const edgeCounts = new Map<string, { a: Point; b: Point; count: number }>();
       for (let i = 0; i < cells.length; i++) {
         if (urbanFlags[i] !== "urban") continue;

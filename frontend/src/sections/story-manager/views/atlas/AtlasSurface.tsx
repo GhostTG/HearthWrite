@@ -291,7 +291,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
         {styleOptions.length > 0 ? (
-          <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => editMap({ map_style: event.target.value })}>
+          <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => editMap({ map_style: event.target.value })}>
             {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         ) : null}
