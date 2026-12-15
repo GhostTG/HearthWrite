@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   featuresForPreset, LAYERS, PRESETS, stylesForPreset, WORLD_CLIMATES, WORLD_SEA_LEVELS, WORLD_THEMES,
   type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
   type Layer, type Layers, type LayerState, type Preset,
-  type WorldClimate, type WorldSeaLevel, type WorldTheme,
+  type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme,
 } from "./presets";
+import { calculateTerrainTravel, TRAVEL_MODES, type TravelMode } from "./atlasTravel";
+import { simulateWorld } from "./worldSim";
+import { applySculptOps, type SculptOp } from "./worldSculpt";
 
 function Opacity({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState<number | null>(null);
@@ -17,16 +20,38 @@ function Opacity({ label, value, onChange }: { label: string; value: number; onC
     onChange={(event) => setDraft(Number(event.target.value) / 100)} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />;
 }
 
-export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel, layers, features, busy, onLayer, onFeature, onPreset, onStyle, onWorldTheme, onClimate, onSeaLevel, onSeed, onUpload }: {
+export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel, layers, features, busy, readerVisible, mapWidthKm, pins, sculptOps, onLayer, onFeature, onPreset, onStyle, onWorldTheme, onClimate, onSeaLevel, onSeed, onUpload, onReaderVisible, onExportPrint }: {
   preset: AtlasBase; seed: string; style: string; worldTheme: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
+  readerVisible?: boolean;
+  mapWidthKm?: number;
+  pins?: Array<{ id: number; name: string; x: number; y: number }>;
+  sculptOps?: SculptOp[];
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
   onPreset: (preset: Preset) => void; onStyle: (style: string) => void;
   onWorldTheme: (theme: WorldTheme) => void; onClimate: (climate: WorldClimate) => void; onSeaLevel: (seaLevel: WorldSeaLevel) => void;
   onSeed: (seed: string) => void; onUpload: () => void;
+  onReaderVisible?: (visible: boolean) => void;
+  onExportPrint?: (opts: { grayscale: boolean; cartouche: boolean; bookGutter: boolean }) => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
   const styles = stylesForPreset(preset);
+  const [fromPin, setFromPin] = useState<number>(pins?.[0]?.id ?? 0);
+  const [toPin, setToPin] = useState<number>(pins?.[1]?.id ?? 0);
+  const [travelMode, setTravelMode] = useState<TravelMode>("horse");
+  const [printGrayscale, setPrintGrayscale] = useState(false);
+  const [printCartouche, setPrintCartouche] = useState(true);
+  const [printGutter, setPrintGutter] = useState(false);
+
+  const travelResult = useMemo(() => {
+    if (preset !== "world" || !pins || pins.length < 2) return null;
+    const pA = pins.find((p) => p.id === fromPin) ?? pins[0];
+    const pB = pins.find((p) => p.id === toPin) ?? pins[1];
+    if (!pA || !pB || pA.id === pB.id) return null;
+    const baseSim = simulateWorld(seed, (style || "continents") as WorldStyle, 280, 175, 960, 600, climate, seaLevel);
+    const sim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
+    return calculateTerrainTravel([pA.x, pA.y], [pB.x, pB.y], mapWidthKm || 1000, travelMode, sim);
+  }, [preset, pins, fromPin, toPin, travelMode, seed, style, climate, seaLevel, mapWidthKm, sculptOps]);
   return (
     <fieldset className="atlas-studio" disabled={busy}>
       <div className="atlas-settings">
@@ -86,6 +111,52 @@ export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel
           <Opacity label={label} value={layers[id].opacity} onChange={(opacity) => onLayer(id, { opacity })} />
         </div>
       ))}
+      {preset === "world" && pins && pins.length >= 2 ? (
+        <div className="atlas-settings">
+          <strong>Terrain Travel Calculator</strong>
+          <label>From <select aria-label="Travel origin" value={fromPin} onChange={(e) => setFromPin(Number(e.target.value))}>
+            {pins.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+          <label>To <select aria-label="Travel destination" value={toPin} onChange={(e) => setToPin(Number(e.target.value))}>
+            {pins.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+          <label>Mode <select aria-label="Travel mode" value={travelMode} onChange={(e) => setTravelMode(e.target.value as TravelMode)}>
+            {TRAVEL_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select></label>
+          {travelResult ? (
+            <div className="atlas-layer" style={{ display: "grid", gap: "4px", fontSize: "0.78rem" }}>
+              <div><strong>{travelResult.distanceKm} km</strong> · {travelResult.days}d {travelResult.hours}h</div>
+              <div>Mtn {travelResult.mountainPct}% · Forest {travelResult.forestPct}% · Water {travelResult.waterPct}%</div>
+              {travelResult.warning ? <div style={{ color: "var(--bad)" }}>{travelResult.warning}</div> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {onReaderVisible ? (
+        <div className="atlas-settings">
+          <strong>Reader Atlas</strong>
+          <div className="atlas-layer">
+            <label>
+              <input type="checkbox" checked={Boolean(readerVisible)} onChange={(e) => onReaderVisible(e.target.checked)} /> Share Atlas with Readers
+            </label>
+          </div>
+        </div>
+      ) : null}
+      {onExportPrint ? (
+        <div className="atlas-settings">
+          <strong>300 DPI Print Export</strong>
+          <div className="atlas-layer"><label><input type="checkbox" checked={printCartouche} onChange={(e) => setPrintCartouche(e.target.checked)} /> Title cartouche</label></div>
+          <div className="atlas-layer"><label><input type="checkbox" checked={printGrayscale} onChange={(e) => setPrintGrayscale(e.target.checked)} /> Grayscale ink (KDP)</label></div>
+          <div className="atlas-layer"><label><input type="checkbox" checked={printGutter} onChange={(e) => setPrintGutter(e.target.checked)} /> Two-page book gutter</label></div>
+          <button
+            type="button"
+            className="btn sm pri"
+            onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: printGutter })}
+          >
+            Export 300 DPI PNG
+          </button>
+        </div>
+      ) : null}
     </fieldset>
   );
 }

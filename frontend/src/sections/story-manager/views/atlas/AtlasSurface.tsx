@@ -24,6 +24,7 @@ import {
   parseSculptOps, SCULPT_BIOMES, SCULPT_BRUSHES, serializeSculptOps,
   type SculptBrush, type SculptOp,
 } from "./worldSculpt";
+import { exportAtlasPrintPng } from "./atlasExport";
 
 export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, temporalDraft, onDraft }: {
   map: EntityRow; maps: EntityRow[]; playhead: number; playbackEpoch: number; onPlayhead: (t: number) => void;
@@ -415,13 +416,28 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           </> : null}
         </div>}
         {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} worldTheme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
+          readerVisible={map.attrs.reader_visible === "1"}
+          mapWidthKm={Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000)}
+          pins={markers.filter((m) => m.point.kind === "pin").map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y }))}
+          sculptOps={sculptOps}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
           onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
           onPreset={choosePreset} onStyle={(next) => editMap({ map_style: next })}
           onWorldTheme={(next) => editMap({ map_theme: next })}
           onClimate={(next) => editMap({ climate: next })}
           onSeaLevel={(next) => editMap({ sea_level: next })}
-          onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()} /> : null}
+          onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()}
+          onReaderVisible={(visible) => editMap({ reader_visible: visible ? "1" : "0" })}
+          onExportPrint={(opts) => {
+            const canvas = stage.current?.querySelector("canvas.atlas-raster") as HTMLCanvasElement | null;
+            if (!canvas) return;
+            exportAtlasPrintPng({
+              sourceCanvas: canvas,
+              title: map.name || "HearthWrite Atlas",
+              mapWidthKm: Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000),
+              ...opts,
+            });
+          }} /> : null}
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
         onSeek={(t) => { setPlaying(false); onPlayhead(t); }}

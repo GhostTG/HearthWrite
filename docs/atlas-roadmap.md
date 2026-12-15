@@ -1,6 +1,6 @@
 # HearthWrite Atlas — Master Development Roadmap
 
-**Status:** Launch baseline shipped on `develop` (`649f77d3`); Phases 1–5 planned post-launch.  
+**Status:** Phases 1–5 core systems shipped on `develop` (Multi-Topology + Hydraulic Erosion + Priority-Flood Lakes + 4 Themes + Curved Typography + Non-Destructive Sculpting Brushes + Next-Gen Cities/Genres + Terrain-Aware Travel Calculator + Spoiler-Safe Reader Atlas Toggle + 300 DPI Print Export).
 **North Star:** Build the single best map creation and spatial storytelling suite for fiction authors — surpassing Azgaar's (simulation), Watabou's (organic cities), and Wonderdraft (illustrated craft), while leveraging HearthWrite's unique unfair advantage: **native bidirectional integration with the manuscript, Story Bible, timeline, and live reader experience.**
 
 ---
