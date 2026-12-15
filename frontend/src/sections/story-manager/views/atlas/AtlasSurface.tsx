@@ -292,7 +292,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
         {styleOptions.length > 0 ? (
-          <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => editMap({ map_style: event.target.value })}>
+          <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => {
+            setSculptOps([]);
+            setSculptRedo([]);
+            editMap({ map_style: event.target.value, sculpt_ops: "" });
+          }}>
             {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         ) : null}
@@ -301,7 +305,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         ) : null}
-        {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => editMap({ seed: newSeed() })}>New seed</button> : null}
+        {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => {
+          setSculptOps([]);
+          setSculptRedo([]);
+          editMap({ seed: newSeed(), sculpt_ops: "" });
+        }}>New seed</button> : null}
         {preset === "floorplan" ? <select aria-label="Floor" value={floor} disabled={busy} onChange={(event) => editMap({ floor_level: event.target.value })}>
           {Array.from({ length: 26 }, (_, i) => i - 5).map((level) => <option key={level} value={level}>Floor {level}</option>)}
         </select> : null}

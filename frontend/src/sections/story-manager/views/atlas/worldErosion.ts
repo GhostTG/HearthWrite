@@ -190,9 +190,9 @@ export function detectInlandLakes(
       const nh = heights[nk];
       if (nh < curH && nh > 0.03) {
         const depth = curH - nh;
-        // Only register genuine basins (ignore tiny single-pixel micro-pits)
-        if (depth > 0.012) {
-          lakeMask[nk] = Math.min(1, depth / 0.08);
+        // Only register genuine deep highland basins (ignore shallow noise depressions)
+        if (depth > 0.042) {
+          lakeMask[nk] = Math.min(1, (depth - 0.042) / 0.09);
         }
         push(curH, nk);
       } else {

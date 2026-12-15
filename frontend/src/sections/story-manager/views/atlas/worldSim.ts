@@ -11,48 +11,41 @@ export type { RiverPath, WorldSimulation } from "./worldSimTypes";
 const SIM_CACHE = new Map<string, WorldSimulation>();
 const MAX_SIM_CACHE = 8;
 
-type ContinentLobe = { x: number; y: number; rx: number; ry: number; angle: number; group: number };
+type TectonicPlate = { x: number; y: number; land: boolean; bias: number; vx: number; vy: number; scale: number };
 
-function buildContinentLobes(rand: () => number): { lobes: ContinentLobe[]; seeds: LandmassSeed[] } {
-  // Stratified placement guarantees 3 to 4 clearly separated continents across the canvas
-  const count = 3 + Math.floor(rand() * 2); // 3 or 4 continents
-  const slots: Array<[number, number]> =
-    count === 3
-      ? [
-          [0.24 + (rand() - 0.5) * 0.08, 0.34 + (rand() - 0.5) * 0.14],
-          [0.75 + (rand() - 0.5) * 0.08, 0.32 + (rand() - 0.5) * 0.14],
-          [0.50 + (rand() - 0.5) * 0.14, 0.72 + (rand() - 0.5) * 0.10],
-        ]
-      : [
-          [0.24 + (rand() - 0.5) * 0.07, 0.29 + (rand() - 0.5) * 0.08],
-          [0.75 + (rand() - 0.5) * 0.07, 0.29 + (rand() - 0.5) * 0.08],
-          [0.27 + (rand() - 0.5) * 0.08, 0.72 + (rand() - 0.5) * 0.08],
-          [0.74 + (rand() - 0.5) * 0.08, 0.72 + (rand() - 0.5) * 0.08],
-        ];
-
-  const lobes: ContinentLobe[] = [];
+function buildTectonicPlates(rand: () => number): { plates: TectonicPlate[]; seeds: LandmassSeed[] } {
+  // 2 to 5 continental plates + 3 to 5 oceanic plates scattered freely (NO fixed grid!)
+  const landCount = 2 + Math.floor(rand() * 4); // 2, 3, 4, or 5 continents
+  const oceanCount = 3 + Math.floor(rand() * 3);
+  const plates: TectonicPlate[] = [];
   const seeds: LandmassSeed[] = [];
 
-  slots.forEach(([cx, cy], g) => {
-    const mainRx = 0.155 + rand() * 0.055;
-    const mainRy = 0.135 + rand() * 0.055;
-    lobes.push({ x: cx, y: cy, rx: mainRx, ry: mainRy, angle: rand() * Math.PI, group: g });
-    seeds.push({ x: cx, y: cy, area: mainRx * mainRy * 3.14 });
-    // 2 asymmetric sub-lobes per continent for organic peninsulas & gulfs
-    for (let s = 0; s < 2; s++) {
+  let tries = 0;
+  while (plates.length < landCount && tries < 120) {
+    tries++;
+    const x = 0.14 + rand() * 0.72;
+    const y = 0.16 + rand() * 0.68;
+    const minDist = landCount >= 4 ? 0.24 : 0.30;
+    if (plates.every((p) => Math.hypot((p.x - x) * 1.15, p.y - y) > minDist)) {
       const a = rand() * Math.PI * 2;
-      const dist = 0.065 + rand() * 0.055;
-      lobes.push({
-        x: Math.max(0.12, Math.min(0.88, cx + Math.cos(a) * dist)),
-        y: Math.max(0.14, Math.min(0.86, cy + Math.sin(a) * dist)),
-        rx: 0.08 + rand() * 0.045,
-        ry: 0.07 + rand() * 0.04,
-        angle: rand() * Math.PI,
-        group: g,
-      });
+      const scale = 0.75 + rand() * 0.65; // wildly varied continent sizes!
+      plates.push({ x, y, land: true, bias: 0.22 + rand() * 0.24, vx: Math.cos(a), vy: Math.sin(a), scale });
+      seeds.push({ x, y, area: scale * 0.08 });
     }
-  });
-  return { lobes, seeds };
+  }
+  for (let i = 0; i < oceanCount; i++) {
+    const a = rand() * Math.PI * 2;
+    plates.push({
+      x: 0.06 + rand() * 0.88,
+      y: 0.06 + rand() * 0.88,
+      land: false,
+      bias: -0.46 - rand() * 0.28,
+      vx: Math.cos(a),
+      vy: Math.sin(a),
+      scale: 0.85 + rand() * 0.5,
+    });
+  }
+  return { plates, seeds };
 }
 
 export function simulateWorld(
@@ -65,14 +58,16 @@ export function simulateWorld(
   climate: WorldClimate = "temperate",
   seaLevelMode: WorldSeaLevel = "balanced",
 ): WorldSimulation {
-  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}:p1`;
+  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}:p2`;
   const cached = SIM_CACHE.get(key);
   if (cached) return cached;
 
-  const rand = random(`${seed}:${style}:atlas-p1`);
-  const warpNoise = noise2D(`${seed}:warp-p1`);
-  const detailNoise = noise2D(`${seed}:detail-p1`);
-  const ridgeNoise = noise2D(`${seed}:ridge-p1`);
+  const rand = random(`${seed}:${style}:atlas-p2`);
+  const warpA = noise2D(`${seed}:warpA-p2`);
+  const warpB = noise2D(`${seed}:warpB-p2`);
+  const macroNoise = noise2D(`${seed}:macro-p2`);
+  const detailNoise = noise2D(`${seed}:detail-p2`);
+  const ridgeNoise = noise2D(`${seed}:ridge-p2`);
   const count = cols * rows;
 
   const rawHeights = new Float32Array(count);
@@ -83,160 +78,176 @@ export function simulateWorld(
   const realms = new Uint8Array(count);
   const seaDist = new Float32Array(count);
 
-  const climateShift = (rand() - 0.5) * 0.14;
+  const climateShift = (rand() - 0.5) * 0.16;
   const baseOceanRatio =
-    style === "single" ? 0.52
-      : style === "archipelago" ? 0.77
-        : style === "inland_sea" ? 0.55
-          : style === "coast" ? 0.54
-            : 0.58;
+    style === "single" ? 0.56 + (rand() - 0.5) * 0.08
+      : style === "archipelago" ? 0.76 + (rand() - 0.5) * 0.06
+        : style === "inland_sea" ? 0.52 + (rand() - 0.5) * 0.08
+          : style === "coast" ? 0.52 + (rand() - 0.5) * 0.10
+            : 0.58 + (rand() - 0.5) * 0.08;
   const seaDelta = seaLevelMode === "low" ? -0.10 : seaLevelMode === "high" ? 0.10 : 0;
   const oceanRatio = Math.max(0.28, Math.min(0.86, baseOceanRatio + seaDelta));
 
-  // Style-specific guaranteed macro-topology structures
-  const continentData = style === "continents" ? buildContinentLobes(rand) : null;
-  const coastSide = Math.floor(rand() * 4); // 0=West, 1=East, 2=North, 3=South
+  // Style-specific organic tectonic parameters (NO fixed slots or circles!)
+  const continentData = style === "continents" ? buildTectonicPlates(rand) : null;
+
+  // Single continent: arbitrary orientation, elongation, & center offset
+  const singleCx = 0.44 + rand() * 0.12;
+  const singleCy = 0.44 + rand() * 0.12;
+  const singleAng = rand() * Math.PI;
+  const singleCos = Math.cos(singleAng);
+  const singleSin = Math.sin(singleAng);
+  const singleRx = 0.24 + rand() * 0.14;
+  const singleRy = 0.16 + rand() * 0.12;
+  const singleCurve = (rand() - 0.5) * 0.42; // bends landmass into crescents / sweeping arcs
+
+  // Inland sea: asymmetric tilted basin (Mediterranean / Baltic style, never a circular donut)
+  const basinCx = 0.42 + rand() * 0.16;
+  const basinCy = 0.42 + rand() * 0.16;
+  const basinAng = rand() * Math.PI;
+  const basinCos = Math.cos(basinAng);
+  const basinSin = Math.sin(basinAng);
+  const basinRx = 0.22 + rand() * 0.10;
+  const basinRy = 0.14 + rand() * 0.09;
   const straitAngle = rand() * Math.PI * 2;
-  const straitAngle2 = straitAngle + Math.PI * (0.7 + rand() * 0.6);
+  const hasSecondStrait = rand() < 0.55;
+  const straitAngle2 = straitAngle + Math.PI * (0.55 + rand() * 0.9);
 
-  // Archipelago volcanic island nuclei (18 distinct islands + atolls)
-  const islandNuclei: Array<{ x: number; y: number; r: number }> = [];
+  // Coast: arbitrary rotation angle (0 to 360 deg) + sweeping curve
+  const coastAng = rand() * Math.PI * 2;
+  const coastCos = Math.cos(coastAng);
+  const coastSin = Math.sin(coastAng);
+  const coastCurve = (rand() - 0.5) * 0.35;
+
+  // Archipelago: 1 to 3 curved volcanic arcs at arbitrary angles
+  const arcCount = 1 + Math.floor(rand() * 3);
+  const volcanicArcs: Array<{ cx: number; cy: number; ang: number; len: number; bend: number; spread: number }> = [];
   if (style === "archipelago") {
-    const chains = 3;
-    for (let c = 0; c < chains; c++) {
-      const sx = 0.14 + rand() * 0.25;
-      const sy = 0.18 + (c / chains) * 0.62 + (rand() - 0.5) * 0.1;
-      const ang = (rand() - 0.5) * 0.85;
-      for (let i = 0; i < 6; i++) {
-        const t = i / 5;
-        const ix = Math.max(0.1, Math.min(0.9, sx + Math.cos(ang) * t * 0.64 + (rand() - 0.5) * 0.08));
-        const iy = Math.max(0.12, Math.min(0.88, sy + Math.sin(ang) * t * 0.44 + Math.sin(t * Math.PI) * 0.09 + (rand() - 0.5) * 0.08));
-        islandNuclei.push({ x: ix, y: iy, r: 0.036 + rand() * 0.044 });
-      }
-    }
-  }
-
-  // Single continent asymmetric lobes
-  const singleLobes: ContinentLobe[] = [];
-  if (style === "single") {
-    const cx = 0.5 + (rand() - 0.5) * 0.06;
-    const cy = 0.5 + (rand() - 0.5) * 0.06;
-    singleLobes.push({ x: cx, y: cy, rx: 0.28, ry: 0.24, angle: rand() * Math.PI, group: 0 });
-    for (let s = 0; s < 4; s++) {
-      const a = (s / 4) * Math.PI * 2 + rand() * 0.6;
-      singleLobes.push({
-        x: cx + Math.cos(a) * (0.14 + rand() * 0.07),
-        y: cy + Math.sin(a) * (0.11 + rand() * 0.06),
-        rx: 0.12 + rand() * 0.06,
-        ry: 0.10 + rand() * 0.05,
-        angle: rand() * Math.PI,
-        group: 0,
+    for (let c = 0; c < arcCount; c++) {
+      volcanicArcs.push({
+        cx: 0.25 + rand() * 0.50,
+        cy: 0.25 + rand() * 0.50,
+        ang: rand() * Math.PI,
+        len: 0.26 + rand() * 0.28,
+        bend: (rand() - 0.5) * 0.24,
+        spread: 0.08 + rand() * 0.07,
       });
     }
   }
 
-  // 1. Topology-First Heightfield + Domain Warping + Selective Tectonic Mountain Spines
+  // Randomize noise domain offsets per seed so macro structure shifts completely
+  const offX = rand() * 20;
+  const offY = rand() * 20;
+
+  // 1. Recursive Domain-Warped Tectonic Fractal Heightfield
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
     for (let i = 0; i < cols; i++) {
       const x = i / cols;
       const k = j * cols + i;
 
-      // Multi-scale domain warp for natural fractured fjords & headlands
-      const wx = warpNoise(x * 3.8 + 3.7, y * 3.8 + 1.9, 3) * 0.095 + detailNoise(x * 11 + 1.1, y * 11 + 2.3, 2) * 0.022;
-      const wy = warpNoise(x * 3.8 + 8.3, y * 3.8 + 6.1, 3) * 0.095 + detailNoise(x * 11 + 5.7, y * 11 + 4.9, 2) * 0.022;
+      // Two-stage recursive domain warp: creates sweeping capes, crooked peninsulas & fjords!
+      const qx = warpA(x * 2.6 + offX, y * 2.6 + offY, 3) * 0.14;
+      const qy = warpA(x * 2.6 + offX + 5.2, y * 2.6 + offY + 1.3, 3) * 0.14;
+      const wx = warpB((x + qx) * 4.2 + offX + 1.7, (y + qy) * 4.2 + offY + 9.2, 3) * 0.115
+        + detailNoise(x * 13 + offX, y * 13 + offY, 2) * 0.022;
+      const wy = warpB((x + qx) * 4.2 + offX + 8.3, (y + qy) * 4.2 + offY + 2.8, 3) * 0.115
+        + detailNoise(x * 13 + offX + 4.1, y * 13 + offY + 6.7, 2) * 0.022;
       const px = x + wx;
       const py = y + wy;
 
-      // Selective ridged tectonic mountain spines
-      const r1 = 1 - Math.abs(ridgeNoise(px * 6.4 + 2.1, py * 6.4 + 6.3, 3));
-      const r2 = 1 - Math.abs(ridgeNoise(px * 12.2 + 9.4, py * 12.2 + 3.2, 2));
-      const ridgeMask = Math.pow(Math.max(0, r1 - 0.48) / 0.52, 2.0) * 0.8 + Math.pow(Math.max(0, r2 - 0.58) / 0.42, 2.2) * 0.28;
+      // Primary 6-octave fractal FBM (dominant organic landmass texture!)
+      const fbm =
+        macroNoise(px * 3.1 + offX, py * 3.1 + offY, 4) * 0.34 +
+        detailNoise(px * 8.4 + offX + 3.1, py * 8.4 + offY + 7.2, 3) * 0.16 +
+        detailNoise(px * 21.0 + offX + 1.9, py * 21.0 + offY + 4.4, 2) * 0.065;
+
+      // Sweeping tectonic mountain spines (curved ridged multifractal)
+      const r1 = 1 - Math.abs(ridgeNoise(px * 4.8 + offX + 2.1, py * 4.8 + offY + 6.3, 3));
+      const r2 = 1 - Math.abs(ridgeNoise(px * 11.4 + offX + 9.4, py * 11.4 + offY + 3.2, 2));
+      const ridgeMask = Math.pow(Math.max(0, r1 - 0.46) / 0.54, 2.1) * 0.82 + Math.pow(Math.max(0, r2 - 0.56) / 0.44, 2.2) * 0.26;
       const totalRidge = Math.min(1, ridgeMask);
 
-      const fbm =
-        detailNoise(px * 6.2, py * 6.2, 4) * 0.24 +
-        detailNoise(px * 17 + 4.1, py * 17 + 7.9, 2) * 0.075;
-
-      // Clean 6.5% ocean frame on map borders (except coast anchor edge)
+      // Soft organic ocean margin (except coast style)
       const border = Math.min(x, 1 - x, y, 1 - y);
-      const marginDrop = border < 0.07 ? Math.pow((0.07 - border) / 0.07, 1.8) * 1.1 : 0;
+      const marginDrop = border < 0.065 ? Math.pow((0.065 - border) / 0.065, 1.7) * 0.95 : 0;
 
-      let macro = -0.5;
+      let macro = 0;
 
       if (style === "continents" && continentData) {
-        // Evaluate best lobe per continent group, then carve guaranteed ocean strait between groups!
-        const groupBest = new Float32Array(4).fill(-2);
-        for (const lobe of continentData.lobes) {
-          const dx = px - lobe.x;
-          const dy = py - lobe.y;
-          const ca = Math.cos(lobe.angle);
-          const sa = Math.sin(lobe.angle);
-          const lx = (dx * ca + dy * sa) / lobe.rx;
-          const ly = (-dx * sa + dy * ca) / lobe.ry;
-          const d = Math.hypot(lx, ly);
-          const val = 0.65 - d * 0.78;
-          if (val > groupBest[lobe.group]) groupBest[lobe.group] = val;
+        // Organic warped tectonic Voronoi plates with natural colliding mountain uplift & oceanic rifts
+        let d1 = 9;
+        let d2 = 9;
+        let p1 = continentData.plates[0];
+        let p2 = continentData.plates[0];
+        for (const pl of continentData.plates) {
+          const d = Math.hypot((px - pl.x) * 1.1, py - pl.y) / pl.scale;
+          if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = pl; }
+          else if (d < d2) { d2 = d; p2 = pl; }
         }
-        // Find top-1 and top-2 continent influences
-        let g1 = -2;
-        let g2 = -2;
-        for (let g = 0; g < 4; g++) {
-          if (groupBest[g] > g1) { g2 = g1; g1 = groupBest[g]; }
-          else if (groupBest[g] > g2) { g2 = groupBest[g]; }
-        }
-        // Strait trench wherever two continents approach each other!
-        const sep = g1 - g2;
-        const straitCarve = sep < 0.14 ? Math.pow((0.14 - sep) / 0.14, 1.5) * 0.55 : 0;
-        macro = g1 - straitCarve - marginDrop;
+        const edgeGap = d2 - d1;
+        // Smooth tectonic transition + subtle coastal uplift where land meets ocean
+        const plateBlend = Math.min(1, edgeGap / 0.16);
+        macro = p1.bias * (0.45 + plateBlend * 0.55) + p2.bias * (1 - plateBlend) * 0.45;
+        // Convergent mountain uplift along colliding plate boundaries
+        const collision = p1.land !== p2.land && edgeGap < 0.12 ? (1 - edgeGap / 0.12) * 0.22 : 0;
+        // Natural ocean trench between two separate land plates
+        const rift = p1.land && p2.land && edgeGap < 0.12 ? (1 - edgeGap / 0.12) * 0.48 : 0;
+        macro = macro + collision - rift - marginDrop;
       } else if (style === "single") {
-        let best = -2;
-        for (const lobe of singleLobes) {
-          const dx = px - lobe.x;
-          const dy = py - lobe.y;
-          const ca = Math.cos(lobe.angle);
-          const sa = Math.sin(lobe.angle);
-          const lx = (dx * ca + dy * sa) / lobe.rx;
-          const ly = (-dx * sa + dy * ca) / lobe.ry;
-          const val = 0.66 - Math.hypot(lx, ly) * 0.72;
-          if (val > best) best = val;
-        }
-        macro = best - marginDrop;
+        // Asymmetric, curved, tilted supercontinent
+        const dx = px - singleCx;
+        const dy = py - singleCy;
+        const u = dx * singleCos + dy * singleSin;
+        const v = -dx * singleSin + dy * singleCos + u * u * singleCurve;
+        const dist = Math.hypot(u / singleRx, v / singleRy);
+        macro = 0.48 - Math.pow(dist, 1.35) * 0.56 - marginDrop;
       } else if (style === "archipelago") {
-        let best = -0.65;
-        for (const isl of islandNuclei) {
-          const d = Math.hypot(px - isl.x, py - isl.y) / isl.r;
-          const v = 0.58 - d * 0.68;
-          if (v > best) best = v;
+        // High-frequency fractured volcanic arcs + scattered islets
+        let bestArc = -0.55;
+        for (const arc of volcanicArcs) {
+          const dx = px - arc.cx;
+          const dy = py - arc.cy;
+          const u = dx * Math.cos(arc.ang) + dy * Math.sin(arc.ang);
+          const v = -dx * Math.sin(arc.ang) + dy * Math.cos(arc.ang);
+          const clampedU = Math.max(-arc.len, Math.min(arc.len, u));
+          const curveV = (clampedU / arc.len) * (clampedU / arc.len) * arc.bend;
+          const dist = Math.hypot(u - clampedU, v - curveV);
+          const val = 0.42 - (dist / arc.spread) * 0.42;
+          if (val > bestArc) bestArc = val;
         }
-        const microIslands = detailNoise(px * 13.5 + 3.1, py * 13.5 + 6.7, 3) * 0.34;
-        macro = best + microIslands - marginDrop * 1.1;
+        const volcanicPeaks = detailNoise(px * 11.5 + offX + 2.3, py * 11.5 + offY + 8.1, 3) * 0.44;
+        macro = bestArc * 0.65 + volcanicPeaks - marginDrop;
       } else if (style === "inland_sea") {
-        const dx = (px - 0.5) * 1.08;
-        const dy = (py - 0.5) * 1.15;
-        const r = Math.hypot(dx, dy);
-        const ang = Math.atan2(dy, dx);
-        // Ring peak at r ≈ 0.32, deep central sea for r < 0.20, outer ocean for r > 0.44
-        const ring = 0.54 - Math.abs(r - 0.32) * 2.95;
-        // Carve 1-2 navigable ocean straits connecting the inland sea to the outer ocean
+        // Warped, asymmetric, tilted Mediterranean-style inland sea with straits & inner islands
+        const dx = px - basinCx;
+        const dy = py - basinCy;
+        const u = (dx * basinCos + dy * basinSin) / basinRx;
+        const v = (-dx * basinSin + dy * basinCos) / basinRy;
+        const r = Math.hypot(u, v);
+        const ang = Math.atan2(v, u);
+        // Deep basin for r < 0.85, surrounding land ring for 0.85 < r < 1.65, outer ocean beyond
+        const basinCut = r < 1.0 ? -0.56 * Math.pow(1 - r, 1.15) : 0;
+        const landRim = 0.46 - Math.max(0, r - 1.18) * 0.62;
         const aDiff1 = Math.abs(Math.atan2(Math.sin(ang - straitAngle), Math.cos(ang - straitAngle)));
-        const aDiff2 = Math.abs(Math.atan2(Math.sin(ang - straitAngle2), Math.cos(ang - straitAngle2)));
-        const strait1 = aDiff1 < 0.24 ? Math.cos((aDiff1 / 0.24) * (Math.PI / 2)) * 0.62 : 0;
-        const strait2 = aDiff2 < 0.16 ? Math.cos((aDiff2 / 0.16) * (Math.PI / 2)) * 0.44 : 0;
-        macro = ring - strait1 - strait2 - marginDrop;
+        const strait1 = aDiff1 < 0.26 ? Math.cos((aDiff1 / 0.26) * (Math.PI / 2)) * 0.54 : 0;
+        const aDiff2 = hasSecondStrait ? Math.abs(Math.atan2(Math.sin(ang - straitAngle2), Math.cos(ang - straitAngle2))) : 9;
+        const strait2 = aDiff2 < 0.18 ? Math.cos((aDiff2 / 0.18) * (Math.PI / 2)) * 0.40 : 0;
+        macro = landRim + basinCut - strait1 - strait2 - marginDrop;
       } else {
-        // "coast": sweeping continental shelf anchored to one edge facing open sea + offshore islands
-        const coord =
-          coastSide === 0 ? px
-            : coastSide === 1 ? 1 - px
-              : coastSide === 2 ? py
-                : 1 - py;
-        const shelf = 0.56 - coord * 1.18;
-        const offshore = coord > 0.58 && coord < 0.86 ? Math.max(0, detailNoise(px * 11.2, py * 11.2, 3) - 0.18) * 0.68 : 0;
+        // "coast": arbitrarily angled sweeping continental coastline + natural offshore islands
+        const dx = px - 0.5;
+        const dy = py - 0.5;
+        const along = dx * coastCos + dy * coastSin;
+        const across = -dx * coastSin + dy * coastCos + along * along * coastCurve;
+        const shelf = 0.08 - across * 1.15;
+        const offshore = across > 0.10 && across < 0.42
+          ? Math.max(0, detailNoise(px * 10.5 + offX, py * 10.5 + offY, 3) - 0.16) * 0.62
+          : 0;
         macro = shelf + offshore;
       }
 
-      rawHeights[k] = macro + fbm + totalRidge * 0.30;
+      rawHeights[k] = macro + fbm + totalRidge * 0.26;
       ridges[k] = totalRidge;
     }
   }
@@ -346,7 +357,7 @@ export function simulateWorld(
       const k = j * cols + i;
       if (heights[k] < 0) continue;
       const x = i / cols;
-      const bWarp = warpNoise(x * 7.5 + 2.2, y * 7.5 + 8.4, 2) * 0.045;
+      const bWarp = warpA(x * 7.5 + 2.2, y * 7.5 + 8.4, 2) * 0.045;
       let best = 0;
       let bestD = Infinity;
       for (let s = 0; s < realmSeeds.length; s++) {
@@ -364,10 +375,10 @@ export function simulateWorld(
       : style === "single"
         ? [{ x: 0.5, y: 0.5, area: 0.32 }]
         : style === "archipelago"
-          ? islandNuclei.slice(0, 4).map((n) => ({ x: n.x, y: n.y, area: 0.05 }))
+          ? volcanicArcs.map((a) => ({ x: a.cx, y: a.cy, area: 0.05 }))
           : style === "inland_sea"
-            ? [{ x: 0.24, y: 0.36, area: 0.16 }, { x: 0.76, y: 0.64, area: 0.16 }]
-            : [{ x: coastSide === 0 ? 0.24 : coastSide === 1 ? 0.76 : 0.5, y: coastSide === 2 ? 0.26 : coastSide === 3 ? 0.74 : 0.5, area: 0.28 }];
+            ? [{ x: basinCx, y: basinCy, area: 0.16 }]
+            : [{ x: 0.5 - coastSin * 0.24, y: 0.5 + coastCos * 0.24, area: 0.28 }];
 
   const result: WorldSimulation = {
     cols,
