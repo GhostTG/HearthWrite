@@ -26,6 +26,7 @@ import {
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { currentTheme } from "../../../shared/h3/reader-theme";
+import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
 import { overlayBlurb } from "../../../lib/storyFormat";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import { CollectionsTrending, type CollectionsHeroCard } from "./CollectionsTrending";
@@ -281,6 +282,8 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
 
 export function CollectionsH3({ h3, wantToRead = null }: Props) {
   const boot = getWpCollectionsBootstrap();
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useCinematicViewport(pageRef);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -317,7 +320,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
       >
         <StoryModalProvider>
           <div className="hw-h3" data-hw-collections="h3-9c">
-            <div className="page">
+            <div className="page" ref={pageRef}>
               <div className="W">
                 <CollectionsTrending
                   boards={h3.hero_boards}

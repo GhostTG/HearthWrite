@@ -9,14 +9,24 @@ html body.hw-library-react-shell {
 }
 
 .hw-library-app {
+  --gx: max(48px, calc((100vw - 1600px) / 2));
+  --lib-col: min(1600px, calc(100vw - 96px));
   box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
-  padding: 0 var(--gx) 30px;
-  background: var(--room);
+  padding: 0 0 36px;
+  background:
+    radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%),
+    var(--room);
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1560px) {
+  .hw-library-app {
+    --lib-col: 1600px;
+  }
 }
 
 .hw-library-app * { box-sizing: border-box; }
@@ -33,8 +43,18 @@ html body.hw-library-react-shell {
 .hw-library-app__stage {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  width: var(--lib-col);
+  max-width: calc(100% - 28px);
+  margin: 0 auto;
   min-width: 0;
+  zoom: var(--cin-zoom, 1);
+}
+
+.hw-library-app--phone .hw-library-app__stage {
+  width: 100%;
+  max-width: none;
+  padding-inline: 14px;
+  zoom: 1;
 }
 
 .hw-library-app__desk {

@@ -29,10 +29,18 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
 
 /* ---------- Scoped reset (replaces .hw-h3 kit reset) ---------- */
 .wp2 {
+  --gx: max(48px, calc((100vw - 1600px) / 2));
+  --wp-col: min(1600px, calc(100vw - 96px));
   position: relative;
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
   -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 1560px) {
+  .wp2 {
+    --wp-col: 1600px;
+  }
 }
 
 .wp2 *,
@@ -80,10 +88,26 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
 .wp2 .page {
   position: relative;
   z-index: 1;
+  zoom: var(--cin-zoom, 1);
+  background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
 }
 
 .wp2 .W {
-  padding: 8px var(--gx, 48px) 72px;
+  width: var(--wp-col);
+  max-width: calc(100% - 28px);
+  margin: 0 auto;
+  padding: 8px 0 72px;
+}
+
+@media (max-width: 760px) {
+  .wp2 .page {
+    zoom: 1;
+  }
+  .wp2 .W {
+    width: 100%;
+    max-width: none;
+    padding: 8px 16px 56px;
+  }
 }
 
 .wp2-hub,

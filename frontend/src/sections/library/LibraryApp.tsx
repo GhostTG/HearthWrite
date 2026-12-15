@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
 import { PhoneSheet, usePhone } from "../../phone";
+import { useCinematicViewport } from "../../shared/h3/cinematicViewport";
 import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import type { CardDTO } from "../../types/card";
@@ -47,6 +48,8 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shelfRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useCinematicViewport(stageRef);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
   const [prevPayloadLists, setPrevPayloadLists] = useState(payload.lists);
   if (payload.lists !== prevPayloadLists) {
@@ -167,7 +170,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
       data-opt="l1"
       data-hw-library="react"
     >
-      <div className="hw-library-app__stage">
+      <div className="hw-library-app__stage" ref={stageRef}>
         <header className="hw-library-app__hero lib-top">
           <h1 className="lib-h1">Library</h1>
           <span className="clay-pill lib-total">

@@ -20,10 +20,16 @@ html.hw-h3-home[data-hw-palette] body.hw-collections-page .hw-site-header.hw-glo
 }
 
 html.hw-h3-home body.hw-collections-react-shell .hw-h3 {
-  --gx: max(48px, calc((100vw - 1344px) / 2));
-  --h3-plank-w: min(1344px, calc(100vw - 2 * var(--gx)));
+  --gx: max(48px, calc((100vw - 1600px) / 2));
+  --h3-plank-w: min(1600px, calc(100vw - 96px));
   --hw-layout-content: var(--h3-plank-w);
   --coll-raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
+}
+@media (min-width: 1560px) {
+  html.hw-h3-home body.hw-collections-react-shell .hw-h3 {
+    --h3-plank-w: 1600px;
+    --hw-layout-content: 1600px;
+  }
 }
 body.hw-collections-page .wnav-inner {
   width: auto;
@@ -34,7 +40,16 @@ body.hw-collections-page .wnav-inner {
 }
 
 .hw-h3[data-hw-collections] { overflow: visible; }
-.hw-h3[data-hw-collections] .W { padding-top: 22px; }
+.hw-h3[data-hw-collections] .page {
+  zoom: var(--cin-zoom, 1);
+  background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
+}
+.hw-h3[data-hw-collections] .W {
+  width: var(--h3-plank-w);
+  max-width: calc(100% - 28px);
+  margin: 0 auto;
+  padding: 22px 0 0;
+}
 html[data-hw-palette] .hw-h3 .grain { mix-blend-mode: normal; }
 
 .hw-h3 .block {

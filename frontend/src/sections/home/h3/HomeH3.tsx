@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
+import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
 import type { CardDTO } from "../../../types/card";
 import type { HomePayload } from "../../../types/home";
 import { HeroCinematic } from "./HeroCinematic";
@@ -50,28 +51,7 @@ export function HomeH3({ payload }: Props) {
     };
   }, []);
 
-  useEffect(() => {
-    const applyZoom = () => {
-      const el = pageRef.current;
-      if (!el) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      if (vw >= 1560) {
-        const byWidth = (vw - 112) / 1600;
-        const byHeight = Math.max(0.95, (vh - 64) / 985);
-        const z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
-        el.style.setProperty("--cin-zoom", z.toFixed(4));
-      } else if (vw > 1180 && vh < 960) {
-        const z = Math.max(0.9, Math.min(1, (vh - 64) / 915));
-        el.style.setProperty("--cin-zoom", z.toFixed(4));
-      } else {
-        el.style.removeProperty("--cin-zoom");
-      }
-    };
-    applyZoom();
-    window.addEventListener("resize", applyZoom);
-    return () => window.removeEventListener("resize", applyZoom);
-  }, []);
+  useCinematicViewport(pageRef);
 
   const opened = useMemo(() => new Set((h3?.opened || []).map(Number)), [h3]);
   const heroStories = useMemo(() => (h3 ? (h3.hero.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[]) : []), [h3]);
