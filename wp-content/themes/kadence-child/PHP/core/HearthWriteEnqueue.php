@@ -411,10 +411,23 @@ add_action('wp_enqueue_scripts', static function () {
     if (is_singular('story')) {
         wp_enqueue_style(
             'kchw-hw-story-page',
-            kchw_hw_child_asset_uri('CSS/HearthWriteStoryPageCSS.css'),
+            kchw_hw_child_asset_uri('CSS/HearthWriteStoryClayPage.css'),
             ['kchw-hw-design-tokens', 'kchw-hw-fonts'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteStoryPageCSS.css')
+            kchw_hw_child_asset_ver('CSS/HearthWriteStoryClayPage.css')
         );
+        foreach ([
+            'kchw-hw-story-overlays' => 'CSS/HearthWriteStoryClayOverlays.css',
+            'kchw-hw-story-contents' => 'CSS/HearthWriteStoryClayContents.css',
+            'kchw-hw-story-about' => 'CSS/HearthWriteStoryClayAbout.css',
+            'kchw-hw-story-reviews' => 'CSS/HearthWriteStoryClayReviews.css',
+        ] as $story_handle => $story_rel) {
+            wp_enqueue_style(
+                $story_handle,
+                kchw_hw_child_asset_uri($story_rel),
+                ['kchw-hw-story-page'],
+                kchw_hw_child_asset_ver($story_rel)
+            );
+        }
         /* Head + defer: cover-dye can run right after parse (less light-pack FOUC). */
         wp_enqueue_script(
             'kchw-hw-story-frontend',

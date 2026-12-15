@@ -721,6 +721,10 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   .hw-story-related__rail {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+
+  .hw-story-related__card:nth-child(n + 7) {
+    display: none;
+  }
 }
 
 .hw-story-related__cover img {
