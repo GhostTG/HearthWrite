@@ -522,6 +522,7 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 }
 
 .hw-story-support__open {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -536,10 +537,40 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition:
+    transform var(--hw-duration-fast, 180ms) var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    filter var(--hw-duration-fast, 180ms) ease;
 }
 
 .hw-story-support__open:hover {
+  transform: translateY(-2px);
   filter: brightness(1.06);
+}
+.hw-story-support__card:first-child .hw-story-support__open::before,
+.hw-story-support__card:first-child .hw-story-support__open::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--gold) 75%, transparent));
+  pointer-events: none;
+  opacity: 0;
+  animation: hw-sparkle-twinkle 3.1s ease-in-out infinite;
+}
+.hw-story-support__card:first-child .hw-story-support__open::before {
+  top: 9px;
+  left: 60px;
+  animation-delay: 0.3s;
+}
+.hw-story-support__card:first-child .hw-story-support__open::after {
+  bottom: 11px;
+  right: 116px;
+  width: 7px;
+  height: 7px;
+  background: var(--flame);
+  animation-delay: 1.7s;
 }
 
 .hw-story-support__open:focus-visible {
@@ -552,7 +583,7 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--ember);

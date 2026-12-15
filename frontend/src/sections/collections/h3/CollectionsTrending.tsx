@@ -174,8 +174,28 @@ export function CollectionsTrending({
 
         <div className="ch-stage" role="tabpanel" aria-label={current.title}>
           <div className="ch-lead">
-            <div className="ch-lead-cov">
+            <div
+              className={`ch-lead-cov hw-fx-embers${
+                current.id === "most_boosted" || current.stat_kind === "boost"
+                  ? " hw-fx-sparkles"
+                  : ""
+              }`}
+            >
               <div className="ch-cov-halo" aria-hidden="true" />
+              <span className="hw-fx-embers__layer" aria-hidden="true">
+                <i className="hw-fx-embers__mote" />
+                <i className="hw-fx-embers__mote" />
+                <i className="hw-fx-embers__mote" />
+                <i className="hw-fx-embers__mote" />
+              </span>
+              {current.id === "most_boosted" || current.stat_kind === "boost" ? (
+                <span className="hw-fx-sparkles__layer" aria-hidden="true">
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                </span>
+              ) : null}
               <div className="ch-cov-frame">
                 <a
                   className="cvl"

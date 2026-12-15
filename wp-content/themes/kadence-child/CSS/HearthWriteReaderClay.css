@@ -25,7 +25,9 @@ body.single-chapter {
   width: 100%;
   min-height: 100vh;
   padding: 0 0 calc(var(--rd-pill-h) + 56px);
-  background: var(--room);
+  background:
+    radial-gradient(ellipse 68% 360px at 50% 0%, color-mix(in srgb, var(--cbtn) 7%, transparent), transparent 72%),
+    var(--room);
   color: var(--text);
   font-family: var(--ui);
 }
@@ -39,10 +41,10 @@ body.single-chapter {
 .hw-rd[data-hw-rd-para="airy"] { --rd-para: 1.75em; }
 .hw-rd[data-hw-rd-para="book"] { --rd-para: 0; }
 
-/* ---------- Top progress strip ---------- */
+/* ---------- Top progress strip (Mockup 39 Clay — zero nav overlap) ---------- */
 .hw-rd-top {
   position: sticky;
-  top: var(--hw-pg-sticky-top, var(--hw-global-nav-h, 68px));
+  top: var(--hw-global-nav-h, 60px);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -50,14 +52,26 @@ body.single-chapter {
   height: var(--rd-top-h);
   padding: 0 var(--gx, 48px);
   box-sizing: border-box;
-  background: var(--room);
+  background: color-mix(in srgb, var(--room) 92%, var(--surface));
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--cline);
   transition: top 220ms ease;
 }
 
-body.single-chapter.hw-nav-tucked .hw-rd-top,
-body.single-chapter.hw-distraction-free .hw-rd-top {
+body.admin-bar.single-chapter .hw-rd-top {
+  top: calc(32px + var(--hw-global-nav-h, 60px));
+}
+
+body.single-chapter.hw-nav-tucked .hw-rd-top {
   top: 0;
+}
+
+body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
+  top: 32px;
+}
+
+body.single-chapter.hw-distraction-free .hw-rd-top {
+  display: none;
 }
 
 .hw-rd-top__ch,
@@ -78,8 +92,8 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
 
 .hw-rd-top__track {
   flex: 1;
-  height: 4px;
-  border-radius: 999px;
+  height: 5px;
+  border-radius: var(--hw-radius-pill);
   background: var(--well);
   box-shadow: var(--recess);
   overflow: hidden;
@@ -90,7 +104,7 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   height: 100%;
   width: 0;
   border-radius: inherit;
-  background: var(--cbtn);
+  background: var(--pri-shine);
   transition: width 0.2s ease-out;
 }
 
@@ -231,18 +245,23 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 18px;
-  border: 0;
-  border-radius: 22px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
   background: var(--control);
-  box-shadow: var(--rd-sm);
+  box-shadow: var(--clay-press);
   color: var(--text);
   font: 600 14px/1 var(--ui);
   cursor: pointer;
 }
 
-.hw-rd-foot .hw-chapter-like-button:hover { background: var(--well); }
+.hw-rd-foot .hw-chapter-like-button:hover,
+.hw-rd-foot .hw-chapter-like-button:focus-visible {
+  background: var(--well);
+  color: var(--text);
+  border-color: var(--cbtn);
+}
 
 .hw-rd-foot .hw-chapter-like-button.is-active {
   color: var(--clink);
@@ -267,22 +286,30 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
 .hw-rd-foot .hw-icon,
 .hw-rd-foot svg { width: 18px; height: 18px; }
 
-/* ---------- Next chapter card (gone while Auto-advance is on) ---------- */
+/* ---------- Next chapter card (Mockup 39 Clay; gone while Auto-advance is on) ---------- */
 .hw-rd-next {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 4px 16px;
   margin: 24px 0 0;
-  padding: 22px 24px;
-  border-radius: var(--radius);
-  background: var(--control);
+  padding: 20px 24px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-shelf);
+  background: var(--surface);
   box-shadow: var(--raised);
   color: var(--text);
   text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
 }
 
-.hw-rd-next:hover { background: var(--well); }
+.hw-rd-next:hover,
+.hw-rd-next:focus-visible {
+  background: var(--control);
+  border-color: var(--cbtn);
+  color: var(--text);
+  transform: translateY(-1px);
+}
 
 .hw-rd .hw-reader-chapter:has(+ .hw-reader-chapter) .hw-rd-next { display: none; }
 
@@ -305,11 +332,12 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   grid-row: 1 / span 2;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--cbtn);
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius);
+  background: var(--pri-shine);
   color: var(--pri-ink);
+  box-shadow: var(--clay-press);
 }
 
 .hw-rd[data-autoadvance="on"] .hw-rd-next,
@@ -323,8 +351,13 @@ html[data-hw-autoadvance="on"] .hw-rd-next { display: none; }
 /* ---------- Discussion (body styles: HearthWriteChapterReader.css) ---------- */
 .hw-rd .hw-reader-discussion { color: var(--hw-disc-body); }
 
-/* ---------- Distraction-free ---------- */
-body.hw-distraction-free .hw-rd-main.hw-chapter-main { padding-top: 96px; }
+/* ---------- Distraction-free (centered calm stream) ---------- */
+body.hw-distraction-free .hw-rd-main.hw-chapter-main {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding-top: 72px;
+}
 
 /* ---------- Phone ---------- */
 @media (max-width: 767px) {

@@ -377,6 +377,15 @@ html body.hw-library-react-shell {
   flex: none;
   background: var(--well);
   box-shadow: var(--clay-cover);
+  transition:
+    transform var(--hw-duration-fast, 180ms) var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--hw-duration-fast, 180ms) var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.hw-library-app .cbook:is(:hover, :focus-within) .ccv {
+  transform: translateY(var(--hw-lift-card, -6px));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ledge-edge) 28%, transparent),
+    0 18px 28px -8px color-mix(in srgb, var(--shade-clay) 86%, transparent);
 }
 .hw-library-app .ccv img:not(.hw-pack-icon) {
   position: absolute;

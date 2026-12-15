@@ -1244,9 +1244,10 @@ body.hw-distraction-free #masthead {
 }
 
 body.hw-distraction-free .hw-chapter-main {
-  grid-column: 1;
+  grid-column: 1 / -1;
   width: 100%;
-  max-width: min(100%, var(--hw-reader-width));
+  max-width: none;
+  margin-inline: auto;
 }
 
 body.hw-distraction-free .hw-chapter-reader {
@@ -1375,11 +1376,9 @@ body.single-chapter.hw-distraction-free.hw-global-nav-active {
   padding-top: 0 !important;
 }
 
-/* Reader page only: do not paint over the wood plank faces. Keep void under
-   the sticky header so nothing peeks above the plank. */
+/* Reader page: keep global nav opaque so scrolling up never bleeds into the sticky progress strip. */
 html body.single-chapter.hw-global-nav-active .wnav.hw-site-header {
-  background: transparent !important;
-  background-image: none !important;
+  background: var(--surface) !important;
 }
 
 /* r7: discussion chevron points down when closed, up when open. */

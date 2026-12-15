@@ -35,6 +35,8 @@ export type CardDTO = {
   stat_kind?: string;
   follow_count?: number;
   supporters?: number;
+  /** True when the story currently has an active community boost. */
+  boosted?: boolean;
   /** Hand-drawn pack badge keys earned from real story data (e.g. badge-chapter-10). */
   badges?: string[];
 };

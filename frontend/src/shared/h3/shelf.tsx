@@ -125,6 +125,7 @@ export function Book({
   lead = false,
   overlay = false,
   rank,
+  boosted = false,
   wtrPin = true,
   priority = false,
 }: {
@@ -134,14 +135,36 @@ export function Book({
   lead?: boolean;
   overlay?: boolean;
   rank?: number;
+  boosted?: boolean;
   wtrPin?: boolean;
   priority?: boolean;
 }) {
   void overlay;
   const title = decode(card.title);
   const modal = useStoryModal();
+  const isPodium = Boolean(rank && rank > 0 && rank <= 3);
+  const isBoosted = Boolean(
+    boosted || card.boosted || card.stat_kind === "boost" || (card.supporters ?? 0) > 0,
+  );
+  const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
   return (
-    <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""} ${cls}`.trim()}>
+    <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""}${fxClasses} ${cls}`.trim()}>
+      {isPodium ? (
+        <span className="hw-fx-embers__layer" aria-hidden="true">
+          <i className="hw-fx-embers__mote" />
+          <i className="hw-fx-embers__mote" />
+          <i className="hw-fx-embers__mote" />
+          <i className="hw-fx-embers__mote" />
+        </span>
+      ) : null}
+      {isBoosted ? (
+        <span className="hw-fx-sparkles__layer" aria-hidden="true">
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+        </span>
+      ) : null}
       <div className="cov">
         <a
           className="cvl"

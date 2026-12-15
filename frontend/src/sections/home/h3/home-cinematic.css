@@ -76,19 +76,17 @@ html.hw-h3-home .hw-h3 .page {
   perspective: 1100px;
 }
 
-/* ---------- Featured cover (2:3 frame, subtle 3D perspective angle, unclipped warm halo) ---------- */
+/* ---------- Featured cover (2:3 frame, zero tilt, vertical hover lift + warm halo) ---------- */
 .hw-h3 .hero.cin .fcv {
   position: relative;
   width: 224px;
   aspect-ratio: 2 / 3;
   align-self: center;
   z-index: 2;
-  transform: rotateY(4deg);
-  transform-style: preserve-3d;
-  transition: transform 240ms ease;
+  transition: transform var(--hw-duration-med, 260ms) var(--hw-ease-out, ease);
 }
 .hw-h3 .hero.cin .fcv:hover {
-  transform: rotateY(0deg) translateY(-3px);
+  transform: translateY(-5px);
 }
 .hw-h3 .hero.cin .fcv::before {
   content: "";
@@ -98,6 +96,11 @@ html.hw-h3-home .hw-h3 .page {
   background: radial-gradient(ellipse 68% 64% at 50% 48%, color-mix(in srgb, var(--cbtn) 20%, transparent), color-mix(in srgb, var(--ledge-edge) 8%, transparent) 48%, transparent 74%);
   pointer-events: none;
   z-index: 0;
+  transition: opacity var(--hw-duration-med, 260ms) ease, transform var(--hw-duration-med, 260ms) var(--hw-ease-out, ease);
+}
+.hw-h3 .hero.cin .fcv:hover::before {
+  opacity: 1.2;
+  transform: scale(1.06);
 }
 .hw-h3 .hero.cin .fcv .cov {
   position: relative;
@@ -258,7 +261,10 @@ html.hw-h3-home .hw-h3 .page {
   box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 38%, transparent), 0 4px 10px -2px var(--ht-glow);
 }
 .hw-h3 .hero.cin .cstreak .em.today:not(.on) { background: var(--control); color: var(--gold); box-shadow: var(--clay-press); }
-.hw-h3 .hero.cin .cstreak .em.on.today { box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 42%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--gold) 55%, transparent), 0 4px 10px -2px var(--ht-glow); }
+.hw-h3 .hero.cin .cstreak .em.on.today {
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 42%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--gold) 55%, transparent), 0 4px 10px -2px var(--ht-glow);
+  animation: hw-streak-pulse 3.4s ease-in-out infinite;
+}
 .hw-h3 .hero.cin .cstreak .n { font: italic 13.5px / 1 var(--h3-acc); color: var(--h3-faint); white-space: nowrap; }
 .hw-h3 .hero.cin .cstreak .n b { font: 700 14px / 1 var(--ui); color: var(--gold); font-style: normal; margin-right: 2px; }
 
@@ -398,13 +404,19 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 3;
 }
 .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; border-radius: 5px 5px 1px 1px; }
-.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 180ms ease; }
-.hw-h3 .hero.cin .s7 .cs { box-shadow: 3px 4px 10px -1px var(--shade-clay); }
-.hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(-3px); }
-.hw-h3 .hero.cin .s7.on { transform: translateY(-4px); }
+.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 210ms var(--hw-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)); }
+.hw-h3 .hero.cin .s7 .cs { box-shadow: 3px 4px 10px -1px var(--shade-clay); transition: box-shadow 210ms ease; }
+.hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(var(--hw-lift-spine, -9px)); }
+.hw-h3 .hero.cin .s7:hover:not(.on) .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 32%, transparent), 5px 12px 18px -4px var(--shade-clay); }
+.hw-h3 .hero.cin .s7.on { transform: translateY(-6px); }
 .hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent), 6px 10px 16px -4px var(--shade-clay); }
 .hw-h3 .hero.cin .s7.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pri-shine); box-shadow: 0 0 8px var(--ht-glow); }
-.hw-h3 .hero.cin.reduce .s7 { transition: none; }
+.hw-h3 .hero.cin.reduce .s7,
+.hw-h3 .hero.cin.reduce .alcove-rain,
+.hw-h3 .hero.cin.reduce .alcove-smoke,
+.hw-h3 .hero.cin.reduce .alcove-ember-halo,
+.hw-h3 .hero.cin.reduce .alcove-moon-halo,
+.hw-h3 .hero.cin.reduce .cstreak .em.on.today { transition: none; animation: none !important; }
 
 .hw-h3 .hero.cin .alcove-scene {
   flex: none;
@@ -420,6 +432,78 @@ html.hw-h3-home .hw-h3 .page {
   display: block;
   width: 226px;
   height: 354px;
+}
+.hw-h3 .hero.cin .alcove-incense-hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes hw-alcove-rain {
+  0% { transform: translate3d(10px, -36px, 0); opacity: 0; }
+  14% { opacity: 0.22; }
+  82% { opacity: 0.16; }
+  100% { transform: translate3d(-14px, 56px, 0); opacity: 0; }
+}
+@keyframes hw-alcove-smoke {
+  0% { transform: translate3d(0, 8px, 0) scaleX(0.95); opacity: 0.35; }
+  45% { transform: translate3d(3px, -12px, 0) scaleX(1.06); opacity: 0.85; }
+  100% { transform: translate3d(-3px, -28px, 0) scaleX(0.98); opacity: 0.12; }
+}
+@keyframes hw-alcove-ember {
+  0%, 100% { opacity: 0.78; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes hw-alcove-flare {
+  0% { opacity: 0.9; transform: scale(1); }
+  30% { opacity: 1; transform: scale(1.55); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+@keyframes hw-alcove-moon {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+.hw-h3 .hero.cin .alcove-rain--a {
+  animation: hw-alcove-rain 3.6s linear infinite;
+}
+.hw-h3 .hero.cin .alcove-rain--b {
+  animation: hw-alcove-rain 4.4s linear 1.8s infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--a {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 7.5s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 9.2s ease-in-out 2.8s infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--c {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 6.4s ease-in-out 1.4s infinite;
+}
+.hw-h3 .hero.cin .alcove-ember-halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-ember 3.2s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-halo {
+  animation: hw-alcove-flare 1.15s var(--hw-ease-out, ease-out) 1;
+}
+.hw-h3 .hero.cin .alcove-moon-halo {
+  animation: hw-alcove-moon 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-h3 .hero.cin .alcove-rain,
+  .hw-h3 .hero.cin .alcove-smoke,
+  .hw-h3 .hero.cin .alcove-ember-halo,
+  .hw-h3 .hero.cin .alcove-moon-halo,
+  .hw-h3 .hero.cin .cstreak .em.on.today {
+    animation: none !important;
+  }
 }
 
 /* Pronounced 22px 3D Flush Brass-Rimmed Shelf inside the Right Alcove */

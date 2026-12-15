@@ -158,6 +158,9 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .bk:is(:hover,:focus-within) .wtr-pin{opacity:1;transform:none}
 .hw-h3 .bk .wtr-pin:hover,
 .hw-h3 .bk .wtr-pin.is-on{background:var(--h3-rank-bg)}
+.hw-h3 .bk .wtr-pin.is-on{animation:hw-pop-spring 240ms var(--hw-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1))}
+.hw-h3 .bk.hw-fx-embers,
+.hw-h3 .bk.hw-fx-sparkles{overflow:visible}
 .hw-h3 .bk .wtr-pin:focus-visible{
   outline:2px solid var(--h3-acct);outline-offset:2px;background:var(--h3-rank-bg);opacity:1;transform:none;
 }

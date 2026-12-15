@@ -1,15 +1,36 @@
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 
 /**
  * Right-flush half-oval rainy-night arched window & sculpted stoneware incense censer.
  * Designed as a modular alcove scene slot resting on the Hero's pronounced 3D shelf.
+ * Subtle ambient motion (rain streaks, curling smoke, breathing ember) is GPU-composited
+ * and pauses under prefers-reduced-motion. Clicking the censer triggers a brief ember flare.
  */
 export function HeroWindowAlcove() {
   const uid = useId().replace(/:/g, "");
   const id = (name: string) => `hw-alcove-${uid}-${name}`;
+  const [flaring, setFlaring] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  const triggerFlare = () => {
+    setFlaring(false);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    requestAnimationFrame(() => {
+      setFlaring(true);
+      timerRef.current = window.setTimeout(() => {
+        setFlaring(false);
+        timerRef.current = null;
+      }, 1250);
+    });
+  };
 
   return (
-    <div className="alcove-scene" aria-hidden="true">
+    <div
+      className={`alcove-scene${flaring ? " is-flaring" : ""}`}
+      data-hw-alcove-scene="rainy-night"
+      data-hw-alcove-prop="incense"
+      aria-hidden="true"
+    >
       <svg
         className="alcove-scene-svg"
         viewBox="0 0 226 354"
@@ -88,15 +109,21 @@ export function HeroWindowAlcove() {
         {/* Rainy night smoked-glass scene */}
         <g clipPath={`url(#${id("arch")})`}>
           <rect x="108" y="84" width="120" height="272" fill={`url(#${id("sky")})`} />
-          <circle cx="182" cy="148" r="50" fill={`url(#${id("moonB")})`} />
+          <circle className="alcove-moon-halo" cx="182" cy="148" r="50" fill={`url(#${id("moonB")})`} />
           <circle cx="182" cy="148" r="18" fill={`url(#${id("moonD")})`} opacity="0.9" />
-          <g stroke="#d8e4f0" strokeLinecap="round" opacity="0.16" strokeWidth="1">
-            <line x1="138" y1="108" x2="128" y2="144" />
-            <line x1="162" y1="118" x2="152" y2="156" />
-            <line x1="204" y1="104" x2="194" y2="140" />
-            <line x1="130" y1="184" x2="118" y2="226" />
+          <g className="alcove-rain alcove-rain--a" stroke="#d8e4f0" strokeLinecap="round" opacity="0.18" strokeWidth="1">
+            <line x1="138" y1="88" x2="128" y2="124" />
+            <line x1="168" y1="112" x2="158" y2="150" />
+            <line x1="204" y1="94" x2="194" y2="130" />
+            <line x1="130" y1="178" x2="118" y2="220" />
             <line x1="176" y1="186" x2="165" y2="228" />
             <line x1="214" y1="172" x2="203" y2="214" />
+          </g>
+          <g className="alcove-rain alcove-rain--b" stroke="#d8e4f0" strokeLinecap="round" opacity="0.13" strokeWidth="0.9">
+            <line x1="150" y1="96" x2="141" y2="128" />
+            <line x1="190" y1="124" x2="181" y2="158" />
+            <line x1="146" y1="202" x2="136" y2="238" />
+            <line x1="198" y1="204" x2="188" y2="240" />
           </g>
           <rect x="108" y="256" width="120" height="100" fill={`url(#${id("mist")})`} />
           <path
@@ -113,35 +140,48 @@ export function HeroWindowAlcove() {
           />
         </g>
 
-        {/* Gossamer blurred smoke */}
+        {/* Gossamer blurred curling smoke */}
         <g filter={`url(#${id("bs")})`}>
           <path
+            className="alcove-smoke alcove-smoke--a"
             d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
             stroke={`url(#${id("smoke")})`}
             strokeWidth="7.5"
             strokeLinecap="round"
           />
           <path
+            className="alcove-smoke alcove-smoke--b"
             d="M 36 178 C 50 152 28 128 44 100 C 54 80 34 58 42 36"
             stroke={`url(#${id("smoke")})`}
             strokeWidth="3.8"
             strokeLinecap="round"
             opacity="0.78"
           />
+          <path
+            className="alcove-smoke alcove-smoke--c"
+            d="M 38 186 C 30 162 46 142 34 118 C 28 100 44 82 38 64"
+            stroke={`url(#${id("smoke")})`}
+            strokeWidth="5"
+            strokeLinecap="round"
+            opacity="0.52"
+          />
         </g>
 
-        {/* Sculpted stoneware incense censer */}
-        <ellipse cx="54" cy="353" rx="28" ry="4.5" fill="#060302" opacity="0.72" filter={`url(#${id("b2")})`} />
-        <path d="M 31 323 C 31 342 38 352 54 352 C 70 352 77 342 77 323 Z" fill={`url(#${id("pot")})`} />
-        <path d="M 32.5 330 Q 54 336 75.5 330" stroke="#c99558" strokeWidth="1.3" opacity="0.58" fill="none" />
-        <ellipse cx="54" cy="323" rx="23" ry="5.5" fill="#23130d" stroke="#c99558" strokeWidth="1.2" strokeOpacity="0.65" />
-        <ellipse cx="54" cy="323.5" rx="15" ry="3.2" fill="#7a685b" opacity="0.82" />
+        {/* Sculpted stoneware incense censer (interactive flare hitbox) */}
+        <g className="alcove-incense-hit" onClick={triggerFlare}>
+          <rect x="18" y="176" width="66" height="178" fill="transparent" />
+          <ellipse cx="54" cy="353" rx="28" ry="4.5" fill="#060302" opacity="0.72" filter={`url(#${id("b2")})`} />
+          <path d="M 31 323 C 31 342 38 352 54 352 C 70 352 77 342 77 323 Z" fill={`url(#${id("pot")})`} />
+          <path d="M 32.5 330 Q 54 336 75.5 330" stroke="#c99558" strokeWidth="1.3" opacity="0.58" fill="none" />
+          <ellipse cx="54" cy="323" rx="23" ry="5.5" fill="#23130d" stroke="#c99558" strokeWidth="1.2" strokeOpacity="0.65" />
+          <ellipse cx="54" cy="323.5" rx="15" ry="3.2" fill="#7a685b" opacity="0.82" />
 
-        {/* Hand-rolled tapered incense stick + warm ember bloom */}
-        <path d="M 50.5 323 L 56 323 L 40.5 190 L 35.5 190 Z" fill={`url(#${id("stick")})`} />
-        <circle cx="38" cy="189" r="20" fill={`url(#${id("ember")})`} />
-        <ellipse cx="38" cy="189" rx="3.4" ry="4.8" transform="rotate(-6 38 189)" fill="#e87747" />
-        <circle cx="38" cy="187.5" r="1.8" fill="#ffe8a8" />
+          {/* Hand-rolled tapered incense stick + warm breathing ember bloom */}
+          <path d="M 50.5 323 L 56 323 L 40.5 190 L 35.5 190 Z" fill={`url(#${id("stick")})`} />
+          <circle className="alcove-ember-halo" cx="38" cy="189" r="20" fill={`url(#${id("ember")})`} />
+          <ellipse className="alcove-ember-core" cx="38" cy="189" rx="3.4" ry="4.8" transform="rotate(-6 38 189)" fill="#e87747" />
+          <circle className="alcove-ember-core" cx="38" cy="187.5" r="1.8" fill="#ffe8a8" />
+        </g>
       </svg>
     </div>
   );
