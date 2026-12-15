@@ -12,8 +12,6 @@ describe("Regional World geometry invariants (no wall-hugging, no circular blobs
     const rows = 100;
     const edgePadX = Math.max(2, Math.floor(cols * 0.03));
     const edgePadY = Math.max(2, Math.floor(rows * 0.03));
-    const nearX = Math.floor(cols * 0.075);
-    const nearY = Math.floor(rows * 0.075);
 
     const failures: string[] = [];
 
@@ -36,34 +34,48 @@ describe("Regional World geometry invariants (no wall-hugging, no circular blobs
             failures.push(`${style}/${seaLevel}/${seed}: ${borderLand} land pixels in outer 3% border`);
           }
 
-          // 2. Near-wall hugging check: no single edge should have >32% of its span inside the 7.5% wall band
-          let topSpan = 0;
-          let botSpan = 0;
-          for (let i = 0; i < cols; i++) {
-            let hitTop = false;
-            let hitBot = false;
-            for (let j = 0; j < nearY; j++) {
-              if (heights[j * cols + i] >= 0) hitTop = true;
-              if (heights[(rows - 1 - j) * cols + i] >= 0) hitBot = true;
+          // 2. Straight-line / wall-hugging detector: check the outer 14% along every wall for
+          //    unnaturally straight coastline runs parallel to the map edge (guillotine bug!)
+          const bandY = Math.floor(rows * 0.14);
+          const bandX = Math.floor(cols * 0.14);
+          let maxFlatHoriz = 0;
+          for (const yRange of [[0, bandY], [rows - bandY, rows]] as const) {
+            for (let j = yRange[0] + 1; j < yRange[1] - 1; j++) {
+              let run = 0;
+              for (let i = 1; i < cols - 1; i++) {
+                const isCoast =
+                  heights[j * cols + i] >= 0 &&
+                  (heights[(j - 1) * cols + i] < 0 || heights[(j + 1) * cols + i] < 0);
+                if (isCoast) {
+                  run++;
+                  if (run > maxFlatHoriz) maxFlatHoriz = run;
+                } else {
+                  run = 0;
+                }
+              }
             }
-            if (hitTop) topSpan++;
-            if (hitBot) botSpan++;
           }
-          let leftSpan = 0;
-          let rightSpan = 0;
-          for (let j = 0; j < rows; j++) {
-            let hitLeft = false;
-            let hitRight = false;
-            for (let i = 0; i < nearX; i++) {
-              if (heights[j * cols + i] >= 0) hitLeft = true;
-              if (heights[j * cols + (cols - 1 - i)] >= 0) hitRight = true;
+          let maxFlatVert = 0;
+          for (const xRange of [[0, bandX], [cols - bandX, cols]] as const) {
+            for (let i = xRange[0] + 1; i < xRange[1] - 1; i++) {
+              let run = 0;
+              for (let j = 1; j < rows - 1; j++) {
+                const isCoast =
+                  heights[j * cols + i] >= 0 &&
+                  (heights[j * cols + (i - 1)] < 0 || heights[j * cols + (i + 1)] < 0);
+                if (isCoast) {
+                  run++;
+                  if (run > maxFlatVert) maxFlatVert = run;
+                } else {
+                  run = 0;
+                }
+              }
             }
-            if (hitLeft) leftSpan++;
-            if (hitRight) rightSpan++;
           }
-          const maxEdgeRatio = Math.max(topSpan / cols, botSpan / cols, leftSpan / rows, rightSpan / rows);
-          if (maxEdgeRatio > 0.34) {
-            failures.push(`${style}/${seaLevel}/${seed}: wall-hugging ratio ${(maxEdgeRatio * 100).toFixed(1)}% > 34%`);
+          if (maxFlatHoriz / cols > 0.12 || maxFlatVert / rows > 0.14) {
+            failures.push(
+              `${style}/${seaLevel}/${seed}: straight wall-hugging coastline run (H=${((maxFlatHoriz / cols) * 100).toFixed(1)}%, V=${((maxFlatVert / rows) * 100).toFixed(1)}%)`,
+            );
           }
 
           // 3. Non-circular organic silhouette check: measure outer radius variance across 36 angles
@@ -92,13 +104,30 @@ describe("Regional World geometry invariants (no wall-hugging, no circular blobs
               if (r > maxR[bin]) maxR[bin] = r;
             }
           }
-          const nonZero = Array.from(maxR).filter((v) => v > 0.02);
-          const mean = nonZero.reduce((a, b) => a + b, 0) / Math.max(1, nonZero.length);
-          const variance = nonZero.reduce((a, b) => a + (b - mean) * (b - mean), 0) / Math.max(1, nonZero.length);
+          const rays = Array.from(maxR);
+          const mean = rays.reduce((a, b) => a + b, 0) / rays.length;
+          const variance = rays.reduce((a, b) => a + (b - mean) * (b - mean), 0) / rays.length;
           const cv = Math.sqrt(variance) / Math.max(0.001, mean);
-          const cvMin = style === "continents" && seaLevel === "low" ? 0.115 : 0.13;
+          const cvMin = seaLevel === "low" || style === "inland_sea" ? 0.13 : 0.15;
           if (cv < cvMin) {
             failures.push(`${style}/${seaLevel}/${seed}: silhouette too circular (CV=${cv.toFixed(3)} < ${cvMin})`);
+          }
+
+          // 4. Inland Sea must actually have open water in the interior basin (even on Low sea level!)
+          if (style === "inland_sea") {
+            let centerWater = 0;
+            const c0x = Math.floor(cols * 0.35);
+            const c1x = Math.floor(cols * 0.65);
+            const c0y = Math.floor(rows * 0.35);
+            const c1y = Math.floor(rows * 0.65);
+            for (let j = c0y; j < c1y; j++) {
+              for (let i = c0x; i < c1x; i++) {
+                if (heights[j * cols + i] < 0) centerWater++;
+              }
+            }
+            if (centerWater < 25) {
+              failures.push(`${style}/${seaLevel}/${seed}: inland sea filled in (only ${centerWater} water cells in center)`);
+            }
           }
         }
       }

@@ -118,8 +118,8 @@ export function simulateWorld(
   const basinAng = rand() * Math.PI;
   const basinCos = Math.cos(basinAng);
   const basinSin = Math.sin(basinAng);
-  const basinRx = 0.155 + rand() * 0.065;
-  const basinRy = 0.115 + rand() * 0.055;
+  const basinRx = 0.135 + rand() * 0.055;
+  const basinRy = 0.105 + rand() * 0.045;
   const straitAngle = rand() * Math.PI * 2;
   const hasSecondStrait = rand() < 0.55;
   const straitAngle2 = straitAngle + Math.PI * (0.55 + rand() * 0.9);
@@ -179,15 +179,8 @@ export function simulateWorld(
       const ridgeMask = Math.pow(Math.max(0, r1 - 0.46) / 0.54, 2.1) * 0.82 + Math.pow(Math.max(0, r2 - 0.56) / 0.44, 2.2) * 0.26;
       const totalRidge = Math.min(1, ridgeMask);
 
-      // Gentle outer-edge ocean fade ONLY in the outer 12% rim (leaves inner 76% completely unconstrained
-      // so continents form wild asymmetric shapes instead of circles or rectangular walls!)
-      const sx = Math.abs((x - 0.5) * 2);
-      const sy = Math.abs((y - 0.5) * 2);
-      const maxS = Math.max(sx, sy);
-      const edgeNoiseMult = 0.68 + (warpA(x * 4.5 + offX + 11.4, y * 4.5 + offY + 7.2, 2) * 0.5 + 0.5) * 0.85;
-      const rim = maxS > 0.74 ? Math.pow((maxS - 0.74) / 0.26, 1.85) * 3.1 * edgeNoiseMult : 0;
-      const outerZero = maxS > 0.91 ? 3.8 : 0;
-      const finalBorderDrop = style === "coast" ? 0 : rim + outerZero;
+      // Store unmasked rawHeight so percentile seaLevel calibrates purely on real tectonic/fractal
+      // geography (never letting an outer border mask shift seaLevel and flood interior seas!)
       const marginDrop = 0;
 
       let macro = 0;
@@ -247,8 +240,8 @@ export function simulateWorld(
         const v = (-dx * basinSin + dy * basinCos) / (basinRy * 0.78);
         const r = Math.hypot(u, v);
         const ang = Math.atan2(v, u);
-        const outerBays = Math.sin(ang * 2 + offX) * 0.18 + Math.cos(ang * 3 + offY) * 0.16;
-        const basinCut = r < 1.0 ? -0.62 * Math.pow(1 - r, 1.15) : 0;
+        const outerBays = Math.sin(ang * 2 + offX) * 0.28 + Math.cos(ang * 3 + offY) * 0.24;
+        const basinCut = r < 1.05 ? -1.45 * Math.pow(1 - r / 1.05, 1.1) : 0;
         const landRim = 0.44 - Math.max(0, r - 1.12) * 0.66 + outerBays;
         const aDiff1 = Math.abs(Math.atan2(Math.sin(ang - straitAngle), Math.cos(ang - straitAngle)));
         const strait1 = aDiff1 < 0.28 ? Math.cos((aDiff1 / 0.28) * (Math.PI / 2)) * 0.58 : 0;
@@ -268,12 +261,13 @@ export function simulateWorld(
         macro = shelf + offshore;
       }
 
-      rawHeights[k] = macro + fbm + totalRidge * 0.26 - finalBorderDrop;
+      rawHeights[k] = macro + fbm + totalRidge * 0.26;
       ridges[k] = totalRidge;
     }
   }
 
-  // 2. Percentile sea-level calibration + realistic elevation curve
+  // 2. Percentile sea-level calibration on UNMASKED interior geography (preserves straits,
+  //    inland seas, and archipelagos!), then apply organic outer ocean fade post-calibration.
   const samples: number[] = [];
   const stride = Math.max(1, Math.floor(count / 2400));
   for (let k = 0; k < count; k += stride) samples.push(rawHeights[k]);
@@ -283,13 +277,34 @@ export function simulateWorld(
   const maxDepth = Math.max(0.15, seaLevel - samples[0]);
 
   const heights = new Float32Array(count);
-  for (let k = 0; k < count; k++) {
-    const rel = rawHeights[k] - seaLevel;
-    if (rel >= 0) {
-      const norm = Math.min(1, rel / maxLand);
-      heights[k] = Math.min(1, Math.pow(norm, 1.65) * 0.78 + ridges[k] * 0.32);
-    } else {
-      heights[k] = -Math.min(1, -rel / maxDepth);
+  for (let j = 0; j < rows; j++) {
+    const y = j / rows;
+    for (let i = 0; i < cols; i++) {
+      const x = i / cols;
+      const k = j * cols + i;
+      const rel = rawHeights[k] - seaLevel;
+      let h = rel >= 0
+        ? Math.min(1, Math.pow(Math.min(1, rel / maxLand), 1.65) * 0.78 + ridges[k] * 0.32)
+        : -Math.min(1, -rel / maxDepth);
+
+      // Post-calibration warped organic ocean margin (never shifts seaLevel, never hugs walls, never circles!)
+      if (style !== "coast") {
+        const wEdgeX = warpA(x * 4.2 + offX + 3.7, y * 4.2 + offY + 8.1, 2) * 0.055;
+        const wEdgeY = warpA(x * 4.2 + offX + 9.1, y * 4.2 + offY + 2.4, 2) * 0.055;
+        const sx = Math.abs((x + wEdgeX - 0.5) * 2.02);
+        const sy = Math.abs((y + wEdgeY - 0.5) * 2.04);
+        const superE = Math.pow(sx * sx * sx * sx + sy * sy * sy * sy, 0.25);
+        if (superE > 0.76) {
+          const t = (superE - 0.76) / 0.24;
+          h -= Math.pow(t, 1.55) * 1.45;
+        }
+        // Final 3.5% guaranteed ocean rim
+        const hardRim = Math.max(Math.abs(x - 0.5) * 2, Math.abs(y - 0.5) * 2);
+        if (hardRim > 0.93) {
+          h = Math.min(h, -0.18 - (hardRim - 0.93) * 6);
+        }
+      }
+      heights[k] = Math.max(-1, Math.min(1, h));
     }
   }
 
