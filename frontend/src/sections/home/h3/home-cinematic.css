@@ -58,7 +58,7 @@ html.hw-h3-home .hw-h3 .page {
   padding: 20px 0 0;
 }
 
-/* ---------- Left Card: Soft Ambient Story Spotlight ---------- */
+/* ---------- Left Spotlight: Frameless Story Card directly on the room wall ---------- */
 .hw-h3 .hero.cin .reading {
   grid-area: 1 / 1;
   position: relative;
@@ -69,12 +69,10 @@ html.hw-h3-home .hw-h3 .page {
   gap: 28px;
   min-width: 0;
   min-height: 416px;
-  padding: 24px 28px;
-  border-radius: var(--h44-radius);
-  background:
-    radial-gradient(ellipse 58% 78% at 18% 50%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--paper) 3%, var(--surface)) 0%, var(--surface) 100%);
-  box-shadow: var(--h44-slab-shadow);
+  padding: 20px 12px 20px 2px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   perspective: 1100px;
 }
 
@@ -483,7 +481,7 @@ html.hw-h3-home .hw-h3 .page {
     grid-template-columns: 238px minmax(0, 1fr);
     gap: 30px;
     min-height: 424px;
-    padding: 26px 30px;
+    padding: 22px 14px 22px 2px;
   }
   .hw-h3 .hero.cin .fcv { width: 238px; }
   .hw-h3 .hero.cin .chtl { font-size: 50px; }
@@ -524,7 +522,7 @@ html.hw-h3-home .hw-h3 .page {
   .hw-h3 .hero.cin .reading {
     grid-template-columns: 1fr;
     gap: 18px;
-    padding: 20px 18px;
+    padding: 12px 4px;
     min-height: 0;
   }
   .hw-h3 .hero.cin .fcv { width: 152px; justify-self: center; }
