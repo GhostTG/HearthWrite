@@ -315,13 +315,7 @@ export function HeroWindowAlcove() {
                 <circle cx="198" cy="204" r="1.15" />
                 <circle cx="128" cy="212" r="0.9" />
               </g>
-              {/* Volumetric eclipse corona rays & halo */}
-              <g className="alcove-eclipse-rays" stroke="#f5e7d0" strokeOpacity="0.16" strokeLinecap="round">
-                <line x1="182" y1="102" x2="182" y2="194" strokeWidth="1.4" />
-                <line x1="136" y1="148" x2="228" y2="148" strokeWidth="1.4" />
-                <line x1="150" y1="116" x2="214" y2="180" strokeWidth="1.1" />
-                <line x1="214" y1="116" x2="150" y2="180" strokeWidth="1.1" />
-              </g>
+              {/* Soft eclipse corona halo (unobstructed disc) */}
               <circle className="alcove-eclipse-pulse" cx="182" cy="148" r="58" fill={`url(#${id("obCorona")})`} />
               <circle cx="182" cy="148" r="22.8" stroke="#d88b6c" strokeOpacity="0.38" strokeWidth="3.4" />
               <circle cx="182" cy="148" r="20.2" stroke="#fff7e6" strokeWidth="2.0" opacity="0.96" />
@@ -346,15 +340,15 @@ export function HeroWindowAlcove() {
               <path d="M 142 266 L 170 294 L 204 256 L 226 280" stroke="#d88b6c" strokeOpacity="0.22" strokeWidth="0.95" />
               {/* Plane 3: Foreground obsidian crags */}
               <path d="M 108 354 L 108 318 L 136 298 L 164 318 L 196 290 L 226 312 L 226 354 Z" fill="#040407" />
-              {/* On-click shooting star + diamond-ring flare */}
+              {/* On-click shooting star (high upper-left sky, clear of the eclipse disc) + diamond-ring flare */}
               <line
                 className="alcove-shooting-star"
-                x1="224"
-                y1="96"
-                x2="124"
-                y2="180"
+                x1="164"
+                y1="92"
+                x2="112"
+                y2="138"
                 stroke="#fff7e2"
-                strokeWidth="2.2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
               />
               <circle className="alcove-diamond-ring" cx="198" cy="136" r="20" fill={`url(#${id("obCorona")})`} />
