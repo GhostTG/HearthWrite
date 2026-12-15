@@ -15,9 +15,7 @@ html body.hw-library-react-shell {
   width: 100%;
   min-height: 100vh;
   padding: 0 0 36px;
-  background:
-    radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%),
-    var(--room);
+  background: var(--room);
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
   font-variant-numeric: tabular-nums;
@@ -26,6 +24,9 @@ html body.hw-library-react-shell {
 @media (min-width: 1560px) {
   .hw-library-app {
     --lib-col: 1600px;
+  }
+  .hw-library-app .lib-slab {
+    padding: 16px 26px 24px;
   }
 }
 

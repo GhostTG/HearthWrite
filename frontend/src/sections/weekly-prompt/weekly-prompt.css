@@ -89,7 +89,7 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
   position: relative;
   z-index: 1;
   zoom: var(--cin-zoom, 1);
-  background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
+  background: transparent;
 }
 
 .wp2 .W {
@@ -319,6 +319,13 @@ a.wp2-pill--link:hover {
   gap: 24px;
   align-items: start;
   margin-top: 22px;
+}
+
+@media (min-width: 1560px) {
+  .wp2-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+    gap: 28px;
+  }
 }
 
 .wp2-cols--entry {

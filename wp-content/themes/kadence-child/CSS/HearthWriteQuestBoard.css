@@ -8,17 +8,6 @@ body.hw-job-board-page {
   color: var(--text);
 }
 
-body.hw-quest-board-page.hw-global-nav-active .hw-site-header,
-body.hw-quest-board-page.hw-global-nav-active .hw-global-nav,
-body.hw-job-board-page.hw-global-nav-active .hw-site-header,
-body.hw-job-board-page.hw-global-nav-active .hw-global-nav {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 body.hw-quest-board-page .site,
 body.hw-quest-board-page #wrapper,
 body.hw-quest-board-page .site-content,
@@ -234,7 +223,6 @@ body.hw-job-board-page :is(
 }
 
 .hw-qb.md-jobs {
-  --raised: -5px -5px 13px var(--lit-clay), 7px 8px 15px var(--shade-clay);
   box-sizing: border-box;
   width: min(1344px, calc(100% - 96px));
   max-width: 1344px;
@@ -379,7 +367,7 @@ body.hw-job-board-page :is(
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: calc(var(--radius) * 4);
+  border-radius: var(--radius);
   background: var(--control);
   box-shadow: var(--clay-press);
   color: var(--clink);
