@@ -127,6 +127,62 @@ export function simulateGeopolitics(
 ): { realms: Uint8Array; capitals: CapitalSite[]; tradeRoutes: Point[][] } {
   const count = cols * rows;
   const realms = new Uint8Array(count);
+  // If simulation grid is high-res (>240 cols), run Dijkstra on a crisp 240x150 grid (~5ms)
+  // and upsample realms cleanly onto the full-resolution coastline grid.
+  if (cols > 240) {
+    const gCols = 240;
+    const gRows = Math.round((gCols * rows) / cols);
+    const gCount = gCols * gRows;
+    const gH = new Float32Array(gCount);
+    const gRid = new Float32Array(gCount);
+    const gT = new Float32Array(gCount);
+    const gM = new Float32Array(gCount);
+    const gB = new Uint8Array(gCount);
+    const gRiv = new Float32Array(gCount);
+    const gLak = new Float32Array(gCount);
+    const gRip = new Float32Array(gCount);
+    for (let gj = 0; gj < gRows; gj++) {
+      const sj = Math.min(rows - 1, Math.floor((gj / gRows) * rows));
+      for (let gi = 0; gi < gCols; gi++) {
+        const si = Math.min(cols - 1, Math.floor((gi / gCols) * cols));
+        const sk = sj * cols + si;
+        const gk = gj * gCols + gi;
+        gH[gk] = heights[sk];
+        gRid[gk] = ridges[sk];
+        gT[gk] = temp[sk];
+        gM[gk] = moisture[sk];
+        gB[gk] = biome[sk];
+        gRiv[gk] = riverMask[sk];
+        gLak[gk] = lakeMask[sk];
+        gRip[gk] = riparian[sk];
+      }
+    }
+    const coarse = simulateGeopolitics(gH, gRid, gT, gM, gB, gRiv, gLak, gRip, gCols, gRows, W, H, rand);
+    for (let j = 0; j < rows; j++) {
+      const gj = Math.min(gRows - 1, Math.floor((j / rows) * gRows));
+      for (let i = 0; i < cols; i++) {
+        const k = j * cols + i;
+        if (heights[k] < 0) {
+          realms[k] = 0;
+          continue;
+        }
+        const gi = Math.min(gCols - 1, Math.floor((i / cols) * gCols));
+        let rId = coarse.realms[gj * gCols + gi];
+        if (rId === 0) {
+          // Coastal edge cell whose coarse sample fell just over the water line — inherit nearest neighbor realm
+          rId =
+            coarse.realms[gj * gCols + Math.max(0, gi - 1)] ||
+            coarse.realms[gj * gCols + Math.min(gCols - 1, gi + 1)] ||
+            coarse.realms[Math.max(0, gj - 1) * gCols + gi] ||
+            coarse.realms[Math.min(gRows - 1, gj + 1) * gCols + gi] ||
+            1;
+        }
+        realms[k] = rId;
+      }
+    }
+    return { realms, capitals: coarse.capitals, tradeRoutes: coarse.tradeRoutes };
+  }
+
   const hab = computeHabitability(heights, temp, moisture, biome, riverMask, lakeMask, riparian, cols, rows);
 
   // Collect candidate settlement cells sorted by habitability (coarse stride for speed)

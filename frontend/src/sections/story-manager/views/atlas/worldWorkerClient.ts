@@ -2,8 +2,8 @@ import { H, W } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 import type { WorldSimulation } from "./worldSimTypes";
 
-const HI_RES_COLS = 440;
-const HI_RES_ROWS = 275;
+const HI_RES_COLS = 960;
+const HI_RES_ROWS = 600;
 const HI_RES_DROPLETS = 50000;
 
 const WORKER_CACHE = new Map<string, WorldSimulation>();

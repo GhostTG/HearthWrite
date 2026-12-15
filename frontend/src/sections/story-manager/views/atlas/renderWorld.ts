@@ -378,8 +378,8 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     simulateWorld(
       seed,
       worldStyle,
-      preview ? 240 : scene.interactive ? 320 : 480,
-      preview ? 150 : scene.interactive ? 200 : 300,
+      preview ? 240 : scene.interactive ? 360 : 960,
+      preview ? 150 : scene.interactive ? 225 : 600,
       W,
       H,
       worldClimate,
