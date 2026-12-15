@@ -412,6 +412,34 @@
     });
   });
 
+  (function bindFavShelfMode() {
+    var shelves = root.querySelectorAll('[data-hw-fav-shelf]');
+    if (!shelves.length) return;
+    var saved = 'covers';
+    try {
+      var raw = window.localStorage.getItem('hw_profile_fav_mode');
+      if (raw === 'spines' || raw === 'covers') saved = raw;
+    } catch (e) {}
+    function applyMode(shelf, mode) {
+      shelf.setAttribute('data-fav-mode', mode);
+      shelf.querySelectorAll('[data-hw-fav-mode]').forEach(function (b) {
+        var on = b.getAttribute('data-hw-fav-mode') === mode;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    shelves.forEach(function (shelf) {
+      applyMode(shelf, saved);
+      shelf.querySelectorAll('[data-hw-fav-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-hw-fav-mode') === 'spines' ? 'spines' : 'covers';
+          applyMode(shelf, mode);
+          try { window.localStorage.setItem('hw_profile_fav_mode', mode); } catch (e) {}
+        });
+      });
+    });
+  })();
+
   if (root.getAttribute('data-self') !== '1') return;
 
   var customize = root.querySelector('[data-hw-profile-customize]');
@@ -460,8 +488,20 @@
 
   root.querySelectorAll('[data-hw-profile-toggle-customize]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      if (customize && customize.hidden) openCustomize();
-      else closeCustomize();
+      if (customize) {
+        if (customize.hidden) openCustomize();
+        else closeCustomize();
+        return;
+      }
+      var bannerDetails = root.querySelector('details.pf-banner-edit');
+      if (bannerDetails) {
+        bannerDetails.open = !bannerDetails.open;
+        if (bannerDetails.open) {
+          bannerDetails.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var focusEl = bannerDetails.querySelector('button, input, textarea, select');
+          if (focusEl) focusEl.focus({ preventScroll: true });
+        }
+      }
     });
   });
   root.querySelectorAll('[data-hw-profile-customize-close]').forEach(function (btn) {

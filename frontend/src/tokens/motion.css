@@ -32,29 +32,18 @@
 @keyframes hw-ember-rise-dramatic {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.6);
+    transform: translate3d(0, 0, 0) scale(0.7);
   }
-  12% {
-    opacity: 1;
-    transform: translate3d(calc(var(--ember-drift, 16px) * 0.3), calc(var(--ember-rise, -340px) * 0.12), 0) scale(1.1);
+  14% {
+    opacity: 0.95;
   }
-  42% {
-    opacity: 0.92;
-    transform: translate3d(calc(var(--ember-drift, 16px) * -0.45), calc(var(--ember-rise, -340px) * 0.44), 0) scale(0.95);
-  }
-  74% {
-    opacity: 0.7;
-    transform: translate3d(calc(var(--ember-drift, 16px) * 0.65), calc(var(--ember-rise, -340px) * 0.76), 0) scale(0.72);
+  72% {
+    opacity: 0.72;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--ember-drift, 16px), var(--ember-rise, -340px), 0) scale(0.2);
+    transform: translate3d(var(--ember-drift, 14px), var(--ember-rise, -340px), 0) scale(0.28);
   }
-}
-
-@keyframes hw-hearth-aura {
-  0%, 100% { opacity: 0.42; transform: scaleY(0.94); }
-  50% { opacity: 0.82; transform: scaleY(1.06); }
 }
 
 @keyframes hw-sparkle-twinkle {
@@ -146,45 +135,30 @@
   height: auto;
   z-index: 6;
 }
-.hw-fx-embers__layer--dramatic::before {
-  content: "";
-  position: absolute;
-  inset: auto -10px -8px -10px;
-  height: 82px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 78% 70% at 50% 85%,
-    color-mix(in srgb, var(--flame) 32%, transparent),
-    color-mix(in srgb, var(--gold) 14%, transparent) 48%,
-    transparent 76%
-  );
-  pointer-events: none;
-  animation: hw-hearth-aura 3.6s ease-in-out infinite;
-}
 .hw-fx-embers__layer--dramatic .hw-fx-embers__mote {
   top: auto;
   bottom: 4px;
-  width: 5.5px;
-  height: 5.5px;
+  width: 5px;
+  height: 5px;
   background: var(--paper);
   box-shadow:
-    0 0 5px 2px var(--gold),
-    0 0 14px 4px color-mix(in srgb, var(--flame) 92%, transparent),
-    0 0 22px 5px color-mix(in srgb, var(--cbtn) 55%, transparent);
+    0 0 4px 1.5px var(--gold),
+    0 0 12px 3px color-mix(in srgb, var(--flame) 86%, transparent);
   animation-name: hw-ember-rise-dramatic;
+  animation-timing-function: linear;
 }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(1)  { left: 4%;  bottom: 4px;  --ember-drift: -18px; --ember-rise: -350px; animation-delay: 0s;    animation-duration: 3.8s; width: 6px;   height: 6px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(2)  { left: 16%; bottom: 8px;  --ember-drift: 16px;  --ember-rise: -385px; animation-delay: 0.55s; animation-duration: 4.3s; width: 7px;   height: 7px; background: var(--gold); }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(3)  { left: 28%; bottom: 2px;  --ember-drift: -14px; --ember-rise: -330px; animation-delay: 1.25s; animation-duration: 3.6s; width: 5px;   height: 5px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(4)  { left: 44%; bottom: 6px;  --ember-drift: 18px;  --ember-rise: -395px; animation-delay: 0.25s; animation-duration: 4.5s; width: 6.5px; height: 6.5px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(5)  { left: 58%; bottom: 4px;  --ember-drift: -16px; --ember-rise: -365px; animation-delay: 1.85s; animation-duration: 3.9s; width: 5.5px; height: 5.5px; background: var(--gold); }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(6)  { left: 74%; bottom: 10px; --ember-drift: 16px;  --ember-rise: -355px; animation-delay: 0.95s; animation-duration: 4.1s; width: 6px;   height: 6px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(7)  { left: 88%; bottom: 6px;  --ember-drift: 20px;  --ember-rise: -340px; animation-delay: 2.3s;  animation-duration: 3.7s; width: 5px;   height: 5px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(8)  { left: 95%; bottom: 14px; --ember-drift: 18px;  --ember-rise: -360px; animation-delay: 1.5s;  animation-duration: 4.2s; width: 5px;   height: 5px; background: var(--flame); }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(9)  { left: 9%;  bottom: 18px; --ember-drift: -16px; --ember-rise: -370px; animation-delay: 2.7s;  animation-duration: 4.0s; width: 4.5px; height: 4.5px; background: var(--flame); }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(10) { left: 34%; bottom: 12px; --ember-drift: 14px;  --ember-rise: -320px; animation-delay: 3.1s;  animation-duration: 3.5s; width: 4.5px; height: 4.5px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(11) { left: 66%; bottom: 8px;  --ember-drift: -13px; --ember-rise: -345px; animation-delay: 2.05s; animation-duration: 3.8s; width: 4.5px; height: 4.5px; }
-.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(12) { left: 50%; bottom: 14px; --ember-drift: -17px; --ember-rise: -380px; animation-delay: 3.4s;  animation-duration: 4.4s; width: 6px;   height: 6px; background: var(--gold); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(1)  { left: 5%;  bottom: 4px;  --ember-drift: -16px; --ember-rise: -350px; animation-delay: 0s;    animation-duration: 5.6s; width: 5.5px; height: 5.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(2)  { left: 17%; bottom: 8px;  --ember-drift: 14px;  --ember-rise: -385px; animation-delay: 0.9s;  animation-duration: 6.4s; width: 6px;   height: 6px; background: var(--gold); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(3)  { left: 29%; bottom: 2px;  --ember-drift: -12px; --ember-rise: -330px; animation-delay: 2.1s;  animation-duration: 5.2s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(4)  { left: 44%; bottom: 6px;  --ember-drift: 16px;  --ember-rise: -395px; animation-delay: 0.4s;  animation-duration: 6.8s; width: 6px;   height: 6px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(5)  { left: 58%; bottom: 4px;  --ember-drift: -14px; --ember-rise: -365px; animation-delay: 3.0s;  animation-duration: 5.8s; width: 5px;   height: 5px; background: var(--gold); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(6)  { left: 73%; bottom: 10px; --ember-drift: 14px;  --ember-rise: -355px; animation-delay: 1.5s;  animation-duration: 6.1s; width: 5.5px; height: 5.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(7)  { left: 87%; bottom: 6px;  --ember-drift: 16px;  --ember-rise: -340px; animation-delay: 3.7s;  animation-duration: 5.5s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(8)  { left: 95%; bottom: 14px; --ember-drift: 15px;  --ember-rise: -360px; animation-delay: 2.5s;  animation-duration: 6.2s; width: 4.5px; height: 4.5px; background: var(--flame); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(9)  { left: 10%; bottom: 18px; --ember-drift: -14px; --ember-rise: -370px; animation-delay: 4.3s;  animation-duration: 5.9s; width: 4px;   height: 4px; background: var(--flame); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(10) { left: 35%; bottom: 12px; --ember-drift: 12px;  --ember-rise: -320px; animation-delay: 4.9s;  animation-duration: 5.3s; width: 4px;   height: 4px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(11) { left: 66%; bottom: 8px;  --ember-drift: -11px; --ember-rise: -345px; animation-delay: 3.3s;  animation-duration: 5.7s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(12) { left: 50%; bottom: 14px; --ember-drift: -15px; --ember-rise: -380px; animation-delay: 5.4s;  animation-duration: 6.5s; width: 5.5px; height: 5.5px; background: var(--gold); }
 
 /* ---------- Boosted-story sparkles overlay (unclipped perimeter glints) ---------- */
 .hw-fx-sparkles {

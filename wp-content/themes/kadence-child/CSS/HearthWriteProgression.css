@@ -993,10 +993,10 @@
 .hw-prog-path-modal {
   position: fixed;
   inset: 0;
-  z-index: 10050;
+  z-index: 2147483000;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: calc(var(--hw-global-nav-h, 68px) + 28px) 1.25rem 1.5rem;
 }
 
 .hw-prog-path-modal[hidden] {
@@ -1014,10 +1014,10 @@
   position: relative;
   z-index: 1;
   width: min(920px, 100%);
-  max-height: min(88vh, 900px);
+  max-height: calc(100vh - var(--hw-global-nav-h, 68px) - 64px);
   overflow: auto;
   padding: 1.15rem 1.2rem 1.25rem;
-  border-radius: 18px;
+  border-radius: var(--r-tray, 10px);
   border: 1px solid rgba(232, 196, 150, 0.22);
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(var(--hw-flame-rgb),  0.12), transparent 50%),

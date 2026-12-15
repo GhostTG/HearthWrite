@@ -584,7 +584,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     <?php if ($messaging_on) : ?><a class="cbtn sm" href="<?php echo esc_url(add_query_arg('u', $uid, $messages_url)); ?>"><?php echo $msg_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Message', 'default'); ?></a><?php endif; ?>
                                 <?php endif; ?>
                                 <?php if ($is_self) : ?>
-                                    <button type="button" class="cbtn sm" data-hw-profile-banner-customize><?php echo $edit_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Customize', 'default'); ?></button>
+                                    <button type="button" class="cbtn sm" data-hw-profile-toggle-customize><?php echo $edit_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Customize', 'default'); ?></button>
                                 <?php endif; ?>
                                 <button type="button" class="cbtn sm pf-share steam-icon-btn" data-hw-profile-share data-profile-url="<?php echo esc_url($profile_url); ?>" aria-label="<?php esc_attr_e('Share profile', 'default'); ?>"><?php echo $share_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                             </div>
@@ -682,17 +682,25 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                     </div>
                                 </article>
 
-                                <!-- 3x1 Favorite Stories Flush-Plank Shelf -->
-                                <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
+                                <!-- 3x1 Favorite Stories Flush-Plank Shelf (Covers / Spines toggle) -->
+                                <article class="bento-tile span-3" data-hw-fav-shelf data-fav-mode="covers" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst"><?php esc_html_e('Favorite stories', 'default'); ?></h2>
-                                        <span class="clay-pill recess"><b><?php echo esc_html((string) count($favorites)); ?></b></span>
+                                        <div class="fav-head-tools">
+                                            <?php if ($favorites) : ?>
+                                                <div class="fav-mode-seg" role="group" aria-label="<?php esc_attr_e('Favorite stories display', 'default'); ?>">
+                                                    <button type="button" class="fav-mode-btn is-on" data-hw-fav-mode="covers" aria-pressed="true"><?php esc_html_e('Covers', 'default'); ?></button>
+                                                    <button type="button" class="fav-mode-btn" data-hw-fav-mode="spines" aria-pressed="false"><?php esc_html_e('Spines', 'default'); ?></button>
+                                                </div>
+                                            <?php endif; ?>
+                                            <span class="clay-pill recess"><b><?php echo esc_html((string) count($favorites)); ?></b></span>
+                                        </div>
                                     </header>
                                     <?php if (!$favorites) : ?>
                                         <div class="bento-well"><p class="pf-empty"><?php esc_html_e('No favorite stories yet.', 'default'); ?></p></div>
                                     <?php else : ?>
                                         <div class="shelf-well">
-                                            <div class="shelf-covers">
+                                            <div class="shelf-covers" data-hw-fav-view="covers">
                                                 <?php foreach (array_slice($favorites, 0, 5) as $book) : $sid = (int) ($book['story_id'] ?? 0); ?>
                                                     <a class="ccv" href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>" aria-label="<?php echo esc_attr((string) ($book['title'] ?? '')); ?>">
                                                         <?php $b_cov = $cover_url($sid, (string) ($book['cover'] ?? '')); if ($b_cov !== '') : ?>
@@ -701,8 +709,22 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                                     </a>
                                                 <?php endforeach; ?>
                                             </div>
+                                            <div class="shelf-spines" data-hw-fav-view="spines" aria-label="<?php esc_attr_e('Favorite stories spines', 'default'); ?>">
+                                                <?php foreach (array_slice($favorites, 0, 12) as $idx => $book) :
+                                                    $sid = (int) ($book['story_id'] ?? 0);
+                                                    $tone = ($sid + $idx) % 5;
+                                                    $h_step = 196 + (($sid * 17 + $idx * 13) % 38);
+                                                    $b_title = (string) ($book['title'] ?? '');
+                                                ?>
+                                                    <a class="shelf-spine shelf-spine--t<?php echo esc_attr((string) $tone); ?>" style="--sp-h:<?php echo esc_attr((string) $h_step); ?>px" href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>" title="<?php echo esc_attr($b_title); ?>">
+                                                        <span class="shelf-spine__band" aria-hidden="true"></span>
+                                                        <span class="shelf-spine__title"><?php echo esc_html($b_title); ?></span>
+                                                        <span class="shelf-spine__band" aria-hidden="true"></span>
+                                                    </a>
+                                                <?php endforeach; ?>
+                                            </div>
                                             <div class="shelf-plank" aria-hidden="true"><div class="top"></div><div class="lip"></div></div>
-                                            <div class="shelf-meta">
+                                            <div class="shelf-meta" data-hw-fav-view="covers">
                                                 <?php foreach (array_slice($favorites, 0, 5) as $book) : $sid = (int) ($book['story_id'] ?? 0); ?>
                                                     <div class="ccap">
                                                         <h3 class="t"><a href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>"><?php echo esc_html((string) ($book['title'] ?? '')); ?></a></h3>
