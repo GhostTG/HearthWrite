@@ -176,8 +176,20 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 'category' => 'theme_pack',
             ];
         }
+        $room_themes = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
+        $active_room_theme = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
+        $room_part_labels = function_exists('hw_ui_theme_part_keys') ? hw_ui_theme_part_keys() : [];
+        $room_parts = function_exists('hw_ui_theme_parts_get') ? hw_ui_theme_parts_get($uid) : [];
+        if (isset($room_themes[$active_room_theme])) {
+            $equipped['room_theme'] = [
+                'id' => 0,
+                'name' => (string) ($room_themes[$active_room_theme]['label'] ?? $active_room_theme),
+                'category' => 'room_theme',
+            ];
+        }
         $wallet_url = home_url('/wallet/');
         $cat_labels = [
+            'room_theme' => __('Site theme', 'default'),
             'theme_pack' => __('Theme packs', 'default'),
             'shelf_material' => __('Shelf materials', 'default'),
             'bg_texture' => __('Wall textures', 'default'),
@@ -302,11 +314,66 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                             <span><?php esc_html_e('Nothing equipped.', 'default'); ?></span>
                         <?php else : ?>
                             <?php foreach ($equipped as $eq_cat => $eq_item) : ?>
-                                <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?><b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
+                                <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?>: <b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </div>
                 </section>
+
+                <?php if ($room_themes !== []) : ?>
+                <section class="lib-slab m2c-rooms" aria-label="<?php esc_attr_e('Site-wide room themes', 'default'); ?>">
+                    <header class="csh">
+                        <h2 class="cst"><?php esc_html_e('Site-wide themes', 'default'); ?></h2>
+                        <div class="cshr"><span class="clay-pill lib-count"><?php esc_html_e('Free', 'default'); ?></span></div>
+                    </header>
+
+                    <div class="md-well m2c-room-parts" data-hw-room-parts>
+                        <span class="m2c-room-parts__lbl"><?php esc_html_e('Active theme parts', 'default'); ?></span>
+                        <div class="m2c-room-parts__list">
+                            <?php foreach ($room_part_labels as $pkey => $plabel) :
+                                $checked = !array_key_exists($pkey, $room_parts) || !empty($room_parts[$pkey]);
+                                ?>
+                                <label class="m2c-part-toggle">
+                                    <input type="checkbox" data-hw-theme-part-toggle="<?php echo esc_attr($pkey); ?>" <?php checked($checked); ?> />
+                                    <span><?php echo esc_html($plabel); ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="m2c-room-grid" data-hw-room-theme-grid>
+                        <?php foreach ($room_themes as $tkey => $tinfo) :
+                            $is_active = ($tkey === $active_room_theme);
+                            $win_url = (string) ($tinfo['window_url'] ?? '');
+                            $attrs = is_array($tinfo['attributes'] ?? null) ? $tinfo['attributes'] : [];
+                            ?>
+                            <article class="md-well m2c-room-card<?php echo $is_active ? ' is-equipped' : ''; ?>" data-hw-room-card="<?php echo esc_attr($tkey); ?>">
+                                <div class="m2c-room-card__media">
+                                    <?php if ($win_url !== '') : ?>
+                                        <img src="<?php echo esc_url($win_url); ?>" alt="" loading="lazy" decoding="async" />
+                                    <?php else : ?>
+                                        <span class="m2c-room-card__default" aria-hidden="true"></span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="m2c-room-card__body">
+                                    <div class="m2c-ih">
+                                        <h3><?php echo esc_html((string) ($tinfo['label'] ?? $tkey)); ?></h3>
+                                        <span class="md-chip"><?php esc_html_e('Free', 'default'); ?></span>
+                                    </div>
+                                    <div class="m2c-room-card__attrs">
+                                        <?php foreach ($attrs as $attr_label) : ?>
+                                            <span class="m2c-room-attr"><?php echo esc_html((string) $attr_label); ?></span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <button type="button" class="cbtn sm m2-block<?php echo $is_active ? '' : ' pri'; ?>" data-hw-room-theme-equip="<?php echo esc_attr($tkey); ?>" <?php disabled($is_active); ?>>
+                                        <?php echo $is_active ? esc_html__('Equipped', 'default') : esc_html__('Equip theme', 'default'); ?>
+                                    </button>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+                <?php endif; ?>
                 <section class="lib-slab" aria-label="<?php esc_attr_e('Collection', 'default'); ?>">
                     <header class="csh">
                         <h2 class="cst"><?php esc_html_e('Collection', 'default'); ?></h2>

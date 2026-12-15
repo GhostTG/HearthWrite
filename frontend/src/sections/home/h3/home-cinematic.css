@@ -506,11 +506,150 @@ html.hw-h3-home .hw-h3 .page {
   animation: hw-alcove-moon 6.5s ease-in-out infinite;
 }
 
+/* Interactive window & theme-specific ambient + click animations */
+.hw-h3 .hero.cin .alcove-win-hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes hw-alcove-twinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.96; }
+}
+@keyframes hw-alcove-eclipse-pulse {
+  0%, 100% { opacity: 0.48; transform: scale(0.96); }
+  50% { opacity: 0.88; transform: scale(1.06); }
+}
+@keyframes hw-alcove-shoot {
+  0% { opacity: 0; stroke-dashoffset: 130; }
+  18% { opacity: 1; }
+  75% { opacity: 0.9; }
+  100% { opacity: 0; stroke-dashoffset: -130; }
+}
+@keyframes hw-alcove-diamond {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 1; transform: scale(1.55); }
+  100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes hw-alcove-lightning {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 0.58; }
+  22% { opacity: 0.08; }
+  34% { opacity: 0.42; }
+  65% { opacity: 0; }
+}
+@keyframes hw-alcove-glint {
+  0%, 100% { opacity: 0.22; transform: translateX(0); }
+  50% { opacity: 0.72; transform: translateX(3px); }
+}
+@keyframes hw-alcove-firefly {
+  0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.55; }
+  33% { transform: translate(6px, -9px) scale(1.1); opacity: 1; }
+  66% { transform: translate(-5px, -4px) scale(0.95); opacity: 0.78; }
+}
+@keyframes hw-alcove-firefly-burst {
+  0% { opacity: 0; transform: translateY(10px) scale(0.75); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-48px) scale(1.18); }
+}
+@keyframes hw-alcove-flame {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.08) scaleX(0.95); }
+}
+@keyframes hw-alcove-sand {
+  0% { stroke-dashoffset: 16; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes hw-alcove-fern-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.8deg); }
+}
+@keyframes hw-alcove-fern-rustle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4.5deg); }
+  55% { transform: rotate(4deg); }
+  80% { transform: rotate(-2deg); }
+}
+@keyframes hw-alcove-sparks {
+  0% { opacity: 0; transform: translateY(4px) scale(0.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px) scale(1.15); }
+}
+
+.hw-h3 .hero.cin .alcove-eclipse-pulse {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-eclipse-pulse 5.2s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-twinkle--a { animation: hw-alcove-twinkle 3.4s ease-in-out infinite; }
+.hw-h3 .hero.cin .alcove-twinkle--b { animation: hw-alcove-twinkle 4.6s ease-in-out 1.4s infinite; }
+
+.hw-h3 .hero.cin .alcove-shooting-star {
+  opacity: 0;
+  stroke-dasharray: 46 160;
+  stroke-dashoffset: 130;
+}
+.hw-h3 .hero.cin .alcove-diamond-ring {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-shooting-star {
+  animation: hw-alcove-shoot 1.15s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-diamond-ring {
+  animation: hw-alcove-diamond 1.1s ease-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-lightning-flash { opacity: 0; pointer-events: none; }
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-lightning-flash {
+  animation: hw-alcove-lightning 0.95s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-harbor-glint {
+  animation: hw-alcove-glint 3.8s ease-in-out infinite;
+}
+
+.hw-h3 .hero.cin .alcove-firefly--a { animation: hw-alcove-firefly 5.6s ease-in-out infinite; }
+.hw-h3 .hero.cin .alcove-firefly--b { animation: hw-alcove-firefly 6.8s ease-in-out 1.8s infinite; }
+.hw-h3 .hero.cin .alcove-firefly--c { animation: hw-alcove-firefly 5.1s ease-in-out 3.1s infinite; }
+.hw-h3 .hero.cin .alcove-firefly-burst { opacity: 0; }
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-firefly-burst {
+  animation: hw-alcove-firefly-burst 1.35s ease-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-flame 1.9s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-sand-stream {
+  animation: hw-alcove-sand 1.1s linear infinite;
+}
+.hw-h3 .hero.cin .alcove-fern-fronds {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-fern-sway 4.8s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-fern-fronds {
+  animation: hw-alcove-fern-rustle 0.95s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-prop-sparks { opacity: 0; }
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-prop-sparks {
+  animation: hw-alcove-sparks 1.1s ease-out 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hw-h3 .hero.cin .alcove-rain,
   .hw-h3 .hero.cin .alcove-smoke,
   .hw-h3 .hero.cin .alcove-ember-halo,
   .hw-h3 .hero.cin .alcove-moon-halo,
+  .hw-h3 .hero.cin .alcove-eclipse-pulse,
+  .hw-h3 .hero.cin .alcove-twinkle,
+  .hw-h3 .hero.cin .alcove-harbor-glint,
+  .hw-h3 .hero.cin .alcove-firefly,
+  .hw-h3 .hero.cin .alcove-candle-flame,
+  .hw-h3 .hero.cin .alcove-sand-stream,
+  .hw-h3 .hero.cin .alcove-fern-fronds,
   .hw-h3 .hero.cin .cstreak .em.on.today {
     animation: none !important;
   }
