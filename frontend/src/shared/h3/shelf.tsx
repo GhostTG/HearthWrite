@@ -119,7 +119,7 @@ export function CapStats({ card }: { card: CardDTO }) {
 }
 
 export function EmberLayer({ dramatic = false }: { dramatic?: boolean }) {
-  const count = dramatic ? 12 : 6;
+  const count = dramatic ? 12 : 4;
   return (
     <span
       className={`hw-fx-embers__layer${dramatic ? " hw-fx-embers__layer--dramatic" : ""}`}
