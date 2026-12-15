@@ -65,7 +65,7 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 2;
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
-  align-items: stretch;
+  align-items: center;
   gap: 28px;
   min-width: 0;
   min-height: 416px;
@@ -143,22 +143,24 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 4;
 }
 
-/* ---------- Center editorial column ---------- */
+/* ---------- Center editorial column (flush with top & bottom of 2:3 cover) ---------- */
 .hw-h3 .hero.cin .fcol {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  align-self: center;
+  min-height: 336px;
+  gap: 14px;
   min-width: 0;
-  padding: 4px 0;
+  padding: 0;
 }
 .hw-h3 .hero.cin .ftop { min-width: 0; display: flex; flex-direction: column; }
 .hw-h3 .hero.cin .chtl {
-  font: 600 48px / 0.96 var(--disp, var(--h3-disp));
+  font: 600 48px / 0.92 var(--disp, var(--h3-disp));
   color: var(--h3-text);
-  margin: 0;
+  margin: -3px 0 0;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -484,6 +486,7 @@ html.hw-h3-home .hw-h3 .page {
     padding: 22px 14px 22px 2px;
   }
   .hw-h3 .hero.cin .fcv { width: 238px; }
+  .hw-h3 .hero.cin .fcol { min-height: 357px; }
   .hw-h3 .hero.cin .chtl { font-size: 50px; }
   .hw-h3 .hero.cin .hdesc { font-size: 14px; max-width: 56ch; }
   .hw-h3 .hero.cin .u7 { min-height: 424px; }
@@ -526,6 +529,7 @@ html.hw-h3-home .hw-h3 .page {
     min-height: 0;
   }
   .hw-h3 .hero.cin .fcv { width: 152px; justify-self: center; }
+  .hw-h3 .hero.cin .fcol { min-height: 0; align-self: stretch; }
   .hw-h3 .hero.cin .chtl { font-size: 36px; }
   .hw-h3 .hero.cin .hdesc { font-size: 14px; -webkit-line-clamp: 4; line-clamp: 4; }
   .hw-h3 .hero.cin .cacts { flex-wrap: wrap; }
