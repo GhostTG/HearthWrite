@@ -1,7 +1,6 @@
 import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
-import { drawProceduralLabels } from "./worldLabels";
 import { applySculptOps } from "./worldSculpt";
 
 const NIGHT_BIOME_WASH: Record<number, RGB> = {
@@ -570,11 +569,6 @@ export function renderWorld(scene: Scene) {
   if (showRelief && !preview) {
     drawWoodlandCanopies(ctx, sim, seed, parchment || isPoliticalTheme, base);
     drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
-  }
-
-  // Phase 1 Curved Procedural Cartographic Typography (when Labels layer is visible)
-  if (!preview && layers.labels.visible) {
-    drawProceduralLabels(ctx, sim, seed, worldTheme, layers.labels.opacity);
   }
 
   // Subtle warm vignette framing in Parchment mode

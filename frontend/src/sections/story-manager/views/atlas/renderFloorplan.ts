@@ -199,22 +199,6 @@ export function renderFloorplan(scene: Scene) {
             ctx.strokeRect(hmx - 22, hmy - 12, 44, 24);
           }
         }
-        // Subtle architectural room title in serif
-        if (!preview && room.w > 84 && room.h > 64) {
-          const roomTitles: Record<string, string[]> = {
-            keep: ["Great Hall", "Armory", "Guardhouse", "Solar", "Vault", "Gallery", "Kitchens", "Barracks"],
-            manor: ["Grand Foyer", "Drawing Room", "Library", "Conservatory", "Dining Hall", "Study", "Parlor", "Cellar"],
-            tavern: ["Common Room", "Taproom", "Kitchen", "Pantry", "Guest Wing", "Cellar", "Stables", "Loft"],
-            temple: ["Nave", "Sanctuary", "Vestibule", "Scriptorium", "Cloister", "Reliquary", "Choir", "Crypt"],
-            starship: ["Command Deck", "Reactor Core", "Medbay", "Cargo Hold", "Airlock", "Engine Room", "Quarters", "Comms"],
-          };
-          const list = roomTitles[style] ?? roomTitles.keep;
-          const label = room.hall ? list[0] : list[(room.id % (list.length - 1)) + 1];
-          ctx.font = 'italic 600 11.5px "Cormorant Garamond", Georgia, serif';
-          ctx.fillStyle = style === "starship" ? "rgba(186, 218, 232, 0.72)" : "rgba(236, 220, 198, 0.68)";
-          ctx.textAlign = "center";
-          ctx.fillText(label.toUpperCase(), room.x + room.w * 0.5, room.y + room.h * 0.5 + (room.hall ? 34 : 4));
-        }
         ctx.restore();
       }
 
