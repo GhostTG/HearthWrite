@@ -283,10 +283,11 @@ html.hw-h3-home .hw-h3 .page {
 }
 .hw-h3 .hero.cin .cbtn svg { width: 15px; height: 15px; flex: none; }
 .hw-h3 .hero.cin .cbtn.pri {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  min-width: 176px;
   background: var(--pri-shine);
   color: var(--pri-ink);
-  padding: 0 22px;
+  padding: 0 24px;
   box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--paper) 40%, transparent), 0 6px 16px -4px var(--ht-glow), 0 1px 2px var(--shade-clay);
 }
 .hw-h3 .hero.cin .cbtn.ico {
