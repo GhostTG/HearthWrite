@@ -57,9 +57,12 @@ export function HomeH3({ payload }: Props) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       if (vw >= 1560) {
-        const byWidth = (vw - 96) / 1600;
-        const byHeight = Math.max(1, (vh - 64) / 915);
-        const z = Math.max(1, Math.min(1.65, Math.min(byWidth, byHeight)));
+        const byWidth = (vw - 112) / 1600;
+        const byHeight = Math.max(0.95, (vh - 64) / 985);
+        const z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
+        el.style.setProperty("--cin-zoom", z.toFixed(4));
+      } else if (vw > 1180 && vh < 960) {
+        const z = Math.max(0.9, Math.min(1, (vh - 64) / 915));
         el.style.setProperty("--cin-zoom", z.toFixed(4));
       } else {
         el.style.removeProperty("--cin-zoom");
