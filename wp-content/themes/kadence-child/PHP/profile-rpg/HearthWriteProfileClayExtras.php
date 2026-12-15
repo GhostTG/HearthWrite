@@ -154,8 +154,12 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
             echo '<input type="checkbox" name="' . esc_attr($name) . '" value="1"' . ($on ? ' checked' : '') . ' hidden>';
         };
         ?>
-        <details class="pf-banner-edit">
-            <summary><?php esc_html_e('Edit banner', 'default'); ?></summary>
+        <div class="pf-customize-backdrop" data-hw-profile-customize-backdrop hidden></div>
+        <div class="pf-customize-modal" data-hw-profile-customize role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Customize profile', 'default'); ?>" hidden>
+            <div class="pf-customize-modal__head">
+                <h2 class="pf-customize-modal__title"><?php esc_html_e('Customize profile', 'default'); ?></h2>
+                <button type="button" class="pf-customize-modal__close" data-hw-profile-customize-close aria-label="<?php esc_attr_e('Close', 'default'); ?>">&times;</button>
+            </div>
             <form class="pf-banner-edit__form" data-hw-profile-bio>
                 <input type="hidden" name="bio" value="<?php echo esc_attr((string) $bio); ?>">
                 <input type="hidden" name="tagline" value="<?php echo esc_attr((string) ($cx['tagline'] ?? '')); ?>">
@@ -198,10 +202,13 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                 }
                 hw_profile_render_banner_customize_fieldset($config);
                 ?>
-                <button type="submit" class="cbtn pri"><?php esc_html_e('Save banner', 'default'); ?></button>
-                <p class="hw-profile__hint" data-hw-profile-msg hidden></p>
+                <div class="pf-customize-modal__foot">
+                    <p class="hw-profile__hint" data-hw-profile-msg hidden></p>
+                    <button type="button" class="cbtn" data-hw-profile-customize-close><?php esc_html_e('Cancel', 'default'); ?></button>
+                    <button type="submit" class="cbtn pri"><?php esc_html_e('Save banner', 'default'); ?></button>
+                </div>
             </form>
-        </details>
+        </div>
         <?php
     }
 }

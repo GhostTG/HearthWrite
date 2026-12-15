@@ -549,6 +549,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </div>
     </div>
 
+    <?php $hw_has_lore_map = function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id); ?>
     <div class="hw-story-stage lib-slab">
     <nav class="hw-tabs" data-hw-tabs role="tablist" aria-label="<?php echo esc_attr__('Story sections', 'default'); ?>">
         <button class="is-active" type="button" role="tab" data-tab="chapters"><?php esc_html_e('Contents', 'default'); ?></button>
@@ -557,6 +558,9 @@ function hw_story_hero_shortcode_html($atts = []) {
         <button type="button" role="tab" data-tab="stats"><?php esc_html_e('Stats', 'default'); ?></button>
         <?php if (function_exists('hw_story_art_tab_enabled') ? hw_story_art_tab_enabled() : apply_filters('hw_story_art_tab_enabled', true)) : ?>
         <button type="button" role="tab" data-tab="art"><?php esc_html_e('Art', 'default'); ?></button>
+        <?php endif; ?>
+        <?php if ($hw_has_lore_map) : ?>
+        <button type="button" role="tab" data-tab="lore"><?php esc_html_e('Lore', 'default'); ?></button>
         <?php endif; ?>
         <button type="button" role="tab" data-tab="community"><?php esc_html_e('Community', 'default'); ?></button>
     </nav>
@@ -739,6 +743,28 @@ function hw_story_hero_shortcode_html($atts = []) {
         </section>
         <?php endif; ?>
 
+        <!-- LORE (Optional: only rendered when author enables a reader-visible map) -->
+        <?php if ($hw_has_lore_map) :
+            $hw_atlas_progress = function_exists('hw_reader_atlas_story_progress')
+                ? hw_reader_atlas_story_progress((int) $story_id)
+                : ['max_published' => (int) $chapter_count, 'reader_progress' => 0];
+            if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
+                hw_frontend_enqueue_island('reader-atlas');
+            }
+            ?>
+        <section class="hw-tab-panel" data-panel="lore">
+            <section
+                class="hw-reader-atlas-section"
+                data-hw-island="reader-atlas"
+                data-story-id="<?php echo esc_attr((string) (int) $story_id); ?>"
+                data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
+                data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
+                data-max-published="<?php echo esc_attr((string) (int) $hw_atlas_progress['max_published']); ?>"
+                data-reader-progress="<?php echo esc_attr((string) (int) $hw_atlas_progress['reader_progress']); ?>"
+            ></section>
+        </section>
+        <?php endif; ?>
+
         <!-- COMMUNITY -->
         <section class="hw-tab-panel" data-panel="community">
 
@@ -757,25 +783,6 @@ function hw_story_hero_shortcode_html($atts = []) {
 
     </div><!-- .hw-tab-panels -->
     </div><!-- .hw-story-stage -->
-
-    <?php if (function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id)) :
-        $hw_atlas_progress = function_exists('hw_reader_atlas_story_progress')
-            ? hw_reader_atlas_story_progress((int) $story_id)
-            : ['max_published' => (int) $chapter_count, 'reader_progress' => 0];
-        if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
-            hw_frontend_enqueue_island('reader-atlas');
-        }
-        ?>
-        <section
-            class="hw-reader-atlas-section"
-            data-hw-island="reader-atlas"
-            data-story-id="<?php echo esc_attr((string) (int) $story_id); ?>"
-            data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
-            data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
-            data-max-published="<?php echo esc_attr((string) (int) $hw_atlas_progress['max_published']); ?>"
-            data-reader-progress="<?php echo esc_attr((string) (int) $hw_atlas_progress['reader_progress']); ?>"
-        ></section>
-    <?php endif; ?>
 
     <?php echo hw_story_clay_related_html($story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
