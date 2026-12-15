@@ -143,6 +143,168 @@
   --hw-frame-clearance: 2.05rem 4.25rem 1.7rem 2.15rem;
 }
 
+/* ----- First Hearth (v2 Legendary Early Member Pack) ----- */
+.hw-profile-shell.hw-cosmetic-pack--first-hearth,
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth {
+  --hw-frame-scale: 1.76;
+  --hw-frame-oy: 0%;
+  --hw-frame-ox: 0%;
+  --hw-avatar-fill: 0.96;
+  --hw-frame-clearance: 1.85rem 2.15rem 1.85rem 1.85rem;
+}
+
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame {
+  position: relative;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  margin: 0.75rem 1.15rem 0.75rem 0.75rem;
+}
+
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame::before,
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame::after {
+  display: none;
+}
+
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame > .hw-cosmetic-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(1.62);
+  pointer-events: none;
+  z-index: 3;
+  filter: var(--hw-fh-frame-shadow);
+}
+
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame > .hw-cosmetic-frame .hw-cosmetic-frame__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-profile__avatar-wrap > .hw-cosmetic-frame,
+.hw-flair-avatar.hw-cosmetic-pack--first-hearth > .hw-cosmetic-frame {
+  z-index: 3;
+  filter: var(--hw-fh-frame-shadow);
+}
+
+.hw-flair-avatar.hw-cosmetic-pack--first-hearth {
+  --hw-frame-scale: 1.72;
+  --hw-avatar-fill: 0.94;
+}
+
+.hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-profile__hero,
+.hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-p-hero,
+.steam-panel.hw-cosmetic-pack--first-hearth {
+  position: relative;
+  border-color: var(--hw-fh-hero-border);
+  box-shadow: var(--hw-fh-hero-shadow);
+}
+
+.steam-panel.hw-cosmetic-pack--first-hearth .steam-head {
+  background-image: var(--hw-fh-hero-wash);
+}
+
+.hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-fav-spine,
+.hw-profile-p2d.hw-cosmetic-pack--first-hearth .hw-fav-spine {
+  border-color: var(--hw-fh-spine-border);
+  box-shadow: var(--hw-fh-spine-shadow);
+}
+
+.steam-head__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.steam-head__title-row .hw-cosmetic-badge {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0;
+}
+
+.hw-pack-founder-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--hw-fh-hero-border);
+  background: var(--well);
+  color: var(--hw-fh-gold-hi);
+  font-family: var(--ui);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* Cosmetics shop pack preview with real laurel frame + seal */
+.m2c-pk-preview {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border-radius: var(--radius-sm, 6px);
+  background-color: var(--well);
+  background-image: var(--hw-fh-hero-wash);
+  border: 1px solid var(--hw-fh-hero-border);
+  overflow: hidden;
+}
+
+.m2c-pk-av {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+}
+
+.m2c-pk-av__img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+.m2c-pk-av__frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 84px;
+  height: 84px;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 3;
+  filter: var(--hw-fh-frame-shadow);
+}
+
+.m2c-pk .m2c-own-b {
+  z-index: 5;
+}
+
+.m2c-pk-badge {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
 /* Compact frames on comments / reviews / social / shop previews. */
 .hw-flair-avatar {
   --hw-avatar-box: 2.5rem;

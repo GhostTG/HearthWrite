@@ -529,9 +529,16 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             ? hw_author_dashboard_panel_url('craft-studies')
             : add_query_arg('hw_dashboard', 'craft-studies', $studio);
 
+        $cosmetic_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null;
+        $cosmetic_pack_class = function_exists('hw_cosmetic_pack_shell_class') ? hw_cosmetic_pack_shell_class($uid) : '';
+        $cosmetic_frame_html = function_exists('hw_cosmetics_render_frame') ? hw_cosmetics_render_frame($uid) : '';
+        $cosmetic_badge_html = function_exists('hw_cosmetics_render_badge') ? hw_cosmetics_render_badge($uid) : '';
+        $cosmetic_uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
+        $cosmetic_exclusive = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['exclusive_label'] ?? '') : '';
+
         ob_start();
         ?>
-        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
+        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
         <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
             <?php if (!empty($banner['has_media']) && !empty($banner['url'])) : ?>
                 <img class="steam-bg-media" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
@@ -551,16 +558,21 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             <?php endif; ?>
 
             <main class="steam-stage" id="profile">
-                <div class="steam-panel">
+                <div class="steam-panel<?php echo esc_attr($cosmetic_pack_class); ?>">
                     <!-- Unified Steam Header + Ornamental Avatar + Tier Crest -->
                     <header class="steam-head" aria-label="<?php esc_attr_e('Profile header', 'default'); ?>">
-                        <div class="pf-av steam-av" data-frame="<?php echo esc_attr($frame); ?>" style="--av:114px">
+                        <div class="pf-av steam-av<?php echo $cosmetic_frame_html !== '' ? ' has-cosmetic-frame' : ''; ?>" data-frame="<?php echo esc_attr($cosmetic_frame_html !== '' ? 'none' : $frame); ?>" style="--av:114px">
                             <span class="pf-av-in"><?php if ($avatar) : ?><img src="<?php echo esc_url($avatar); ?>" alt=""><?php else : echo esc_html($initials); endif; ?></span>
+                            <?php echo $cosmetic_frame_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
 
                         <div class="steam-head__id">
                             <div class="steam-head__title-row">
-                                <h1 class="pf-name steam-name"><?php echo esc_html((string) $user->display_name); ?></h1>
+                                <h1 class="pf-name steam-name<?php echo $cosmetic_uname_fx !== '' ? ' hw-uname--' . esc_attr(sanitize_html_class($cosmetic_uname_fx)) : ''; ?>"><?php echo esc_html((string) $user->display_name); ?></h1>
+                                <?php echo $cosmetic_badge_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php if ($cosmetic_exclusive !== '') : ?>
+                                    <span class="hw-pack-founder-tag">✦ <?php echo esc_html($cosmetic_exclusive); ?></span>
+                                <?php endif; ?>
                             </div>
                             <div class="steam-head__meta">
                                 <span>@<?php echo esc_html((string) $user->user_nicename); ?></span>

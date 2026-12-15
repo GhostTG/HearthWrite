@@ -21,7 +21,43 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
      * @return array<string,array<string,mixed>>
      */
     function hw_cosmetic_packs_catalog() {
-        return [];
+        $base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/cosmetics/';
+        return [
+            'first-hearth' => [
+                'id' => 'first-hearth',
+                'title' => __('First Hearth', 'default'),
+                'rarity' => 'legendary',
+                'grant' => 'early_supporter',
+                'exclusive_label' => __('Early Member · Founder', 'default'),
+                'blurb' => __('Botanical brass laurel frame, Hearth Seal badge, gilded name sheen, cathedral arch banner, gilded favorite spines, and chapter scene divider.', 'default'),
+                'swatch' => ['#231610', '#d8a25e', '#b85c3a'],
+                'frame' => [
+                    'url' => $base . 'frames/first-hearth-laurel.svg',
+                    'label' => __('First Hearth Laurel Frame', 'default'),
+                ],
+                'badge' => [
+                    'url' => $base . 'badges/first-hearth-seal.svg',
+                    'label' => __('First Hearth Founder Seal', 'default'),
+                ],
+                'username' => [
+                    'effect' => 'first-hearth',
+                    'label' => __('Gilded Ember Sheen', 'default'),
+                ],
+                'atmosphere' => [
+                    'url' => $base . 'banners/first-hearth-banner.svg',
+                    'tone' => 'dark',
+                    'label' => __('Cathedral Arch & Gilt Banner', 'default'),
+                ],
+                'divider' => [
+                    'url' => $base . 'dividers/first-hearth-divider.svg',
+                    'label' => __('First Hearth Scene Divider', 'default'),
+                ],
+                'spines' => [
+                    'style' => 'gilded-leather',
+                    'label' => __('Gilded Leather Favorite Spines', 'default'),
+                ],
+            ],
+        ];
     }
 }
 
@@ -117,7 +153,7 @@ if (!function_exists('hw_cosmetic_pack_grant_early_supporter')) {
         if (!is_array($owned)) {
             $owned = [];
         }
-        $owned[] = 'first-flame';
+        $owned[] = 'first-hearth';
         $owned = array_values(array_unique(array_map('sanitize_key', $owned)));
         update_user_meta($user_id, 'hw_cosmetic_packs_owned', $owned);
         return true;

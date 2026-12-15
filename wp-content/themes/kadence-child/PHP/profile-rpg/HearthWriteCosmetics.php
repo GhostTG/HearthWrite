@@ -583,7 +583,7 @@ if (!function_exists('hw_cosmetics_unequip')) {
         if ($user_id <= 0 || !in_array($category, $slots, true)) {
             return ['ok' => false, 'message' => __('Invalid request.', 'default')];
         }
-        if ($category === 'pack') {
+        if ($category === 'pack' || $category === 'theme_pack') {
             if (function_exists('hw_cosmetic_pack_set')) {
                 hw_cosmetic_pack_set($user_id, '');
             }
@@ -879,7 +879,7 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
             'kind' => 'pack',
             'slug' => 'pack-' . $pack_id,
             'name' => (string) ($pack['title'] ?? $pack_id),
-            'category' => 'pack',
+            'category' => 'theme_pack',
             'rarity' => $rarity,
             'source_type' => !empty($pack['grant']) ? 'earned' : 'owned',
             'currency_type' => 'none',
@@ -953,7 +953,7 @@ if (!function_exists('hw_cosmetics_shop_list_for_hub')) {
         $user_id = absint($user_id);
         $category = sanitize_key((string) ($args['category'] ?? ''));
         $packs = hw_cosmetics_pack_shop_items($user_id, $args);
-        if ($category === 'pack') {
+        if ($category === 'pack' || $category === 'theme_pack') {
             return $packs;
         }
         if ($category === 'theme' || $category === 'border') {

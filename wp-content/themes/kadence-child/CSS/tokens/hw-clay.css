@@ -163,6 +163,19 @@ html[data-hw-scheme="dark"] {
   --seal-t4-hi: #fae094;
   --seal-t4-lo: #c9863c;
   --seal-t4-core: #ff7e3e;
+
+  /* Cosmetics v2 — First Hearth Founders Suite (Dark) */
+  --hw-fh-gold-hi: #fff8e6;
+  --hw-fh-gold: #e8bc72;
+  --hw-fh-ember: #e47d48;
+  --hw-fh-name-grad: linear-gradient(105deg, #fff8e6 0%, #f3cb81 42%, #e47d48 82%, #ffdf9e 100%);
+  --hw-fh-name-glow: drop-shadow(0 2px 10px rgba(224, 112, 64, 0.34));
+  --hw-fh-frame-shadow: drop-shadow(0 6px 14px rgba(8, 4, 2, 0.62));
+  --hw-fh-hero-border: rgba(232, 188, 114, 0.42);
+  --hw-fh-hero-shadow: 0 0 0 1px rgba(232, 188, 114, 0.14), 0 0 34px -12px rgba(224, 112, 64, 0.28), 0 20px 44px rgba(8, 4, 2, 0.56);
+  --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.22), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(232, 188, 114, 0.11), transparent 70%);
+  --hw-fh-spine-border: rgba(232, 188, 114, 0.48);
+  --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(243, 203, 129, 0.55), inset 0 -6px 0 -4px rgba(243, 203, 129, 0.55), 0 8px 18px rgba(8, 4, 2, 0.36);
 }
 
 /* Light clay (locked W1c light). */
@@ -244,6 +257,19 @@ html[data-hw-scheme="light"] {
   --seal-t4-hi: #f5d276;
   --seal-t4-lo: #b37128;
   --seal-t4-core: #f26c2c;
+
+  /* Cosmetics v2 — First Hearth Founders Suite (Light) */
+  --hw-fh-gold-hi: #7a421a;
+  --hw-fh-gold: #9b5a24;
+  --hw-fh-ember: #b85c3a;
+  --hw-fh-name-grad: linear-gradient(105deg, #5a3014 0%, #9b5220 46%, #b85c3a 78%, #6d3b18 100%);
+  --hw-fh-name-glow: drop-shadow(0 1px 4px rgba(184, 92, 58, 0.18));
+  --hw-fh-frame-shadow: drop-shadow(0 4px 10px rgba(68, 36, 18, 0.26));
+  --hw-fh-hero-border: rgba(184, 92, 58, 0.38);
+  --hw-fh-hero-shadow: 0 0 0 1px rgba(184, 92, 58, 0.14), 0 14px 32px rgba(68, 36, 18, 0.10);
+  --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.12), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(216, 162, 94, 0.14), transparent 70%);
+  --hw-fh-spine-border: rgba(184, 92, 58, 0.45);
+  --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(184, 92, 58, 0.45), inset 0 -6px 0 -4px rgba(184, 92, 58, 0.45), 0 6px 14px rgba(68, 36, 18, 0.16);
 }
 
 /* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */

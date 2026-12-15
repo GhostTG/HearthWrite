@@ -1,0 +1,18 @@
+<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fhSealG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff4d2"/>
+      <stop offset="50%" stop-color="#e3ad5b"/>
+      <stop offset="100%" stop-color="#8b531f"/>
+    </linearGradient>
+    <linearGradient id="fhSealFl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7d8"/>
+      <stop offset="55%" stop-color="#f2894a"/>
+      <stop offset="100%" stop-color="#a83e1f"/>
+    </linearGradient>
+  </defs>
+  <polygon points="18,2 31,9.5 31,26.5 18,34 5,26.5 5,9.5" fill="#21130d" stroke="url(#fhSealG)" stroke-width="2.2"/>
+  <polygon points="18,6 27.5,11.5 27.5,24.5 18,30 8.5,24.5 8.5,11.5" fill="none" stroke="#fae2a8" stroke-opacity="0.38" stroke-width="0.9"/>
+  <path d="M18 9.2 C21.8 14.4 23.2 18.2 22.2 21.8 C21.4 24.4 19.7 25.8 18 25.8 C16.3 25.8 14.6 24.4 13.8 21.8 C12.8 18.2 14.2 14.4 18 9.2 Z" fill="url(#fhSealFl)"/>
+  <path d="M18 14.5 C19.5 17.2 20 19.3 19.4 21.2 C19 22.3 18.5 22.9 18 22.9 C17.5 22.9 17 22.3 16.6 21.2 C16 19.3 16.5 17.2 18 14.5 Z" fill="#fff7dc" opacity="0.88"/>
+</svg>

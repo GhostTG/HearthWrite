@@ -168,6 +168,14 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             ? hw_cosmetics_inventory_list_for_hub($uid)
             : hw_cosmetics_inventory_list($uid);
         $equipped = hw_cosmetics_equipped_map($uid);
+        $active_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null;
+        if (is_array($active_pack) && !empty($active_pack['id'])) {
+            $equipped['theme_pack'] = [
+                'id' => 0,
+                'name' => (string) ($active_pack['title'] ?? $active_pack['id']),
+                'category' => 'theme_pack',
+            ];
+        }
         $wallet_url = home_url('/wallet/');
         $cat_labels = [
             'theme_pack' => __('Theme packs', 'default'),
@@ -214,13 +222,19 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                         <header class="csh"><h2 class="cst"><?php esc_html_e('Equipped', 'default'); ?></h2></header>
                         <div class="md-well m2c-id">
                             <div>
-                                <div class="m2c-nm"><?php echo esc_html($name); ?></div>
+                                <div class="m2c-nm">
+                                    <?php
+                                    echo function_exists('hw_cosmetics_display_name_html')
+                                        ? hw_cosmetics_display_name_html($uid, $name) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                        : esc_html($name);
+                                    ?>
+                                </div>
                                 <div class="m2c-slots">
                                     <?php if ($equipped === []) : ?>
                                         <span><?php esc_html_e('Nothing equipped.', 'default'); ?></span>
                                     <?php else : ?>
                                         <?php foreach ($equipped as $eq_cat => $eq_item) : ?>
-                                            <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?><b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
+                                            <span><?php echo esc_html($cat_labels[$eq_cat] ?? ucfirst((string) $eq_cat)); ?>: <b><?php echo esc_html((string) ($eq_item['name'] ?? '')); ?></b></span>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
                                 </div>
@@ -374,6 +388,26 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
      */
     function hw_cosmetics_render_pack_preview(array $item) {
         $pack_id = sanitize_key((string) ($item['pack_id'] ?? $item['asset_key'] ?? ''));
+        $frame_url = (string) ($item['frame_url'] ?? '');
+        $badge_url = (string) ($item['badge_url'] ?? '');
+        $avatar_url = (string) ($item['avatar_url'] ?? '');
+        if ($frame_url !== '') {
+            ob_start();
+            ?>
+            <div class="m2c-pk-preview hw-cosmetic-pack--<?php echo esc_attr(sanitize_html_class($pack_id)); ?>" aria-hidden="true">
+                <span class="m2c-pk-av">
+                    <?php if ($avatar_url !== '') : ?>
+                        <img class="m2c-pk-av__img" src="<?php echo esc_url($avatar_url); ?>" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    <?php endif; ?>
+                    <img class="m2c-pk-av__frame" src="<?php echo esc_url($frame_url); ?>" alt="" width="112" height="112" loading="lazy" decoding="async" />
+                </span>
+                <?php if ($badge_url !== '') : ?>
+                    <img class="m2c-pk-badge" src="<?php echo esc_url($badge_url); ?>" alt="" width="24" height="24" loading="lazy" decoding="async" />
+                <?php endif; ?>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
         $sw = hw_cosmetics_pack_swatch_colors($pack_id);
         $style = count($sw) === 3
             ? '--hw-cp-a:' . $sw[0] . ';--hw-cp-b:' . $sw[1] . ';--hw-cp-c:' . $sw[2] . ';'
