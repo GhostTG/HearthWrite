@@ -29,6 +29,7 @@
   column-gap: 24px;
   align-items: stretch;
   width: 100%;
+  height: auto;
   margin: 0;
   overflow: visible;
   outline: none;
@@ -45,7 +46,7 @@
   align-items: stretch;
   gap: 28px;
   min-width: 0;
-  min-height: 374px;
+  min-height: 394px;
   padding: 24px 28px;
   border-radius: var(--h44-radius);
   background:
@@ -285,7 +286,7 @@
 }
 .hw-h3 .hero.cin .u7 {
   height: 100%;
-  min-height: 374px;
+  min-height: 394px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -466,7 +467,7 @@
   .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
   .hw-h3 .hero.cin .u7 { min-height: 250px; }
   .hw-h3 .hero.cin .alcove-stage { padding-left: 12px; }
-  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 50px; }
+  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 56px; }
   .hw-h3 .hero.cin .row7 .cs { width: 38px !important; max-height: 196px; }
   .hw-h3 .hero.cin .alcove-scene { width: 156px; height: 244px; }
   .hw-h3 .hero.cin .alcove-scene-svg { width: 156px; height: 244px; }
