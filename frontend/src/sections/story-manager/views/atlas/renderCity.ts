@@ -407,11 +407,60 @@ export function renderCity(scene: Scene) {
     }
   });
 
-  // 5. River Port / Coastal Bay Water + Stone Quays + Arched Bridges
-  if (cityStyle === "river_port" || cityStyle === "coastal_bay") {
+  // 5. River Port / Canal City / Coastal Bay Water + Stone Quays + Arched Bridges
+  if (cityStyle === "river_port" || cityStyle === "canal_city" || cityStyle === "coastal_bay") {
     const dockRand = random(`${seed}:quays`);
     layer(scene, "water", () => {
-      if (cityStyle === "river_port") {
+      if (cityStyle === "canal_city") {
+        // Draw interlocking Venetian canals with deep turquoise water, pale stone quays & arched footbridges
+        const drawCanalBand = (pts: Point[], width: number) => {
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          path(ctx, pts);
+          ctx.strokeStyle = "rgb(22 18 15 / 0.92)";
+          ctx.lineWidth = width + 9;
+          ctx.stroke();
+          ctx.strokeStyle = "rgb(154 142 126 / 0.85)";
+          ctx.lineWidth = width + 4.5;
+          ctx.stroke();
+          ctx.strokeStyle = "rgb(44 82 102)";
+          ctx.lineWidth = width;
+          ctx.stroke();
+          ctx.strokeStyle = "rgb(82 132 152 / 0.36)";
+          ctx.lineWidth = width * 0.34;
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const mainPts: Point[] = [];
+        for (let lx = -600; lx <= 600; lx += 22) {
+          mainPts.push(riverWorld(lx, Math.sin(lx / 130 + riverPhase) * 32));
+        }
+        const cross1: Point[] = [];
+        const cross2: Point[] = [];
+        for (let ly = -440; ly <= 440; ly += 22) {
+          cross1.push(riverWorld(110 - Math.sin(ly / 95) * 18, ly));
+          cross2.push(riverWorld(-115 - Math.cos(ly / 100) * 18, ly));
+        }
+        drawCanalBand(mainPts, 34);
+        drawCanalBand(cross1, 24);
+        drawCanalBand(cross2, 24);
+
+        // Arched stone footbridges spanning the canals
+        for (const bx of [-210, 0, 210]) {
+          const ry = Math.sin(bx / 130 + riverPhase) * 32;
+          const pA = riverWorld(bx, ry - 22);
+          const pB = riverWorld(bx, ry + 22);
+          path(ctx, [pA, pB]);
+          ctx.strokeStyle = "rgb(22 18 15 / 0.95)";
+          ctx.lineWidth = 10;
+          ctx.stroke();
+          ctx.strokeStyle = "rgb(176 162 142 / 0.95)";
+          ctx.lineWidth = 5.2;
+          ctx.stroke();
+        }
+      } else if (cityStyle === "river_port") {
         const topBank: Point[] = [];
         const botBank: Point[] = [];
         const midLine: Point[] = [];
