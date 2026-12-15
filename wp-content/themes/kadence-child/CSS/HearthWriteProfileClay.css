@@ -802,17 +802,35 @@ body.hw-profile-page main.lib.md-p2d {
   font-family: var(--ui);
 }
 
+/* Flush shell reset directly inside cache-busted Clay sheet so Kadence #primary margin never creates a top seam. */
+body.hw-profile-page #inner-wrap,
+body.hw-profile-page #content,
+body.hw-profile-page .site-content,
+body.hw-profile-page .content-wrap,
+body.hw-profile-page .content-container.site-container,
+body.hw-profile-page #primary,
+body.hw-profile-page #primary.content-area,
+body.hw-profile-page #primary.site-main,
+body.hw-profile-page .content-area,
+body.hw-profile-page .site-main,
+body.hw-profile-page .entry-content-wrap,
+body.hw-profile-page .entry-content,
+body.hw-profile-page article.page,
+body.hw-profile-page article.type-page {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
 .hw-profile-hybrid .steam-backdrop {
   position: relative;
   height: auto !important;
   max-height: none !important;
   min-height: calc(100vh - 60px);
   border-radius: 0 !important;
-  padding: 36px 0 56px;
+  padding: 28px 0 56px;
   background:
-    radial-gradient(ellipse 68% 34% at 50% 6%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 64%),
-    radial-gradient(ellipse 40% 48% at 8% 34%, color-mix(in srgb, var(--cbtn) 15%, transparent), transparent 66%),
-    radial-gradient(ellipse 40% 48% at 92% 34%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 66%),
+    radial-gradient(ellipse 38% 44% at 6% 38%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 64%),
+    radial-gradient(ellipse 38% 44% at 94% 38%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 64%),
     var(--room);
   overflow: visible !important;
   overflow-x: clip !important;

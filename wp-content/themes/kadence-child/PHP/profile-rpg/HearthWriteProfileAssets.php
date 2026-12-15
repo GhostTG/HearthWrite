@@ -62,6 +62,16 @@ if (!function_exists('hw_profile_enqueue_assets')) {
             hw_notifications_enqueue_card_styles();
             $deps[] = 'hw-notifications';
         }
+        $shell_css = trailingslashit($dir) . 'CSS/HearthWriteProfile-page-shell.css';
+        if (is_readable($shell_css)) {
+            wp_enqueue_style(
+                'hw-profile-shell',
+                trailingslashit($uri) . 'CSS/HearthWriteProfile-page-shell.css',
+                $deps,
+                (string) filemtime($shell_css)
+            );
+            $deps[] = 'hw-profile-shell';
+        }
         if (is_readable($css)) {
             wp_enqueue_style(
                 'hw-profile',
