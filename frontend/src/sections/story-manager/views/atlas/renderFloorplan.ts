@@ -28,18 +28,40 @@ function bspSplit(rect: Rect, rand: () => number, minSize: number, depth: number
 }
 
 export function renderFloorplan(scene: Scene) {
-  const { ctx, palette: p, seed, floor, preview } = scene;
-  const rand = random(`${seed}:${floor}:bsp`);
+  const { ctx, palette: p, seed, style = "keep", floor, preview } = scene;
+  // Use seed + style (without floor!) for the outer load-bearing shell so Floor -1 / 0 / +1 / +2 stay vertically aligned!
+  const shellRand = random(`${seed}:${style}:shell`);
+  const rand = random(`${seed}:${style}:${floor}:bsp`);
 
-  // Generate genuinely varied outer architectural footprint per seed via BSP + selective wing carving
-  const padX = 108 + Math.round(rand() * 5) * 12;
-  const padY = 72 + Math.round(rand() * 3) * 12;
+  // Archetype-specific architectural silhouette
+  const padX = style === "starship" ? 132 : style === "temple" ? 160 : 108 + Math.round(shellRand() * 4) * 12;
+  const padY = style === "starship" ? 96 : style === "tavern" ? 108 : 72 + Math.round(shellRand() * 3) * 12;
   const outer: Rect = {
     x: padX,
     y: padY,
     w: Math.round((W - padX * 2) / 12) * 12,
     h: Math.round((H - padY * 2) / 12) * 12,
   };
+
+  // Starship Deck chamfered hull silhouette overlay
+  if (style === "starship") {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(outer.x + 72, outer.y);
+    ctx.lineTo(outer.x + outer.w - 40, outer.y);
+    ctx.lineTo(outer.x + outer.w, outer.y + outer.h * 0.5);
+    ctx.lineTo(outer.x + outer.w - 40, outer.y + outer.h);
+    ctx.lineTo(outer.x + 72, outer.y + outer.h);
+    ctx.lineTo(outer.x, outer.y + outer.h - 60);
+    ctx.lineTo(outer.x, outer.y + 60);
+    ctx.closePath();
+    ctx.fillStyle = "rgb(36 44 54 / 0.85)";
+    ctx.fill();
+    ctx.strokeStyle = "rgb(148 184 204 / 0.65)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
 
   const rawRects = bspSplit(outer, rand, 108, 4);
   // Carve 0–2 exterior corner rooms to create L-wings, U-wings, T-wings, or courtyards!
@@ -165,6 +187,53 @@ export function renderFloorplan(scene: Scene) {
             dot(ctx, px, room.y + 40, 5.0);
             dot(ctx, px, room.y + room.h - 40, 5.0);
           }
+          // Archetype focal centerpiece inside the main hall
+          const hmx = room.x + room.w * 0.5;
+          const hmy = room.y + room.h * 0.5;
+          if (style === "starship") {
+            // Glowing reactor / holographic command core
+            const glow = ctx.createRadialGradient(hmx, hmy, 4, hmx, hmy, 38);
+            glow.addColorStop(0, "rgba(120, 198, 216, 0.55)");
+            glow.addColorStop(1, "rgba(120, 198, 216, 0)");
+            ctx.fillStyle = glow;
+            dot(ctx, hmx, hmy, 38);
+            ctx.strokeStyle = "rgba(148, 206, 224, 0.85)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(hmx, hmy, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(hmx, hmy, 9, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            // Warm hearth / dais / altar centerpiece
+            const hGlow = ctx.createRadialGradient(hmx, hmy, 4, hmx, hmy, 46);
+            hGlow.addColorStop(0, "rgba(232, 138, 72, 0.34)");
+            hGlow.addColorStop(1, "rgba(184, 92, 58, 0)");
+            ctx.fillStyle = hGlow;
+            dot(ctx, hmx, hmy, 46);
+            ctx.fillStyle = "rgba(146, 126, 108, 0.85)";
+            ctx.fillRect(hmx - 22, hmy - 12, 44, 24);
+            ctx.strokeStyle = "rgba(28, 22, 18, 0.85)";
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(hmx - 22, hmy - 12, 44, 24);
+          }
+        }
+        // Subtle architectural room title in serif
+        if (!preview && room.w > 84 && room.h > 64) {
+          const roomTitles: Record<string, string[]> = {
+            keep: ["Great Hall", "Armory", "Guardhouse", "Solar", "Vault", "Gallery", "Kitchens", "Barracks"],
+            manor: ["Grand Foyer", "Drawing Room", "Library", "Conservatory", "Dining Hall", "Study", "Parlor", "Cellar"],
+            tavern: ["Common Room", "Taproom", "Kitchen", "Pantry", "Guest Wing", "Cellar", "Stables", "Loft"],
+            temple: ["Nave", "Sanctuary", "Vestibule", "Scriptorium", "Cloister", "Reliquary", "Choir", "Crypt"],
+            starship: ["Command Deck", "Reactor Core", "Medbay", "Cargo Hold", "Airlock", "Engine Room", "Quarters", "Comms"],
+          };
+          const list = roomTitles[style] ?? roomTitles.keep;
+          const label = room.hall ? list[0] : list[(room.id % (list.length - 1)) + 1];
+          ctx.font = 'italic 600 11.5px "Cormorant Garamond", Georgia, serif';
+          ctx.fillStyle = style === "starship" ? "rgba(186, 218, 232, 0.72)" : "rgba(236, 220, 198, 0.68)";
+          ctx.textAlign = "center";
+          ctx.fillText(label.toUpperCase(), room.x + room.w * 0.5, room.y + room.h * 0.5 + (room.hall ? 34 : 4));
         }
         ctx.restore();
       }

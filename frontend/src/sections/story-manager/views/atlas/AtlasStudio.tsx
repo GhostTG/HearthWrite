@@ -38,7 +38,7 @@ export function AtlasStudio({ preset, seed, style, worldTheme, climate, seaLevel
           {PRESETS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         {styles.length > 0 ? (
-          <label>{preset === "world" ? "Landmass style" : "City layout"} <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={style} onChange={(event) => onStyle(event.target.value)}>
+          <label>{preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building archetype" : "City layout"} value={style} onChange={(event) => onStyle(event.target.value)}>
             {styles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select></label>
         ) : null}
