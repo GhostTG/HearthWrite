@@ -532,7 +532,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         ob_start();
         ?>
         <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
-        <div class="steam-backdrop pf-scene pf-scene--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
+        <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
             <?php if (!empty($banner['has_media']) && !empty($banner['url'])) : ?>
                 <img class="steam-bg-media" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
             <?php else : ?>
