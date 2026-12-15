@@ -72,11 +72,12 @@
   border-radius: var(--r-well, 10px);
   background: var(--well);
   box-shadow: var(--clay-recess);
-  padding: 18px 24px;
+  padding: 22px 26px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 446px;
-  gap: 26px;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  gap: 28px;
   align-items: center;
+  overflow: hidden;
 }
 .hw-h3 .ch-lead {
   display: grid;
@@ -206,13 +207,13 @@
   box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--paper) 40%, transparent), 0 8px 18px -5px color-mix(in srgb, var(--cbtn) 55%, transparent), 0 1px 2px var(--shade-clay);
 }
 
-/* Widened 446px 2×3 brass-plank mini bookshelves matching #1 height cleanly */
+/* Widened 2×3 brass-plank mini bookshelves flush to the inner stage walls */
 .hw-h3 .ch-right-shelves {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
-  padding-left: 24px;
+  gap: 16px;
+  padding-left: 26px;
   border-left: 1px solid var(--cline-soft);
   min-width: 0;
 }
@@ -226,7 +227,7 @@
 .hw-h3 .ch-mini-cov {
   position: relative;
   display: block;
-  width: 92px;
+  width: 96px;
   aspect-ratio: 2 / 3;
   border-radius: 5px;
   overflow: hidden;
@@ -235,17 +236,17 @@
 }
 .hw-h3 .ch-mini-cov:hover { transform: translateY(-2px); }
 .hw-h3 .ch-mini-cov :is(img, .ccov) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hw-h3 .ch-mini-plank { height: 8px; margin: 0 -5px !important; width: auto !important; }
+.hw-h3 .ch-mini-plank { height: 8px; margin: 0 -26px !important; width: auto !important; max-width: none !important; }
 .hw-h3 .ch-mini-meta {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-top: 6px;
+  margin-top: 7px;
 }
-.hw-h3 .ch-mm { min-width: 0; }
+.hw-h3 .ch-mm { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hw-h3 .ch-mm a {
   display: block;
-  font: 600 12.2px / 1.2 var(--ui);
+  font: 600 12.4px / 1.2 var(--ui);
   color: var(--text);
   text-decoration: none;
   white-space: nowrap;
@@ -254,17 +255,24 @@
 }
 .hw-h3 .ch-mm a:hover { color: var(--clink); }
 .hw-h3 .ch-mm .rk { font-style: normal; color: var(--gold); margin-right: 4px; font-variant-numeric: tabular-nums; }
-.hw-h3 .ch-mm-st {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  font: 500 10px / 1 var(--ui);
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
+.hw-h3 .ch-mm .cap-stats { gap: 8px; }
+.hw-h3 .ch-mm .cap-stat__icon { width: 12px; height: 12px; }
+.hw-h3 .ch-mm .cap-stat__val { font-size: 11px; }
+
+@media (min-width: 1560px) {
+  .hw-h3 .ch-shell { grid-template-columns: 244px minmax(0, 1fr); gap: 20px; }
+  .hw-h3 .ch-stage { grid-template-columns: minmax(0, 1fr) 560px; padding: 26px 28px; gap: 32px; }
+  .hw-h3 .ch-lead { grid-template-columns: 276px minmax(0, 1fr); gap: 28px; }
+  .hw-h3 .ch-lead-cov,
+  .hw-h3 .ch-cov-frame { width: 276px; }
+  .hw-h3 .ch-tl { font-size: 48px; }
+  .hw-h3 .ch-blurb { max-width: 50ch; font-size: 14.5px; }
+  .hw-h3 .ch-right-shelves { padding-left: 28px; gap: 18px; }
+  .hw-h3 .ch-mini-cov { width: 118px; }
+  .hw-h3 .ch-mini-covers,
+  .hw-h3 .ch-mini-meta { gap: 20px; }
+  .hw-h3 .ch-mini-plank { margin: 0 -28px !important; }
 }
-.hw-h3 .ch-mm-bit { display: inline-flex; align-items: center; gap: 3px; }
-.hw-h3 .ch-mm-st svg { width: 10px; height: 10px; color: var(--quiet); }
 
 .hw-h3 :is(.ch-nav-item, .ch-side-all, .ch-btn, .ch-mini-cov, .ch-mm a):focus-visible {
   outline: 2px solid var(--clink);

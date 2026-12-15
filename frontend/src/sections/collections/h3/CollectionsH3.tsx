@@ -15,6 +15,7 @@ import { decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
   Cap,
+  CapStats,
   CoverFace,
   formatCompact as compactNum,
   H3ShelfProvider,
@@ -23,7 +24,8 @@ import {
   SHELF_VARS,
   ShelfRail,
 } from "../../../shared/h3/shelf";
-import { Arrow, Plank } from "../../../shared/h3/icons";
+import { Plank } from "../../../shared/h3/icons";
+import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { currentTheme } from "../../../shared/h3/reader-theme";
 import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
@@ -34,13 +36,8 @@ import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "./collections-h3.css";
 
-/** Same face-out size as cinematic Home rails (brief D2). */
-const COVER_W = 156;
-const CIN_SHELF_VARS = {
-  ...SHELF_VARS,
-  ["--cw" as string]: `${COVER_W}px`,
-  ["--sg" as string]: "24px",
-} as typeof SHELF_VARS;
+/** Dense cinematic rail covers — sized by CSS container query to match Home rails. */
+const COVER_W = 180;
 
 function collectionsStoryVisible(card: CollectionsHeroCard): boolean {
   const t = decode(card.title);
@@ -60,7 +57,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
             <div className="books books--cin">
@@ -158,9 +155,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
   const featTitle = decode(feat.title);
   const featAuthor = decode(feat.author);
   const featBlurb = feat.excerpt ? overlayBlurb(feat.excerpt) : "";
-  const featRating = Number(feat.rating) || 0;
-  const featViews = Math.max(0, Math.round(Number(feat.views) || 0));
-  const featCh = Math.max(0, Math.round(Number(feat.chapters) || 0));
   const growth7d = Math.max(0, Math.round(Number(panel.stats?.growth_7d) || 0));
 
   return (
@@ -200,45 +194,45 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
         aria-labelledby={`gt-${panel.slug}`}
       >
         <div className="gs-stage">
-          <a className="gs-lead" href={feat.url || "#"}>
-            <span className="gs-lead-cov">
-              <CoverFace s={feat} w={204} />
-            </span>
-            <span className="gs-lead-copy">
-              <span className="gs-lead-k">
-                <span className="gs-pill-tag">Spotlight</span>
+          <div className="gs-lead">
+            <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
+              <CoverFace s={feat} w={218} />
+            </a>
+            <div className="gs-lead-copy">
+              <div className="crown-open">
+                <span className="cr-ico">
+                  <CrownIcon />
+                </span>
+                <b className="cr-no">No. 1</b>
+                <span className="cr-dot" aria-hidden="true">·</span>
+                <span className="cr-gn">{panel.label}</span>
                 {growth7d > 0 ? (
-                  <span className="gs-lead-growth">+{compactNum(growth7d)} this week</span>
+                  <>
+                    <span className="cr-dot" aria-hidden="true">·</span>
+                    <span className="gs-lead-growth">+{compactNum(growth7d)} this week</span>
+                  </>
                 ) : null}
-              </span>
-              <h3>{featTitle}</h3>
-              {featAuthor ? <span className="gs-lead-au">{featAuthor}</span> : null}
-              {featBlurb ? <span className="gs-lead-blurb">{featBlurb}</span> : null}
-              <span className="gs-stat-row">
-                <span className="gs-lead-st">
-                  {featRating > 0 ? (
-                    <>
-                      <i className="star" aria-hidden="true">★</i> {featRating.toFixed(1)}
-                    </>
-                  ) : null}
-                  {featRating > 0 && featViews > 0 ? " · " : ""}
-                  {featViews > 0 ? compactNum(featViews) : ""}
-                  {(featRating > 0 || featViews > 0) && featCh > 0 ? " · " : ""}
-                  {featCh > 0 ? `${featCh} ch` : ""}
-                </span>
-                <span className="gs-open-link">
-                  Open story
-                  <Arrow />
-                </span>
-              </span>
-            </span>
-          </a>
+              </div>
+              <h3>
+                <a href={feat.url || "#"}>{featTitle}</a>
+              </h3>
+              {featAuthor ? <div className="gs-lead-au">{featAuthor}</div> : null}
+              {featBlurb ? <p className="gs-lead-blurb">{featBlurb}</p> : null}
+              <CapStats card={feat} />
+              <div className="tr1-lead-act">
+                <a className="tr1-lead-btn" href={feat.chapter_url || feat.url || "#"}>
+                  <OpenBookIcon />
+                  Start reading
+                </a>
+              </div>
+            </div>
+          </div>
 
           {companions.length ? (
             <div className="gs-rest">
               {companions.map((s) => (
                 <a className="gs-cov" href={s.url || "#"} key={s.id} aria-label={decode(s.title)}>
-                  <CoverFace s={s} w={173} />
+                  <CoverFace s={s} w={168} />
                 </a>
               ))}
             </div>
@@ -251,27 +245,14 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
           <div className="gs-under">
             <div className="gs-under-spacer" aria-hidden="true" />
             <div className="gs-a-meta">
-              {companions.map((s) => {
-                const rRating = Number(s.rating) || 0;
-                const rViews = Math.max(0, Math.round(Number(s.views) || 0));
-                const rCh = Math.max(0, Math.round(Number(s.chapters) || 0));
-                return (
-                  <a className="gs-cm" href={s.url || "#"} key={s.id}>
+              {companions.map((s) => (
+                <div className="gs-cm" key={s.id}>
+                  <a className="gs-cm-link" href={s.url || "#"}>
                     <b>{decode(s.title)}</b>
-                    <span>
-                      {rRating > 0 ? (
-                        <>
-                          <i className="star" aria-hidden="true">★</i> {rRating.toFixed(1)}
-                        </>
-                      ) : null}
-                      {rRating > 0 && (rViews > 0 || rCh > 0) ? " · " : ""}
-                      {rViews > 0 ? compactNum(rViews) : ""}
-                      {rViews > 0 && rCh > 0 ? " · " : ""}
-                      {rCh > 0 ? `${rCh} ch` : ""}
-                    </span>
                   </a>
-                );
-              })}
+                  <CapStats card={s} />
+                </div>
+              ))}
             </div>
           </div>
         ) : null}
