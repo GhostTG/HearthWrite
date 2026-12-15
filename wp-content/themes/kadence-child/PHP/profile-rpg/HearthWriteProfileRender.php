@@ -417,242 +417,589 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $stat = static function ($n, $label) {
             echo '<div class="e-stat"><b>' . esc_html(hw_profile_format_count($n)) . '</b><span>' . esc_html($label) . '</span></div>';
         };
-        ob_start();
-        ?>
-        <div class="hw-profile-p2d hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
-        <main class="lib md md-p2b md-p2c md-p2d" id="profile">
-            <section class="pf3-hero" aria-label="<?php esc_attr_e('Banner', 'default'); ?>">
-                <div class="pf-banner pf3-banner"><div class="pf-scene pf-scene--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
-                    <?php if (!empty($banner['has_media']) && !empty($banner['url'])) : ?>
-                        <img class="pf-art" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
-                    <?php elseif ($preset === 'herringbone') : ?>
-                        <svg class="pf-art pf-herring" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="hw-pf-herring-<?php echo esc_attr((string) $uid); ?>" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 24h24V0h24M24 48V24h24" fill="none" stroke="currentColor" stroke-width="2"/></pattern></defs><rect width="100%" height="100%" fill="url(#hw-pf-herring-<?php echo esc_attr((string) $uid); ?>)"/></svg>
-                    <?php endif; ?>
-                </div></div>
-            </section>
-            <div class="pf-cols2 pf3-cols">
-                <aside class="lib-slab pf-rail pf3-rail" aria-label="<?php esc_attr_e('Profile', 'default'); ?>">
-                    <div class="pf-av" data-frame="<?php echo esc_attr($frame); ?>" style="--av:132px"><span class="pf-av-in"><?php if ($avatar) : ?><img src="<?php echo esc_url($avatar); ?>" alt=""><?php else : echo esc_html($initials); endif; ?></span></div>
-                    <nav class="p2c-seg" role="group" aria-label="<?php esc_attr_e('Profile side', 'default'); ?>">
-                        <button type="button" class="p2c-sg<?php echo $is_reader_view ? ' on' : ''; ?>" data-hw-profile-mode="reader" aria-pressed="<?php echo $is_reader_view ? 'true' : 'false'; ?>"><?php esc_html_e('Reader', 'default'); ?></button>
-                        <button type="button" class="p2c-sg<?php echo $is_author_view ? ' on' : ''; ?>" data-hw-profile-mode="author" aria-pressed="<?php echo $is_author_view ? 'true' : 'false'; ?>"><?php esc_html_e('Author', 'default'); ?></button>
-                    </nav>
-                    <div class="pf3-rid">
-                        <h1 class="pf-name"><?php echo esc_html((string) $user->display_name); ?></h1>
-                        <div class="md-meta pf-handle"><span>@<?php echo esc_html((string) $user->user_nicename); ?></span><span class="md-dot"><?php echo esc_html(sprintf(__('Joined %s', 'default'), $joined)); ?></span></div>
-                        <div class="pf-seals">
-                            <?php if ((int) ($reader_tier['xp'] ?? 0) > 0 && !empty($reader_tier['name'])) : ?><span class="clay-pill pf-seal"><?php echo esc_html((string) $reader_tier['name']); ?></span><?php endif; ?>
-                            <?php if ((int) ($author_tier['xp'] ?? 0) > 0 && !empty($author_tier['name'])) : ?><span class="clay-pill pf-seal"><?php echo esc_html((string) $author_tier['name']); ?></span><?php endif; ?>
-                        </div>
-                        <?php if ($bio !== '') : ?><div class="pf-bio"><?php echo wp_kses_post(wpautop(esc_html($bio))); ?></div><?php endif; ?>
-                    </div>
-                    <div class="pf-act" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $uid); ?>">
-                        <?php if (!empty($social_state['visible']) && empty($social_state['blocked_by_viewer']) && empty($social_state['blocked_by_profile'])) : ?>
-                            <button type="button" class="cbtn pri<?php echo !empty($social_state['following']) ? ' is-active' : ''; ?>" data-hw-social-follow><?php echo !empty($social_state['following']) ? esc_html__('Following', 'default') : esc_html__('Follow', 'default'); ?></button>
-                            <?php if ($messaging_on) : ?><a class="cbtn" href="<?php echo esc_url(add_query_arg('u', $uid, $messages_url)); ?>"><?php esc_html_e('Message', 'default'); ?></a><?php endif; ?>
+        $bookmark_svg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5z"/></svg>';
+        $msg_svg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6l-3.5 2v-2h0a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/></svg>';
+        $share_svg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 2v8M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg>';
+        $edit_svg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11.5 2.5l2 2-7.5 7.5-2.5.5.5-2.5 7.5-7.5z"/></svg>';
+
+        $featured_story = $pub_stories[0] ?? null;
+        if (!$featured_story && !empty($favorites[0])) {
+            $fav0 = $favorites[0];
+            $featured_story = [
+                'id' => (int) ($fav0['story_id'] ?? 0),
+                'title' => (string) ($fav0['title'] ?? ''),
+                'url' => (string) ($fav0['permalink'] ?? $fav0['url'] ?? '#'),
+                'thumb' => (string) ($fav0['cover'] ?? ''),
+            ];
+        }
+        $fid = (int) ($featured_story['id'] ?? 0);
+        $feat_excerpt = '';
+        $feat_genre = '';
+        if ($fid > 0) {
+            $feat_excerpt = trim((string) get_the_excerpt($fid));
+            if ($feat_excerpt === '') {
+                $feat_excerpt = wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $fid)), 32);
+            }
+            $genre_tax = taxonomy_exists('genre') ? 'genre' : (taxonomy_exists('story_genre') ? 'story_genre' : '');
+            if ($genre_tax !== '') {
+                $f_terms = get_the_terms($fid, $genre_tax);
+                if (!is_wp_error($f_terms) && !empty($f_terms)) {
+                    $feat_genre = (string) $f_terms[0]->name;
+                }
+            }
+        }
+
+        $render_seals_tile = static function (array $rows, string $track) use ($catalog, $chev): void {
+            $earned = 0;
+            foreach ($rows as $r) {
+                if (empty($r['locked'])) {
+                    $earned++;
+                }
+            }
+            $total = count($rows);
+            $unlocked = array_values(array_filter($rows, static function ($r) {
+                return empty($r['locked']);
+            }));
+            $shown = $unlocked ? array_slice($unlocked, 0, 4) : array_slice(array_values($rows), 0, 4);
+            ?>
+            <article class="bento-tile span-2" aria-label="<?php esc_attr_e('Seals', 'default'); ?>">
+                <header class="csh">
+                    <h2 class="cst"><?php esc_html_e('Seals', 'default'); ?></h2>
+                    <div class="cshr">
+                        <span class="clay-pill recess"><b><?php echo esc_html((string) $earned); ?></b> <?php echo esc_html(sprintf(__('of %d', 'default'), $total)); ?></span>
+                        <?php if ($total > 0) : ?>
+                            <button type="button" class="clay-pill section-link" data-hw-path-open="<?php echo esc_attr($track); ?>"><?php esc_html_e('View all', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                         <?php endif; ?>
-                        <button type="button" class="cbtn pf-share" data-hw-profile-share data-profile-url="<?php echo esc_url($profile_url); ?>" aria-label="<?php esc_attr_e('Share profile', 'default'); ?>"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 2v8M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg></button>
                     </div>
-                    <div class="e-stats pf-r2stats" data-hw-mode-pane="reader">
-                        <?php $stat($followers, __('Followers', 'default')); $stat($following_n, __('Following', 'default')); $stat($stories_read, __('Stories read', 'default')); $stat($embers_n, __('Embers', 'default')); ?>
-                    </div>
-                    <div class="e-stats pf-r2stats" data-hw-mode-pane="author">
-                        <?php $stat($followers, __('Followers', 'default')); $stat($following_n, __('Following', 'default')); $stat((int) ($stats['stories'] ?? 0), __('Stories', 'default')); $stat((int) ($stats['reads'] ?? 0), __('Total reads', 'default')); ?>
-                    </div>
-                    <div data-hw-mode-pane="reader"><?php echo $ach_html($reader_badges, 'reader'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-                    <div data-hw-mode-pane="author"><?php echo $ach_html($author_badges, 'author'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-                </aside>
-                <div class="pf-stage">
-                    <div data-hw-mode-pane="reader" class="pf-grid2">
-                        <section class="lib-slab pf-blk pf-wide pf-b-fav" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Favorite stories', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($favorites)); ?></span></div></header>
-                            <?php if (!$favorites) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No favorite stories yet.', 'default'); ?></p></div>
-                            <?php else : ?>
-                            <div class="rail-wrap lib-rail lib-face-rail" data-more="<?php echo count($favorites) > 6 ? '1' : '0'; ?>">
-                                <?php if (count($favorites) > 6) : ?>
-                                <button type="button" class="rail-arrow is-prev" aria-label="<?php esc_attr_e('Previous', 'default'); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
-                                <?php endif; ?>
-                                <div class="rail-frame"><div class="rail-scroll" data-rail-scroll tabindex="0"><div class="rail-track"><div class="plank cplank full"><div class="top"></div><div class="lip"></div></div>
-                                <?php foreach ($favorites as $book) : $sid = (int) ($book['story_id'] ?? 0); ?>
-                                    <article class="rail-item lib-face"><a class="ccv cov rail-cover" href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>"><?php if (!empty($book['cover'])) : ?><img src="<?php echo esc_url((string) $book['cover']); ?>" alt=""><?php endif; ?></a><div class="ccap"><h3 class="t"><?php echo esc_html((string) ($book['title'] ?? '')); ?></h3><?php echo $cap_html($sid, $book); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div></article>
-                                <?php endforeach; ?>
-                                </div></div></div>
-                                <?php if (count($favorites) > 6) : ?>
-                                <button type="button" class="rail-arrow is-next" aria-label="<?php esc_attr_e('Next', 'default'); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-                                <?php endif; ?>
-                            </div>
-                            <?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-reading" aria-label="<?php esc_attr_e('Currently reading', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Currently reading', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($reading_cards)); ?></span></div></header>
-                            <?php if (!$reading_cards) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('Nothing in progress.', 'default'); ?></p></div>
-                            <?php else : ?><div class="lib-minis"><?php foreach ($reading_cards as $card) :
-                                $sid = (int) ($card['story_id'] ?? 0);
-                                $pct = (int) ($card['progress'] ?? 0);
-                                $progress_meta = ($sid > 0 && function_exists('hw_library_progress_meta')) ? hw_library_progress_meta($sid) : [];
-                                $ch_label = is_array($progress_meta) ? (string) ($progress_meta['chapter_label'] ?? '') : '';
-                                $ch_total = function_exists('hw_home_get_story_chapter_count') ? (int) hw_home_get_story_chapter_count($sid) : 0;
-                                if ($ch_label === '' && $ch_total > 0) {
-                                    $ch_label = sprintf(__('%d chapters', 'default'), $ch_total);
-                                }
-                                ?>
-                                <article class="pcard mini"><div class="pc-well"><?php echo $cover_html($cover_url($sid, (string) ($card['thumb'] ?? ''))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><div class="pc-body"><h3 class="pc-t"><?php echo esc_html((string) ($card['title'] ?? '')); ?></h3><?php echo $cap_html($sid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div class="pc-meter"><?php if ($ch_label !== '') : ?><span class="pc-ch"><?php echo esc_html($ch_label); ?></span><?php endif; ?><b class="pc-pct"><?php echo esc_html((string) $pct); ?>%</b></div><div class="lib-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $pct); ?>"><i style="width:<?php echo esc_attr((string) max(0, min(100, $pct))); ?>%"></i></div><div class="pc-act"><a class="cbtn pri" href="<?php echo esc_url((string) ($card['url'] ?? '#')); ?>"><?php esc_html_e('Continue', 'default'); ?></a></div></div></article>
-                            <?php endforeach; ?></div><?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-rstats" aria-label="<?php esc_attr_e('Reading stats', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Reading stats', 'default'); ?></h2></header>
-                            <div class="e-stats pf-stats4">
-                                <?php $stat((int) ($reader_stats['chapters'] ?? 0), __('Chapters read', 'default')); $stat((int) ($reader_stats['streak'] ?? 0), __('Day streak', 'default')); $stat((int) ($reader_stats['ratings'] ?? 0), __('Reviews', 'default')); ?>
-                            </div>
-                            <div class="md-well pf-genres">
-                                <?php if ($genre_shares) : foreach ($genre_shares as $share) : ?>
-                                    <div class="pf-gen"><span><?php echo esc_html((string) $share['name']); ?></span><b><?php echo esc_html((string) (int) $share['pct']); ?>%</b><i aria-hidden="true"><b style="width:<?php echo esc_attr((string) (int) $share['pct']); ?>%"></b></i></div>
-                                <?php endforeach; elseif (!$reader_genres) : ?><p class="pf-empty"><?php esc_html_e('No genre stats yet.', 'default'); ?></p>
-                                <?php else : foreach ($reader_genres as $gname) : ?><div class="pf-gen"><span><?php echo esc_html((string) $gname); ?></span></div><?php endforeach; endif; ?>
-                            </div>
-                            <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
-                                <div class="pf-streak-wrap">
-                                    <?php echo hw_progression_render_streak_freezes_card($uid, 'read'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                </div>
-                            <?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-list" aria-label="<?php esc_attr_e('Lists', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Lists', 'default'); ?></h2></header>
-                            <?php if (!$reader_lists) : ?><div class="md-well pf-list"><p class="pf-empty"><?php esc_html_e('No lists yet.', 'default'); ?></p></div>
-                            <?php else : $list = $reader_lists[0]; $list_ids = $list['story_ids']; ?>
-                            <div class="md-well pf-list">
-                                <?php if ($list_ids) : ?><div class="pf-big"><?php foreach (array_slice($list_ids, 0, 5) as $list_sid) : echo $cover_html($cover_url((int) $list_sid)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-endforeach; ?></div><?php endif; ?>
-                                <div class="pf-listtxt"><h3 class="pf-lname"><?php echo esc_html((string) $list['label']); ?></h3><span class="hwhen"><?php echo esc_html(sprintf(_n('%d story', '%d stories', count($list_ids), 'default'), count($list_ids))); ?></span></div>
-                            </div>
-                            <?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-comm" aria-label="<?php esc_attr_e('Communities', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Communities', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($joined_spaces)); ?></span></div></header>
-                            <?php if (!$joined_spaces) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No communities yet.', 'default'); ?></p></div>
-                            <?php else :
-                                $member_map = [];
-                                if (function_exists('hw_communities_hub_scope_stats_batch')) {
-                                    $scopes = [];
-                                    foreach ($joined_spaces as $space) {
-                                        $stype = (string) ($space['scope_type'] ?? '');
-                                        $sid = (int) ($space['scope_id'] ?? 0);
-                                        if ($sid > 0 && ($stype === 'story' || $stype === 'genre')) {
-                                            $scopes[] = ['type' => $stype, 'id' => $sid];
-                                        }
-                                    }
-                                    if ($scopes) {
-                                        $batch = hw_communities_hub_scope_stats_batch($scopes);
-                                        $member_map = is_array($batch['members'] ?? null) ? $batch['members'] : [];
-                                    }
-                                }
-                                ?><div class="md-well pf-comm"><?php foreach ($joined_spaces as $space) :
-                                $label = (string) ($space['label'] ?? '');
-                                $ini = strtoupper(substr($label, 0, 2));
-                                $members = (int) ($space['member_count'] ?? 0);
-                                if ($members <= 0) {
-                                    $members = (int) ($member_map[(string) ($space['scope_type'] ?? '') . ':' . (int) ($space['scope_id'] ?? 0)] ?? 0);
-                                }
-                                ?><div class="hrow"><span class="md-ini" aria-hidden="true"><?php echo esc_html($ini); ?></span><div class="hmeta"><h3 class="hname"><?php echo esc_html($label); ?></h3><?php if ($members > 0) : ?><span class="hwhen"><?php echo esc_html(sprintf(_n('%s member', '%s members', $members, 'default'), hw_profile_format_count($members))); ?></span><?php endif; ?></div><a class="cbtn sm" href="<?php echo esc_url((string) ($space['url'] ?? '#')); ?>"><?php esc_html_e('Joined', 'default'); ?></a></div><?php endforeach; ?></div><?php endif; ?>
-                        </section>
-                    </div>
-                    <div data-hw-mode-pane="author" class="pf-grid2">
-                        <?php $featured_story = $pub_stories[0] ?? null; $fid = (int) ($featured_story['id'] ?? 0); ?>
-                        <section class="lib-slab pf-blk pf-wide pf-b-featured" aria-label="<?php esc_attr_e('Featured work', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Featured work', 'default'); ?></h2><?php if ($fid > 0) : ?><div class="cshr"><a class="clay-pill section-link" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Story page', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a></div><?php endif; ?></header>
-                            <?php if ($fid <= 0) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No published stories yet.', 'default'); ?></p></div>
-                            <?php else :
-                                $excerpt = trim((string) get_the_excerpt($fid));
-                                if ($excerpt === '') {
-                                    $excerpt = wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $fid)), 40);
-                                }
-                                $genre_tax = taxonomy_exists('genre') ? 'genre' : (taxonomy_exists('story_genre') ? 'story_genre' : '');
-                                $genre_name = '';
-                                if ($genre_tax !== '') {
-                                    $terms = get_the_terms($fid, $genre_tax);
-                                    if (!is_wp_error($terms) && !empty($terms)) {
-                                        $genre_name = (string) $terms[0]->name;
-                                    }
-                                }
-                                ?>
-                            <div class="pf-feat"><div class="jd-cover pf-fcover"><div class="jd-frame"><?php echo $cover_html($cover_url($fid, (string) ($featured_story['thumb'] ?? ''))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><?php echo $cap_html($fid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><div class="pf-fbody"><h3 class="pf-ftitle"><?php echo esc_html((string) ($featured_story['title'] ?? '')); ?></h3><div class="md-meta"><?php if ($genre_name !== '') : ?><span class="md-chip"><?php echo esc_html($genre_name); ?></span><?php endif; ?><span><?php echo esc_html(sprintf(__('Updated %s', 'default'), get_the_modified_date('', $fid))); ?></span></div><?php if ($excerpt !== '') : ?><p class="pf-blurb"><?php echo esc_html($excerpt); ?></p><?php endif; ?><div class="pf-fact"><a class="cbtn pri" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Read', 'default'); ?></a><a class="cbtn" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Follow', 'default'); ?></a></div></div></div>
-                            <?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-latest" aria-label="<?php esc_attr_e('Latest chapter', 'default'); ?>">
+                </header>
+                <div class="bento-well bento-seals-grid">
+                    <?php if (!$shown) : ?>
+                        <p class="pf-empty"><?php esc_html_e('No seals earned yet.', 'default'); ?></p>
+                    <?php else : foreach ($shown as $row) :
+                        $fam = (string) ($row['family'] ?? '');
+                        $shape = (string) ($row['shape'] ?? ($catalog[$fam]['shape'] ?? 'circle'));
+                        $tier = max(1, (int) ($row['tier'] ?? 1));
+                        $is_locked = !empty($row['locked']);
+                        ?>
+                        <div class="seal-tile<?php echo $is_locked ? ' is-locked' : ''; ?>">
                             <?php
-                            $latest_story_url = '';
-                            if (!empty($chapters[0]) && $chapters[0] instanceof WP_Post) {
-                                $latest_story_id = (int) get_post_meta($chapters[0]->ID, 'story', true);
-                                if ($latest_story_id > 0) {
-                                    $latest_story_url = (string) get_permalink($latest_story_id);
-                                }
+                            if (function_exists('hw_progression_render_faceted_seal')) {
+                                echo hw_progression_render_faceted_seal($fam, $shape, $tier, $is_locked, 58); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            } elseif (function_exists('hw_progression_render_icon')) {
+                                echo hw_progression_render_icon((string) ($row['icon'] ?? 'star')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                             }
                             ?>
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Latest chapter', 'default'); ?></h2><?php if ($latest_story_url !== '') : ?><div class="cshr"><a class="clay-pill section-link" href="<?php echo esc_url($latest_story_url); ?>"><?php esc_html_e('All chapters', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a></div><?php endif; ?></header>
-                            <?php if (!$chapters) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No chapters yet.', 'default'); ?></p></div>
-                            <?php else : $latest = $chapters[0]; $lnum = function_exists('hw_tracking_chapter_order') ? (int) hw_tracking_chapter_order($latest->ID) : 0; $words = str_word_count(wp_strip_all_tags((string) $latest->post_content)); ?>
-                            <div class="md-well pf-latest"><?php if ($lnum > 0) : ?><span class="pf-chn"><?php echo esc_html(sprintf(__('Chapter %d', 'default'), $lnum)); ?></span><?php endif; ?><h3 class="pf-chtitle"><?php echo esc_html(get_the_title($latest)); ?></h3><div class="md-meta"><span><?php echo esc_html(get_the_date('', $latest)); ?></span><?php if ($words > 0) : ?><span class="md-dot"><?php echo esc_html(sprintf(__('%s words', 'default'), number_format_i18n($words))); ?></span><?php endif; ?></div><div><a class="cbtn pri" href="<?php echo esc_url(get_permalink($latest)); ?>"><?php esc_html_e('Read', 'default'); ?></a></div>
-                            <?php if (count($chapters) > 1) : ?><ol class="pf-prev"><?php foreach (array_slice($chapters, 1) as $prev) : $pn = function_exists('hw_tracking_chapter_order') ? (int) hw_tracking_chapter_order($prev->ID) : 0; ?><li><b><?php echo esc_html($pn > 0 ? (string) $pn : '–'); ?></b><span><?php echo esc_html(get_the_title($prev)); ?></span><time><?php echo esc_html(get_the_date('M j', $prev)); ?></time></li><?php endforeach; ?></ol><?php endif; ?></div>
-                            <?php endif; ?>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-note" aria-label="<?php esc_attr_e('Author’s note', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Author’s note', 'default'); ?></h2></header>
-                            <div class="md-well p2c-note"><?php if ($note === '') : ?><p class="pf-empty"><?php esc_html_e('No author’s note yet.', 'default'); ?></p><?php else : ?><p><?php echo esc_html($note); ?></p><?php endif; ?></div>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-badges" aria-label="<?php esc_attr_e('Badges', 'default'); ?>">
-                            <?php
-                            $earned_author_rows = array_values(array_filter($author_badges, static function ($brow) {
-                                return empty($brow['locked']);
-                            }));
-                            $earned_author = count($earned_author_rows);
-                            $display_author_badges = $earned_author > 0
-                                ? array_slice($earned_author_rows, 0, 6)
-                                : array_slice(array_values($author_badges), 0, 6);
-                            $craft_studies_url = function_exists('hw_author_dashboard_panel_url')
-                                ? hw_author_dashboard_panel_url('craft-studies')
-                                : add_query_arg('hw_dashboard', 'craft-studies', $studio);
-                            ?>
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Badges', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) $earned_author); ?></span><?php if ($is_self) : ?><a class="clay-pill section-link" href="<?php echo esc_url($craft_studies_url); ?>"><?php esc_html_e('Craft Studies', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a><?php endif; ?><?php if ($author_badges) : ?><button type="button" class="clay-pill section-link" data-hw-path-open="author"><?php esc_html_e('View all', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button><?php endif; ?></div></header>
-                            <div class="md-well pf-badges">
-                                <?php if (!$display_author_badges) : ?><p class="pf-empty"><?php esc_html_e('No badges yet.', 'default'); ?></p>
-                                <?php else : foreach ($display_author_badges as $brow) :
-                                    $bfam = (string) ($brow['family'] ?? '');
-                                    $bshape = (string) ($brow['shape'] ?? ($catalog[$bfam]['shape'] ?? 'circle'));
-                                    $btier = max(1, (int) ($brow['tier'] ?? 1));
-                                    $blocked = !empty($brow['locked']);
-                                    ?>
-                                    <div class="pf-badge<?php echo $blocked ? ' locked' : ''; ?>"><?php
-                                        if (function_exists('hw_progression_render_faceted_seal')) {
-                                            echo hw_progression_render_faceted_seal($bfam, $bshape, $btier, $blocked, 64); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                        } elseif (function_exists('hw_progression_render_icon')) {
-                                            echo hw_progression_render_icon((string) ($brow['icon'] ?? 'star')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                        }
-                                        ?><span><?php echo esc_html((string) ($brow['title'] ?? '')); ?></span></div>
-                                <?php endforeach; endif; ?>
+                            <span class="seal-label"><?php echo esc_html((string) ($row['title'] ?? '')); ?></span>
+                        </div>
+                    <?php endforeach; endif; ?>
+                </div>
+            </article>
+            <?php
+        };
+
+        $active_reading = !empty($reading_cards[0]) ? $reading_cards[0] : null;
+        $status_label = $active_reading
+            ? __('Currently Reading', 'default')
+            : ($currently !== '' ? __('Currently Writing', 'default') : '');
+        $status_detail = $active_reading
+            ? (string) ($active_reading['title'] ?? '')
+            : (string) $currently;
+        $best_streak = max($reader_streak, (int) get_user_meta($uid, 'hw_reader_streak_best', true));
+        $chapters_read_n = (int) ($reader_stats['chapters'] ?? 0);
+        $reviews_n = (int) ($reader_stats['ratings'] ?? 0);
+        $published_n = (int) ($stats['stories'] ?? count($pub_stories));
+
+        $member_map = [];
+        if ($joined_spaces && function_exists('hw_communities_hub_scope_stats_batch')) {
+            $scopes = [];
+            foreach ($joined_spaces as $space) {
+                $stype = (string) ($space['scope_type'] ?? '');
+                $sid = (int) ($space['scope_id'] ?? 0);
+                if ($sid > 0 && ($stype === 'story' || $stype === 'genre')) {
+                    $scopes[] = ['type' => $stype, 'id' => $sid];
+                }
+            }
+            if ($scopes) {
+                $batch = hw_communities_hub_scope_stats_batch($scopes);
+                $member_map = is_array($batch['members'] ?? null) ? $batch['members'] : [];
+            }
+        }
+
+        $craft_studies_url = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('craft-studies')
+            : add_query_arg('hw_dashboard', 'craft-studies', $studio);
+
+        ob_start();
+        ?>
+        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
+        <div class="steam-backdrop pf-scene pf-scene--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
+            <?php if (!empty($banner['has_media']) && !empty($banner['url'])) : ?>
+                <img class="steam-bg-media" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
+            <?php else : ?>
+                <div class="steam-bg-art" aria-hidden="true">
+                    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+                        <g fill="none" stroke="currentColor" stroke-width="0.85">
+                            <circle cx="110" cy="240" r="220" opacity="0.28"/>
+                            <circle cx="110" cy="240" r="150" stroke-dasharray="4 6" opacity="0.38"/>
+                            <circle cx="1330" cy="280" r="250" opacity="0.26"/>
+                            <circle cx="1330" cy="280" r="175" stroke-dasharray="3 7" opacity="0.36"/>
+                            <path d="M0 120 Q720 250 1440 100" opacity="0.22"/>
+                            <path d="M0 700 Q720 540 1440 720" opacity="0.2"/>
+                        </g>
+                    </svg>
+                </div>
+            <?php endif; ?>
+
+            <main class="steam-stage" id="profile">
+                <div class="steam-panel">
+                    <!-- Unified Steam Header + Ornamental Avatar + Tier Crest -->
+                    <header class="steam-head" aria-label="<?php esc_attr_e('Profile header', 'default'); ?>">
+                        <div class="pf-av steam-av" data-frame="<?php echo esc_attr($frame); ?>" style="--av:114px">
+                            <span class="pf-av-in"><?php if ($avatar) : ?><img src="<?php echo esc_url($avatar); ?>" alt=""><?php else : echo esc_html($initials); endif; ?></span>
+                        </div>
+
+                        <div class="steam-head__id">
+                            <div class="steam-head__title-row">
+                                <h1 class="pf-name steam-name"><?php echo esc_html((string) $user->display_name); ?></h1>
                             </div>
-                        </section>
-                        <section class="lib-slab pf-blk pf-half pf-b-prompts" aria-label="<?php esc_attr_e('Weekly Prompt entries', 'default'); ?>">
-                            <header class="csh"><h2 class="cst"><?php esc_html_e('Weekly Prompt entries', 'default'); ?></h2><div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($prompts)); ?></span></div></header>
-                            <?php if (!$prompts) : ?><div class="md-well"><p class="pf-empty"><?php esc_html_e('No prompt entries yet.', 'default'); ?></p></div>
-                            <?php else : ?><div class="pf-entries"><?php foreach ($prompts as $entry) :
-                                $when = (string) ($entry['submitted_at'] ?: $entry['created_at']);
-                                $meta_bits = [];
-                                if ($when !== '') {
-                                    $meta_bits[] = mysql2date('M j', $when);
-                                }
-                                if ((int) ($entry['word_count'] ?? 0) > 0) {
-                                    $meta_bits[] = sprintf(__('%s words', 'default'), number_format_i18n((int) $entry['word_count']));
-                                }
-                                $entry_url = function_exists('hw_arena_entry_url') ? hw_arena_entry_url((int) ($entry['id'] ?? 0)) : '';
-                                $entry_title = (string) ($entry['title'] ?? '');
-                                $votes = (int) ($entry['vote_count'] ?? 0);
-                                ?><article class="e-entry"><?php if (array_key_exists('vote_count', $entry)) : ?><div class="e-votes"><b aria-label="<?php echo esc_attr(sprintf(_n('%d vote', '%d votes', $votes, 'default'), $votes)); ?>"><?php echo esc_html((string) $votes); ?></b></div><?php endif; ?><div class="e-entry-main"><h3><?php if ($entry_url !== '') : ?><a href="<?php echo esc_url($entry_url); ?>"><?php echo esc_html($entry_title); ?></a><?php else : echo esc_html($entry_title); endif; ?></h3><div class="e-meta"><?php echo esc_html(implode(' · ', $meta_bits)); ?></div></div></article>
-                            <?php endforeach; ?></div><?php endif; ?>
-                        </section>
+                            <div class="steam-head__meta">
+                                <span>@<?php echo esc_html((string) $user->user_nicename); ?></span>
+                                <span aria-hidden="true">·</span>
+                                <span><?php echo esc_html(sprintf(__('Joined %s', 'default'), $joined)); ?></span>
+                                <?php if ($status_detail !== '') : ?>
+                                    <span aria-hidden="true">·</span>
+                                    <span><?php echo esc_html($status_detail); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($bio !== '') : ?>
+                                <div class="steam-head__bio"><?php echo wp_kses_post(wpautop(esc_html($bio))); ?></div>
+                            <?php endif; ?>
+                            <div class="steam-head__actions" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $uid); ?>">
+                                <nav class="p2c-seg steam-seg" role="group" aria-label="<?php esc_attr_e('Profile side', 'default'); ?>">
+                                    <button type="button" class="p2c-sg<?php echo $is_reader_view ? ' on' : ''; ?>" data-hw-profile-mode="reader" aria-pressed="<?php echo $is_reader_view ? 'true' : 'false'; ?>"><?php esc_html_e('Reader', 'default'); ?></button>
+                                    <button type="button" class="p2c-sg<?php echo $is_author_view ? ' on' : ''; ?>" data-hw-profile-mode="author" aria-pressed="<?php echo $is_author_view ? 'true' : 'false'; ?>"><?php esc_html_e('Author', 'default'); ?></button>
+                                </nav>
+                                <?php if (!empty($social_state['visible']) && empty($social_state['blocked_by_viewer']) && empty($social_state['blocked_by_profile'])) : ?>
+                                    <button type="button" class="cbtn pri sm<?php echo !empty($social_state['following']) ? ' is-active' : ''; ?>" data-hw-social-follow><?php echo $bookmark_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo !empty($social_state['following']) ? esc_html__('Following', 'default') : esc_html__('Follow', 'default'); ?></button>
+                                    <?php if ($messaging_on) : ?><a class="cbtn sm" href="<?php echo esc_url(add_query_arg('u', $uid, $messages_url)); ?>"><?php echo $msg_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Message', 'default'); ?></a><?php endif; ?>
+                                <?php endif; ?>
+                                <?php if ($is_self) : ?>
+                                    <button type="button" class="cbtn sm" data-hw-profile-banner-customize><?php echo $edit_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Customize', 'default'); ?></button>
+                                <?php endif; ?>
+                                <button type="button" class="cbtn sm pf-share steam-icon-btn" data-hw-profile-share data-profile-url="<?php echo esc_url($profile_url); ?>" aria-label="<?php esc_attr_e('Share profile', 'default'); ?>"><?php echo $share_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+                            </div>
+                        </div>
+
+                        <div class="steam-crest">
+                            <div class="steam-crest__row" data-hw-mode-pane="reader">
+                                <?php if (function_exists('hw_progression_render_faceted_seal')) : ?>
+                                    <div class="steam-crest__seal"><?php echo hw_progression_render_faceted_seal('reader_chapters', 'circle', max(1, min(4, (int) ($reader_tier['tier'] ?? 1))), false, 52); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                                <?php endif; ?>
+                                <div class="steam-crest__copy">
+                                    <div class="steam-crest__name"><?php echo esc_html((string) ($reader_tier['name'] ?? __('First Light', 'default'))); ?></div>
+                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Hearthside · %s XP', 'default'), number_format_i18n((int) ($reader_tier['xp'] ?? 0)))); ?></div>
+                                </div>
+                            </div>
+                            <div class="steam-crest__row" data-hw-mode-pane="author">
+                                <?php if (function_exists('hw_progression_render_faceted_seal')) : ?>
+                                    <div class="steam-crest__seal"><?php echo hw_progression_render_faceted_seal('author_stories', 'hexagon', max(1, min(4, (int) ($author_tier['tier'] ?? 1))), false, 52); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                                <?php endif; ?>
+                                <div class="steam-crest__copy">
+                                    <div class="steam-crest__name"><?php echo esc_html((string) ($author_tier['name'] ?? __('Draftsman', 'default'))); ?></div>
+                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Hearthwright · %s XP', 'default'), number_format_i18n((int) ($author_tier['xp'] ?? 0)))); ?></div>
+                                </div>
+                            </div>
+                            <button type="button" class="cbtn sm steam-crest__btn" data-hw-mode-pane="reader" data-hw-path-open="reader"><?php esc_html_e('Paths & progress', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+                            <button type="button" class="cbtn sm steam-crest__btn" data-hw-mode-pane="author" data-hw-path-open="author"><?php esc_html_e('Paths & progress', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+                        </div>
+                    </header>
+
+                    <!-- Hybrid Two-Zone Body: 3-Col Bento Mosaic (Left) + Steam Stats Utility Rail (Right) -->
+                    <div class="hybrid-cols">
+                        <div class="hybrid-main">
+                            <!-- READER MODE BENTO CANVAS -->
+                            <div class="bento-grid" data-hw-mode-pane="reader">
+                                <!-- 2x2 Sunken Featured Spotlight -->
+                                <article class="bento-tile is-sunken span-2 row-2" aria-label="<?php esc_attr_e('Featured spotlight', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst"><?php esc_html_e('Featured spotlight', 'default'); ?></h2>
+                                        <?php if ($fid > 0) : ?>
+                                            <a class="clay-pill section-link" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Story page', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                                        <?php endif; ?>
+                                    </header>
+                                    <?php if ($fid <= 0) : ?>
+                                        <p class="pf-empty"><?php esc_html_e('No featured story yet.', 'default'); ?></p>
+                                    <?php else : ?>
+                                        <div class="bento-feat">
+                                            <div class="glow-cover-wrap">
+                                                <a class="glow-cover" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>">
+                                                    <?php $f_img = $cover_url($fid, (string) ($featured_story['thumb'] ?? '')); if ($f_img !== '') : ?>
+                                                        <img src="<?php echo esc_url($f_img); ?>" alt="">
+                                                    <?php endif; ?>
+                                                </a>
+                                            </div>
+                                            <div class="bento-feat__copy">
+                                                <?php if ($feat_genre !== '') : ?><span class="id-tag"><?php echo esc_html($feat_genre); ?></span><?php endif; ?>
+                                                <h3 class="bento-feat__title"><a href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php echo esc_html((string) ($featured_story['title'] ?? '')); ?></a></h3>
+                                                <?php if ($feat_excerpt !== '') : ?><p class="bento-feat__blurb"><?php echo esc_html($feat_excerpt); ?></p><?php endif; ?>
+                                                <?php echo $cap_html($fid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                <div class="bento-feat__acts">
+                                                    <a class="cbtn pri sm" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Start reading', 'default'); ?></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 1x1 Read Streak -->
+                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Read streak', 'default'); ?>">
+                                    <header class="csh csh--tight">
+                                        <h2 class="cst cst--sm"><?php esc_html_e('Read streak', 'default'); ?></h2>
+                                        <?php if ($reader_streak > 0) : ?><span class="clay-pill recess"><?php esc_html_e('Live', 'default'); ?></span><?php endif; ?>
+                                    </header>
+                                    <div>
+                                        <div class="big-num"><?php echo esc_html((string) $reader_streak); ?><span class="big-num__unit"><?php echo esc_html(_n('day', 'days', $reader_streak, 'default')); ?></span></div>
+                                        <div class="bento-sub"><?php echo esc_html(sprintf(__('Best: %d days', 'default'), $best_streak)); ?></div>
+                                    </div>
+                                </article>
+
+                                <!-- 1x1 Top Genres -->
+                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Top genres', 'default'); ?>">
+                                    <header class="csh csh--tight">
+                                        <h2 class="cst cst--sm"><?php esc_html_e('Top genres', 'default'); ?></h2>
+                                    </header>
+                                    <div class="bento-genres">
+                                        <?php if ($genre_shares) : foreach (array_slice($genre_shares, 0, 3) as $share) : ?>
+                                            <div class="bento-gen-row">
+                                                <div class="bento-gen-head"><span><?php echo esc_html((string) $share['name']); ?></span><b><?php echo esc_html((string) (int) $share['pct']); ?>%</b></div>
+                                                <div class="bar-track"><div class="bar-fill" style="width:<?php echo esc_attr((string) max(4, min(100, (int) $share['pct']))); ?>%"></div></div>
+                                            </div>
+                                        <?php endforeach; elseif ($reader_genres) : ?>
+                                            <div class="bento-tag-row"><?php foreach (array_slice($reader_genres, 0, 4) as $gname) : ?><span class="id-tag"><?php echo esc_html((string) $gname); ?></span><?php endforeach; ?></div>
+                                        <?php else : ?>
+                                            <p class="pf-empty"><?php esc_html_e('No genre stats yet.', 'default'); ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                </article>
+
+                                <!-- 3x1 Favorite Stories Flush-Plank Shelf -->
+                                <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst"><?php esc_html_e('Favorite stories', 'default'); ?></h2>
+                                        <span class="clay-pill recess"><b><?php echo esc_html((string) count($favorites)); ?></b></span>
+                                    </header>
+                                    <?php if (!$favorites) : ?>
+                                        <div class="bento-well"><p class="pf-empty"><?php esc_html_e('No favorite stories yet.', 'default'); ?></p></div>
+                                    <?php else : ?>
+                                        <div class="shelf-well">
+                                            <div class="shelf-covers">
+                                                <?php foreach (array_slice($favorites, 0, 5) as $book) : $sid = (int) ($book['story_id'] ?? 0); ?>
+                                                    <a class="ccv" href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>" aria-label="<?php echo esc_attr((string) ($book['title'] ?? '')); ?>">
+                                                        <?php $b_cov = $cover_url($sid, (string) ($book['cover'] ?? '')); if ($b_cov !== '') : ?>
+                                                            <img src="<?php echo esc_url($b_cov); ?>" alt="">
+                                                        <?php endif; ?>
+                                                    </a>
+                                                <?php endforeach; ?>
+                                            </div>
+                                            <div class="shelf-plank" aria-hidden="true"><div class="top"></div><div class="lip"></div></div>
+                                            <div class="shelf-meta">
+                                                <?php foreach (array_slice($favorites, 0, 5) as $book) : $sid = (int) ($book['story_id'] ?? 0); ?>
+                                                    <div class="ccap">
+                                                        <h3 class="t"><a href="<?php echo esc_url((string) ($book['permalink'] ?? $book['url'] ?? '#')); ?>"><?php echo esc_html((string) ($book['title'] ?? '')); ?></a></h3>
+                                                        <?php echo $cap_html($sid, $book); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                    </div>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 1x2 Tall Pinned Quote / Note -->
+                                <article class="bento-tile is-sunken row-2" aria-label="<?php esc_attr_e('Pinned quote', 'default'); ?>">
+                                    <header class="csh"><h2 class="cst cst--sm"><?php esc_html_e('Pinned quote', 'default'); ?></h2></header>
+                                    <?php if ($note !== '') : ?>
+                                        <div class="quote-tall">
+                                            <p>&ldquo;<?php echo esc_html($note); ?>&rdquo;</p>
+                                            <?php if ($reader_genres || $genre_shares) : ?>
+                                                <div class="bento-tag-row">
+                                                    <?php
+                                                    $tag_list = $genre_shares
+                                                        ? array_map(static function ($s) { return (string) $s['name']; }, array_slice($genre_shares, 0, 3))
+                                                        : array_slice($reader_genres, 0, 3);
+                                                    foreach ($tag_list as $tl) : ?>
+                                                        <span class="id-tag"><?php echo esc_html($tl); ?></span>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else : ?>
+                                        <p class="pf-empty"><?php esc_html_e('No pinned quote yet.', 'default'); ?></p>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 2x1 Seals -->
+                                <?php $render_seals_tile($reader_badges, 'reader'); ?>
+
+                                <!-- 2x1 Currently Reading -->
+                                <article class="bento-tile span-2" aria-label="<?php esc_attr_e('Currently reading', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst cst--sm"><?php esc_html_e('Currently reading', 'default'); ?></h2>
+                                        <span class="clay-pill recess"><b><?php echo esc_html((string) count($reading_cards)); ?></b></span>
+                                    </header>
+                                    <?php if (!$reading_cards) : ?>
+                                        <div class="bento-well"><p class="pf-empty"><?php esc_html_e('Nothing in progress.', 'default'); ?></p></div>
+                                    <?php else : ?>
+                                        <div class="bento-well bento-reads-grid">
+                                            <?php foreach (array_slice($reading_cards, 0, 2) as $card) :
+                                                $sid = (int) ($card['story_id'] ?? 0);
+                                                $pct = max(0, min(100, (int) ($card['progress'] ?? 0)));
+                                                $progress_meta = ($sid > 0 && function_exists('hw_library_progress_meta')) ? hw_library_progress_meta($sid) : [];
+                                                $ch_label = is_array($progress_meta) ? (string) ($progress_meta['chapter_label'] ?? '') : '';
+                                                $r_cov = $cover_url($sid, (string) ($card['thumb'] ?? ''));
+                                                ?>
+                                                <a class="mini-read" href="<?php echo esc_url((string) ($card['url'] ?? '#')); ?>">
+                                                    <span class="mini-read__cov"><?php if ($r_cov !== '') : ?><img src="<?php echo esc_url($r_cov); ?>" alt=""><?php endif; ?></span>
+                                                    <div class="mini-read__body">
+                                                        <div class="mini-read__title"><?php echo esc_html((string) ($card['title'] ?? '')); ?></div>
+                                                        <div class="mini-read__meta"><?php echo esc_html(($ch_label !== '' ? $ch_label . ' · ' : '') . $pct . '%'); ?></div>
+                                                        <div class="bar-track"><div class="bar-fill" style="width:<?php echo esc_attr((string) $pct); ?>%"></div></div>
+                                                    </div>
+                                                </a>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
+                                    <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Streak & graces', 'default'); ?>">
+                                        <?php echo hw_progression_render_streak_freezes_card($uid, 'read'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    </article>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- AUTHOR MODE BENTO CANVAS -->
+                            <div class="bento-grid" data-hw-mode-pane="author">
+                                <!-- 2x2 Sunken Featured Work -->
+                                <article class="bento-tile is-sunken span-2 row-2" aria-label="<?php esc_attr_e('Featured work', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst"><?php esc_html_e('Featured work', 'default'); ?></h2>
+                                        <?php if ($fid > 0) : ?>
+                                            <a class="clay-pill section-link" href="<?php echo esc_url((string) ($featured_story['url'] ?? '#')); ?>"><?php esc_html_e('Story page', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+                                        <?php endif; ?>
+                                    </header>
+                                    <?php if (!$pub_stories) : ?>
+                                        <p class="pf-empty"><?php esc_html_e('No published stories yet.', 'default'); ?></p>
+                                    <?php else : ?>
+                                        <div class="bento-feat">
+                                            <div class="glow-cover-wrap">
+                                                <a class="glow-cover" href="<?php echo esc_url((string) ($pub_stories[0]['url'] ?? '#')); ?>">
+                                                    <?php $p_img = $cover_url((int) ($pub_stories[0]['id'] ?? 0), (string) ($pub_stories[0]['thumb'] ?? '')); if ($p_img !== '') : ?>
+                                                        <img src="<?php echo esc_url($p_img); ?>" alt="">
+                                                    <?php endif; ?>
+                                                </a>
+                                            </div>
+                                            <div class="bento-feat__copy">
+                                                <?php if ($feat_genre !== '') : ?><span class="id-tag"><?php echo esc_html($feat_genre); ?></span><?php endif; ?>
+                                                <h3 class="bento-feat__title"><a href="<?php echo esc_url((string) ($pub_stories[0]['url'] ?? '#')); ?>"><?php echo esc_html((string) ($pub_stories[0]['title'] ?? '')); ?></a></h3>
+                                                <?php if ($feat_excerpt !== '') : ?><p class="bento-feat__blurb"><?php echo esc_html($feat_excerpt); ?></p><?php endif; ?>
+                                                <?php echo $cap_html((int) ($pub_stories[0]['id'] ?? 0)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                <div class="bento-feat__acts">
+                                                    <a class="cbtn pri sm" href="<?php echo esc_url((string) ($pub_stories[0]['url'] ?? '#')); ?>"><?php esc_html_e('Start reading', 'default'); ?></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 1x1 Writing Streak -->
+                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Writing streak', 'default'); ?>">
+                                    <header class="csh csh--tight">
+                                        <h2 class="cst cst--sm"><?php esc_html_e('Write streak', 'default'); ?></h2>
+                                        <?php if ($author_streak > 0) : ?><span class="clay-pill recess"><?php esc_html_e('Live', 'default'); ?></span><?php endif; ?>
+                                    </header>
+                                    <div>
+                                        <div class="big-num"><?php echo esc_html((string) $author_streak); ?><span class="big-num__unit"><?php echo esc_html(_n('day', 'days', $author_streak, 'default')); ?></span></div>
+                                        <div class="bento-sub"><?php echo esc_html(sprintf(__('%s total reads', 'default'), hw_profile_format_count((int) ($stats['reads'] ?? 0)))); ?></div>
+                                    </div>
+                                </article>
+
+                                <!-- 1x1 Latest Chapter -->
+                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Latest chapter', 'default'); ?>">
+                                    <header class="csh csh--tight"><h2 class="cst cst--sm"><?php esc_html_e('Latest chapter', 'default'); ?></h2></header>
+                                    <?php if (!$chapters) : ?>
+                                        <p class="pf-empty"><?php esc_html_e('No chapters yet.', 'default'); ?></p>
+                                    <?php else : $latest = $chapters[0]; $lnum = function_exists('hw_tracking_chapter_order') ? (int) hw_tracking_chapter_order($latest->ID) : 0; ?>
+                                        <div class="bento-latest">
+                                            <?php if ($lnum > 0) : ?><span class="id-tag"><?php echo esc_html(sprintf(__('Chapter %d', 'default'), $lnum)); ?></span><?php endif; ?>
+                                            <a class="bento-latest__title" href="<?php echo esc_url(get_permalink($latest)); ?>"><?php echo esc_html(get_the_title($latest)); ?></a>
+                                            <div class="bento-sub"><?php echo esc_html(get_the_date('M j, Y', $latest)); ?></div>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 3x1 Published Works Flush-Plank Shelf -->
+                                <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Published works', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst"><?php esc_html_e('Published works', 'default'); ?></h2>
+                                        <span class="clay-pill recess"><b><?php echo esc_html((string) count($pub_stories)); ?></b></span>
+                                    </header>
+                                    <?php if (!$pub_stories) : ?>
+                                        <div class="bento-well"><p class="pf-empty"><?php esc_html_e('No published stories yet.', 'default'); ?></p></div>
+                                    <?php else : ?>
+                                        <div class="shelf-well">
+                                            <div class="shelf-covers">
+                                                <?php foreach (array_slice($pub_stories, 0, 5) as $ps) : $psid = (int) ($ps['id'] ?? 0); ?>
+                                                    <a class="ccv" href="<?php echo esc_url((string) ($ps['url'] ?? '#')); ?>" aria-label="<?php echo esc_attr((string) ($ps['title'] ?? '')); ?>">
+                                                        <?php $ps_cov = $cover_url($psid, (string) ($ps['thumb'] ?? '')); if ($ps_cov !== '') : ?>
+                                                            <img src="<?php echo esc_url($ps_cov); ?>" alt="">
+                                                        <?php endif; ?>
+                                                    </a>
+                                                <?php endforeach; ?>
+                                            </div>
+                                            <div class="shelf-plank" aria-hidden="true"><div class="top"></div><div class="lip"></div></div>
+                                            <div class="shelf-meta">
+                                                <?php foreach (array_slice($pub_stories, 0, 5) as $ps) : $psid = (int) ($ps['id'] ?? 0); ?>
+                                                    <div class="ccap">
+                                                        <h3 class="t"><a href="<?php echo esc_url((string) ($ps['url'] ?? '#')); ?>"><?php echo esc_html((string) ($ps['title'] ?? '')); ?></a></h3>
+                                                        <?php echo $cap_html($psid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                    </div>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 1x2 Author's Note -->
+                                <article class="bento-tile is-sunken row-2" aria-label="<?php esc_attr_e('Author’s note', 'default'); ?>">
+                                    <header class="csh"><h2 class="cst cst--sm"><?php esc_html_e('Author’s note', 'default'); ?></h2></header>
+                                    <?php if ($note !== '') : ?>
+                                        <div class="quote-tall"><p>&ldquo;<?php echo esc_html($note); ?>&rdquo;</p></div>
+                                    <?php else : ?>
+                                        <p class="pf-empty"><?php esc_html_e('No author’s note yet.', 'default'); ?></p>
+                                    <?php endif; ?>
+                                </article>
+
+                                <!-- 2x1 Author Seals -->
+                                <?php $render_seals_tile($author_badges, 'author'); ?>
+
+                                <!-- 2x1 Weekly Prompt Entries -->
+                                <article class="bento-tile span-2" aria-label="<?php esc_attr_e('Weekly Prompt entries', 'default'); ?>">
+                                    <header class="csh">
+                                        <h2 class="cst cst--sm"><?php esc_html_e('Weekly Prompt entries', 'default'); ?></h2>
+                                        <div class="cshr">
+                                            <span class="clay-pill recess"><b><?php echo esc_html((string) count($prompts)); ?></b></span>
+                                            <?php if ($is_self) : ?><a class="clay-pill section-link" href="<?php echo esc_url($craft_studies_url); ?>"><?php esc_html_e('Craft Studies', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a><?php endif; ?>
+                                        </div>
+                                    </header>
+                                    <?php if (!$prompts) : ?>
+                                        <div class="bento-well"><p class="pf-empty"><?php esc_html_e('No prompt entries yet.', 'default'); ?></p></div>
+                                    <?php else : ?>
+                                        <div class="bento-well bento-prompts-list">
+                                            <?php foreach (array_slice($prompts, 0, 3) as $entry) :
+                                                $entry_url = function_exists('hw_arena_entry_url') ? hw_arena_entry_url((int) ($entry['id'] ?? 0)) : '';
+                                                $votes = (int) ($entry['vote_count'] ?? 0);
+                                                ?>
+                                                <div class="bento-prompt-row">
+                                                    <span class="clay-pill recess"><b><?php echo esc_html((string) $votes); ?></b></span>
+                                                    <?php if ($entry_url !== '') : ?>
+                                                        <a class="bento-prompt-title" href="<?php echo esc_url($entry_url); ?>"><?php echo esc_html((string) ($entry['title'] ?? '')); ?></a>
+                                                    <?php else : ?>
+                                                        <span class="bento-prompt-title"><?php echo esc_html((string) ($entry['title'] ?? '')); ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </article>
+                            </div>
+                        </div>
+
+                        <!-- Steam Right-Most User Stats & Utility Rail -->
+                        <aside class="steam-side" aria-label="<?php esc_attr_e('User stats and links', 'default'); ?>">
+                            <?php if ($status_label !== '' && $status_detail !== '') : ?>
+                                <div class="side-box">
+                                    <div class="side-live">
+                                        <span class="side-live__dot" aria-hidden="true"></span>
+                                        <span><?php echo esc_html($status_label); ?></span>
+                                    </div>
+                                    <div class="side-live__detail"><?php echo esc_html($status_detail); ?></div>
+                                </div>
+                            <?php endif; ?>
+
+                            <div class="side-box">
+                                <h3 class="side-title"><?php esc_html_e('User stats', 'default'); ?></h3>
+                                <div class="side-rows">
+                                    <div class="side-row"><span><?php esc_html_e('Followers', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($followers)); ?></b></div>
+                                    <div class="side-row"><span><?php esc_html_e('Following', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($following_n)); ?></b></div>
+                                    <div class="side-row"><span><?php esc_html_e('Stories read', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($stories_read)); ?></b></div>
+                                    <div class="side-row"><span><?php esc_html_e('Chapters read', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($chapters_read_n)); ?></b></div>
+                                    <div class="side-row"><span><?php esc_html_e('Reviews written', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($reviews_n)); ?></b></div>
+                                    <div class="side-row"><span><?php esc_html_e('Published works', 'default'); ?></span><b><?php echo esc_html(hw_profile_format_count($published_n)); ?></b></div>
+                                </div>
+                            </div>
+
+                            <div class="side-box">
+                                <div class="side-head-row">
+                                    <h3 class="side-title"><?php esc_html_e('Communities', 'default'); ?></h3>
+                                    <span class="clay-pill recess"><?php echo esc_html((string) count($joined_spaces)); ?></span>
+                                </div>
+                                <?php if (!$joined_spaces) : ?>
+                                    <p class="pf-empty"><?php esc_html_e('No communities yet.', 'default'); ?></p>
+                                <?php else : ?>
+                                    <div class="side-comm-list">
+                                        <?php foreach (array_slice($joined_spaces, 0, 4) as $space) :
+                                            $label = (string) ($space['label'] ?? '');
+                                            $ini = strtoupper(substr($label, 0, 2));
+                                            $members = (int) ($space['member_count'] ?? 0);
+                                            if ($members <= 0) {
+                                                $members = (int) ($member_map[(string) ($space['scope_type'] ?? '') . ':' . (int) ($space['scope_id'] ?? 0)] ?? 0);
+                                            }
+                                            ?>
+                                            <a class="side-comm-item" href="<?php echo esc_url((string) ($space['url'] ?? '#')); ?>">
+                                                <span class="clay-pill side-comm-ini" aria-hidden="true"><?php echo esc_html($ini); ?></span>
+                                                <div class="side-comm-copy">
+                                                    <div class="side-comm-name"><?php echo esc_html($label); ?></div>
+                                                    <?php if ($members > 0) : ?>
+                                                        <div class="side-comm-meta"><?php echo esc_html(sprintf(_n('%s member', '%s members', $members, 'default'), hw_profile_format_count($members))); ?></div>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($reader_lists) : $list0 = $reader_lists[0]; $list0_ids = $list0['story_ids'] ?? []; ?>
+                                <div class="side-box">
+                                    <div class="side-head-row">
+                                        <h3 class="side-title"><?php esc_html_e('Reading list', 'default'); ?></h3>
+                                        <span class="clay-pill recess"><?php echo esc_html((string) count($list0_ids)); ?></span>
+                                    </div>
+                                    <div class="side-list-name"><?php echo esc_html((string) ($list0['label'] ?? '')); ?></div>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($profile_posts) : ?>
+                                <div class="side-box">
+                                    <div class="side-head-row">
+                                        <h3 class="side-title"><?php esc_html_e('Recent posts', 'default'); ?></h3>
+                                        <span class="clay-pill recess"><?php echo esc_html((string) count($profile_posts)); ?></span>
+                                    </div>
+                                    <div class="side-posts-list">
+                                        <?php foreach (array_slice($profile_posts, 0, 2) as $pp) : ?>
+                                            <div class="side-post-card">
+                                                <div class="side-post-date"><?php echo esc_html((string) ($pp['created_human'] ?? '')); ?></div>
+                                                <p class="side-post-body"><?php echo esc_html(wp_trim_words((string) ($pp['body'] ?? ''), 18)); ?></p>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </aside>
                     </div>
                 </div>
-            </div>
-        </main>
+            </main>
+        </div>
         <?php
         if ($is_self && function_exists('hw_profile_clay_banner_editor')) {
             $editor_cx = $cx;

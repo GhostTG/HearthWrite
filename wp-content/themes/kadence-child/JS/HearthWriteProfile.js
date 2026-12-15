@@ -5,6 +5,27 @@
   if (!root || root.getAttribute('data-bound') === '1') return;
   root.setAttribute('data-bound', '1');
 
+  var steamStage = root.querySelector('.steam-stage');
+  if (steamStage) {
+    var applyProfileZoom = function () {
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      if (vw >= 1560) {
+        var byWidth = (vw - 112) / 1600;
+        var byHeight = Math.max(0.95, (vh - 64) / 985);
+        var z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
+        steamStage.style.setProperty('--cin-zoom', z.toFixed(4));
+      } else if (vw > 1180 && vh < 960) {
+        var z2 = Math.max(0.9, Math.min(1, (vh - 64) / 915));
+        steamStage.style.setProperty('--cin-zoom', z2.toFixed(4));
+      } else {
+        steamStage.style.removeProperty('--cin-zoom');
+      }
+    };
+    applyProfileZoom();
+    window.addEventListener('resize', applyProfileZoom, { passive: true });
+  }
+
   function activateTab(id) {
     if (id === 'posts') id = 'activity';
     if (id === 'people') id = 'communities';
