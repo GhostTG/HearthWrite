@@ -1,17 +1,18 @@
 # HearthWrite Atlas — Master Development Roadmap
 
-**Status:** Phases 1–5 core systems shipped on `develop` (Multi-Topology + Hydraulic Erosion + Priority-Flood Lakes + 4 Themes + Curved Typography + Non-Destructive Sculpting Brushes + Next-Gen Cities/Genres + Terrain-Aware Travel Calculator + Spoiler-Safe Reader Atlas Toggle + 300 DPI Print Export).
+**Status:** Launch Atlas + Story Manager Master Plan shipped on `develop` (5 focused presets: `Regional World`, `City`, `Cave`, `Solar System`, `Image Upload`; Recursive Tectonic Fractals + Hydraulic Erosion + Priority-Flood Lakes + 48-Map Geometry Invariants; 60fps Non-Destructive Fractal Sculpting + Terrain Eyedropper + Fine River Brush; Cartography Authoring Toolkit with 8 Pin Glyphs, Curved Bezier Routes & Styled/Rotatable Labels; Terrain-Aware Travel Calculator; 300 DPI Print Export; and Live Spoiler-Safe Reader Atlas on the public story page).
 **North Star:** Build the single best map creation and spatial storytelling suite for fiction authors — surpassing Azgaar's (simulation), Watabou's (organic cities), and Wonderdraft (illustrated craft), while leveraging HearthWrite's unique unfair advantage: **native bidirectional integration with the manuscript, Story Bible, timeline, and live reader experience.**
 
 ---
 
-## Launch Baseline (Shipped)
+## Launch Baseline (Shipped on `develop`)
 
-HearthWrite owns 100% of its pure-TypeScript procedural cartography stack with zero third-party map library or iframe dependencies:
-- **World engine:** `frontend/src/sections/story-manager/views/atlas/worldSim.ts` + `renderWorld.ts` (tectonic plates, rain-shadow biomes, branching tributary rivers, `Painted Biomes` & `Parchment & Ink` themes, `Climate` & `Sea level` controls, illustrated mountain ridge chains & woodland canopies).
-- **Voronoi City engine:** `frontend/src/sections/story-manager/views/atlas/voronoi.ts` + `renderCity.ts` (Lloyd-relaxed Voronoi wards, polygonal curtain walls with bastion towers & gatehouses, river ports, coastal bays, crossroads towns).
-- **BSP Floorplan engine:** `frontend/src/sections/story-manager/views/atlas/renderFloorplan.ts` (recursive Binary Space Partitioning + MST/loop doorway graph, grand halls, spiral stairs, double-door entrances).
-- **Star Sector engine:** `frontend/src/sections/story-manager/views/atlas/renderSector.ts` (nebulae, spectral stars, MST hyperlanes).
+HearthWrite owns 100% of its pure-TypeScript procedural cartography & authoring stack with zero third-party map library or iframe dependencies:
+- **Regional World engine:** `frontend/src/sections/story-manager/views/atlas/worldSim.ts`, `worldErosion.ts`, `worldSculpt.ts`, `renderWorld.ts`, `worldSim.test.ts` (recursive domain-warped tectonic fractals, 12k-droplet hydraulic erosion, priority-flood inland lakes, 4 themes, 60fps fractal sculpting with Terrain Eyedropper & fine river brush, guarded by 48-map automated geometry invariants).
+- **City engine:** `frontend/src/sections/story-manager/views/atlas/voronoi.ts` + `renderCity.ts` (4 regional palettes, wide scale/density variance, rotated asymmetric urban footprints, `River Port`, `Walled Old Town`, `Coastal Bay`, `Crossroads Town`, `Canal City`).
+- **Cave & Solar System engines:** `frontend/src/sections/story-manager/views/atlas/renderGenres.ts` (native 960×600 karst/flagstone caverns with MST + loop tunnels & optional subterranean rivers; multi-class single/binary star systems with 3–9 planets, rings, moons, and belts). Retired legacy `Floorplan`, `Battlefield`, `Star Sector`, and standalone `Metro & Transit` presets.
+- **Cartography Authoring Toolkit:** `mapMarkers.ts`, `AtlasMarks.tsx`, `PinInspector.tsx`, `useAtlasGestures.ts` (8 SVG pin glyphs, custom color wheel, curved Catmull-Rom routes with inline midpoint distance/travel badges, styled/rotatable draggable labels, `Image Upload` full parity).
+- **Live Spoiler-Safe Reader Atlas:** `wp-content/themes/kadence-child/PHP/story-reader/HearthWriteReaderAtlas.php` + `frontend/src/islands/reader-atlas/` (`hw_reader_atlas_payload` AJAX endpoint with server-side chapter-gated spoiler stripping, mounted conditionally on `/story/<slug>/` whenever a map has `reader_visible === '1'`).
 
 ---
 
