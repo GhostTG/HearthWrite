@@ -4,7 +4,7 @@ import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type World
 import type { SculptOp } from "./worldSculpt";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
-import { renderDungeon, renderOrbital, renderTactical, renderTransit } from "./renderGenres";
+import { renderDungeon, renderOrbital, renderTactical } from "./renderGenres";
 import { renderSector } from "./renderSector";
 import { renderWorld } from "./renderWorld";
 
@@ -14,7 +14,6 @@ const renderers = {
   floorplan: renderFloorplan,
   sector: renderSector,
   dungeon: renderDungeon,
-  transit: renderTransit,
   orbital: renderOrbital,
   tactical: renderTactical,
 };

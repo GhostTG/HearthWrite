@@ -34,34 +34,14 @@ export function renderFloorplan(scene: Scene) {
   const rand = random(`${seed}:${style}:${floor}:bsp`);
 
   // Archetype-specific architectural silhouette
-  const padX = style === "starship" ? 132 : style === "temple" ? 160 : 108 + Math.round(shellRand() * 4) * 12;
-  const padY = style === "starship" ? 96 : style === "tavern" ? 108 : 72 + Math.round(shellRand() * 3) * 12;
+  const padX = style === "temple" ? 160 : 108 + Math.round(shellRand() * 4) * 12;
+  const padY = style === "tavern" ? 108 : 72 + Math.round(shellRand() * 3) * 12;
   const outer: Rect = {
     x: padX,
     y: padY,
     w: Math.round((W - padX * 2) / 12) * 12,
     h: Math.round((H - padY * 2) / 12) * 12,
   };
-
-  // Starship Deck chamfered hull silhouette overlay
-  if (style === "starship") {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(outer.x + 72, outer.y);
-    ctx.lineTo(outer.x + outer.w - 40, outer.y);
-    ctx.lineTo(outer.x + outer.w, outer.y + outer.h * 0.5);
-    ctx.lineTo(outer.x + outer.w - 40, outer.y + outer.h);
-    ctx.lineTo(outer.x + 72, outer.y + outer.h);
-    ctx.lineTo(outer.x, outer.y + outer.h - 60);
-    ctx.lineTo(outer.x, outer.y + 60);
-    ctx.closePath();
-    ctx.fillStyle = "rgb(36 44 54 / 0.85)";
-    ctx.fill();
-    ctx.strokeStyle = "rgb(148 184 204 / 0.65)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.restore();
-  }
 
   const rawRects = bspSplit(outer, rand, 108, 4);
   // Carve 0–2 exterior corner rooms to create L-wings, U-wings, T-wings, or courtyards!

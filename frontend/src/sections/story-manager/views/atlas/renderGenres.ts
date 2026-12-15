@@ -57,44 +57,42 @@ function drawWoodlandCluster(
 }
 
 /* ============================================================================
-   1. CAVERN & DUNGEON — Full 960x600 Smooth SDF Rock Field, Beveled Cliff
-      Lighting, Flagstone Halls, Torch Pools & Glowing Subterranean River
+   1. CAVERN & DUNGEON — Full 960x600 Native Hand-Inked Limestone Caverns,
+      Carved Flagstone Halls, Stone Bridges, Rubble, Stairs & Brazier Pools
 ============================================================================ */
 export function renderDungeon(scene: Scene) {
   const { ctx, seed, preview } = scene;
-  const rand = random(`${seed}:dungeon-v2`);
-  const warpN = noise2D(`${seed}:dg-warp`);
-  const rockN = noise2D(`${seed}:dg-rock`);
-  const floorN = noise2D(`${seed}:dg-floor`);
+  const rand = random(`${seed}:dungeon-v3`);
+  const warpN = noise2D(`${seed}:dg3-warp`);
+  const cragN = noise2D(`${seed}:dg3-crag`);
+  const floorN = noise2D(`${seed}:dg3-floor`);
 
-  const cols = preview ? 240 : 640;
+  const cols = preview ? 260 : W;
   const rows = Math.round((cols * H) / W);
 
-  // Generate 5-6 grand carved rooms + natural cavern domes + connecting passages
-  const rooms: Array<{ x: number; y: number; rx: number; ry: number; carved: boolean }> = [];
-  for (let i = 0; i < 6; i++) {
-    const carved = i % 2 === 0;
-    const x = 0.16 + (i % 3) * 0.33 + (rand() - 0.5) * 0.12;
-    const y = 0.26 + Math.floor(i / 3) * 0.46 + (rand() - 0.5) * 0.14;
-    rooms.push({
-      x: Math.max(0.14, Math.min(0.86, x)),
-      y: Math.max(0.16, Math.min(0.84, y)),
-      rx: carved ? 0.085 + rand() * 0.045 : 0.095 + rand() * 0.05,
-      ry: carved ? 0.095 + rand() * 0.05 : 0.105 + rand() * 0.055,
-      carved,
-    });
-  }
+  // 5-6 distinct interconnected chambers (mix of organic karst caves & carved vaulted rooms)
+  const rooms: Array<{ x: number; y: number; rx: number; ry: number; carved: boolean }> = [
+    { x: 0.22 + (rand() - 0.5) * 0.06, y: 0.28 + (rand() - 0.5) * 0.06, rx: 0.095, ry: 0.11, carved: true },
+    { x: 0.52 + (rand() - 0.5) * 0.08, y: 0.24 + (rand() - 0.5) * 0.06, rx: 0.085, ry: 0.09, carved: false },
+    { x: 0.78 + (rand() - 0.5) * 0.06, y: 0.34 + (rand() - 0.5) * 0.08, rx: 0.09, ry: 0.10, carved: true },
+    { x: 0.26 + (rand() - 0.5) * 0.08, y: 0.72 + (rand() - 0.5) * 0.06, rx: 0.10, ry: 0.10, carved: false },
+    { x: 0.58 + (rand() - 0.5) * 0.08, y: 0.74 + (rand() - 0.5) * 0.06, rx: 0.11, ry: 0.105, carved: true },
+    { x: 0.80 + (rand() - 0.5) * 0.05, y: 0.68 + (rand() - 0.5) * 0.06, rx: 0.075, ry: 0.085, carved: false },
+  ];
 
-  // Corridor segments linking consecutive rooms + 1 loop
-  const corridors: Array<[number, number, number, number]> = [];
-  for (let i = 1; i < rooms.length; i++) {
-    corridors.push([rooms[i - 1].x, rooms[i - 1].y, rooms[i].x, rooms[i].y]);
-  }
-  corridors.push([rooms[0].x, rooms[0].y, rooms[rooms.length - 1].x, rooms[rooms.length - 1].y]);
+  // Narrower, authentic winding passages
+  const corridors: Array<[number, number, number, number]> = [
+    [rooms[0].x, rooms[0].y, rooms[1].x, rooms[1].y],
+    [rooms[1].x, rooms[1].y, rooms[2].x, rooms[2].y],
+    [rooms[0].x, rooms[0].y, rooms[3].x, rooms[3].y],
+    [rooms[3].x, rooms[3].y, rooms[4].x, rooms[4].y],
+    [rooms[4].x, rooms[4].y, rooms[5].x, rooms[5].y],
+    [rooms[1].x, rooms[1].y, rooms[4].x, rooms[4].y],
+  ];
 
-  // Subterranean river curve parameters
-  const riverY0 = 0.48 + (rand() - 0.5) * 0.16;
+  const riverY0 = 0.50 + (rand() - 0.5) * 0.08;
   const riverPhase = rand() * Math.PI * 2;
+  const riverAt = (x: number) => riverY0 + Math.sin(x * Math.PI * 2.0 + riverPhase) * 0.11;
 
   const distSeg = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
     const dx = bx - ax;
@@ -104,49 +102,53 @@ export function renderDungeon(scene: Scene) {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   };
 
-  // Compute smooth Signed-Distance Field (negative = open walkable floor, positive = solid rock)
   const sdf = new Float32Array(cols * rows);
   const riverDist = new Float32Array(cols * rows);
+  const isCarvedMask = new Uint8Array(cols * rows);
+
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
     for (let i = 0; i < cols; i++) {
       const x = i / cols;
       const k = j * cols + i;
 
-      const wx = warpN(x * 7.5 + 1.2, y * 7.5 + 3.4, 3) * 0.036;
-      const wy = warpN(x * 7.5 + 6.1, y * 7.5 + 2.8, 3) * 0.036;
+      // Multi-octave rocky crag domain warp (sharp limestone edges, zero mushy blobs!)
+      const wx = warpN(x * 7.5 + 1.2, y * 7.5 + 3.4, 3) * 0.028 + cragN(x * 26 + 2.1, y * 26 + 5.3, 2) * 0.008;
+      const wy = warpN(x * 7.5 + 6.1, y * 7.5 + 2.8, 3) * 0.028 + cragN(x * 26 + 7.4, y * 26 + 1.9, 2) * 0.008;
       const px = x + wx;
       const py = y + wy;
 
       let d = 1.0;
+      let carvedHere = 0;
       for (const rm of rooms) {
         if (rm.carved) {
-          // Smooth beveled rectangular masonry hall
           const qx = Math.abs(x - rm.x) - rm.rx;
           const qy = Math.abs(y - rm.y) - rm.ry;
           const boxD = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
-          d = Math.min(d, boxD + rockN(x * 24, y * 24, 2) * 0.004);
+          if (boxD < d) {
+            d = boxD;
+            if (boxD < 0.006) carvedHere = 1;
+          }
         } else {
-          // Organic warped cavern dome
-          const ell = Math.hypot((px - rm.x) / rm.rx, (py - rm.y) / rm.ry) - 1;
-          d = Math.min(d, ell * Math.min(rm.rx, rm.ry));
+          const ell = (Math.hypot((px - rm.x) / rm.rx, (py - rm.y) / rm.ry) - 1) * Math.min(rm.rx, rm.ry);
+          if (ell < d) d = ell;
         }
       }
       for (const [ax, ay, bx, by] of corridors) {
-        const cd = distSeg(px, py, ax, ay, bx, by) - 0.034;
-        d = Math.min(d, cd);
+        const cd = distSeg(px, py, ax, ay, bx, by) - 0.022;
+        if (cd < d) d = cd;
       }
-      // Subtle organic cave pockets
-      const rCurveY = riverY0 + Math.sin(x * Math.PI * 2.1 + riverPhase) * 0.14 + warpN(x * 6, y * 6, 2) * 0.03;
-      const rDist = Math.abs(y - rCurveY);
-      riverDist[k] = rDist;
-      d = Math.min(d, rDist - 0.038);
 
-      // Keep solid bedrock frame around outer 5%
+      const rDist = Math.abs(y - (riverAt(x) + wx * 0.55));
+      riverDist[k] = rDist;
+      const rCarve = rDist - 0.024;
+      if (rCarve < d) d = rCarve;
+
       const edge = Math.min(x, 1 - x, y, 1 - y);
-      if (edge < 0.05) d = Math.max(d, (0.05 - edge) * 1.5);
+      if (edge < 0.045) d = Math.max(d, (0.045 - edge) * 1.6);
 
       sdf[k] = d;
+      isCarvedMask[k] = carvedHere;
     }
   }
 
@@ -162,48 +164,62 @@ export function renderDungeon(scene: Scene) {
       const top = j > 0 ? k - cols : k;
       const bot = j + 1 < rows ? k + cols : k;
       const hash = (((i * 73856093) ^ (j * 19349663)) & 255) / 255;
-      const grain = (hash - 0.5) * 0.07;
+      const grain = (hash - 0.5) * 0.065;
 
       let rgb: RGB;
       if (d > 0) {
-        // Solid bedrock with directional beveled cliff face + Dyson-style crosshatch texture
-        const gx = (sdf[right] - sdf[left]) * 42;
-        const gy = (sdf[bot] - sdf[top]) * 42;
-        const cliff = Math.exp(-d * 38);
-        const shade = Math.max(-0.45, Math.min(0.45, (-gx * 0.72 - gy * 0.72) * cliff));
-        const hatchA = ((i + j) % 7 === 0 || (i - j + 999) % 11 === 0) && d > 0.014 && d < 0.065;
-        const baseRock: RGB = d < 0.016 ? [56, 44, 36] : [26, 20, 17];
-        rgb = mix(baseRock, shade > 0 ? [128, 102, 82] : [10, 7, 6], Math.abs(shade));
-        if (hatchA) rgb = mix(rgb, [82, 66, 52], 0.24);
-        rgb = mix(rgb, grain > 0 ? [96, 78, 64] : [10, 8, 6], Math.abs(grain));
+        // Crisp dark bedrock with Dyson-style hand-inked limestone hatching near cavern walls
+        const gx = (sdf[right] - sdf[left]) * 75;
+        const gy = (sdf[bot] - sdf[top]) * 75;
+        const nearWall = d < 0.052;
+        const shade = Math.max(-0.42, Math.min(0.48, (-gx * 0.72 - gy * 0.72) * Math.exp(-d * 48)));
+        const baseRock: RGB = d < 0.008 ? [68, 56, 46] : [22, 17, 14];
+        rgb = mix(baseRock, shade > 0 ? [146, 122, 98] : [8, 6, 5], Math.abs(shade));
+
+        // Double ink contour line + hand-inked rock crosshatch band around walls
+        if (d > 0.007 && d < 0.011) {
+          rgb = mix(rgb, [118, 96, 76], 0.42);
+        } else if (nearWall && d > 0.014) {
+          const hatchBlock = ((Math.floor(i / 14) + Math.floor(j / 14)) % 2 === 0)
+            ? ((i + j) % 5 === 0)
+            : ((i - j + 999) % 5 === 0);
+          if (hatchBlock) rgb = mix(rgb, [86, 70, 56], 0.28 * (1 - d / 0.052));
+        }
+        rgb = mix(rgb, grain > 0 ? [84, 68, 54] : [8, 6, 5], Math.abs(grain));
       } else {
-        // Open cavern / masonry floor with flagstone joints, ambient occlusion near walls, and subterranean river
-        const ao = Math.min(1, -d * 34);
-        const fTex = floorN((i / cols) * 18, (j / rows) * 18, 3) * 0.14;
-        let floorCol: RGB = mix([54, 43, 35], [102, 84, 68], 0.35 + ao * 0.55 + fTex);
+        // Textured stone floor with crisp wall drop-shadow + flagstone masonry in carved rooms
+        const wallAO = Math.min(1, -d * 46);
+        const fTex = floorN((i / cols) * 24, (j / rows) * 24, 3) * 0.16;
+        let floorCol: RGB = mix([48, 39, 32], [116, 98, 80], 0.34 + wallAO * 0.54 + fTex);
 
-        // Subtle flagstone masonry joints on flatter floor
-        const tileJoint = i % 16 === 0 || j % 16 === 0;
-        if (tileJoint && ao > 0.35) {
-          floorCol = mix(floorCol, [36, 28, 22], 0.26);
+        // Flagstone joints (staggered ashlar pattern inside carved halls)
+        if (isCarvedMask[k]) {
+          const rowBand = Math.floor(j / 16);
+          const ox = (rowBand % 2) * 12;
+          const onJoint = j % 16 === 0 || (i + ox) % 24 === 0;
+          if (onJoint && wallAO > 0.25) {
+            floorCol = mix(floorCol, [30, 24, 19], 0.38);
+          }
         }
 
-        // Subterranean luminescent river + wet stone banks
+        // Natural deep slate-indigo subterranean river (NO neon glow!)
         const rd = riverDist[k];
-        if (rd < 0.032) {
-          const wDepth = Math.min(1, (0.032 - rd) / 0.024);
-          const ripple = Math.sin(i * 0.28 + j * 0.12) * 0.08;
-          const riverCol = mix([42, 74, 88], [76, 134, 152], wDepth * 0.78 + ripple);
-          floorCol = mix(floorCol, riverCol, Math.min(1, wDepth * 1.15));
-        } else if (rd < 0.042) {
-          floorCol = mix(floorCol, [34, 30, 26], 0.35);
+        if (rd < 0.020) {
+          const wDepth = Math.min(1, (0.020 - rd) / 0.014);
+          const ripple = Math.sin(i * 0.22 + Math.sin(j * 0.14) * 3) * 0.07;
+          const waterCol = mix([36, 56, 68], [56, 86, 102], wDepth * 0.72 + ripple);
+          floorCol = mix(floorCol, waterCol, Math.min(1, wDepth * 1.2));
+          // Subtle shoreline foam highlight
+          if (rd > 0.0165) floorCol = mix(floorCol, [148, 162, 166], 0.34);
+        } else if (rd < 0.027) {
+          floorCol = mix(floorCol, [30, 26, 22], 0.42);
         }
 
-        // Crisp dark ink wall outline right at the SDF zero crossing
-        if (d > -0.005) {
-          floorCol = mix(floorCol, [14, 10, 8], 0.82);
+        // Sharp dark hand-inked wall outline
+        if (d > -0.0032) {
+          floorCol = [12, 9, 7];
         }
-        rgb = mix(floorCol, grain > 0 ? [168, 144, 120] : [14, 10, 8], Math.abs(grain) * 0.8);
+        rgb = mix(floorCol, grain > 0 ? [174, 152, 128] : [14, 10, 8], Math.abs(grain) * 0.78);
       }
 
       const idx = k * 4;
@@ -220,30 +236,81 @@ export function renderDungeon(scene: Scene) {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(raster, 0, 0, W, H);
 
-    // Warm flickering torchlight pools + stone pillars in carved halls
-    for (const rm of rooms) {
+    // Carved stone arched bridges where north-south passages cross the subterranean river!
+    for (const bxNorm of [rooms[0].x * 0.5 + rooms[3].x * 0.5, rooms[1].x * 0.5 + rooms[4].x * 0.5]) {
+      const bx = bxNorm * W;
+      const by = riverAt(bxNorm) * H;
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 14, 10, 0.55)";
+      ctx.fillRect(bx - 16, by - 22, 36, 48);
+      ctx.fillStyle = "rgba(138, 122, 104, 0.96)";
+      ctx.fillRect(bx - 15, by - 24, 30, 48);
+      ctx.strokeStyle = "rgba(26, 20, 16, 0.9)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx - 15, by - 24, 30, 48);
+      // Flagstone planks across bridge
+      ctx.strokeStyle = "rgba(56, 44, 34, 0.55)";
+      ctx.lineWidth = 1;
+      for (let sy = by - 16; sy <= by + 16; sy += 8) {
+        path(ctx, [[bx - 14, sy], [bx + 14, sy]]);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Carved stone stairs, rubble pebbles, columns & warm brazier pools
+    rooms.forEach((rm, idx) => {
       const rx = rm.x * W;
       const ry = rm.y * H;
-      const glow = ctx.createRadialGradient(rx, ry, 4, rx, ry, rm.rx * W * 1.1);
-      glow.addColorStop(0, "rgba(232, 138, 72, 0.22)");
+
+      // Subtle warm brazier glow
+      const glow = ctx.createRadialGradient(rx, ry, 3, rx, ry, rm.rx * W * 0.95);
+      glow.addColorStop(0, "rgba(224, 128, 64, 0.18)");
       glow.addColorStop(1, "rgba(184, 92, 58, 0)");
       ctx.fillStyle = glow;
-      dot(ctx, rx, ry, rm.rx * W * 1.1);
+      dot(ctx, rx, ry, rm.rx * W * 0.95);
 
       if (rm.carved) {
-        const dx = rm.rx * W * 0.52;
-        const dy = rm.ry * H * 0.48;
+        const dx = rm.rx * W * 0.56;
+        const dy = rm.ry * H * 0.52;
         for (const [ox, oy] of [[-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy]]) {
           ctx.fillStyle = "rgba(14, 10, 8, 0.65)";
           dot(ctx, rx + ox + 2, ry + oy + 2, 5.2);
-          ctx.fillStyle = "rgba(146, 124, 104, 0.92)";
+          ctx.fillStyle = "rgba(154, 136, 116, 0.94)";
           dot(ctx, rx + ox, ry + oy, 4.6);
-          ctx.strokeStyle = "rgba(28, 22, 18, 0.85)";
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(24, 18, 14, 0.88)";
+          ctx.lineWidth = 1.1;
           ctx.stroke();
         }
+        // Carved stone descent staircase in chamber 0
+        if (idx === 0) {
+          ctx.save();
+          ctx.fillStyle = "rgba(76, 64, 54, 0.92)";
+          ctx.fillRect(rx - 14, ry - 18, 28, 36);
+          ctx.strokeStyle = "rgba(22, 16, 12, 0.9)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(rx - 14, ry - 18, 28, 36);
+          for (let s = 1; s <= 5; s++) {
+            const sy = ry - 18 + s * 6;
+            path(ctx, [[rx - 13, sy], [rx + 13, sy]]);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      } else {
+        // Scattered limestone rubble stones inside natural karst caves
+        for (let r = 0; r < 14; r++) {
+          const a = rand() * Math.PI * 2;
+          const dist = (0.35 + rand() * 0.5) * rm.rx * W;
+          const px = rx + Math.cos(a) * dist;
+          const py = ry + Math.sin(a) * dist * 0.85;
+          ctx.fillStyle = "rgba(38, 30, 24, 0.72)";
+          dot(ctx, px + 1, py + 1, 2.2 + rand() * 2.4);
+          ctx.fillStyle = "rgba(124, 106, 88, 0.82)";
+          dot(ctx, px, py, 1.8 + rand() * 2.0);
+        }
       }
-    }
+    });
   });
 }
 

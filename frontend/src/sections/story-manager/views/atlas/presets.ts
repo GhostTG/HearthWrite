@@ -5,7 +5,6 @@ export const PRESETS = [
   { id: "world", name: "Regional World" },
   { id: "sector", name: "Star Sector" },
   { id: "dungeon", name: "Cavern & Dungeon" },
-  { id: "transit", name: "Metro & Transit" },
   { id: "orbital", name: "Solar System" },
   { id: "tactical", name: "Battlefield" },
 ] as const;
@@ -70,7 +69,6 @@ export const FLOORPLAN_STYLES = [
   ["manor", "Manor House"],
   ["tavern", "Tavern & Inn"],
   ["temple", "Temple & Cathedral"],
-  ["starship", "Starship Deck"],
 ] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
