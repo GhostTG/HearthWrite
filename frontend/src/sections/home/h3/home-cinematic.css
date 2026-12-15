@@ -373,15 +373,17 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .chev svg { width: 13px; height: 13px; }
 .hw-h3 .hero.cin .chev.flip { transform: scaleX(-1); }
 
-/* Alcove stage: standing spines left + right-flush window & incense right */
+/* Alcove stage: standing spines left + right-flush window & incense seated ON the shelf deck */
 .hw-h3 .hero.cin .alcove-stage {
   flex: 1 1 auto;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   padding-left: 18px;
+  margin-bottom: -6px;
   min-width: 0;
   position: relative;
+  z-index: 5;
 }
 .hw-h3 .hero.cin .row7 {
   display: flex;
@@ -420,20 +422,19 @@ html.hw-h3-home .hw-h3 .page {
   height: 354px;
 }
 
-/* Pronounced 22px 3D Foreshortened Perspective Shelf inside the Right Alcove */
+/* Pronounced 22px 3D Flush Brass-Rimmed Shelf inside the Right Alcove */
 .hw-h3 .hero.cin .alcove-shelf {
   flex: none;
   height: 22px;
   display: flex;
   flex-direction: column;
   position: relative;
-  z-index: 5;
+  z-index: 2;
 }
 .hw-h3 .hero.cin .alcove-shelf .deck {
   height: 7px;
   background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
   border-bottom: 2px solid var(--ledge-edge);
-  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
 }
 .hw-h3 .hero.cin .alcove-shelf .fascia {
   height: 11px;

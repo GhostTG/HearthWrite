@@ -62,7 +62,7 @@ body,
 .wnav-flyout-body {
   background: var(--surface);
   color: var(--text);
-  border-radius: 14px;
+  border-radius: var(--r-tray);
   padding: 6px 0;
   box-shadow: var(--raised);
 }

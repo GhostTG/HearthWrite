@@ -67,11 +67,11 @@
   --hw-shadow-fire: 0 10px 24px rgba(var(--hw-flame-rgb), 0.16);
 
   /* Radii */
-  --hw-radius-sm: 8px;
-  --hw-radius-md: 12px;
-  --hw-radius-lg: 16px;
-  --hw-radius-xl: 20px;
-  --hw-radius-2xl: 24px;
+  --hw-radius-sm: 6px;
+  --hw-radius-md: 8px;
+  --hw-radius-lg: 10px;
+  --hw-radius-xl: 10px;
+  --hw-radius-2xl: 12px;
 
   /* Layout */
   /*

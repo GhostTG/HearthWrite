@@ -32,7 +32,7 @@
   align-content: center;
   min-width: 0;
   padding: 14px 14px 12px;
-  border-radius: 18px;
+  border-radius: var(--r-tray, 10px);
   background: var(--well);
   box-shadow: var(--recess);
 }

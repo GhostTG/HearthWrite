@@ -7,14 +7,14 @@
 .lib-slab,
 .md-slab {
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: var(--r-tray);
   box-shadow: var(--raised);
   color: var(--text);
 }
 .md-well,
 .lib-well {
   background: var(--well);
-  border-radius: calc(var(--radius) - 6px);
+  border-radius: var(--r-well);
   box-shadow: var(--recess);
   color: var(--text);
 }
@@ -37,7 +37,7 @@
   flex-wrap: wrap;
   gap: 2px;
   padding: 5px;
-  border-radius: 22px;
+  border-radius: var(--r-tray);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -48,7 +48,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -61,7 +61,7 @@
 .lib-tab .ln {
   min-width: 24px;
   padding: 4px 7px;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--muted);
   font: 700 12px/1 var(--ui);
@@ -126,8 +126,8 @@
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 0 12px;
-  border-radius: 99px;
+  padding: 0 11px;
+  border-radius: 6px;
   font: 700 12px/1 var(--ui);
   background: var(--well);
   color: var(--muted);
@@ -253,10 +253,10 @@ a.clink:hover {
   padding: 18px 12px 23px;
   width: auto;
   max-width: none;
-  border-top: 1px solid var(--cline);
+  border-top: 1px solid color-mix(in srgb, var(--ledge-edge) 20%, transparent);
   color: var(--muted);
   font: 600 13px/1 var(--ui);
-  box-shadow: inset 0 8px 12px -10px var(--shade-clay);
+  box-shadow: none;
   box-sizing: border-box;
 }
 .foot .flogo,
