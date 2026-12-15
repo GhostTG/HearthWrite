@@ -61,7 +61,7 @@
 .hw-notifications-app .lib-count { min-width: 32px; justify-content: center; }
 .hw-notifications-app .lib-total b,
 .hw-notifications-app .lib-count { color: var(--text); font-family: var(--ui); }
-.hw-notifications-app .section-link,
+.hw-notifications-app .section-link svg,
 .hw-notifications-app .cbtn svg,
 .hw-notifications-app .clay-pill svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; }
 .hw-notifications-app .section-link {

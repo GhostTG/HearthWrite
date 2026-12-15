@@ -150,7 +150,7 @@
 
 .hw-ss__tile-tag {
   padding: 5px 11px;
-  border-radius: var(--hw-radius-pill, var(--radius));
+  border-radius: var(--r-tag, 6px);
   background: var(--well);
   box-shadow: var(--recess);
   font-size: 0.7rem;

@@ -21,7 +21,7 @@
   width: min(280px, 46vw);
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 99px;
+  border-radius: var(--radius, 8px);
   color: var(--muted);
 }
 
@@ -56,7 +56,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius, 8px);
   background: var(--control);
   box-shadow: var(--clay-press);
   color: var(--muted);
@@ -168,7 +168,7 @@
 .hw-chapter-read-state {
   flex: none;
   padding: 3px 8px;
-  border-radius: 99px;
+  border-radius: var(--radius, 8px);
   background: var(--control);
   color: var(--muted);
   font: 700 10px/1 var(--ui);

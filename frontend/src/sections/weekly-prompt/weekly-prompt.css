@@ -210,7 +210,7 @@ body.hw-arena-page :is(.entry-header, .entry-hero, .page-header, .wp-block-post-
   gap: 6px;
   min-height: 28px;
   padding: 0 12px;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--muted);
@@ -452,7 +452,7 @@ a.wp2-pill--link:hover {
   min-width: 30px;
   height: 24px;
   padding: 0 9px;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--muted);
@@ -468,7 +468,7 @@ a.wp2-pill--link:hover {
   align-items: center;
   min-height: 34px;
   padding: 0 16px;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--control);
   box-shadow: var(--clay-press);
   color: var(--muted);
@@ -528,7 +528,7 @@ a.wp2-pill--link:hover {
 .wp2-feat {
   flex: none;
   padding: 5px 10px;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--pri-shine);
   color: var(--pri-ink);
   font: 700 11px/1 var(--ui);
@@ -600,7 +600,7 @@ a.wp2-pill--link:hover {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 99px;
+  border-radius: 6px;
   background: transparent;
   color: var(--ember);
   cursor: pointer;

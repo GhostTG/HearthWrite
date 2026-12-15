@@ -181,7 +181,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   min-height: 24px;
   padding: 0 9px;
-  border-radius: var(--hw-radius-pill);
+  border-radius: 6px;
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--muted);
@@ -288,7 +288,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   min-height: 22px;
   padding: 0 8px;
-  border-radius: var(--hw-radius-pill);
+  border-radius: 6px;
   background: var(--cbtn);
   color: var(--pri-ink);
   font: 700 10px/1 var(--ui);

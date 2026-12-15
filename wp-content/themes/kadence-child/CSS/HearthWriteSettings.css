@@ -107,7 +107,7 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
   flex-direction: column;
   gap: 2px;
   padding: 10px 14px;
-  border-radius: 18px;
+  border-radius: var(--radius, 8px);
   color: var(--text);
   text-decoration: none;
   transition: background-color 140ms ease;
@@ -303,7 +303,7 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
 }
 .hw-settings__card {
   padding: 16px 18px;
-  border-radius: 18px;
+  border-radius: var(--radius, 8px);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -447,7 +447,7 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
   margin-left: 8px;
   padding: 3px 12px;
   border: 0;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--control);
   color: var(--text);
   font: 700 12px/1.4 var(--ui);
@@ -471,7 +471,7 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
 .hw-settings__banner {
   margin: 12px 0 0;
   padding: 10px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-tray, 10px);
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--text);
@@ -509,7 +509,7 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 99px;
+  border-radius: 6px;
   background: var(--surface);
   box-shadow: var(--recess);
   color: var(--muted);
