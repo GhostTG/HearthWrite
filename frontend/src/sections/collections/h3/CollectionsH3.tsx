@@ -17,6 +17,7 @@ import {
   Cap,
   CapStats,
   CoverFace,
+  EmberLayer,
   formatCompact as compactNum,
   H3ShelfProvider,
   Lnk,
@@ -195,9 +196,12 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
       >
         <div className="gs-stage">
           <div className="gs-lead">
-            <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
-              <CoverFace s={feat} w={218} />
-            </a>
+            <div className="gs-lead-cov-wrap hw-fx-embers hw-fx-embers--dramatic">
+              <EmberLayer dramatic />
+              <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
+                <CoverFace s={feat} w={218} />
+              </a>
+            </div>
             <div className="gs-lead-copy">
               <div className="crown-open">
                 <span className="cr-ico">

@@ -178,6 +178,11 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   align-items: end;
   min-width: 0;
 }
+.hw-h3 .gs-lead-cov-wrap {
+  position: relative;
+  flex: none;
+  overflow: visible;
+}
 .hw-h3 .gs-lead-cov {
   position: relative;
   display: block;
@@ -313,7 +318,12 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   .hw-h3 .gs-stage,
   .hw-h3 .gs-under { grid-template-columns: 580px minmax(0, 1fr); gap: 32px; }
   .hw-h3 .gs-lead { grid-template-columns: 226px minmax(0, 1fr); gap: 24px; }
-  .hw-h3 .gs-lead-cov { width: 226px; }
+  .hw-h3 .gs-lead-cov-wrap {
+  position: relative;
+  flex: none;
+  overflow: visible;
+}
+.hw-h3 .gs-lead-cov { width: 226px; }
   .hw-h3 .gs-cov,
   .hw-h3 .gs-cm { max-width: 168px; }
 }
@@ -329,7 +339,12 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
 }
 @media (max-width: 720px) {
   .hw-h3 .gs-lead { grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
-  .hw-h3 .gs-lead-cov { width: 132px; }
+  .hw-h3 .gs-lead-cov-wrap {
+  position: relative;
+  flex: none;
+  overflow: visible;
+}
+.hw-h3 .gs-lead-cov { width: 132px; }
   .hw-h3 .gs-lead-copy h3 { font-size: 26px; }
   .hw-h3 .gs-rest,
   .hw-h3 .gs-a-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

@@ -41,7 +41,7 @@ export function TrendingShowcase({
       <div className="tr1-well">
         <div className="tr1-stage">
           <div className="tr1-lead">
-            <Book card={lead} w={204} cls="tr1-lead-cov" />
+            <Book card={lead} w={204} cls="tr1-lead-cov" dramaticEmbers={ranked} />
             <div className="tr1-lead-copy">
               <div className="crown-open">
                 <span className="cr-ico"><CrownIcon /></span>

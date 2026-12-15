@@ -13,7 +13,7 @@ import { decode } from "../../home/h3/h3data";
 import { overlayBlurb } from "../../../lib/storyFormat";
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
-import { CapStats, CoverFace, formatCompact as compact } from "../../../shared/h3/shelf";
+import { CapStats, CoverFace, EmberLayer, formatCompact as compact } from "../../../shared/h3/shelf";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
 
@@ -175,19 +175,14 @@ export function CollectionsTrending({
         <div className="ch-stage" role="tabpanel" aria-label={current.title}>
           <div className="ch-lead">
             <div
-              className={`ch-lead-cov hw-fx-embers${
+              className={`ch-lead-cov hw-fx-embers hw-fx-embers--dramatic${
                 current.id === "most_boosted" || current.stat_kind === "boost"
                   ? " hw-fx-sparkles"
                   : ""
               }`}
             >
               <div className="ch-cov-halo" aria-hidden="true" />
-              <span className="hw-fx-embers__layer" aria-hidden="true">
-                <i className="hw-fx-embers__mote" />
-                <i className="hw-fx-embers__mote" />
-                <i className="hw-fx-embers__mote" />
-                <i className="hw-fx-embers__mote" />
-              </span>
+              <EmberLayer dramatic />
               {current.id === "most_boosted" || current.stat_kind === "boost" ? (
                 <span className="hw-fx-sparkles__layer" aria-hidden="true">
                   <i className="hw-fx-sparkles__glint" />

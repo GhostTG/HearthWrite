@@ -118,6 +118,20 @@ export function CapStats({ card }: { card: CardDTO }) {
   );
 }
 
+export function EmberLayer({ dramatic = false }: { dramatic?: boolean }) {
+  const count = dramatic ? 12 : 6;
+  return (
+    <span
+      className={`hw-fx-embers__layer${dramatic ? " hw-fx-embers__layer--dramatic" : ""}`}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }, (_, idx) => (
+        <i className="hw-fx-embers__mote" key={idx} />
+      ))}
+    </span>
+  );
+}
+
 export function Book({
   card,
   w,
@@ -125,6 +139,7 @@ export function Book({
   lead = false,
   overlay = false,
   rank,
+  dramaticEmbers = false,
   boosted = false,
   wtrPin = true,
   priority = false,
@@ -135,6 +150,7 @@ export function Book({
   lead?: boolean;
   overlay?: boolean;
   rank?: number;
+  dramaticEmbers?: boolean;
   boosted?: boolean;
   wtrPin?: boolean;
   priority?: boolean;
@@ -142,21 +158,14 @@ export function Book({
   void overlay;
   const title = decode(card.title);
   const modal = useStoryModal();
-  const isPodium = Boolean(rank && rank > 0 && rank <= 3);
+  const isPodium = Boolean(dramaticEmbers || (rank && rank > 0 && rank <= 3));
   const isBoosted = Boolean(
     boosted || card.boosted || card.stat_kind === "boost" || (card.supporters ?? 0) > 0,
   );
-  const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
+  const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${dramaticEmbers ? " hw-fx-embers--dramatic" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
   return (
     <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""}${fxClasses} ${cls}`.trim()}>
-      {isPodium ? (
-        <span className="hw-fx-embers__layer" aria-hidden="true">
-          <i className="hw-fx-embers__mote" />
-          <i className="hw-fx-embers__mote" />
-          <i className="hw-fx-embers__mote" />
-          <i className="hw-fx-embers__mote" />
-        </span>
-      ) : null}
+      {isPodium ? <EmberLayer dramatic={dramaticEmbers} /> : null}
       {isBoosted ? (
         <span className="hw-fx-sparkles__layer" aria-hidden="true">
           <i className="hw-fx-sparkles__glint" />
