@@ -808,11 +808,11 @@ body.hw-profile-page main.lib.md-p2d {
   max-height: none !important;
   min-height: calc(100vh - 60px);
   border-radius: 0 !important;
-  padding: 28px 0 48px;
+  padding: 36px 0 56px;
   background:
-    radial-gradient(ellipse 65% 40% at 50% 0%, color-mix(in srgb, var(--cbtn) 24%, transparent), transparent 62%),
-    radial-gradient(ellipse 40% 50% at 8% 35%, color-mix(in srgb, var(--cbtn) 20%, transparent), transparent 65%),
-    radial-gradient(ellipse 40% 50% at 92% 35%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 65%),
+    radial-gradient(ellipse 68% 34% at 50% 6%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 64%),
+    radial-gradient(ellipse 40% 48% at 8% 34%, color-mix(in srgb, var(--cbtn) 15%, transparent), transparent 66%),
+    radial-gradient(ellipse 40% 48% at 92% 34%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 66%),
     var(--room);
   overflow: visible !important;
   overflow-x: clip !important;
@@ -865,10 +865,10 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 /* Unified Steam Header */
 .hw-profile-hybrid .steam-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 268px;
-  gap: 28px 34px;
+  grid-template-columns: auto minmax(0, 1fr) 284px;
+  gap: 24px 32px;
   align-items: center;
-  padding-bottom: 22px;
+  padding-bottom: 24px;
   border-bottom: 1px solid var(--cline);
 }
 
@@ -905,13 +905,13 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 
 .hw-profile-hybrid .steam-head__id {
   display: grid;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 
 .hw-profile-hybrid .steam-name {
   margin: 0;
-  font: 600 clamp(32px, 3vw, 44px)/1 var(--disp);
+  font: 600 clamp(34px, 3vw, 44px)/1.02 var(--disp);
   color: var(--text);
   letter-spacing: -0.015em;
 }
@@ -921,7 +921,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font: 600 12.5px/1.25 var(--ui);
+  font: 600 13px/1.3 var(--ui);
   color: var(--muted);
 }
 
@@ -940,7 +940,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   flex-wrap: wrap;
   align-items: center;
   gap: 9px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .hw-profile-hybrid .steam-seg,
@@ -995,36 +995,45 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 
 /* Tier Crest Card */
 .hw-profile-hybrid .steam-crest {
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: var(--r-shelf);
   background: var(--well);
   box-shadow: var(--recess);
   border: 1px solid var(--cline);
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .hw-profile-hybrid .steam-crest__row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .hw-profile-hybrid .steam-crest__seal {
   flex: none;
   display: grid;
   place-items: center;
+  width: 60px;
+  height: 60px;
+}
+
+.hw-profile-hybrid .steam-crest__seal svg {
+  width: 60px;
+  height: 60px;
+  display: block;
 }
 
 .hw-profile-hybrid .steam-crest__name {
-  font: 700 19px/1.1 var(--disp);
+  font: 600 24px/1.08 var(--disp);
   color: var(--text);
+  letter-spacing: -0.01em;
 }
 
 .hw-profile-hybrid .steam-crest__sub {
-  font: 600 11.5px/1.3 var(--ui);
+  font: 600 12px/1.3 var(--ui);
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .hw-profile-hybrid .steam-crest__btn {
@@ -1065,7 +1074,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
     inset 0 1px 0 color-mix(in srgb, var(--paper) 9%, transparent),
     0 10px 24px color-mix(in srgb, var(--shade-clay) 58%, transparent);
   border: 1px solid color-mix(in srgb, var(--cline) 75%, transparent);
-  padding: 16px 18px;
+  padding: 18px 20px;
   min-width: 0;
 }
 
@@ -1084,38 +1093,60 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  min-height: 28px;
+  margin-bottom: 14px;
 }
 
 .hw-profile-hybrid .csh--tight {
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 .hw-profile-hybrid .cst {
   margin: 0;
-  font: 600 23px/1.05 var(--disp);
+  font: 600 25px/1.1 var(--disp);
   color: var(--text);
+  letter-spacing: -0.01em;
 }
 
 .hw-profile-hybrid .cst--sm {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .hw-profile-hybrid .cshr {
   display: flex;
   align-items: center;
   gap: 7px;
+  flex: none;
 }
 
 .hw-profile-hybrid .clay-pill.recess {
+  min-height: 24px;
+  min-width: 26px;
+  padding: 4px 10px;
+  justify-content: center;
+  border-radius: var(--jacket);
   background: var(--well);
   box-shadow: var(--recess);
+  font: 700 11.5px/1 var(--ui);
   color: var(--muted);
 }
 
 .hw-profile-hybrid .clay-pill.recess b {
   color: var(--text);
+}
+
+.hw-profile-hybrid .clay-pill.section-link {
+  min-height: 28px;
+  padding: 5px 12px;
+  border-radius: var(--jacket);
+  font: 700 12px/1 var(--ui);
+}
+
+.hw-profile-hybrid .pf-empty {
+  margin: 0;
+  font: italic 400 14px/1.5 var(--acc);
+  color: var(--muted);
 }
 
 .hw-profile-hybrid .bento-well {
@@ -1220,22 +1251,23 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 
 /* Streak & Top Genres */
 .hw-profile-hybrid .big-num {
-  font: 700 44px/0.95 var(--ui);
+  font: 700 46px/0.95 var(--ui);
   color: var(--text);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .hw-profile-hybrid .big-num__unit {
-  font-size: 19px;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--clink);
-  margin-left: 5px;
+  margin-left: 6px;
 }
 
 .hw-profile-hybrid .bento-sub {
-  font: 600 11.5px/1.3 var(--ui);
+  font: 600 12px/1.35 var(--ui);
   color: var(--muted);
-  margin-top: 6px;
+  margin-top: 7px;
 }
 
 .hw-profile-hybrid .bento-genres {
@@ -1497,12 +1529,12 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 
 .hw-profile-hybrid .bento-latest {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   justify-items: start;
 }
 
 .hw-profile-hybrid .bento-latest__title {
-  font: 600 19px/1.15 var(--disp);
+  font: 600 22px/1.18 var(--disp);
   color: var(--text);
   text-decoration: none;
 }
@@ -1513,7 +1545,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 
 .hw-profile-hybrid .bento-prompts-list {
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .hw-profile-hybrid .bento-prompt-row {
@@ -1523,7 +1555,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 }
 
 .hw-profile-hybrid .bento-prompt-title {
-  font: 600 15px/1.2 var(--disp);
+  font: 600 16.5px/1.25 var(--disp);
   color: var(--text);
   text-decoration: none;
 }
@@ -1542,9 +1574,9 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
     inset 5px 5px 12px color-mix(in srgb, var(--shade-clay) 78%, transparent),
     inset -4px -4px 10px color-mix(in srgb, var(--lit-clay) 42%, transparent);
   border: 1px solid color-mix(in srgb, var(--cline) 60%, transparent);
-  padding: 15px 17px;
+  padding: 16px 18px;
   display: grid;
-  gap: 11px;
+  gap: 12px;
 }
 
 .hw-profile-hybrid .side-head-row {
@@ -1552,19 +1584,22 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 26px;
 }
 
 .hw-profile-hybrid .side-title {
   margin: 0;
-  font: 600 20px/1 var(--disp);
+  font: 600 22px/1.1 var(--disp);
   color: var(--text);
+  letter-spacing: -0.01em;
 }
 
 .hw-profile-hybrid .side-live {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 700 12.5px/1 var(--ui);
+  font: 700 12px/1 var(--ui);
+  letter-spacing: 0.02em;
   color: var(--ok);
 }
 
@@ -1576,17 +1611,17 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 }
 
 .hw-profile-hybrid .side-live__detail {
-  font: 600 14px/1.35 var(--acc);
-  color: var(--muted);
+  font: 600 16px/1.3 var(--disp);
+  color: var(--text);
 }
 
 .hw-profile-hybrid .side-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 7px 0;
+  padding: 9px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--cline) 45%, transparent);
-  font: 600 12.5px/1 var(--ui);
+  font: 600 13px/1.15 var(--ui);
   color: var(--muted);
 }
 
@@ -1609,26 +1644,30 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 .hw-profile-hybrid .side-comm-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   text-decoration: none;
 }
 
 .hw-profile-hybrid .side-comm-ini {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
+  justify-content: center;
+  border-radius: var(--jacket);
+  font: 700 12px/1 var(--ui);
   flex: none;
 }
 
 .hw-profile-hybrid .side-comm-name {
-  font: 700 14.5px/1.1 var(--disp);
+  font: 600 16px/1.15 var(--disp);
   color: var(--text);
 }
 
 .hw-profile-hybrid .side-comm-meta {
-  font: 600 11px/1.2 var(--ui);
+  font: 600 12px/1.25 var(--ui);
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .hw-profile-hybrid .side-list-name {
