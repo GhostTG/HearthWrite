@@ -26,48 +26,78 @@ function imagePreview({ ctx, palette }: Scene) {
   ctx.lineTo(425, 280); ctx.moveTo(480, 225); ctx.lineTo(535, 280); ctx.stroke();
 }
 
-export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate = "temperate", seaLevel = "balanced", floor = 0, layers, features, sculptOps, preview = false }: {
-  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; preview?: boolean;
+export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive }: {
+  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; preview?: boolean; interactive?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  const samplerRef = useRef<CanvasRenderingContext2D | null>(null);
+  const sizeRef = useRef({ w: 0, h: 0 });
+  const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive });
+  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive };
+
+  const paintRef = useRef<(force?: boolean) => void>(() => {});
+  paintRef.current = (force = false) => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
-    const sampler = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    if (!canvas || !ctx || !sampler) return;
-    let pending = 0;
-    let lastW = 0;
-    let lastH = 0;
-    function paint(force = false) {
-      if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
-      const nextW = Math.round(canvas.clientWidth * ratio);
-      const nextH = Math.round(canvas.clientHeight * ratio);
-      if (!force && nextW === lastW && nextH === lastH) return;
-      lastW = nextW;
-      lastH = nextH;
+    if (!samplerRef.current) {
+      samplerRef.current = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    }
+    const sampler = samplerRef.current;
+    if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
+
+    const p = propsRef.current;
+    const ratio = p.interactive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const nextW = Math.round(canvas.clientWidth * ratio);
+    const nextH = Math.round(canvas.clientHeight * ratio);
+    const resized = nextW !== sizeRef.current.w || nextH !== sizeRef.current.h;
+    if (!force && !resized) return;
+    if (resized) {
+      sizeRef.current = { w: nextW, h: nextH };
       canvas.width = nextW;
       canvas.height = nextH;
-      const palette = readPalette(sampler, canvas);
-      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-      const scene = { ctx, palette, seed, style, theme, climate, seaLevel, floor, layers: readLayers(layers, preset), features: readFeatures(features), sculptOps, preview };
-      if (preview || preset !== "image") {
-        ctx.fillStyle = color(palette.ground);
-        ctx.fillRect(0, 0, W, H);
+    }
+
+    const palette = readPalette(sampler, canvas);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    const scene: Scene = {
+      ctx,
+      palette,
+      seed: p.seed,
+      style: p.style,
+      theme: p.theme,
+      climate: p.climate,
+      seaLevel: p.seaLevel,
+      floor: p.floor ?? 0,
+      layers: readLayers(p.layers, p.preset),
+      features: readFeatures(p.features),
+      sculptOps: p.sculptOps,
+      preview: Boolean(p.preview || p.interactive),
+    };
+    if (scene.preview || p.preset !== "image") {
+      ctx.fillStyle = color(palette.ground);
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (p.preset === "image") {
+      if (scene.preview) imagePreview(scene);
+    } else if (p.preset === "sketch") {
+      if (scene.layers.grid.visible) {
+        ctx.globalAlpha = scene.layers.grid.opacity;
+        grid(ctx, palette.ink, 48);
       }
-      if (preset === "image") {
-        if (preview) imagePreview(scene);
-      } else if (preset === "sketch") {
-        if (scene.layers.grid.visible) {
-          ctx.globalAlpha = scene.layers.grid.opacity;
-          grid(ctx, palette.ink, 48);
-        }
-      } else renderers[preset](scene);
+    } else {
+      renderers[p.preset](scene);
     }
-    function schedule(force = false) {
+  };
+
+  // Observers mount ONCE per canvas lifecycle (never torn down during sculpting!)
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let pending = 0;
+    const schedule = (force = false) => {
       cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(() => paint(force));
-    }
+      pending = requestAnimationFrame(() => paintRef.current(force));
+    };
     const size = new ResizeObserver(() => schedule(false));
     size.observe(canvas);
     const themeObserver = new MutationObserver(() => schedule(true));
@@ -83,6 +113,13 @@ export function AtlasCanvas({ preset, seed, style = "", theme = "biome", climate
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview]);
+  }, []);
+
+  // Fast single-rAF repaint whenever scene props or sculptOps change
+  useEffect(() => {
+    const id = requestAnimationFrame(() => paintRef.current(true));
+    return () => cancelAnimationFrame(id);
+  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive]);
+
   return <canvas className="atlas-raster" ref={ref} aria-hidden="true" />;
 }

@@ -1,3 +1,4 @@
+import { noise2D } from "./engine";
 import type { WorldSimulation } from "./worldSimTypes";
 
 export type SculptBrush = "raise" | "lower" | "smooth" | "water" | "biome";
@@ -13,7 +14,7 @@ export interface SculptOp {
   r: number;
   /** Strength multiplier [0.1..1] */
   s: number;
-  /** Optional biome ID (0..10) when k === 'biome' */
+  /** Optional biome ID (0..10) when k === 'biome' or k === 'raise' (-1 = auto-match) */
   b?: number;
 }
 
@@ -39,6 +40,36 @@ export const SCULPT_BIOMES: ReadonlyArray<readonly [number, string]> = [
   [1, "Alpine"],
 ];
 
+const SCULPT_NOISE = noise2D("hearthwrite-sculpt-fractal-v2");
+const SCULPT_DETAIL = noise2D("hearthwrite-sculpt-detail-v2");
+
+/**
+ * Samples the terrain biome at normalized (x, y). If the exact point is ocean,
+ * searches outward in a small spiral for the nearest existing land biome.
+ */
+export function sampleBiomeAt(sim: WorldSimulation, x: number, y: number): number {
+  const { cols, rows, heights, biome } = sim;
+  const cx = Math.max(0, Math.min(cols - 1, Math.round(x * (cols - 1))));
+  const cy = Math.max(0, Math.min(rows - 1, Math.round(y * (rows - 1))));
+  const centerIdx = cy * cols + cx;
+  if (heights[centerIdx] >= 0) return biome[centerIdx];
+
+  // Spiral outward up to ~18% of map width to find nearest land biome
+  const maxR = Math.round(cols * 0.18);
+  for (let r = 2; r <= maxR; r += 2) {
+    const steps = Math.max(8, r * 3);
+    for (let s = 0; s < steps; s++) {
+      const a = (s / steps) * Math.PI * 2;
+      const nx = Math.round(cx + Math.cos(a) * r);
+      const ny = Math.round(cy + Math.sin(a) * r);
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+      const k = ny * cols + nx;
+      if (heights[k] >= 0) return biome[k];
+    }
+  }
+  return 6; // Fallback to Plains in open deep ocean
+}
+
 export function parseSculptOps(raw: string | undefined): SculptOp[] {
   if (!raw) return [];
   try {
@@ -59,7 +90,6 @@ export function parseSculptOps(raw: string | undefined): SculptOp[] {
 }
 
 export function serializeSculptOps(ops: SculptOp[]): string {
-  // Compact 3-decimal quantization keeps 150+ strokes well under 12 KB
   const compact = ops.map((op) => {
     const base: SculptOp = {
       k: op.k,
@@ -76,14 +106,15 @@ export function serializeSculptOps(ops: SculptOp[]): string {
 
 /**
  * Applies non-destructive author sculpting ops onto a cloned copy of the
- * deterministic WorldSimulation typed arrays so cached base simulations
- * remain pure and Undo / Redo / Reset to Seed is instantaneous.
+ * deterministic WorldSimulation typed arrays with fractal-feathered native
+ * brush edges, terrain-matched raising, and true multi-pass smoothing.
  */
 export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSimulation {
   if (!ops.length) return base;
 
   const { cols, rows } = base;
   const heights = new Float32Array(base.heights);
+  const ridges = new Float32Array(base.ridges);
   const biome = new Uint8Array(base.biome);
   const lakeMask = new Float32Array(base.lakeMask);
   const riparian = new Float32Array(base.riparian);
@@ -94,76 +125,142 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
   for (const op of ops) {
     const cx = op.x * cols;
     const cy = op.y * rows;
-    const radX = Math.max(2, op.r * cols);
-    const radY = Math.max(2, op.r * rows);
-    const minX = Math.max(1, Math.floor(cx - radX));
-    const maxX = Math.min(cols - 2, Math.ceil(cx + radX));
-    const minY = Math.max(1, Math.floor(cy - radY));
-    const maxY = Math.min(rows - 2, Math.ceil(cy + radY));
-    const strength = Math.max(0.05, Math.min(1, op.s || 0.5));
+    const radX = Math.max(2.5, op.r * cols);
+    const radY = Math.max(2.5, op.r * rows);
+    const padX = Math.ceil(radX * 1.32);
+    const padY = Math.ceil(radY * 1.32);
+    const minX = Math.max(1, Math.floor(cx - padX));
+    const maxX = Math.min(cols - 2, Math.ceil(cx + padX));
+    const minY = Math.max(1, Math.floor(cy - padY));
+    const maxY = Math.min(rows - 2, Math.ceil(cy + padY));
+    const strength = Math.max(0.05, Math.min(1, op.s || 0.6));
 
     if (op.k === "raise" || op.k === "lower") {
       touchedCoast = true;
       const sign = op.k === "raise" ? 1 : -1;
+      // Resolve target biome for Raise Land (explicit picked biome or auto-matched nearest land)
+      const targetBiome =
+        sign > 0
+          ? typeof op.b === "number" && op.b >= 0
+            ? Math.max(0, Math.min(10, op.b))
+            : sampleBiomeAt({ ...base, heights, biome }, op.x, op.y)
+          : -1;
+
       for (let j = minY; j <= maxY; j++) {
+        const ny = j / rows;
         const dy = (j - cy) / radY;
-        const dy2 = dy * dy;
         for (let i = minX; i <= maxX; i++) {
+          const nx = i / cols;
           const dx = (i - cx) / radX;
-          const d2 = dx * dx + dy2;
-          if (d2 >= 1) continue;
-          const falloff = (1 - d2) * (1 - d2);
+          const d = Math.hypot(dx, dy);
+          if (d >= 1.32) continue;
+
+          // Fractal edge warp so sculpted coastlines & hills look 100% native!
+          const nEdge =
+            SCULPT_NOISE(nx * 14 + 1.3, ny * 14 + 4.7, 3) * 0.34 +
+            SCULPT_DETAIL(nx * 32 + 7.1, ny * 32 + 2.9, 2) * 0.14;
+          const warpedD = Math.max(0, d + nEdge * (0.45 + d * 0.55));
+          if (warpedD >= 1) continue;
+
+          const falloff = Math.pow(1 - warpedD * warpedD, 1.8);
           const k = j * cols + i;
-          const nextH = heights[k] + sign * falloff * 0.24 * strength;
+          const wasSea = heights[k] < 0;
+          const ridgeBoost = 1 + SCULPT_DETAIL(nx * 24 + 3.1, ny * 24 + 8.4, 2) * 0.35;
+          const nextH = heights[k] + sign * falloff * 0.28 * strength * ridgeBoost;
           heights[k] = Math.max(-1, Math.min(1, nextH));
-          if (sign > 0 && heights[k] >= 0 && biome[k] === 0) {
-            biome[k] = 6; // Freshly raised land defaults to fertile plains
+
+          if (sign > 0 && heights[k] >= 0) {
+            if (wasSea || (typeof op.b === "number" && op.b >= 0 && falloff > 0.28)) {
+              biome[k] = targetBiome;
+            }
+            lakeMask[k] = Math.max(0, lakeMask[k] - falloff * 0.75);
+          } else if (sign < 0 && heights[k] < 0) {
+            lakeMask[k] = 0;
           }
-          if (sign > 0) lakeMask[k] = Math.max(0, lakeMask[k] - falloff * 0.6);
         }
       }
     } else if (op.k === "smooth") {
       touchedCoast = true;
-      const snap = new Float32Array(heights);
-      for (let j = minY; j <= maxY; j++) {
-        const dy = (j - cy) / radY;
-        for (let i = minX; i <= maxX; i++) {
-          const dx = (i - cx) / radX;
-          const d2 = dx * dx + dy * dy;
-          if (d2 >= 1) continue;
-          const falloff = (1 - d2) * 0.65 * strength;
-          const k = j * cols + i;
-          const avg =
-            (snap[k - 1] + snap[k + 1] + snap[k - cols] + snap[k + cols] + snap[k] * 2) / 6;
-          heights[k] = snap[k] * (1 - falloff) + avg * falloff;
+      // 4-pass neighborhood Gaussian blur over the local bounding box so Smooth visibly works!
+      const bw = maxX - minX + 1;
+      const bh = maxY - minY + 1;
+      const bufH = new Float32Array(bw * bh);
+      const bufR = new Float32Array(bw * bh);
+
+      for (let pass = 0; pass < 4; pass++) {
+        for (let j = minY; j <= maxY; j++) {
+          const dy = (j - cy) / radY;
+          for (let i = minX; i <= maxX; i++) {
+            const dx = (i - cx) / radX;
+            const d2 = dx * dx + dy * dy;
+            const bi = (j - minY) * bw + (i - minX);
+            const k = j * cols + i;
+            if (d2 >= 1) {
+              bufH[bi] = heights[k];
+              bufR[bi] = ridges[k];
+              continue;
+            }
+            const falloff = (1 - d2) * 0.88 * strength;
+            // 9-neighbor weighted Gaussian kernel
+            const avgH =
+              (heights[k] * 4 +
+                (heights[k - 1] + heights[k + 1] + heights[k - cols] + heights[k + cols]) * 2 +
+                (heights[k - cols - 1] + heights[k - cols + 1] + heights[k + cols - 1] + heights[k + cols + 1])) /
+              16;
+            const avgR =
+              (ridges[k] * 4 +
+                (ridges[k - 1] + ridges[k + 1] + ridges[k - cols] + ridges[k + cols]) * 2 +
+                (ridges[k - cols - 1] + ridges[k - cols + 1] + ridges[k + cols - 1] + ridges[k + cols + 1])) /
+              16;
+            bufH[bi] = heights[k] * (1 - falloff) + avgH * falloff;
+            bufR[bi] = ridges[k] * (1 - falloff) + avgR * falloff * 0.82;
+          }
+        }
+        for (let j = minY; j <= maxY; j++) {
+          for (let i = minX; i <= maxX; i++) {
+            const bi = (j - minY) * bw + (i - minX);
+            const k = j * cols + i;
+            heights[k] = bufH[bi];
+            ridges[k] = bufR[bi];
+          }
         }
       }
     } else if (op.k === "water") {
       for (let j = minY; j <= maxY; j++) {
+        const ny = j / rows;
         const dy = (j - cy) / radY;
         for (let i = minX; i <= maxX; i++) {
+          const nx = i / cols;
           const dx = (i - cx) / radX;
-          const d2 = dx * dx + dy * dy;
-          if (d2 >= 1) continue;
+          const d = Math.hypot(dx, dy);
+          if (d >= 1.25) continue;
+          const nEdge = SCULPT_NOISE(nx * 18 + 5.2, ny * 18 + 1.9, 3) * 0.30;
+          const wd = Math.max(0, d + nEdge * 0.7);
+          if (wd >= 1) continue;
           const k = j * cols + i;
           if (heights[k] < 0) continue;
-          const falloff = 1 - d2;
-          if (d2 < 0.55) {
-            lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - d2 / 0.55) * 0.95));
-            heights[k] = Math.max(0.02, heights[k] - falloff * 0.04);
+          const falloff = 1 - wd * wd;
+          if (wd < 0.72) {
+            lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - wd / 0.72) * 0.96));
+            heights[k] = Math.max(0.02, heights[k] - falloff * 0.05);
           } else {
-            riparian[k] = Math.min(1, Math.max(riparian[k], falloff * 0.8));
+            riparian[k] = Math.min(1, Math.max(riparian[k], falloff * 0.85));
           }
         }
       }
     } else if (op.k === "biome" && typeof op.b === "number") {
       const targetBiome = Math.max(0, Math.min(10, op.b));
       for (let j = minY; j <= maxY; j++) {
+        const ny = j / rows;
         const dy = (j - cy) / radY;
         for (let i = minX; i <= maxX; i++) {
+          const nx = i / cols;
           const dx = (i - cx) / radX;
-          const d2 = dx * dx + dy * dy;
-          if (d2 >= 0.88) continue;
+          const d = Math.hypot(dx, dy);
+          if (d >= 1.25) continue;
+          // Feathered organic biome border instead of a sharp painted circle!
+          const nEdge = SCULPT_NOISE(nx * 16 + 2.4, ny * 16 + 6.8, 3) * 0.36;
+          if (d + nEdge >= 0.92) continue;
           const k = j * cols + i;
           if (heights[k] >= 0) {
             biome[k] = targetBiome;
@@ -196,6 +293,7 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
   return {
     ...base,
     heights,
+    ridges,
     biome,
     lakeMask,
     riparian,

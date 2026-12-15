@@ -469,6 +469,11 @@
   max-width: calc(100% - 24px);
 }
 
+.atlas-sculpt-bar select {
+  width: auto;
+  min-width: 7.5rem;
+}
+
 .atlas-sculpt-size {
   display: inline-flex;
   align-items: center;
