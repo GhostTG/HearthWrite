@@ -1,0 +1,21 @@
+<svg viewBox="0 0 1280 300" preserveAspectRatio="xMidYMin slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fhBg1L" cx="14%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#b85c3a" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#9e4d28" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#b85c3a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fhBg2L" cx="86%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#b87634" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#b87634" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="300" fill="url(#fhBg1L)"/>
+  <rect width="1280" height="300" fill="url(#fhBg2L)"/>
+  <g stroke="#8b4620" stroke-opacity="0.28" stroke-width="1.25">
+    <path d="M 82 300 L 82 132 C 82 54 142 20 220 20 C 298 20 358 54 358 132 L 358 300"/>
+    <path d="M 362 300 L 362 132 C 362 54 422 20 500 20 C 578 20 638 54 638 132 L 638 300"/>
+    <path d="M 642 300 L 642 132 C 642 54 702 20 780 20 C 858 20 918 54 918 132 L 918 300"/>
+    <path d="M 922 300 L 922 132 C 922 54 982 20 1060 20 C 1138 20 1198 54 1198 132 L 1198 300"/>
+  </g>
+</svg>
