@@ -226,23 +226,31 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
         }
       }
     } else if (op.k === "water") {
-      for (let j = minY; j <= maxY; j++) {
+      const isFineRiver = op.r <= 0.024;
+      const wRadX = Math.max(1.2, op.r * cols);
+      const wRadY = Math.max(1.2, op.r * rows);
+      const wMinX = Math.max(1, Math.floor(cx - wRadX * 1.3));
+      const wMaxX = Math.min(cols - 2, Math.ceil(cx + wRadX * 1.3));
+      const wMinY = Math.max(1, Math.floor(cy - wRadY * 1.3));
+      const wMaxY = Math.min(rows - 2, Math.ceil(cy + wRadY * 1.3));
+      for (let j = wMinY; j <= wMaxY; j++) {
         const ny = j / rows;
-        const dy = (j - cy) / radY;
-        for (let i = minX; i <= maxX; i++) {
+        const dy = (j - cy) / wRadY;
+        for (let i = wMinX; i <= wMaxX; i++) {
           const nx = i / cols;
-          const dx = (i - cx) / radX;
+          const dx = (i - cx) / wRadX;
           const d = Math.hypot(dx, dy);
           if (d >= 1.25) continue;
-          const nEdge = SCULPT_NOISE(nx * 18 + 5.2, ny * 18 + 1.9, 3) * 0.30;
+          const nEdge = isFineRiver ? 0 : SCULPT_NOISE(nx * 18 + 5.2, ny * 18 + 1.9, 3) * 0.30;
           const wd = Math.max(0, d + nEdge * 0.7);
           if (wd >= 1) continue;
           const k = j * cols + i;
           if (heights[k] < 0) continue;
           const falloff = 1 - wd * wd;
-          if (wd < 0.72) {
-            lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - wd / 0.72) * 0.96));
-            heights[k] = Math.max(0.02, heights[k] - falloff * 0.05);
+          const waterCutoff = isFineRiver ? 0.88 : 0.72;
+          if (wd < waterCutoff) {
+            lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - wd / waterCutoff) * 0.98));
+            heights[k] = Math.max(0.02, heights[k] - falloff * 0.04);
           } else {
             riparian[k] = Math.min(1, Math.max(riparian[k], falloff * 0.85));
           }

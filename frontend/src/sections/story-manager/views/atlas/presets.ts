@@ -1,7 +1,7 @@
 export const PRESETS = [
   { id: "image", name: "Image Upload" },
   { id: "floorplan", name: "Floorplan" },
-  { id: "city", name: "City & Transit" },
+  { id: "city", name: "City" },
   { id: "world", name: "Regional World" },
   { id: "dungeon", name: "Cave" },
   { id: "orbital", name: "Solar System" },
@@ -58,24 +58,17 @@ export const CITY_STYLES = [
   ["walled_radial", "Walled Old Town"],
   ["coastal_bay", "Coastal Bay"],
   ["crossroads", "Crossroads Town"],
-  ["hilltop_citadel", "Hilltop Citadel"],
   ["canal_city", "Canal City"],
-  ["besieged", "Besieged City"],
 ] as const;
 
-export const FLOORPLAN_STYLES = [
-  ["keep", "Keep & Castle"],
-  ["manor", "Manor House"],
-  ["tavern", "Tavern & Inn"],
-  ["temple", "Temple & Cathedral"],
-] as const;
+export const FLOORPLAN_STYLES = [] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
 export type WorldTheme = typeof WORLD_THEMES[number][0];
 export type WorldClimate = typeof WORLD_CLIMATES[number][0];
 export type WorldSeaLevel = typeof WORLD_SEA_LEVELS[number][0];
 export type CityStyle = typeof CITY_STYLES[number][0];
-export type FloorplanStyle = typeof FLOORPLAN_STYLES[number][0];
+export type FloorplanStyle = string;
 export type MapStyle = WorldStyle | CityStyle | FloorplanStyle;
 
 export function worldThemeOf(raw: string | undefined): WorldTheme {

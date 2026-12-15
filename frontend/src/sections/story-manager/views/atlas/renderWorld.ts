@@ -566,7 +566,7 @@ export function renderWorld(scene: Scene) {
   }
 
   // Illustrated hand-inked woodland canopies & connected tectonic mountain ranges (when Mountains & forests is ON)
-  if (showRelief && !preview) {
+  if (showRelief && !preview && !scene.interactive) {
     drawWoodlandCanopies(ctx, sim, seed, parchment || isPoliticalTheme, base);
     drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
   }

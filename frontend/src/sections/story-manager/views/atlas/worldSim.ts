@@ -168,9 +168,9 @@ export function simulateWorld(
       const ridgeMask = Math.pow(Math.max(0, r1 - 0.46) / 0.54, 2.1) * 0.82 + Math.pow(Math.max(0, r2 - 0.56) / 0.44, 2.2) * 0.26;
       const totalRidge = Math.min(1, ridgeMask);
 
-      // Soft organic ocean margin (except coast style)
+      // Clean ocean frame on map borders so landmasses never slam into the walls (except coast style)
       const border = Math.min(x, 1 - x, y, 1 - y);
-      const marginDrop = border < 0.065 ? Math.pow((0.065 - border) / 0.065, 1.7) * 0.95 : 0;
+      const marginDrop = border < 0.115 ? Math.pow((0.115 - border) / 0.115, 1.55) * 2.15 : 0;
 
       let macro = 0;
 

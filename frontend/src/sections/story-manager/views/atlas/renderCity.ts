@@ -2,12 +2,35 @@ import { color, dot, grid, H, layer, mix, path, random, W, type Point, type RGB,
 import type { CityStyle } from "./presets";
 import { computeVoronoi, insetPolygon, polygonArea, polygonCentroid, subdivideBuildingLots, type Polygon } from "./voronoi";
 
-const ROOF_PALETTE: RGB[] = [
-  [164, 88, 60],  // Kiln terracotta
-  [146, 98, 72],  // Warm clay tile
-  [124, 114, 102], // Weathered stone
-  [98, 104, 112], // Blue-grey slate
-  [156, 126, 92], // Ochre thatch/tile
+const CITY_PALETTES: Array<{ roofs: RGB[]; civic: RGB; ground: RGB; fields: RGB[] }> = [
+  {
+    // Mediterranean Terracotta & Olive
+    roofs: [[172, 88, 58], [154, 100, 72], [134, 114, 96], [164, 126, 86], [142, 82, 62]],
+    civic: [192, 92, 56],
+    ground: [46, 52, 38],
+    fields: [[56, 70, 46], [68, 76, 48], [78, 72, 48], [50, 64, 44]],
+  },
+  {
+    // Northern Blue-Slate & Pine
+    roofs: [[84, 96, 112], [102, 112, 124], [122, 118, 112], [72, 84, 98], [138, 126, 110]],
+    civic: [152, 84, 64],
+    ground: [38, 46, 42],
+    fields: [[44, 60, 48], [52, 66, 54], [58, 68, 50], [38, 54, 44]],
+  },
+  {
+    // Arid Ochre & Sandstone
+    roofs: [[182, 146, 102], [166, 124, 86], [150, 114, 82], [192, 158, 116], [138, 98, 70]],
+    civic: [176, 86, 54],
+    ground: [68, 56, 42],
+    fields: [[88, 74, 52], [98, 82, 56], [78, 68, 48], [106, 88, 62]],
+  },
+  {
+    // Highland Timber & Moss
+    roofs: [[118, 92, 74], [136, 108, 84], [104, 102, 94], [148, 98, 68], [92, 86, 76]],
+    civic: [168, 92, 58],
+    ground: [42, 48, 36],
+    fields: [[48, 64, 42], [60, 72, 44], [54, 68, 48], [44, 58, 38]],
+  },
 ];
 
 function drawPolygon(ctx: CanvasRenderingContext2D, poly: Polygon) {
@@ -18,9 +41,9 @@ function drawPolygon(ctx: CanvasRenderingContext2D, poly: Polygon) {
   ctx.closePath();
 }
 
-function drawHouse(ctx: CanvasRenderingContext2D, lot: Polygon, rand: () => number, isCivic = false) {
+function drawHouse(ctx: CanvasRenderingContext2D, lot: Polygon, rand: () => number, roofs: RGB[], civic: RGB, isCivic = false) {
   const bldg = insetPolygon(lot, 1.4);
-  if (bldg.length < 3 || polygonArea(bldg) < 28) return;
+  if (bldg.length < 3 || polygonArea(bldg) < 26) return;
 
   // Cast SE drop shadow
   drawPolygon(ctx, bldg.map(([x, y]) => [x + 2.2, y + 2.4] as Point));
@@ -28,8 +51,8 @@ function drawHouse(ctx: CanvasRenderingContext2D, lot: Polygon, rand: () => numb
   ctx.fill();
 
   // Pitched roof fill
-  const base = isCivic ? ([184, 94, 62] as RGB) : ROOF_PALETTE[Math.floor(rand() * ROOF_PALETTE.length)];
-  const shade = mix(base, [246, 236, 220], (rand() - 0.5) * 0.16);
+  const base = isCivic ? civic : roofs[Math.floor(rand() * roofs.length)];
+  const shade = mix(base, [246, 236, 220], (rand() - 0.5) * 0.18);
   drawPolygon(ctx, bldg);
   ctx.fillStyle = color(shade, 0.96);
   ctx.fill();
@@ -89,15 +112,9 @@ function drawParkWard(ctx: CanvasRenderingContext2D, ward: Polygon, rand: () => 
   }
 }
 
-function drawFieldWard(ctx: CanvasRenderingContext2D, cell: Polygon, rand: () => number) {
+function drawFieldWard(ctx: CanvasRenderingContext2D, cell: Polygon, rand: () => number, tones: RGB[]) {
   const field = insetPolygon(cell, 1.5);
   if (field.length < 3) return;
-  const tones: RGB[] = [
-    [54, 68, 46],
-    [66, 74, 48],
-    [76, 72, 48],
-    [48, 62, 44],
-  ];
   const tone = tones[Math.floor(rand() * tones.length)];
   drawPolygon(ctx, field);
   ctx.fillStyle = color(tone, 0.88);
@@ -132,17 +149,22 @@ function edgeKey(a: Point, b: Point): string {
 export function renderCity(scene: Scene) {
   const { ctx, palette: p, features, seed, style, preview } = scene;
   const cityStyle = (style || "walled_radial") as CityStyle;
-  const rand = random(`${seed}:${cityStyle}:voronoi`);
+  const rand = random(`${seed}:${cityStyle}:voronoi-v2`);
+  const cityPal = CITY_PALETTES[Math.floor(rand() * CITY_PALETTES.length)];
 
-  // Historic city center offset organically per seed
-  const coreX = W * (0.42 + rand() * 0.16);
-  const coreY = H * (0.42 + rand() * 0.16);
+  // Wide city center, scale, density, and rotation variance per seed
+  const coreX = W * (0.32 + rand() * 0.36);
+  const coreY = H * (0.34 + rand() * 0.32);
+  const cityRot = rand() * Math.PI;
+  const cRotCos = Math.cos(cityRot);
+  const cRotSin = Math.sin(cityRot);
+  const scaleFactor = 0.72 + rand() * 0.58; // compact market town -> sprawling metropolis
 
-  // River / Bay geometry (for river_port and coastal_bay)
-  const riverAngle = (rand() - 0.5) * 1.1;
+  // River / Bay geometry at ANY angle (0..180 deg) with varied width & meander
+  const riverAngle = rand() * Math.PI;
   const riverPhase = rand() * Math.PI * 2;
-  const riverBend = 34 + rand() * 34;
-  const riverWidth = 54 + rand() * 24;
+  const riverBend = 18 + rand() * 58;
+  const riverWidth = 28 + rand() * 56;
   const baySide = Math.floor(rand() * 4); // 0: South, 1: East, 2: West, 3: North
 
   const ca = Math.cos(riverAngle);
@@ -180,16 +202,15 @@ export function renderCity(scene: Scene) {
     return false;
   };
 
-  // Generate organic seed points: dense historic core + wider suburban/countryside Voronoi cells
-  const totalSeeds = preview ? 72 : 132;
+  // Generate organic seed points with wide density variance (small town -> dense metropolis)
+  const totalSeeds = preview ? 72 : Math.round(84 + rand() * 108);
   const seeds: Point[] = [[coreX, coreY]];
   for (let i = 1; i < totalSeeds; i++) {
-    // 62% clustered organically around the city core, 38% spread across the countryside
-    if (i < totalSeeds * 0.62) {
+    if (i < totalSeeds * 0.64) {
       const a = rand() * Math.PI * 2;
-      const r = Math.pow(rand(), 0.72) * 265;
-      const sx = coreX + Math.cos(a) * r * 1.18;
-      const sy = coreY + Math.sin(a) * r * 0.92;
+      const r = Math.pow(rand(), 0.72) * (245 * scaleFactor);
+      const sx = coreX + Math.cos(a) * r * 1.15;
+      const sy = coreY + Math.sin(a) * r * 0.90;
       if (sx > 12 && sx < W - 12 && sy > 12 && sy < H - 12) seeds.push([sx, sy]);
     } else {
       seeds.push([14 + rand() * (W - 28), 14 + rand() * (H - 28)]);
@@ -198,18 +219,23 @@ export function renderCity(scene: Scene) {
 
   const { sites, cells } = computeVoronoi(seeds, 0, 0, W, H, 1);
 
-  // Classify each Voronoi cell: water, urban ward (walled/core), suburb, or countryside field
-  const isWalledType = cityStyle === "walled_radial" || cityStyle === "hilltop_citadel" || cityStyle === "besieged";
-  const urbanRadiusX = isWalledType ? 235 + rand() * 36 : cityStyle === "crossroads" ? 215 + rand() * 35 : 390;
-  const urbanRadiusY = isWalledType ? 185 + rand() * 26 : cityStyle === "crossroads" ? 175 + rand() * 28 : 285;
+  // Classify each Voronoi cell using rotated, asymmetric urban footprint
+  const isWalledType = cityStyle === "walled_radial";
+  const urbanRadiusX = (isWalledType ? 225 : cityStyle === "crossroads" ? 210 : 340) * scaleFactor * (0.82 + rand() * 0.42);
+  const urbanRadiusY = (isWalledType ? 175 : cityStyle === "crossroads" ? 165 : 245) * scaleFactor * (0.78 + rand() * 0.42);
+  const lobeHarmonic = 2 + Math.floor(rand() * 3); // 2, 3, or 4 organic urban lobes
   const urbanFlags = cells.map((cell, idx) => {
     if (cell.length < 3) return "none";
     const c = sites[idx];
     if (isWater(c)) return "water";
-    const dist = Math.hypot((c[0] - coreX) / urbanRadiusX, (c[1] - coreY) / urbanRadiusY);
-    const organicThresh = 0.92 + Math.sin(Math.atan2(c[1] - coreY, c[0] - coreX) * 3 + riverPhase) * 0.14;
+    const dx = c[0] - coreX;
+    const dy = c[1] - coreY;
+    const ux = dx * cRotCos + dy * cRotSin;
+    const uy = -dx * cRotSin + dy * cRotCos;
+    const dist = Math.hypot(ux / urbanRadiusX, uy / urbanRadiusY);
+    const organicThresh = 0.90 + Math.sin(Math.atan2(uy, ux) * lobeHarmonic + riverPhase) * 0.22;
     if (dist < organicThresh) return "urban";
-    if (dist < organicThresh + 0.24 && rand() < 0.45) return "suburb";
+    if (dist < organicThresh + 0.26 && rand() < 0.48) return "suburb";
     return "field";
   });
 
@@ -219,12 +245,12 @@ export function renderCity(scene: Scene) {
 
   layer(scene, "terrain", () => {
     // Ground backdrop
-    ctx.fillStyle = "rgb(44 50 38)";
+    ctx.fillStyle = color(cityPal.ground, 1);
     ctx.fillRect(0, 0, W, H);
 
     // 1. Countryside Voronoi fields
     for (let i = 0; i < cells.length; i++) {
-      if (urbanFlags[i] === "field") drawFieldWard(ctx, cells[i], rand);
+      if (urbanFlags[i] === "field") drawFieldWard(ctx, cells[i], rand, cityPal.fields);
     }
 
     // 2. Cobblestone urban base under all urban & suburb wards
@@ -273,7 +299,7 @@ export function renderCity(scene: Scene) {
         ctx.fillStyle = "rgb(64 56 48)";
         ctx.fill();
         const inner = insetPolygon(ward, 5);
-        if (inner.length >= 3) drawHouse(ctx, inner, rand, true);
+        if (inner.length >= 3) drawHouse(ctx, inner, rand, cityPal.roofs, cityPal.civic, true);
         continue;
       }
 
@@ -292,41 +318,12 @@ export function renderCity(scene: Scene) {
       for (const lot of lots) {
         if (kind === "suburb" && rand() < 0.42) continue;
         if (kind === "urban" && rand() < 0.08) continue;
-        drawHouse(ctx, lot, rand, false);
+        drawHouse(ctx, lot, rand, cityPal.roofs, cityPal.civic, false);
       }
     }
 
-    // 4. For Walled Old Town, Hilltop Citadel & Besieged City: trace organic fortified perimeter!
+    // 4. For Walled Old Town: trace organic fortified perimeter!
     if (isWalledType) {
-      if (cityStyle === "hilltop_citadel") {
-        // Concentric stone elevation terrace rings + inner keep crown
-        ctx.save();
-        for (const [rx, ry, a] of [[190, 148, 0.22], [128, 98, 0.32], [68, 54, 0.45]] as const) {
-          ctx.beginPath();
-          ctx.ellipse(coreX, coreY, rx, ry, 0, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgb(232 214 188 / ${a})`;
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        }
-        ctx.fillStyle = "rgb(142 128 112)";
-        ctx.fillRect(coreX - 24, coreY - 18, 48, 36);
-        ctx.strokeStyle = "rgb(28 22 18)";
-        ctx.lineWidth = 2.4;
-        ctx.strokeRect(coreX - 24, coreY - 18, 48, 36);
-        ctx.restore();
-      }
-      if (cityStyle === "besieged") {
-        // Outer concentric siege earthworks & opposing camp rings
-        ctx.save();
-        ctx.setLineDash([12, 8]);
-        ctx.strokeStyle = "rgb(184 92 58 / 0.72)";
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.ellipse(coreX, coreY, urbanRadiusX + 52, urbanRadiusY + 46, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
       const edgeCounts = new Map<string, { a: Point; b: Point; count: number }>();
       for (let i = 0; i < cells.length; i++) {
         if (urbanFlags[i] !== "urban") continue;

@@ -74,6 +74,7 @@ export type Scene = {
   seaLevel?: WorldSeaLevel;
   floor: number;
   preview: boolean;
+  interactive?: boolean;
   sculptOps?: SculptOp[];
 };
 

@@ -46,7 +46,7 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
     if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
 
     const p = propsRef.current;
-    const ratio = p.interactive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
     const nextW = Math.round(canvas.clientWidth * ratio);
     const nextH = Math.round(canvas.clientHeight * ratio);
     const resized = nextW !== sizeRef.current.w || nextH !== sizeRef.current.h;
@@ -71,7 +71,8 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
       layers: readLayers(p.layers, p.preset),
       features: readFeatures(p.features),
       sculptOps: p.sculptOps,
-      preview: Boolean(p.preview || p.interactive),
+      preview: Boolean(p.preview),
+      interactive: Boolean(p.interactive),
     };
     if (scene.preview || p.preset !== "image") {
       ctx.fillStyle = color(palette.ground);

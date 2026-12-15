@@ -8,7 +8,7 @@ import { markerPoint, MARKER_NAMES, parseSketch, type MapPoint } from "../mapMar
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
 import {
-  newSeed, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
+  newSeed, PRESETS, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
   WORLD_THEMES, worldClimateOf, worldSeaLevelOf, worldThemeOf,
   type AtlasBase,
 } from "./presets";
@@ -241,7 +241,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (sculptingRef.current && sculptMode && preset === "world") {
       const pt = mapNormCoords(event);
-      if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= 0.024)) {
+      const step = sculptBrush === "water" && sculptRadius <= 0.024 ? Math.max(0.004, sculptRadius * 0.45) : 0.022;
+      if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step)) {
         applyBrushAt(pt.x, pt.y);
       }
       return;
@@ -290,7 +291,31 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   function choosePreset(next: AtlasBase) {
     if (next === "image" && !image) { file.current?.click(); return; }
-    editMap({ preset: next, seed, base: next === "image" ? "image" : "sketch" });
+    const defaultNames = new Set([
+      "", "New Map", "City & Transit", "Cavern & Dungeon", "Star Sector", "Metro & Transit",
+      ...PRESETS.map((p) => p.name),
+    ]);
+    const nextLabel = PRESETS.find((p) => p.id === next)?.name;
+    const nextName = nextLabel && defaultNames.has((map.name || "").trim()) ? nextLabel : map.name;
+    const nextStyle = stylesForPreset(next)[0]?.[0] ?? "";
+    void persist(async () => {
+      const saved = await desk.saveEntity(
+        {
+          ...map,
+          name: nextName,
+          attrs: {
+            ...map.attrs,
+            preset: next,
+            seed,
+            base: next === "image" ? "image" : "sketch",
+            map_style: nextStyle,
+            sculpt_ops: "",
+          },
+        },
+        false,
+      );
+      if (!saved) throw new Error("Map could not be saved.");
+    });
   }
 
   async function upload(uploaded: File) {
@@ -417,7 +442,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                     key={id}
                     className={sculptBrush === id ? "on" : undefined}
                     aria-pressed={sculptBrush === id}
-                    onClick={() => setSculptBrush(id)}
+                    onClick={() => {
+                      setSculptBrush(id);
+                      if (id === "water" && sculptRadius > 0.022) setSculptRadius(0.012);
+                    }}
                   >
                     {name}
                   </button>
@@ -459,8 +487,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                 <input
                   type="range"
                   aria-label="Brush size"
-                  min={20}
-                  max={120}
+                  min={6}
+                  max={110}
                   value={Math.round(sculptRadius * 1000)}
                   onChange={(e) => setSculptRadius(Number(e.target.value) / 1000)}
                 />
