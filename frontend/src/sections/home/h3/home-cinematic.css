@@ -4,29 +4,31 @@
    Zero raw hex/rgb/rgba — all paint derives from clay tokens. */
 
 :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
-  --gx: max(48px, calc((100vw - 1960px) / 2));
+  --gx: max(48px, calc((100vw - 1600px) / 2));
   --hero-inset: var(--gx);
   --frame: minmax(0, 1fr) 596px;
-  --home-col: min(1960px, calc(100vw - 96px));
+  --home-col: min(1600px, calc(100vw - 96px));
   --h3-plank-w: var(--home-col);
   --hw-layout-content: var(--home-col);
-  --h44-radius: calc(var(--r-tray, 14px) + 4px);
-  --h44-card-radius: 12px;
-  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 22%, transparent);
-  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 16%, transparent);
+  --h44-radius: 10px;
+  --h44-card-radius: 8px;
+  --h44-btn-radius: 8px;
+  --h44-tag-radius: 6px;
+  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 24%, transparent);
+  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 18%, transparent);
   --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent);
   --h44-slab-shadow:
     var(--h44-slab-ring),
     var(--clay-highlight),
-    0 16px 38px -6px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+    0 14px 32px -6px color-mix(in srgb, var(--shade-clay) 60%, transparent);
   --h44-well-shadow:
     var(--h44-well-ring),
-    inset 0 4px 16px color-mix(in srgb, var(--shade-clay) 86%, transparent),
-    0 14px 28px -12px color-mix(in srgb, var(--shade-clay) 54%, transparent);
+    inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent),
+    0 12px 24px -12px color-mix(in srgb, var(--shade-clay) 52%, transparent);
   --h44-btn-shadow:
     var(--h44-btn-ring),
     var(--clay-highlight),
-    0 3px 8px -2px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+    0 2px 6px -2px color-mix(in srgb, var(--shade-clay) 55%, transparent);
 }
 
 /* Subtle overhead cinematic hearth stage wash across the widescreen canvas */
@@ -44,7 +46,7 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 2;
   display: grid;
   grid-template-columns: var(--frame, minmax(0, 1fr) 596px);
-  column-gap: 24px;
+  column-gap: 20px;
   align-items: stretch;
   width: 100%;
   height: auto;
@@ -102,7 +104,7 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 2;
   width: 100%;
   height: 100%;
-  border-radius: calc(var(--jacket, 6px) + 2px);
+  border-radius: var(--jacket, 6px);
   overflow: hidden;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent),
@@ -179,8 +181,8 @@ html.hw-h3-home .hw-h3 .page {
   align-items: center;
   font: 500 11.5px / 1 var(--ui);
   color: var(--muted);
-  padding: 5px 11px;
-  border-radius: var(--hw-radius-pill, 999px);
+  padding: 5px 10px;
+  border-radius: var(--h44-tag-radius, 6px);
   background: color-mix(in srgb, var(--paper) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--ledge-edge) 20%, transparent);
   white-space: nowrap;
@@ -266,8 +268,8 @@ html.hw-h3-home .hw-h3 .page {
   justify-content: center;
   gap: 7px;
   height: 40px;
-  padding: 0 19px;
-  border-radius: var(--hw-radius-pill, 999px);
+  padding: 0 18px;
+  border-radius: var(--h44-btn-radius, 8px);
   border: 0;
   background: var(--control);
   font: 600 13.5px / 1 var(--ui);
@@ -341,8 +343,8 @@ html.hw-h3-home .hw-h3 .page {
   display: grid;
   place-items: center;
   height: 28px;
-  padding: 0 11px;
-  border-radius: var(--hw-radius-pill, 999px);
+  padding: 0 10px;
+  border-radius: var(--h44-tag-radius, 6px);
   background: var(--surface);
   box-shadow: var(--h44-well-ring), inset 0 1px 4px color-mix(in srgb, var(--shade-clay) 72%, transparent);
   font: 600 11.5px / 1 var(--ui);
@@ -354,7 +356,7 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .ib {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--h44-tag-radius, 6px);
   display: grid;
   place-items: center;
   color: var(--text);
@@ -462,29 +464,29 @@ html.hw-h3-home .hw-h3 .page {
   background: color-mix(in srgb, var(--ledge-drop) 24%, transparent);
 }
 
-/* ---------- Widescreen cinematic perspective (1920px / 2560px) ---------- */
-@media (min-width: 1680px) {
+/* ---------- Widescreen cinematic perspective (1920px / 2560px — capped at 1600px, zero stretching) ---------- */
+@media (min-width: 1560px) {
   :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
-    --frame: minmax(0, 1.12fr) minmax(680px, 0.88fr);
+    --frame: minmax(0, 816px) minmax(0, 1fr);
   }
   .hw-h3 .hero.cin {
-    column-gap: 28px;
-    padding-top: 24px;
+    column-gap: 20px;
+    padding-top: 20px;
   }
   .hw-h3 .hero.cin .reading {
-    grid-template-columns: 236px minmax(0, 1fr);
-    gap: 34px;
-    min-height: 428px;
-    padding: 28px 34px;
+    grid-template-columns: 222px minmax(0, 1fr);
+    gap: 28px;
+    min-height: 408px;
+    padding: 24px 28px;
   }
-  .hw-h3 .hero.cin .fcv { width: 236px; }
-  .hw-h3 .hero.cin .chtl { font-size: 54px; }
-  .hw-h3 .hero.cin .hdesc { font-size: 14.5px; max-width: 58ch; }
-  .hw-h3 .hero.cin .u7 { min-height: 428px; }
-  .hw-h3 .hero.cin .row7 { gap: 6px; }
-  .hw-h3 .hero.cin .row7 .cs { width: 44px !important; max-height: 286px; }
+  .hw-h3 .hero.cin .fcv { width: 222px; }
+  .hw-h3 .hero.cin .chtl { font-size: 50px; }
+  .hw-h3 .hero.cin .hdesc { font-size: 14px; max-width: 54ch; }
+  .hw-h3 .hero.cin .u7 { min-height: 408px; }
+  .hw-h3 .hero.cin .row7 { gap: 5px; }
+  .hw-h3 .hero.cin .row7 .cs { width: 42px !important; max-height: 274px; }
   .hw-h3 .hero.cin .alcove-scene,
-  .hw-h3 .hero.cin .alcove-scene-svg { width: 244px; height: 382px; }
+  .hw-h3 .hero.cin .alcove-scene-svg { width: 232px; height: 364px; }
 }
 
 /* ---------- Responsive (compact desktop, tablet & mobile) ---------- */

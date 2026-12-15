@@ -12,8 +12,8 @@ export function BrowseByGenre({ genres, stories }: { genres: H3Genre[]; stories:
     const all = Object.values(stories);
     for (const g of genres) {
       const ids = g.ids?.length ? g.ids : [g.top, ...(g.flats || [])].filter((id) => id > 0);
-      const picks = [...new Set(ids)].map((id) => stories[String(id)]).filter(Boolean).slice(0, 5);
-      if (!picks.length) picks.push(...all.filter((s) => s.genres?.some((t) => t.slug === g.slug)).slice(0, 5));
+      const picks = [...new Set(ids)].map((id) => stories[String(id)]).filter(Boolean).slice(0, 6);
+      if (!picks.length) picks.push(...all.filter((s) => s.genres?.some((t) => t.slug === g.slug)).slice(0, 6));
       if (picks.length) out.push({ genre: g, picks });
       if (out.length >= 8) break;
     }
