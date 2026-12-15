@@ -349,7 +349,6 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                             <span class="hw-chapter-like-button__count" data-chapter-like-count><?php echo esc_html(number_format_i18n($chapter_likes)); ?></span>
                         </button>
                     </span>
-                    <span class="hw-chapter-main__meta-comments"><?php echo $icon_chat; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span data-chapter-comment-count><?php echo esc_html(number_format_i18n($comment_count)); ?></span></span>
                 </div>
                 <?php echo hw_chapter_reader_render_discussion_section($chapter_id, $comment_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo $is_chapter_page ? hw_reader_next_card_html($next_id, $next_url, $next_title) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

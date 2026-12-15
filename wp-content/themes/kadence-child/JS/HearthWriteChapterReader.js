@@ -1212,7 +1212,6 @@
       '      <span class="hw-chapter-like-button__label">Like</span>' +
       '      <span class="hw-chapter-like-button__count" data-chapter-like-count>' + likeCount + '</span>' +
       '    </button></span>' +
-      '  <span class="hw-chapter-main__meta-comments">' + metaIconHtml(iconComment) + '<span data-chapter-comment-count>' + commentCount + '</span></span>' +
       '</div>' +
       makeDiscussionHtml(payload, cfg) +
       makeNextCardHtml(payload) +

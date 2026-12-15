@@ -465,6 +465,10 @@ if (!function_exists('hw_reader_dock_html')) {
                     <span class="hw-rd-pill__l"><?php echo esc_html__('Display', 'default'); ?></span>
                 </button>
             </div>
+            <button type="button" class="hw-rd-df-exit" data-hw-distraction-toggle data-hw-df-exit aria-label="<?php echo esc_attr__('Exit distraction-free mode', 'default'); ?>">
+                <?php echo hw_reader_icon('focus'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <span><?php echo esc_html__('Exit distraction-free', 'default'); ?></span>
+            </button>
         </div>
         <?php
         return (string) ob_get_clean();

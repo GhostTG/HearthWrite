@@ -136,7 +136,10 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   border-top: 1px solid var(--cline);
 }
 
-.hw-rd-head { margin: 0 0 32px; }
+.hw-rd-head {
+  margin: 0 0 36px;
+  text-align: center;
+}
 
 .hw-rd-kicker {
   margin: 0 0 14px;
@@ -144,6 +147,7 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
+  text-align: center;
 }
 
 .hw-rd-title {
@@ -151,12 +155,14 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   font: 600 52px/1.1 var(--disp);
   letter-spacing: -0.005em;
   color: var(--text);
+  text-align: center;
 }
 
 .hw-rd-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   margin: 0;
   font: 500 12px/1.4 var(--ui);
   color: var(--muted);
@@ -233,12 +239,17 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   height: 1px;
 }
 
-/* ---------- Chapter foot: like + comment count ---------- */
+/* ---------- Chapter foot: centered like button ---------- */
 .hw-rd-foot {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
   margin: 40px 0 0;
+}
+
+.hw-rd-foot .hw-chapter-main__meta-comments {
+  display: none;
 }
 
 .hw-rd-foot .hw-chapter-like-button {

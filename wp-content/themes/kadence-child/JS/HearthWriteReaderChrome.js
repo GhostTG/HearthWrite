@@ -347,6 +347,81 @@
     new MutationObserver(queueTocGroups).observe(toc, { subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ---------- Distraction-free exit reveal (click around or scroll up) ---------- */
+  var dfExitBtn = dock ? dock.querySelector('[data-hw-df-exit]') : null;
+  if (dock && !dfExitBtn) {
+    dfExitBtn = document.createElement('button');
+    dfExitBtn.type = 'button';
+    dfExitBtn.className = 'hw-rd-df-exit';
+    dfExitBtn.setAttribute('data-hw-distraction-toggle', '');
+    dfExitBtn.setAttribute('data-hw-df-exit', '');
+    dfExitBtn.setAttribute('aria-label', 'Exit distraction-free mode');
+    dfExitBtn.innerHTML =
+      '<svg class="hw-rd-icon hw-rd-icon--focus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>' +
+      '<span>Exit distraction-free</span>';
+    dock.appendChild(dfExitBtn);
+  }
+
+  var dfRevealTimer = 0;
+  var dfLastScrollY = window.scrollY || window.pageYOffset || 0;
+
+  function hideDfExit() {
+    window.clearTimeout(dfRevealTimer);
+    document.body.classList.remove('hw-df-reveal');
+  }
+
+  function revealDfExit() {
+    if (!document.body.classList.contains('hw-distraction-free')) return;
+    document.body.classList.add('hw-df-reveal');
+    window.clearTimeout(dfRevealTimer);
+    dfRevealTimer = window.setTimeout(function () {
+      if (dfExitBtn && (dfExitBtn.matches(':hover') || document.activeElement === dfExitBtn)) return;
+      document.body.classList.remove('hw-df-reveal');
+    }, 3500);
+  }
+
+  if (dfExitBtn) {
+    dfExitBtn.addEventListener('mouseenter', function () {
+      window.clearTimeout(dfRevealTimer);
+    });
+    dfExitBtn.addEventListener('mouseleave', function () {
+      if (document.body.classList.contains('hw-distraction-free')) revealDfExit();
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('[data-hw-distraction-toggle]')) {
+      /* Close any open sheet when entering/exiting distraction-free and reset reveal state. */
+      if (openName) closeSheet(false);
+      hideDfExit();
+      return;
+    }
+    if (!document.body.classList.contains('hw-distraction-free')) return;
+    if (target.closest('a, button, input, textarea, select, [data-reader-discussion]')) return;
+    if (document.body.classList.contains('hw-df-reveal')) {
+      hideDfExit();
+    } else {
+      revealDfExit();
+    }
+  });
+
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY || window.pageYOffset || 0;
+    var delta = y - dfLastScrollY;
+    dfLastScrollY = y;
+    if (!document.body.classList.contains('hw-distraction-free')) {
+      hideDfExit();
+      return;
+    }
+    if (delta < -12) {
+      revealDfExit();
+    } else if (delta > 12) {
+      hideDfExit();
+    }
+  }, { passive: true });
+
   /* iOS only exposes safe-area insets to pages that opt in with viewport-fit=cover. */
   try {
     var viewport = document.querySelector('meta[name="viewport"]');
