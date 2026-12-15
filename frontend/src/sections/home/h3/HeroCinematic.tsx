@@ -116,7 +116,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
     if (!root) return;
     const apply = () => {
       const inner = Math.max(0, root.querySelector<HTMLElement>(".row7")?.clientWidth || 0);
-      const limit = Math.min(7, stories.length);
+      const limit = Math.min(10, stories.length);
       const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 5) / HERO_SPINE_SLOT)) : Math.min(7, limit));
       setSpineCap((prev) => (prev === next ? prev : next));
       setIndex((i) => {

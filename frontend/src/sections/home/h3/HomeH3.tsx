@@ -1,6 +1,6 @@
 /**
- * H3 homepage — locked clay discovery layout.
- * Order: S hero · Continue reading (2+ stories read) · New this week (+ Sponsored) ·
+ * H3 homepage — locked 44 soft-modern clay discovery layout.
+ * Order: S hero · New this week (+ Sponsored) ·
  * Browse by genre (serif tabs + 5-card strip) · Trending (continuous shared plank) ·
  * Latest updates + Weekly prompt split row · Story shelf.
  */
@@ -11,7 +11,6 @@ import type { HomePayload } from "../../../types/home";
 import { HeroCinematic } from "./HeroCinematic";
 import { real, type H3Payload, type H3Story } from "./h3data";
 import { exploreUrl, homeUrl } from "./homeH3Urls";
-import { ContinueReadingRow } from "./ContinueReadingRow";
 import { NewThisWeek } from "./NewThisWeekSection";
 import { BrowseByGenre } from "./BrowseByGenreSection";
 import { TrendingShowcase } from "./TrendingShowcaseSection";
@@ -52,7 +51,6 @@ export function HomeH3({ payload }: Props) {
 
   const opened = useMemo(() => new Set((h3?.opened || []).map(Number)), [h3]);
   const heroStories = useMemo(() => (h3 ? (h3.hero.map((id) => h3.stories[String(id)]).filter(Boolean) as H3Story[]) : []), [h3]);
-  const continueItems = useMemo(() => (Array.isArray(h3?.continue_reading) ? h3.continue_reading : []), [h3]);
   const cloth = useCallback(
     (list?: CardDTO[]) => real(list).map((c) => ({ ...c, cloth: h3?.stories[String(c.id)]?.cloth })),
     [h3],
@@ -93,11 +91,10 @@ export function HomeH3({ payload }: Props) {
               loggedIn={Boolean(h3.logged_in)}
             />
             <div className="W">
-              <ContinueReadingRow items={continueItems} libraryUrl={h3.library_url || homeUrl("library/")} />
-              <NewThisWeek items={newWeek} promos={promos} first={continueItems.length < 2} />
+              <NewThisWeek items={newWeek} promos={promos} first />
               <BrowseByGenre genres={h3.genres?.items || []} stories={h3.stories} />
               <TrendingShowcase
-                first={continueItems.length < 2 && newWeek.length < 4}
+                first={newWeek.length < 4}
                 title={trendingRanked ? "Trending" : "Popular"}
                 href={trendingRanked ? homeUrl("collections/trending/") : exploreUrl()}
                 items={trendingItems}

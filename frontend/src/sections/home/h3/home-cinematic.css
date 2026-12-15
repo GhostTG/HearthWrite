@@ -4,12 +4,34 @@
    Zero raw hex/rgb/rgba — all paint derives from clay tokens. */
 
 :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
-  --gx: max(48px, calc((100vw - 1344px) / 2));
+  --gx: max(48px, calc((100vw - 1960px) / 2));
   --hero-inset: var(--gx);
   --frame: minmax(0, 1fr) 596px;
-  --home-col: min(1344px, calc(100vw - 96px));
+  --home-col: min(1960px, calc(100vw - 96px));
   --h3-plank-w: var(--home-col);
   --hw-layout-content: var(--home-col);
+  --h44-radius: calc(var(--r-tray, 14px) + 4px);
+  --h44-card-radius: 12px;
+  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 22%, transparent);
+  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 16%, transparent);
+  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent);
+  --h44-slab-shadow:
+    var(--h44-slab-ring),
+    var(--clay-highlight),
+    0 16px 38px -6px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --h44-well-shadow:
+    var(--h44-well-ring),
+    inset 0 4px 16px color-mix(in srgb, var(--shade-clay) 86%, transparent),
+    0 14px 28px -12px color-mix(in srgb, var(--shade-clay) 54%, transparent);
+  --h44-btn-shadow:
+    var(--h44-btn-ring),
+    var(--clay-highlight),
+    0 3px 8px -2px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+}
+
+/* Subtle overhead cinematic hearth stage wash across the widescreen canvas */
+html.hw-h3-home .hw-h3 .page {
+  background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
 }
 
 /* ---------- Hero grid (two matched-height sculpted cards) ---------- */
@@ -17,10 +39,6 @@
   --ht-well: color-mix(in srgb, var(--well) 90%, var(--shade-clay));
   --ht-in: inset 0 1.5px 3px color-mix(in srgb, var(--shade-clay) 86%, transparent), 0 1px 0 color-mix(in srgb, var(--paper) 6%, transparent);
   --ht-glow: color-mix(in srgb, var(--cbtn) 55%, transparent);
-  --h44-radius: calc(var(--r-tray, 14px) + 4px);
-  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 22%, transparent);
-  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 16%, transparent);
-  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent);
   isolation: isolate;
   position: relative;
   z-index: 2;
@@ -50,21 +68,25 @@
   padding: 24px 28px;
   border-radius: var(--h44-radius);
   background:
-    radial-gradient(ellipse 58% 78% at 18% 50%, color-mix(in srgb, var(--cbtn) 12%, transparent), transparent 70%),
-    var(--surface);
-  box-shadow:
-    var(--h44-slab-ring),
-    var(--clay-highlight),
-    0 14px 36px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+    radial-gradient(ellipse 58% 78% at 18% 50%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--paper) 3%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: var(--h44-slab-shadow);
+  perspective: 1100px;
 }
 
-/* ---------- Featured cover (2:3 frame, softened corners, unclipped warm halo) ---------- */
+/* ---------- Featured cover (2:3 frame, subtle 3D perspective angle, unclipped warm halo) ---------- */
 .hw-h3 .hero.cin .fcv {
   position: relative;
   width: 214px;
   aspect-ratio: 2 / 3;
   align-self: center;
   z-index: 2;
+  transform: rotateY(4deg);
+  transform-style: preserve-3d;
+  transition: transform 240ms ease;
+}
+.hw-h3 .hero.cin .fcv:hover {
+  transform: rotateY(0deg) translateY(-3px);
 }
 .hw-h3 .hero.cin .fcv::before {
   content: "";
@@ -294,10 +316,10 @@
   min-width: 0;
   padding: 0;
   border-radius: var(--h44-radius);
-  background: var(--well);
-  box-shadow:
-    var(--h44-well-ring),
-    inset 0 3px 10px color-mix(in srgb, var(--shade-clay) 88%, transparent);
+  background:
+    radial-gradient(ellipse 64% 55% at 78% 100%, color-mix(in srgb, var(--cbtn) 9%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 36%, var(--well)) 0%, var(--well) 52%, var(--well) 100%);
+  box-shadow: var(--h44-well-shadow);
   overflow: hidden;
 }
 
@@ -393,35 +415,40 @@
   height: 354px;
 }
 
-/* Pronounced 20px 3D Brass-Rimmed Shelf inside the Right Alcove */
+/* Pronounced 22px 3D Foreshortened Perspective Shelf inside the Right Alcove */
 .hw-h3 .hero.cin .alcove-shelf {
   flex: none;
-  height: 20px;
+  height: 22px;
   display: flex;
   flex-direction: column;
   position: relative;
   z-index: 5;
 }
 .hw-h3 .hero.cin .alcove-shelf .deck {
-  height: 5px;
+  height: 7px;
   background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
   border-bottom: 2px solid var(--ledge-edge);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
 }
 .hw-h3 .hero.cin .alcove-shelf .fascia {
   height: 11px;
   background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 22%, transparent), 0 8px 16px var(--shade-clay);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 26%, transparent), 0 8px 16px var(--shade-clay);
 }
 .hw-h3 .hero.cin .alcove-shelf .drop {
   height: 4px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 65%, transparent), transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 72%, transparent), transparent);
 }
 
 /* ---------- Light-theme contrast parity ---------- */
-:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin {
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 {
   --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 36%, transparent);
   --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 30%, transparent);
   --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 38%, transparent);
+  --h44-well-shadow:
+    var(--h44-well-ring),
+    inset 0 4px 14px color-mix(in srgb, var(--shade-clay) 55%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--shade-clay) 38%, transparent);
 }
 :is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .hpill {
   background: color-mix(in srgb, var(--ledge-drop) 12%, var(--surface));
@@ -433,6 +460,31 @@
 }
 :is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .cprog-block .bar {
   background: color-mix(in srgb, var(--ledge-drop) 24%, transparent);
+}
+
+/* ---------- Widescreen cinematic perspective (1920px / 2560px) ---------- */
+@media (min-width: 1680px) {
+  :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
+    --frame: minmax(0, 1.12fr) minmax(680px, 0.88fr);
+  }
+  .hw-h3 .hero.cin {
+    column-gap: 28px;
+    padding-top: 24px;
+  }
+  .hw-h3 .hero.cin .reading {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 34px;
+    min-height: 428px;
+    padding: 28px 34px;
+  }
+  .hw-h3 .hero.cin .fcv { width: 236px; }
+  .hw-h3 .hero.cin .chtl { font-size: 54px; }
+  .hw-h3 .hero.cin .hdesc { font-size: 14.5px; max-width: 58ch; }
+  .hw-h3 .hero.cin .u7 { min-height: 428px; }
+  .hw-h3 .hero.cin .row7 { gap: 6px; }
+  .hw-h3 .hero.cin .row7 .cs { width: 44px !important; max-height: 286px; }
+  .hw-h3 .hero.cin .alcove-scene,
+  .hw-h3 .hero.cin .alcove-scene-svg { width: 244px; height: 382px; }
 }
 
 /* ---------- Responsive (compact desktop, tablet & mobile) ---------- */
@@ -448,6 +500,12 @@
 }
 
 @media (max-width: 720px) {
+  :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
+    --gx: 14px;
+    --home-col: calc(100vw - 28px);
+    --h3-plank-w: var(--home-col);
+    --hw-layout-content: var(--home-col);
+  }
   .hw-h3 .hero.cin {
     grid-template-columns: 1fr;
     row-gap: 16px;
