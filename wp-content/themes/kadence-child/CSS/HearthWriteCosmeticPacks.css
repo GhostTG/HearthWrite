@@ -201,12 +201,36 @@
 .hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-p-hero,
 .steam-panel.hw-cosmetic-pack--first-hearth {
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
   border-color: var(--hw-fh-hero-border);
   box-shadow: var(--hw-fh-hero-shadow);
 }
 
+.steam-panel.hw-cosmetic-pack--first-hearth::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 310px;
+  background-image:
+    url("../assets/cosmetics/banners/first-hearth-banner.svg"),
+    var(--hw-fh-hero-wash);
+  background-size: cover, 100% 100%;
+  background-position: center top, center top;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
+  mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.steam-panel.hw-cosmetic-pack--first-hearth > * {
+  position: relative;
+  z-index: 1;
+}
+
 .steam-panel.hw-cosmetic-pack--first-hearth .steam-head {
-  background-image: var(--hw-fh-hero-wash);
+  background: transparent;
 }
 
 .hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-fav-spine,
