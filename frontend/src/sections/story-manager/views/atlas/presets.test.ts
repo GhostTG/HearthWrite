@@ -31,9 +31,9 @@ describe("atlas bare-minimum defaults", () => {
     expect(featuresForPreset("dungeon")).toEqual([]);
   });
 
-  it("trims legacy presets while keeping backward-compatible presetOf mapping", () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(["image", "city", "world", "dungeon", "orbital"]);
-    expect(presetOf({ preset: "floorplan" })).toBe("city");
+  it("keeps active presets and backward-compatible legacy presetOf mapping", () => {
+    expect(PRESETS.map((p) => p.id)).toEqual(["image", "city", "world", "floorplan", "dungeon", "orbital"]);
+    expect(presetOf({ preset: "floorplan" })).toBe("floorplan");
     expect(presetOf({ preset: "tactical" })).toBe("world");
     expect(presetOf({ preset: "sector" })).toBe("orbital");
   });

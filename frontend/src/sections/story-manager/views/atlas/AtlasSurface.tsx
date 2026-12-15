@@ -367,13 +367,32 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
         </nav> : null}
         {styleOptions.length > 0 ? (
-          <select aria-label={preset === "world" ? "Landmass style" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => {
+          <select aria-label={preset === "world" ? "Landmass style" : preset === "floorplan" ? "Building type" : "City layout"} value={mapStyle} disabled={busy} onChange={(event) => {
             setSculptOps([]);
             setSculptRedo([]);
             editMap({ map_style: event.target.value, sculpt_ops: "" });
           }}>
             {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
+        ) : null}
+        {preset === "floorplan" ? (
+          <div className="seg" role="group" aria-label="Floor level">
+            {([[-1, "Cellar"], [0, "Ground"], [1, "Upper"]] as const).map(([lvl, label]) => {
+              const active = Number(map.attrs.floor || 0) === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  className={active ? "on" : undefined}
+                  aria-pressed={active}
+                  disabled={busy}
+                  onClick={() => editMap({ floor: String(lvl) })}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
         {preset === "world" ? (
           <select aria-label="Cartography" value={worldTheme} disabled={busy} onChange={(event) => editMap({ map_theme: event.target.value })}>
@@ -422,7 +441,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} interactive={isSculpting} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />

@@ -3,6 +3,7 @@ import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
 import { renderCity } from "./renderCity";
+import { renderFloorplan } from "./renderFloorplan";
 import { renderDungeon, renderOrbital } from "./renderGenres";
 import { renderWorld } from "./renderWorld";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
@@ -10,6 +11,7 @@ import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 const renderers = {
   world: renderWorld,
   city: renderCity,
+  floorplan: renderFloorplan,
   dungeon: renderDungeon,
   orbital: renderOrbital,
 };
