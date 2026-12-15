@@ -5,14 +5,12 @@ import type { SculptOp } from "./worldSculpt";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderDungeon, renderOrbital, renderTactical } from "./renderGenres";
-import { renderSector } from "./renderSector";
 import { renderWorld } from "./renderWorld";
 
 const renderers = {
   world: renderWorld,
   city: renderCity,
   floorplan: renderFloorplan,
-  sector: renderSector,
   dungeon: renderDungeon,
   orbital: renderOrbital,
   tactical: renderTactical,

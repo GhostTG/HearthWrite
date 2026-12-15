@@ -415,15 +415,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="atlas-scale"><span>0</span><span>{Math.round(100 / frame.scale)} km</span><i /></div>
           </> : null}
         </div>}
-        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} worldTheme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
+        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
           readerVisible={map.attrs.reader_visible === "1"}
           mapWidthKm={Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000)}
           pins={markers.filter((m) => m.point.kind === "pin").map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y }))}
           sculptOps={sculptOps}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
           onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
-          onPreset={choosePreset} onStyle={(next) => editMap({ map_style: next })}
-          onWorldTheme={(next) => editMap({ map_theme: next })}
+          onPreset={choosePreset}
           onClimate={(next) => editMap({ climate: next })}
           onSeaLevel={(next) => editMap({ sea_level: next })}
           onSeed={(next) => editMap({ seed: next })} onUpload={() => file.current?.click()}

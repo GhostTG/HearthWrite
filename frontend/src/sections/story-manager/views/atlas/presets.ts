@@ -3,8 +3,7 @@ export const PRESETS = [
   { id: "floorplan", name: "Floorplan" },
   { id: "city", name: "City & Transit" },
   { id: "world", name: "Regional World" },
-  { id: "sector", name: "Star Sector" },
-  { id: "dungeon", name: "Cavern & Dungeon" },
+  { id: "dungeon", name: "Cave" },
   { id: "orbital", name: "Solar System" },
   { id: "tactical", name: "Battlefield" },
 ] as const;
@@ -145,6 +144,7 @@ export function readFeatures(raw: string | undefined): GeneratedFeatures {
 }
 
 export function presetOf(attrs: Record<string, string>): AtlasBase {
+  if (attrs.preset === "sector") return "orbital";
   return PRESETS.find(({ id }) => id === attrs.preset)?.id ?? (attrs.base === "image" ? "image" : "sketch");
 }
 
