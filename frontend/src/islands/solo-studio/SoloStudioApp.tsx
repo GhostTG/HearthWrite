@@ -45,17 +45,85 @@ interface ActivityTileDef {
   slug: ActivitySlug;
   name: string;
   tag: string;
-  icon: string;
 }
 
 const TILES: ActivityTileDef[] = [
-  { slug: "piece_distiller", name: "Piece Distiller", tag: "Endless Deck", icon: "◈" },
-  { slug: "remix_room", name: "Remix Room", tag: "Enforced Rule", icon: "❖" },
-  { slug: "character_crucible", name: "Character Crucible", tag: "Pressure Draw", icon: "△" },
-  { slug: "cut_room", name: "The Cut Room", tag: "Word Razor", icon: "✂" },
-  { slug: "epistolary_desk", name: "Epistolary Desk", tag: "Live Dialogue", icon: "✉" },
-  { slug: "flow_sprint", name: "Flow Sprint", tag: "Kinetic Draft", icon: "◎" },
+  { slug: "piece_distiller", name: "Word Match", tag: "Quick Pick" },
+  { slug: "remix_room", name: "Scene Remix", tag: "Style Twist" },
+  { slug: "character_crucible", name: "Tough Spot", tag: "Character Test" },
+  { slug: "cut_room", name: "Tighten Up", tag: "Word Limit" },
+  { slug: "epistolary_desk", name: "Back & Forth", tag: "Dialogue Chat" },
+  { slug: "flow_sprint", name: "Writing Sprint", tag: "Timed Draft" },
 ];
+
+function ActivityIcon({ slug }: { slug: ActivitySlug }) {
+  switch (slug) {
+    case "piece_distiller":
+      // Stacked flash cards with a spark emblem
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="13" height="15" rx="2.5" />
+          <path d="M8 6V4.5A2.5 2.5 0 0 1 10.5 2h8A2.5 2.5 0 0 1 21 4.5v12a2.5 2.5 0 0 1-2.5 2.5H16" />
+          <path d="M9.5 10.5 11 13.5 9.5 16.5 8 13.5Z" fill="currentColor" fillOpacity="0.22" />
+        </svg>
+      );
+    case "remix_room":
+      // Overlapping twist / shuffle arrows
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5" />
+          <path d="M4 20 21 3" />
+          <path d="M21 16v5h-5" />
+          <path d="M15 15l6 6" />
+          <path d="M4 4l5 5" />
+        </svg>
+      );
+    case "character_crucible":
+      // Forking crossroads with tension spark
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 21v-7" />
+          <path d="M12 14c0-3.5-2.5-5.5-6.5-7.5" />
+          <path d="M12 14c0-3.5 2.5-5.5 6.5-7.5" />
+          <polyline points="8.5 5 5.5 6.5 6.5 9.8" />
+          <polyline points="15.5 5 18.5 6.5 17.5 9.8" />
+          <circle cx="12" cy="14" r="2" fill="currentColor" fillOpacity="0.25" />
+        </svg>
+      );
+    case "cut_room":
+      // Crisp shears trimming a line
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="2.75" />
+          <circle cx="6.5" cy="17.5" r="2.75" />
+          <line x1="20" y1="4.5" x2="8.6" y2="15.4" />
+          <line x1="14.5" y1="14.5" x2="20" y2="19.5" />
+          <line x1="8.6" y1="8.6" x2="12.2" y2="12.2" />
+        </svg>
+      );
+    case "epistolary_desk":
+      // Dual overlapping dialogue chat bubbles
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v4A2.5 2.5 0 0 1 13.5 12H8l-4 3V5.5Z" />
+          <path d="M16 9h1.5A2.5 2.5 0 0 1 20 11.5v7.5l-3.5-2.5h-6A2.5 2.5 0 0 1 8 14v-2" fill="currentColor" fillOpacity="0.12" />
+          <line x1="7.5" y1="7.5" x2="12.5" y2="7.5" />
+        </svg>
+      );
+    case "flow_sprint":
+      // Stopwatch / timed sprint dial with swift sweep
+      return (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="10" y1="2.5" x2="14" y2="2.5" />
+          <line x1="12" y1="2.5" x2="12" y2="5.5" />
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 13.5 15.8 9.7" />
+          <circle cx="12" cy="13.5" r="1.4" fill="currentColor" />
+          <path d="M18.2 6.8 19.6 5.4" />
+        </svg>
+      );
+  }
+}
 
 function randomItem<T>(arr: T[], exclude?: T): T {
   const pool = exclude && arr.length > 1 ? arr.filter((x) => x !== exclude) : arr;
@@ -250,7 +318,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                 {toast && <span className="hw-ss__toast">{toast}</span>}
                 <button type="button" className="hw-ss__btn-clay" onClick={() => setDistillEnded(false)}>
-                  Keep Distilling
+                  Keep Picking
                 </button>
                 <button
                   type="button"
@@ -298,7 +366,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
 
               <div className="hw-ss__topbar">
                 <button type="button" className="hw-ss__btn-clay" onClick={switchComponent}>
-                  Distill Another Component
+                  Pick Another Item
                 </button>
                 {boot.stories.length > 0 && (
                   <select
@@ -320,7 +388,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
     }
 
     return (
-      <section className="hw-ss" aria-label="Piece Distiller">
+      <section className="hw-ss" aria-label="Word Match">
         <div className="hw-ss-distill">
           <div className="hw-ss-stage__bar">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -329,7 +397,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             <div className="hw-ss__hud">
               <span>Round <b>{distilled.length + 1}</b></span>
               <span className="hw-ss__hud-sep" />
-              <span><b>{distilled.length}</b> Distilled</span>
+              <span><b>{distilled.length}</b> Picked</span>
               <button type="button" className="hw-ss__btn-pri" onClick={() => setDistillEnded(true)}>
                 Finish &amp; Review
               </button>
@@ -365,8 +433,8 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             <div className="hw-ss-distill__axis-head">
               <h3 className="hw-ss-distill__axis-title">{axis.axis}</h3>
               <div style={{ display: "flex", gap: "10px" }}>
-                <button type="button" className="hw-ss__btn-clay" onClick={skipAxis}>Skip Axis</button>
-                <button type="button" className="hw-ss__btn-clay" onClick={dealFreshFour}>Deal Fresh 4 ↻</button>
+                <button type="button" className="hw-ss__btn-clay" onClick={skipAxis}>Skip Category</button>
+                <button type="button" className="hw-ss__btn-clay" onClick={dealFreshFour}>New Words ↻</button>
               </div>
             </div>
             <div className="hw-ss__well">
@@ -395,7 +463,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   if (activeActivity === "remix_room") {
     const check = remixRule.validate(remixDraft);
     return (
-      <section className="hw-ss" aria-label="Remix Room">
+      <section className="hw-ss" aria-label="Scene Remix">
         <div className="hw-ss-stage">
           <div className="hw-ss-stage__bar">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -417,7 +485,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   )
                 }
               >
-                Save Remix
+                Save Scene
               </button>
             </div>
           </div>
@@ -426,7 +494,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             <div className="hw-ss-stage__rule-text">{remixRule.title}</div>
             <div className={`hw-ss-stage__status ${check.ok ? "is-ok" : ""}`}>
               {check.ok
-                ? "✓ Constraint satisfied"
+                ? "✓ Rule met"
                 : check.violations.length > 0
                   ? check.violations[0]
                   : `Write ${Math.max(0, check.minWords - check.wordCount)} more words`}
@@ -453,7 +521,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   if (activeActivity === "character_crucible") {
     const wc = countWords(crucibleDraft);
     return (
-      <section className="hw-ss" aria-label="Character Crucible">
+      <section className="hw-ss" aria-label="Tough Spot">
         <div className="hw-ss-stage">
           <div className="hw-ss-stage__bar">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -510,7 +578,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
     const wc = countWords(cutDraft);
     const underTarget = wc > 0 && wc <= cutPassage.targetWords;
     return (
-      <section className="hw-ss" aria-label="The Cut Room">
+      <section className="hw-ss" aria-label="Tighten Up">
         <div className="hw-ss-stage">
           <div className="hw-ss-stage__bar">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -541,8 +609,8 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             <div className="hw-ss-stage__rule-text">{cutPassage.title}</div>
             <div className={`hw-ss-stage__status ${underTarget ? "is-ok" : ""}`}>
               {underTarget
-                ? `✓ Cut to ${wc} words`
-                : `Cut ${Math.max(0, wc - cutPassage.targetWords)} more words to hit ceiling`}
+                ? `✓ Trimmed to ${wc} words`
+                : `Cut ${Math.max(0, wc - cutPassage.targetWords)} more words to hit the limit`}
             </div>
           </div>
 
@@ -573,7 +641,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
     };
 
     return (
-      <section className="hw-ss" aria-label="Epistolary Desk">
+      <section className="hw-ss" aria-label="Back and Forth">
         <div className="hw-ss-chat">
           <div className="hw-ss-stage__bar">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -676,7 +744,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
       const areaD = `${lineD} L ${pts[pts.length - 1][0].toFixed(1)} 190 L ${pts[0][0].toFixed(1)} 190 Z`;
 
       return (
-        <section className="hw-ss" aria-label="Flow Sprint Summary">
+        <section className="hw-ss" aria-label="Writing Sprint Summary">
           <div className="hw-ss-sprint">
             <div className="hw-ss-stage__bar">
               <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
@@ -804,11 +872,13 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               }}
             >
               <div className="hw-ss__tile-top">
-                <span className="hw-ss__tile-icon" aria-hidden="true">{tile.icon}</span>
+                <span className="hw-ss__tile-icon" aria-hidden="true">
+                  <ActivityIcon slug={tile.slug} />
+                </span>
                 <span className="hw-ss__tile-tag">{tile.tag}</span>
               </div>
               <h3 className="hw-ss__tile-title">{tile.name}</h3>
-              <span className="hw-ss__btn-clay">Enter Activity</span>
+              <span className="hw-ss__btn-clay">Start</span>
             </div>
           ))}
         </div>
@@ -829,28 +899,28 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
 
             {modalActivity === "remix_room" && (
               <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Rolled Constraint · Locked</span>
+                <span className="hw-ss__locked-kicker">Your Twist · Locked</span>
                 <span className="hw-ss__locked-rule">{remixRule.title}</span>
               </div>
             )}
 
             {modalActivity === "character_crucible" && (
               <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Pressure Draw · Locked</span>
+                <span className="hw-ss__locked-kicker">The Situation · Locked</span>
                 <span className="hw-ss__locked-rule">{crucibleCard.title}</span>
               </div>
             )}
 
             {modalActivity === "cut_room" && (
               <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Word Ceiling · ≤ {cutPassage.targetWords} Words</span>
+                <span className="hw-ss__locked-kicker">Word Limit · ≤ {cutPassage.targetWords} Words</span>
                 <span className="hw-ss__locked-rule">{cutPassage.title}</span>
               </div>
             )}
 
             {modalActivity === "piece_distiller" && (
               <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Active Component</span>
+                <span className="hw-ss__locked-kicker">Selected Story Item</span>
                 <span className="hw-ss__locked-rule">{components[compIndex % components.length]?.name}</span>
               </div>
             )}

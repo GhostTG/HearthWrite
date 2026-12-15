@@ -1,34 +1,49 @@
-/* -- Focus (zen): bar and binder go; one edge control and Esc bring them back -- */
+/* -- Focus (zen): slim top bar in flow so Show tools never overlaps writer tools -- */
+
+.hw-sm-desk.is-zen .hw-sm-zen-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: 6px max(12px, env(safe-area-inset-right, 0)) 6px max(12px, env(safe-area-inset-left, 0));
+  background: transparent;
+}
 
 .hw-sm-desk.is-zen .hw-sm-zen-edge {
-  position: absolute;
-  top: 0.5rem;
-  left: max(0.5rem, env(safe-area-inset-left, 0));
-  z-index: 8;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
   font: inherit;
-  font-size: 0.8rem;
-  color: var(--hw-sm-muted);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  box-shadow: var(--clay-press);
   cursor: pointer;
-  opacity: 0.55;
-  transition: opacity var(--hw-sm-ease), border-color var(--hw-sm-ease), color var(--hw-sm-ease);
+  opacity: 1;
+  transition: border-color var(--hw-sm-ease), background var(--hw-sm-ease), transform var(--hw-sm-ease);
+}
+
+.hw-sm-desk.is-zen .hw-sm-zen-edge svg {
+  flex: 0 0 auto;
+  color: var(--clink);
 }
 
 .hw-sm-desk.is-zen .hw-sm-zen-edge:hover,
-.hw-sm-desk.is-zen .hw-sm-zen-edge:focus-visible { opacity: 1; color: var(--hw-sm-ink); border-color: var(--hw-sm-hair-strong); }
-
-.hw-sm-desk.is-zen .hw-sm-zen-chip {
-  position: absolute;
-  top: 0.55rem;
-  right: max(0.75rem, env(safe-area-inset-right, 0));
-  z-index: 8;
+.hw-sm-desk.is-zen .hw-sm-zen-edge:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--cbtn);
 }
 
-.hw-sm-desk.is-zen .hw-sm-paper2 { padding-top: clamp(3rem, 8vh, 5rem); }
+.hw-sm-desk.is-zen .hw-sm-zen-chip {
+  flex: 0 0 auto;
+}
 
 .hw-sm-desk.is-zen .hw-sm-paper-edge { display: none; }
 

@@ -208,13 +208,13 @@ if (!function_exists('hw_author_dashboard_nav_items')) {
             ['slug' => 'stories', 'label' => __('Stories', 'default'), 'icon' => 'book'],
             // Chapters is story-scoped (Stories → Manage chapters), not a top-level nav item.
             ['slug' => 'analytics', 'label' => __('Analytics', 'default'), 'icon' => 'chart'],
-            ['slug' => 'craft-studies', 'label' => __('Craft Studies', 'default'), 'icon' => 'compass'],
-            ['slug' => 'writing-studio', 'label' => __('Solo Studio', 'default'), 'icon' => 'book'],
             ['slug' => 'almanac', 'label' => __('Almanac', 'default'), 'icon' => 'compass'],
             ['slug' => 'community', 'label' => __('Community', 'default'), 'icon' => 'users'],
             ['slug' => 'art', 'label' => __('Art', 'default'), 'icon' => 'star'],
             ['slug' => 'monetization', 'label' => __('Monetization', 'default'), 'icon' => 'wallet'],
             ['slug' => 'settings', 'label' => __('Settings', 'default'), 'icon' => 'gear'],
+            ['slug' => 'craft-studies', 'label' => __('Craft Studies', 'default'), 'icon' => 'compass'],
+            ['slug' => 'writing-studio', 'label' => __('Solo Studio', 'default'), 'icon' => 'book'],
         ];
     }
 }

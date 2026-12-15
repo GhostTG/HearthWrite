@@ -173,12 +173,17 @@ export function DeskLayout() {
   return (
     <div className={rootClass}>
       {zen ? (
-        <>
+        <div className="hw-sm-zen-bar">
           <button type="button" className="hw-sm-zen-edge" onClick={() => desk.patch({ zen: false })} aria-label="Show the rail and modes">
-            Show tools
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" />
+              <line x1="9" y1="4" x2="9" y2="20" />
+              <polyline points="13 9 16 12 13 15" />
+            </svg>
+            <span>Show tools</span>
           </button>
           <div className="hw-sm-zen-chip">{chip}</div>
-        </>
+        </div>
       ) : homeOnly ? null : (
         <header className="hw-sm-bar topbar" aria-label="Story Manager">
           {phone ? (

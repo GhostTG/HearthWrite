@@ -124,15 +124,28 @@
 }
 
 .hw-ss__tile-icon {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--r-well);
   background: var(--well);
   box-shadow: var(--recess);
+  border: 1px solid var(--cline);
   display: grid;
   place-items: center;
-  font-size: 1.35rem;
   color: var(--cbtn-hi);
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hw-ss__tile-icon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.hw-ss__tile:hover .hw-ss__tile-icon {
+  border-color: var(--cbtn);
+  color: var(--clink);
+  transform: scale(1.04);
 }
 
 .hw-ss__tile-tag {

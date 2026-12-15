@@ -1044,11 +1044,11 @@ add_shortcode('hw_craft_studies', static function () {
     $counts = hw_lds_user_evidence_counts($uid);
     $nonce = wp_create_nonce('hw_lds_nonce');
     $family_labels = [
-        'lds_pov' => __('Steady Lens · POV', 'default'),
-        'lds_continuity' => __('Continuity Eye', 'default'),
-        'lds_revision' => __('Line-Edit Razor', 'default'),
-        'lds_dialogue' => __('Dialogue Ear', 'default'),
-        'lds_form' => __('Meter & Form', 'default'),
+        'lds_pov' => __('Point of View', 'default'),
+        'lds_continuity' => __('Plot Continuity', 'default'),
+        'lds_revision' => __('Sharp Editing', 'default'),
+        'lds_dialogue' => __('Natural Dialogue', 'default'),
+        'lds_form' => __('Rhythm & Flow', 'default'),
     ];
     $tier_names = [1 => 'Bronze', 2 => 'Silver', 3 => 'Gold', 4 => 'Ember'];
 

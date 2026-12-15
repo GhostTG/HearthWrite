@@ -78,32 +78,32 @@ if (!function_exists('hw_studio_activity_catalog')) {
         return [
             'piece_distiller' => [
                 'slug' => 'piece_distiller',
-                'title' => __('Piece Distiller', 'default'),
+                'title' => __('Word Match', 'default'),
                 'export_default' => 'note',
             ],
             'remix_room' => [
                 'slug' => 'remix_room',
-                'title' => __('Remix Room', 'default'),
+                'title' => __('Scene Remix', 'default'),
                 'export_default' => 'chapter',
             ],
             'character_crucible' => [
                 'slug' => 'character_crucible',
-                'title' => __('Character Crucible', 'default'),
+                'title' => __('Tough Spot', 'default'),
                 'export_default' => 'note',
             ],
             'cut_room' => [
                 'slug' => 'cut_room',
-                'title' => __('The Cut Room', 'default'),
+                'title' => __('Tighten Up', 'default'),
                 'export_default' => 'chapter',
             ],
             'epistolary_desk' => [
                 'slug' => 'epistolary_desk',
-                'title' => __('Epistolary Desk', 'default'),
+                'title' => __('Back & Forth', 'default'),
                 'export_default' => 'note',
             ],
             'flow_sprint' => [
                 'slug' => 'flow_sprint',
-                'title' => __('Flow Sprint', 'default'),
+                'title' => __('Writing Sprint', 'default'),
                 'export_default' => 'chapter',
             ],
         ];
