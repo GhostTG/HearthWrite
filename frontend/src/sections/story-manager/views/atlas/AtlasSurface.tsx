@@ -22,8 +22,9 @@ import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
 import {
   applySculptOps, parseSculptOps, sampleBiomeAt, SCULPT_BIOMES, SCULPT_BRUSHES, serializeSculptOps,
-  type SculptBrush, type SculptOp,
+  snapVertexToGeography, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
+import { AUTHOR_STAMP_KINDS, type StampKind } from "./worldStamps";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
 import { exportAtlasPrintPng } from "./atlasExport";
@@ -64,6 +65,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [sculptRadius, setSculptRadius] = useState(0.055);
   const [sculptBiome, setSculptBiome] = useState(4);
   const [sculptRaiseBiome, setSculptRaiseBiome] = useState(-1); // -1 = auto-match nearby land
+  const [sculptStamp, setSculptStamp] = useState<StampKind>("peak");
+  const [snapBorders, setSnapBorders] = useState(true);
   const [sculptPicking, setSculptPicking] = useState(false);
   const [isSculpting, setIsSculpting] = useState(false);
   const savedSculptOps = useMemo(() => parseSculptOps(map.attrs.sculpt_ops), [map.attrs.sculpt_ops]);
@@ -207,6 +210,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       s: sculptBrush === "smooth" ? 0.85 : 0.65,
       ...(sculptBrush === "biome" ? { b: sculptBiome } : {}),
       ...(sculptBrush === "raise" && sculptRaiseBiome >= 0 ? { b: sculptRaiseBiome } : {}),
+      ...(sculptBrush === "stamp" ? { st: sculptStamp } : {}),
     };
     const next = [...sculptOpsRef.current, op];
     sculptOpsRef.current = next;
@@ -242,7 +246,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (sculptingRef.current && sculptMode && preset === "world") {
       const pt = mapNormCoords(event);
-      const step = sculptBrush === "water" && sculptRadius <= 0.024 ? Math.max(0.004, sculptRadius * 0.45) : 0.022;
+      const step =
+        sculptBrush === "stamp"
+          ? Math.max(0.028, sculptRadius * 1.1)
+          : sculptBrush === "water" && sculptRadius <= 0.024
+            ? Math.max(0.004, sculptRadius * 0.45)
+            : 0.022;
       if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step)) {
         applyBrushAt(pt.x, pt.y);
       }
@@ -270,6 +279,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function undoSculpt() {
     if (!sculptOps.length) return;
     const prev = sculptOps.slice(0, -1);
+    sculptOpsRef.current = prev;
     setSculptRedo((r) => [...r, sculptOps]);
     setSculptOps(prev);
     editMap({ sculpt_ops: serializeSculptOps(prev) });
@@ -278,6 +288,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function redoSculpt() {
     if (!sculptRedo.length) return;
     const next = sculptRedo[sculptRedo.length - 1];
+    sculptOpsRef.current = next;
     setSculptRedo((r) => r.slice(0, -1));
     setSculptOps(next);
     editMap({ sculpt_ops: serializeSculptOps(next) });
@@ -285,6 +296,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   function resetSculpt() {
     if (!sculptOps.length) return;
+    sculptOpsRef.current = [];
     setSculptRedo((r) => [...r, sculptOps]);
     setSculptOps([]);
     editMap({ sculpt_ops: "" });
@@ -336,6 +348,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
     persist, saveMap, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
     label, setLabel, sketches, pathTool, minimum,
+    snapPoint: preset === "world" && snapBorders ? (pt) => {
+      const baseSim = simulateWorld(seed, (mapStyle || "continents") as WorldStyle, 280, 175, 960, 600, worldClimate, worldSeaLevel);
+      const liveSim = sculptOpsRef.current.length ? applySculptOps(baseSim, sculptOpsRef.current) : baseSim;
+      return snapVertexToGeography(liveSim, pt[0], pt[1]);
+    } : undefined,
   });
 
   const visible = (id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0;
@@ -417,8 +434,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               <ToolIcon id={id} />
             </button>)}
           </div>
-          {tool === "label" || tool === "route" || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
+          {tool === "label" || tool === "route" || (tool === "region" && preset === "world") || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
+            {tool === "region" && preset === "world" ? (
+              <button type="button" className={`btn sm${snapBorders ? " pri" : ""}`} aria-pressed={snapBorders} onClick={() => setSnapBorders(!snapBorders)}>
+                {snapBorders ? "Coast Snap: On" : "Coast Snap: Off"}
+              </button>
+            ) : null}
             {tool === "route" ? (
               <>
                 <div className="seg" role="group" aria-label="Route path shape">
@@ -486,6 +508,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                     {sculptPicking ? "Click map..." : "Pick Terrain"}
                   </button>
                 </>
+              ) : null}
+              {sculptBrush === "stamp" ? (
+                <select aria-label="Stamp icon" value={sculptStamp} onChange={(e) => setSculptStamp(e.target.value as StampKind)}>
+                  {AUTHOR_STAMP_KINDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
               ) : null}
               <label className="atlas-sculpt-size">
                 <span>Size</span>

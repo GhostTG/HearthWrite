@@ -150,6 +150,14 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
 
 .hw-rd-sheet[hidden] { display: none; }
 
+.hw-rd-sheet--atlas {
+  width: min(880px, calc(100vw - 32px));
+}
+
+.hw-rd-sheet--atlas .hw-rd-sheet__body {
+  padding: 12px 24px 24px;
+}
+
 .hw-rd-sheet__head {
   flex: none;
   display: flex;

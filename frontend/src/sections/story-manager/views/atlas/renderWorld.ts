@@ -2,6 +2,7 @@ import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
 import { applySculptOps } from "./worldSculpt";
+import { drawBiomeDetailStamps, drawCartoStamp, stampPaletteForTheme } from "./worldStamps";
 
 const NIGHT_BIOME_WASH: Record<number, RGB> = {
   0: [122, 134, 150],
@@ -362,7 +363,7 @@ function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSimulatio
   ctx.restore();
 }
 
-export function renderWorld(scene: Scene) {
+export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const { ctx, palette: p, layers, features, seed, style, theme = "biome", climate = "temperate", seaLevel = "balanced", sculptOps, preview } = scene;
   const worldStyle = (style || "continents") as WorldStyle;
   const worldTheme = theme as WorldTheme;
@@ -372,9 +373,20 @@ export function renderWorld(scene: Scene) {
   const isPoliticalTheme = worldTheme === "political";
   const isNight = worldTheme === "night";
 
-  const cols = preview ? 280 : 960;
-  const rows = Math.round((cols * H) / W);
-  const baseSim = simulateWorld(seed, worldStyle, cols, rows, W, H, worldClimate, worldSeaLevel);
+  const baseSim =
+    simOverride ??
+    simulateWorld(
+      seed,
+      worldStyle,
+      preview ? 240 : scene.interactive ? 320 : 480,
+      preview ? 150 : scene.interactive ? 200 : 300,
+      W,
+      H,
+      worldClimate,
+      worldSeaLevel,
+    );
+  const cols = baseSim.cols;
+  const rows = baseSim.rows;
   const sim = sculptOps && sculptOps.length ? applySculptOps(baseSim, sculptOps) : baseSim;
   const { heights, biome, realms, seaDist, riverMask, lakeMask, riparian } = sim;
   const count = cols * rows;
@@ -412,7 +424,7 @@ export function renderWorld(scene: Scene) {
   const ringInk: RGB = isNight ? [205, 138, 110] : parchment ? [96, 76, 52] : sunTint;
   const biomePalette = isNight ? NIGHT_BIOME_WASH : parchment || isPoliticalTheme ? PARCHMENT_BIOME_WASH : BIOME_COLORS;
 
-  const ringScale = preview ? 0.35 : 1;
+  const ringScale = cols / 960;
 
   // Helper to get effective elevation (with carved river valleys when rivers are enabled)
   const elevAt = (k: number) =>
@@ -565,10 +577,25 @@ export function renderWorld(scene: Scene) {
     drawParchmentRhumbLines(ctx, sim, seed, water);
   }
 
-  // Illustrated hand-inked woodland canopies & connected tectonic mountain ranges (when Mountains & forests is ON)
+  // Illustrated hand-inked woodland canopies, biome stamps & connected tectonic mountain ranges (when Mountains & forests is ON)
   if (showRelief && !preview && !scene.interactive) {
     drawWoodlandCanopies(ctx, sim, seed, parchment || isPoliticalTheme, base);
+    drawBiomeDetailStamps(ctx, sim, seed, worldTheme, base);
     drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
+  }
+
+  // Author-placed vector stamps (from Stamp Brush — always visible and Y-sorted)
+  if (sculptOps && sculptOps.length && !preview) {
+    const stampOps = sculptOps
+      .filter((op) => op.k === "stamp" && op.st)
+      .sort((a, b) => a.y - b.y);
+    if (stampOps.length) {
+      const stampPal = stampPaletteForTheme(worldTheme);
+      for (const op of stampOps) {
+        if (!op.st) continue;
+        drawCartoStamp(ctx, op.st, op.x * W, op.y * H, Math.max(0.55, op.r * 22), stampPal);
+      }
+    }
   }
 
   // Subtle warm vignette framing in Parchment mode

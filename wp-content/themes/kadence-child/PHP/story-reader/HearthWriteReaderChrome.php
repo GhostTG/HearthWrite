@@ -82,6 +82,7 @@ if (!function_exists('hw_reader_icon')) {
             'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
             'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
             'contents' => '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+            'map' => '<path d="M3 6.5 9 4l6 2.5 6-2.5v13.5L15 20l-6-2.5-6 2.5V6.5zM9 4v13.5M15 6.5V20"/>',
             'focus' => '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
             'display' => '<path d="M4 18l4.5-12L13 18M5.8 14h5.4M15 18l2.6-6.8L20 18M15.9 15.6h3.4"/>',
             'align-left' => '<path d="M4 6h16M4 10h11M4 14h16M4 18h9"/>',
@@ -450,11 +451,44 @@ if (!function_exists('hw_reader_dock_html')) {
                     <?php echo hw_reader_display_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </div>
             </section>
+            <?php
+            $hw_has_atlas = ((int) ($ctx['story_id'] ?? 0) > 0)
+                && function_exists('hw_story_has_reader_atlas')
+                && hw_story_has_reader_atlas((int) ($ctx['story_id'] ?? 0));
+            if ($hw_has_atlas) :
+                if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
+                    hw_frontend_enqueue_island('reader-atlas');
+                }
+                ?>
+                <section class="hw-rd-sheet hw-rd-sheet--atlas" id="hw-rd-sheet-atlas" data-hw-rd-sheet="atlas" role="dialog" aria-modal="false" aria-label="<?php echo esc_attr__('Story Atlas', 'default'); ?>" hidden>
+                    <header class="hw-rd-sheet__head">
+                        <h2 class="hw-rd-sheet__t"><?php echo esc_html__('Story Atlas', 'default'); ?></h2>
+                        <button type="button" class="hw-rd-sheet__close" data-hw-rd-close aria-label="<?php echo esc_attr__('Close story atlas', 'default'); ?>"><?php echo hw_reader_icon('close'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+                    </header>
+                    <div class="hw-rd-sheet__body">
+                        <div
+                            class="hw-reader-atlas-section"
+                            data-hw-island="reader-atlas"
+                            data-story-id="<?php echo esc_attr((string) (int) ($ctx['story_id'] ?? 0)); ?>"
+                            data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
+                            data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
+                            data-max-published="<?php echo esc_attr((string) max(1, $total)); ?>"
+                            data-reader-progress="<?php echo esc_attr((string) max(1, $ord)); ?>"
+                        ></div>
+                    </div>
+                </section>
+            <?php endif; ?>
             <div class="hw-rd-pill" role="toolbar" aria-label="<?php echo esc_attr__('Reader controls', 'default'); ?>">
                 <button type="button" class="hw-rd-pill__btn" data-hw-rd-open="contents" aria-expanded="false" aria-controls="hw-rd-sheet-contents">
                     <?php echo hw_reader_icon('contents'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <span class="hw-rd-pill__l"><?php echo esc_html__('Contents', 'default'); ?></span>
                 </button>
+                <?php if ($hw_has_atlas) : ?>
+                    <button type="button" class="hw-rd-pill__btn" data-hw-rd-open="atlas" aria-expanded="false" aria-controls="hw-rd-sheet-atlas">
+                        <?php echo hw_reader_icon('map'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <span class="hw-rd-pill__l"><?php echo esc_html__('Atlas', 'default'); ?></span>
+                    </button>
+                <?php endif; ?>
                 <button type="button" class="hw-rd-pill__btn" data-hw-distraction-toggle aria-pressed="false">
                     <?php echo hw_reader_icon('focus'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <span class="hw-rd-pill__l hw-rd-pill__l--full"><?php echo esc_html__('Distraction-free', 'default'); ?></span>
@@ -569,6 +603,9 @@ if (!function_exists('hw_reader_chrome_enqueue')) {
         $story_id = function_exists('hw_chapter_layout_v1_get_story_id')
             ? (int) hw_chapter_layout_v1_get_story_id((int) get_queried_object_id())
             : 0;
+        if ($story_id > 0 && function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas($story_id) && function_exists('hw_frontend_enqueue_island')) {
+            hw_frontend_enqueue_island('reader-atlas');
+        }
         $logged_in = is_user_logged_in();
         wp_add_inline_script(
             'kchw-hw-reader-chrome',

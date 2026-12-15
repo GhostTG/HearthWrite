@@ -158,6 +158,32 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
     if (next) await desk.linkPair("entity", entity.id, "entity", next.id, "pin_of");
   }
 
+  async function promoteToStoryBible() {
+    if (busy || place) return;
+    setBusy(true);
+    try {
+      const labelName = (name.trim() || entity.name || "Untitled Location").slice(0, 120);
+      const mapName = map?.name ? `Mapped on ${map.name}` : "Mapped location";
+      const geoSummary = summary.trim() || `${mapName} (${Math.round(point.x)}%, ${Math.round(point.y)}%).`;
+      const created = await desk.saveEntity({
+        entity_type: "location",
+        name: labelName,
+        summary: geoSummary,
+        attrs: {
+          source_map_id: String(entity.parent_id || ""),
+          source_marker_kind: point.kind,
+        },
+      }, false);
+      if (created?.id) {
+        await desk.linkPair("entity", entity.id, "entity", created.id, "pin_of");
+      }
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Inspector
       title={entity.name || kind}
@@ -262,7 +288,13 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
         <li>
           <button type="button" className="link" onClick={() => desk.openRecord("location", place.id)}>Open {place.name} in Index</button>
         </li>
-      </ul> : null}
+      </ul> : (
+        <div className="field">
+          <button type="button" className="hw-sm-btn" disabled={busy} onClick={() => void promoteToStoryBible()}>
+            Promote to Story Bible
+          </button>
+        </div>
+      )}
       {locations.length > 0 ? (
         <label className="field">
           <span>Index location</span>
@@ -394,6 +426,25 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
               step={1}
               value={point.rotation}
               onChange={(event) => save({ rotation: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <span className="atlas-rot-head">
+              <span>Arc curve</span>
+              <strong>{Math.round(point.labelCurve * 100)}%</strong>
+              {point.labelCurve !== 0 ? (
+                <button type="button" className="hw-sm-textbtn" onClick={() => save({ label_curve: "0" })}>Reset</button>
+              ) : null}
+            </span>
+            <input
+              className="atlas-rot-slider"
+              type="range"
+              aria-label="Label arc curve"
+              min={-1}
+              max={1}
+              step={0.05}
+              value={point.labelCurve}
+              onChange={(event) => save({ label_curve: event.target.value })}
             />
           </div>
         </>

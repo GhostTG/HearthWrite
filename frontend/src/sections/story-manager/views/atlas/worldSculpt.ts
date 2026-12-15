@@ -1,7 +1,9 @@
 import { noise2D } from "./engine";
 import type { WorldSimulation } from "./worldSimTypes";
 
-export type SculptBrush = "raise" | "lower" | "smooth" | "water" | "biome";
+import type { StampKind } from "./worldStamps";
+
+export type SculptBrush = "raise" | "lower" | "smooth" | "water" | "biome" | "stamp";
 
 export interface SculptOp {
   /** Brush tool kind */
@@ -16,6 +18,8 @@ export interface SculptOp {
   s: number;
   /** Optional biome ID (0..10) when k === 'biome' or k === 'raise' (-1 = auto-match) */
   b?: number;
+  /** Optional stamp kind when k === 'stamp' */
+  st?: StampKind;
 }
 
 export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> = [
@@ -24,6 +28,7 @@ export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> = [
   ["smooth", "Smooth"],
   ["water", "Lake / River"],
   ["biome", "Paint Biome"],
+  ["stamp", "Stamp"],
 ];
 
 export const SCULPT_BIOMES: ReadonlyArray<readonly [number, string]> = [
@@ -99,6 +104,7 @@ export function serializeSculptOps(ops: SculptOp[]): string {
       s: Math.round(op.s * 100) / 100,
     };
     if (typeof op.b === "number") base.b = op.b;
+    if (typeof op.st === "string") base.st = op.st;
     return base;
   });
   return compact.length ? JSON.stringify(compact) : "";
@@ -307,4 +313,48 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
     riparian,
     seaDist,
   };
+}
+
+/**
+ * Snaps a normalized percentage vertex [0..100, 0..100] to the closest natural
+ * geographic boundary (coastline, river channel, or alpine ridge) within maxSearchPct.
+ */
+export function snapVertexToGeography(
+  sim: WorldSimulation,
+  xPct: number,
+  yPct: number,
+  maxSearchPct = 4.5,
+): [number, number] {
+  const { cols, rows, heights, riverMask, ridges } = sim;
+  const cx = Math.max(1, Math.min(cols - 2, Math.round((xPct / 100) * (cols - 1))));
+  const cy = Math.max(1, Math.min(rows - 2, Math.round((yPct / 100) * (rows - 1))));
+  const maxR = Math.max(3, Math.round((maxSearchPct / 100) * cols));
+
+  let bestDist = Infinity;
+  let bestX = xPct;
+  let bestY = yPct;
+
+  for (let dy = -maxR; dy <= maxR; dy++) {
+    const ny = cy + dy;
+    if (ny < 1 || ny >= rows - 1) continue;
+    for (let dx = -maxR; dx <= maxR; dx++) {
+      const nx = cx + dx;
+      if (nx < 1 || nx >= cols - 1) continue;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR || dist >= bestDist) continue;
+      const k = ny * cols + nx;
+      const h = heights[k];
+      const isCoast =
+        h >= 0 &&
+        (heights[k - 1] < 0 || heights[k + 1] < 0 || heights[k - cols] < 0 || heights[k + cols] < 0);
+      const isRiver = h >= 0 && riverMask[k] > 0.25;
+      const isRidge = h > 0.56 && ridges[k] > 0.54;
+      if (isCoast || isRiver || isRidge) {
+        bestDist = dist;
+        bestX = Math.round(((nx / (cols - 1)) * 100) * 100) / 100;
+        bestY = Math.round(((ny / (rows - 1)) * 100) * 100) / 100;
+      }
+    }
+  }
+  return [bestX, bestY];
 }

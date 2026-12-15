@@ -20,8 +20,12 @@
 }
 
 .hw-desk .map-surface { display: flex; flex-direction: column; }
-.hw-desk .map-surface .atlas-bar { flex-wrap: wrap; flex: none; gap: 8px; padding: 10px 14px; background: transparent; box-shadow: none; }
-.hw-desk .atlas-bar > select { width: auto; max-width: 13rem; }
+.hw-desk .map-surface .atlas-bar { flex-wrap: nowrap; overflow-x: auto; flex: none; gap: 4px; padding: 8px 10px; background: transparent; box-shadow: none; align-items: center; }
+.hw-desk .atlas-bar > select { width: auto; max-width: 7.9rem; font-size: 0.74rem; padding: 2px 5px; }
+.hw-desk .atlas-bar .btn { padding-inline: 8px; font-size: 0.74rem; white-space: nowrap; flex: none; }
+.hw-desk .atlas-bar .atlas-modes button { padding-inline: 8px; font-size: 0.74rem; white-space: nowrap; }
+.hw-desk .atlas-curved-label-svg { display: block; overflow: visible; pointer-events: none; }
+.hw-desk .atlas-curved-label-svg text { font: inherit; letter-spacing: 0.06em; paint-order: stroke; stroke: color-mix(in srgb, var(--room) 82%, transparent); stroke-width: 3px; stroke-linejoin: round; }
 .hw-desk .atlas-crumbs, .hw-desk .atlas-zoom { display: flex; align-items: center; gap: 5px; }
 .hw-desk .atlas-crumbs { max-width: 100%; overflow-x: auto; white-space: nowrap; }
 .hw-desk .atlas-modes { margin-inline-start: auto; }
@@ -536,7 +540,7 @@
 .atlas-sculpt-bar {
   position: absolute;
   left: 50%;
-  bottom: var(--space-4, 16px);
+  bottom: 62px;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;

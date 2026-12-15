@@ -71,6 +71,12 @@ export function labelRotationOf(raw: string | undefined): number {
   return Math.round(Math.max(-45, Math.min(45, n)));
 }
 
+export function labelCurveOf(raw: string | undefined): number {
+  const n = Number.parseFloat(raw || "0");
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(-1, Math.min(1, Math.round(n * 100) / 100));
+}
+
 export function straightRoutePath(points: MapPoint[]): string {
   if (points.length < 2) return "";
   return `M ${points.map((p) => `${p[0]} ${p[1]}`).join(" L ")}`;
@@ -213,6 +219,7 @@ export function mapMarkerAttrs(marker: {
     attrs.font_size = labelFontSizeOf(attrs.font_size);
     attrs.font_style = labelFontStyleOf(attrs.font_style);
     attrs.rotation = String(labelRotationOf(attrs.rotation));
+    attrs.label_curve = String(labelCurveOf(attrs.label_curve));
   }
   return attrs;
 }
@@ -233,6 +240,7 @@ export function markerPoint(row: EntityRow) {
     fontSize: labelFontSizeOf(row.attrs.font_size),
     fontStyle: labelFontStyleOf(row.attrs.font_style),
     rotation: labelRotationOf(row.attrs.rotation),
+    labelCurve: labelCurveOf(row.attrs.label_curve),
   };
 }
 

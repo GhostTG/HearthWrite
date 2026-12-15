@@ -1,6 +1,9 @@
 # HearthWrite Atlas — Master Development Roadmap
 
-**Status:** Launch Atlas + Story Manager Master Plan shipped on `develop` (5 focused presets: `Regional World`, `City`, `Cave`, `Solar System`, `Image Upload`; Recursive Tectonic Fractals + Hydraulic Erosion + Priority-Flood Lakes + 48-Map Geometry Invariants; 60fps Non-Destructive Fractal Sculpting + Terrain Eyedropper + Fine River Brush; Cartography Authoring Toolkit with 8 Pin Glyphs, Curved Bezier Routes & Styled/Rotatable Labels; Terrain-Aware Travel Calculator; 300 DPI Print Export; and Live Spoiler-Safe Reader Atlas on the public story page).
+**Status:** Launch Atlas + Story Manager Master Plan + Full Sequential Atlas Upgrades (A → B → C) shipped on `develop`:
+- **Upgrade A (Cartographic Realism & Worker Engine):** Off-main-thread 50k-droplet Web Worker erosion (`worldWorker.ts`, `worldWorkerClient.ts`), organic domain-warped biome transitions, hand-inked vector stamp library (`worldStamps.ts`: peaks, volcanoes, mesas, pine/broadleaf/palm/deadwood, swamps, citadels, ruins, ports, lighthouses), and curved cartography typography (`worldTypography.ts` + SVG `<textPath>` arc-curve slider on map labels).
+- **Upgrade B (Author Brushes & Border Snap):** Interactive drag-scatter Stamp Brush (`worldSculpt.ts`, `AtlasSurface.tsx`), Terrain Eyedropper, Biome Airbrush, Coastline/River/Ridge Smart Political Border Snap (`snapVertexToGeography`), and full Undo/Redo stack.
+- **Upgrade C (Manuscript Intelligence & Reader Integration):** 1-Click `Promote to Story Bible` in `PinInspector.tsx`, multi-scale Child Map drill-down, Live Spoiler-Safe Reader Atlas on Story Page, and inline chapter-gated `Atlas` sheet directly inside the Chapter Reader dock (`HearthWriteReaderChrome.php`).
 **North Star:** Build the single best map creation and spatial storytelling suite for fiction authors — surpassing Azgaar's (simulation), Watabou's (organic cities), and Wonderdraft (illustrated craft), while leveraging HearthWrite's unique unfair advantage: **native bidirectional integration with the manuscript, Story Bible, timeline, and live reader experience.**
 
 ---

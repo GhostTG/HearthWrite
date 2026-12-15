@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
-import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldTheme } from "./presets";
+import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
 import { renderCity } from "./renderCity";
 import { renderDungeon, renderOrbital } from "./renderGenres";
 import { renderWorld } from "./renderWorld";
+import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
 const renderers = {
   world: renderWorld,
@@ -82,6 +83,12 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
         ctx.globalAlpha = scene.layers.grid.opacity;
         grid(ctx, palette.ink, 48);
       }
+    } else if (p.preset === "world") {
+      const ws = (p.style || "continents") as WorldStyle;
+      const wc = (p.climate || "temperate") as WorldClimate;
+      const wsl = (p.seaLevel || "balanced") as WorldSeaLevel;
+      const hiRes = !p.preview ? getCachedHiResWorld(p.seed, ws, wc, wsl) : undefined;
+      renderWorld(scene, hiRes);
     } else {
       renderers[p.preset](scene);
     }
@@ -113,10 +120,26 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
     };
   }, []);
 
-  // Fast single-rAF repaint whenever scene props or sculptOps change
+  // Fast single-rAF repaint whenever scene props or sculptOps change + async 50k-droplet Worker upgrade
   useEffect(() => {
     const id = requestAnimationFrame(() => paintRef.current(true));
-    return () => cancelAnimationFrame(id);
+    let cancelled = false;
+    if (preset === "world" && !preview) {
+      const ws = (style || "continents") as WorldStyle;
+      const wc = (climate || "temperate") as WorldClimate;
+      const wsl = (seaLevel || "balanced") as WorldSeaLevel;
+      if (!getCachedHiResWorld(seed, ws, wc, wsl)) {
+        void requestHiResWorld(seed, ws, wc, wsl).then((sim) => {
+          if (!cancelled && sim) {
+            requestAnimationFrame(() => paintRef.current(true));
+          }
+        });
+      }
+    }
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(id);
+    };
   }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive]);
 
   return <canvas className="atlas-raster" ref={ref} aria-hidden="true" />;

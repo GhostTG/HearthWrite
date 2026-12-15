@@ -37,6 +37,7 @@ export type AtlasGestureParams = {
   sketches: SketchShape[];
   pathTool: boolean;
   minimum: number;
+  snapPoint?: (point: MapPoint) => MapPoint;
 };
 
 export function useAtlasGestures(p: AtlasGestureParams) {
@@ -44,7 +45,7 @@ export function useAtlasGestures(p: AtlasGestureParams) {
   const {
     map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
     persist, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
-    label, setLabel, pathTool, minimum,
+    label, setLabel, pathTool, minimum, snapPoint,
   } = p;
   const gesture = useRef<Gesture | null>(null);
 
@@ -215,8 +216,9 @@ export function useAtlasGestures(p: AtlasGestureParams) {
         finish();
         return;
       }
+      const snapped = tool === "region" && snapPoint ? snapPoint(point) : point;
       const last = vertices[vertices.length - 1];
-      if (vertices.length < 200 && (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > .6)) setVertices(vertices.concat([point]));
+      if (vertices.length < 200 && (!last || Math.hypot(snapped[0] - last[0], snapped[1] - last[1]) > .6)) setVertices(vertices.concat([snapped]));
     } else if (tool === "label" && label.trim()) {
       const text = label.trim();
       void persist(async () => {

@@ -6,6 +6,7 @@ import {
   type MapPoint, type SketchShape,
 } from "../mapMarkers";
 import { routeDistanceKm, travelEstimates, validHexColor } from "./atlasMeasure";
+import { curvedLabelSvgPath } from "./worldTypography";
 import { PinGlyph } from "./atlasSurfaceShared";
 import { pointString, position, type Geometry, type Tool } from "./atlasSurfaceTypes";
 import type { characterTrail, onionSkin } from "./temporal";
@@ -129,6 +130,10 @@ export function AtlasMarks({ preset, layers, visible, ghosts, markers, live, too
             "--atlas-rot": `${point.rotation}deg`,
           } as CSSProperties;
           const mapLabelClass = `atlas-label is-map-label is-size-${point.fontSize} is-style-${point.fontStyle} sw-${point.swatch}${selected}`;
+          const hasCurve = Math.abs(point.labelCurve) >= 0.05;
+          const fontPx = point.fontSize === "lg" ? 20 : point.fontSize === "sm" ? 12 : 15;
+          const curved = hasCurve ? curvedLabelSvgPath(name, point.labelCurve, fontPx) : null;
+          const pathId = `atlas-lcurve-${row.id}`;
           return (
             <button
               key={row.id}
@@ -139,7 +144,22 @@ export function AtlasMarks({ preset, layers, visible, ghosts, markers, live, too
               onPointerDown={(event) => start(event, row)}
               onClick={() => { if (tool === "select") desk.openRecord("map_marker", row.id); }}
             >
-              {name}
+              {curved ? (
+                <svg
+                  className="atlas-curved-label-svg"
+                  width={curved.width + 24}
+                  height={Math.round(fontPx * 3.4)}
+                  viewBox={`${-(curved.width / 2 + 12)} ${-Math.round(fontPx * 1.7)} ${curved.width + 24} ${Math.round(fontPx * 3.4)}`}
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <path id={pathId} d={curved.d} fill="none" />
+                  </defs>
+                  <text fill="currentColor" textAnchor="middle">
+                    <textPath href={`#${pathId}`} startOffset="50%">{name}</textPath>
+                  </text>
+                </svg>
+              ) : name}
             </button>
           );
         }

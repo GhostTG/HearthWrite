@@ -68,8 +68,10 @@ export function simulateWorld(
   H: number,
   climate: WorldClimate = "temperate",
   seaLevelMode: WorldSeaLevel = "balanced",
+  droplets?: number,
 ): WorldSimulation {
-  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}:p2`;
+  const dropCount = droplets ?? (style === "archipelago" ? 6000 : 12000);
+  const key = `${seed}:${style}:${climate}:${seaLevelMode}:${cols}x${rows}:d${dropCount}:p2`;
   const cached = SIM_CACHE.get(key);
   if (cached) return cached;
 
@@ -309,7 +311,7 @@ export function simulateWorld(
   }
 
   // 3. Phase 1 Droplet Hydraulic Erosion (carves valleys, ridges, alluvial fans!)
-  erodeHeightfield(heights, cols, rows, `${seed}:${style}`, style === "archipelago" ? 6000 : 12000);
+  erodeHeightfield(heights, cols, rows, `${seed}:${style}`, dropCount);
 
   // 4. Phase 1 Priority-Flood Inland Lake Detection
   const lakeMask = detectInlandLakes(heights, cols, rows);
@@ -320,27 +322,29 @@ export function simulateWorld(
 
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
-    const lat = 1 - Math.abs((y - 0.52 + climateShift) * 1.85);
-    let airMoist = 0.82 * moistMult;
+    let airMoist = 0.84 * moistMult;
     for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
       const h = heights[k];
       const x = i / cols;
-      const tVar = detailNoise(x * 4.5 + 1.2, y * 4.5 + 3.4, 2) * 0.14;
-      rawTemp[k] = Math.max(0, Math.min(1, lat * 0.96 + tempOffset + tVar - Math.max(0, h) * 0.44));
+      const latWarp = warpA(x * 2.8 + 4.1, y * 2.8 + 7.3, 2) * 0.16;
+      const lat = 1 - Math.abs((y + latWarp - 0.52 + climateShift) * 1.65);
+      const tVar = detailNoise(x * 4.2 + 1.2, y * 4.2 + 3.4, 3) * 0.22;
+      rawTemp[k] = Math.max(0, Math.min(1, lat * 0.94 + tempOffset + tVar - Math.max(0, h) * 0.44));
       if (h < 0 || lakeMask[k] > 0.2) {
         airMoist = Math.min(1, airMoist + 0.08 * moistMult);
         rawMoist[k] = 1;
       } else {
-        const drop = (0.008 + Math.max(0, h - 0.32) * 0.105) / Math.max(0.55, moistMult);
-        airMoist = Math.max(0.08, airMoist - drop);
-        const mVar = detailNoise(x * 5.6 + 9.2, y * 5.6 + 2.8, 3) * 0.24;
-        rawMoist[k] = Math.max(0, Math.min(1, airMoist + mVar));
+        const drop = (0.0055 + Math.max(0, h - 0.34) * 0.085) / Math.max(0.55, moistMult);
+        airMoist = Math.max(0.14, airMoist - drop);
+        const mMacro = macroNoise(x * 3.4 + 5.7, y * 3.4 + 2.1, 3) * 0.28;
+        const mVar = detailNoise(x * 6.0 + 9.2, y * 6.0 + 2.8, 3) * 0.18;
+        rawMoist[k] = Math.max(0, Math.min(1, airMoist * 0.72 + 0.22 * moistMult + mMacro + mVar));
       }
     }
   }
 
-  const blurR = Math.max(2, Math.round(cols / 95));
+  const blurR = Math.max(3, Math.round(cols / 48));
   const temp = blur2D(rawTemp, cols, rows, blurR);
   const moisture = blur2D(rawMoist, cols, rows, blurR);
 
