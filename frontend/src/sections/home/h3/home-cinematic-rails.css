@@ -9,27 +9,36 @@ html.hw-h3-home .hw-h3 .csh > .cst {
   font: 600 var(--section-title, 34px) / 1.15 var(--disp, var(--h3-disp));
 }
 
-/* Unified Mockup 39 architectural controls, dense rails, and 3D perspective shelves */
-html.hw-h3-home .hw-h3 .sh .lnk {
+/* Unified Mockup 39 architectural controls, clean single-frame rails, and 3D perspective shelves */
+html.hw-h3-home .hw-h3 .W .sh .lnk {
   border-radius: var(--h44-btn-radius, 8px);
   background: var(--control);
   box-shadow: var(--h44-btn-shadow);
   padding: 7px 14px;
 }
-html.hw-h3-home .hw-h3 .clay-rail {
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail {
+  margin-inline: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail .rail {
   border-radius: var(--h44-radius, 10px);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 26%, var(--well)) 0%, var(--well) 42%, var(--well) 100%);
   box-shadow: var(--h44-well-shadow);
 }
-html.hw-h3-home .hw-h3 .clay-rail .snav {
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail .snav {
   border-radius: var(--h44-btn-radius, 8px);
   background: var(--control);
   box-shadow: var(--h44-btn-shadow);
   border: 0;
 }
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail {
+  --cw: calc((100cqw - 28px - 6 * 16px) / 7);
+}
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin {
-  gap: 14px;
+  gap: 16px;
   justify-content: flex-start;
   perspective: 1100px;
 }
@@ -40,11 +49,13 @@ html.hw-h3-home .hw-h3 .books--cin .bk {
 html.hw-h3-home .hw-h3 .books--cin .bk:hover {
   transform: translateY(-6px) rotateY(-4deg);
 }
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .top,
 html.hw-h3-home .hw-h3 .cplank .top {
   background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
   border-bottom: 2px solid var(--ledge-edge);
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
 }
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .lip,
 html.hw-h3-home .hw-h3 .cplank .lip {
   background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 24%, transparent), 0 8px 16px var(--shade-clay);
@@ -372,6 +383,7 @@ html.hw-h3-home .hw-h3 .cplank .lip {
 }
 .hw-h3 .tr1-lead-st { font: 500 11.8px / 1 var(--ui); color: var(--faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .hw-h3 .tr1-lead-st .star { font-style: normal; color: var(--gold); }
+.hw-h3 .tr1-lead-act { margin-top: 10px; display: flex; align-items: center; }
 .hw-h3 .tr1-rest {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -707,7 +719,10 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
 /* ---- Widescreen dense multi-column layout (1920px / 2560px — capped at 1600px, zero stretched boxes) ---- */
 @media (min-width: 1560px) {
   html.hw-h3-home .hw-h3 .sec { margin-top: 44px; }
-  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 15px; }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail {
+    --cw: calc((100cqw - 28px - 7 * 16px) / 8);
+  }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 16px; }
   .hw-h3 .tr1-stage,
   .hw-h3 .tr1-under { grid-template-columns: 560px minmax(0, 1fr); gap: 28px; }
   .hw-h3 .tr1-lead { grid-template-columns: 218px minmax(0, 1fr); gap: 22px; }
@@ -732,6 +747,10 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
 }
 
 @media (max-width: 720px) {
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail {
+    --cw: 152px;
+  }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 12px; }
   .hw-h3 .cr-track { grid-auto-columns: 84%; }
   .hw-h3 .bg-tabs-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .hw-h3 .bg-strip-row { grid-template-columns: 1fr; }

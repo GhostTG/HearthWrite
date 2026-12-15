@@ -59,6 +59,12 @@ export function TrendingShowcase({
                 {leadRating > 0 ? <><i className="star" aria-hidden="true">★</i> {leadRating.toFixed(1)}{leadBits.length ? " · " : ""}</> : null}
                 {leadBits.join(" · ")}
               </div>
+              <div className="tr1-lead-act">
+                <a className="tr1-lead-btn" href={lead.chapter_url || lead.url || "#"}>
+                  <OpenBookIcon />
+                  Start reading
+                </a>
+              </div>
             </div>
           </div>
           <div className="tr1-rest">
@@ -67,13 +73,7 @@ export function TrendingShowcase({
         </div>
         <Plank l={1} lx="30%" className="cplank tr1-plank" />
         <div className="tr1-under">
-          <div className="tr1-lead-under">
-            <a className="tr1-lead-btn" href={lead.chapter_url || lead.url || "#"}>
-              <OpenBookIcon />
-              Start reading
-            </a>
-            {leadGenre ? <span className="tr1-lead-note">{leadGenre}</span> : null}
-          </div>
+          <div className="tr1-lead-under" aria-hidden="true" />
           <div className="tr1-rest-meta">
             {rest.map((s, idx) => {
               const rank = idx + 2;

@@ -64,7 +64,7 @@ function LibIcon({ on }: { on: boolean }) {
 
 function spineSize(id: number): { w: number; h: number } {
   const r = rng(id * 31 + 7);
-  return { w: [40, 42, 44, 44, 46][randInt(r, 0, 4)], h: randInt(r, 232, 266) };
+  return { w: [46, 48, 48, 50, 50][randInt(r, 0, 4)], h: randInt(r, 248, 290) };
 }
 
 function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
@@ -99,7 +99,7 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
   );
 }
 
-const HERO_SPINE_SLOT = 47;
+const HERO_SPINE_SLOT = 53;
 
 export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props) {
   const [index, setIndex] = useState(0);
