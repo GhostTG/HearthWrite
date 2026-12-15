@@ -4,7 +4,7 @@
  * Browse by genre (serif tabs + 5-card strip) · Trending (continuous shared plank) ·
  * Latest updates + Weekly prompt split row · Story shelf.
  */
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import type { HomePayload } from "../../../types/home";
@@ -33,6 +33,7 @@ type Props = { payload: HomePayload & { h3?: H3Payload } };
 export function HomeH3({ payload }: Props) {
   const h3 = payload.h3;
   const boot = useMemo(() => getWpBootstrap(), []);
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -47,6 +48,26 @@ export function HomeH3({ payload }: Props) {
       window.removeEventListener("scroll", on);
       html.classList.remove("hw-h3-home", "hw-h3-scrolled");
     };
+  }, []);
+
+  useEffect(() => {
+    const applyZoom = () => {
+      const el = pageRef.current;
+      if (!el) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw >= 1560) {
+        const byWidth = (vw - 96) / 1600;
+        const byHeight = Math.max(1, (vh - 64) / 915);
+        const z = Math.max(1, Math.min(1.65, Math.min(byWidth, byHeight)));
+        el.style.setProperty("--cin-zoom", z.toFixed(4));
+      } else {
+        el.style.removeProperty("--cin-zoom");
+      }
+    };
+    applyZoom();
+    window.addEventListener("resize", applyZoom);
+    return () => window.removeEventListener("resize", applyZoom);
   }, []);
 
   const opened = useMemo(() => new Set((h3?.opened || []).map(Number)), [h3]);
@@ -82,7 +103,7 @@ export function HomeH3({ payload }: Props) {
     <HubWantToReadProvider loggedIn={Boolean(h3.logged_in)} loginUrl={h3.login_url || "/wp-login.php"} boot={shelfBoot} initialIds={wtrIds}>
       <StoryModalProvider heroMeta={h3.hero_meta}>
         <div className="hw-h3" data-hw-homepage="react-h3">
-          <div className="page">
+          <div className="page" ref={pageRef}>
             <HeroCinematic
               key={heroStories.map((s) => s.id).join("-") || "empty"}
               stories={heroStories}

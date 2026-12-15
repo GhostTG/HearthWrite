@@ -31,8 +31,9 @@
     0 2px 6px -2px color-mix(in srgb, var(--shade-clay) 55%, transparent);
 }
 
-/* Subtle overhead cinematic hearth stage wash across the widescreen canvas */
+/* Subtle overhead cinematic hearth stage wash + viewport-proportional cinema zoom */
 html.hw-h3-home .hw-h3 .page {
+  zoom: var(--cin-zoom, 1);
   background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
 }
 
@@ -48,12 +49,13 @@ html.hw-h3-home .hw-h3 .page {
   grid-template-columns: var(--frame, minmax(0, 1fr) 596px);
   column-gap: 20px;
   align-items: stretch;
-  width: 100%;
+  width: var(--home-col);
+  max-width: calc(100% - 96px);
   height: auto;
-  margin: 0;
+  margin: 0 auto;
   overflow: visible;
   outline: none;
-  padding: 20px var(--gx, 48px) 0;
+  padding: 20px 0 0;
 }
 
 /* ---------- Left Card: Soft Ambient Story Spotlight ---------- */
@@ -464,12 +466,16 @@ html.hw-h3-home .hw-h3 .page {
   background: color-mix(in srgb, var(--ledge-drop) 24%, transparent);
 }
 
-/* ---------- Widescreen cinematic perspective (1920px / 2560px — capped at 1600px, zero stretching) ---------- */
+/* ---------- Widescreen cinematic perspective (1920px / 2560px — 1600px base scaled via --cin-zoom) ---------- */
 @media (min-width: 1560px) {
   :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
     --frame: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    --home-col: 1600px;
+    --h3-plank-w: 1600px;
+    --hw-layout-content: 1600px;
   }
   .hw-h3 .hero.cin {
+    max-width: 1600px;
     column-gap: 20px;
     padding-top: 20px;
   }
@@ -511,7 +517,9 @@ html.hw-h3-home .hw-h3 .page {
   .hw-h3 .hero.cin {
     grid-template-columns: 1fr;
     row-gap: 16px;
-    padding: 16px 14px 0;
+    width: var(--home-col);
+    max-width: calc(100% - 28px);
+    padding: 16px 0 0;
   }
   .hw-h3 .hero.cin .reading {
     grid-template-columns: 1fr;
