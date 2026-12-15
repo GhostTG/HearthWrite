@@ -30,23 +30,39 @@ if (!function_exists('hw_cosmetics_table')) {
 
 if (!function_exists('hw_cosmetics_categories')) {
     /**
-     * Shop filter categories. Look (theme/border) is sold as packs, not CSS stubs.
+     * Shop filter categories (v2 full-spectrum modular customization).
      *
      * @return list<string>
      */
     function hw_cosmetics_categories() {
-        return ['pack', 'banner', 'badge', 'username_effect'];
+        return [
+            'theme_pack',
+            'shelf_material',
+            'bg_texture',
+            'window_scene',
+            'ledge_prop',
+            'reader_divider',
+            'reader_paper',
+            'typing_fx',
+            'profile_banner',
+            'avatar_frame',
+            'username_fx',
+            'action_fx',
+        ];
     }
 }
 
 if (!function_exists('hw_cosmetics_slot_categories')) {
     /**
-     * Equipped-table + pack slots (includes retired theme/border for cleanup).
+     * Equipped-table + pack slots (v2 modular slots + legacy keys for cleanup).
      *
      * @return list<string>
      */
     function hw_cosmetics_slot_categories() {
-        return ['pack', 'banner', 'badge', 'username_effect', 'border', 'theme'];
+        return array_values(array_unique(array_merge(
+            hw_cosmetics_categories(),
+            ['surface_finish', 'alcove_ambient', 'reader_dropcap', 'reader_ribbon', 'sprint_finish_fx', 'desk_blotter', 'profile_spines', 'flair_sigil', 'cover_glow', 'pack', 'banner', 'badge', 'username_effect', 'border', 'theme']
+        )));
     }
 }
 
@@ -213,201 +229,14 @@ if (!function_exists('hw_cosmetics_install')) {
 
 if (!function_exists('hw_cosmetics_seed_catalog')) {
     /**
-     * Idempotent starter catalog + earn rules (fixed prices, no gacha).
+     * Catalog seeder (v2). Legacy starter items were purged on 2026-12-15;
+     * new modular v2 items will be seeded as collections are approved.
      */
     function hw_cosmetics_seed_catalog() {
-        if ((int) get_option('hw_cosmetics_seed_v', 0) >= 1) {
+        if ((int) get_option('hw_cosmetics_seed_v', 0) >= 2) {
             return;
         }
-        global $wpdb;
-        $tbl = hw_cosmetics_table('hw_cosmetic_items');
-        $now = current_time('mysql');
-
-        $seeds = [
-            [
-                'slug' => 'border-ember-rim',
-                'name' => 'Ember Rim',
-                'category' => 'border',
-                'rarity' => 'common',
-                'source_type' => 'purchase',
-                'currency_type' => 'site_currency',
-                'price' => 40,
-                'tier' => 'soft',
-                'acquisition_badge' => 'purchased',
-                'asset_key' => 'ember-rim',
-                'sort_order' => 10,
-            ],
-            [
-                'slug' => 'border-gilded-ember',
-                'name' => 'Gilded Ember',
-                'category' => 'border',
-                'rarity' => 'rare',
-                'source_type' => 'purchase',
-                'currency_type' => 'real_money',
-                'price' => 25,
-                'tier' => 'hard',
-                'acquisition_badge' => 'purchased',
-                'asset_key' => 'gilded-ember',
-                'sort_order' => 20,
-            ],
-            [
-                'slug' => 'badge-spark-reader',
-                'name' => 'Spark Reader',
-                'category' => 'badge',
-                'rarity' => 'uncommon',
-                'source_type' => 'earned',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'earned',
-                'acquisition_badge' => 'earned',
-                'asset_key' => 'spark-reader',
-                'sort_order' => 30,
-            ],
-            [
-                'slug' => 'badge-creator-hearth',
-                'name' => 'Creator Hearth',
-                'category' => 'badge',
-                'rarity' => 'rare',
-                'source_type' => 'author_tied',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'creator',
-                'acquisition_badge' => 'creator',
-                'asset_key' => 'creator-hearth',
-                'meta_json' => wp_json_encode(['any_author' => true]),
-                'sort_order' => 40,
-            ],
-            [
-                'slug' => 'uname-ember-glow',
-                'name' => 'Ember Glow',
-                'category' => 'username_effect',
-                'rarity' => 'common',
-                'source_type' => 'purchase',
-                'currency_type' => 'site_currency',
-                'price' => 30,
-                'tier' => 'soft',
-                'acquisition_badge' => 'purchased',
-                'asset_key' => 'ember-glow',
-                'sort_order' => 50,
-            ],
-            [
-                'slug' => 'theme-night-desk',
-                'name' => 'Night Desk',
-                'category' => 'theme',
-                'rarity' => 'uncommon',
-                'source_type' => 'purchase',
-                'currency_type' => 'real_money',
-                'price' => 40,
-                'tier' => 'hard',
-                'acquisition_badge' => 'purchased',
-                'asset_key' => 'night',
-                'sort_order' => 60,
-            ],
-            [
-                'slug' => 'banner-seasonal-wash',
-                'name' => 'Seasonal Wash',
-                'category' => 'banner',
-                'rarity' => 'epic',
-                'source_type' => 'purchase',
-                'currency_type' => 'site_currency',
-                'price' => 80,
-                'tier' => 'seasonal',
-                'acquisition_badge' => 'purchased',
-                'is_seasonal' => 1,
-                're_earnable' => 1,
-                'season_key' => 'hearth-launch',
-                'asset_key' => 'seasonal-wash',
-                'sort_order' => 70,
-            ],
-        ];
-
-        $slug_to_id = [];
-        foreach ($seeds as $row) {
-            $slug = sanitize_key((string) $row['slug']);
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $existing = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM %i WHERE slug = %s LIMIT 1",
-                $tbl,
-                $slug
-            ));
-            if ($existing > 0) {
-                $slug_to_id[$slug] = $existing;
-                continue;
-            }
-            $wpdb->insert(
-                $tbl,
-                [
-                    'slug' => $slug,
-                    'name' => (string) $row['name'],
-                    'category' => (string) $row['category'],
-                    'rarity' => (string) $row['rarity'],
-                    'source_type' => (string) $row['source_type'],
-                    'currency_type' => (string) $row['currency_type'],
-                    'price' => (int) $row['price'],
-                    'tier' => (string) $row['tier'],
-                    'acquisition_badge' => (string) $row['acquisition_badge'],
-                    'is_seasonal' => (int) ($row['is_seasonal'] ?? 0),
-                    're_earnable' => (int) ($row['re_earnable'] ?? 0),
-                    'season_key' => sanitize_key((string) ($row['season_key'] ?? '')),
-                    'asset_key' => sanitize_key((string) $row['asset_key']),
-                    'meta_json' => isset($row['meta_json']) ? (string) $row['meta_json'] : null,
-                    'is_active' => 1,
-                    'sort_order' => (int) $row['sort_order'],
-                    'created_at' => $now,
-                ],
-                ['%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s']
-            );
-            $slug_to_id[$slug] = (int) $wpdb->insert_id;
-        }
-
-        $rules_tbl = hw_cosmetics_table('hw_cosmetic_earn_rules');
-        $rule_seeds = [
-            [
-                'rule_key' => 'chapters_read_5_spark',
-                'milestone_type' => 'chapter_complete_count',
-                'threshold' => 5,
-                'item_slug' => 'badge-spark-reader',
-                'meta_json' => null,
-            ],
-            [
-                'rule_key' => 'follow_any_creator_hearth',
-                'milestone_type' => 'author_follow',
-                'threshold' => 1,
-                'item_slug' => 'badge-creator-hearth',
-                'meta_json' => wp_json_encode(['any_author' => true]),
-            ],
-        ];
-        foreach ($rule_seeds as $rule) {
-            $item_id = (int) ($slug_to_id[$rule['item_slug']] ?? 0);
-            if ($item_id <= 0) {
-                continue;
-            }
-            $rule_key = sanitize_key((string) $rule['rule_key']);
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $exists = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM %i WHERE rule_key = %s LIMIT 1",
-                $rules_tbl,
-                $rule_key
-            ));
-            if ($exists > 0) {
-                continue;
-            }
-            $wpdb->insert(
-                $rules_tbl,
-                [
-                    'rule_key' => $rule_key,
-                    'milestone_type' => sanitize_key((string) $rule['milestone_type']),
-                    'threshold' => (int) $rule['threshold'],
-                    'item_id' => $item_id,
-                    'meta_json' => $rule['meta_json'],
-                    'is_active' => 1,
-                    'created_at' => $now,
-                ],
-                ['%s', '%s', '%d', '%d', '%s', '%d', '%s']
-            );
-        }
-
-        update_option('hw_cosmetics_seed_v', 1, false);
+        update_option('hw_cosmetics_seed_v', 2, false);
     }
 }
 

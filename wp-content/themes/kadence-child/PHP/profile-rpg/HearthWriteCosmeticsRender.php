@@ -170,10 +170,18 @@ if (!function_exists('hw_cosmetics_shortcode')) {
         $equipped = hw_cosmetics_equipped_map($uid);
         $wallet_url = home_url('/wallet/');
         $cat_labels = [
-            'pack' => __('Themes', 'default'),
-            'banner' => __('Banners', 'default'),
-            'badge' => __('Badges', 'default'),
-            'username_effect' => __('Username effects', 'default'),
+            'theme_pack' => __('Theme packs', 'default'),
+            'shelf_material' => __('Shelf materials', 'default'),
+            'bg_texture' => __('Wall textures', 'default'),
+            'window_scene' => __('Window scenes', 'default'),
+            'ledge_prop' => __('Ledge props', 'default'),
+            'reader_divider' => __('Chapter dividers', 'default'),
+            'reader_paper' => __('Reader paper', 'default'),
+            'typing_fx' => __('Typing effects', 'default'),
+            'profile_banner' => __('Profile banners', 'default'),
+            'avatar_frame' => __('Avatar frames', 'default'),
+            'username_fx' => __('Username effects', 'default'),
+            'action_fx' => __('Action effects', 'default'),
         ];
 
         $owned_n = count($inventory);
