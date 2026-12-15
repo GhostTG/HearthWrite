@@ -168,15 +168,24 @@ export function simulateWorld(
       const ridgeMask = Math.pow(Math.max(0, r1 - 0.46) / 0.54, 2.1) * 0.82 + Math.pow(Math.max(0, r2 - 0.56) / 0.44, 2.2) * 0.26;
       const totalRidge = Math.min(1, ridgeMask);
 
-      // Organic noise-warped radial ocean falloff (NEVER a rectangular wall box!)
-      const edgeWarp = warpA(x * 3.2 + offX + 11.4, y * 3.2 + offY + 7.2, 2) * 0.18;
-      const radialEdge = Math.hypot((x - 0.5) * 2.04, (y - 0.5) * 2.08) + edgeWarp;
+      // Heavily fractal-warped outer squircle margin: leaves >80% of canvas unconstrained
+      // so landmasses form natural asymmetric shapes (neither rectangular walls nor circles!)
+      const edgeNoise =
+        warpA(x * 4.1 + offX + 11.4, y * 4.1 + offY + 7.2, 3) * 0.22 +
+        detailNoise(x * 10.5 + offX + 3.1, y * 10.5 + offY + 9.4, 2) * 0.08;
+      const sx = Math.abs((x - 0.5) * 2.02);
+      const sy = Math.abs((y - 0.5) * 2.04);
+      const squircle = Math.pow(Math.pow(sx, 4) + Math.pow(sy, 4), 0.25);
+      const hardEdge = Math.max(sx, sy);
+      const warpedMargin = squircle + edgeNoise;
       const finalBorderDrop =
         style === "coast"
           ? 0
-          : radialEdge > 0.72
-            ? Math.pow((radialEdge - 0.72) / 0.28, 1.85) * 1.95
-            : 0;
+          : hardEdge > 0.96
+            ? 3.5
+            : warpedMargin > 0.84
+              ? Math.pow((warpedMargin - 0.84) / 0.20, 1.75) * 1.45
+              : 0;
       const marginDrop = 0;
 
       let macro = 0;
