@@ -461,7 +461,9 @@ body.hw-job-board-page :is(
   color: var(--clink);
   font: italic 400 14px/1.2 var(--acc);
 }
-.hw-qb.md-jobs .pc-kick img { width: 16px; height: 16px; }
+.hw-qb.md-jobs .pc-kick img,
+.hw-qb.md-jobs .pc-kick .hw-prog-icon,
+.hw-qb.md-jobs .pc-kick .hw-prog-icon svg { width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .hw-qb.md-jobs .pc-t { font: 700 25px/1.05 var(--disp); overflow-wrap: anywhere; }
 .hw-qb.md-jobs .md-meta {
   display: flex;
@@ -524,7 +526,8 @@ body.hw-job-board-page :is(
   background: var(--control);
   box-shadow: var(--clay-press);
 }
-.hw-qb.md-jobs .jd5-pip .jt-med img { width: 22px; height: 22px; }
+.hw-qb.md-jobs .jd5-pip .jt-med img,
+.hw-qb.md-jobs .jd5-pip .jt-med .hw-satin-seal { width: 26px !important; height: 26px !important; display: inline-flex; }
 .hw-qb.md-jobs .jd5-pip.claimed .jt-med { opacity: 0.55; }
 .hw-qb.md-jobs .jd5-pip.ready { outline: 2px solid var(--cbtn); outline-offset: -2px; }
 .hw-qb.md-jobs .jd5-next { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
@@ -712,7 +715,8 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   background: var(--control);
   box-shadow: var(--clay-press);
 }
-.hw-qb.md-jobs .jb-seal img { width: 22px; height: 22px; }
+.hw-qb.md-jobs .jb-seal img,
+.hw-qb.md-jobs .jb-seal .hw-satin-seal { width: 26px !important; height: 26px !important; display: inline-flex; }
 .hw-qb.md-jobs .jb-medal {
   display: grid;
   place-items: center;
@@ -722,7 +726,8 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   background: var(--paper);
   box-shadow: var(--clay-cover);
 }
-.hw-qb.md-jobs .jb-medal img { width: 26px; height: 26px; }
+.hw-qb.md-jobs .jb-medal img,
+.hw-qb.md-jobs .jb-medal .hw-satin-seal { width: 34px !important; height: 34px !important; display: inline-flex; }
 .hw-qb.md-jobs .jb-body { display: grid; gap: 6px; min-width: 0; }
 .hw-qb.md-jobs .jb-body h3 { font: 700 23px/1.05 var(--disp); overflow-wrap: anywhere; }
 .hw-qb.md-jobs .jb-end { display: grid; justify-items: end; gap: 8px; }
@@ -742,7 +747,9 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   font: 700 11px/1 var(--ui);
   white-space: nowrap;
 }
-.hw-qb.md-jobs .md-chip img { width: 13px; height: 13px; }
+.hw-qb.md-jobs .md-chip img,
+.hw-qb.md-jobs .md-chip .hw-prog-icon,
+.hw-qb.md-jobs .md-chip .hw-prog-icon svg { width: 13px; height: 13px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .hw-qb.md-jobs .jb-more { display: flex; justify-content: center; padding: 14px 0 2px; }
 .hw-qb.md-jobs [hidden] { display: none !important; }
 

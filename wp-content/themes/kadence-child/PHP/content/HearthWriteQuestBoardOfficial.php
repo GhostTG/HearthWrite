@@ -3,25 +3,55 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_qb_d2_pack')) {
-    function hw_qb_d2_pack(string $file): string {
-        $uri = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/' . ltrim((string) $file, '/');
-        return '<img class="hw-pack-icon" src="' . esc_url($uri) . '" alt="">';
+if (!function_exists('hw_qb_d2_tax_seal')) {
+    /**
+     * Render a Gamification v5 Satin-Heirloom 3D SVG seal for a job-board taxonomy.
+     */
+    function hw_qb_d2_tax_seal(string $tax, int $size = 34): string {
+        if (!function_exists('hw_progression_render_faceted_seal')) {
+            return '';
+        }
+        $tax = sanitize_key($tax);
+        $map = [
+            'reader' => ['reader_chapters', 'circle', 2],
+            'author' => ['author_prompts', 'hex', 3],
+            'community' => ['reader_community', 'circle', 2],
+            'feedback' => ['reader_reviewer', 'circle', 3],
+            'discovery' => ['reader_explorer', 'circle', 2],
+            'competition' => ['author_writing_streak', 'oct', 4],
+        ];
+        $spec = $map[$tax] ?? ['reader_community', 'circle', 2];
+        return hw_progression_render_faceted_seal($spec[0], $spec[1], $spec[2], false, $size);
     }
 }
 
-if (!function_exists('hw_qb_d2_tax_file')) {
-    function hw_qb_d2_tax_file(string $tax): string {
+if (!function_exists('hw_qb_d2_tax_icon')) {
+    /**
+     * Render a crisp Gamification v2+ inline stroke motif for compact taxonomy chips.
+     */
+    function hw_qb_d2_tax_icon(string $tax): string {
+        if (!function_exists('hw_progression_render_icon')) {
+            return '';
+        }
+        $tax = sanitize_key($tax);
         $map = [
-            'reader' => 'stat-readers.svg',
-            'author' => 'badge-wordsmith.svg',
-            'community' => 'stat-comments.svg',
-            'feedback' => 'badge-hearth-keeper.svg',
-            'discovery' => 'stat-follows.svg',
-            'competition' => 'badge-streak-7.svg',
+            'reader' => 'book',
+            'author' => 'quill',
+            'community' => 'chat',
+            'feedback' => 'star',
+            'discovery' => 'compass',
+            'competition' => 'trophy',
         ];
-        $tax = sanitize_key((string) $tax);
-        return $map[$tax] ?? 'badge-hearth-keeper.svg';
+        return hw_progression_render_icon($map[$tax] ?? 'campfire');
+    }
+}
+
+if (!function_exists('hw_qb_d2_official_seal')) {
+    function hw_qb_d2_official_seal(int $size = 28): string {
+        if (function_exists('hw_progression_render_faceted_seal')) {
+            return hw_progression_render_faceted_seal('reader_reviewer', 'oct', 3, false, $size);
+        }
+        return '';
     }
 }
 
@@ -202,7 +232,7 @@ if (!function_exists('hw_quest_board_render_official_tonight')) {
                             }
                             $tax = (string) ($row['taxonomy'] ?? '');
                             ?>
-                            <span class="jd5-pip <?php echo esc_attr($pip); ?>" title="<?php echo esc_attr((string) ($row['title'] ?? '')); ?>"><span class="jt-med"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span>
+                            <span class="jd5-pip <?php echo esc_attr($pip); ?>" title="<?php echo esc_attr((string) ($row['title'] ?? '')); ?>"><span class="jt-med"><?php echo hw_qb_d2_tax_seal($tax, 28); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span>
                         <?php endforeach; ?>
                     </div>
                     <?php if ($next) :
@@ -266,8 +296,8 @@ if (!function_exists('hw_quest_board_render_open_list')) {
                 data-poster-rep="<?php echo esc_attr((string) ($sort['poster_rep'] ?? 0)); ?>"
                 data-official="<?php echo esc_attr((string) ($sort['official'] ?? ($official ? 1 : 0))); ?>">
                 <?php if ($official) : ?>
-                    <span class="jb-seal" title="<?php echo esc_attr__('Official', 'default'); ?>"><?php echo hw_qb_d2_pack('badge-early-ember.svg'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                    <span class="jb-medal" aria-hidden="true"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <span class="jb-seal" title="<?php echo esc_attr__('Official', 'default'); ?>"><?php echo hw_qb_d2_official_seal(28); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <span class="jb-medal" aria-hidden="true"><?php echo hw_qb_d2_tax_seal($tax, 38); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                 <?php else : ?>
                     <div class="e-votes" role="group" aria-label="<?php echo esc_attr__('Job post votes', 'default'); ?>">
                         <button type="button" class="e-vbtn" aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
@@ -287,7 +317,7 @@ if (!function_exists('hw_quest_board_render_open_list')) {
                         <?php endif; ?>
                     </div>
                     <div class="md-meta">
-                        <span class="md-chip"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file($tax)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($tax_label); ?></span>
+                        <span class="md-chip"><?php echo hw_qb_d2_tax_icon($tax); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($tax_label); ?></span>
                         <span><?php echo esc_html(hw_qb_d2_slots($row)); ?></span>
                     </div>
                 </div>

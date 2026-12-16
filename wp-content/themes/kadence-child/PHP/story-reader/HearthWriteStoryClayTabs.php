@@ -181,33 +181,57 @@ if (!function_exists('hw_story_clay_content_warnings')) {
     }
 }
 
+if (!function_exists('hw_story_clay_badge_seal_spec')) {
+    /**
+     * Map story achievement keys to Gamification v5 Unified Satin-Heirloom 3D Badge Seals.
+     * Mirrors STORY_BADGE_SEALS in frontend/src/shared/story-modal/StoryModalM1c.tsx.
+     *
+     * @param string $badge_key
+     * @return array{label:string,family:string,shape:string,tier:int}|null
+     */
+    function hw_story_clay_badge_seal_spec($badge_key) {
+        static $map = [
+            'badge-chapter-10' => ['label' => 'Chapter 10', 'family' => 'author_chapters', 'shape' => 'circle', 'tier' => 2],
+            'badge-chapter-100' => ['label' => 'Chapter 100', 'family' => 'author_chapters', 'shape' => 'oct', 'tier' => 4],
+            'badge-wordsmith' => ['label' => 'Wordsmith', 'family' => 'author_prompts', 'shape' => 'hex', 'tier' => 3],
+            'badge-first-follow' => ['label' => 'First Follow', 'family' => 'author_followers', 'shape' => 'circle', 'tier' => 1],
+            'badge-hearth-keeper' => ['label' => 'Hearth Keeper', 'family' => 'reader_community', 'shape' => 'circle', 'tier' => 3],
+            'badge-streak-7' => ['label' => '7-Day Streak', 'family' => 'author_writing_streak', 'shape' => 'circle', 'tier' => 2],
+            'badge-streak-30' => ['label' => '30-Day Streak', 'family' => 'author_writing_streak', 'shape' => 'oct', 'tier' => 4],
+            'badge-genre-hopper' => ['label' => 'Genre Hopper', 'family' => 'reader_explorer', 'shape' => 'circle', 'tier' => 2],
+            'badge-early-ember' => ['label' => 'Early Ember', 'family' => 'reader_streak', 'shape' => 'circle', 'tier' => 3],
+            'badge-night-owl' => ['label' => 'Night Owl', 'family' => 'author_readers', 'shape' => 'circle', 'tier' => 2],
+        ];
+        $key = sanitize_key((string) $badge_key);
+        return $map[$key] ?? null;
+    }
+}
+
 if (!function_exists('hw_story_clay_achievements_html')) {
     /**
-     * Pack achievements earned from real story meta. Empty when none are earned.
+     * Gamification v5 Satin-Heirloom achievements earned from real story meta.
+     * Empty when none are earned.
      *
      * @param int      $story_id
      * @param int|null $chapter_count
      * @return string
      */
     function hw_story_clay_achievements_html($story_id, $chapter_count = null) {
-        if (!function_exists('hw_home_pack_badge_keys')) {
+        if (!function_exists('hw_home_pack_badge_keys') || !function_exists('hw_progression_render_faceted_seal')) {
             return '';
         }
         $keys = hw_home_pack_badge_keys((int) $story_id, $chapter_count);
         if (empty($keys)) {
             return '';
         }
-        $icon_base = trailingslashit(get_stylesheet_directory_uri()) . 'assets/hw-icons/';
-        $icon_dir = trailingslashit(get_stylesheet_directory()) . 'assets/hw-icons/';
         $items = '';
         foreach ($keys as $badge_key) {
-            $badge_key = sanitize_key((string) $badge_key);
-            if ($badge_key === '' || !is_readable($icon_dir . $badge_key . '.svg')) {
+            $spec = hw_story_clay_badge_seal_spec((string) $badge_key);
+            if ($spec === null) {
                 continue;
             }
-            $badge_label = ucwords(str_replace('-', ' ', (string) preg_replace('/^badge-/', '', $badge_key)));
-            $badge_tall = str_starts_with($badge_key, 'badge-chapter-') || str_starts_with($badge_key, 'badge-streak-');
-            $items .= '<li><span class="hw-story-badge__token" tabindex="0"><img class="hw-story-badge' . ($badge_tall ? ' is-num' : '') . '" src="' . esc_url($icon_base . $badge_key . '.svg') . '" alt="" width="' . ($badge_tall ? '28' : '32') . '" height="32"><span class="screen-reader-text">' . esc_html($badge_label) . '</span><span class="hw-story-badge__name" aria-hidden="true">' . esc_html($badge_label) . '</span></span></li>';
+            $seal = hw_progression_render_faceted_seal($spec['family'], $spec['shape'], $spec['tier'], false, 44);
+            $items .= '<li><span class="hw-story-badge__token" tabindex="0">' . $seal . '<span class="screen-reader-text">' . esc_html($spec['label']) . '</span><span class="hw-story-badge__name" aria-hidden="true">' . esc_html($spec['label']) . '</span></span></li>';
         }
         if ($items === '') {
             return '';

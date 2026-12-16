@@ -552,7 +552,7 @@ if (!function_exists('hw_quest_board_render_board')) {
                         <article class="pcard jc-acc wide">
                             <div class="pc-well"><?php echo hw_qb_d2_cover($story_id, 'ccv'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
                             <div class="pc-body">
-                                <div class="pc-kick"><?php echo hw_qb_d2_pack(hw_qb_d2_tax_file((string) ($hero['taxonomy'] ?? ''))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html(hw_quest_board_claim_status_label($hero_status)); ?> · <?php echo esc_html($kind); ?></div>
+                                <div class="pc-kick"><?php echo hw_qb_d2_tax_icon((string) ($hero['taxonomy'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html(hw_quest_board_claim_status_label($hero_status)); ?> · <?php echo esc_html($kind); ?></div>
                                 <h3 class="pc-t"><?php echo esc_html((string) ($hero['title'] ?? '')); ?></h3>
                                 <div class="md-meta">
                                     <?php if ($due_ts) : ?><span><?php echo esc_html__('Due', 'default'); ?> <b><?php echo esc_html(date_i18n('M j', $due_ts)); ?></b></span><?php endif; ?>
