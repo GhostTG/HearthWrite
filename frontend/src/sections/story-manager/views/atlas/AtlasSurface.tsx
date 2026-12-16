@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
@@ -28,6 +28,9 @@ import { AUTHOR_STAMP_KINDS, type StampKind } from "./worldStamps";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
 import { exportAtlasPrintPng } from "./atlasExport";
+import type { AtlasViewMode } from "./atlas3dMath";
+
+const Atlas3DCanvas = lazy(() => import("./Atlas3DCanvas"));
 
 export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, temporalDraft, onDraft }: {
   map: EntityRow; maps: EntityRow[]; playhead: number; playbackEpoch: number; onPlayhead: (t: number) => void;
@@ -44,6 +47,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
+  const [viewMode, setViewMode] = useState<AtlasViewMode>("2d");
   const [routeStyle, setRouteStyle] = useState<RouteLineStyle>("solid");
   const [routeCurved, setRouteCurved] = useState(true);
   const [studio, setStudio] = useState(false);
@@ -399,6 +403,25 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         ) : null}
+        <div className="seg atlas-view-switch" role="group" aria-label="Map perspective">
+          {([["2d", "2D"], ["3d", "3D"], ["street", "Street"]] as const).map(([mode, modeLabel]) => (
+            <button
+              key={mode}
+              type="button"
+              className={viewMode === mode ? "on" : undefined}
+              aria-pressed={viewMode === mode}
+              onClick={() => {
+                setViewMode(mode);
+                if (mode !== "2d") {
+                  setSculptMode(false);
+                  setList(false);
+                }
+              }}
+            >
+              {modeLabel}
+            </button>
+          ))}
+        </div>
         {preset !== "image" && preset !== "sketch" ? <button type="button" className="btn sm" disabled={busy} onClick={() => {
           setSculptOps([]);
           setSculptRedo([]);
@@ -432,7 +455,37 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               }}>{name}<span>{MARKER_NAMES[point.kind]}</span></button>
             </li>
           ))}
-        </ul> : <div className="atlas-board">
+        </ul> : viewMode !== "2d" ? <div className="atlas-board atlas-board--3d">
+          <Suspense fallback={<div className="atlas-3d-loading">Loading 3D view…</div>}>
+            <Atlas3DCanvas
+              viewMode={viewMode}
+              preset={preset}
+              seed={seed}
+              style={mapStyle}
+              theme={worldTheme}
+              climate={worldClimate}
+              seaLevel={worldSeaLevel}
+              floor={Number(map.attrs.floor || 0)}
+              layers={map.attrs.layers}
+              features={map.attrs.features}
+              sculptOps={sculptOps}
+              imageUrl={image}
+              pins={markers
+                .filter((m) => m.shown && m.point.kind === "pin")
+                .map((m) => ({
+                  id: m.row.id,
+                  name: m.name,
+                  x: m.point.x,
+                  y: m.point.y,
+                  selected: desk.entityId === m.row.id,
+                }))}
+              onSelectPin={(id) => {
+                if (temporal) setPlaying(false);
+                desk.openRecord("map_marker", id);
+              }}
+            />
+          </Suspense>
+        </div> : <div className="atlas-board">
           <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" || sculptMode ? " is-marking" : ""}${drawing ? " is-dragging" : ""}`}
             tabIndex={0} aria-label="Map surface" onKeyDown={onKey} onPointerDown={onViewportPointerDown}
             onPointerMove={onViewportPointerMove} onPointerUp={onViewportPointerUp} onPointerCancel={onViewportPointerUp} onLostPointerCapture={onViewportPointerUp}
