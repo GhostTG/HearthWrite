@@ -14,7 +14,7 @@ import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough,
   lookAt, multiplyMat4, perspective, projectPoint, type Camera3D, type Vec3,
 } from "./atlas3dMath";
-import { buildCity3DMesh, buildFloorplan3DMesh, buildWorldGridMesh, type MeshBuffer } from "./atlas3dGeometry";
+import { buildCity3DMesh, buildFloorplan3DMesh, buildWorldGridMesh, smoothTerrainHeights, type MeshBuffer } from "./atlas3dGeometry";
 
 export type Atlas3DPin = {
   id: number;
@@ -57,7 +57,9 @@ void main() {
   float rawH = uIsWorld > 0.5 ? (texture(uHeight, aUv).r * 1.5 - 0.5) : 0.0;
   vHeight = rawH;
   float landH = max(0.0, rawH);
-  float y = uIsWorld > 0.5 ? pow(landH, 1.38) * 0.22 * uExaggeration : 0.0;
+  // Gentle coastal rise + natural majestic mountain relief (zero spiky cliffs or warping)
+  float coastalEase = smoothstep(0.0, 0.055, landH);
+  float y = uIsWorld > 0.5 ? coastalEase * pow(landH, 1.12) * 0.135 * uExaggeration : 0.0;
   vec3 pos = vec3((aUv.x - 0.5) * 2.0, y, (aUv.y - 0.5) * 1.25);
   vWorldPos = pos;
   gl_Position = uVP * vec4(pos, 1.0);
@@ -87,38 +89,40 @@ void main() {
   float alpha = 1.0;
 
   if (uIsWorld > 0.5) {
-    // Per-pixel Sobel normal from full 960x600 heightfield
-    vec2 texel = vec2(1.0 / 960.0, 1.0 / 600.0);
+    // Smooth wider-kernel Sobel normal from smoothed 960x600 heightfield
+    vec2 texel = vec2(2.5 / 960.0, 2.5 / 600.0);
     float hL = max(0.0, texture(uHeight, vUv - vec2(texel.x, 0.0)).r * 1.5 - 0.5);
     float hR = max(0.0, texture(uHeight, vUv + vec2(texel.x, 0.0)).r * 1.5 - 0.5);
     float hD = max(0.0, texture(uHeight, vUv - vec2(0.0, texel.y)).r * 1.5 - 0.5);
     float hU = max(0.0, texture(uHeight, vUv + vec2(0.0, texel.y)).r * 1.5 - 0.5);
-    float scale = 18.0 * uExaggeration;
+    float scale = 7.5 * uExaggeration;
     vec3 n = normalize(vec3((hL - hR) * scale, 1.0, (hD - hU) * scale));
 
     float ndotl = max(0.0, dot(n, sunDir));
     if (vHeight <= 0.002) {
-      // Ocean surface: subtle sun reflection + seamless horizon fade near edges
+      // Deep ocean with subtle golden sun glint & seamless outer fade
       vec3 halfVec = normalize(sunDir + viewDir);
-      float spec = pow(max(0.0, dot(vec3(0.0, 1.0, 0.0), halfVec)), 42.0) * 0.24;
-      col = mix(albedo, uFogCol, 0.28) + vec3(0.88, 0.58, 0.40) * spec;
-      float edgeX = smoothstep(0.0, 0.09, vUv.x) * smoothstep(1.0, 0.91, vUv.x);
-      float edgeY = smoothstep(0.0, 0.09, vUv.y) * smoothstep(1.0, 0.91, vUv.y);
+      float spec = pow(max(0.0, dot(vec3(0.0, 1.0, 0.0), halfVec)), 48.0) * 0.22;
+      col = mix(albedo, uFogCol, 0.36) + vec3(0.90, 0.62, 0.42) * spec;
+      float edgeX = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+      float edgeY = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
       alpha = edgeX * edgeY;
     } else {
-      // Sculpted land with golden-hour rim light
-      float shade = 0.56 + ndotl * 0.62;
-      vec3 warmRim = vec3(0.95, 0.62, 0.42) * ndotl * 0.14;
-      col = albedo * shade + warmRim;
+      // Blend crisp rocky scree on steeper slopes so mountain flanks never look texture-smeared
+      float slope = clamp(1.0 - n.y, 0.0, 1.0);
+      vec3 rockCol = mix(vec3(0.46, 0.42, 0.38), vec3(0.84, 0.83, 0.81), smoothstep(0.48, 0.72, vHeight));
+      vec3 surfCol = mix(albedo, rockCol, smoothstep(0.18, 0.55, slope) * 0.48);
+      float shade = 0.58 + ndotl * 0.56;
+      vec3 warmRim = vec3(0.94, 0.62, 0.42) * ndotl * 0.10;
+      col = surfCol * shade + warmRim;
     }
   } else {
-    // Architectural ground plane (City / Floorplan / other)
     float ndotl = max(0.0, dot(vec3(0.0, 1.0, 0.0), sunDir));
-    col = albedo * (0.72 + ndotl * 0.34);
+    col = albedo * (0.74 + ndotl * 0.32);
   }
 
   float dist = length(uCamPos - vWorldPos);
-  float fog = clamp((dist - 1.45) * 0.42 * uHaze, 0.0, 0.65);
+  float fog = clamp((dist - 1.65) * 0.34 * uHaze, 0.0, 0.52);
   col = mix(col, uFogCol, fog);
   outColor = vec4(col, alpha);
 }`;
@@ -128,15 +132,18 @@ precision highp float;
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNorm;
 layout(location = 2) in vec3 aCol;
+layout(location = 3) in float aMat;
 uniform mat4 uVP;
 out vec3 vWorldPos;
 out vec3 vNorm;
 out vec3 vCol;
+out float vMat;
 
 void main() {
   vWorldPos = aPos;
   vNorm = aNorm;
   vCol = aCol;
+  vMat = aMat;
   gl_Position = uVP * vec4(aPos, 1.0);
 }`;
 
@@ -145,6 +152,7 @@ precision highp float;
 in vec3 vWorldPos;
 in vec3 vNorm;
 in vec3 vCol;
+in float vMat;
 uniform vec3 uSunDir;
 uniform vec3 uCamPos;
 uniform float uHaze;
@@ -156,13 +164,52 @@ void main() {
   vec3 sun = normalize(uSunDir);
   float ndotl = max(0.0, dot(n, sun));
   float hemi = 0.5 + 0.5 * n.y;
-  float ao = mix(0.76, 1.0, smoothstep(0.0, 0.028, vWorldPos.y));
-  vec3 lit = vCol * (0.36 + hemi * 0.22 + ndotl * 0.66) * ao;
-  // Warm golden-hour highlight on sunlit roofs & walls
-  lit += vec3(0.92, 0.58, 0.36) * ndotl * 0.11;
+  float ao = mix(0.76, 1.0, smoothstep(0.0, 0.022, vWorldPos.y));
+
+  vec3 baseCol = vCol;
+  vec3 emissive = vec3(0.0);
+  int mat = int(vMat + 0.5);
+
+  if (mat == 1) {
+    // Procedural stone masonry courses on walls, keeps & cathedrals
+    float courseY = fract(vWorldPos.y * 140.0);
+    float rowIdx = floor(vWorldPos.y * 140.0);
+    float horiz = abs(n.x) > abs(n.z) ? vWorldPos.z : vWorldPos.x;
+    float jointX = fract(horiz * 72.0 + mod(rowIdx, 2.0) * 0.5);
+    float mortar = (courseY < 0.11 || jointX < 0.07) ? 0.84 : 1.0;
+    float blockVar = 0.94 + 0.10 * fract(sin(floor(horiz * 72.0) * 12.9898 + rowIdx * 78.233) * 43758.5453);
+    baseCol *= mortar * blockVar;
+  } else if (mat == 2 && abs(n.y) < 0.45) {
+    // Medieval timber-framed plaster walls + warm candlelit / recessed architectural windows
+    float horiz = abs(n.x) > abs(n.z) ? vWorldPos.z : vWorldPos.x;
+    float wx = fract(horiz * 88.0);
+    float wy = fract(vWorldPos.y * 74.0);
+    // Dark oak timber beams (vertical posts & horizontal sill beam)
+    bool isBeam = (wx < 0.08 || wx > 0.92 || wy < 0.09);
+    if (isBeam) {
+      baseCol = vec3(0.24, 0.17, 0.13);
+    } else if (wx > 0.30 && wx < 0.70 && wy > 0.30 && wy < 0.76 && vWorldPos.y > 0.008) {
+      // Recessed windowpane with subtle warm interior hearth glow on ~55% of panes
+      float cellHash = fract(sin(floor(horiz * 88.0) * 91.7 + floor(vWorldPos.y * 74.0) * 37.3) * 43758.5453);
+      if (cellHash > 0.42) {
+        baseCol = vec3(0.88, 0.62, 0.34);
+        emissive = vec3(0.38, 0.22, 0.08);
+      } else {
+        baseCol = vec3(0.16, 0.18, 0.22);
+      }
+    }
+  } else if (mat == 3) {
+    // Shingled tile roof rows
+    float row = fract(vWorldPos.y * 190.0);
+    float shadeTile = row < 0.18 ? 0.80 : 1.0;
+    baseCol *= shadeTile;
+  }
+
+  vec3 lit = baseCol * (0.38 + hemi * 0.22 + ndotl * 0.62) * ao + emissive;
+  lit += vec3(0.92, 0.58, 0.36) * ndotl * 0.09;
 
   float dist = length(uCamPos - vWorldPos);
-  float fog = clamp((dist - 1.35) * 0.38 * uHaze, 0.0, 0.58);
+  float fog = clamp((dist - 1.50) * 0.34 * uHaze, 0.0, 0.52);
   vec3 col = mix(lit, uFogCol, fog);
   outColor = vec4(col, 1.0);
 }`;
@@ -204,9 +251,9 @@ export default function Atlas3DCanvas({
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [exaggeration, setExaggeration] = useState(1.65);
-  const [sunElevation, setSunElevation] = useState(28); // degrees
-  const [haze, setHaze] = useState(0.45);
+  const [exaggeration, setExaggeration] = useState(1.1);
+  const [sunElevation, setSunElevation] = useState(32); // degrees
+  const [haze, setHaze] = useState(0.35);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [flythroughKey, setFlythroughKey] = useState<string | null>(null);
   const currentFlyKey = `${viewMode}:${preset}`;
@@ -233,8 +280,9 @@ export default function Atlas3DCanvas({
       const hf = heightFieldRef.current;
       const col = Math.min(hf.cols - 1, Math.max(0, Math.round((px / 100) * (hf.cols - 1))));
       const row = Math.min(hf.rows - 1, Math.max(0, Math.round((py / 100) * (hf.rows - 1))));
-      const h = hf.heights[row * hf.cols + col] ?? 0;
-      return Math.pow(Math.max(0, h), 1.38) * 0.22 * exaggeration;
+      const h = Math.max(0, hf.heights[row * hf.cols + col] ?? 0);
+      const coastalEase = Math.min(1, h / 0.055);
+      return coastalEase * Math.pow(h, 1.12) * 0.135 * exaggeration;
     }
     if (preset === "city") return 0.045 * exaggeration * 0.65;
     if (preset === "floorplan") return 0.06 * exaggeration * 0.65;
@@ -245,11 +293,11 @@ export default function Atlas3DCanvas({
   const archMesh = useMemo<MeshBuffer | null>(() => {
     if (preset === "city") {
       const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-      return buildCity3DMesh(sim, exaggeration * 0.62);
+      return buildCity3DMesh(sim, exaggeration * 0.88);
     }
     if (preset === "floorplan") {
       const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
-      return buildFloorplan3DMesh(layout, exaggeration * 0.62);
+      return buildFloorplan3DMesh(layout, exaggeration * 0.90);
     }
     return null;
   }, [preset, seed, style, floor, exaggeration]);
@@ -286,7 +334,7 @@ export default function Atlas3DCanvas({
     }
 
     // Build terrain grid VAO
-    const grid = buildWorldGridMesh(220, 138);
+    const grid = buildWorldGridMesh(240, 150);
     const terrainVao = gl.createVertexArray()!;
     gl.bindVertexArray(terrainVao);
     const uvVbo = gl.createBuffer()!;
@@ -298,18 +346,20 @@ export default function Atlas3DCanvas({
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, grid.indices, gl.STATIC_DRAW);
 
-    // Build architectural mesh VAO (populated dynamically)
+    // Build architectural mesh VAO (stride = 10 floats: pos3, norm3, col3, mat1)
     const archVao = gl.createVertexArray()!;
     gl.bindVertexArray(archVao);
     const archVbo = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, archVbo);
-    const stride = 9 * 4;
+    const stride = 10 * 4;
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 3 * 4);
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 6 * 4);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 9 * 4);
     gl.bindVertexArray(null);
 
     const makeTex = () => {
@@ -404,7 +454,8 @@ export default function Atlas3DCanvas({
         features: readFeatures(features),
         sculptOps,
         preview: false,
-        interactive: false,
+        // Skip flat 2D mountain sticker icons on 3D World terrain so pure 3D sculpted relief shines cleanly
+        interactive: preset === "world",
       };
 
       ctx.fillStyle = color(palette.ground);
@@ -419,11 +470,12 @@ export default function Atlas3DCanvas({
 
         const baseSim = cached ?? simulateWorld(seed, ws, 320, 200, W, H, wc, wsl);
         const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-        heightFieldRef.current = { cols: finalSim.cols, rows: finalSim.rows, heights: finalSim.heights };
+        const smoothed = smoothTerrainHeights(finalSim.heights, finalSim.cols, finalSim.rows, 6);
+        heightFieldRef.current = { cols: finalSim.cols, rows: finalSim.rows, heights: smoothed };
 
         const hBytes = new Uint8Array(finalSim.cols * finalSim.rows * 4);
-        for (let i = 0; i < finalSim.heights.length; i++) {
-          const norm = Math.max(0, Math.min(1, (finalSim.heights[i] + 0.5) / 1.5));
+        for (let i = 0; i < smoothed.length; i++) {
+          const norm = Math.max(0, Math.min(1, (smoothed[i] + 0.5) / 1.5));
           const b = Math.round(norm * 255);
           hBytes[i * 4] = b;
           hBytes[i * 4 + 1] = b;

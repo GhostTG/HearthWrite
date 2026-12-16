@@ -1,13 +1,26 @@
 import { H, random, W } from "./engine";
 import type { CitySimulation, WardRole } from "./citySim";
-import type { FloorplanLayout } from "./floorplanSim";
+import type { FloorplanLayout, FloorRoom } from "./floorplanSim";
 import { polygonCentroid, type Polygon } from "./voronoi";
 
 export type MeshBuffer = {
-  /** Interleaved float32: [px, py, pz, nx, ny, nz, r, g, b] per vertex */
+  /** Interleaved float32: [px, py, pz, nx, ny, nz, r, g, b, matId] per vertex (stride = 10 floats) */
   data: Float32Array;
   vertexCount: number;
 };
+
+/** Material IDs for procedural WebGL2 architectural detail:
+ * 0 = smooth / wood / furniture
+ * 1 = stone masonry (walls, keeps, cathedrals, battlements)
+ * 2 = timber-framed plaster with warm architectural windows
+ * 3 = pitched tile / slate roof shingles
+ * 4 = foliage / cloth / emissive accent
+ */
+export const MAT_WOOD = 0;
+export const MAT_STONE = 1;
+export const MAT_PLASTER_WIN = 2;
+export const MAT_ROOF = 3;
+export const MAT_ACCENT = 4;
 
 export type GridMesh = {
   /** Interleaved float32: [u, v] per vertex */
@@ -16,8 +29,52 @@ export type GridMesh = {
   indexCount: number;
 };
 
+/**
+ * Multi-pass separable smoothing for 3D terrain displacement so raw high-frequency
+ * erosion/ridge noise becomes majestic, natural, unwarped 3D relief with gentle
+ * coastal rises and smooth mountain slopes (zero vertical needles or cliff-warping).
+ */
+export function smoothTerrainHeights(heights: Float32Array, cols: number, rows: number, passes = 5): Float32Array {
+  const src = new Float32Array(heights.length);
+  // Clamp & soften raw heights while keeping water strictly <= 0
+  for (let i = 0; i < heights.length; i++) {
+    const h = heights[i];
+    src[i] = h <= 0 ? Math.max(-0.25, h) : Math.min(1.0, h);
+  }
+  const tmp = new Float32Array(heights.length);
+
+  for (let p = 0; p < passes; p++) {
+    // Horizontal pass (5-tap Gaussian [1, 4, 6, 4, 1] / 16)
+    for (let r = 0; r < rows; r++) {
+      const rowOff = r * cols;
+      for (let c = 0; c < cols; c++) {
+        const c0 = Math.max(0, c - 2);
+        const c1 = Math.max(0, c - 1);
+        const c3 = Math.min(cols - 1, c + 1);
+        const c4 = Math.min(cols - 1, c + 2);
+        tmp[rowOff + c] =
+          (src[rowOff + c0] + src[rowOff + c1] * 4 + src[rowOff + c] * 6 + src[rowOff + c3] * 4 + src[rowOff + c4]) / 16;
+      }
+    }
+    // Vertical pass
+    for (let r = 0; r < rows; r++) {
+      const r0 = Math.max(0, r - 2) * cols;
+      const r1 = Math.max(0, r - 1) * cols;
+      const r2 = r * cols;
+      const r3 = Math.min(rows - 1, r + 1) * cols;
+      const r4 = Math.min(rows - 1, r + 2) * cols;
+      for (let c = 0; c < cols; c++) {
+        const v = (tmp[r0 + c] + tmp[r1 + c] * 4 + tmp[r2 + c] * 6 + tmp[r3 + c] * 4 + tmp[r4 + c]) / 16;
+        // Keep original ocean pixels flat at sea level so coastlines stay razor-sharp
+        src[r2 + c] = heights[r2 + c] <= 0 ? Math.min(0, v) : Math.max(0.003, v);
+      }
+    }
+  }
+  return src;
+}
+
 /** Build a dense UV grid for GPU heightfield displacement (world terrain). */
-export function buildWorldGridMesh(cols = 220, rows = 138): GridMesh {
+export function buildWorldGridMesh(cols = 240, rows = 150): GridMesh {
   const uvs = new Float32Array(cols * rows * 2);
   let ptr = 0;
   for (let j = 0; j < rows; j++) {
@@ -52,15 +109,20 @@ function toWorldXZ(px: number, py: number): [number, number] {
   return [(px / W - 0.5) * 2.0, (py / H - 0.5) * 1.25];
 }
 
+function scaleW(px: number): number {
+  return (px / W) * 2.0;
+}
+
+function scaleH(py: number): number {
+  return (py / H) * 1.25;
+}
+
+type RGB3 = [number, number, number];
+
 class MeshBuilder {
   private verts: number[] = [];
 
-  tri(
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number],
-    col: [number, number, number],
-  ) {
+  tri(a: [number, number, number], b: [number, number, number], c: [number, number, number], col: RGB3, mat = MAT_WOOD) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy;
@@ -69,9 +131,9 @@ class MeshBuilder {
     const len = Math.hypot(nx, ny, nz) || 1;
     nx /= len; ny /= len; nz /= len;
     this.verts.push(
-      a[0], a[1], a[2], nx, ny, nz, col[0], col[1], col[2],
-      b[0], b[1], b[2], nx, ny, nz, col[0], col[1], col[2],
-      c[0], c[1], c[2], nx, ny, nz, col[0], col[1], col[2],
+      a[0], a[1], a[2], nx, ny, nz, col[0], col[1], col[2], mat,
+      b[0], b[1], b[2], nx, ny, nz, col[0], col[1], col[2], mat,
+      c[0], c[1], c[2], nx, ny, nz, col[0], col[1], col[2], mat,
     );
   }
 
@@ -80,20 +142,23 @@ class MeshBuilder {
     b: [number, number, number],
     c: [number, number, number],
     d: [number, number, number],
-    col: [number, number, number],
+    col: RGB3,
+    mat = MAT_WOOD,
   ) {
-    this.tri(a, b, c, col);
-    this.tri(a, c, d, col);
+    this.tri(a, b, c, col, mat);
+    this.tri(a, c, d, col, mat);
   }
 
-  /** Axis-aligned or rotated 3D box with optional pitched gable roof. */
   box(
     cx: number, cz: number, y0: number,
     hw: number, hd: number, height: number,
     angle: number,
-    wallCol: [number, number, number],
-    roofCol: [number, number, number],
+    wallCol: RGB3,
+    roofCol: RGB3,
     pitched = false,
+    wallMat = MAT_WOOD,
+    roofMat = MAT_WOOD,
+    overhang = 0,
   ) {
     const ca = Math.cos(angle);
     const sa = Math.sin(angle);
@@ -112,35 +177,41 @@ class MeshBuilder {
     const t2 = pt(hw, y1, hd);
     const t3 = pt(-hw, y1, hd);
 
-    // 4 walls (outward winding)
-    this.quad(b0, b1, t1, t0, wallCol);
-    this.quad(b1, b2, t2, t1, wallCol);
-    this.quad(b2, b3, t3, t2, wallCol);
-    this.quad(b3, b0, t0, t3, wallCol);
+    this.quad(b0, b1, t1, t0, wallCol, wallMat);
+    this.quad(b1, b2, t2, t1, wallCol, wallMat);
+    this.quad(b2, b3, t3, t2, wallCol, wallMat);
+    this.quad(b3, b0, t0, t3, wallCol, wallMat);
 
     if (pitched) {
-      const ridgeH = y1 + Math.min(hw, hd) * 0.85;
-      const r0 = pt(-hw, ridgeH, 0);
-      const r1 = pt(hw, ridgeH, 0);
-      // Sloped roof faces
-      this.quad(t0, t1, r1, r0, roofCol);
-      this.quad(t2, t3, r0, r1, roofCol);
+      const ehw = hw + overhang;
+      const ehd = hd + overhang;
+      const ridgeH = y1 + Math.min(hw, hd) * 0.92;
+      const e0 = pt(-ehw, y1 - overhang * 0.25, -ehd);
+      const e1 = pt(ehw, y1 - overhang * 0.25, -ehd);
+      const e2 = pt(ehw, y1 - overhang * 0.25, ehd);
+      const e3 = pt(-ehw, y1 - overhang * 0.25, ehd);
+      const r0 = pt(-ehw, ridgeH, 0);
+      const r1 = pt(ehw, ridgeH, 0);
+      this.quad(e0, e1, r1, r0, roofCol, roofMat);
+      this.quad(e2, e3, r0, r1, roofCol, roofMat);
       // Gable end triangles
-      this.tri(t3, t0, r0, wallCol);
-      this.tri(t1, t2, r1, wallCol);
+      this.tri(t3, t0, pt(-hw, ridgeH, 0), wallCol, wallMat);
+      this.tri(t1, t2, pt(hw, ridgeH, 0), wallCol, wallMat);
     } else {
-      this.quad(t0, t3, t2, t1, roofCol);
+      this.quad(t0, t3, t2, t1, roofCol, roofMat);
     }
   }
 
-  /** Extruded cylinder / tower / tree / pillar (N-sided prism). */
   cylinder(
     cx: number, cz: number, y0: number,
     radius: number, height: number,
     sides: number,
-    wallCol: [number, number, number],
-    topCol: [number, number, number],
+    wallCol: RGB3,
+    topCol: RGB3,
     coneTop = false,
+    wallMat = MAT_STONE,
+    topMat = MAT_ROOF,
+    coneHeightMult = 1.45,
   ) {
     const y1 = y0 + height;
     for (let i = 0; i < sides; i++) {
@@ -150,27 +221,132 @@ class MeshBuilder {
       const z0 = cz + Math.sin(a0) * radius;
       const x1 = cx + Math.cos(a1) * radius;
       const z1 = cz + Math.sin(a1) * radius;
-      this.quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], wallCol);
+      this.quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], wallCol, wallMat);
       if (coneTop) {
-        this.tri([x0, y1, z0], [x1, y1, z1], [cx, y1 + radius * 1.35, cz], topCol);
+        this.tri([x0, y1, z0], [x1, y1, z1], [cx, y1 + radius * coneHeightMult, cz], topCol, topMat);
       } else {
-        this.tri([cx, y1, cz], [x1, y1, z1], [x0, y1, z0], topCol);
+        this.tri([cx, y1, cz], [x1, y1, z1], [x0, y1, z0], topCol, topMat);
       }
     }
   }
 
+  /** Multi-part medieval house with stone plinth, timber-framed walls, overhanging roof, chimney & optional dormer. */
+  medievalHouse(
+    cx: number, cz: number, y0: number,
+    hw: number, hd: number, height: number,
+    angle: number,
+    plasterCol: RGB3,
+    roofCol: RGB3,
+    hasChimney: boolean,
+    isNoble: boolean,
+  ) {
+    const plinthH = Math.min(0.008, height * 0.22);
+    const stonePlinth: RGB3 = [0.46, 0.42, 0.38];
+    const chimneyCol: RGB3 = [0.50, 0.44, 0.40];
+    // Stone foundation plinth
+    this.box(cx, cz, y0, hw * 1.05, hd * 1.05, plinthH, angle, stonePlinth, stonePlinth, false, MAT_STONE, MAT_STONE);
+    // Main timber-framed story with overhanging pitched shingle roof
+    this.box(cx, cz, y0 + plinthH, hw, hd, height - plinthH, angle, plasterCol, roofCol, true, MAT_PLASTER_WIN, MAT_ROOF, 0.003);
+
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    if (hasChimney) {
+      const lx = hw * 0.45;
+      const lz = hd * 0.35;
+      const chx = cx + lx * ca - lz * sa;
+      const chz = cz + lx * sa + lz * ca;
+      const chH = height + Math.min(hw, hd) * 0.95;
+      this.box(chx, chz, y0 + height * 0.5, 0.0032, 0.0032, chH * 0.6, angle, chimneyCol, [0.32, 0.28, 0.26], false, MAT_STONE, MAT_STONE);
+    }
+
+    if (isNoble) {
+      // Cross-wing annex for L-shaped manor house
+      const wx = cx + hw * 0.55 * ca - hd * 0.45 * sa;
+      const wz = cz + hw * 0.55 * sa + hd * 0.45 * ca;
+      this.box(wx, wz, y0 + plinthH, hd * 0.65, hw * 0.55, (height - plinthH) * 0.85, angle + Math.PI * 0.5, plasterCol, roofCol, true, MAT_PLASTER_WIN, MAT_ROOF, 0.0025);
+    }
+  }
+
+  /** Real 3D wooden chair (4 legs, seat, backrest). */
+  chair3D(cx: number, cz: number, y0: number, angle: number, s = 0.007, woodCol: RGB3 = [0.52, 0.36, 0.23]) {
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const seatH = s * 1.35;
+    const legR = s * 0.16;
+    const legOff = s * 0.68;
+    for (const [lx, lz] of [[-legOff, -legOff], [legOff, -legOff], [legOff, legOff], [-legOff, legOff]]) {
+      const px = cx + lx * ca - lz * sa;
+      const pz = cz + lx * sa + lz * ca;
+      this.box(px, pz, y0, legR, legR, seatH, angle, woodCol, woodCol, false, MAT_WOOD, MAT_WOOD);
+    }
+    // Seat cushion/plank
+    this.box(cx, cz, y0 + seatH, s * 0.85, s * 0.85, s * 0.22, angle, woodCol, [0.60, 0.43, 0.28], false, MAT_WOOD, MAT_WOOD);
+    // Backrest
+    const bx = cx - s * 0.72 * ca;
+    const bz = cz - s * 0.72 * sa;
+    this.box(bx, bz, y0 + seatH + s * 0.2, s * 0.16, s * 0.82, s * 1.45, angle, woodCol, woodCol, false, MAT_WOOD, MAT_WOOD);
+  }
+
+  /** Real 3D round tavern table (central pedestal + splayed base + round tabletop). */
+  roundTable3D(cx: number, cz: number, y0: number, radius: number, height: number, woodCol: RGB3 = [0.56, 0.39, 0.25]) {
+    const darkWood: RGB3 = [0.38, 0.25, 0.16];
+    // Pedestal base + central column + tabletop slab
+    this.cylinder(cx, cz, y0, radius * 0.45, height * 0.14, 8, darkWood, darkWood, false, MAT_WOOD, MAT_WOOD);
+    this.cylinder(cx, cz, y0 + height * 0.14, radius * 0.16, height * 0.72, 8, darkWood, darkWood, false, MAT_WOOD, MAT_WOOD);
+    this.cylinder(cx, cz, y0 + height * 0.86, radius, height * 0.18, 12, woodCol, [0.64, 0.46, 0.30], false, MAT_WOOD, MAT_WOOD);
+  }
+
+  /** Real 3D rectangular trestle / banquet / prep table (4 legs + apron + tabletop + optional cloth runner). */
+  rectTable3D(cx: number, cz: number, y0: number, hw: number, hd: number, height: number, woodCol: RGB3, runnerCol?: RGB3) {
+    const darkWood: RGB3 = [0.38, 0.26, 0.17];
+    const legR = Math.min(0.004, Math.min(hw, hd) * 0.16);
+    const topThick = height * 0.16;
+    const legH = height - topThick;
+    for (const [lx, lz] of [[-hw * 0.82, -hd * 0.76], [hw * 0.82, -hd * 0.76], [hw * 0.82, hd * 0.76], [-hw * 0.82, hd * 0.76]]) {
+      this.box(cx + lx, cz + lz, y0, legR, legR, legH, 0, darkWood, darkWood, false, MAT_WOOD, MAT_WOOD);
+    }
+    this.box(cx, cz, y0 + legH, hw, hd, topThick, 0, woodCol, [woodCol[0] * 1.1, woodCol[1] * 1.1, woodCol[2] * 1.1], false, MAT_WOOD, MAT_WOOD);
+    if (runnerCol) {
+      this.box(cx, cz, y0 + height + 0.0005, hw * 0.88, hd * 0.42, 0.0018, 0, runnerCol, runnerCol, false, MAT_ACCENT, MAT_ACCENT);
+    }
+  }
+
+  /** Real 3D bed (frame, headboard, mattress, folded blanket, pillows). */
+  bed3D(cx: number, cz: number, y0: number, hw: number, hd: number, blanketCol: RGB3) {
+    const frameWood: RGB3 = [0.46, 0.31, 0.20];
+    const mattressCol: RGB3 = [0.84, 0.79, 0.72];
+    const pillowCol: RGB3 = [0.92, 0.88, 0.82];
+    // Wooden frame + headboard
+    this.box(cx, cz, y0, hw, hd, 0.011, 0, frameWood, frameWood, false, MAT_WOOD, MAT_WOOD);
+    this.box(cx, cz - hd + 0.004, y0, hw * 1.04, 0.004, 0.032, 0, frameWood, frameWood, false, MAT_WOOD, MAT_WOOD);
+    // Mattress
+    this.box(cx, cz, y0 + 0.011, hw * 0.92, hd * 0.90, 0.009, 0, mattressCol, mattressCol, false, MAT_ACCENT, MAT_ACCENT);
+    // Blanket covering lower 65%
+    this.box(cx, cz + hd * 0.16, y0 + 0.019, hw * 0.94, hd * 0.62, 0.004, 0, blanketCol, blanketCol, false, MAT_ACCENT, MAT_ACCENT);
+    // Two pillows near headboard
+    this.box(cx - hw * 0.36, cz - hd * 0.62, y0 + 0.020, hw * 0.34, hd * 0.16, 0.005, 0, pillowCol, pillowCol, false, MAT_ACCENT, MAT_ACCENT);
+    this.box(cx + hw * 0.36, cz - hd * 0.62, y0 + 0.020, hw * 0.34, hd * 0.16, 0.005, 0, pillowCol, pillowCol, false, MAT_ACCENT, MAT_ACCENT);
+  }
+
   build(): MeshBuffer {
     const data = new Float32Array(this.verts);
-    return { data, vertexCount: data.length / 9 };
+    return { data, vertexCount: data.length / 10 };
   }
 }
 
-const CITY_ROOF_PALETTES: Array<[number, number, number]> = [
-  [0.72, 0.36, 0.24], // Warm hearth terracotta
-  [0.62, 0.40, 0.28], // Weathered clay tile
-  [0.48, 0.53, 0.58], // Slate blue-grey
-  [0.66, 0.49, 0.32], // Ochre shingle
-  [0.56, 0.32, 0.23], // Deep russet
+const CITY_ROOF_PALETTES: RGB3[] = [
+  [0.72, 0.35, 0.23], // Hearth terracotta
+  [0.60, 0.38, 0.26], // Clay shingle
+  [0.44, 0.50, 0.56], // Slate blue-grey
+  [0.64, 0.47, 0.30], // Warm ochre tile
+  [0.54, 0.30, 0.22], // Deep russet
+];
+
+const PLASTER_PALETTES: RGB3[] = [
+  [0.66, 0.59, 0.50], // Warm lime plaster
+  [0.60, 0.53, 0.45], // Timber stucco
+  [0.70, 0.63, 0.54], // Sunlit ochre wash
+  [0.57, 0.51, 0.45], // Weathered stone-plaster
 ];
 
 function shrinkPolygon(poly: Polygon, factor: number): Polygon {
@@ -178,22 +354,23 @@ function shrinkPolygon(poly: Polygon, factor: number): Polygon {
   return poly.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
 }
 
-/** Build a real 3D architectural extrusion mesh from a CitySimulation. */
+/** Build a detailed, multi-asset 3D architectural diorama from a CitySimulation. */
 export function buildCity3DMesh(sim: CitySimulation, heightScale = 1.0): MeshBuffer {
   const mb = new MeshBuilder();
-  const rand = random(`city3d:${sim.style}:${sim.paletteIndex}:${Math.round(sim.coreX)}`);
-  const hs = Math.max(0.3, Math.min(2.2, heightScale));
+  const rand = random(`city3d-v2:${sim.style}:${sim.paletteIndex}:${Math.round(sim.coreX)}`);
+  const hs = Math.max(0.35, Math.min(2.0, heightScale));
 
-  const stoneWall: [number, number, number] = [0.58, 0.52, 0.46];
-  const stoneTop: [number, number, number] = [0.68, 0.62, 0.56];
-  const plasterWall: [number, number, number] = [0.56, 0.48, 0.41];
-  const timberCol: [number, number, number] = [0.54, 0.40, 0.28];
-  const timberDark: [number, number, number] = [0.38, 0.28, 0.20];
-  const copperRoof: [number, number, number] = [0.76, 0.40, 0.26];
-  const spireGold: [number, number, number] = [0.84, 0.66, 0.40];
-  const foliageCol: [number, number, number] = [0.30, 0.48, 0.30];
+  const stoneWall: RGB3 = [0.58, 0.53, 0.47];
+  const stoneTop: RGB3 = [0.68, 0.63, 0.56];
+  const timberCol: RGB3 = [0.54, 0.39, 0.26];
+  const timberDark: RGB3 = [0.36, 0.25, 0.17];
+  const copperRoof: RGB3 = [0.74, 0.38, 0.25];
+  const slateRoof: RGB3 = [0.42, 0.48, 0.54];
+  const spireGold: RGB3 = [0.86, 0.68, 0.40];
+  const foliageDark: RGB3 = [0.24, 0.40, 0.24];
+  const foliageMid: RGB3 = [0.32, 0.50, 0.30];
 
-  // 1. Extrude curtain walls along wallEdges + corner bastions
+  // 1. Fortified Curtain Walls with real 3D crenellated merlons & drum towers
   const bastionSet = new Set<string>();
   for (const [a, b] of sim.wallEdges) {
     const [ax, az] = toWorldXZ(a[0], a[1]);
@@ -203,18 +380,28 @@ export function buildCity3DMesh(sim: CitySimulation, heightScale = 1.0): MeshBuf
     const segLen = Math.hypot(dx, dz);
     if (segLen < 0.004) continue;
     const angle = Math.atan2(dz, dx);
-    mb.box((ax + bx) * 0.5, (az + bz) * 0.5, 0.002, segLen * 0.5, 0.007, 0.036 * hs, angle, stoneWall, stoneTop, false);
+    const wallH = 0.030 * hs;
+    mb.box((ax + bx) * 0.5, (az + bz) * 0.5, 0.001, segLen * 0.5, 0.0065, wallH, angle, stoneWall, stoneTop, false, MAT_STONE, MAT_STONE);
+
+    // Real 3D crenellation merlons along parapet
+    const merlonCount = Math.max(2, Math.floor(segLen / 0.018));
+    for (let m = 0; m < merlonCount; m++) {
+      const f = (m + 0.5) / merlonCount;
+      const mx = ax + dx * f;
+      const mz = az + dz * f;
+      mb.box(mx, mz, 0.001 + wallH, 0.0038, 0.007, 0.006 * hs, angle, stoneTop, stoneTop, false, MAT_STONE, MAT_STONE);
+    }
 
     for (const [vx, vz] of [[ax, az], [bx, bz]]) {
-      const key = `${Math.round(vx * 55)},${Math.round(vz * 55)}`;
+      const key = `${Math.round(vx * 50)},${Math.round(vz * 50)}`;
       if (!bastionSet.has(key)) {
         bastionSet.add(key);
-        mb.cylinder(vx, vz, 0.002, 0.012, 0.048 * hs, 8, stoneWall, stoneTop, false);
+        mb.cylinder(vx, vz, 0.001, 0.0125, 0.044 * hs, 10, stoneWall, slateRoof, true, MAT_STONE, MAT_ROOF, 1.3);
       }
     }
   }
 
-  // 2. Extrude timber harbor piers + moored sailboats
+  // 2. Timber Harbor Piers with pilings, dock crates & multi-part sailing vessels
   for (const pier of sim.piers) {
     const [sx, sz] = toWorldXZ(pier.start[0], pier.start[1]);
     const [ex, ez] = toWorldXZ(pier.end[0], pier.end[1]);
@@ -223,24 +410,51 @@ export function buildCity3DMesh(sim: CitySimulation, heightScale = 1.0): MeshBuf
     const len = Math.hypot(dx, dz);
     if (len < 0.004) continue;
     const angle = Math.atan2(dz, dx);
-    mb.box((sx + ex) * 0.5, (sz + ez) * 0.5, 0.001, len * 0.5, 0.0055, 0.006, angle, timberDark, timberCol, false);
-    // Tiny moored sailboat beside pier tip
+    // Planked deck
+    mb.box((sx + ex) * 0.5, (sz + ez) * 0.5, 0.004, len * 0.5, 0.0055, 0.003, angle, timberDark, timberCol, false, MAT_WOOD, MAT_WOOD);
+    // Wooden support pilings
+    for (let p = 0.2; p <= 0.95; p += 0.25) {
+      const px = sx + dx * p;
+      const pz = sz + dz * p;
+      mb.cylinder(px, pz, 0, 0.0022, 0.0085, 6, timberDark, timberDark, false, MAT_WOOD, MAT_WOOD);
+    }
+    // Dockside cargo crates
+    mb.box(sx + dx * 0.35, sz + dz * 0.35, 0.007, 0.0035, 0.0035, 0.005, angle, [0.64, 0.48, 0.30], [0.72, 0.56, 0.36], false, MAT_WOOD, MAT_WOOD);
+
+    // Multi-part moored sailboat (hull, bowsprit, mast, main sail, jib sail)
     const perpX = -dz / len;
     const perpZ = dx / len;
-    const bx = ex + perpX * 0.016;
-    const bz = ez + perpZ * 0.016;
-    mb.box(bx, bz, 0.001, 0.010, 0.004, 0.005, angle, [0.45, 0.33, 0.24], [0.68, 0.58, 0.46], false);
-    mb.tri([bx, 0.006, bz], [bx, 0.026 * hs, bz], [bx + Math.cos(angle) * 0.010, 0.008, bz + Math.sin(angle) * 0.010], [0.92, 0.88, 0.82]);
+    const bx = ex + perpX * 0.018;
+    const bz = ez + perpZ * 0.018;
+    mb.box(bx, bz, 0.001, 0.012, 0.0045, 0.005, angle, [0.42, 0.30, 0.21], [0.66, 0.55, 0.42], false, MAT_WOOD, MAT_WOOD);
+    mb.cylinder(bx, bz, 0.005, 0.001, 0.028 * hs, 5, timberDark, timberDark, false, MAT_WOOD, MAT_WOOD);
+    const sailCol: RGB3 = [0.93, 0.89, 0.82];
+    mb.tri(
+      [bx, 0.008, bz],
+      [bx, 0.031 * hs, bz],
+      [bx + Math.cos(angle) * 0.012, 0.009, bz + Math.sin(angle) * 0.012],
+      sailCol, MAT_ACCENT,
+    );
+    mb.tri(
+      [bx, 0.009, bz],
+      [bx, 0.024 * hs, bz],
+      [bx - Math.cos(angle) * 0.008, 0.010, bz - Math.sin(angle) * 0.008],
+      sailCol, MAT_ACCENT,
+    );
   }
 
-  // 3. Extrude stone bridges
+  // 3. Arched Stone Bridges with parapets
   for (const br of sim.bridges) {
     const [bx, bz] = toWorldXZ(br.p[0], br.p[1]);
     const spanW = (br.span / W) * 2.0;
-    mb.box(bx, bz, 0.002, spanW * 0.55, 0.010, 0.011 * hs, br.angle, stoneWall, stoneTop, false);
+    mb.box(bx, bz, 0.002, spanW * 0.55, 0.010, 0.009 * hs, br.angle, stoneWall, stoneTop, false, MAT_STONE, MAT_STONE);
+    const nx = -Math.sin(br.angle) * 0.009;
+    const nz = Math.cos(br.angle) * 0.009;
+    mb.box(bx + nx, bz + nz, 0.002 + 0.009 * hs, spanW * 0.52, 0.0018, 0.0045 * hs, br.angle, stoneTop, stoneTop, false, MAT_STONE, MAT_STONE);
+    mb.box(bx - nx, bz - nz, 0.002 + 0.009 * hs, spanW * 0.52, 0.0018, 0.0045 * hs, br.angle, stoneTop, stoneTop, false, MAT_STONE, MAT_STONE);
   }
 
-  // 4. Extrude ward buildings
+  // 4. Ward Architecture
   for (let i = 0; i < sim.cells.length; i++) {
     const role: WardRole = sim.roles[i];
     if (role === "none" || role === "water" || role === "field") continue;
@@ -248,44 +462,64 @@ export function buildCity3DMesh(sim: CitySimulation, heightScale = 1.0): MeshBuf
     if (poly.length < 3) continue;
     const [cxPx, cyPx] = polygonCentroid(poly);
     const [cx, cz] = toWorldXZ(cxPx, cyPx);
-    const elevBase = Math.max(0, (sim.elevation[i] ?? 0) * 0.018 * hs);
+    const elevBase = Math.max(0, (sim.elevation[i] ?? 0) * 0.015 * hs);
 
     if (role === "citadel") {
-      // Raised stone terrace + monumental keep + 4 corner towers
-      mb.box(cx, cz, 0.002, 0.068, 0.058, 0.018 * hs, 0.22, stoneWall, stoneTop, false);
-      mb.box(cx, cz, 0.002 + 0.018 * hs, 0.036, 0.030, 0.082 * hs, 0.22, stoneWall, copperRoof, false);
-      const offsets: Array<[number, number]> = [[-0.052, -0.042], [0.052, -0.042], [0.052, 0.042], [-0.052, 0.042]];
-      for (const [ox, oz] of offsets) {
-        const rx = cx + ox * Math.cos(0.22) - oz * Math.sin(0.22);
-        const rz = cz + ox * Math.sin(0.22) + oz * Math.cos(0.22);
-        mb.cylinder(rx, rz, 0.002, 0.013, 0.064 * hs, 8, stoneWall, copperRoof, true);
+      // Stepped fortress terrace + crenellated Keep + 4 conical-roofed corner towers + terracotta banner
+      const ang = 0.22;
+      const keepBaseY = 0.002 + 0.018 * hs;
+      const keepH = 0.072 * hs;
+      mb.box(cx, cz, 0.002, 0.068, 0.056, 0.018 * hs, ang, stoneWall, stoneTop, false, MAT_STONE, MAT_STONE);
+      mb.box(cx, cz, keepBaseY, 0.036, 0.030, keepH, ang, stoneWall, copperRoof, false, MAT_STONE, MAT_ROOF);
+      // Battlement merlons around keep parapet
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      for (const s of [-0.032, -0.016, 0, 0.016, 0.032]) {
+        for (const d of [-0.028, 0.028]) {
+          mb.box(cx + s * ca - d * sa, cz + s * sa + d * ca, keepBaseY + keepH, 0.004, 0.004, 0.007 * hs, ang, stoneTop, stoneTop, false, MAT_STONE, MAT_STONE);
+        }
       }
+      // Corner drum towers with spires
+      const offsets: Array<[number, number]> = [[-0.054, -0.044], [0.054, -0.044], [0.054, 0.044], [-0.054, 0.044]];
+      for (const [ox, oz] of offsets) {
+        const rx = cx + ox * ca - oz * sa;
+        const rz = cz + ox * sa + oz * ca;
+        mb.cylinder(rx, rz, 0.002, 0.014, 0.062 * hs, 10, stoneWall, copperRoof, true, MAT_STONE, MAT_ROOF, 1.6);
+      }
+      // Central banner flagpole
+      mb.cylinder(cx, cz, keepBaseY + keepH, 0.0014, 0.026 * hs, 5, timberDark, spireGold, false, MAT_WOOD, MAT_ACCENT);
+      mb.tri([cx, keepBaseY + keepH + 0.025 * hs, cz], [cx, keepBaseY + keepH + 0.016 * hs, cz], [cx + 0.014, keepBaseY + keepH + 0.020 * hs, cz], copperRoof, MAT_ACCENT);
       continue;
     }
 
     if (role === "cathedral") {
-      // Cruciform nave + transept + tall golden bell spire
-      const ang = (rand() - 0.5) * 0.6;
-      mb.box(cx, cz, elevBase + 0.002, 0.052, 0.022, 0.062 * hs, ang, [0.64, 0.58, 0.52], copperRoof, true);
-      mb.box(cx, cz, elevBase + 0.002, 0.022, 0.048, 0.060 * hs, ang, [0.64, 0.58, 0.52], copperRoof, true);
-      mb.box(cx, cz, elevBase + 0.002, 0.016, 0.016, 0.125 * hs, ang, [0.68, 0.62, 0.55], spireGold, false);
-      mb.cylinder(cx, cz, elevBase + 0.002 + 0.125 * hs, 0.014, 0.006, 6, spireGold, spireGold, true);
+      // Buttressed Cruciform Nave & Transept + Tiered Gothic Belfry & Golden Lantern Spire
+      const ang = (rand() - 0.5) * 0.5;
+      const cathStone: RGB3 = [0.65, 0.60, 0.54];
+      mb.box(cx, cz, elevBase + 0.002, 0.054, 0.022, 0.054 * hs, ang, cathStone, slateRoof, true, MAT_STONE, MAT_ROOF, 0.003);
+      mb.box(cx, cz, elevBase + 0.002, 0.022, 0.048, 0.052 * hs, ang, cathStone, slateRoof, true, MAT_STONE, MAT_ROOF, 0.003);
+      // Lower belfry shaft + upper lantern + tall golden spire
+      mb.box(cx, cz, elevBase + 0.002, 0.017, 0.017, 0.095 * hs, ang, cathStone, stoneTop, false, MAT_STONE, MAT_STONE);
+      mb.box(cx, cz, elevBase + 0.002 + 0.095 * hs, 0.013, 0.013, 0.024 * hs, ang, stoneTop, spireGold, false, MAT_STONE, MAT_ACCENT);
+      mb.cylinder(cx, cz, elevBase + 0.002 + 0.119 * hs, 0.012, 0.004, 8, spireGold, spireGold, true, MAT_ACCENT, MAT_ACCENT, 2.4);
       continue;
     }
 
     if (role === "park") {
-      // Cluster of 3D trees
-      const inner = shrinkPolygon(poly, 0.62);
-      for (let t = 0; t < Math.min(5, inner.length); t++) {
+      // Central stone fountain + multi-layered 3D trees
+      mb.cylinder(cx, cz, elevBase + 0.002, 0.016, 0.007 * hs, 8, stoneWall, [0.30, 0.56, 0.66], false, MAT_STONE, MAT_ACCENT);
+      mb.cylinder(cx, cz, elevBase + 0.006, 0.005, 0.014 * hs, 8, stoneTop, stoneTop, false, MAT_STONE, MAT_STONE);
+      const inner = shrinkPolygon(poly, 0.68);
+      for (let t = 0; t < Math.min(6, inner.length); t++) {
         const [tx, tz] = toWorldXZ(inner[t][0], inner[t][1]);
-        mb.cylinder(tx, tz, elevBase + 0.002, 0.003, 0.012 * hs, 5, timberDark, timberDark, false);
-        mb.cylinder(tx, tz, elevBase + 0.012 * hs, 0.013, 0.016 * hs, 7, foliageCol, foliageCol, true);
+        mb.cylinder(tx, tz, elevBase + 0.002, 0.0028, 0.012 * hs, 6, timberDark, timberDark, false, MAT_WOOD, MAT_WOOD);
+        mb.cylinder(tx, tz, elevBase + 0.010 * hs, 0.013, 0.011 * hs, 7, foliageDark, foliageMid, true, MAT_ACCENT, MAT_ACCENT, 1.1);
+        mb.cylinder(tx, tz, elevBase + 0.019 * hs, 0.0095, 0.010 * hs, 7, foliageMid, foliageMid, true, MAT_ACCENT, MAT_ACCENT, 1.2);
       }
       continue;
     }
 
-    // Artisan, Noble, Market, Docks, Suburb: place 3–7 extruded buildings inside shrunk cell
-    const shrunk = shrinkPolygon(poly, 0.72);
+    // Artisan, Noble, Market, Docks, Suburb: detailed medieval houses + market stalls
+    const shrunk = shrinkPolygon(poly, 0.74);
     const density = role === "artisan" || role === "market" ? 5 : role === "noble" ? 3 : role === "docks" ? 4 : 3;
     for (let k = 0; k < Math.min(density, shrunk.length); k++) {
       const pA = shrunk[k];
@@ -296,104 +530,262 @@ export function buildCity3DMesh(sim: CitySimulation, heightScale = 1.0): MeshBuf
       const [bx, bz] = toWorldXZ(mx, my);
       const ang = Math.atan2(pB[1] - pA[1], pB[0] - pA[0]);
 
-      const hw = role === "docks" ? 0.024 : role === "noble" ? 0.022 : 0.015 + rand() * 0.009;
-      const hd = role === "docks" ? 0.015 : role === "noble" ? 0.018 : 0.012 + rand() * 0.008;
+      const hw = role === "docks" ? 0.023 : role === "noble" ? 0.022 : 0.014 + rand() * 0.009;
+      const hd = role === "docks" ? 0.014 : role === "noble" ? 0.017 : 0.011 + rand() * 0.007;
       const bh = (
-        role === "noble" ? 0.036 + rand() * 0.024
-        : role === "market" ? 0.028 + rand() * 0.018
-        : role === "docks" ? 0.020 + rand() * 0.012
-        : role === "suburb" ? 0.016 + rand() * 0.012
-        : 0.024 + rand() * 0.022
+        role === "noble" ? 0.034 + rand() * 0.020
+        : role === "market" ? 0.026 + rand() * 0.016
+        : role === "docks" ? 0.020 + rand() * 0.010
+        : role === "suburb" ? 0.016 + rand() * 0.010
+        : 0.024 + rand() * 0.018
       ) * hs;
-      const roof = role === "docks"
-        ? ([0.48, 0.42, 0.36] as [number, number, number])
-        : CITY_ROOF_PALETTES[Math.floor(rand() * CITY_ROOF_PALETTES.length)];
-      mb.box(bx, bz, elevBase + 0.002, hw, hd, bh, ang, plasterWall, roof, true);
+      const plaster = PLASTER_PALETTES[Math.floor(rand() * PLASTER_PALETTES.length)];
+      const roof = role === "docks" ? ([0.46, 0.40, 0.35] as RGB3) : CITY_ROOF_PALETTES[Math.floor(rand() * CITY_ROOF_PALETTES.length)];
+      mb.medievalHouse(bx, bz, elevBase + 0.002, hw, hd, bh, ang, plaster, roof, rand() > 0.35, role === "noble");
+    }
+
+    // Market square striped cloth stalls
+    if (role === "market") {
+      const awningCols: RGB3[] = [[0.78, 0.36, 0.24], [0.84, 0.72, 0.46], [0.36, 0.56, 0.42]];
+      for (let s = 0; s < 3; s++) {
+        const sx = cx + (s - 1) * 0.022;
+        const sz = cz + ((s % 2) * 0.016 - 0.008);
+        mb.box(sx, sz, elevBase + 0.002, 0.007, 0.0045, 0.006 * hs, 0.2, timberCol, timberCol, false, MAT_WOOD, MAT_WOOD);
+        mb.box(sx, sz, elevBase + 0.002 + 0.009 * hs, 0.0085, 0.006, 0.0025, 0.2, awningCols[s % 3], awningCols[s % 3], true, MAT_ACCENT, MAT_ACCENT);
+      }
     }
   }
 
   return mb.build();
 }
 
-/** Build a 3D cutaway architectural model from a FloorplanLayout. */
+/** Populate a FloorRoom with real 3D furniture matching renderFloorplan.ts positions! */
+function addRoomFurniture3D(mb: MeshBuilder, room: FloorRoom, hs: number) {
+  const cxPx = room.x + room.w * 0.5;
+  const cyPx = room.y + room.h * 0.5;
+  const [cx, cz] = toWorldXZ(cxPx, cyPx);
+  const wood: RGB3 = [0.56, 0.39, 0.25];
+  const woodDark: RGB3 = [0.38, 0.26, 0.17];
+  const cloth: RGB3 = [0.72, 0.36, 0.24];
+  const stone: RGB3 = [0.62, 0.57, 0.52];
+  const gold: RGB3 = [0.86, 0.68, 0.36];
+  const tableH = 0.024 * hs;
+
+  if (room.kind === "common_room") {
+    // 3D Timber Bar Counter + Bar Stools
+    const barW = Math.min(110, room.w * 0.36);
+    const bxPx = room.x + room.w - barW - 20;
+    const byPx = room.y + 88;
+    const [bcx, bcz] = toWorldXZ(bxPx + barW * 0.5, byPx + 7);
+    mb.box(bcx, bcz, 0.002, scaleW(barW) * 0.5, scaleH(7), 0.032 * hs, 0, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+    // Bar top overhang
+    mb.box(bcx, bcz, 0.002 + 0.032 * hs, scaleW(barW) * 0.52, scaleH(9), 0.004, 0, wood, [0.64, 0.46, 0.30], false, MAT_WOOD, MAT_WOOD);
+    // Bar stools
+    for (let sxPx = bxPx + 12; sxPx < bxPx + barW - 8; sxPx += 18) {
+      const [sx, sz] = toWorldXZ(sxPx, byPx + 22);
+      mb.cylinder(sx, sz, 0.002, 0.004, 0.018 * hs, 6, woodDark, woodDark, false, MAT_WOOD, MAT_WOOD);
+      mb.cylinder(sx, sz, 0.002 + 0.018 * hs, 0.007, 0.003, 8, wood, [0.66, 0.48, 0.32], false, MAT_WOOD, MAT_WOOD);
+    }
+    // 3D Round Tavern Tables + 4 3D Chairs with backrests around each table
+    const cols = room.w > 220 ? 2 : 1;
+    for (let c = 0; c < cols; c++) {
+      for (let r = 0; r < 2; r++) {
+        const txPx = room.x + 64 + c * 92;
+        const tyPx = room.y + room.h * (0.34 + r * 0.34);
+        if (txPx + 24 > bxPx && tyPx < byPx + 34) continue;
+        const [tx, tz] = toWorldXZ(txPx, tyPx);
+        mb.roundTable3D(tx, tz, 0.002, scaleW(13), tableH, wood);
+        for (let a = 0; a < 4; a++) {
+          const ang = (a / 4) * Math.PI * 2 + 0.4;
+          const [chx, chz] = toWorldXZ(txPx + Math.cos(ang) * 18, tyPx + Math.sin(ang) * 18);
+          // Face chair inward toward table center
+          mb.chair3D(chx, chz, 0.002, ang + Math.PI, 0.0085, wood);
+        }
+      }
+    }
+  } else if (room.kind === "kitchen") {
+    // 3D Butcher-block prep table + counter shelves
+    mb.rectTable3D(cx, cz, 0.002, scaleW(28), scaleH(12), tableH, wood);
+    const [sx, sz] = toWorldXZ(room.x + room.w * 0.5, room.y + 14);
+    mb.box(sx, sz, 0.002, scaleW(room.w * 0.34), scaleH(7), 0.028 * hs, 0, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+  } else if (room.kind === "bedroom" || room.kind === "master_suite") {
+    const bw = room.kind === "master_suite" ? 44 : 28;
+    const bh = room.kind === "master_suite" ? 50 : 38;
+    const bxPx = cxPx;
+    const byPx = room.y + 16 + bh * 0.5;
+    const [bx, bz] = toWorldXZ(bxPx, byPx);
+    mb.bed3D(bx, bz, 0.002, scaleW(bw) * 0.5, scaleH(bh) * 0.5, cloth);
+    // Nightstand + candle
+    const [nx, nz] = toWorldXZ(cxPx + bw * 0.5 + 12, room.y + 26);
+    mb.box(nx, nz, 0.002, scaleW(6), scaleH(6), 0.018 * hs, 0, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+    mb.cylinder(nx, nz, 0.002 + 0.018 * hs, 0.002, 0.006, 6, [0.92, 0.88, 0.78], gold, false, MAT_ACCENT, MAT_ACCENT);
+  } else if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
+    const tw = Math.min(room.w * 0.56, 170);
+    const th = Math.min(room.h * 0.28, 34);
+    mb.rectTable3D(cx, cz, 0.002, scaleW(tw) * 0.5, scaleH(th) * 0.5, tableH, wood, cloth);
+    // High-backed chairs along both sides
+    for (let sxPx = cxPx - tw * 0.42; sxPx <= cxPx + tw * 0.42; sxPx += 20) {
+      const [c1x, c1z] = toWorldXZ(sxPx, cyPx - th * 0.5 - 8);
+      const [c2x, c2z] = toWorldXZ(sxPx, cyPx + th * 0.5 + 8);
+      mb.chair3D(c1x, c1z, 0.002, Math.PI * 0.5, 0.0085, wood);
+      mb.chair3D(c2x, c2z, 0.002, -Math.PI * 0.5, 0.0085, wood);
+    }
+  } else if (room.kind === "study" || room.kind === "gallery") {
+    // Tall 3D Bookshelf along north wall + writing desk & chair
+    const [bx, bz] = toWorldXZ(cxPx, room.y + 13);
+    mb.box(bx, bz, 0.002, scaleW(room.w - 20) * 0.5, scaleH(6), 0.056 * hs, 0, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+    // Colored book spines band
+    mb.box(bx, bz + scaleH(4), 0.016 * hs, scaleW(room.w - 28) * 0.48, scaleH(2), 0.012 * hs, 0, cloth, gold, false, MAT_ACCENT, MAT_ACCENT);
+    mb.rectTable3D(cx, cz, 0.002, scaleW(24), scaleH(11), tableH, wood);
+    mb.chair3D(cx, cz + scaleH(16), 0.002, -Math.PI * 0.5, 0.0085, wood);
+  } else if (room.kind === "nave") {
+    // Aligned 3D wooden cathedral pews with backrests
+    const pewW = Math.max(20, room.w * 0.34);
+    for (let pyPx = room.y + 18; pyPx < room.y + room.h - 14; pyPx += 16) {
+      for (const pxCenter of [room.x + 18 + pewW * 0.5, room.x + room.w - 18 - pewW * 0.5]) {
+        const [px, pz] = toWorldXZ(pxCenter, pyPx + 3);
+        mb.box(px, pz, 0.002, scaleW(pewW) * 0.5, scaleH(3.5), 0.013 * hs, 0, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+        mb.box(px, pz + scaleH(2.5), 0.002 + 0.013 * hs, scaleW(pewW) * 0.5, scaleH(1.2), 0.012 * hs, 0, wood, wood, false, MAT_WOOD, MAT_WOOD);
+      }
+    }
+  } else if (room.kind === "sanctuary") {
+    // Stepped stone dais + altar with cloth runner + tall brass candelabras
+    mb.box(cx, cz, 0.002, scaleW(room.w * 0.38), scaleH(room.h * 0.34), 0.008 * hs, 0, stone, stone, false, MAT_STONE, MAT_STONE);
+    mb.box(cx, cz, 0.002 + 0.008 * hs, scaleW(24), scaleH(11), 0.026 * hs, 0, stone, stone, false, MAT_STONE, MAT_STONE);
+    mb.box(cx, cz, 0.002 + 0.034 * hs, scaleW(14), scaleH(11.5), 0.0025, 0, cloth, cloth, false, MAT_ACCENT, MAT_ACCENT);
+    mb.cylinder(cx - scaleW(20), cz, 0.002 + 0.034 * hs, 0.003, 0.016 * hs, 6, gold, gold, false, MAT_ACCENT, MAT_ACCENT);
+    mb.cylinder(cx + scaleW(20), cz, 0.002 + 0.034 * hs, 0.003, 0.016 * hs, 6, gold, gold, false, MAT_ACCENT, MAT_ACCENT);
+  } else if (room.kind === "cellar" || room.kind === "storage" || room.kind === "pantry") {
+    // Rows of 3D oak barrels & wooden supply crates
+    const startX = room.x + 22;
+    const endX = room.x + room.w - 20;
+    for (let bxPx = startX; bxPx <= endX; bxPx += 22) {
+      const [bx, bz] = toWorldXZ(bxPx, room.y + 20);
+      mb.cylinder(bx, bz, 0.002, 0.011, 0.026 * hs, 10, wood, woodDark, false, MAT_WOOD, MAT_WOOD);
+      if (room.h > 72) {
+        const [crx, crz] = toWorldXZ(bxPx, room.y + room.h - 22);
+        mb.box(crx, crz, 0.002, 0.011, 0.011, 0.020 * hs, 0.1, woodDark, wood, false, MAT_WOOD, MAT_WOOD);
+      }
+    }
+  } else if (room.kind === "barracks") {
+    for (let bxPx = room.x + 34; bxPx < room.x + room.w - 26; bxPx += 42) {
+      const [bx, bz] = toWorldXZ(bxPx, room.y + 36);
+      mb.bed3D(bx, bz, 0.002, scaleW(12), scaleH(18), [0.36, 0.44, 0.50]);
+    }
+  } else if (room.kind === "treasury") {
+    // Gold-trimmed treasure chests
+    for (const dx of [-24, 0, 24]) {
+      const [tx, tz] = toWorldXZ(cxPx + dx, cyPx);
+      mb.box(tx, tz, 0.002, 0.014, 0.010, 0.016 * hs, 0, woodDark, gold, true, MAT_WOOD, MAT_ACCENT);
+    }
+  }
+}
+
+/** Build a detailed 3D cutaway architectural model + real 3D furniture from a FloorplanLayout. */
 export function buildFloorplan3DMesh(layout: FloorplanLayout, heightScale = 1.0): MeshBuffer {
   const mb = new MeshBuilder();
-  const hs = Math.max(0.3, Math.min(2.2, heightScale));
-  const wallH = 0.085 * hs;
-  const wallThick = 0.008;
-  const stoneWall: [number, number, number] = [0.54, 0.48, 0.43];
-  const stoneCap: [number, number, number] = [0.70, 0.64, 0.56];
-  const timberCol: [number, number, number] = [0.56, 0.39, 0.25];
-  const hearthCol: [number, number, number] = [0.42, 0.36, 0.33];
-  const emberCol: [number, number, number] = [0.85, 0.42, 0.22];
+  const hs = Math.max(0.35, Math.min(2.0, heightScale));
+  const wallH = 0.082 * hs;
+  const wallThick = 0.0075;
+  const stoneWall: RGB3 = [0.56, 0.50, 0.44];
+  const stoneCap: RGB3 = [0.72, 0.66, 0.58];
+  const timberCol: RGB3 = [0.54, 0.37, 0.24];
+  const hearthCol: RGB3 = [0.42, 0.36, 0.33];
+  const emberCol: RGB3 = [0.92, 0.44, 0.20];
+  const ironCol: RGB3 = [0.28, 0.30, 0.33];
 
-  // Extrude 4 walls per room (leaving subtle gaps at door centers)
   const doorPts = layout.doors.map((d) => ({ x: d.x, y: d.y, w: d.w }));
   const hasDoorNear = (mx: number, my: number) =>
     doorPts.some((d) => Math.hypot(d.x - mx, d.y - my) < Math.max(24, d.w * 0.8));
 
+  // 1. Extrude room walls (leaving crisp doorway openings) + add real 3D furniture per room
   for (const room of layout.rooms) {
-    if (room.isExteriorOpen) continue;
-    const segs: Array<[number, number, number, number]> = [
-      [room.x, room.y, room.x + room.w, room.y],
-      [room.x + room.w, room.y, room.x + room.w, room.y + room.h],
-      [room.x + room.w, room.y + room.h, room.x, room.y + room.h],
-      [room.x, room.y + room.h, room.x, room.y],
-    ];
-    for (const [x0, y0, x1, y1] of segs) {
-      // Split each wall into 3 subsegments so doors carve natural openings
-      for (let s = 0; s < 3; s++) {
-        const t0 = s / 3;
-        const t1 = (s + 1) / 3;
-        const sx0 = x0 + (x1 - x0) * t0;
-        const sy0 = y0 + (y1 - y0) * t0;
-        const sx1 = x0 + (x1 - x0) * t1;
-        const sy1 = y0 + (y1 - y0) * t1;
-        const mx = (sx0 + sx1) * 0.5;
-        const my = (sy0 + sy1) * 0.5;
-        const [ax, az] = toWorldXZ(sx0, sy0);
-        const [bx, bz] = toWorldXZ(sx1, sy1);
-        const len = Math.hypot(bx - ax, bz - az);
-        if (len < 0.003) continue;
-        const ang = Math.atan2(bz - az, bx - ax);
-        const h = hasDoorNear(mx, my) ? wallH * 0.28 : wallH;
-        mb.box((ax + bx) * 0.5, (az + bz) * 0.5, 0.002, len * 0.5, wallThick, h, ang, stoneWall, stoneCap, false);
+    if (!room.isExteriorOpen) {
+      const segs: Array<[number, number, number, number]> = [
+        [room.x, room.y, room.x + room.w, room.y],
+        [room.x + room.w, room.y, room.x + room.w, room.y + room.h],
+        [room.x + room.w, room.y + room.h, room.x, room.y + room.h],
+        [room.x, room.y + room.h, room.x, room.y],
+      ];
+      for (const [x0, y0, x1, y1] of segs) {
+        for (let s = 0; s < 3; s++) {
+          const t0 = s / 3;
+          const t1 = (s + 1) / 3;
+          const sx0 = x0 + (x1 - x0) * t0;
+          const sy0 = y0 + (y1 - y0) * t0;
+          const sx1 = x0 + (x1 - x0) * t1;
+          const sy1 = y0 + (y1 - y0) * t1;
+          const mx = (sx0 + sx1) * 0.5;
+          const my = (sy0 + sy1) * 0.5;
+          const [ax, az] = toWorldXZ(sx0, sy0);
+          const [bx, bz] = toWorldXZ(sx1, sy1);
+          const len = Math.hypot(bx - ax, bz - az);
+          if (len < 0.003) continue;
+          const ang = Math.atan2(bz - az, bx - ax);
+          if (hasDoorNear(mx, my)) {
+            // Low threshold sill + overhead lintel look
+            mb.box((ax + bx) * 0.5, (az + bz) * 0.5, 0.002, len * 0.5, wallThick, 0.006, ang, timberCol, timberCol, false, MAT_WOOD, MAT_WOOD);
+          } else {
+            mb.box((ax + bx) * 0.5, (az + bz) * 0.5, 0.002, len * 0.5, wallThick, wallH, ang, stoneWall, stoneCap, false, MAT_STONE, MAT_STONE);
+          }
+        }
       }
+    }
+    addRoomFurniture3D(mb, room, hs);
+  }
+
+  // 2. Wooden Doors (slightly ajar) & Iron Prison Bars
+  for (const d of layout.doors) {
+    const [dx, dz] = toWorldXZ(d.x, d.y);
+    const dw = scaleW(d.w) * 0.45;
+    if (d.isBars) {
+      for (let b = -2; b <= 2; b++) {
+        const off = (b / 2.5) * dw;
+        const bx = d.orientation === "h" ? dx + off : dx;
+        const bz = d.orientation === "h" ? dz : dz + off;
+        mb.cylinder(bx, bz, 0.002, 0.0018, wallH * 0.92, 5, ironCol, ironCol, false, MAT_STONE, MAT_STONE);
+      }
+    } else {
+      const ang = d.orientation === "h" ? 0.55 : Math.PI * 0.5 + 0.55;
+      mb.box(dx, dz, 0.004, dw, 0.003, wallH * 0.82, ang, timberCol, timberCol, false, MAT_WOOD, MAT_WOOD);
     }
   }
 
-  // Pillars
+  // 3. Pillars with stone plinths & capitals
   for (const p of layout.pillars) {
     const [px, pz] = toWorldXZ(p.x, p.y);
     const r = Math.max(0.009, (p.r / W) * 2.0);
-    mb.cylinder(px, pz, 0.002, r, wallH * 1.06, 8, stoneWall, stoneCap, false);
+    mb.box(px, pz, 0.002, r * 1.35, r * 1.35, 0.008, 0, stoneCap, stoneCap, false, MAT_STONE, MAT_STONE);
+    mb.cylinder(px, pz, 0.010, r, wallH * 0.94, 10, stoneWall, stoneCap, false, MAT_STONE, MAT_STONE);
+    mb.box(px, pz, 0.010 + wallH * 0.94, r * 1.35, r * 1.35, 0.007, 0, stoneCap, stoneCap, false, MAT_STONE, MAT_STONE);
   }
 
-  // Corner Turrets
+  // 4. Corner Turrets
   for (const t of layout.turrets) {
     const [tx, tz] = toWorldXZ(t.x, t.y);
     const r = Math.max(0.022, (t.r / W) * 2.0);
-    mb.cylinder(tx, tz, 0.002, r, wallH * 1.25, 12, stoneWall, stoneCap, false);
+    mb.cylinder(tx, tz, 0.002, r, wallH * 1.22, 12, stoneWall, stoneCap, false, MAT_STONE, MAT_STONE);
   }
 
-  // Hearths with warm glowing ember bed
+  // 5. Stone Hearths with chimney breast, timber mantel & glowing ember logs
   for (const h of layout.hearths) {
     const [hx, hz] = toWorldXZ(h.x + h.w * 0.5, h.y + h.h * 0.5);
-    const hw = Math.max(0.016, (h.w / W));
-    const hd = Math.max(0.012, (h.h / H) * 0.625);
-    mb.box(hx, hz, 0.002, hw, hd, wallH * 0.72, 0, hearthCol, stoneCap, false);
-    mb.box(hx, hz, 0.005, hw * 0.55, hd * 0.55, 0.014 * hs, 0, emberCol, emberCol, false);
+    const hw = Math.max(0.018, h.w / W);
+    const hd = Math.max(0.014, (h.h / H) * 0.625);
+    mb.box(hx, hz, 0.002, hw, hd, wallH * 0.95, 0, hearthCol, stoneCap, false, MAT_STONE, MAT_STONE);
+    mb.box(hx, hz, wallH * 0.42, hw * 1.12, hd * 1.12, 0.006, 0, timberCol, timberCol, false, MAT_WOOD, MAT_WOOD);
+    mb.box(hx, hz, 0.004, hw * 0.58, hd * 0.58, 0.012 * hs, 0, emberCol, emberCol, false, MAT_ACCENT, MAT_ACCENT);
   }
 
-  // Stepped wooden staircases
+  // 6. Stepped Wooden Staircases with side stringers
   for (const st of layout.stairs) {
-    const steps = 6;
+    const steps = 7;
     for (let s = 0; s < steps; s++) {
       const frac = (s + 0.5) / steps;
       const [sx, sz] = toWorldXZ(st.x + st.w * frac, st.y + st.h * 0.5);
       const sw = Math.max(0.006, (st.w / W) / steps);
-      const sd = Math.max(0.012, (st.h / H) * 0.625);
-      mb.box(sx, sz, 0.002, sw, sd, wallH * 0.78 * ((s + 1) / steps), 0, timberCol, timberCol, false);
+      const sd = Math.max(0.014, (st.h / H) * 0.625);
+      mb.box(sx, sz, 0.002, sw, sd, wallH * 0.80 * ((s + 1) / steps), 0, timberCol, [0.64, 0.46, 0.30], false, MAT_WOOD, MAT_WOOD);
     }
   }
 
