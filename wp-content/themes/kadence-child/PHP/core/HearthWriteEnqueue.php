@@ -208,6 +208,34 @@ function kchw_hw_render_hearth_flanks_markup() {
     echo '</div>';
 }
 
+/**
+ * Custom HearthWrite page-transition loading screen markup (top ember progress
+ * ribbon + delayed frosted Hearth flame/bookplate seal).
+ */
+function kchw_hw_render_page_loader_markup() {
+    static $rendered = false;
+    if ($rendered || is_admin()) {
+        return;
+    }
+    $rendered = true;
+    echo '<div id="hw-page-loader" class="hw-page-loader" aria-hidden="true" aria-busy="false">';
+    echo '<div class="hw-page-loader__track"><div class="hw-page-loader__bar"></div></div>';
+    echo '<div class="hw-page-loader__veil">';
+    echo '<div class="hw-page-loader__seal">';
+    echo '<span class="hw-page-loader__ring" aria-hidden="true"></span>';
+    echo '<svg class="hw-page-loader__mark" viewBox="0 0 48 48" aria-hidden="true">';
+    echo '<path class="hw-page-loader__book" d="M8 34.5C13 31.8 19 31.8 24 34.5C29 31.8 35 31.8 40 34.5M10 30.5C14.5 28.4 19.5 28.4 24 30.8C28.5 28.4 33.5 28.4 38 30.5" />';
+    echo '<path class="hw-page-loader__flame-outer" d="M24 9.5C24 9.5 31.5 16.2 31.5 22.6C31.5 26.8 28.1 30 24 30C19.9 30 16.5 26.8 16.5 22.6C16.5 19.4 18.4 16.5 20.1 14.4C20.2 16.4 21.1 17.6 22.2 18.2C22 14.8 24 9.5 24 9.5Z" />';
+    echo '<path class="hw-page-loader__flame-inner" d="M24 17.2C24 17.2 27.6 20.5 27.6 23.7C27.6 25.9 26 27.6 24 27.6C22 27.6 20.4 25.9 20.4 23.7C20.4 21.6 22.2 19.1 24 17.2Z" />';
+    echo '<circle class="hw-page-loader__mote" cx="21" cy="11" r="1.4" />';
+    echo '<circle class="hw-page-loader__mote hw-page-loader__mote--2" cx="28" cy="13" r="1.15" />';
+    echo '</svg>';
+    echo '</div>';
+    echo '</div>';
+    echo '</div>';
+}
+add_action('wp_body_open', 'kchw_hw_render_page_loader_markup', 1);
+
 add_action('wp_body_open', 'kchw_hw_render_hearth_flanks_markup', 2);
 add_action('wp_footer', 'kchw_hw_render_hearth_flanks_markup', 9998);
 
@@ -287,6 +315,20 @@ add_action('wp_enqueue_scripts', static function () {
         kchw_hw_child_asset_uri('JS/HearthWriteToast.js'),
         [],
         kchw_hw_child_asset_ver('JS/HearthWriteToast.js'),
+        true
+    );
+    // Custom page-transition loading ribbon & frosted Hearth seal.
+    wp_enqueue_style(
+        'kchw-hw-page-loader',
+        kchw_hw_child_asset_uri('CSS/HearthWritePageLoader.css'),
+        ['kchw-hw-design-tokens', 'kchw-hw-theme-packs'],
+        kchw_hw_child_asset_ver('CSS/HearthWritePageLoader.css')
+    );
+    wp_enqueue_script(
+        'kchw-hw-page-loader',
+        kchw_hw_child_asset_uri('JS/HearthWritePageLoader.js'),
+        [],
+        kchw_hw_child_asset_ver('JS/HearthWritePageLoader.js'),
         true
     );
 
