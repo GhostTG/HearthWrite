@@ -10,7 +10,7 @@ import {
   undoLastSculptGroup,
   type SculptOp,
 } from "./worldSculpt";
-import { extractPresetOps, hitTestProceduralFeature } from "./atlasPresetExtract";
+import { buildEditSchematicOps, extractPresetOps, hitTestProceduralFeature, isProceduralOpId } from "./atlasPresetExtract";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
 
@@ -202,5 +202,26 @@ describe("Map Editor Workstation Overhaul invariants", () => {
     expect(afterClear).toBeNull();
     // And hitTestSculptOp never selects invisible clear_zone ops
     expect(hitTestSculptOp(cleared, sampleBuilding!.x, sampleBuilding!.y, 2)).toBe(-1);
+  });
+
+  it("materializes clean schematic objects in Edit mode and reverts cleanly when leaving Edit mode", () => {
+    const userOps: SculptOp[] = [];
+    // In Edit mode: schematic ops include proc_blank + deterministic proc_* objects
+    const editOps = buildEditSchematicOps("city", "toggle-seed", "walled", 0, userOps);
+    expect(editOps[0].k).toBe("blank");
+    expect(editOps[0].id).toBe("proc_blank");
+    const firstHouse = editOps.find((o) => o.k === "city_house");
+    expect(firstHouse).toBeDefined();
+    expect(isProceduralOpId(firstHouse!.id)).toBe(true);
+
+    // Leaving Edit mode without modifying anything: userOps remains completely empty (0 permanent mutations!)
+    expect(userOps).toHaveLength(0);
+
+    // When one procedural house is deleted/moved (adding a clear_zone), schematic view hides the old proc_* copy
+    const modifiedUserOps: SculptOp[] = [
+      { id: "clr1", k: "clear_zone", x: firstHouse!.x, y: firstHouse!.y, r: 0.045, s: 1 },
+    ];
+    const editOpsAfter = buildEditSchematicOps("city", "toggle-seed", "walled", 0, modifiedUserOps);
+    expect(editOpsAfter.some((o) => o.id === firstHouse!.id)).toBe(false);
   });
 });

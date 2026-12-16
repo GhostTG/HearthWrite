@@ -26,7 +26,7 @@ import {
   snapVertexToGeography, undoLastSculptGroup,
   type BuilderToolDef, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
-import { hitTestProceduralFeature } from "./atlasPresetExtract";
+import { buildEditSchematicOps, isProceduralOpId } from "./atlasPresetExtract";
 import { type StampKind } from "./worldStamps";
 import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
 import { simulateWorld } from "./worldSim";
@@ -415,9 +415,22 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const presetTools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
   const activeDef: BuilderToolDef = getBuilderToolDef(preset, sculptBrush);
   const effectiveBrush: SculptBrush = activeDef.id;
+
+  // In Edit mode, render the clean modular schematic builder view (with all procedural features as
+  // distinct selectable objects); leaving Edit mode automatically reverts to the rich generated map look!
+  const canvasOps = useMemo(
+    () =>
+      sculptMode && canEditMap
+        ? buildEditSchematicOps(preset, seed, mapStyle, Number(map.attrs.floor || 0), sculptOps)
+        : sculptOps,
+    [sculptMode, canEditMap, preset, seed, mapStyle, map.attrs.floor, sculptOps],
+  );
+  const canvasOpsRef = useRef<SculptOp[]>(canvasOps);
+  canvasOpsRef.current = canvasOps;
+
   const selectedOp = useMemo(
-    () => (selectedOpId ? sculptOps.find((o) => o.id === selectedOpId) ?? null : null),
-    [sculptOps, selectedOpId],
+    () => (selectedOpId ? canvasOps.find((o) => o.id === selectedOpId) ?? null : null),
+    [canvasOps, selectedOpId],
   );
 
   function snapCoord(pt: { x: number; y: number }): { x: number; y: number } {
@@ -500,8 +513,51 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     commitOps([blankOp]);
   }
 
+  /** Lift a procedural schematic op (`proc_*`) into persisted user ops (`clear_zone` + editable copy) only when actually modified or deleted! */
+  function materializeProceduralOp(procOp: SculptOp, action: "modify" | "delete", patch?: Partial<SculptOp>, persistNow = true): SculptOp | null {
+    const gid = nextOpId("procmod");
+    const clearOp: SculptOp = {
+      id: nextOpId("clr"),
+      gid,
+      k: "clear_zone",
+      x: procOp.x,
+      y: procOp.y,
+      r: Math.max(0.032, procOp.r * 0.9),
+      s: 1,
+    };
+    if (action === "delete") {
+      const next = [...sculptOpsRef.current, clearOp];
+      if (persistNow) commitOps(next);
+      else {
+        sculptOpsRef.current = next;
+        setSculptOps(next);
+        setSculptRedo([]);
+      }
+      return null;
+    }
+    const lifted: SculptOp = {
+      ...procOp,
+      ...patch,
+      id: nextOpId("lifted"),
+      gid,
+    };
+    const next = [...sculptOpsRef.current, clearOp, lifted];
+    setSelectedOpId(lifted.id ?? null);
+    if (persistNow) commitOps(next);
+    else {
+      sculptOpsRef.current = next;
+      setSculptOps(next);
+      setSculptRedo([]);
+    }
+    return lifted;
+  }
+
   function updateSelectedOp(patch: Partial<SculptOp>) {
-    if (!selectedOpId) return;
+    if (!selectedOpId || !selectedOp) return;
+    if (isProceduralOpId(selectedOpId)) {
+      materializeProceduralOp(selectedOp, "modify", patch, true);
+      return;
+    }
     const next = sculptOpsRef.current.map((o) => (o.id === selectedOpId ? { ...o, ...patch } : o));
     commitOps(next);
   }
@@ -511,6 +567,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const copy: SculptOp = {
       ...selectedOp,
       id: nextOpId("dup"),
+      gid: undefined,
       x: Math.min(0.96, selectedOp.x + 0.03),
       y: Math.min(0.96, selectedOp.y + 0.03),
       pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [Math.min(0.98, px + 0.03), Math.min(0.98, py + 0.03)]) : undefined,
@@ -521,6 +578,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function deleteOpById(id: string) {
+    if (isProceduralOpId(id)) {
+      const proc = canvasOpsRef.current.find((o) => o.id === id);
+      if (selectedOpId === id) setSelectedOpId(null);
+      if (proc) materializeProceduralOp(proc, "delete", undefined, true);
+      return;
+    }
     const next = sculptOpsRef.current.filter((o) => o.id !== id);
     if (selectedOpId === id) setSelectedOpId(null);
     commitOps(next);
@@ -553,11 +616,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // 1. UNIFIED SELECT & DRAG-MOVE MODE (selects user ops OR lifts individual procedural features on demand!)
+      // 1. UNIFIED SELECT & DRAG-MOVE MODE (selects any schematic or user object cleanly; only persists if actually dragged!)
       if (editMode === "select_obj") {
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
+        const hitIdx = hitTestSculptOp(canvasOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
-          const hit = sculptOpsRef.current[hitIdx];
+          const hit = canvasOpsRef.current[hitIdx];
           setSelectedOpId(hit.id ?? null);
           event.currentTarget.setPointerCapture(event.pointerId);
           sculptingRef.current = true;
@@ -571,84 +634,23 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           };
           return;
         }
-        // Check if the user clicked an existing procedural feature on the generated map
-        const lifted = hitTestProceduralFeature(
-          preset,
-          seed,
-          mapStyle,
-          Number(map.attrs.floor || 0),
-          sculptOpsRef.current,
-          rawPt.x,
-          rawPt.y,
-          frame.scale,
-        );
-        if (lifted) {
-          const gid = nextOpId("liftgrp");
-          const clearOp: SculptOp = {
-            id: nextOpId("clr"),
-            gid,
-            k: "clear_zone",
-            x: lifted.x,
-            y: lifted.y,
-            r: Math.max(0.032, lifted.r * 0.9),
-            s: 1,
-          };
-          const editableOp: SculptOp = { ...lifted, gid };
-          const next = [...sculptOpsRef.current, clearOp, editableOp];
-          sculptOpsRef.current = next;
-          setSculptOps(next);
-          setSculptRedo([]);
-          setSelectedOpId(editableOp.id ?? null);
-          event.currentTarget.setPointerCapture(event.pointerId);
-          sculptingRef.current = true;
-          dragObjRef.current = {
-            id: editableOp.id ?? "",
-            startX: rawPt.x,
-            startY: rawPt.y,
-            origX: editableOp.x,
-            origY: editableOp.y,
-            origPts: editableOp.pts ? editableOp.pts.map(([px, py]) => [px, py]) : undefined,
-          };
-          return;
-        }
-
         setSelectedOpId(null);
         event.currentTarget.setPointerCapture(event.pointerId);
         panDragRef.current = { x: event.clientX, y: event.clientY };
         return;
       }
 
-      // 2. ERASER MODE (erases user ops OR masks out individual procedural features!)
+      // 2. ERASER MODE (erases user ops OR masks out schematic procedural features!)
       if (editMode === "erase") {
         event.currentTarget.setPointerCapture(event.pointerId);
         sculptingRef.current = true;
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
+        const hitIdx = hitTestSculptOp(canvasOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
-          const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
-          sculptOpsRef.current = next;
-          setSculptOps(next);
-          setSculptRedo([]);
-        } else {
-          const procHit = hitTestProceduralFeature(
-            preset,
-            seed,
-            mapStyle,
-            Number(map.attrs.floor || 0),
-            sculptOpsRef.current,
-            rawPt.x,
-            rawPt.y,
-            frame.scale,
-          );
-          if (procHit) {
-            const clearOp: SculptOp = {
-              id: nextOpId("clr"),
-              k: "clear_zone",
-              x: procHit.x,
-              y: procHit.y,
-              r: Math.max(0.034, procHit.r * 0.95),
-              s: 1,
-            };
-            const next = [...sculptOpsRef.current, clearOp];
+          const hit = canvasOpsRef.current[hitIdx];
+          if (isProceduralOpId(hit.id)) {
+            materializeProceduralOp(hit, "delete", undefined, false);
+          } else {
+            const next = sculptOpsRef.current.filter((o) => o.id !== hit.id);
             sculptOpsRef.current = next;
             setSculptOps(next);
             setSculptRedo([]);
@@ -754,8 +756,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           });
         } else if (editMode === "select_obj" || editMode === "erase") {
           if (previewOp) setPreviewOp(null);
-          const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
-          setHoveredOpId(hitIdx >= 0 ? (sculptOpsRef.current[hitIdx].id ?? null) : null);
+          const hitIdx = hitTestSculptOp(canvasOpsRef.current, rawPt.x, rawPt.y, frame.scale);
+          setHoveredOpId(hitIdx >= 0 ? (canvasOpsRef.current[hitIdx].id ?? null) : null);
         } else {
           if (hoveredOpId) setHoveredOpId(null);
           if (previewOp) setPreviewOp(null);
@@ -763,13 +765,22 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // Drag-move selected object
+      // Drag-move selected object (if it's still a `proc_*` op, materialize it on first real movement > 0.3%!)
       if (editMode === "select_obj" && dragObjRef.current) {
         const d = dragObjRef.current;
         const dx = rawPt.x - d.startX;
         const dy = rawPt.y - d.startY;
+        if (isProceduralOpId(d.id)) {
+          if (Math.hypot(dx, dy) < 0.003) return;
+          const proc = canvasOpsRef.current.find((o) => o.id === d.id);
+          if (!proc) return;
+          const lifted = materializeProceduralOp(proc, "modify", undefined, false);
+          if (!lifted || !lifted.id) return;
+          dragObjRef.current = { ...d, id: lifted.id };
+        }
+        const activeDragId = dragObjRef.current.id;
         const next = sculptOpsRef.current.map((o) => {
-          if (o.id !== d.id) return o;
+          if (o.id !== activeDragId) return o;
           if (d.origPts) {
             return {
               ...o,
@@ -788,12 +799,17 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
       // Sweep erase
       if (editMode === "erase") {
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
+        const hitIdx = hitTestSculptOp(canvasOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
-          const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
-          sculptOpsRef.current = next;
-          setSculptOps(next);
-          setSculptRedo([]);
+          const hit = canvasOpsRef.current[hitIdx];
+          if (isProceduralOpId(hit.id)) {
+            materializeProceduralOp(hit, "delete", undefined, false);
+          } else {
+            const next = sculptOpsRef.current.filter((o) => o.id !== hit.id);
+            sculptOpsRef.current = next;
+            setSculptOps(next);
+            setSculptRedo([]);
+          }
         }
         return;
       }
@@ -848,10 +864,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       }
       setIsSculpting(false);
 
-      // Finalize drag-move
+      // Finalize drag-move (only persist if it was actually materialized/moved, not just clicked!)
       if (editMode === "select_obj" && dragObjRef.current) {
+        const movedId = dragObjRef.current.id;
         dragObjRef.current = null;
-        commitOps(sculptOpsRef.current, false);
+        if (!isProceduralOpId(movedId)) {
+          commitOps(sculptOpsRef.current, false);
+        }
         return;
       }
 
@@ -1162,7 +1181,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               preset={preset}
               editMode={editMode}
               activeBrush={effectiveBrush}
-              sculptOps={sculptOps}
+              sculptOps={canvasOps}
               selectedOpId={selectedOpId}
               onPickBrush={pickBrushDef}
               onSelectOp={(id) => setSelectedOpId(id)}
@@ -1179,7 +1198,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} selectedOpId={selectedOpId} hoveredOpId={hoveredOpId} previewOp={previewOp} zoomScale={frame.scale} interactive={isSculpting} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={canvasOps} selectedOpId={selectedOpId} hoveredOpId={hoveredOpId} previewOp={previewOp} zoomScale={frame.scale} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />

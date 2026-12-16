@@ -55,7 +55,9 @@ export function extractPresetOps(
   style: string,
   floor = 0,
 ): SculptOp[] {
-  const ops: SculptOp[] = [{ id: nextOpId("blank"), k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 }];
+  let seq = 0;
+  const pid = (tag: string) => `proc_${preset}_${tag}_${seq++}`;
+  const ops: SculptOp[] = [{ id: "proc_blank", k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 }];
 
   if (preset === "city") {
     const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
@@ -73,7 +75,7 @@ export function extractPresetOps(
       if (riverPts.length >= 2) {
         const mid = riverPts[Math.floor(riverPts.length / 2)];
         ops.push({
-          id: nextOpId("canal"),
+          id: pid("canal"),
           k: "city_canal",
           x: mid[0],
           y: mid[1],
@@ -93,11 +95,11 @@ export function extractPresetOps(
       );
       if (pts.length >= 2) {
         const mid = pts[Math.floor(pts.length / 2)];
-        ops.push({ id: nextOpId("road"), k: "city_road", x: mid[0], y: mid[1], r: 0.018, s: 1, pts });
+        ops.push({ id: pid("road"), k: "city_road", x: mid[0], y: mid[1], r: 0.018, s: 1, pts });
       }
       if (art.gatePoint) {
         ops.push({
-          id: nextOpId("gate"),
+          id: pid("gate"),
           k: "city_gate",
           x: Math.max(0.04, Math.min(0.96, art.gatePoint[0] / W)),
           y: Math.max(0.04, Math.min(0.96, art.gatePoint[1] / H)),
@@ -114,7 +116,7 @@ export function extractPresetOps(
         [Math.max(0, Math.min(1, b[0] / W)), Math.max(0, Math.min(1, b[1] / H))],
       ];
       ops.push({
-        id: nextOpId("wall"),
+        id: pid("wall"),
         k: "city_wall",
         x: (pts[0][0] + pts[1][0]) * 0.5,
         y: (pts[0][1] + pts[1][1]) * 0.5,
@@ -127,7 +129,7 @@ export function extractPresetOps(
     // 4. Bridges & Piers
     for (const br of sim.bridges) {
       ops.push({
-        id: nextOpId("bridge"),
+        id: pid("bridge"),
         k: "city_bridge",
         x: Math.max(0.04, Math.min(0.96, br.p[0] / W)),
         y: Math.max(0.04, Math.min(0.96, br.p[1] / H)),
@@ -141,7 +143,7 @@ export function extractPresetOps(
       const my = ((pr.start[1] + pr.end[1]) * 0.5) / H;
       const ang = Math.atan2(pr.end[1] - pr.start[1], pr.end[0] - pr.start[0]);
       ops.push({
-        id: nextOpId("dock"),
+        id: pid("dock"),
         k: "city_dock",
         x: Math.max(0.04, Math.min(0.96, mx)),
         y: Math.max(0.04, Math.min(0.96, my)),
@@ -160,20 +162,20 @@ export function extractPresetOps(
       const ny = sy / H;
       if (nx < 0.05 || nx > 0.95 || ny < 0.06 || ny > 0.94) continue;
       if (role === "citadel") {
-        ops.push({ id: nextOpId("keep"), k: "city_keep", x: nx, y: ny, r: 0.072, s: 1, rot: Math.round(rand() * 180) });
+        ops.push({ id: pid("keep"), k: "city_keep", x: nx, y: ny, r: 0.072, s: 1, rot: Math.round(rand() * 180) });
       } else if (role === "cathedral" || role === "noble") {
-        ops.push({ id: nextOpId("manor"), k: "city_manor", x: nx, y: ny, r: 0.058, s: 1, rot: Math.round(rand() * 180) });
+        ops.push({ id: pid("manor"), k: "city_manor", x: nx, y: ny, r: 0.058, s: 1, rot: Math.round(rand() * 180) });
       } else if (role === "market") {
-        ops.push({ id: nextOpId("plaza"), k: "city_plaza", x: nx, y: ny, r: 0.055, s: 1, w: 0.11, h: 0.10 });
-        ops.push({ id: nextOpId("market"), k: "city_market", x: nx - 0.02, y: ny - 0.01, r: 0.042, s: 1, rot: 15 });
-        ops.push({ id: nextOpId("market"), k: "city_market", x: nx + 0.022, y: ny + 0.015, r: 0.042, s: 1, rot: -15 });
+        ops.push({ id: pid("plaza"), k: "city_plaza", x: nx, y: ny, r: 0.055, s: 1, w: 0.11, h: 0.10 });
+        ops.push({ id: pid("market"), k: "city_market", x: nx - 0.02, y: ny - 0.01, r: 0.042, s: 1, rot: 15 });
+        ops.push({ id: pid("market"), k: "city_market", x: nx + 0.022, y: ny + 0.015, r: 0.042, s: 1, rot: -15 });
       } else if (role === "park") {
-        ops.push({ id: nextOpId("park"), k: "city_park", x: nx, y: ny, r: 0.052, s: 1 });
-        ops.push({ id: nextOpId("tree"), k: "city_tree", x: nx + 0.015, y: ny - 0.012, r: 0.036, s: 1 });
+        ops.push({ id: pid("park"), k: "city_park", x: nx, y: ny, r: 0.052, s: 1 });
+        ops.push({ id: pid("tree"), k: "city_tree", x: nx + 0.015, y: ny - 0.012, r: 0.036, s: 1 });
       } else if (role === "artisan" || role === "suburb") {
-        ops.push({ id: nextOpId("house"), k: "city_house", x: nx, y: ny, r: 0.044, s: 1, rot: Math.round(rand() * 180) });
+        ops.push({ id: pid("house"), k: "city_house", x: nx, y: ny, r: 0.044, s: 1, rot: Math.round(rand() * 180) });
       } else if (role === "docks") {
-        ops.push({ id: nextOpId("house"), k: "city_house", x: nx, y: ny, r: 0.046, s: 1, rot: Math.round(rand() * 90) });
+        ops.push({ id: pid("house"), k: "city_house", x: nx, y: ny, r: 0.046, s: 1, rot: Math.round(rand() * 90) });
       }
     }
     return ops;
@@ -183,7 +185,7 @@ export function extractPresetOps(
     const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor);
     for (const rm of layout.rooms) {
       ops.push({
-        id: nextOpId("room"),
+        id: pid("room"),
         k: "fp_room",
         x: (rm.x + rm.w * 0.5) / W,
         y: (rm.y + rm.h * 0.5) / H,
@@ -195,7 +197,7 @@ export function extractPresetOps(
     }
     for (const dr of layout.doors) {
       ops.push({
-        id: nextOpId("door"),
+        id: pid("door"),
         k: "fp_door",
         x: dr.x / W,
         y: dr.y / H,
@@ -206,7 +208,7 @@ export function extractPresetOps(
     }
     for (const st of layout.stairs) {
       ops.push({
-        id: nextOpId("stairs"),
+        id: pid("stairs"),
         k: "fp_stairs",
         x: (st.x + st.w * 0.5) / W,
         y: (st.y + st.h * 0.5) / H,
@@ -216,7 +218,7 @@ export function extractPresetOps(
     }
     for (const hr of layout.hearths) {
       ops.push({
-        id: nextOpId("hearth"),
+        id: pid("hearth"),
         k: "fp_hearth",
         x: (hr.x + hr.w * 0.5) / W,
         y: (hr.y + hr.h * 0.5) / H,
@@ -227,7 +229,7 @@ export function extractPresetOps(
     }
     for (const tr of layout.turrets) {
       ops.push({
-        id: nextOpId("pillar"),
+        id: pid("pillar"),
         k: "fp_pillar",
         x: tr.x / W,
         y: tr.y / H,
@@ -246,26 +248,26 @@ export function extractPresetOps(
       [0.62, 0.62],
       [0.80, 0.42],
     ];
-    ops.push({ id: nextOpId("tun"), k: "cave_carve", x: 0.5, y: 0.5, r: 0.042, s: 1, pts: nodes });
+    ops.push({ id: pid("tun"), k: "cave_carve", x: 0.5, y: 0.5, r: 0.042, s: 1, pts: nodes });
     for (const [nx, ny] of nodes) {
-      ops.push({ id: nextOpId("chm"), k: "cave_chamber", x: nx, y: ny, r: 0.075 + rand() * 0.02, s: 1 });
-      ops.push({ id: nextOpId("torch"), k: "cave_torch", x: nx + 0.03, y: ny - 0.02, r: 0.028, s: 1 });
+      ops.push({ id: pid("chm"), k: "cave_chamber", x: nx, y: ny, r: 0.075 + rand() * 0.02, s: 1 });
+      ops.push({ id: pid("torch"), k: "cave_torch", x: nx + 0.03, y: ny - 0.02, r: 0.028, s: 1 });
     }
-    ops.push({ id: nextOpId("pool"), k: "cave_pool", x: 0.62, y: 0.64, r: 0.048, s: 1 });
-    ops.push({ id: nextOpId("crys"), k: "cave_crystal", x: 0.46, y: 0.32, r: 0.032, s: 1 });
+    ops.push({ id: pid("pool"), k: "cave_pool", x: 0.62, y: 0.64, r: 0.048, s: 1 });
+    ops.push({ id: pid("crys"), k: "cave_crystal", x: 0.46, y: 0.32, r: 0.032, s: 1 });
     return ops;
   }
 
   if (preset === "orbital") {
     const rand = random(`${seed}:extract-orb`);
-    ops.push({ id: nextOpId("star"), k: "orb_star", x: 0.5, y: 0.5, r: 0.056, s: 1 });
+    ops.push({ id: pid("star"), k: "orb_star", x: 0.5, y: 0.5, r: 0.056, s: 1 });
     const radii = [0.14, 0.24, 0.34, 0.42];
     radii.forEach((rad, i) => {
       const a = rand() * Math.PI * 2;
       const px = Math.max(0.08, Math.min(0.92, 0.5 + Math.cos(a) * rad));
       const py = Math.max(0.10, Math.min(0.90, 0.5 + Math.sin(a) * rad * 0.72));
       ops.push({
-        id: nextOpId("orb"),
+        id: pid("orb"),
         k: i === 2 ? "orb_ringed" : "orb_planet",
         x: px,
         y: py,
@@ -277,4 +279,34 @@ export function extractPresetOps(
   }
 
   return ops;
+}
+
+export function isProceduralOpId(id: string | undefined | null): boolean {
+  return Boolean(id && id.startsWith("proc_"));
+}
+
+/**
+ * Build the temporary Edit-Mode schematic object list:
+ * - While in Edit mode (`sculptMode === true`), materializes every procedural feature into
+ *   uniform configurable builder objects on the clean builder base (`proc_blank`), skipping any
+ *   procedural feature already masked by a user `clear_zone`, and layering user ops on top.
+ * - Never mutates saved `sculpt_ops`; leaving Edit mode switches right back to `userOps`
+ *   so the full generated map visual style returns automatically!
+ */
+export function buildEditSchematicOps(
+  preset: AtlasBase,
+  seed: string,
+  style: string,
+  floor: number,
+  userOps: SculptOp[],
+): SculptOp[] {
+  if (preset === "world" || preset === "image" || preset === "sketch") return userOps;
+  if (hasBlankOp(userOps)) return userOps;
+
+  const clearZones = userOps.filter((o) => o.k === "clear_zone");
+  const procOps = extractPresetOps(preset, seed, style, floor).filter((p) => {
+    if (p.k === "blank") return true;
+    return !clearZones.some((cz) => Math.hypot(p.x - cz.x, p.y - cz.y) <= Math.max(0.018, cz.r * 0.75));
+  });
+  return [...procOps, ...userOps];
 }
