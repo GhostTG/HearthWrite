@@ -949,6 +949,9 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs .jb-list { grid-template-columns: minmax(0, 1fr); }
   .hw-qb.md-jobs .jd5 { gap: 16px; }
   .hw-qb.md-jobs .jd5-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-qb.md-jobs .jd5-stats .jc-stat { gap: 8px; padding: 12px 8px; }
+  .hw-qb.md-jobs .jd5-stats .jc-stat > div { overflow: visible; }
+  .hw-qb.md-jobs .jd5-stats .jc-stat b { white-space: normal; overflow-wrap: anywhere; }
   .hw-qb.md-jobs .jc-acc { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px; }
   .hw-qb.md-jobs .jc-go { grid-column: 1 / -1; }
   .hw-qb.md-jobs .jc-go .cbtn { width: 100%; }

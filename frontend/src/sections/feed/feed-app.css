@@ -26,8 +26,8 @@ body.hw-social-react-feed.hw-global-nav-active {
   padding-top: 0 !important;
 }
 
-body.hw-social-react-feed.hw-global-nav-active.hw-feature-promo-active {
-  padding-top: var(--hw-feature-promo-h, 52px) !important;
+body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
+  padding-top: calc(var(--hw-global-nav-h, 64px) + var(--hw-feature-promo-h, 52px) + 8px);
 }
 
 .hw-feed-app * { box-sizing: border-box; }
