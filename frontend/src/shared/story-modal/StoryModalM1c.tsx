@@ -7,6 +7,7 @@ import { HwPackIcon } from "../hw-icons/HwPackIcon";
 import { genrePackIconOrFallback } from "../hw-icons/packNames";
 import { useWantToReadKit } from "../h3/wantToReadKit";
 import { decode } from "../../sections/home/h3/h3data";
+import { exploreUrl } from "../../sections/home/h3/homeH3Urls";
 import type { CardDTO } from "../../types/card";
 import { resolveStoryModalProgress, type StoryModalProgress } from "./storyModalProgress";
 import "../../tokens/hw-clay-modal.css";
@@ -141,6 +142,14 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
   const author = decode(card.author);
   const blurb = decode(card.excerpt || "");
   const genre = decode(card.genre || "");
+  const genreSlug = genre
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const genreBase = exploreUrl();
+  const genreHref = genreSlug
+    ? `${genreBase}${genreBase.includes("?") ? "&" : "?"}genre=${encodeURIComponent(genreSlug)}`
+    : genreBase;
   const genreIcon = genrePackIconOrFallback(card.genre || card.genres?.[0]);
   const prog = progress || resolveStoryModalProgress(card);
   const { shown, extra } = useMemo(() => {
@@ -249,10 +258,10 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
             {author ? <p className="hw-sm-a">{author}</p> : null}
             <div className="hw-sm-meta">
               {genre ? (
-                <span className="hw-sm-chip">
+                <a className="hw-sm-chip" href={genreHref}>
                   {genreIcon ? <HwPackIcon name={genreIcon} size={16} /> : null}
                   {genre}
-                </span>
+                </a>
               ) : null}
               <div className="hw-sm-stats" aria-label="Story stats">
                 {rating > 0 ? (

@@ -209,7 +209,9 @@ if (!function_exists('hw_home_h3_genre_stacks')) {
             $read = array_values(array_filter($ordered, static function ($id) use ($rows) {
                 return (int) $rows[$id]['readers'] > 0;
             }));
-            $url = get_term_link($item['slug'], 'genre');
+            $url = function_exists('hw_explore_genre_url')
+                ? hw_explore_genre_url($item['slug'])
+                : get_term_link($item['slug'], 'genre');
             $out[] = [
                 'slug' => $item['slug'],
                 'name' => $item['name'],

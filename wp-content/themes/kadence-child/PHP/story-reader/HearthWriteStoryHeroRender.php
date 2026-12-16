@@ -189,7 +189,10 @@ function hw_story_hero_shortcode_html($atts = []) {
             if (is_readable($icon_dir . $icon_name . '.svg')) {
                 $icon_html = '<img class="hw-story-genre__icon hw-pack-icon" src="' . esc_url($icon_base . $icon_name . '.svg') . '" alt="" width="16" height="16">';
             }
-            $genre_chips .= '<a class="hw-story-genre" href="' . esc_url(get_term_link($genre_object)) . '">' . $icon_html . esc_html($genre_object->name) . '</a>';
+            $genre_href = function_exists('hw_explore_genre_url')
+                ? hw_explore_genre_url((string) $genre_object->slug)
+                : get_term_link($genre_object);
+            $genre_chips .= '<a class="hw-story-genre" href="' . esc_url(is_wp_error($genre_href) ? home_url('/explore/') : (string) $genre_href) . '">' . $icon_html . esc_html($genre_object->name) . '</a>';
         }
     }
     $story_type_label = get_post_meta($story_id, 'hw_story_is_short_story', true) ? __('Short story', 'default') : __('Novel', 'default');
@@ -211,7 +214,7 @@ function hw_story_hero_shortcode_html($atts = []) {
     ]));
     $status_line = implode(' · ', $status_bits);
 
-    $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000;
+    $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 1000;
     $tip_author_pct = (int) round((10000 - max(0, min(10000, $tip_bps))) / 100);
     $story_permalink = get_permalink($story_id);
 
@@ -495,7 +498,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                     <span class="hw-story-support__mark" aria-hidden="true"><?php echo hw_story_clay_icon('rise'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                     <span class="hw-story-support__copy">
                         <span class="hw-action-label"><?php esc_html_e('Boost', 'default'); ?></span>
-                        <span class="hw-story-support__blurb"><?php esc_html_e('Raise this story with community Embers.', 'default'); ?></span>
+                        <span class="hw-story-support__blurb"><?php esc_html_e("Boost this story's visibility with Embers.", 'default'); ?></span>
                     </span>
                     <span class="hw-story-support__cta"><?php esc_html_e('Contribute', 'default'); ?></span>
                 </button>
@@ -512,26 +515,76 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <span class="hw-story-support__cta"><?php esc_html_e('Send tip', 'default'); ?></span>
             </button>
         </div>
-        <div class="hw-review-modal hw-story-tip" data-hw-tip-modal data-hw-story-tip aria-hidden="true">
+        <?php
+        $hw_tip_logged_in = is_user_logged_in();
+        $hw_tip_balance = ($hw_tip_logged_in && function_exists('hw_embers_balance')) ? (int) hw_embers_balance(get_current_user_id()) : 0;
+        $hw_tip_presets = [25, 50, 100, 250, 500];
+        $hw_tip_default = 50;
+        $hw_tip_recipient = $author_name !== '' ? $author_name : __('the author', 'default');
+        ?>
+        <div class="hw-review-modal hw-story-tip hw-story-ember-modal" data-hw-tip-modal data-hw-story-tip aria-hidden="true">
             <div class="hw-review-modal-backdrop" data-hw-action="close-tip-modal"></div>
-            <div class="hw-review-modal-panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-tip-title">
-                <div class="hw-review-modal-head">
-                    <h2 id="hw-story-tip-title"><?php esc_html_e('Tip', 'default'); ?></h2>
+            <div class="hw-review-modal-panel hw-story-ember-modal__panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-tip-title">
+                <div class="hw-review-modal-head hw-story-ember-modal__head">
+                    <div class="hw-story-ember-modal__title-wrap">
+                        <h2 id="hw-story-tip-title"><?php esc_html_e('Tip', 'default'); ?></h2>
+                        <?php if ($hw_tip_logged_in) : ?>
+                            <span class="hw-story-ember-modal__bal" data-hw-tip-balance>
+                                <?php echo esc_html(sprintf(__('%s Embers', 'default'), number_format_i18n($hw_tip_balance))); ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
                     <button type="button" data-hw-action="close-tip-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo function_exists('hw_story_hero_safe_icon') ? hw_story_hero_safe_icon('close') : '×'; ?></button>
                 </div>
-                <div class="hw-story-tip__panel">
-                    <p class="hw-story-tip__lead"><?php echo esc_html(sprintf(__('Tip %1$s · %2$d%% goes to the author', 'default'), $author_name !== '' ? $author_name : __('the author', 'default'), $tip_author_pct)); ?></p>
-                    <?php if (is_user_logged_in()) : ?>
-                        <form class="hw-story-tip__form" data-hw-story-tip-form data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
-                            <label><span><?php esc_html_e('Embers', 'default'); ?></span><input type="number" name="amount" min="1" step="1" value="25" required></label>
-                            <label><span><?php esc_html_e('Note (optional)', 'default'); ?></span><textarea name="note" rows="2" maxlength="280"></textarea></label>
-                            <button type="submit" class="cbtn pri"><?php esc_html_e('Send Embers', 'default'); ?></button>
-                            <p class="hw-story-tip__msg" data-hw-story-tip-msg hidden></p>
+                <div class="hw-story-tip__panel hw-story-ember-modal__body">
+                    <p class="hw-story-tip__lead hw-story-ember-modal__lead">
+                        <?php echo esc_html(sprintf(__('Send Embers directly to %1$s to support their writing. %2$d%% goes straight to the author.', 'default'), $hw_tip_recipient, $tip_author_pct)); ?>
+                    </p>
+                    <div class="hw-story-ember-modal__tray">
+                        <div class="hw-story-ember-modal__stat">
+                            <span><?php esc_html_e('Recipient', 'default'); ?></span>
+                            <strong><?php echo esc_html($hw_tip_recipient); ?></strong>
+                        </div>
+                        <div class="hw-story-ember-modal__stat">
+                            <span><?php esc_html_e('Author share', 'default'); ?></span>
+                            <strong><?php echo esc_html(sprintf('%d%%', $tip_author_pct)); ?></strong>
+                        </div>
+                    </div>
+                    <?php if ($hw_tip_logged_in) : ?>
+                        <form class="hw-story-tip__form hw-story-ember-modal__form" data-hw-story-tip-form data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>">
+                            <div class="hw-story-ember-modal__presets" role="group" aria-label="<?php esc_attr_e('Quick Ember amounts', 'default'); ?>">
+                                <?php foreach ($hw_tip_presets as $hw_tip_preset) : ?>
+                                    <button type="button" class="hw-story-ember-modal__preset<?php echo $hw_tip_preset === $hw_tip_default ? ' is-selected' : ''; ?>" data-hw-ember-preset="<?php echo esc_attr((string) $hw_tip_preset); ?>"><?php echo esc_html(number_format_i18n($hw_tip_preset)); ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                            <label class="hw-story-ember-modal__field">
+                                <span class="hw-story-ember-modal__field-top">
+                                    <span><?php esc_html_e('Embers', 'default'); ?></span>
+                                    <em class="hw-story-ember-modal__usd" data-hw-ember-usd><?php echo esc_html(sprintf('≈ $%s', number_format($hw_tip_default / 100, 2))); ?></em>
+                                </span>
+                                <span class="hw-story-ember-modal__input-wrap">
+                                    <input type="number" name="amount" min="1" step="1" value="<?php echo esc_attr((string) $hw_tip_default); ?>" required>
+                                    <span class="hw-story-ember-modal__unit" aria-hidden="true"><?php esc_html_e('EMB', 'default'); ?></span>
+                                </span>
+                            </label>
+                            <label class="hw-story-ember-modal__field">
+                                <span class="hw-story-ember-modal__field-top">
+                                    <span><?php esc_html_e('Note (optional)', 'default'); ?></span>
+                                </span>
+                                <textarea name="note" rows="2" maxlength="280" placeholder="<?php esc_attr_e('Add a short note for the author…', 'default'); ?>"></textarea>
+                            </label>
+                            <div class="hw-story-ember-modal__actions">
+                                <button type="submit" class="cbtn pri hw-story-ember-modal__submit"><?php esc_html_e('Send Embers', 'default'); ?></button>
+                                <a class="hw-story-ember-modal__wallet" href="<?php echo esc_url(home_url('/wallet/#buy')); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                            </div>
+                            <p class="hw-story-tip__msg hw-story-ember-modal__msg" data-hw-story-tip-msg hidden></p>
                         </form>
                     <?php else : ?>
-                        <p class="hw-story-tip__hint"><a href="<?php echo esc_url(wp_login_url(is_string($story_permalink) ? $story_permalink : home_url('/'))); ?>"><?php esc_html_e('Log in to send Embers.', 'default'); ?></a></p>
+                        <div class="hw-story-ember-modal__actions">
+                            <a class="hw-story-ember-modal__submit" href="<?php echo esc_url(wp_login_url(is_string($story_permalink) ? $story_permalink : home_url('/'))); ?>"><?php esc_html_e('Log in to tip', 'default'); ?></a>
+                            <a class="hw-story-ember-modal__wallet" href="<?php echo esc_url(home_url('/wallet/#buy')); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                        </div>
                     <?php endif; ?>
-                    <p class="hw-story-tip__hint"><a href="<?php echo esc_url(home_url('/wallet/')); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a></p>
                 </div>
             </div>
         </div>

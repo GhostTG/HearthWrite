@@ -283,9 +283,17 @@
   font: 600 12px/1 var(--ui, "DM Sans", sans-serif);
   letter-spacing: 0.02em;
   color: var(--hw-clay-ink);
+  text-decoration: none;
   background: color-mix(in srgb, var(--hw-clay-control) 85%, transparent);
   border: 1px solid color-mix(in srgb, var(--hw-clay-title) 10%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-clay-title) 9%, transparent);
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+a.hw-sm-chip:hover {
+  border-color: color-mix(in srgb, var(--ember) 48%, transparent);
+  background: color-mix(in srgb, var(--pri-bot) 14%, var(--hw-clay-control));
+  transform: translateY(-1px);
 }
 
 .hw-sm-chip .hw-pack-icon {

@@ -473,3 +473,59 @@ add_action('admin_post_hw_explore_backfill', 'hw_explore_admin_backfill_action')
 add_action('admin_post_hw_explore_assign_missing_primary', 'hw_explore_admin_assign_missing_primary_action');
 
 add_action('admin_menu', 'hw_explore_admin_menu');
+
+if (!function_exists('hw_explore_genre_url')) {
+    /**
+     * Build the Explore URL pre-filtered to a genre slug.
+     *
+     * @param string $slug
+     * @return string
+     */
+    function hw_explore_genre_url($slug) {
+        $base = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('explore', '/explore/')
+            : home_url('/explore/');
+        $slug = sanitize_title((string) $slug);
+        if ($slug === '') {
+            return (string) $base;
+        }
+        return (string) add_query_arg(['genre' => $slug], $base);
+    }
+}
+
+if (!function_exists('hw_explore_filter_genre_term_link')) {
+    /**
+     * Route all frontend genre taxonomy links directly to Explore with ?genre=<slug>.
+     *
+     * @param string|WP_Error $termlink
+     * @param WP_Term         $term
+     * @param string          $taxonomy
+     * @return string|WP_Error
+     */
+    function hw_explore_filter_genre_term_link($termlink, $term, $taxonomy) {
+        if (is_admin() || !($term instanceof WP_Term)) {
+            return $termlink;
+        }
+        if (!in_array((string) $taxonomy, ['genre', 'story_genre'], true)) {
+            return $termlink;
+        }
+        return hw_explore_genre_url($term->slug);
+    }
+}
+add_filter('term_link', 'hw_explore_filter_genre_term_link', 10, 3);
+
+if (!function_exists('hw_explore_redirect_genre_archive')) {
+    /**
+     * Redirect direct /genre/<slug>/ archive visits to Explore with ?genre=<slug>.
+     */
+    function hw_explore_redirect_genre_archive() {
+        if (is_admin() || !is_tax(['genre', 'story_genre'])) {
+            return;
+        }
+        $term = get_queried_object();
+        $slug = ($term instanceof WP_Term) ? (string) $term->slug : '';
+        wp_safe_redirect(hw_explore_genre_url($slug), 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'hw_explore_redirect_genre_archive', 5);
