@@ -776,6 +776,36 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
     --cw: 152px;
   }
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 12px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(button, .cbtn, .lnk, .bg-tab, .bg-tab-go, .tr1-lead-btn, .pbtn, .plk) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .seg { height: auto; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .seg button { height: auto; min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .seg button { min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .sh .lnk,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W #upd .lnk { height: auto; min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .pcol .pbtn { min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav {
+    width: 44px;
+    height: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav--prev { left: 0; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav--next { right: 0; left: auto; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail:not(.ssh) .rail-track {
+    padding-inline: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.ssh.clay-rail .ssrow {
+    padding-inline: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav {
+    width: 44px;
+    height: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--prev { left: 0; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--next { right: 0; left: auto; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-well { padding-inline: 44px; }
   .hw-h3 .cr-track { grid-auto-columns: 84%; }
   .hw-h3 .bg-tabs-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .hw-h3 .bg-strip-row { grid-template-columns: 1fr; }
