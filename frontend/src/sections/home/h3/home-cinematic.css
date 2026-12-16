@@ -14,21 +14,40 @@
   --h44-card-radius: 8px;
   --h44-btn-radius: 8px;
   --h44-tag-radius: 6px;
-  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 24%, transparent);
-  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 18%, transparent);
-  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent);
+  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
+  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
   --h44-slab-shadow:
     var(--h44-slab-ring),
-    var(--clay-highlight),
-    0 14px 32px -6px color-mix(in srgb, var(--shade-clay) 60%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent),
+    0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
   --h44-well-shadow:
     var(--h44-well-ring),
     inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent),
-    0 12px 24px -12px color-mix(in srgb, var(--shade-clay) 52%, transparent);
+    inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent),
+    0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
   --h44-btn-shadow:
     var(--h44-btn-ring),
-    var(--clay-highlight),
-    0 2px 6px -2px color-mix(in srgb, var(--shade-clay) 55%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+}
+
+/* Homepage Modern Polish: Frosted translucent glass top navbar + crisp primary CTA highlight */
+html.hw-h3-home .wnav,
+html.hw-h3-home .wnav-bar {
+  background: color-mix(in srgb, var(--room) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
+}
+
+html.hw-h3-home .hw-h3 .cbtn.pri,
+html.hw-h3-home .hw-h3 .h3-btn-pri {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--pri-ink) 28%, transparent),
+    0 6px 18px color-mix(in srgb, var(--cbtn) 38%, transparent);
 }
 
 /* Subtle overhead cinematic hearth stage wash + viewport-proportional cinema zoom */

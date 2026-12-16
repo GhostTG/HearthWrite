@@ -7,6 +7,8 @@
   }
 
   var veilTimer = null;
+  var kindleTimer = null;
+  var roarTimer = null;
   var failsafeTimer = null;
   var hideTimer = null;
 
@@ -14,6 +16,14 @@
     if (veilTimer) {
       window.clearTimeout(veilTimer);
       veilTimer = null;
+    }
+    if (kindleTimer) {
+      window.clearTimeout(kindleTimer);
+      kindleTimer = null;
+    }
+    if (roarTimer) {
+      window.clearTimeout(roarTimer);
+      roarTimer = null;
     }
     if (failsafeTimer) {
       window.clearTimeout(failsafeTimer);
@@ -25,20 +35,47 @@
     }
   }
 
+  function setStage(stage) {
+    loader.classList.remove("is-stage-spark", "is-stage-kindle", "is-stage-roar");
+    if (stage) {
+      loader.classList.add("is-stage-" + stage);
+    }
+  }
+
   function show(options) {
-    var immediate = options && options.immediate === true;
+    var opts = options || {};
+    var immediate = opts.immediate === true;
+    var forcedStage = opts.stage || null;
+
     clearTimers();
     loader.classList.remove("is-finishing");
     loader.classList.add("is-bar-only");
     loader.setAttribute("aria-busy", "true");
 
+    if (forcedStage) {
+      setStage(forcedStage);
+    } else {
+      setStage("spark");
+    }
+
     if (immediate) {
       loader.classList.add("is-active");
     } else {
-      // Wait 120ms before raising the frosted veil so instant loads never flicker.
+      // Wait 110ms before raising the frosted veil so instant loads never flicker.
       veilTimer = window.setTimeout(function () {
         loader.classList.add("is-active");
-      }, 120);
+      }, 110);
+    }
+
+    if (!forcedStage) {
+      // Grow from a small ember -> kindling -> wild roaring flame as the page loads.
+      kindleTimer = window.setTimeout(function () {
+        setStage("kindle");
+      }, 240);
+
+      roarTimer = window.setTimeout(function () {
+        setStage("roar");
+      }, 620);
     }
 
     // Safety net: never leave the UI blocked if a navigation is cancelled or downloads a file.
@@ -55,13 +92,15 @@
     ) {
       return;
     }
+    // Brief surge to full wild flame right as the new page finishes loading.
+    setStage("roar");
     loader.classList.add("is-finishing");
     loader.classList.remove("is-active");
     loader.setAttribute("aria-busy", "false");
 
     hideTimer = window.setTimeout(function () {
-      loader.classList.remove("is-bar-only", "is-finishing");
-    }, 220);
+      loader.classList.remove("is-bar-only", "is-finishing", "is-stage-spark", "is-stage-kindle", "is-stage-roar");
+    }, 240);
   }
 
   function isNavigableAnchor(anchor, event) {
@@ -103,11 +142,9 @@
     if (url.origin !== window.location.origin) {
       return false;
     }
-    // Skip same-page hash jumps.
     if (url.pathname === window.location.pathname && url.search === window.location.search) {
       return false;
     }
-    // Skip wp-admin & logout/file links.
     if (url.pathname.indexOf("/wp-admin") !== -1 || url.pathname.indexOf("/wp-login") !== -1) {
       return false;
     }
@@ -130,7 +167,6 @@
     false
   );
 
-  // Dismiss cleanly when returning via bfcache or completing load.
   window.addEventListener("pageshow", function () {
     hide();
   });
@@ -142,5 +178,6 @@
   window.hwPageLoader = {
     show: show,
     hide: hide,
+    setStage: setStage,
   };
 })();

@@ -210,7 +210,8 @@ function kchw_hw_render_hearth_flanks_markup() {
 
 /**
  * Custom HearthWrite page-transition loading screen markup (top ember progress
- * ribbon + delayed frosted Hearth flame/bookplate seal).
+ * ribbon + large growing hearth flame that starts as a small ember and builds
+ * into a wild flame as the page finishes loading).
  */
 function kchw_hw_render_page_loader_markup() {
     static $rendered = false;
@@ -221,14 +222,26 @@ function kchw_hw_render_page_loader_markup() {
     echo '<div id="hw-page-loader" class="hw-page-loader" aria-hidden="true" aria-busy="false">';
     echo '<div class="hw-page-loader__track"><div class="hw-page-loader__bar"></div></div>';
     echo '<div class="hw-page-loader__veil">';
-    echo '<div class="hw-page-loader__seal">';
-    echo '<span class="hw-page-loader__ring" aria-hidden="true"></span>';
-    echo '<svg class="hw-page-loader__mark" viewBox="0 0 48 48" aria-hidden="true">';
-    echo '<path class="hw-page-loader__book" d="M8 34.5C13 31.8 19 31.8 24 34.5C29 31.8 35 31.8 40 34.5M10 30.5C14.5 28.4 19.5 28.4 24 30.8C28.5 28.4 33.5 28.4 38 30.5" />';
-    echo '<path class="hw-page-loader__flame-outer" d="M24 9.5C24 9.5 31.5 16.2 31.5 22.6C31.5 26.8 28.1 30 24 30C19.9 30 16.5 26.8 16.5 22.6C16.5 19.4 18.4 16.5 20.1 14.4C20.2 16.4 21.1 17.6 22.2 18.2C22 14.8 24 9.5 24 9.5Z" />';
-    echo '<path class="hw-page-loader__flame-inner" d="M24 17.2C24 17.2 27.6 20.5 27.6 23.7C27.6 25.9 26 27.6 24 27.6C22 27.6 20.4 25.9 20.4 23.7C20.4 21.6 22.2 19.1 24 17.2Z" />';
-    echo '<circle class="hw-page-loader__mote" cx="21" cy="11" r="1.4" />';
-    echo '<circle class="hw-page-loader__mote hw-page-loader__mote--2" cx="28" cy="13" r="1.15" />';
+    echo '<div class="hw-page-loader__hearth">';
+    echo '<span class="hw-page-loader__aura" aria-hidden="true"></span>';
+    echo '<svg class="hw-page-loader__flame" viewBox="0 0 120 144" aria-hidden="true">';
+    // Ambient base ember bed glow
+    echo '<ellipse class="hw-page-loader__bed" cx="60" cy="124" rx="22" ry="5.5" />';
+    // Wild outer side tongues (emerge & dance wildly as loading progresses)
+    echo '<path class="hw-page-loader__lick hw-page-loader__lick--l" d="M44 114 C26 102 22 78 36 56 C33 72 39 80 46 84 C41 68 48 54 55 46 C51 64 56 80 56 108 Z" />';
+    echo '<path class="hw-page-loader__lick hw-page-loader__lick--r" d="M76 114 C94 102 98 76 83 52 C86 68 80 78 73 83 C78 66 72 52 64 42 C68 62 64 80 64 108 Z" />';
+    // Main sculpted hearth flame body
+    echo '<path class="hw-page-loader__body" d="M60 124 C34 124 24 102 31 78 C36 60 50 48 53 30 C56 42 63 48 68 52 C66 36 74 22 76 14 C82 32 95 52 91 80 C87 104 79 124 60 124 Z" />';
+    // Mid luminous flame layer
+    echo '<path class="hw-page-loader__mid" d="M60 121 C43 121 37 105 42 87 C46 73 55 62 59 46 C64 58 72 67 76 82 C81 102 74 121 60 121 Z" />';
+    // Hot bright inner core
+    echo '<path class="hw-page-loader__core" d="M60 118 C50 118 47 108 50 96 C53 86 58 78 60 68 C63 78 68 86 70 96 C73 108 69 118 60 118 Z" />';
+    // Rising ember sparks
+    echo '<circle class="hw-page-loader__spark hw-page-loader__spark--1" cx="46" cy="52" r="2.6" />';
+    echo '<circle class="hw-page-loader__spark hw-page-loader__spark--2" cx="74" cy="44" r="2.2" />';
+    echo '<circle class="hw-page-loader__spark hw-page-loader__spark--3" cx="58" cy="28" r="2.4" />';
+    echo '<circle class="hw-page-loader__spark hw-page-loader__spark--4" cx="38" cy="70" r="1.9" />';
+    echo '<circle class="hw-page-loader__spark hw-page-loader__spark--5" cx="82" cy="64" r="2.0" />';
     echo '</svg>';
     echo '</div>';
     echo '</div>';
