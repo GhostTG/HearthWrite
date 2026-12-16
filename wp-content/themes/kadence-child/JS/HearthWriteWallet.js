@@ -93,10 +93,19 @@
   }
 
   /* Buy Embers */
+  document.addEventListener("hw:checkout:success", function (ev) {
+    var d = (ev && ev.detail) || {};
+    if (d.kind === "embers" && d.data && d.data.wallet) setBalances(d.data.wallet);
+  });
+
   root.querySelectorAll("[data-hw-buy-embers]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var packId = btn.getAttribute("data-hw-buy-embers");
       showMsg('[data-hw-wallet-msg="buy"]', "");
+      if (cfg.stripeLive && window.HWCheckout && window.HWCheckout.available()) {
+        window.HWCheckout.open("embers", packId, btn);
+        return;
+      }
       btn.disabled = true;
       post("hw_create_embers_checkout", { pack_id: packId })
         .then(function (json) {

@@ -8,7 +8,16 @@ type WpEnvelope<T> = {
 };
 
 type CreateListPayload = {
-  list?: { id?: string; label?: string; stories?: number[] };
+  list?: {
+    id?: string;
+    raw_id?: number;
+    label?: string;
+    description?: string;
+    is_public?: boolean;
+    share_url?: string;
+    notes?: Record<string, string>;
+    stories?: number[];
+  };
   message?: string;
 };
 
@@ -26,7 +35,15 @@ export async function createLibraryList(
   if (!boot?.nonce) {
     return {
       ok: true,
-      list: { id: `local_${Date.now()}`, title: trimmed, stories: [] },
+      list: {
+        id: `local_${Date.now()}`,
+        title: trimmed,
+        description: "",
+        is_public: false,
+        share_url: `/collections/?rec_list=${Date.now()}`,
+        notes: {},
+        stories: [],
+      },
     };
   }
   try {
@@ -43,13 +60,55 @@ export async function createLibraryList(
       ok: true,
       list: {
         id: String(list.id || `list_${Date.now()}`),
+        raw_id: typeof list.raw_id === "number" ? list.raw_id : undefined,
         title: String(list.label || trimmed),
+        description: String(list.description || ""),
+        is_public: Boolean(list.is_public),
+        share_url: list.share_url ? String(list.share_url) : undefined,
+        notes: list.notes ?? {},
         stories: [],
       },
     };
   } catch (err) {
     console.error(err);
     return { ok: false, message: "Could not create that list. Try again." };
+  }
+}
+
+export type UpdateLibraryListPatch = {
+  is_public?: boolean;
+  description?: string;
+  title?: string;
+  story_id?: number;
+  note?: string;
+};
+
+export async function updateLibraryList(
+  listId: string,
+  patch: UpdateLibraryListPatch,
+  boot?: WpLibraryBootstrap | null,
+): Promise<{ ok: boolean; share_url?: string }> {
+  if (!boot?.nonce) {
+    return { ok: true };
+  }
+  const restBase = String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/");
+  try {
+    const res = await fetch(`${restBase}hearthwrite/v1/lists/update`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-HW-Nonce": boot.nonce,
+        ...(boot.restNonce ? { "X-WP-Nonce": boot.restNonce } : {}),
+      },
+      body: JSON.stringify({ list_id: listId, ...patch }),
+    });
+    if (!res.ok) return { ok: false };
+    const json = (await res.json()) as { ok?: boolean; list?: { share_url?: string } };
+    return { ok: Boolean(json?.ok), share_url: json?.list?.share_url };
+  } catch (err) {
+    console.error(err);
+    return { ok: false };
   }
 }
 

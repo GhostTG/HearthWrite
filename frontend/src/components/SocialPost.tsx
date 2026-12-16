@@ -7,6 +7,7 @@ import { CommentThread } from "./social-post/CommentThread";
 import { ConfirmDialog } from "./social-post/ConfirmDialog";
 import { PostMenu } from "./social-post/PostMenu";
 import { ReplyComposer } from "./social-post/ReplyComposer";
+import { SpoilerText } from "./social-post/SpoilerText";
 import {
   FEED_TYPE_LABEL,
   buildCommentTree,
@@ -226,12 +227,12 @@ export function SocialPost({
               onClick={(e) => openPost(e)}
             >
               <Text variant="body" as="span" className="hw-social-post__body">
-                {post.body}
+                <SpoilerText text={post.body} />
               </Text>
             </a>
           ) : (
             <Text variant="body" as="p" className="hw-social-post__body">
-              {post.body}
+              <SpoilerText text={post.body} />
             </Text>
           )}
 

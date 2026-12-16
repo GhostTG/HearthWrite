@@ -211,20 +211,13 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 }
 
 .hw-story-capstats__item .hw-story-ico {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
 }
 
 .hw-story-capstats__item--rating .hw-story-ico {
-  color: var(--gold);
-}
-
-.hw-story-capstats__item--views .hw-story-ico {
-  color: var(--info);
-}
-
-.hw-story-capstats__item--chapters .hw-story-ico {
-  color: var(--ok);
+  color: var(--hw-stat-star, var(--gold));
 }
 
 .hw-story-hero__stats {
@@ -313,6 +306,11 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   height: 16px;
   flex: none;
   object-fit: contain;
+  color: var(--clink);
+}
+
+.hw-story-hero .hw-story-genre:hover .hw-story-genre__icon {
+  color: currentColor;
 }
 
 .hw-story-status {
@@ -512,12 +510,58 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   box-shadow: var(--clay-press);
 }
 
-.hw-story-hero__links :is(.hw-trust-report, .hw-list-dropdown, .hw-reader-status) {
+.hw-story-hero__links :is(.hw-trust-report, .hw-list-dropdown, .hw-reader-status, .hw-story-notify) {
   position: relative;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
+}
+
+.hw-story-notify[hidden] {
+  display: none;
+}
+
+.hw-story-notify__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 25;
+  display: grid;
+  gap: 2px;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.hw-story-notify__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: 600 12.5px/1.2 var(--ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hw-story-notify__item:hover {
+  background: var(--control);
+  color: var(--text);
+}
+
+.hw-story-notify__item.is-active {
+  background: var(--control);
+  color: var(--clink);
+  box-shadow: var(--clay-press);
 }
 
 .hw-story-hero__links .hw-action-label {

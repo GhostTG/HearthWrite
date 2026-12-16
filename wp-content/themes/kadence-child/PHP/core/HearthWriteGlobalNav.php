@@ -67,6 +67,7 @@ if (!function_exists('hw_global_nav_urls')) {
             'guidebook' => ['path' => 'guidebook', 'fallback' => '/guidebook/'],
             'creators' => ['path' => 'creators', 'fallback' => '/creators/'],
             'premium' => ['path' => 'premium', 'fallback' => '/premium/'],
+            'cosmetics' => ['path' => 'cosmetics', 'fallback' => '/cosmetics/'],
             'wallet' => ['path' => 'wallet', 'fallback' => '/wallet/'],
             'studio' => ['path' => 'studio', 'fallback' => '/studio/'],
             'creator_onboarding' => ['path' => 'creator-onboarding', 'fallback' => '/creator-onboarding/'],
@@ -539,6 +540,14 @@ function hw_global_nav_enqueue_assets() {
         ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-fonts', 'hw-reader-palettes'],
         $css_ver
     );
+    $glue_rel = 'CSS/HearthWriteGlobalNav-glue.css';
+    $glue_uri = function_exists('kchw_hw_child_asset_uri')
+        ? kchw_hw_child_asset_uri($glue_rel)
+        : get_stylesheet_directory_uri() . '/' . $glue_rel;
+    $glue_ver = function_exists('kchw_hw_child_asset_ver')
+        ? kchw_hw_child_asset_ver($glue_rel)
+        : '1.0.0';
+    wp_enqueue_style('kchw-hw-global-nav-glue', $glue_uri, ['kchw-hw-global-nav'], $glue_ver);
     wp_enqueue_script('kchw-hw-global-nav', $js_uri, [], $js_ver, true);
 
     $phone_rel = 'CSS/HearthWritePhone.css';
@@ -780,13 +789,18 @@ function hw_render_global_nav() {
         ? hw_profile_display_mode_get($user_id)
         : 'reader';
 
+    $social_items = [
+        ['label' => __('Communities', 'default'), 'path' => '/communities/', 'slug' => 'communities', 'url' => $urls['communities']],
+        ['label' => __('Jobs Board', 'default'), 'path' => '/job-board/', 'slug' => 'job-board', 'url' => $urls['job_board']],
+    ];
+    $social_active = hw_global_nav_any_active($social_items) || hw_global_nav_is_active('/social/', 'social');
+
     $more_items = [
-        ['label' => __('Job Board', 'default'), 'path' => '/job-board/', 'slug' => 'job-board', 'url' => $urls['job_board']],
         ['label' => __('Weekly Prompts', 'default'), 'path' => '/writing-arena/', 'slug' => 'contests', 'url' => $urls['contests']],
         ['label' => __('Guidebook', 'default'), 'path' => '/guidebook/', 'slug' => 'guidebook', 'url' => $urls['guidebook']],
         ['label' => __('Suggestions', 'default'), 'path' => '/suggestions/', 'slug' => 'suggestions', 'url' => $urls['suggestions']],
     ];
-    $more_active = hw_global_nav_any_active($more_items);
+    $more_active = hw_global_nav_any_active($more_items) || hw_global_nav_is_active('/premium/', 'premium');
 
     $display_name = $logged_in ? wp_get_current_user()->display_name : __('Guest', 'default');
     $role_label = hw_global_nav_user_role_label($user_id);
@@ -801,7 +815,7 @@ function hw_render_global_nav() {
     $explore_on = hw_global_nav_is_active('/explore/', 'explore');
     $collections_on = hw_global_nav_is_active('/collections/', 'collections');
     $library_on = hw_global_nav_is_active('/library/', 'library');
-    $communities_on = hw_global_nav_is_active('/communities/', 'communities');
+    $shop_on = hw_global_nav_is_active('/cosmetics/', 'cosmetics');
 
     $switch_class = $theme_dark ? 'wnav-switch is-night' : 'wnav-switch is-day';
     ?>
@@ -824,11 +838,30 @@ function hw_render_global_nav() {
                     Hearthwrite
                 </a>
                 <nav class="wnav-nav" aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
-                    <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>" <?php echo $home_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Home', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>" <?php echo $explore_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Explore', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>" <?php echo $collections_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Collections', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>" <?php echo $library_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Library', 'default'); ?></a>
-                    <a href="<?php echo esc_url($urls['communities']); ?>" class="<?php echo $communities_on ? 'on' : ''; ?>" <?php echo $communities_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Communities', 'default'); ?></a>
+                    <a href="<?php echo esc_url($urls['cosmetics']); ?>" class="<?php echo $shop_on ? 'on' : ''; ?>" <?php echo $shop_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Shop', 'default'); ?></a>
+                    <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
+                        <a
+                            href="#social"
+                            class="has-menu<?php echo $social_active ? ' on' : ''; ?>"
+                            data-hw-nav-menu-trigger
+                            aria-expanded="false"
+                            aria-haspopup="true"
+                        ><?php esc_html_e('Social', 'default'); ?><svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M5.6 7l2.4 2.4L10.4 7"/></svg></a>
+                        <div class="wnav-flyout" data-hw-nav-menu-panel role="menu" aria-label="<?php esc_attr_e('Social', 'default'); ?>" hidden>
+                            <div class="wnav-flyout-lip" aria-hidden="true"></div>
+                            <div class="wnav-flyout-body">
+                                <?php foreach ($social_items as $item) :
+                                    $active = hw_global_nav_is_active($item['path'], $item['slug']);
+                                    $item_url = !empty($item['url']) ? $item['url'] : home_url($item['path']);
+                                    ?>
+                                    <a href="<?php echo esc_url($item_url); ?>" role="menuitem" class="<?php echo $active ? 'on' : ''; ?>"><?php echo esc_html($item['label']); ?></a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
                     <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
                         <a
                             href="#more"
@@ -907,46 +940,83 @@ function hw_render_global_nav() {
                             <div class="wnav-flyout-lip" aria-hidden="true"></div>
                             <div class="wnav-flyout-body">
                                 <div class="hw-global-nav__notif-head">
-                                    <strong class="hw-global-nav__notif-title"><?php esc_html_e('Notifications', 'default'); ?></strong>
-                                    <?php if ($notif_count > 0) : ?>
-                                        <span class="hw-global-nav__notif-unread" data-hw-nav-notif-unread><?php echo esc_html(sprintf(_n('%d unread', '%d unread', $notif_count, 'default'), $notif_count)); ?></span>
-                                    <?php endif; ?>
+                                    <div class="hw-global-nav__notif-heading">
+                                        <span class="hw-global-nav__notif-title"><?php esc_html_e('Notifications', 'default'); ?></span>
+                                        <?php if ($notif_count > 0) : ?>
+                                            <span class="hw-global-nav__notif-unread" data-hw-nav-notif-unread>
+                                                <span aria-hidden="true"><?php echo esc_html(number_format_i18n($notif_count)); ?></span>
+                                                <span class="screen-reader-text"><?php echo esc_html(sprintf(_n('%d unread', '%d unread', $notif_count, 'default'), $notif_count)); ?></span>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <button type="button" class="hw-global-nav__notif-mark-all" data-hw-nav-notif-mark-all<?php echo $notif_count <= 0 ? ' hidden' : ''; ?>><?php esc_html_e('Mark all read', 'default'); ?></button>
                                 </div>
                                 <?php
                                 $recent_notifs = function_exists('hw_notifications_list_recent')
                                     ? hw_notifications_list_recent($user_id, 8)
                                     : [];
                                 ?>
-                                <?php if (!$recent_notifs) : ?>
-                                    <p class="hw-global-nav__notif-empty"><?php esc_html_e('No notifications yet. New chapters and replies will land here.', 'default'); ?></p>
-                                <?php else : ?>
-                                    <ul class="hw-global-nav__notif-list" role="list">
-                                        <?php foreach ($recent_notifs as $notif_row) :
-                                            $summary = function_exists('hw_notifications_nav_item_summary')
-                                                ? hw_notifications_nav_item_summary($notif_row)
-                                                : null;
-                                            if (!$summary) {
-                                                continue;
-                                            }
-                                            $item_url = (string) ($summary['url'] ?? '');
-                                            $item_tag = $item_url !== '' ? 'a' : 'div';
-                                            $item_href = $item_url !== '' ? ' href="' . esc_url($item_url) . '"' : '';
-                                            $item_classes = 'hw-global-nav__notif-item';
-                                            if (!empty($summary['unread'])) {
-                                                $item_classes .= ' is-unread';
-                                            }
-                                            ?>
-                                            <li class="<?php echo esc_attr($item_classes); ?>">
-                                                <<?php echo $item_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> class="hw-global-nav__notif-link"<?php echo $item_href; // phpcs:ignore ?>>
-                                                    <strong><?php echo esc_html((string) ($summary['title'] ?? '')); ?></strong>
-                                                </<?php echo $item_tag; // phpcs:ignore ?>>
-                                            </li>
-                                        <?php endforeach; ?>
-                                    </ul>
-                                <?php endif; ?>
+                                <div class="hw-global-nav__notif-well">
+                                    <?php if (!$recent_notifs) : ?>
+                                        <div class="hw-global-nav__notif-empty">
+                                            <span class="hw-global-nav__notif-empty-ico" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 9.5a6 6 0 1 1 12 0c0 4 1.2 5.2 1.8 6H4.2C4.8 14.7 6 13.5 6 9.5Z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg>
+                                            </span>
+                                            <span class="hw-global-nav__notif-empty-title"><?php esc_html_e('No notifications yet', 'default'); ?></span>
+                                        </div>
+                                    <?php else : ?>
+                                        <ul class="hw-global-nav__notif-list" role="list">
+                                            <?php foreach ($recent_notifs as $notif_row) :
+                                                $summary = function_exists('hw_notifications_nav_item_summary')
+                                                    ? hw_notifications_nav_item_summary($notif_row)
+                                                    : null;
+                                                if (!$summary) {
+                                                    continue;
+                                                }
+                                                $item_url = esc_url($summary['url']);
+                                                $cover_url = esc_url($summary['cover_url']);
+                                                ?>
+                                                <li class="hw-global-nav__notif-item<?php echo !empty($summary['unread']) ? ' is-unread' : ''; ?>">
+                                                    <?php if ($item_url !== '') : ?>
+                                                        <a class="hw-global-nav__notif-row" href="<?php echo $item_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?>">
+                                                    <?php else : ?>
+                                                        <div class="hw-global-nav__notif-row">
+                                                    <?php endif; ?>
+                                                        <span class="hw-global-nav__notif-dot" aria-hidden="true"></span>
+                                                        <span class="hw-global-nav__notif-media" aria-hidden="true">
+                                                            <?php if ($cover_url !== '') : ?>
+                                                                <span class="hw-global-nav__notif-cover"><img src="<?php echo $cover_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?>" alt="" width="30" height="45" loading="lazy" decoding="async"></span>
+                                                            <?php else : ?>
+                                                                <span class="hw-global-nav__notif-ico"><?php echo function_exists('hw_icon') ? hw_icon($summary['icon']) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted icon renderer. ?></span>
+                                                            <?php endif; ?>
+                                                        </span>
+                                                        <span class="hw-global-nav__notif-copy">
+                                                            <span class="hw-global-nav__notif-meta">
+                                                                <span class="hw-global-nav__notif-kind"><?php echo esc_html($summary['kind']); ?></span>
+                                                                <?php if ($summary['time_label'] !== '') : ?>
+                                                                    <time class="hw-global-nav__notif-time" datetime="<?php echo esc_attr(mysql2date('c', $notif_row['created_at'], false)); ?>"><?php echo esc_html($summary['time_label']); ?></time>
+                                                                <?php endif; ?>
+                                                            </span>
+                                                            <strong class="hw-global-nav__notif-item-title"><?php echo esc_html($summary['title']); ?></strong>
+                                                            <?php if ($summary['detail'] !== '' && $summary['detail'] !== $summary['title']) : ?>
+                                                                <span class="hw-global-nav__notif-detail"><?php echo esc_html($summary['detail']); ?></span>
+                                                            <?php endif; ?>
+                                                        </span>
+                                                    <?php if ($item_url !== '') : ?>
+                                                        </a>
+                                                    <?php else : ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </div>
                                 <div class="hw-global-nav__notif-foot">
-                                    <button type="button" class="hw-global-nav__notif-mark-all" data-hw-nav-notif-mark-all <?php echo $notif_count > 0 ? '' : 'disabled'; ?>><?php esc_html_e('Mark all read', 'default'); ?></button>
-                                    <a class="hw-global-nav__notif-view-all" href="<?php echo esc_url($urls['notifications']); ?>"><?php esc_html_e('View all notifications', 'default'); ?></a>
+                                    <a class="hw-global-nav__notif-view-all" href="<?php echo esc_url($urls['notifications']); ?>">
+                                        <span><?php esc_html_e('View all notifications', 'default'); ?></span>
+                                        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg>
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -1012,19 +1082,30 @@ function hw_render_global_nav() {
                             </button>
                         </div>
                         <nav class="wnav-sheet-nav" aria-label="<?php esc_attr_e('Site menu', 'default'); ?>">
-                            <a href="<?php echo esc_url($urls['home']); ?>" class="<?php echo $home_on ? 'on' : ''; ?>"><?php esc_html_e('Home', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>"><?php esc_html_e('Explore', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>"><?php esc_html_e('Collections', 'default'); ?></a>
                             <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>"><?php esc_html_e('Library', 'default'); ?></a>
-                            <a href="<?php echo esc_url($urls['communities']); ?>" class="<?php echo $communities_on ? 'on' : ''; ?>"><?php esc_html_e('Communities', 'default'); ?></a>
+                            <a href="<?php echo esc_url($urls['cosmetics']); ?>" class="<?php echo $shop_on ? 'on' : ''; ?>"><?php esc_html_e('Shop', 'default'); ?></a>
                             <a href="<?php echo esc_url($write_url); ?>"><?php esc_html_e('Write', 'default'); ?></a>
                             <div class="wnav-flyout-rule"></div>
-                            <?php foreach ($more_items as $item) :
+                            <?php foreach ($social_items as $item) :
+                                $active = hw_global_nav_is_active($item['path'], $item['slug']);
                                 $item_url = !empty($item['url']) ? $item['url'] : home_url($item['path']);
                                 ?>
-                                <a href="<?php echo esc_url($item_url); ?>"><?php echo esc_html($item['label']); ?></a>
+                                <a href="<?php echo esc_url($item_url); ?>" class="<?php echo $active ? 'on' : ''; ?>"><?php echo esc_html($item['label']); ?></a>
                             <?php endforeach; ?>
-                            <a href="<?php echo esc_url($urls['premium']); ?>" class="soon"><?php esc_html_e('Premium (Soon)', 'default'); ?></a>
+                            <div class="wnav-flyout-rule"></div>
+                            <?php foreach ($more_items as $item) :
+                                $active = hw_global_nav_is_active($item['path'], $item['slug']);
+                                $item_url = !empty($item['url']) ? $item['url'] : home_url($item['path']);
+                                ?>
+                                <a href="<?php echo esc_url($item_url); ?>" class="<?php echo $active ? 'on' : ''; ?>"><?php echo esc_html($item['label']); ?></a>
+                            <?php endforeach; ?>
+                            <?php if (function_exists('hw_premium_nav_enabled') && hw_premium_nav_enabled()) : ?>
+                                <a href="<?php echo esc_url($urls['premium']); ?>"><?php esc_html_e('Premium', 'default'); ?></a>
+                            <?php else : ?>
+                                <a href="<?php echo esc_url($urls['premium']); ?>" class="soon"><?php esc_html_e('Premium (Soon)', 'default'); ?></a>
+                            <?php endif; ?>
                         </nav>
                         <?php if ($logged_in) : ?>
                             <a class="wnav-sheet-account" href="<?php echo esc_url($profile_url); ?>">
@@ -1048,7 +1129,8 @@ function hw_render_global_nav() {
         $phone_studio_on = hw_global_nav_is_active('/studio/', 'studio') || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding');
         $phone_more_items = [
             ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
-            ['label' => __('Job Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
+            ['label' => __('Shop', 'default'), 'url' => $urls['cosmetics'], 'path' => '/cosmetics/', 'slug' => 'cosmetics', 'icon' => 'sparkles'],
+            ['label' => __('Jobs Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
             ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],

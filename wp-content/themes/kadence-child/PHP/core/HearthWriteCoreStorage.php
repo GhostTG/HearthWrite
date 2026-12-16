@@ -73,10 +73,13 @@ function hw_install_scalable_tables() {
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         reader_key VARCHAR(191) NOT NULL,
         label VARCHAR(191) NOT NULL,
+        description VARCHAR(280) NOT NULL DEFAULT '',
+        is_public TINYINT(1) NOT NULL DEFAULT 0,
         created_at DATETIME NOT NULL,
         updated_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         KEY idx_reader (reader_key),
+        KEY idx_public (is_public, updated_at),
         KEY idx_created (created_at)
     ) $charset;";
 
@@ -84,6 +87,7 @@ function hw_install_scalable_tables() {
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         list_id BIGINT UNSIGNED NOT NULL,
         story_id BIGINT UNSIGNED NOT NULL,
+        note VARCHAR(280) NOT NULL DEFAULT '',
         created_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_list_story (list_id, story_id),
@@ -408,4 +412,63 @@ function hw_db_delete_review_vote($review_id, $reader_key) {
         ['review_id' => (int) $review_id, 'reader_key' => sanitize_text_field($reader_key)],
         ['%d', '%s']
     );
+}
+
+if (!function_exists('hw_story_next_scheduled_chapter_info')) {
+    /**
+     * Find the next scheduled ('future') chapter for a story, if any.
+     *
+     * @param int $story_id
+     * @return array{chapter_id:int,timestamp_gmt:int,date_label:string,countdown_label:string}|null
+     */
+    function hw_story_next_scheduled_chapter_info($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return null;
+        }
+        $story_match = '"' . (string) $story_id . '"';
+        $q = new WP_Query([
+            'post_type' => 'chapter',
+            'post_status' => 'future',
+            'posts_per_page' => 1,
+            'no_found_rows' => true,
+            'orderby' => 'date',
+            'order' => 'ASC',
+            'meta_query' => [
+                'relation' => 'OR',
+                ['key' => 'story', 'value' => $story_id, 'compare' => '='],
+                ['key' => 'story', 'value' => (string) $story_id, 'compare' => '='],
+                ['key' => 'story', 'value' => $story_match, 'compare' => 'LIKE'],
+            ],
+        ]);
+        if (empty($q->posts)) {
+            return null;
+        }
+        $p = $q->posts[0];
+        if (!($p instanceof WP_Post)) {
+            return null;
+        }
+        $ts_gmt = strtotime((string) $p->post_date_gmt . ' UTC');
+        $now_gmt = time();
+        if (!$ts_gmt || $ts_gmt <= $now_gmt) {
+            return null;
+        }
+        $diff = max(60, $ts_gmt - $now_gmt);
+        $days = (int) floor($diff / DAY_IN_SECONDS);
+        $hours = (int) floor(($diff % DAY_IN_SECONDS) / HOUR_IN_SECONDS);
+        $mins = max(1, (int) floor(($diff % HOUR_IN_SECONDS) / MINUTE_IN_SECONDS));
+        if ($days > 0) {
+            $countdown = $hours > 0 ? sprintf('%dd %dh', $days, $hours) : sprintf('%dd', $days);
+        } elseif ($hours > 0) {
+            $countdown = sprintf('%dh %dm', $hours, $mins);
+        } else {
+            $countdown = sprintf('%dm', $mins);
+        }
+        return [
+            'chapter_id' => (int) $p->ID,
+            'timestamp_gmt' => (int) $ts_gmt,
+            'date_label' => get_date_from_gmt((string) $p->post_date_gmt, 'D, M j'),
+            'countdown_label' => $countdown,
+        ];
+    }
 }

@@ -9,7 +9,12 @@ export type LibraryShelfDTO = {
 
 export type LibraryListDTO = {
   id: string;
+  raw_id?: number;
   title: string;
+  description?: string;
+  is_public?: boolean;
+  share_url?: string;
+  notes?: Record<string, string>;
   stories: CardDTO[];
 };
 

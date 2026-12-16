@@ -33,6 +33,11 @@ interface FlowSprintCanvasProps {
 
 const SPRAY_COLORS = ["#e87747", "#c17052", "#b85c3a", "#f0a27a", "#d45d31"];
 
+function cursorFxEnabled(): boolean {
+  const scope = document.documentElement.getAttribute("data-hw-cursor-fx") || "activities";
+  return scope !== "off" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function countWords(text: string): number {
   const t = text.trim();
   return t ? t.split(/\s+/).length : 0;
@@ -114,6 +119,7 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<Particle[]>([]);
   const rafRef = useRef<number | null>(null);
+  const startParticlesRef = useRef<(() => void) | null>(null);
   const lastWordTimeRef = useRef<number>(Date.now());
   const samplesRef = useRef<Array<{ sec: number; wpm: number }>>([{ sec: 0, wpm: 0 }]);
   const textRef = useRef("");
@@ -177,8 +183,9 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
     resize();
     window.addEventListener("resize", resize);
 
+    const ctx = canvas.getContext("2d");
     const tick = () => {
-      const ctx = canvas.getContext("2d");
+      rafRef.current = null;
       if (ctx) {
         const rect = well.getBoundingClientRect();
         ctx.clearRect(0, 0, rect.width, rect.height);
@@ -234,17 +241,38 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
         }
         particlesRef.current = alive;
       }
-      rafRef.current = window.requestAnimationFrame(tick);
+      if (particlesRef.current.length > 0) startParticlesRef.current?.();
     };
 
-    rafRef.current = window.requestAnimationFrame(tick);
+    startParticlesRef.current = () => {
+      if (ctx && rafRef.current === null) rafRef.current = window.requestAnimationFrame(tick);
+    };
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const clearParticles = () => {
+      particlesRef.current = [];
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+      const rect = well.getBoundingClientRect();
+      ctx?.clearRect(0, 0, rect.width, rect.height);
+    };
+    const syncCursorFx = () => {
+      if (cursorFxEnabled()) return;
+      clearParticles();
+      setShakeClass("");
+    };
+    window.addEventListener("hw:cursor-fx-change", syncCursorFx);
+    motion.addEventListener("change", syncCursorFx);
     return () => {
       window.removeEventListener("resize", resize);
-      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("hw:cursor-fx-change", syncCursorFx);
+      motion.removeEventListener("change", syncCursorFx);
+      startParticlesRef.current = null;
+      clearParticles();
     };
   }, []);
 
   function emitFromCursor(kind: "word" | "sentence" | "milestone") {
+    if (!cursorFxEnabled() || !startParticlesRef.current) return;
     const ta = textareaRef.current;
     const well = wellRef.current;
     if (!ta || !well) return;
@@ -269,12 +297,14 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
         trail: [[x, startY]],
       });
     }
+    startParticlesRef.current();
   }
 
   function triggerShake(level: "is-jolt" | "is-impact") {
+    if (!cursorFxEnabled()) return;
     setShakeClass("");
     window.requestAnimationFrame(() => {
-      setShakeClass(level);
+      if (cursorFxEnabled()) setShakeClass(level);
     });
   }
 
@@ -391,6 +421,7 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
         <textarea
           ref={textareaRef}
           className="hw-ss-sprint__editor"
+          data-hw-sprint-own-fx="1"
           value={text}
           onKeyDown={handleKeyDown}
           onChange={(e) => handleChange(e.target.value)}

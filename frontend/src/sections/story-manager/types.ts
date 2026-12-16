@@ -1,5 +1,12 @@
 export type LinkName = { kind: string; id: number; name: string };
 
+export type ChapterMetaExtras = {
+  pre_note?: string;
+  post_note?: string;
+  poll_question?: string;
+  poll_options?: string;
+};
+
 export type ChapterRow = {
   id: number;
   title: string;
@@ -7,6 +14,10 @@ export type ChapterRow = {
   chapter_number?: number;
   summary?: string;
   purpose?: string;
+  pre_note?: string;
+  post_note?: string;
+  poll_question?: string;
+  poll_options?: string;
   word_count?: number;
   modified_gmt?: string;
   volume_id?: number;

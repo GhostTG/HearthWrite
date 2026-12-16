@@ -390,6 +390,10 @@ if (!function_exists('hw_payment_webhook_verify') && kchw_hw_should_load_fronten
 if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_module(['wallet', 'premium', 'studio'])) {
     kchw_hw_require_child_php('HearthWriteStripeCheckout.php');
 }
+// On-site Payment Element checkout (needs the Stripe helpers above).
+if (function_exists('hw_stripe_api_request') && !function_exists('hw_checkout_ember_quote')) {
+    kchw_hw_require_child_php('HearthWriteStripeElements.php');
+}
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
 }
@@ -562,6 +566,11 @@ if (!function_exists('hw_feature_promo_render_strip')) {
 if (!function_exists('hw_render_global_nav')) {
     kchw_hw_require_child_php('HearthWriteGlobalNav.php');
 }
+
+add_action('wp_enqueue_scripts', static function () {
+    $script = 'JS/HearthWriteCursorFx.js';
+    wp_enqueue_script('hw-cursor-fx', kchw_hw_child_asset_uri($script), [], kchw_hw_child_asset_ver($script), true);
+}, 99);
 
 if (!function_exists('hw_frontend_enqueue_island')) {
     kchw_hw_require_child_php('HearthWriteFrontendAssets.php');

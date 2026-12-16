@@ -79,6 +79,7 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '';
     $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
     $tag_raw = isset($_POST['tag']) ? sanitize_text_field(wp_unslash((string) $_POST['tag'])) : '';
+    $spoiler_chapter = isset($_POST['spoiler_chapter']) ? min(9999, absint($_POST['spoiler_chapter'])) : 0;
     if ($scope_type === 'platform') {
         $scope_id = 0;
         $tag = function_exists('hw_suggestions_sanitize_category')
@@ -109,26 +110,35 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
         }
     }
     global $wpdb;
+    $topics_table = hw_community_table('hw_community_topics');
+    $has_spoiler_col = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM %i LIKE %s", $topics_table, 'spoiler_chapter'));
+    if (!$has_spoiler_col) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
+        $wpdb->query("ALTER TABLE {$topics_table} ADD COLUMN spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0 AFTER topic_kind");
+        $has_spoiler_col = true;
+    }
     $now = current_time('mysql');
-    $wpdb->insert(
-        hw_community_table('hw_community_topics'),
-        [
-            'scope_type' => $scope_type,
-            'scope_id' => $scope_id,
-            'title' => $title,
-            'body' => $body,
-            'author_user_id' => get_current_user_id(),
-            'reply_count' => 0,
-            'up_count' => 0,
-            'down_count' => 0,
-            'score' => 0,
-            'status' => 'visible',
-            'tag' => $tag,
-            'last_activity_at' => $now,
-            'created_at' => $now,
-        ],
-        ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s']
-    );
+    $insert_data = [
+        'scope_type' => $scope_type,
+        'scope_id' => $scope_id,
+        'title' => $title,
+        'body' => $body,
+        'author_user_id' => get_current_user_id(),
+        'reply_count' => 0,
+        'up_count' => 0,
+        'down_count' => 0,
+        'score' => 0,
+        'status' => 'visible',
+        'tag' => $tag,
+        'last_activity_at' => $now,
+        'created_at' => $now,
+    ];
+    $insert_fmt = ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s'];
+    if ($has_spoiler_col) {
+        $insert_data['spoiler_chapter'] = $scope_type === 'story' ? $spoiler_chapter : 0;
+        $insert_fmt[] = '%d';
+    }
+    $wpdb->insert($topics_table, $insert_data, $insert_fmt);
     $id = (int) $wpdb->insert_id;
     if ($scope_type !== 'platform') {
         hw_community_recalc_user_reputation(get_current_user_id(), $scope_type, $scope_id);

@@ -443,6 +443,163 @@ if (!function_exists('hw_notifications_notify_community_report')) {
     }
 }
 
+if (!function_exists('hw_story_notify_cadence_for_user')) {
+    /**
+     * Per-story chapter alert cadence for a logged-in follower:
+     * - 'instant' (default): instant in-app alert + opted-in new-chapter email
+     * - 'digest': roll into weekly chapter digest summary + email
+     * - 'mute': Library shelf only (no notifications or email)
+     *
+     * @param int $user_id
+     * @param int $story_id
+     * @return string 'instant'|'digest'|'mute'
+     */
+    function hw_story_notify_cadence_for_user($user_id, $story_id) {
+        $user_id = (int) $user_id;
+        $story_id = (int) $story_id;
+        if ($user_id <= 0 || $story_id <= 0) {
+            return 'instant';
+        }
+        $map = get_user_meta($user_id, 'hw_story_notify_prefs', true);
+        if (!is_array($map)) {
+            return 'instant';
+        }
+        $val = isset($map[$story_id]) ? (string) $map[$story_id] : (isset($map[(string) $story_id]) ? (string) $map[(string) $story_id] : 'instant');
+        return in_array($val, ['instant', 'digest', 'mute'], true) ? $val : 'instant';
+    }
+}
+
+if (!function_exists('hw_story_notify_cadence_label')) {
+    function hw_story_notify_cadence_label($mode) {
+        if ($mode === 'digest') {
+            return __('Alerts · Weekly', 'default');
+        }
+        if ($mode === 'mute') {
+            return __('Alerts · Muted', 'default');
+        }
+        return __('Alerts · Instant', 'default');
+    }
+}
+
+if (!function_exists('hw_story_save_notify_cadence_for_user')) {
+    function hw_story_save_notify_cadence_for_user($user_id, $story_id, $mode) {
+        $user_id = (int) $user_id;
+        $story_id = (int) $story_id;
+        $mode = sanitize_key((string) $mode);
+        if (!in_array($mode, ['instant', 'digest', 'mute'], true)) {
+            $mode = 'instant';
+        }
+        if ($user_id <= 0 || $story_id <= 0) {
+            return 'instant';
+        }
+        $map = get_user_meta($user_id, 'hw_story_notify_prefs', true);
+        if (!is_array($map)) {
+            $map = [];
+        }
+        unset($map[(string) $story_id], $map[$story_id]);
+        if ($mode !== 'instant') {
+            $map[$story_id] = $mode;
+        }
+        if (empty($map)) {
+            delete_user_meta($user_id, 'hw_story_notify_prefs');
+        } else {
+            update_user_meta($user_id, 'hw_story_notify_prefs', $map);
+        }
+        return $mode;
+    }
+}
+
+if (!function_exists('hw_notifications_queue_weekly_chapter_digest')) {
+    function hw_notifications_queue_weekly_chapter_digest($user_id, $story_id, $chapter_id, $story_title, $chapter_title, $url) {
+        $user_id = (int) $user_id;
+        $story_id = (int) $story_id;
+        $chapter_id = (int) $chapter_id;
+        if ($user_id <= 0 || $story_id <= 0 || $chapter_id <= 0) {
+            return;
+        }
+        $queue = get_user_meta($user_id, 'hw_weekly_chapter_digest_queue', true);
+        if (!is_array($queue)) {
+            $queue = [];
+        }
+        foreach ($queue as $item) {
+            if ((int) ($item['chapter_id'] ?? 0) === $chapter_id) {
+                return;
+            }
+        }
+        $queue[] = [
+            'story_id' => $story_id,
+            'story_title' => (string) $story_title,
+            'chapter_id' => $chapter_id,
+            'chapter_title' => (string) $chapter_title,
+            'url' => (string) $url,
+            'ts' => time(),
+        ];
+        if (count($queue) > 60) {
+            $queue = array_slice($queue, -60);
+        }
+        update_user_meta($user_id, 'hw_weekly_chapter_digest_queue', $queue);
+    }
+}
+
+if (!function_exists('hw_notifications_flush_weekly_chapter_digests')) {
+    function hw_notifications_flush_weekly_chapter_digests() {
+        $uids = get_users([
+            'meta_key' => 'hw_weekly_chapter_digest_queue',
+            'fields' => 'ID',
+            'number' => 500,
+        ]);
+        if (empty($uids)) {
+            return;
+        }
+        foreach ($uids as $uid_raw) {
+            $uid = (int) $uid_raw;
+            if ($uid <= 0) {
+                continue;
+            }
+            $queue = get_user_meta($uid, 'hw_weekly_chapter_digest_queue', true);
+            delete_user_meta($uid, 'hw_weekly_chapter_digest_queue');
+            if (!is_array($queue) || empty($queue)) {
+                continue;
+            }
+            $count = count($queue);
+            $stories = [];
+            $lines = [];
+            foreach ($queue as $item) {
+                $st = trim((string) ($item['story_title'] ?? ''));
+                $ct = trim((string) ($item['chapter_title'] ?? ''));
+                $u = trim((string) ($item['url'] ?? ''));
+                if ($st !== '') {
+                    $stories[$st] = true;
+                }
+                $lines[] = "• {$st} — {$ct}" . ($u !== '' ? "\n  {$u}" : '');
+            }
+            $story_names = implode(', ', array_slice(array_keys($stories), 0, 3));
+            $first = $queue[0];
+            hw_notifications_insert(
+                'user_' . $uid,
+                'chapter_publish',
+                (int) ($first['story_id'] ?? 0),
+                (int) ($first['chapter_id'] ?? 0),
+                [
+                    'title' => sprintf(_n('%d new chapter in your weekly digest', '%d new chapters in your weekly digest', $count, 'default'), $count),
+                    'story_title' => $story_names !== '' ? $story_names : __('Followed stories', 'default'),
+                    'url' => home_url('/library/'),
+                ]
+            );
+            $user = get_user_by('id', $uid);
+            $opt = get_user_meta($uid, 'hw_email_new_chapter', true);
+            if ($user && $user->user_email && $opt !== '0' && $opt !== 0) {
+                $subject = sprintf('[%s] Your weekly chapter digest (%d new)', wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES), $count);
+                $body = "Here are the new chapters from stories on your weekly digest schedule:\n\n"
+                    . implode("\n\n", $lines)
+                    . "\n\nOpen your Library: " . home_url('/library/') . "\n";
+                wp_mail($user->user_email, $subject, $body);
+            }
+        }
+    }
+}
+add_action('hw_community_weekly_digest', 'hw_notifications_flush_weekly_chapter_digests', 20);
+
 if (!function_exists('hw_notifications_fanout_chapter_publish')) {
     function hw_notifications_fanout_chapter_publish($chapter_id) {
         $chapter_id = (int) $chapter_id;
@@ -471,18 +628,26 @@ if (!function_exists('hw_notifications_fanout_chapter_publish')) {
             if ($n >= 500) {
                 break;
             }
+            $uid = (strpos($rk, 'user_') === 0) ? (int) substr($rk, 5) : 0;
+            if ($uid > 0) {
+                $cadence = hw_story_notify_cadence_for_user($uid, $story_id);
+                if ($cadence === 'mute') {
+                    continue;
+                }
+                if ($cadence === 'digest') {
+                    hw_notifications_queue_weekly_chapter_digest($uid, $story_id, $chapter_id, $story_title, $title, $url);
+                    $n++;
+                    continue;
+                }
+            }
             hw_notifications_insert($rk, 'chapter_publish', $story_id, $chapter_id, [
                 'title' => $title,
                 'story_title' => $story_title,
                 'url' => $url,
             ]);
             $n++;
-            // Email for user_* keys with opt-in (default on).
-            if (strpos($rk, 'user_') === 0) {
-                $uid = (int) substr($rk, 5);
-                if ($uid > 0) {
-                    hw_notifications_maybe_email_new_chapter($uid, $story_title, $title, $url);
-                }
+            if ($uid > 0) {
+                hw_notifications_maybe_email_new_chapter($uid, $story_title, $title, $url);
             }
         }
     }
@@ -627,6 +792,13 @@ if (!function_exists('hw_notifications_nav_item_summary')) {
             $permalink = get_permalink((int) $row['story_id']);
             $url = is_string($permalink) ? $permalink : '';
         }
+        $cover_url = '';
+        if (!empty($row['story_id'])) {
+            $thumbnail = get_the_post_thumbnail_url((int) $row['story_id'], 'medium');
+            if ($thumbnail && stripos($thumbnail, 'Placeholder') === false) {
+                $cover_url = $thumbnail;
+            }
+        }
         $created = (string) ($row['created_at'] ?? '');
         $icon = sanitize_key((string) ($meta['icon'] ?? 'bell'));
         $nav_icons = ['bell', 'book', 'chat', 'users', 'gift', 'trophy', 'star', 'fire', 'quill', 'gear'];
@@ -637,6 +809,7 @@ if (!function_exists('hw_notifications_nav_item_summary')) {
             'title' => trim((string) ($copy['title'] ?? '')) ?: __('Update', 'default'),
             'detail' => trim((string) ($copy['detail'] ?? '')),
             'url' => $url,
+            'cover_url' => $cover_url,
             'kind' => (string) ($meta['kind'] ?? __('Update', 'default')),
             'icon' => $icon,
             'unread' => empty($row['read_at']),
@@ -932,4 +1105,37 @@ add_action('wp_ajax_hw_notifications_save_prefs', static function () {
         hw_account_audit_log(get_current_user_id(), 'notifications_prefs_save', []);
     }
     wp_send_json_success(['prefs' => $prefs]);
+});
+
+add_action('rest_api_init', static function () {
+    register_rest_route('hearthwrite/v1', '/story-notify-pref', [
+        'methods' => 'POST',
+        'permission_callback' => static function (WP_REST_Request $req) {
+            if (!is_user_logged_in()) {
+                return false;
+            }
+            $wp_nonce = (string) $req->get_header('X-WP-Nonce');
+            if ($wp_nonce !== '' && wp_verify_nonce($wp_nonce, 'wp_rest')) {
+                return true;
+            }
+            $nonce = (string) ($req->get_header('X-HW-Nonce') ?: $req->get_param('nonce'));
+            return $nonce !== '' && (bool) wp_verify_nonce($nonce, 'hw_story_nonce');
+        },
+        'callback' => static function (WP_REST_Request $req) {
+            $story_id = absint($req->get_param('story_id'));
+            if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+                return new WP_Error('invalid_story', __('Invalid story.', 'default'), ['status' => 400]);
+            }
+            if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('story_notify_pref', 30, 60)) {
+                return new WP_Error('rate_limited', __('Too many requests; try again shortly.', 'default'), ['status' => 429]);
+            }
+            $mode = sanitize_key((string) $req->get_param('mode'));
+            $saved = hw_story_save_notify_cadence_for_user(get_current_user_id(), $story_id, $mode);
+            return rest_ensure_response([
+                'story_id' => $story_id,
+                'mode' => $saved,
+                'label' => hw_story_notify_cadence_label($saved),
+            ]);
+        },
+    ]);
 });

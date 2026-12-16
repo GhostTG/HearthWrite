@@ -301,6 +301,7 @@ a.hw-sm-chip:hover {
   height: 16px;
   margin-right: 6px;
   flex: none;
+  color: var(--clink);
 }
 
 .hw-sm-stats {

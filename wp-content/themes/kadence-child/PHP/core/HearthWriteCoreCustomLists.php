@@ -8,7 +8,48 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_CUSTOM_LISTS_VERSION')) {
-    define('HW_CUSTOM_LISTS_VERSION', '1.1.0');
+    define('HW_CUSTOM_LISTS_VERSION', '1.2.0');
+}
+
+function hw_custom_lists_ensure_rec_columns() {
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+    global $wpdb;
+    $lists_table = hw_table_name('hw_reader_lists');
+    $items_table = hw_table_name('hw_reader_list_items');
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) !== $lists_table) {
+        return;
+    }
+    $cols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $lists_table));
+    if (is_array($cols)) {
+        if (!in_array('description', $cols, true)) {
+            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN description VARCHAR(280) NOT NULL DEFAULT '' AFTER label", $lists_table));
+        }
+        if (!in_array('is_public', $cols, true)) {
+            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN is_public TINYINT(1) NOT NULL DEFAULT 0 AFTER description", $lists_table));
+            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD KEY idx_public (is_public, updated_at)", $lists_table));
+        }
+    }
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $items_table)) === $items_table) {
+        $icols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $items_table));
+        if (is_array($icols) && !in_array('note', $icols, true)) {
+            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN note VARCHAR(280) NOT NULL DEFAULT '' AFTER story_id", $items_table));
+        }
+    }
+}
+
+function hw_custom_list_share_url($raw_id) {
+    $raw_id = absint($raw_id);
+    if ($raw_id <= 0) {
+        return home_url('/collections/');
+    }
+    $base = function_exists('hw_get_page_url_by_path')
+        ? (string) hw_get_page_url_by_path('collections', '/collections/')
+        : home_url('/collections/');
+    return add_query_arg('rec_list', $raw_id, $base);
 }
 
 /* ============================================================
@@ -50,12 +91,13 @@ function hw_parse_custom_list_id($list_id) {
 }
 
 function hw_get_user_custom_lists() {
+    hw_custom_lists_ensure_rec_columns();
     global $wpdb;
     $reader_key = hw_lists_reader_key();
     $lists_table = hw_table_name('hw_reader_lists');
     $items_table = hw_table_name('hw_reader_list_items');
     $rows = $wpdb->get_results(
-        $wpdb->prepare("SELECT id, label, created_at FROM %i WHERE reader_key = %s ORDER BY created_at ASC", $lists_table, $reader_key),
+        $wpdb->prepare("SELECT id, label, description, is_public, created_at FROM %i WHERE reader_key = %s ORDER BY created_at ASC", $lists_table, $reader_key),
         ARRAY_A
     );
     if (empty($rows)) return [];
@@ -64,22 +106,34 @@ function hw_get_user_custom_lists() {
     $item_params = array_merge([$items_table], $ids);
     $items = $wpdb->get_results(
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
-        $wpdb->prepare("SELECT list_id, story_id FROM %i WHERE list_id IN ({$in})", $item_params),
+        $wpdb->prepare("SELECT list_id, story_id, note FROM %i WHERE list_id IN ({$in})", $item_params),
         ARRAY_A
     );
     $stories_by_list = [];
+    $notes_by_list = [];
     foreach (($items ?: []) as $item) {
         $lid = (int) $item['list_id'];
+        $sid = (int) $item['story_id'];
         if (!isset($stories_by_list[$lid])) $stories_by_list[$lid] = [];
-        $stories_by_list[$lid][] = (int) $item['story_id'];
+        $stories_by_list[$lid][] = $sid;
+        $note_txt = trim(sanitize_text_field((string) ($item['note'] ?? '')));
+        if ($note_txt !== '' && $sid > 0) {
+            if (!isset($notes_by_list[$lid])) $notes_by_list[$lid] = [];
+            $notes_by_list[$lid][(string) $sid] = $note_txt;
+        }
     }
     $lists = [];
     foreach ($rows as $row) {
         $id = (int) $row['id'];
         $lists['list_' . $id] = [
             'id' => 'list_' . $id,
+            'raw_id' => $id,
             'label' => sanitize_text_field((string) $row['label']),
+            'description' => sanitize_text_field((string) ($row['description'] ?? '')),
+            'is_public' => !empty($row['is_public']),
+            'share_url' => hw_custom_list_share_url($id),
             'stories' => array_values(array_unique(array_map('absint', $stories_by_list[$id] ?? []))),
+            'notes' => $notes_by_list[$id] ?? [],
             'created_at' => sanitize_text_field((string) $row['created_at'])
         ];
     }
@@ -112,7 +166,17 @@ function hw_create_custom_list($name) {
     ], ['%s', '%s', '%s', '%s']);
     $id = (int) $wpdb->insert_id;
     if ($id <= 0) return false;
-    return ['id' => 'list_' . $id, 'label' => $name, 'stories' => [], 'created_at' => $now];
+    return [
+        'id' => 'list_' . $id,
+        'raw_id' => $id,
+        'label' => $name,
+        'description' => '',
+        'is_public' => false,
+        'share_url' => hw_custom_list_share_url($id),
+        'stories' => [],
+        'notes' => [],
+        'created_at' => $now,
+    ];
 }
 
 /* ============================================================
@@ -272,3 +336,241 @@ function hw_custom_library_shortcode() {
     return ob_get_clean();
 }
 add_shortcode('hw_custom_library', 'hw_custom_library_shortcode');
+
+/* ============================================================
+   PUBLIC CURATED REC LISTS + REST ROUTES
+============================================================ */
+
+function hw_rec_list_hydrate_cards(array $story_ids, $limit = 40) {
+    $clean = [];
+    foreach ($story_ids as $sid) {
+        $sid = absint($sid);
+        if ($sid > 0 && get_post_status($sid) === 'publish' && get_post_type($sid) === 'story') {
+            $clean[] = $sid;
+        }
+    }
+    $clean = array_slice(array_values(array_unique($clean)), 0, max(1, (int) $limit));
+    if (empty($clean)) {
+        return [];
+    }
+    if (function_exists('hw_home_hydrate_snapshot_ids')) {
+        return hw_home_hydrate_snapshot_ids($clean, count($clean));
+    }
+    if (function_exists('hw_library_react_cards_from_ids')) {
+        return hw_library_react_cards_from_ids($clean, count($clean));
+    }
+    $cards = [];
+    foreach ($clean as $sid) {
+        $author_id = (int) get_post_field('post_author', $sid);
+        $cards[] = [
+            'id' => $sid,
+            'title' => (string) get_the_title($sid),
+            'url' => (string) get_permalink($sid),
+            'cover' => (string) (get_the_post_thumbnail_url($sid, 'medium_large') ?: ''),
+            'author' => (string) get_the_author_meta('display_name', $author_id),
+        ];
+    }
+    return $cards;
+}
+
+function hw_rec_list_curator_info($reader_key) {
+    $reader_key = (string) $reader_key;
+    if (strpos($reader_key, 'user_') === 0) {
+        $uid = (int) substr($reader_key, 5);
+        if ($uid > 0) {
+            $u = get_user_by('id', $uid);
+            if ($u) {
+                return [
+                    'name' => (string) ($u->display_name ?: $u->user_login),
+                    'url' => function_exists('hw_profile_url_for_user') ? (string) hw_profile_url_for_user($uid) : '',
+                ];
+            }
+        }
+    }
+    return [
+        'name' => __('Hearthwrite Reader', 'default'),
+        'url' => '',
+    ];
+}
+
+function hw_get_public_rec_list($raw_id, $allow_owner_preview = true) {
+    hw_custom_lists_ensure_rec_columns();
+    $raw_id = hw_parse_custom_list_id($raw_id);
+    if ($raw_id <= 0) {
+        return null;
+    }
+    global $wpdb;
+    $lists_table = hw_table_name('hw_reader_lists');
+    $items_table = hw_table_name('hw_reader_list_items');
+    $row = $wpdb->get_row(
+        $wpdb->prepare("SELECT id, reader_key, label, description, is_public, created_at, updated_at FROM %i WHERE id = %d LIMIT 1", $lists_table, $raw_id),
+        ARRAY_A
+    );
+    if (!$row) {
+        return null;
+    }
+    $is_public = !empty($row['is_public']);
+    $is_owner = $allow_owner_preview && ((string) $row['reader_key'] === hw_lists_reader_key());
+    if (!$is_public && !$is_owner) {
+        return null;
+    }
+    $items = $wpdb->get_results(
+        $wpdb->prepare("SELECT story_id, note FROM %i WHERE list_id = %d ORDER BY created_at ASC, id ASC LIMIT 60", $items_table, $raw_id),
+        ARRAY_A
+    );
+    $story_ids = [];
+    $notes = [];
+    foreach (($items ?: []) as $it) {
+        $sid = (int) ($it['story_id'] ?? 0);
+        if ($sid <= 0) {
+            continue;
+        }
+        $story_ids[] = $sid;
+        $n = trim(sanitize_text_field((string) ($it['note'] ?? '')));
+        if ($n !== '') {
+            $notes[(string) $sid] = $n;
+        }
+    }
+    $cards = hw_rec_list_hydrate_cards($story_ids, 40);
+    $curator = hw_rec_list_curator_info((string) ($row['reader_key'] ?? ''));
+    return [
+        'id' => $raw_id,
+        'list_key' => 'list_' . $raw_id,
+        'title' => sanitize_text_field((string) ($row['label'] ?? 'Reading List')),
+        'description' => sanitize_text_field((string) ($row['description'] ?? '')),
+        'is_public' => $is_public,
+        'curator_name' => $curator['name'],
+        'curator_url' => $curator['url'],
+        'share_url' => hw_custom_list_share_url($raw_id),
+        'story_count' => count($cards),
+        'stories' => $cards,
+        'notes' => (object) $notes,
+        'updated_at' => (string) ($row['updated_at'] ?? $row['created_at'] ?? ''),
+    ];
+}
+
+function hw_list_public_rec_lists($limit = 8) {
+    hw_custom_lists_ensure_rec_columns();
+    $limit = max(1, min(24, (int) $limit));
+    global $wpdb;
+    $lists_table = hw_table_name('hw_reader_lists');
+    $items_table = hw_table_name('hw_reader_list_items');
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) !== $lists_table) {
+        return [];
+    }
+    $rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT l.id
+             FROM %i l
+             INNER JOIN %i li ON li.list_id = l.id
+             INNER JOIN {$wpdb->posts} p ON p.ID = li.story_id AND p.post_type = 'story' AND p.post_status = 'publish'
+             WHERE l.is_public = 1
+             GROUP BY l.id
+             HAVING COUNT(DISTINCT p.ID) >= 1
+             ORDER BY l.updated_at DESC, l.id DESC
+             LIMIT %d",
+            $lists_table,
+            $items_table,
+            $limit
+        ),
+        ARRAY_A
+    );
+    $out = [];
+    foreach (($rows ?: []) as $r) {
+        $dto = hw_get_public_rec_list((int) ($r['id'] ?? 0), false);
+        if ($dto && !empty($dto['stories'])) {
+            $out[] = $dto;
+        }
+    }
+    return $out;
+}
+
+add_action('rest_api_init', static function () {
+    register_rest_route('hearthwrite/v1', '/lists/update', [
+        'methods' => 'POST',
+        'permission_callback' => static function (WP_REST_Request $req) {
+            $wp_nonce = (string) $req->get_header('X-WP-Nonce');
+            if ($wp_nonce !== '' && wp_verify_nonce($wp_nonce, 'wp_rest')) {
+                return true;
+            }
+            $nonce = (string) ($req->get_header('X-HW-Nonce') ?: $req->get_param('nonce'));
+            return $nonce !== '' && (bool) wp_verify_nonce($nonce, 'hw_story_nonce');
+        },
+        'callback' => static function (WP_REST_Request $req) {
+            hw_custom_lists_ensure_rec_columns();
+            if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('custom_list_update', 40, 60)) {
+                return new WP_Error('rate_limited', __('Too many updates; try again shortly.', 'default'), ['status' => 429]);
+            }
+            $raw_id = hw_parse_custom_list_id($req->get_param('list_id'));
+            if ($raw_id <= 0) {
+                return new WP_Error('invalid_list', __('Invalid list.', 'default'), ['status' => 400]);
+            }
+            global $wpdb;
+            $lists_table = hw_table_name('hw_reader_lists');
+            $items_table = hw_table_name('hw_reader_list_items');
+            $reader_key = hw_lists_reader_key();
+            $owner = (int) $wpdb->get_var(
+                $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE id = %d AND reader_key = %s", $lists_table, $raw_id, $reader_key)
+            );
+            if ($owner <= 0) {
+                return new WP_Error('forbidden', __('You do not own this list.', 'default'), ['status' => 403]);
+            }
+            $updates = ['updated_at' => current_time('mysql')];
+            $formats = ['%s'];
+            if ($req->has_param('is_public')) {
+                $updates['is_public'] = !empty($req->get_param('is_public')) ? 1 : 0;
+                $formats[] = '%d';
+            }
+            if ($req->has_param('description')) {
+                $updates['description'] = mb_substr(sanitize_text_field((string) $req->get_param('description')), 0, 280);
+                $formats[] = '%s';
+            }
+            if ($req->has_param('title')) {
+                $new_title = mb_substr(trim(sanitize_text_field((string) $req->get_param('title'))), 0, 80);
+                if ($new_title !== '') {
+                    $updates['label'] = $new_title;
+                    $formats[] = '%s';
+                }
+            }
+            $wpdb->update($lists_table, $updates, ['id' => $raw_id, 'reader_key' => $reader_key], $formats, ['%d', '%s']);
+
+            if ($req->has_param('story_id') && $req->has_param('note')) {
+                $sid = absint($req->get_param('story_id'));
+                $note = mb_substr(sanitize_text_field((string) $req->get_param('note')), 0, 280);
+                if ($sid > 0) {
+                    $wpdb->update(
+                        $items_table,
+                        ['note' => $note],
+                        ['list_id' => $raw_id, 'story_id' => $sid],
+                        ['%s'],
+                        ['%d', '%d']
+                    );
+                }
+            }
+
+            $all = hw_get_user_custom_lists();
+            $updated = $all['list_' . $raw_id] ?? null;
+            return rest_ensure_response([
+                'ok' => true,
+                'list' => $updated,
+            ]);
+        },
+    ]);
+
+    register_rest_route('hearthwrite/v1', '/lists/public', [
+        'methods' => WP_REST_Server::READABLE,
+        'permission_callback' => '__return_true',
+        'callback' => static function (WP_REST_Request $req) {
+            $id = hw_parse_custom_list_id($req->get_param('id'));
+            if ($id > 0) {
+                $list = hw_get_public_rec_list($id, true);
+                if (!$list) {
+                    return new WP_Error('not_found', __('Reading list not found or private.', 'default'), ['status' => 404]);
+                }
+                return rest_ensure_response(['list' => $list]);
+            }
+            $limit = absint($req->get_param('limit')) ?: 8;
+            return rest_ensure_response(['lists' => hw_list_public_rec_lists($limit)]);
+        },
+    ]);
+});

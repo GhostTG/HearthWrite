@@ -77,6 +77,45 @@ if (!function_exists('hw_ui_theme_catalog')) {
     }
 }
 
+if (!function_exists('hw_ui_theme_user_owns')) {
+    /**
+     * Whether a user owns a site-wide UI theme from hw_ui_theme_catalog().
+     */
+    function hw_ui_theme_user_owns($user_id, $key) {
+        $key = sanitize_key((string) $key);
+        $catalog = hw_ui_theme_catalog();
+        if (!isset($catalog[$key])) {
+            return false;
+        }
+        if (!empty($catalog[$key]['free'])) {
+            return true;
+        }
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return false;
+        }
+        $owned = get_user_meta($user_id, 'hw_owned_ui_themes', true);
+        return is_array($owned) && in_array($key, $owned, true);
+    }
+}
+
+if (!function_exists('hw_ui_theme_owned_catalog')) {
+    /**
+     * Subset of hw_ui_theme_catalog() owned by $user_id.
+     *
+     * @return array<string,array<string,mixed>>
+     */
+    function hw_ui_theme_owned_catalog($user_id = 0) {
+        $out = [];
+        foreach (hw_ui_theme_catalog() as $key => $info) {
+            if (hw_ui_theme_user_owns($user_id, $key)) {
+                $out[$key] = $info;
+            }
+        }
+        return $out;
+    }
+}
+
 if (!function_exists('hw_ui_theme_sanitize')) {
     function hw_ui_theme_sanitize($key) {
         $key = sanitize_key((string) $key);
@@ -311,8 +350,26 @@ if (!function_exists('hw_ui_theme_parts_set')) {
     }
 }
 
+function hw_cursor_fx_scopes() {
+    return [
+        'off' => __('Off', 'default'),
+        'activities' => __('Activities only', 'default'),
+        'studio' => __('While in the Studio', 'default'),
+        'everywhere' => __('Everywhere', 'default'),
+    ];
+}
+
+function hw_cursor_fx_sanitize($raw, $fallback = 'activities') {
+    return is_string($raw) && isset(hw_cursor_fx_scopes()[$raw]) ? $raw : $fallback;
+}
+
+function hw_cursor_fx_get($user_id = 0, $fallback = 'activities') {
+    $user_id = absint($user_id) ?: get_current_user_id();
+    return hw_cursor_fx_sanitize($user_id ? get_user_meta($user_id, 'hw_cursor_fx_scope', true) : '', $fallback);
+}
+
 /**
- * Stamp html[data-hw-theme] and per-part toggle attributes before paint.
+ * Stamp theme, cursor scope, and per-part toggle attributes before paint.
  */
 add_filter('language_attributes', static function ($output) {
     if (is_admin()) {
@@ -326,6 +383,7 @@ add_filter('language_attributes', static function ($output) {
         'data-hw-theme' => $theme,
         'data-hw-scheme' => $scheme,
         'data-hw-theme-uri' => rtrim($theme_uri, '/'),
+        'data-hw-cursor-fx' => hw_cursor_fx_get(),
     ];
     foreach ($parts as $pk => $enabled) {
         $attrs['data-hw-theme-' . $pk] = $enabled ? '1' : '0';
@@ -340,6 +398,24 @@ add_filter('language_attributes', static function ($output) {
     }
     return $output;
 }, 20);
+
+add_action('wp_head', static function () {
+    if (is_admin() || hw_cursor_fx_get(0, null) !== null) {
+        return;
+    }
+    ?>
+    <script>
+    try {
+        var hwCursorScope = localStorage.getItem("hw:cursorFx");
+        if (["off", "activities", "studio", "everywhere"].includes(hwCursorScope)) {
+            document.documentElement.setAttribute("data-hw-cursor-fx", hwCursorScope);
+        }
+    } catch (error) {
+        // The server-stamped default remains when storage is unavailable.
+    }
+    </script>
+    <?php
+}, 0);
 
 /**
  * Paint ivory on hub canvases before stylesheets arrive.
@@ -437,4 +513,20 @@ add_action('wp_ajax_hw_ui_theme_parts_save', static function () {
     }
     $saved = hw_ui_theme_parts_set(get_current_user_id(), $parts);
     wp_send_json_success(['parts' => $saved]);
+});
+
+add_action('wp_ajax_hw_cursor_fx_save', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $scope = hw_cursor_fx_sanitize(wp_unslash($_POST['scope'] ?? ''), null);
+    if ($scope === null) {
+        wp_send_json_error(['message' => __('Invalid cursor effect scope.', 'default')], 400);
+    }
+    $user_id = get_current_user_id();
+    if (hw_cursor_fx_get($user_id, null) !== $scope && !update_user_meta($user_id, 'hw_cursor_fx_scope', $scope)) {
+        wp_send_json_error(['message' => __('Could not save.', 'default')], 500);
+    }
+    wp_send_json_success(['scope' => $scope]);
 });

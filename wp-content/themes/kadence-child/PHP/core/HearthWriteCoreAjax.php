@@ -19,6 +19,11 @@ function hw_reader_follows_story($story_id, $reader_key = '') {
     if ($reader_key === '') {
         $reader_key = hw_current_user_or_guest_key();
     }
+    if (function_exists('hw_db_get_interaction')) {
+        if (!empty(hw_db_get_interaction($story_id, 'follow', $reader_key)) || !empty(hw_db_get_interaction($story_id, 'favorite', $reader_key))) {
+            return true;
+        }
+    }
     if (hw_find_interaction($story_id, 'follow', $reader_key)) {
         return true;
     }

@@ -602,9 +602,22 @@ if (!function_exists('hw_collections_build_public_payload')) {
             ];
         }
 
+        // Optional shared Rec List (?rec_list=<id>) + community public Rec Lists rail.
+        $active_rec_list = null;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query param for shared Rec List spotlight.
+        $rec_list_id = isset($_GET['rec_list']) ? absint($_GET['rec_list']) : 0;
+        if ($rec_list_id > 0 && function_exists('hw_get_public_rec_list')) {
+            $active_rec_list = hw_get_public_rec_list($rec_list_id, true);
+        }
+        $public_rec_lists = function_exists('hw_list_public_rec_lists')
+            ? hw_list_public_rec_lists(8)
+            : [];
+
         return [
             'h3' => $h3,
             'want_to_read' => $want_to_read,
+            'active_rec_list' => $active_rec_list,
+            'public_rec_lists' => $public_rec_lists,
             'genre_spotlight' => $h3['genre_spotlight'] ?? null,
             'flags' => [
                 'react_enabled' => hw_collections_react_enabled(),

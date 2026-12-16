@@ -219,6 +219,8 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_create_embers_checkout' => ['limit' => 10, 'window' => 300],
             'hw_create_billing_portal' => ['limit' => 10, 'window' => 300],
             'hw_create_tip_checkout' => ['limit' => 10, 'window' => 300],
+            'hw_checkout_create' => ['limit' => 10, 'window' => 300],
+            'hw_checkout_confirm' => ['limit' => 30, 'window' => 300],
             'hw_save_support_url' => ['limit' => 20],
             'hw_connect_onboard' => ['limit' => 10, 'window' => 300],
             'hw_connect_status' => ['mutating' => false, 'limit' => 30],
@@ -339,6 +341,8 @@ if (!function_exists('hw_ajax_action_registry')) {
 
             /* UI theme */
             'hw_ui_theme_save' => ['limit' => 30],
+            'hw_ui_theme_parts_save' => ['limit' => 30],
+            'hw_cursor_fx_save' => ['limit' => 30],
         ];
 
         /**

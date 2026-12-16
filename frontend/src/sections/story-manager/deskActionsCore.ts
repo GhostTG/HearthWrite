@@ -4,7 +4,7 @@ import { ManagerRequestError, postManager } from "./api";
 import { asLinks, asPayload, asTree } from "./deskPatch";
 import type { DeskAction, DeskFlags, DeskState } from "./deskState";
 import type { Slot } from "./treeOps";
-import type { ChapterRow, DeskMode, EntityRow, IndexCategory, NoteRow, StoryBrief } from "./types";
+import type { ChapterMetaExtras, ChapterRow, DeskMode, EntityRow, IndexCategory, NoteRow, StoryBrief } from "./types";
 import type { MoveTarget } from "./StructureTree";
 
 export type OpenChapterOptions = { keepMode?: boolean };
@@ -33,7 +33,7 @@ export type DeskApi = {
   changeIndexCategory: (change: IndexChange) => Promise<void>;
   addPlotForCharacter: (name: string) => Promise<void>;
   saveChapterNote: (next: Partial<NoteRow> & { title: string; body: string }, onChapterId?: number) => Promise<NoteRow | undefined>;
-  saveChapterMeta: (id: number, summary: string, purpose?: string) => Promise<void>;
+  saveChapterMeta: (id: number, summary: string, purpose?: string, extras?: ChapterMetaExtras) => Promise<void>;
   linkPair: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => Promise<void>;
   unlink: (id: number) => Promise<void>;
   captureSelection: (name: string, type: "character" | "location") => Promise<void>;

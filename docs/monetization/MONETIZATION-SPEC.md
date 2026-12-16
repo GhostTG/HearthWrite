@@ -1,7 +1,7 @@
 # Monetization Architecture Spec
 
 > Audience: Cursor / engineers implementing the platform's monetization layer.
-> Stack: **Decided: custom WordPress plugin (Section 15, Option B)** on MySQL/MariaDB InnoDB tables, with a single `postTransaction()` class, system cron and a dedicated ledger DB user. Payments: Stripe Connect (Express) + Stripe Tax. Ads: AdSense with per-surface units. Launch: USD only, US payouts. The schema below is written Postgres-style; use the MySQL/MariaDB mapping in Section 15.
+> Stack: **Decided: custom WordPress plugin (Section 15, Option B)** on MySQL/MariaDB InnoDB tables, with a single `postTransaction()` class, system cron and a dedicated ledger DB user. Payments: Stripe Connect (Express) + Stripe Tax. Ads: AdSense with per-surface units (`chapter_top`, `chapter_bottom`, `browse_native`, `home_native`). Launch: USD billing, all Stripe Connect Express supported countries for payouts (W-9/1099 and W-8BEN via Stripe). The schema below is written Postgres-style; use the MySQL/MariaDB mapping in Section 15.
 > Scope: All phases are designed here; each phase is built behind feature flags. Build in the order given in Section 12.
 
 ---
@@ -16,9 +16,9 @@ Every module must satisfy these. If an implementation choice conflicts with one,
 4. **Config is the single source of truth for cuts.** The public transparency page and the payout calculations read the same config rows.
 5. **History is immutable.** Every transaction snapshots the rates that applied at the time. Changing a cut never rewrites past earnings.
 6. **Authors can audit every cent.** Any payout figure must be traceable to itemized source events in the UI.
-7. **No interruptions beyond the density rules.** Chapter pages carry at most the ad units allowed in Section 8 (at most one mid-content unit, only at a paragraph break, and none for subscribers). No popups, interstitials, or purchase prompts inside the text column.
+7. **No interruptions beyond the density rules.** Chapter pages carry at most the ad units allowed in Section 8 (at most `chapter_top` and `chapter_bottom` — zero mid-text interruptions, and zero external ads for subscribers). No popups, interstitials, or purchase prompts inside the text column.
 8. **Ads are always labeled.** Native ad units must carry a clearly visible "Ad" / "Sponsored" label (FTC requirement).
-9. **Buyers pay processing fees; authors get exactly their stated share of the listed price.** Payment-processing fees are added on top of the listed price and paid by the buyer. The fee is shown as its own line at checkout, before the buyer pays. The author always receives exactly (100 − cut)% of the **listed price**. The platform cut is pure platform revenue and no longer has to cover fees. The user-paid fee is non-refundable unless the refund policy (Section 11) says otherwise.
+9. **Buyers pay processing fees by default; authors get exactly their stated share of the listed price (with optional author-absorb toggle).** Payment-processing fees are added on top of the listed price and paid by the buyer by default, shown as a separate line at checkout before payment. Sub-\$5 micro-spends are routed primarily through Embers (fee paid once at top-up, zero per-spend checkout fee). On Author Memberships, Paid Chapters, and Book Downloads, authors may optionally enable **"absorb processing fee"** so the buyer pays the exact listed price and the actual provider processing fee is deducted from the author's share rather than added at checkout. The platform cut is always computed on the **listed price** and remains pure platform revenue. The user-paid fee is non-refundable unless the refund policy (Section 11) says otherwise.
 
 ---
 
@@ -65,8 +65,9 @@ Every module must satisfy these. If an implementation choice conflicts with one,
 | `payouts` | Balances, thresholds, withdrawals, tax info | 1 |
 | `author_dashboard` | Itemized earnings UI/API | 1 |
 | `transparency` | Public rates page | 1 |
+| `author_memberships` | Per-author recurring tiers + advance-chapter gating | 1 |
 | `cosmetics` | Shop, inventory, equip | 2 |
-| `author_memberships` | Per-author recurring tiers | 2 |
+| `book_downloads` | Completed-arc / book DRM-free EPUB/PDF bundles | 2 |
 | `season_pass` | Bundled advance access | 2 |
 | `site_currency` | Earned/spent in-platform credits | 2–3 |
 | `marketplace` | Job board / bounties | 3 |
@@ -110,15 +111,16 @@ platform_config
 | Key | Default | Notes |
 |---|---|---|
 | `ad_share.author_pct` | 70 | Author share of **net** ad revenue from **chapter-page ad units only** (what the network actually pays out, after its own fees). Platform keeps the remaining 30, plus 100% of browse/home ad revenue. Public. |
-| `tip.platform_pct` | 10 | Excludes processing (buyer pays fees on top). Author receives 90% of the listed tip. **Code change needed:** the repo currently splits tips 80/20 (`hw_monetization_fee_bps_*` in `HearthWriteMonetizationFees.php`). |
+| `tip.platform_pct` | 10 | Excludes processing (buyer pays fees on top). Author receives 90% of the listed tip. Synced in `HearthWriteMonetizationFees.php` (`hw_monetization_fee_bps_tips` = 1000). |
 | `tip.min_cents` | 500 | Kept at $5 for now. The cut no longer has to cover fees, so this is a product choice, not a margin floor. The real constraint is that the fixed part of the buyer fee (about $0.30) is a large share of a small card payment, which feels bad to the buyer. Decided: keep $5. Ember-funded tips can go lower still (Section 6.7). |
 | `chapter_purchase.platform_pct` | 20 | Excludes processing (buyer pays fees on top). |
 | `chapter_purchase.min_cents` | 200 | Kept at $2 per card transaction for the same buyer-fee reason as tips. Decided: keep. Purchases below this amount must be bundled (Section 6.3) or paid with Embers. |
-| `author_membership.platform_pct` | 10 | Phase 2. Excludes processing, the same basis as Patreon's 10% platform fee. |
+| `author_membership.platform_pct` | 10 | Phase 1. Excludes processing (buyer pays fees on top by default, or author may toggle "absorb fee"). Same 10% platform basis as Patreon. |
 | `author_membership.min_tier_cents` | 500 | Kept at $5/month. No longer needed for margin; kept so the monthly buyer fee stays a small share of the charge. Decided: keep. |
-| `subscription_share.author_pct` | 0 | **DEFERRED.** Would pay authors a percentage of net subscription revenue by reader reading time (Section 6.4b). Off because it comes out of platform margin. Do not build for now. |
-| `payments.buyer_fee` | `{"pct":2.9,"fixed_cents":30}` | Fee added on top of the listed price at checkout and paid by the buyer. Must be set at or above the provider's real fee schedule (fee guard, below). Actual provider fees are recorded from provider data. |
-| `currency_exchange.fee_pct` | 10 | Phase 3. Fee on cashing out `ember_payable`. **Code change needed:** the repo's live Creator Stripe cash-out fee is 5%. |
+| `book_download.platform_pct` | 10 | Phase 2. Completed-arc / book DRM-free EPUB/PDF one-time purchases (90% author / 10% platform; optional author "absorb fee" toggle). |
+| `subscription_share.author_pct` | 0 | **DEFERRED.** Site-wide Reader Premium is decoupled from author early-access chapters and instead includes a monthly Ember stipend that readers spend directly on authors (Section 6.1). Reading-time share (Section 6.4b) remains deferred. |
+| `payments.buyer_fee` | `{"pct":2.9,"fixed_cents":30}` | Fee added on top of the listed price at checkout and paid by the buyer by default (unless the author enabled the optional "absorb fee" toggle on memberships/chapters/books). Must be set at or above the provider's real fee schedule (fee guard, below). Actual provider fees are recorded from provider data. |
+| `currency_exchange.fee_pct` | 0 | **0% extra cash-out cut on earned `ember_payable`** (no double-dip on top of product platform cuts). Synced in `HearthWriteMonetizationFees.php` (`hw_monetization_fee_bps_payout` = 0). |
 | `ember.cents_per_ember` | 1 | Fixed public rate (100 Embers = $1.00). Used for top-up and for converting `ember_payable` to cash. |
 | `ember.min_pack_cents` | 500 | Kept at $5. The buyer pays the card fee on top, so this no longer protects margin. It keeps the fixed fee a small share of the top-up. Decided: keep. |
 | `cosmetics.median_daily_wisps` | derived | Median daily Wisp income of active users. Cannot exceed `hw_wisps_daily_earn_cap` (25). |
@@ -130,7 +132,9 @@ platform_config
 | `promo.price_tiers` | JSON | Phase 3. Fixed-price tiers (e.g., `[{ "name": "Spotlight", "price_cents": 500, "impressions": 20000, "days": 7 }, ...]`). No bidding. Platform keeps 100% (less processing fees). |
 | `promo.max_active_campaigns_per_story` | 1 | Phase 3. Weekly cap per story to prevent whale dominance |
 | `promo.min_cpm_cents` | set from third-party RPM | Phase 3. Price floor so house campaigns never displace higher-paying ads at a loss |
-| `payout.min_threshold_cents` | 2000 | $20 minimum payout. **Code change needed:** the repo's `hw_stripe_payout_min_embers()` default is 2,500 Embers (~$25); it should be 2,000 Embers at the fixed rate. |
+| `payout.free_monthly_threshold_cents` | 5000 | **$50 free automatic monthly payout** (platform absorbs Stripe Connect Express payout cost out of its product-cut margin). |
+| `payout.min_threshold_cents` | 2000 | **$20 minimum** for early / on-demand withdrawal ($20–$49.99). Synced in `HearthWriteMonetizationFees.php` (`hw_stripe_payout_min_embers` = 2000, `hw_stripe_payout_free_monthly_min_embers` = 5000, `hw_stripe_payout_early_fee_cents` = 250). |
+| `payout.early_withdrawal_fee_cents` | 250 | **$2.50 flat Stripe pass-through fee** on early/on-demand withdrawals between $20 and $49.99 so the platform never loses money on Stripe Connect Express active-account + payout fees. |
 | `payout.hold_days` | 14 | Earnings sit in `pending` this long |
 | `payout.first_payout_hold_days` | 30 | Longer hold on an author's first payout |
 | `payout.max_negative_balance_cents` | 5000 | Chargeback debt tolerance; beyond this, payouts freeze and the account is reviewed (Section 11) |
@@ -196,9 +200,9 @@ user_subscriptions
   provider_subscription_id, grace_until
 ```
 
-- **Benefits**: no display ads, offline reading, early-access chapters (per Section 6.3).
+- **Benefits**: removes all **external / third-party ads** (internal promotions / boosted stories remain in discovery grids), offline reading, seasonal cosmetics, and a **monthly Ember stipend** (cash-accounted, credited as `ember_purchased`-class so it cannot be self-cashed-out and must be spent on authors, tips, chapters, memberships, or books). **Decoupled from author early-access chapters:** site-wide Reader Premium does **not** unlock author advance chapters (which belong to Author Memberships, Season Passes, and one-off chapter unlocks), eliminating author revenue cannibalization.
 - **Failed renewal**: `past_due` with a 5-day grace period before benefits stop.
-- **Revenue handling**: post each payment as `subscription_payment` crediting platform revenue. Subscription revenue is currently 100% platform revenue. **Known fairness gap (accepted for now):** subscribers see no ads, so their reading earns authors nothing from ad-share. The deferred reading-time share (Section 6.4b) is the designed fix; revisit once margins allow.
+- **Revenue handling**: post each payment as `subscription_payment` crediting platform revenue (with the monthly Ember stipend value reserved in `ember_liability`). When subscribers spend their monthly Ember stipend on authors, authors earn directly from the stories they read. Reading-time share (Section 6.4b) remains deferred.
 - Webhooks drive state; the UI never trusts client-side status.
 
 ### 6.2 Tips
@@ -223,7 +227,7 @@ chapter_access_rules
   published_at,
   free_release_at timestamptz,      -- REQUIRED when early_access = true
   one_off_price_cents null,
-  subscriber_access bool default true,
+  membership_tier_ids jsonb null,   -- author membership tiers that unlock this chapter
   CHECK (early_access = false OR free_release_at IS NOT NULL),
   CHECK (free_release_at >= published_at)
 
@@ -241,13 +245,14 @@ canRead(user, chapter):
   rule = rules[chapter]
   if !rule.early_access or now >= rule.free_release_at -> ALLOW (reason: 'free')
   if author or editor of story                         -> ALLOW (reason: 'author')
-  if user has active subscription and rule.subscriber_access -> ALLOW (reason: 'subscription')
+  if user has active author_membership covering rule   -> ALLOW (reason: 'author_membership')
+  if user has active season_pass covering chapter      -> ALLOW (reason: 'season_pass')
   if chapter_purchases exists for (user, chapter)      -> ALLOW (reason: 'purchased')
-  else DENY with { unlocks_at: rule.free_release_at, price_cents, can_subscribe }
+  else DENY with { unlocks_at: rule.free_release_at, price_cents, membership_tiers[] }
 ```
 
 - A scheduled job is NOT needed to "unlock" chapters; the time comparison in `canRead` handles it. (Avoids missed-job bugs.)
-- Locked-chapter UI must show: free release date, one-off price, subscription option.
+- Locked-chapter UI must show: free release date, author membership tier option(s), and one-off price (Embers or card).
 - **Purchase disclosure (required)**: the checkout screen must state "This chapter becomes free for everyone on <free_release_at>." If `free_release_at` is within `purchase.warn_hours`, require an explicit confirmation ("It's free in 6 hours. Buy anyway?"). Purchases below `chapter_purchase.min_cents` must be bundled (arc/multi-chapter cart) rather than sold singly.
 
 ### 6.4 Ad revenue share
@@ -281,7 +286,7 @@ ad_revenue_author_shares
 
 **Distribution algorithm (run at period close, monthly):**
 
-1. Ingest the ad network report **split by ad unit/surface** (manual upload or API) into `ad_revenue_period_lines`. **Scope decision: the author pool is funded only by ad units shown on chapter pages (`chapter_top`, `chapter_mid`).** Revenue from browse, home, and other discovery surfaces is platform revenue, because authors' chapter content did not earn it. The public transparency page must say "70% of net ad revenue earned on chapter pages." This requires separate ad units (or channels) per surface so the network report can be split; if the network cannot split by surface, do not launch ad-share until it can. `net = chapter-surface gross − network fees`.
+1. Ingest the ad network report **split by ad unit/surface** (manual upload or API) into `ad_revenue_period_lines`. **Scope decision: the author pool is funded only by ad units shown on chapter pages (`chapter_top`, `chapter_bottom`).** Revenue from browse, home, and other discovery surfaces is platform revenue, because authors' chapter content did not earn it. The public transparency page must say "70% of net ad revenue earned on chapter pages." This requires separate ad units (or channels) per surface so the network report can be split; if the network cannot split by surface, do not launch ad-share until it can. `net = chapter-surface gross − network fees`.
 2. `author_pool = floor(net * author_pool_pct / 100)`. Default `author_pool_pct` is 70 (author 70 / platform 30). The percentage always applies to **net** revenue actually received, never to gross figures the platform didn't collect.
 3. Count **valid, ad-bearing** views only: `is_valid = true AND ad_free = false`.
 4. For each story: `story_share = floor(author_pool * story_valid_views / total_valid_views)`.
@@ -293,7 +298,7 @@ ad_revenue_author_shares
 
 **Network capability check (do before choosing a network):** confirm in writing that the network can report revenue per page/URL or per custom channel. Self-serve tools such as AdSense custom/URL channels and Ad Manager key-value reporting generally can; managed networks such as Mediavine or Raptive typically report at the site or ad-unit level, so plan on the proportional fallback with them unless they confirm otherwise.
 
-**Decided network:** start with **AdSense**, with per-surface ad units or custom channels named `chapter_top`, `chapter_mid` (these two feed the author pool), `browse_native` and `home_native` (platform only). Move to **Google Ad Manager** once traffic qualifies, keeping the same surface names as key-values. **Mediavine and Raptive are deferred.**
+**Decided network:** start with **AdSense**, with per-surface ad units or custom channels named `chapter_top`, `chapter_bottom` (these two feed the author pool), `browse_native` and `home_native` (platform only). Move to **Google Ad Manager** once traffic qualifies, keeping the same surface names as key-values. **Mediavine and Raptive are deferred.**
 
 **Fraud controls:** exclude self-views by the author; rate-limit repeat views per `viewer_hash`/chapter/day; flag outlier spikes for manual review before distribution.
 
@@ -327,20 +332,40 @@ subscription_author_shares
 
 **Valid seconds** exclude: idle time (no scroll/visibility activity), reads under 15 seconds, time beyond 2× the chapter's expected reading time (word count ÷ 200 wpm), and anything beyond a per-subscriber daily cap (default 4 hours). Authors cannot earn from their own subscriptions or from accounts flagged by the fraud scan.
 
-### 6.5 Author memberships (Phase 2)
+### 6.5 Author memberships (Phase 1)
 
 ```
 author_membership_tiers
-  id, author_id, name, price_cents, perks jsonb, active
+  id, author_id, name, price_cents, author_absorbs_fee bool default false,
+  perks jsonb, active
 
 author_memberships
   id, user_id, tier_id, status, provider_subscription_id,
   current_period_end, ...
 ```
 
-- Revenue: `author_membership.platform_pct` (default 10, **excluding processing**; the buyer pays fees on top) to platform, remainder of the listed tier price to the author's pending account. Tier prices below `author_membership.min_tier_cents` are rejected at save time.
-- Perks are metadata; enforceable perks (early chapters) integrate with `canRead` via a `membership_grants_access` link on `chapter_access_rules`.
+- Revenue: `author_membership.platform_pct` (default 10, **excluding processing**; the buyer pays fees on top by default, or the author may toggle `author_absorbs_fee = true` so the buyer pays the exact listed price and actual processing fees are deducted from the author's share). Tier prices below `author_membership.min_tier_cents` are rejected at save time.
+- Perks are metadata; enforceable perks (early chapters) integrate with `canRead` via `membership_tier_ids` on `chapter_access_rules`.
 - Supporter cosmetics are granted via the cosmetics module on membership start (see 6.8).
+
+### 6.5b Completed-arc / book downloads (Phase 2)
+
+```
+book_bundles
+  id, author_id, story_id, title, description, price_cents,
+  author_absorbs_fee bool default false,
+  format_flags jsonb,       -- ['epub', 'pdf'] (DRM-free)
+  chapter_range_json jsonb, -- chapters included in the compiled bundle
+  active
+
+book_bundle_purchases
+  id, user_id, bundle_id, amount_cents, platform_cut_cents, author_cents,
+  ledger_transaction_id, created_at, UNIQUE (user_id, bundle_id)
+```
+
+- One-time purchase of a clean, **DRM-free EPUB/PDF** edition of a completed arc or finished book while the web serial remains free to read on-site (Principle 2).
+- Revenue: `book_download.platform_pct` (default **10%**, giving authors **90%** of the listed price; buyer pays processing fee on top by default unless `author_absorbs_fee = true`). Purchasable via card or Embers.
+- Re-downloadable indefinitely from the reader's Library after purchase.
 
 ### 6.6 Season pass (Phase 2)
 
@@ -397,7 +422,7 @@ When Embers fund a tip, chapter purchase, membership, season pass or bounty payo
 1. Compute the split on the Ember amount using that product's platform cut and the standard rounding rule (platform `floor`, remainder to the recipient).
 2. Credit the recipient's share to their **`ember_payable`** balance. The cash value is fixed at spend time at `ember.cents_per_ember` and snapshotted in `config_snapshot`.
 3. The recipient's earnings go through the normal hold: pending for `payout.hold_days` (`payout.first_payout_hold_days` for a first payout), then available.
-4. **Cash-out** of `ember_payable` requires KYC/tax verification, matured (non-pending) funds, an available balance of at least `payout.min_threshold_cents`, and a non-negative balance. It posts a `currency_conversion` that applies `currency_exchange.fee_pct`, followed by a `payout` (Section 7).
+4. **Cash-out** of `ember_payable` requires KYC/tax verification, matured (non-pending) funds, an available balance of at least `payout.min_threshold_cents` ($20), and a non-negative balance. There is **0% extra percentage cash-out cut** (`currency_exchange.fee_pct = 0`); payout fees follow Section 7 (free monthly payout at $50+, or flat $2.50 Stripe pass-through fee for early withdrawals between $20 and $49.99).
 5. The buyer's own `ember_purchased` balance is never cashable, no matter how it moves. Self-dealing detection (Section 11) blocks round-tripping through alt accounts or circular gifts.
 
 **Ledger postings (cash ledger, Section 5):**
@@ -434,7 +459,7 @@ On a chargeback: (1) claw back any **unspent** `ember_purchased` from that top-u
 
 ```
 cosmetic_items
-  id, slug, name, category ('border'|'banner'|'badge'|'username_effect'|'theme'|'reader_skin'|'pack'),
+  id, slug, name, category ('border'|'banner'|'badge'|'username_effect'|'theme'|'reader_skin'|'map_skin'|'map_asset_pack'|'pack'),
   price_wisps bigint null,                 -- null = not buyable with Wisps
   price_embers bigint null,                -- null = not buyable with Embers
   est_days_to_earn numeric null,           -- price_wisps / cosmetics.median_daily_wisps (recomputed when config changes)
@@ -470,6 +495,7 @@ The repo (`HearthWriteCosmetics.php`) currently stores a hand-set `rarity` per i
 3. **Owner badge snapshot (decided)**: existing owners keep a cosmetic snapshot of the rarity they bought (`user_inventory.rarity_at_acquisition`, shown as a small "original" badge). New acquisitions show the derived rarity.
 4. **Cutover**: in one release, swap `rarity` to the derived value, make the column read-only (writes only through the derivation service), write the owner rarity snapshots, and log every change to the config audit log. Rollback restores from the dry-run report.
 - **Early-supporter packs** (repo: First Flame): grant-only, via `hw_cosmetic_pack_grant_early_supporter()`.
+- **Map skins & Atlas asset packs** (`category` = `'map_skin'` | `'map_asset_pack'`): thematic customization packs for Story Manager's Atlas / interactive maps (e.g., *Sci-Fi / Future*, *High Fantasy*, custom terrain textures, map markers/pins, compass roses, and border styles). Purchasable with Wisps or Embers (or Ember-only curated packs) under the same fixed-price, no-gacha rules (Principle 3) and Identity Firewall (purely visual worldbuilding customization; never gates core Atlas functionality or organic discovery).
 - Equip validates ownership server-side.
 - Earn rules are data-driven: a job or event handler evaluates `milestone_type` events against `cosmetic_earn_rules` and grants items idempotently.
 - **Constraints:** no randomization, no timers on availability, seasonal items must be re-earnable, and fixed visible prices in both currencies (Principle 3).
@@ -537,9 +563,11 @@ payouts
 ```
 
 Rules:
-- Eligible when `available >= payout.min_threshold_cents`, KYC/tax info verified.
-- Weekly automatic payout run plus optional manual "withdraw" (rate-limited). Only matured, available balances of at least $20 are paid.
-- Payout posts `payout` ledger transaction (author available → provider clearing); failure posts `payout_reversal`.
+- Eligible when `available >= payout.min_threshold_cents` ($20), KYC/tax info verified (Stripe Connect Express across all supported countries; W-9/1099 for US, W-8BEN/local KYC for international).
+- **Free monthly automatic payout at $50+ (`payout.free_monthly_threshold_cents`):** monthly `payout_run` automatically pays out all eligible balances ≥ $50 with **$0 fee to the author** (platform absorbs Stripe Connect Express costs out of its product-cut margin).
+- **Early / on-demand withdrawal ($20–$49.99):** authors may request a manual withdrawal (rate-limited) starting at $20 (`payout.min_threshold_cents`) with a flat **$2.50 Stripe pass-through fee** (`payout.early_withdrawal_fee_cents`) deducted transparently before transfer.
+- **0% percentage cash-out cut:** earned `ember_payable` converts 1:1 to USD at `ember.cents_per_ember` with no second percentage cut.
+- Payout posts `payout` ledger transaction (author available → provider clearing, plus `fee_recovery` if early withdrawal fee applies); failure posts `payout_reversal`.
 - Never pay from `pending`. Hold applies to all earning types (`payout.hold_days`; `payout.first_payout_hold_days` for an author's first payout).
 - Payouts are blocked while an author's balance is negative (Section 11).
 - Provide authors a CSV/JSON statement export and annual earnings summary for tax records.
@@ -552,16 +580,15 @@ Rules:
 
 | Chapter length | Max ad units |
 |---|---|
-| < 1,500 words | 1 (top banner/native) |
-| 1,500–4,000 words | 2 (top + one mid-content at a paragraph break) |
-| > 4,000 words | 2 (hard cap; do not scale with length) |
+| < 1,500 words | 1 (`chapter_top` or `chapter_bottom`) |
+| ≥ 1,500 words | 2 (`chapter_top` + `chapter_bottom` post-chapter, between chapter end and comments/next-chapter; hard cap — **zero mid-text ads**) |
 
-- Subscribers: 0 ads. Always. No sponsored placements for subscribers.
-- Forbidden: popups, interstitials, autoplay audio/video, full-screen overlays, between-chapter forced ads.
+- **Subscribers (`reader_premium`)**: **0 external / third-party ads** (always — zero chapter-page external ads and zero external native cards). **Internal promotions / boosted stories** (Section 6.10) **remain visible in their discovery grid slots** for Reader Premium members, because they are ecosystem-native story promotions rather than third-party ads (and never appear inside chapter text).
+- Forbidden: **mid-chapter / mid-paragraph ads**, popups, interstitials, autoplay audio/video, full-screen overlays, between-chapter forced ads.
 - Frequency cap per session (configurable).
 - **Native ad cards** on browse/discovery grids only (never inside the reading column): `<StoryCard variant="ad" />` shares base styles with story cards, populated from the ad network's native data (headline, image, advertiser, CTA). Must render a persistent, high-contrast "Ad" label in a fixed position. Inject every Nth card (config `ads.native_interval`, default 9).
-- **House promotion campaigns** (Section 6.10) fill the same native slots as third-party ads, carry the same "Ad" label, and are subject to the same frequency and density limits.
-- Ad units are named by surface (`chapter_top`, `chapter_mid`, `browse_native`, `home_native`) so network reports can be split. Only `chapter_*` revenue feeds the author pool (Section 6.4).
+- **House promotion campaigns / boosted stories** (Section 6.10) fill native discovery slots, carry a clear "Sponsored" / "Ad" label, stay visible to both free and Reader Premium users, and are subject to the same frequency and density limits.
+- Ad units are named by surface (`chapter_top`, `chapter_bottom`, `browse_native`, `home_native`) so network reports can be split. Only `chapter_*` revenue feeds the author pool (Section 6.4).
 - Network-level controls to configure: blocked categories (gambling, dating, alcohol, political), blocked formats (autoplay, expandable, interstitial), advertiser blocklist table `ad_blocklist (type, value, reason)`.
 - Ad service must degrade gracefully (no layout shift; reserve space; if ad fails, collapse the slot).
 
@@ -608,7 +635,7 @@ Rules:
 | `mature_pending_balances` | nightly | Move entries past hold window to `available` |
 | `close_ad_period` | monthly | Close, compute, distribute (admin-triggered after revenue import) |
 | `subscription_grace_expiry` | hourly | Expire `past_due` subscriptions past grace |
-| `payout_run` | weekly | Queue and send eligible payouts |
+| `payout_run` | monthly | Queue and send eligible free monthly payouts (≥ $50) |
 | `earn_rule_evaluator` | event-driven | Grant earned cosmetics/credits |
 | `season_pass_deadline_check` | daily | Trigger refunds on missed delivery |
 | `bounty_auto_release` | daily | Release escrow on unresponsive posters |
@@ -635,24 +662,25 @@ Rules:
 
 ## 12. Build order
 
-0. Scaffold the custom WordPress plugin (Section 15, Option B): InnoDB tables, the `postTransaction()` class, a dedicated ledger DB user and system cron. Set up Stripe Connect (Express) and Stripe Tax in test mode. Create AdSense units or custom channels `chapter_top`, `chapter_mid`, `browse_native` and `home_native`, and confirm the per-surface revenue split (Section 6.4).
+0. Scaffold the custom WordPress plugin (Section 15, Option B): InnoDB tables, the `postTransaction()` class, a dedicated ledger DB user and system cron. Set up Stripe Connect (Express, all supported countries) and Stripe Tax in test mode. Create AdSense units or custom channels `chapter_top`, `chapter_bottom`, `browse_native` and `home_native`, and confirm the per-surface revenue split (Section 6.4).
 1. `config` (including the fee guard) + `ledger` + tests that debits always equal credits
 2. `payments` provider abstraction + webhook pipeline (stubbed provider first)
 3. `access` (chapter rules + `canRead`) with the immutability trigger
-4. `subscriptions`
-5. `tips`
-6. `chapter_purchases`
-7. `ads` placement rules + view event logging
-8. `ad_revenue_share` period close + attribution strategies (the deferred `subscription_share`, Section 6.4b, is skipped)
-9. `payouts` + author profiles
-10. `author_dashboard` + statement export
-11. `transparency` public page
-12. **Phase 1 complete → ship.**
-13. Phase 2: author memberships → season pass → site currency → cosmetics (Wisps reconciliation resolved; see Sections 6.7–6.8)
-14. Phase 3: marketplace → promotion campaigns → cash-out (after legal review)
-15. Phase 4: analytics tier → licensing
+4. `subscriptions` (Reader Premium with monthly Ember stipend, decoupled from early-access)
+5. `author_memberships` (recurring author tiers + advance-chapter gating)
+6. `tips`
+7. `chapter_purchases`
+8. `ads` placement rules (`chapter_top` + `chapter_bottom`) + view event logging
+9. `ad_revenue_share` period close + attribution strategies (the deferred `subscription_share`, Section 6.4b, is skipped)
+10. `payouts` + author profiles (free monthly ≥ $50; early $20–$49.99 with $2.50 pass-through fee)
+11. `author_dashboard` + statement export
+12. `transparency` public page
+13. **Phase 1 complete → ship.**
+14. Phase 2: completed-arc / book downloads (DRM-free EPUB/PDF) → season pass → site currency → cosmetics (Wisps reconciliation resolved; see Sections 6.7–6.8)
+15. Phase 3: marketplace → promotion campaigns → cash-out (after legal review)
+16. Phase 4: analytics tier → licensing
 
-All features ship behind flags: `monetization.subscriptions`, `.tips`, `.advance_chapters`, `.ad_share`, `.subscription_share`, `.cosmetics`, `.memberships`, `.season_pass`, `.currency`, `.marketplace`, `.promotions`, `.native_ads`.
+All features ship behind flags: `monetization.subscriptions`, `.memberships`, `.tips`, `.advance_chapters`, `.book_downloads`, `.ad_share`, `.subscription_share`, `.cosmetics`, `.season_pass`, `.currency`, `.marketplace`, `.promotions`, `.native_ads`.
 
 ---
 
@@ -700,8 +728,18 @@ All features ship behind flags: `monetization.subscriptions`, `.tips`, `.advance
 - Subscription revenue is **not** shared with authors for now (reading-time share deferred, Section 6.4b).
 - Chargeback policy (Section 11) and purchase-time free-release disclosure (Section 6.3).
 
+- **Decided in v3.4 (2026-12-15):**
+  - **Ember cash-out & payouts:** 0% extra cash-out cut on earned `ember_payable` (`currency_exchange.fee_pct = 0`); free automatic monthly payout at $50+ (`payout.free_monthly_threshold_cents = 5000`); early/on-demand withdrawal from $20–$49.99 pays flat $2.50 Stripe pass-through fee (`payout.early_withdrawal_fee_cents = 250`). Peer Ember gift fee remains 5%.
+  - **Reader Premium ad rule & decoupling:** `reader_premium` removes **only external / third-party ads** (internal promotions / boosted stories remain in discovery grids); decoupled from author early-access chapters and instead grants a monthly Ember stipend to spend directly on authors.
+  - **Map skins & Atlas asset packs (Cosmetics):** added `map_skin` and `map_asset_pack` categories (e.g., future/sci-fi, fantasy map themes, pins, markers, cartography ornaments) purchasable with Wisps or Embers under fixed-price / Identity Firewall rules.
+  - **Author Memberships promoted to Phase 1** alongside Tips, Paid Chapters, and Ad Share.
+  - **Zero mid-chapter ads:** replaced `chapter_mid` with `chapter_bottom` (post-chapter). Max 2 units (`chapter_top` + `chapter_bottom`).
+  - **Processing fees:** buyer-paid default retained; sub-$5 micro-spends routed through Embers; optional author **"absorb fee"** toggle on Author Memberships, Paid Chapters, and Book Downloads.
+  - **International launch payouts:** all Stripe Connect Express supported countries at launch (USD billing, W-9/1099 & W-8BEN handled by Stripe).
+  - **Completed-Arc / Book Downloads (Phase 2):** DRM-free EPUB/PDF bundles at 90% author / 10% platform (`book_download.platform_pct = 10`).
+
 **Still open**
-- None. All open decisions are resolved as of v3.3.
+- None. All open decisions are resolved as of v3.4.
 
 ---
 
@@ -743,3 +781,5 @@ This revision resolved: Principle 1 wording and attribution method; ad pool scop
 **v3.2 (2026-10-12):** weekly payouts (§7, `payout_run`); peer Ember gift fee 5% (`ember.peer_gift_fee_pct`); owners keep a rarity snapshot through the migration; minimums kept; 14-day Ember refund window confirmed; `cosmetics.embers_per_wisp_ratio` = 0.1 (10 Wisps = 1 Ember); these items moved from open to decided.
 
 **v3.3 (2026-10-12):** platform decided (custom WordPress plugin, Option B; Option A kept as a future extraction path); Stripe Connect Express + Stripe Tax; AdSense with per-surface units/channels (`chapter_top`, `chapter_mid`, `browse_native`, `home_native`), Ad Manager later, Mediavine and Raptive deferred; launch is USD only with US payouts (W-9/1099 via Stripe); Stack header and build-order step 0 updated; no open decisions remain.
+
+**v3.4 (2026-12-15):** eliminated double-cut on Ember cash-out (`currency_exchange.fee_pct = 0`) and switched to free monthly payouts at $50+ with optional early withdrawal ($20–$49.99) carrying a flat $2.50 Stripe pass-through fee; decoupled site-wide Reader Premium from author early-access chapters and added a monthly Ember stipend; promoted Author Memberships to Phase 1; replaced `chapter_mid` with `chapter_bottom` (zero mid-text ads); added optional author "absorb processing fee" toggle on memberships/chapters/books and routed sub-$5 micro-spends through Embers; expanded launch payouts to all Stripe Connect Express countries (USD billing); added Completed-Arc / Book Downloads (DRM-free EPUB/PDF, 90% author / 10% platform) to Phase 2.

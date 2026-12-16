@@ -44,11 +44,11 @@ final class AdCampaignTest extends HearthwriteTestCase {
         );
     }
 
-    public function test_tip_fee_defaults_to_twenty_percent() {
-        $this->assertSame(2000, hw_monetization_fee_bps_tips());
+    public function test_tip_fee_defaults_to_ten_percent() {
+        $this->assertSame(1000, hw_monetization_fee_bps_tips());
         $split = hw_monetization_split_amount(100, hw_monetization_fee_bps_tips());
-        $this->assertSame(80, $split['creator']);
-        $this->assertSame(20, $split['platform']);
+        $this->assertSame(90, $split['creator']);
+        $this->assertSame(10, $split['platform']);
     }
 
     public function test_author_campaign_debits_embers_and_leaves_delivery_budget() {

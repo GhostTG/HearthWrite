@@ -196,7 +196,11 @@ function hw_arena_render_cap_stats($votes, $words, $comments = 0): string {
             $src = $base . $b['name'] . '.svg';
             ?>
             <span class="cap-stat" title="<?php echo esc_attr($b['label']); ?>">
-                <img class="hw-pack-icon cap-stat__icon" src="<?php echo esc_url($src); ?>" alt="" width="16" height="16" decoding="async" aria-hidden="true" />
+                <?php if (function_exists('hw_pack_icon_html')) : ?>
+                    <?php echo hw_pack_icon_html((string) $b['name'], 'cap-stat__icon', 16); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php else : ?>
+                    <img class="hw-pack-icon cap-stat__icon" src="<?php echo esc_url($src); ?>" alt="" width="16" height="16" decoding="async" aria-hidden="true" />
+                <?php endif; ?>
                 <span class="cap-stat__val"<?php echo !empty($b['vote']) ? ' data-hw-arena-vote-count' : ''; ?>><?php echo esc_html($b['value']); ?></span>
             </span>
         <?php endforeach; ?>

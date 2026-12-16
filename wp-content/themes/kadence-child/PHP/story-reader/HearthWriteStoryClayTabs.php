@@ -499,8 +499,13 @@ if (!function_exists('hw_story_clay_review_card')) {
                 </div>
                 <div class="hw-review-score" aria-label="<?php echo esc_attr(sprintf(__('%s out of 5', 'default'), hw_hero_clean_score($overall))); ?>"><?php echo hw_hero_star_text($overall); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
             </header>
-            <?php if ($text !== '') : ?>
-                <p class="hw-review-text"><?php echo wp_kses_post($text); ?></p>
+            <?php if ($text !== '') :
+                $safe_review_html = wp_kses_post($text);
+                if (function_exists('hw_format_inline_spoilers_html')) {
+                    $safe_review_html = hw_format_inline_spoilers_html($safe_review_html, true);
+                }
+                ?>
+                <p class="hw-review-text"><?php echo $safe_review_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized via wp_kses_post + escaped spoiler button wrapper ?></p>
             <?php else : ?>
                 <p class="hw-review-text hw-empty"><?php esc_html_e('This reader left a rating without a written review.', 'default'); ?></p>
             <?php endif; ?>
@@ -578,6 +583,7 @@ if (!function_exists('hw_story_clay_review_form')) {
                 </div>
             </details>
             <div class="hw-story-composer__foot">
+                <button class="cbtn sm" type="button" data-hw-insert-spoiler><?php esc_html_e('Spoiler tag', 'default'); ?></button>
                 <button class="cbtn pri" type="submit"><?php esc_html_e('Write a review', 'default'); ?></button>
                 <p class="hw-form-message" data-hw-review-message></p>
             </div>

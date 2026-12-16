@@ -366,5 +366,155 @@
         });
       });
     }
+
+    var spoilerGuardBtn = community.querySelector("[data-hw-spoiler-filter]");
+    if (spoilerGuardBtn && list) {
+      spoilerGuardBtn.addEventListener("click", function () {
+        var nextOn = !spoilerGuardBtn.classList.contains("is-active");
+        spoilerGuardBtn.classList.toggle("is-active", nextOn);
+        spoilerGuardBtn.setAttribute("aria-pressed", nextOn ? "true" : "false");
+        community.setAttribute("data-spoiler-guard", nextOn ? "1" : "0");
+        var readerCh = parseInt(community.getAttribute("data-reader-chapter") || "0", 10) || 0;
+        list.querySelectorAll(".hw-story-community__row").forEach(function (row) {
+          if (row.getAttribute("data-user-unmasked") === "1") return;
+          var spCh = parseInt(row.getAttribute("data-spoiler-chapter") || "0", 10) || 0;
+          var spTag = row.getAttribute("data-spoiler-tag") === "1";
+          var beyond = (spCh > 0 && spCh > readerCh) || (spCh === 0 && spTag);
+          row.classList.toggle("is-spoiler-masked", nextOn && beyond);
+        });
+      });
+    }
+
+    community.addEventListener("click", function (ev) {
+      var unmask = ev.target.closest("[data-hw-unmask-thread]");
+      if (!unmask) return;
+      ev.preventDefault();
+      var row = unmask.closest(".hw-story-community__row");
+      if (row) {
+        row.setAttribute("data-user-unmasked", "1");
+        row.classList.remove("is-spoiler-masked");
+      }
+      unmask.hidden = true;
+    });
+  }
+
+  /* Inline click-to-reveal spoilers + ||spoiler|| composer wrap on Story Page. */
+  function toggleInlineSpoiler(sp) {
+    var rev = sp.classList.toggle("is-revealed");
+    sp.setAttribute("aria-expanded", rev ? "true" : "false");
+  }
+  root.addEventListener("click", function (ev) {
+    var sp = ev.target.closest("[data-hw-spoiler]");
+    if (sp) {
+      ev.preventDefault();
+      toggleInlineSpoiler(sp);
+      return;
+    }
+    var ins = ev.target.closest("[data-hw-insert-spoiler]");
+    if (ins) {
+      ev.preventDefault();
+      var form = ins.closest("form");
+      var ta = form ? form.querySelector("textarea") : null;
+      if (!ta) return;
+      var s = ta.selectionStart || 0;
+      var e = ta.selectionEnd || 0;
+      var val = ta.value || "";
+      var sel = val.slice(s, e) || "spoiler";
+      ta.value = val.slice(0, s) + "||" + sel + "||" + val.slice(e);
+      ta.focus();
+      ta.setSelectionRange(s + 2, s + 2 + sel.length);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  root.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var sp = ev.target.closest("[data-hw-spoiler]");
+    if (!sp) return;
+    ev.preventDefault();
+    toggleInlineSpoiler(sp);
+  });
+
+  /* Per-story notification cadence dropdown + Follow visibility sync. */
+  var notifyWrap = root.querySelector("[data-hw-story-notify-wrap]");
+  if (notifyWrap) {
+    var notifySummary = notifyWrap.querySelector("[data-hw-story-notify-summary]");
+    function syncNotifyFollowVisibility() {
+      var followBtn = root.querySelector(".hw-story-follow");
+      if (!followBtn) return;
+      var active = followBtn.classList.contains("is-active") || followBtn.getAttribute("aria-pressed") === "true";
+      notifyWrap.hidden = !active;
+      if (!active) notifyWrap.open = false;
+    }
+    if ("MutationObserver" in window) {
+      root.querySelectorAll(".hw-story-follow").forEach(function (fb) {
+        new MutationObserver(syncNotifyFollowVisibility).observe(fb, {
+          attributes: true,
+          attributeFilter: ["class", "aria-pressed"]
+        });
+      });
+    }
+    notifyWrap.addEventListener("click", function (ev) {
+      var modeBtn = ev.target.closest("[data-hw-story-notify-mode]");
+      if (!modeBtn) return;
+      ev.preventDefault();
+      var mode = modeBtn.getAttribute("data-hw-story-notify-mode") || "instant";
+      var restUrl = notifyWrap.getAttribute("data-rest-url") || "";
+      var nonce = notifyWrap.getAttribute("data-nonce") || "";
+      var restNonce = notifyWrap.getAttribute("data-rest-nonce") || "";
+      var storyId = notifyWrap.getAttribute("data-story-id") || "0";
+      if (!restUrl) return;
+      notifyWrap.querySelectorAll("[data-hw-story-notify-mode]").forEach(function (b) {
+        var on = b === modeBtn;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+      if (notifySummary) {
+        notifySummary.textContent =
+          mode === "digest" ? "Alerts \u00b7 Weekly" : mode === "mute" ? "Alerts \u00b7 Muted" : "Alerts \u00b7 Instant";
+      }
+      notifyWrap.open = false;
+      var headers = { "Content-Type": "application/json" };
+      if (nonce) headers["X-HW-Nonce"] = nonce;
+      if (restNonce) headers["X-WP-Nonce"] = restNonce;
+      fetch(restUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: headers,
+        body: JSON.stringify({ story_id: Number(storyId), mode: mode })
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data && data.label && notifySummary) {
+          notifySummary.textContent = data.label;
+        }
+      }).catch(function () {});
+    });
+    document.addEventListener("click", function (ev) {
+      if (notifyWrap.open && !notifyWrap.contains(ev.target)) {
+        notifyWrap.open = false;
+      }
+    });
+  }
+
+  /* Live scheduled chapter countdown refresh. */
+  function refreshScheduledReleasePills() {
+    var pills = root.querySelectorAll("[data-hw-release-ts]");
+    if (!pills.length) return;
+    var nowSec = Math.floor(Date.now() / 1000);
+    pills.forEach(function (pill) {
+      var ts = parseInt(pill.getAttribute("data-hw-release-ts") || "0", 10);
+      if (!ts) return;
+      var diff = ts - nowSec;
+      if (diff <= 0) {
+        pill.textContent = "Next chapter releasing shortly";
+        return;
+      }
+      var d = Math.floor(diff / 86400);
+      var h = Math.floor((diff % 86400) / 3600);
+      var m = Math.max(1, Math.floor((diff % 3600) / 60));
+      var cd = d > 0 ? (h > 0 ? d + "d " + h + "h" : d + "d") : h > 0 ? h + "h " + m + "m" : m + "m";
+      pill.textContent = (pill.textContent || "").replace(/\(in [^)]+\)/, "(in " + cd + ")");
+    });
+  }
+  if (root.querySelector("[data-hw-release-ts]")) {
+    window.setInterval(refreshScheduledReleasePills, 30000);
   }
 })();

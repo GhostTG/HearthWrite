@@ -149,9 +149,15 @@ if (!function_exists('hw_library_build_public_payload')) {
                     continue;
                 }
                 $story_ids = array_map('absint', (array) ($list['stories'] ?? []));
+                $raw_id = (int) ($list['raw_id'] ?? (function_exists('hw_parse_custom_list_id') ? hw_parse_custom_list_id($list['id'] ?? '') : 0));
                 $lists[] = [
                     'id' => (string) ($list['id'] ?? ''),
+                    'raw_id' => $raw_id,
                     'title' => (string) ($list['label'] ?? ''),
+                    'description' => (string) ($list['description'] ?? ''),
+                    'is_public' => !empty($list['is_public']),
+                    'share_url' => (string) ($list['share_url'] ?? (function_exists('hw_custom_list_share_url') ? hw_custom_list_share_url($raw_id) : '')),
+                    'notes' => (object) (is_array($list['notes'] ?? null) ? $list['notes'] : []),
                     'stories' => hw_library_react_cards_from_ids($story_ids, 40),
                 ];
             }

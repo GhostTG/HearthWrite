@@ -762,3 +762,30 @@
     padding: 0.55rem;
   }
 }
+
+.hw-social-post .hw-spoiler-inline {
+  display: inline;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: var(--hw-radius-sm);
+  background: color-mix(in srgb, var(--text) 14%, var(--well));
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.hw-social-post .hw-spoiler-inline__text {
+  filter: blur(5px);
+  opacity: 0.18;
+  user-select: none;
+  transition: filter 150ms ease, opacity 150ms ease;
+}
+
+.hw-social-post .hw-spoiler-inline.is-revealed {
+  background: color-mix(in srgb, var(--cbtn) 12%, var(--well));
+}
+
+.hw-social-post .hw-spoiler-inline.is-revealed .hw-spoiler-inline__text {
+  filter: none;
+  opacity: 1;
+  user-select: text;
+}

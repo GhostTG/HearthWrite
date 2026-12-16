@@ -140,6 +140,36 @@ if (!function_exists('hw_chapter_layout_v1_get_toc_rows')) {
     }
 }
 
+if (!function_exists('hw_chapter_author_note_html')) {
+    /**
+     * Render pre-chapter or post-chapter author's note callout when non-empty.
+     *
+     * @param int    $chapter_id
+     * @param string $position 'pre'|'post'
+     * @return string
+     */
+    function hw_chapter_author_note_html($chapter_id, $position = 'pre') {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0) {
+            return '';
+        }
+        $pos = $position === 'post' ? 'post' : 'pre';
+        $meta_key = $pos === 'post' ? 'hw_chapter_post_note' : 'hw_chapter_pre_note';
+        $note = trim((string) get_post_meta($chapter_id, $meta_key, true));
+        if ($note === '') {
+            return '';
+        }
+        $body_html = function_exists('hw_format_inline_spoilers_html')
+            ? hw_format_inline_spoilers_html($note, false)
+            : nl2br(esc_html($note));
+        $label = $pos === 'post' ? __("Author's afterword", 'default') : __("Author's note", 'default');
+        return '<aside class="hw-rd-author-note hw-rd-author-note--' . esc_attr($pos) . '" data-hw-author-note="' . esc_attr($pos) . '" aria-label="' . esc_attr($label) . '">'
+            . '<span class="hw-rd-author-note__k">' . esc_html($label) . '</span>'
+            . '<div class="hw-rd-author-note__body">' . $body_html . '</div>'
+            . '</aside>';
+    }
+}
+
 if (!function_exists('hw_chapter_reader_render_discussion_section')) {
     /**
      * Full chapter discussion block (matches HearthWriteChapterReader.js markup).
@@ -182,6 +212,9 @@ if (!function_exists('hw_chapter_reader_render_discussion_section')) {
                         </button>
                         <button type="button" class="hw-discussion-composer__ibtn" data-discussion-emoji aria-label="<?php echo esc_attr__('Insert emoji', 'default'); ?>">
                             <span class="hw-icon hw-icon-emoji" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" role="img"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 10h.01M15 10h.01"/></svg></span>
+                        </button>
+                        <button type="button" class="hw-discussion-composer__ibtn" data-discussion-spoiler title="<?php echo esc_attr__('Wrap spoiler ||text||', 'default'); ?>" aria-label="<?php echo esc_attr__('Insert spoiler tag', 'default'); ?>">
+                            <span class="hw-icon hw-icon-spoiler" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c5.2 0 9.3 3.6 10.5 7-0.5 1.4-1.4 2.8-2.6 3.9"/><path d="M6.2 6.3C4.3 7.6 2.9 9.6 2 12c1.2 3.4 5.3 7 10.5 7 1.8 0 3.5-0.4 5-1.2"/></svg></span>
                         </button>
                         <span class="hw-discussion-composer__sp" aria-hidden="true"></span>
                         <span class="hw-discussion-composer__count" data-discussion-char-count>0 / 2000</span>
@@ -295,6 +328,10 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         $comment_count = function_exists('hw_chapter_discussion_comment_count')
             ? (int) hw_chapter_discussion_comment_count($chapter_id)
             : (int) get_comments_number($chapter_id);
+        $para_counts = function_exists('hw_chapter_discussion_paragraph_counts')
+            ? hw_chapter_discussion_paragraph_counts($chapter_id)
+            : [];
+        $para_counts_json = wp_json_encode((object) $para_counts);
         $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
         $chapter_liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
 
@@ -328,7 +365,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         <main class="hw-chapter-main hw-rd-main">
             <div class="hw-reader-stream" data-hw-reader-stream>
-            <section class="hw-reader-chapter" data-hw-stream-chapter data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-chapter-index="<?php echo esc_attr((string) $chapter_ord); ?>" data-prev-chapter-id="<?php echo esc_attr((string) $prev_id); ?>" data-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-prev-permalink="<?php echo esc_url($prev_url); ?>" data-next-permalink="<?php echo esc_url($next_url); ?>" data-permalink="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-url="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-title="<?php echo esc_attr((string) get_the_title($chapter_id)); ?>" data-comment-count="<?php echo esc_attr((string) $comment_count); ?>" data-like-count="<?php echo esc_attr((string) $chapter_likes); ?>" data-liked="<?php echo $chapter_liked ? '1' : '0'; ?>" data-read-time="<?php echo esc_attr((string) $read_min); ?>" data-publish-date="<?php echo esc_attr((string) $date); ?>" data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-progress-percent="0" data-bookmark-state="0">
+            <section class="hw-reader-chapter" data-hw-stream-chapter data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-chapter-index="<?php echo esc_attr((string) $chapter_ord); ?>" data-prev-chapter-id="<?php echo esc_attr((string) $prev_id); ?>" data-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-prev-permalink="<?php echo esc_url($prev_url); ?>" data-next-permalink="<?php echo esc_url($next_url); ?>" data-permalink="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-url="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-title="<?php echo esc_attr((string) get_the_title($chapter_id)); ?>" data-comment-count="<?php echo esc_attr((string) $comment_count); ?>" data-paragraph-counts="<?php echo esc_attr(is_string($para_counts_json) ? $para_counts_json : '{}'); ?>" data-like-count="<?php echo esc_attr((string) $chapter_likes); ?>" data-liked="<?php echo $chapter_liked ? '1' : '0'; ?>" data-read-time="<?php echo esc_attr((string) $read_min); ?>" data-publish-date="<?php echo esc_attr((string) $date); ?>" data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-progress-percent="0" data-bookmark-state="0">
                 <header class="hw-rd-head">
                     <p class="hw-chapter-main__kicker hw-rd-kicker"><?php echo esc_html($kicker); ?></p>
                     <h1 class="hw-chapter-main__title hw-rd-title"><?php echo esc_html(get_the_title($chapter_id)); ?></h1>
@@ -338,6 +375,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span><?php echo esc_html($date); ?></span>
                     </p>
                 </header>
+                <?php echo hw_chapter_author_note_html($chapter_id, 'pre'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
                     <?php
                     $protected_chapter_content = function_exists('hw_anti_piracy_protect_chapter_html')
@@ -346,6 +384,8 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     echo $protected_chapter_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered chapter post content
                     ?>
                 </div>
+                <?php echo hw_chapter_author_note_html($chapter_id, 'post'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php if (function_exists('hw_chapter_poll_html')) { echo hw_chapter_poll_html($chapter_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button<?php echo $chapter_liked ? ' is-active' : ''; ?>" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>" aria-label="<?php echo esc_attr__('Like chapter', 'default'); ?>">
@@ -356,7 +396,13 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     </span>
                 </div>
                 <?php echo hw_chapter_reader_render_discussion_section($chapter_id, $comment_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo $is_chapter_page ? hw_reader_next_card_html($next_id, $next_url, $next_title) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php
+                if ($is_chapter_page) {
+                    echo $next_id > 0
+                        ? hw_reader_next_card_html($next_id, $next_url, $next_title)
+                        : (function_exists('hw_reader_caught_up_card_html') ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count) : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                }
+                ?>
                 <span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>
             </section>
             </div>
@@ -443,9 +489,16 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
         $comment_count = function_exists('hw_chapter_discussion_comment_count')
             ? (int) hw_chapter_discussion_comment_count($chapter_id)
             : (int) get_comments_number($chapter_id);
+        $para_counts = function_exists('hw_chapter_discussion_paragraph_counts')
+            ? hw_chapter_discussion_paragraph_counts($chapter_id)
+            : [];
+        $para_counts_json = wp_json_encode((object) $para_counts);
         $like_count = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
         $liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
 
+        $para_counts_payload = function_exists('hw_chapter_discussion_paragraph_counts')
+            ? hw_chapter_discussion_paragraph_counts($chapter_id)
+            : [];
         $payload = [
             'chapter_id' => $chapter_id,
             'story_id' => $story_id,
@@ -462,6 +515,13 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             'like_count' => $like_count,
             'liked' => $liked,
             'comment_count' => $comment_count,
+            'paragraph_counts' => (object) $para_counts_payload,
+            'pre_note_html' => hw_chapter_author_note_html($chapter_id, 'pre'),
+            'post_note_html' => hw_chapter_author_note_html($chapter_id, 'post'),
+            'poll_html' => function_exists('hw_chapter_poll_html') ? hw_chapter_poll_html($chapter_id) : '',
+            'caught_up_html' => ($next_id <= 0 && function_exists('hw_reader_caught_up_card_html'))
+                ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count)
+                : '',
             'bookmark_state' => false,
             'chapter_html' => $chapter_html,
             'toc_items' => array_map(static function ($r) use ($chapter_id) {

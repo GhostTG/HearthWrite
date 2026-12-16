@@ -9,7 +9,53 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_COMMUNITY_DB_VERSION')) {
-    define('HW_COMMUNITY_DB_VERSION', '1.6.0');
+    define('HW_COMMUNITY_DB_VERSION', '1.7.0');
+}
+
+if (!function_exists('hw_format_inline_spoilers_html')) {
+    /**
+     * Format ||spoiler|| and >!spoiler!< markers into click-to-reveal inline spoiler pills.
+     *
+     * @param string $text            Raw text or pre-escaped HTML.
+     * @param bool   $already_escaped True when $text has already been passed through wp_kses_post() / esc_html().
+     * @return string Safe HTML with click-to-reveal spoiler buttons.
+     */
+    function hw_format_inline_spoilers_html($text, $already_escaped = false) {
+        $html = $already_escaped ? (string) $text : nl2br(esc_html((string) $text));
+        if ($html === '' || (strpos($html, '||') === false && strpos($html, '!&lt;') === false && strpos($html, '!<') === false)) {
+            return $html;
+        }
+        $wrap = static function (array $m) {
+            $inner = trim((string) ($m[1] ?? ''));
+            if ($inner === '') {
+                return $m[0];
+            }
+            return '<button type="button" class="hw-spoiler-inline" data-hw-spoiler aria-expanded="false" aria-label="' . esc_attr__('Reveal spoiler', 'default') . '">'
+                . '<span class="hw-spoiler-inline__text">' . $inner . '</span>'
+                . '</button>';
+        };
+        // Discord-style ||spoiler||
+        $html = (string) preg_replace_callback('/\|\|([^\|\r\n]{1,600}?)\|\|/u', $wrap, $html);
+        // Escaped Markdown >!spoiler!< (&gt;!...!&lt;) and raw >!spoiler!<
+        $html = (string) preg_replace_callback('/&gt;!([^<\r\n]{1,600}?)!&lt;/u', $wrap, $html);
+        $html = (string) preg_replace_callback('/>!([^<\r\n]{1,600}?)!</u', $wrap, $html);
+        return $html;
+    }
+}
+
+if (!function_exists('hw_strip_inline_spoilers_preview')) {
+    /**
+     * Redact inline spoiler spans in short thread previews so list cards never leak plot twists.
+     *
+     * @param string $raw
+     * @return string
+     */
+    function hw_strip_inline_spoilers_preview($raw) {
+        $clean = (string) $raw;
+        $clean = (string) preg_replace('/\|\|([^\|\r\n]{1,600}?)\|\|/u', '[Spoiler]', $clean);
+        $clean = (string) preg_replace('/>!([^\r\n]{1,600}?)!</u', '[Spoiler]', $clean);
+        return $clean;
+    }
 }
 
 if (!function_exists('hw_community_table')) {
@@ -99,6 +145,7 @@ if (!function_exists('hw_community_install')) {
             status VARCHAR(16) NOT NULL DEFAULT 'visible',
             tag VARCHAR(32) NOT NULL DEFAULT '',
             topic_kind VARCHAR(32) NOT NULL DEFAULT 'discussion',
+            spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0,
             last_activity_at DATETIME NOT NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
@@ -884,6 +931,12 @@ if (!function_exists('hw_community_list_topics')) {
                 $rk = 'user_' . $uid;
                 $dedication = hw_chapter_discussion_reader_fan_profile($scope_id, $uid, $rk);
             }
+            $spoiler_ch = isset($row['spoiler_chapter']) ? max(0, (int) $row['spoiler_chapter']) : 0;
+            if ($spoiler_ch === 0 && preg_match('/\b(?:ch(?:apter)?\.?\s*)(\d{1,4})\b/i', (string) ($row['title'] ?? ''), $ch_m)) {
+                if ($row_tag === 'spoiler' || stripos((string) ($row['title'] ?? ''), 'spoiler') !== false) {
+                    $spoiler_ch = (int) $ch_m[1];
+                }
+            }
             $out[] = [
                 'id' => (int) $row['id'],
                 'title' => (string) $row['title'],
@@ -896,6 +949,7 @@ if (!function_exists('hw_community_list_topics')) {
                 'topic_kind' => sanitize_key((string) ($row['topic_kind'] ?? 'discussion')),
                 'tag' => $row_tag,
                 'tag_label' => $row_tag !== '' ? (string) ($catalog[$row_tag] ?? $row_tag) : '',
+                'spoiler_chapter' => $spoiler_ch,
                 'author_user_id' => $uid,
                 'author_rep' => hw_community_user_rep($uid, $scope_type, $scope_id),
                 'dedication_label' => (string) ($dedication['label'] ?? ''),

@@ -338,12 +338,18 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             $chapters_n = function_exists('hw_home_get_story_chapter_count')
                 ? (int) hw_home_get_story_chapter_count($story_id)
                 : 0;
+            $stat_ico = static function (string $key) use ($icon_base): string {
+                if (function_exists('hw_pack_icon_html')) {
+                    return hw_pack_icon_html($key, 'cap-stat__icon', 16);
+                }
+                return '<img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . $key . '.svg') . '" alt="">';
+            };
             $bits = '';
             if ($rating_label !== '' && $rating_label !== $na) {
-                $bits .= '<span class="cap-stat" title="' . esc_attr__('Rating', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-rating.svg') . '" alt=""><span class="cap-stat__val">' . esc_html($rating_label) . '</span></span>';
+                $bits .= '<span class="cap-stat" title="' . esc_attr__('Rating', 'default') . '">' . $stat_ico('stat-rating') . '<span class="cap-stat__val">' . esc_html($rating_label) . '</span></span>';
             }
-            $bits .= '<span class="cap-stat" title="' . esc_attr__('Views', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-readers.svg') . '" alt=""><span class="cap-stat__val">' . esc_html($views_label !== '' && $views_label !== $na ? $views_label : '0') . '</span></span>';
-            $bits .= '<span class="cap-stat" title="' . esc_attr__('Chapters', 'default') . '"><img class="cap-stat__icon hw-pack-icon" src="' . esc_url($icon_base . 'stat-chapters.svg') . '" alt=""><span class="cap-stat__val">' . esc_html((string) $chapters_n) . '</span></span>';
+            $bits .= '<span class="cap-stat" title="' . esc_attr__('Views', 'default') . '">' . $stat_ico('stat-readers') . '<span class="cap-stat__val">' . esc_html($views_label !== '' && $views_label !== $na ? $views_label : '0') . '</span></span>';
+            $bits .= '<span class="cap-stat" title="' . esc_attr__('Chapters', 'default') . '">' . $stat_ico('stat-chapters') . '<span class="cap-stat__val">' . esc_html((string) $chapters_n) . '</span></span>';
             return '<div class="cap-stats" aria-label="' . esc_attr__('Story stats', 'default') . '">' . $bits . '</div>';
         };
         $cover_url = static function (int $story_id, string $thumb = ''): string {

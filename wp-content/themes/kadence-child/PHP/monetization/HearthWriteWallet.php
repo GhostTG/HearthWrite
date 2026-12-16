@@ -255,55 +255,54 @@ if (!function_exists('hw_wallet_shortcode')) {
             </div>
 
             <div class="m2-cols m2w-cols">
-                <div class="m2-main">
-                    <section class="lib-slab" id="buy" data-hw-wallet-panel="buy">
-                        <header class="csh">
-                            <h2 class="cst"><?php esc_html_e('Buy Embers', 'default'); ?></h2>
-                            <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($packs)); ?></span></div>
-                        </header>
-                        <div class="m2w-packs">
-                            <?php
-                            $i = 0;
-                            $tier_names = [
-                                'ember_100' => __('Spark', 'default'),
-                                'ember_500' => __('Kindling', 'default'),
-                                'ember_1200' => __('Hearthfire', 'default'),
-                            ];
-                            foreach ($packs as $pack_id => $pack) :
-                                $i++;
-                                $featured = $i === 2;
-                                $pack_embers = (int) ($pack['embers'] ?? 0);
-                                $raw_label = trim((string) ($pack['label'] ?? ''));
-                                $tier = isset($tier_names[$pack_id]) ? $tier_names[$pack_id] : $raw_label;
-                                if ($raw_label !== '' && preg_match('/^\d/', $raw_label) && isset($tier_names[$pack_id])) {
-                                    $tier = $tier_names[$pack_id];
-                                } elseif ($raw_label !== '' && !preg_match('/^\d/', $raw_label)) {
-                                    $tier = $raw_label;
-                                }
-                                ?>
-                                <article class="md-well m2w-pack<?php echo $featured ? ' pop' : ''; ?>">
-                                    <div class="m2w-pt">
-                                        <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                                        <?php if ($featured) : ?><span class="md-chip ember"><?php esc_html_e('Popular', 'default'); ?></span><?php endif; ?>
-                                    </div>
-                                    <h3><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></h3>
-                                    <div class="m2w-pe"><b><?php echo esc_html(number_format_i18n($pack_embers)); ?></b><span><?php echo esc_html($embers_label); ?></span></div>
-                                    <p class="m2w-pp"><?php echo esc_html(hw_wallet_format_money((int) ($pack['amount_cents'] ?? 0))); ?></p>
-                                    <button type="button" class="cbtn<?php echo $featured ? ' pri' : ''; ?> m2-block" data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>" <?php disabled(!$checkout_live); ?>>
-                                        <?php
-                                        if ($checkout_live) {
-                                            echo esc_html__('Purchase', 'default');
-                                        } else {
-                                            echo esc_html__('Unavailable', 'default');
-                                        }
-                                        ?>
-                                    </button>
-                                </article>
-                            <?php endforeach; ?>
-                        </div>
-                        <p class="hw-wallet__msg" data-hw-wallet-msg="buy" hidden></p>
-                    </section>
+                <section class="lib-slab m2w-buy" id="buy" data-hw-wallet-panel="buy">
+                    <header class="csh">
+                        <h2 class="cst"><?php esc_html_e('Buy Embers', 'default'); ?></h2>
+                        <div class="cshr"><span class="clay-pill lib-count"><?php echo esc_html((string) count($packs)); ?></span></div>
+                    </header>
+                    <div class="m2w-packs">
+                        <?php
+                        $i = 0;
+                        $tier_names = [
+                            'ember_500' => __('Spark', 'default'),
+                            'ember_1000' => __('Kindling', 'default'),
+                            'ember_2500' => __('Hearthfire', 'default'),
+                            'ember_5000' => __('Bonfire', 'default'),
+                        ];
+                        foreach ($packs as $pack_id => $pack) :
+                            $i++;
+                            $featured = $i === 2;
+                            $pack_embers = (int) ($pack['embers'] ?? 0);
+                            $raw_label = trim((string) ($pack['label'] ?? ''));
+                            $tier = $raw_label;
+                            if ($raw_label === '' || preg_match('/^\d/', $raw_label)) {
+                                $tier = $tier_names[$pack_id] ?? $raw_label;
+                            }
+                            ?>
+                            <article class="md-well m2w-pack<?php echo $featured ? ' pop' : ''; ?>">
+                                <div class="m2w-pt">
+                                    <span class="jc-si" aria-hidden="true"><?php echo hw_wallet_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                    <?php if ($featured) : ?><span class="md-chip ember"><?php esc_html_e('Popular', 'default'); ?></span><?php endif; ?>
+                                </div>
+                                <h3><?php echo esc_html($tier !== '' ? $tier : (string) $pack_id); ?></h3>
+                                <div class="m2w-pe"><b><?php echo esc_html(number_format_i18n($pack_embers)); ?></b><span><?php echo esc_html($embers_label); ?></span></div>
+                                <p class="m2w-pp"><?php echo esc_html(hw_wallet_format_money((int) ($pack['amount_cents'] ?? 0))); ?></p>
+                                <button type="button" class="cbtn<?php echo $featured ? ' pri' : ''; ?> m2-block" data-hw-buy-embers="<?php echo esc_attr((string) $pack_id); ?>" <?php disabled(!$checkout_live); ?>>
+                                    <?php
+                                    if ($checkout_live) {
+                                        echo esc_html__('Purchase', 'default');
+                                    } else {
+                                        echo esc_html__('Unavailable', 'default');
+                                    }
+                                    ?>
+                                </button>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="hw-wallet__msg" data-hw-wallet-msg="buy" hidden></p>
+                </section>
 
+                <div class="m2-main">
                     <section class="lib-slab" id="ledger" data-hw-wallet-panel="ledger">
                         <header class="csh">
                             <h2 class="cst"><?php esc_html_e('Activity', 'default'); ?></h2>

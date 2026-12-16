@@ -264,6 +264,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteReaderAdsMock.php' => 'monetization/HearthWriteReaderAdsMock.php',
             'HearthWriteStoryAdsMock.php' => 'monetization/HearthWriteStoryAdsMock.php',
             'HearthWriteStripeCheckout.php' => 'monetization/HearthWriteStripeCheckout.php',
+            'HearthWriteStripeElements.php' => 'monetization/HearthWriteStripeElements.php',
             'HearthWriteWallet.php' => 'monetization/HearthWriteWallet.php',
             'HearthWriteWisps.php' => 'monetization/HearthWriteWisps.php',
 

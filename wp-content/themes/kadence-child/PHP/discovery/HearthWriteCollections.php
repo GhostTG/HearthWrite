@@ -238,7 +238,7 @@ function hw_collections_genre_icon_name($bucket_slug) {
     $bucket_slug = sanitize_key((string) $bucket_slug);
     $map = [
         'fantasy' => 'genre-fantasy',
-        'sci_fi' => 'genre-scifi',
+        'sci_fi' => 'genre-sci-fi',
         'romance' => 'genre-romance',
         'mystery' => 'genre-mystery',
         'thriller' => 'genre-thriller',

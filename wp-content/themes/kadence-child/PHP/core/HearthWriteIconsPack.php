@@ -11,6 +11,55 @@
 
 if (!defined('ABSPATH')) exit;
 
+if (!function_exists('hw_pack_icon_html')) {
+    /**
+     * Inline Option A Editorial Nib & Wash SVG from assets/hw-icons/{$name}.svg
+     * so currentColor inherits Clay tokens across Dark, Light, and active pills.
+     *
+     * @param string $name  Pack key (e.g. 'genre-horror', 'stat-rating').
+     * @param string $class Extra wrapper classes.
+     * @param int    $size  Pixel square dimension.
+     * @return string
+     */
+    function hw_pack_icon_html($name, $class = '', $size = 16) {
+        static $cache = [];
+        $key = sanitize_key((string) $name);
+        if ($key === 'genre-scifi') {
+            $key = 'genre-sci-fi';
+        }
+        if ($key === '') {
+            return '';
+        }
+        if (!array_key_exists($key, $cache)) {
+            $svg = '';
+            if (function_exists('get_stylesheet_directory')) {
+                $path = trailingslashit((string) get_stylesheet_directory()) . 'assets/hw-icons/' . $key . '.svg';
+                if (is_readable($path)) {
+                    $raw = (string) file_get_contents($path);
+                    if ($raw !== '') {
+                        $svg = preg_replace('/\sstyle="[^"]*"/', '', $raw, 1);
+                        $svg = preg_replace('/\swidth="[^"]*"/', '', (string) $svg, 1);
+                        $svg = preg_replace('/\sheight="[^"]*"/', '', (string) $svg, 1);
+                        $svg = preg_replace(
+                            '/<svg\s+/',
+                            '<svg width="100%" height="100%" focusable="false" aria-hidden="true" style="display:block" ',
+                            (string) $svg,
+                            1
+                        );
+                    }
+                }
+            }
+            $cache[$key] = trim((string) $svg);
+        }
+        if ($cache[$key] === '') {
+            return '';
+        }
+        $px = max(10, (int) $size);
+        $classes = trim('hw-pack-icon hw-pack-icon--svg hw-pack-icon--' . $key . ' ' . (string) $class);
+        return '<span class="' . esc_attr($classes) . '" style="width:' . $px . 'px;height:' . $px . 'px;display:inline-flex;align-items:center;justify-content:center;flex:none" aria-hidden="true">' . $cache[$key] . '</span>';
+    }
+}
+
 /**
  * File-based icons (Recraft genre + rank SVGs) — not stroke paths.
  */
@@ -82,18 +131,18 @@ if (!function_exists('hw_icon')) {
         'fire' => '<path d="M12 22c-4.7 0-8-3.4-8-8.2 0-3.3 1.8-6 4.8-9.4.2 2.6 1.3 4.6 3.3 6C12.2 6.7 14.2 3.8 17.2 2c.4 5.2 3.8 7.7 3.8 12 0 4.7-3.5 8-9 8z"/><path d="M12 19c-2 0-3.5-1.4-3.5-3.4 0-1.4.8-2.8 2.4-4.5.1 1.5.8 2.6 2 3.2.2-1.9 1.2-3.4 2.7-4.5.3 2.7 1.9 4 1.9 6.1 0 1.8-1.4 3.1-5.5 3.1z"/>',
         /* Soft ascending motes — clean at 16px; distinct from solid flame. */
         'wisp' => '<circle cx="9.5" cy="16.5" r="3.2"/><circle cx="13.2" cy="11.2" r="2.15"/><circle cx="16.4" cy="6.6" r="1.45"/><path d="M8.2 14.2c1.8-2.8 4.6-5 8.4-6.6"/>',
-        'star' => '<path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/>',
-        'eye' => '<path d="M2.5 12s3.8-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.8 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.1"/>',
+        'star' => '<path d="M12 2.7l2.74 5.72 6.31.84-4.61 4.4 1.15 6.26L12 16.86l-5.59 3.06 1.15-6.26-4.61-4.4 6.31-.84L12 2.7z" fill="currentColor" fill-opacity="0.26"/>',
+        'eye' => '<path d="M2.25 12c2.2-4.25 5.65-6.4 9.75-6.4s7.55 2.15 9.75 6.4c-2.2 4.25-5.65 6.4-9.75 6.4S4.45 16.25 2.25 12z" fill="currentColor" fill-opacity="0.10"/><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity="0.22"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>',
         'users' => '<path d="M16.5 20.5v-1.4a4.5 4.5 0 0 0-4.5-4.5H6.5A4.5 4.5 0 0 0 2 19.1v1.4"/><circle cx="9.2" cy="7.4" r="4"/><path d="M22 20.5v-1.2a4.2 4.2 0 0 0-3.2-4"/><path d="M16.4 3.7a4 4 0 0 1 0 7.4"/>',
         'heart' => '<path d="M20.8 5.2a5 5 0 0 0-7.1 0L12 6.9l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.7a5 5 0 0 0 0-7.1z"/>',
-        'bookmark' => '<path d="M6.2 3.5h11.6v17L12 16.7l-5.8 3.8z"/>',
+        'bookmark' => '<path d="M6.5 3.75h11a1 1 0 0 1 1 1v15.5L12 16.1l-6.5 4.15V4.75a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity="0.18"/>',
         'plus' => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
         'minus' => '<circle cx="12" cy="12" r="9"/><path d="M7.5 12h9"/>',
         'check' => '<circle cx="12" cy="12" r="9"/><path d="m7.7 12.2 2.7 2.7 6-6"/>',
         'close' => '<circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/>',
         'more' => '<path d="M12 5h.01M12 12h.01M12 19h.01"/>', /* iterate I: bolder vertical dots */
         'sparkles' => '<path d="M12 2.5 14.2 8l5.3 2-5.3 2L12 17.5 9.8 12l-5.3-2 5.3-2z"/><path d="M4.5 14.5 5.6 17l2.4.9-2.4.9-1.1 2.7-1.1-2.7-2.4-.9 2.4-.9z"/><path d="M19 3.5l.8 2.1 2.2.8-2.2.8L19 9.5l-.8-2.3-2.2-.8 2.2-.8z"/>',
-        'book' => '<path d="M4 5.5c0-1.1.9-2 2-2h6v16H6c-1.1 0-2 .9-2 2z"/><path d="M20 5.5c0-1.1-.9-2-2-2h-6v16h6c1.1 0 2 .9 2 2z"/><path d="M7 7h3M7 10h3M14 7h3M14 10h3"/>',
+        'book' => '<path d="M3 5.6C3 4.72 3.72 4 4.6 4h5.1c1.27 0 2.3 1.03 2.3 2.3v13.2c-.6-.56-1.4-.9-2.3-.9H4.6A1.6 1.6 0 0 1 3 17V5.6z"/><path d="M21 5.6c0-.88-.72-1.6-1.6-1.6h-5.1C13.03 4 12 5.03 12 6.3v13.2c.6-.56 1.4-.9 2.3-.9h5.1A1.6 1.6 0 0 0 21 17V5.6z" fill="currentColor" fill-opacity="0.18"/><path d="M15.6 4v5.8l1.45-1.05L18.5 9.8V4" fill="currentColor" fill-opacity="0.30"/>',
         'quill' => '<path d="M15.5 3.5c-4.8 1.1-8 4.5-8 9.2v4.1h4.2c4.7 0 8-3.2 8.8-9.8-1.4 1.4-3.2 2.2-5.2 2.4 1.4-1.8 1.7-3.6.2-5.9z"/><path d="M8 16c2.5-3.5 5-5.8 9-7"/><path d="M6 20h8"/>',
         'feather' => '<path d="M20 3.5C13 4.8 7.5 9.5 5.5 18.8"/><path d="M20 3.5c-.5 7-4.5 11.2-10.7 11.8"/><path d="M8 13.5h6M6.5 16.2h5"/><path d="M5 21l4-7"/>',
         'sword' => '<path d="M14 6.5 19.5 1.5l3 3L17 10"/><path d="m3 21 9.5-9.5"/><path d="m9.5 9.5 5 5"/><path d="M7.2 14.8 4.5 12l2-2 2.8 2.8"/><path d="m12 17 2 2-2 2-2-2"/>',
@@ -103,7 +152,7 @@ if (!function_exists('hw_icon')) {
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
         'shield' => '<path d="M12 2.8 20 6v5.5c0 5-3.4 8.3-8 9.7-4.6-1.4-8-4.7-8-9.7V6z"/><path d="m8.5 12 2.3 2.3 5-5"/>',
         /* Follow = bookmark (never heart / Like). */
-        'follow' => '<path d="M6.2 3.5h11.6v17L12 16.7l-5.8 3.8z"/>',
+        'follow' => '<path d="M6.5 3.75h11a1 1 0 0 1 1 1v15.5L12 16.1l-6.5 4.15V4.75a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity="0.18"/>',
         'follow-add' => '<path d="M6.2 3.5h11.6v17L12 16.7l-5.8 3.8z"/><path d="M12 7.5v5M9.5 10h5"/>',
         'checklist' => '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="m7.2 10.2 1.4 1.4 2.7-3"/><path d="m7.2 15.2 1.4 1.4 2.7-3"/><path d="M14 10h3M14 15h3"/>',
         'money-bag' => '<path d="M9 4h6l-2 3h-2z"/><path d="M7 9c-2 2-3 4.5-3 7 0 4 3.3 6 8 6s8-2 8-6c0-2.5-1-5-3-7z"/><path d="M9 9h6"/><path d="M12 12v6M9.8 14c0-1.2 1-2 2.2-2s2.2.8 2.2 2c0 2-4.4 1.2-4.4 3 0 1.2 1 2 2.2 2s2.2-.8 2.2-2"/>',
@@ -188,17 +237,17 @@ if (!function_exists('hw_icon')) {
         'refresh' => '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
         'cart' => '<path d="M3 4h2l2 12h10l3-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',
         'wallet' => '<path d="M4 7h16v12H4z"/><path d="M4 7c0-2 1.5-3 3-3h11v3"/><path d="M16 13h5v4h-5a2 2 0 0 1 0-4z"/>',
-        /* Genre icons v2 — bold stroke paths (mirrors frontend GenreIcon.tsx) */
-        'genre-fantasy' => '<path d="M5.5 18.5 17.5 6.5"/><circle cx="5.5" cy="18.5" r="1.75"/><path d="M17.5 6.5 19.5 3.5 21 6.5 18.5 7.5 17.5 10 16.5 7.5z"/><path d="M14.5 4.5v2M13.5 5.5h2"/><path d="M20 9.5v1.8M19.1 10.4h1.8"/>',
-        'genre-scifi' => '<path d="M12 3.5 14.8 11.5h-5.6L12 3.5z"/><path d="M9.2 11.5h5.6v4.8c0 1.2-1.8 2.8-2.8 2.8s-2.8-1.6-2.8-2.8v-4.8z"/><circle cx="12" cy="13.8" r="1.35"/><path d="M9.2 15.2 7 18M14.8 15.2 17 18"/><path d="M10.5 19.5h3M11.2 21h1.6"/>',
-        'genre-romance' => '<path d="M12 20.5s-7-4.2-7-9.3C5 6.8 7.2 5 9.8 5c1.6 0 2.2.9 2.2 2.1 0 0 .6-2.1 2.2-2.1 2.6 0 4.8 1.8 4.8 6.2 0 5.1-7 9.3-7 9.3z"/>',
-        'genre-mystery' => '<circle cx="10" cy="10" r="6.75"/><path d="M15 15 20 20"/><path d="M10 7.2a2 2 0 0 1 0 3.8"/><path d="M10 13.5v1.6"/><circle cx="10" cy="16" r="0.75"/>',
-        'genre-thriller' => '<circle cx="12" cy="12" r="8"/><path d="M12 4.5v2"/><path d="M12 12V7.5"/><path d="M12 12h4.8"/><circle cx="12" cy="12" r="1"/>',
-        'genre-horror' => '<path d="M12 5.5c-3.8 0-6.5 2.8-6.5 6.3 0 3.8 2.8 6.7 6.5 10.2 3.7-3.5 6.5-6.4 6.5-10.2 0-3.5-2.7-6.3-6.5-6.3z"/><path d="M8.5 9.5 6 7M15.5 9.5 18 7"/><path d="M9.5 12.5h5"/><path d="M9.5 15v2M11.5 15v2M13.5 15v2"/>',
-        'genre-adventure' => '<circle cx="12" cy="12" r="8"/><path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2"/><path d="M12 7 14.8 16.5 12 13.5 9.2 16.5z"/>',
-        'genre-action' => '<path d="M14.5 2.5 5.5 14h6.2l-1.2 7.5 9.5-12.2H13.8z"/>',
-        'genre-drama' => '<path d="M6.5 8.5c0 3.8 1.4 7.2 3.8 9.2 1.2-2.2 1.8-4.6 1.8-7.2 0-2.6-1.1-4.2-2.7-4.2S6.5 6 6.5 8.5z"/><path d="M17.5 8.5c0 3.8-1.4 7.2-3.8 9.2-1.2-2.2-1.8-4.6-1.8-7.2 0-2.6 1.1-4.2 2.7-4.2s2.7 1.6 2.7 4.2z"/><path d="M8.2 10.2h2M7.8 12.8h2.8"/><path d="M14.5 10.5c.8.6 1.2 1.4 1.2 2.2"/><path d="M13.8 12.8c.6.8 1.4 1.2 2.4 1.2"/>',
-        'genre-comedy' => '<circle cx="12" cy="12" r="8"/><circle cx="9" cy="10.2" r="1"/><circle cx="15" cy="10.2" r="1"/><path d="M8 14.5c1.6 2.2 3.4 3.2 4 3.2s2.4-1 4-3.2"/>',
+        /* Genre icons — Unified Editorial Nib & Wash (Option A, crescent moon Horror) */
+        'genre-fantasy' => '<path d="M12 2.5l2.15 3v9.2h-4.3V5.5L12 2.5z" fill="currentColor" fill-opacity="0.22"/><path d="M7 14.7c3 .5 7 .5 10 0M12 14.7v4.6M10.4 20.4L12 19l1.6 1.4L12 21.8l-1.6-1.4z"/>',
+        'genre-sci-fi' => '<circle cx="12" cy="12" r="5.3" fill="currentColor" fill-opacity="0.20"/><path d="M3.1 14.9c1.9 1.6 6.4 1.1 11.3-.9 4.9-2 8-4.8 6.5-6.4-.9-.9-3.4-.8-6.5.2"/><circle cx="18.6" cy="5.2" r="1.1" fill="currentColor" stroke="none"/>',
+        'genre-romance' => '<path d="M12 13.7c-3.1 0-5.3-2.25-5.3-5.25 0-2.1 1.15-3.85 2.75-4.55.85 1.25 1.75 1.95 2.55 1.95s1.7-.7 2.55-1.95c1.6.7 2.75 2.45 2.75 4.55 0 3-2.2 5.25-5.3 5.25z" fill="currentColor" fill-opacity="0.22"/><path d="M9.1 7.4c1.5 1.55 4.3 1.55 5.8 0M12 13.7v7.3M12 17.8c2-.2 3.5-1.25 4.2-2.8"/>',
+        'genre-mystery' => '<path d="M6.5 4.25h11a1.75 1.75 0 0 1 1.75 1.75v8.1c0 3.45-3.2 5.8-7.25 7.15-4.05-1.35-7.25-3.7-7.25-7.15V6A1.75 1.75 0 0 1 6.5 4.25z" fill="currentColor" fill-opacity="0.15"/><path d="M13.9 10.1a1.9 1.9 0 1 0-2.85 1.64L10 16h4l-1.05-4.26c.58-.33.95-.94.95-1.64z" fill="currentColor" fill-opacity="0.26"/>',
+        'genre-thriller' => '<path d="M6.75 3.75h10.5M6.75 20.25h10.5"/><path d="M8.1 3.75c0 3.7 1.85 6.2 3.9 8.25-2.05 2.05-3.9 4.55-3.9 8.25h7.8c0-3.7-1.85-6.2-3.9-8.25 2.05-2.05 3.9-4.55 3.9-8.25H8.1z" fill="currentColor" fill-opacity="0.14"/><path d="M9 19.2c.8-1.9 1.9-3 3-3s2.2 1.1 3 3H9z" fill="currentColor" fill-opacity="0.28" stroke="none"/>',
+        'genre-horror' => '<path d="M16.3 4a8.4 8.4 0 1 0 3.33 12.42A7.2 7.2 0 0 1 16.3 4z" fill="currentColor" fill-opacity="0.22"/>',
+        'genre-adventure' => '<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.10"/><path d="M16.2 7.8l-2.3 6.1-6.1 2.3 2.3-6.1 6.1-2.3z" fill="currentColor" fill-opacity="0.24"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
+        'genre-action' => '<path d="M4.5 19.5L18.8 5.2M5.2 15l3.8 3.8M19.5 19.5L5.2 5.2M18.8 15L15 18.8"/><path d="M12 8.2l1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2 2.6-1.2L12 8.2z" fill="currentColor" fill-opacity="0.28"/>',
+        'genre-drama' => '<path d="M12 2.75L6.6 12.1l2.25 5.4h6.3l2.25-5.4L12 2.75z" fill="currentColor" fill-opacity="0.18"/><path d="M8.2 17.5h7.6v2.8H8.2zM12 2.75v7.6"/><circle cx="12" cy="11.8" r="1.45" fill="currentColor" fill-opacity="0.25"/>',
+        'genre-comedy' => '<path d="M6.2 5.2c3.8-.95 7.8-.95 11.6 0v6.6c0 4.35-2.6 7.65-5.8 8.7-3.2-1.05-5.8-4.35-5.8-8.7V5.2z" fill="currentColor" fill-opacity="0.16"/><path d="M8.6 9.6c.65-.85 1.65-.85 2.3 0M13.1 9.6c.65-.85 1.65-.85 2.3 0M9.1 13.5c1.55 1.85 4.25 1.85 5.8 0"/>',
         /* Genre spotlight — inline stroke paths (see genre-* keys above) */
         /* Collections Tier 2 discover cards */
         'collection-popular' => '<path d="m3 8 5 4 4-7 4 7 5-4-2 12H5z"/><path d="M12 5.5l.6 1.4 1.5.2-1.1 1 .2 1.5-1.2-.7-1.2.7.2-1.5-1.1-1 1.5-.2z"/><path d="M5 20h14"/>',
@@ -230,6 +279,7 @@ if (!function_exists('hw_icon')) {
         'upvote' => 'chevron-up',
         'downvote' => 'chevron-down',
         'back' => 'arrow-left',
+        'genre-scifi' => 'genre-sci-fi',
     ];
 
     if (!isset($icons[$name]) && isset($aliases[$name])) {
@@ -270,9 +320,9 @@ if (!function_exists('hw_icon_pack_inline_css')) {
         display: block;
         width: 100%;
         height: 100%;
-        fill: none !important;
-        stroke: currentColor !important;
-        stroke-width: 1.9;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
         stroke-linecap: round;
         stroke-linejoin: round;
         overflow: visible;
@@ -297,7 +347,7 @@ if (!function_exists('hw_icon_pack_inline_css')) {
     }
 
     .hw-icon[class*="hw-icon-genre-"] svg {
-        stroke-width: 2.1;
+        stroke-width: 1.65;
     }
 
     /* Iterate I: vertical more-dots need heavier stroke to match outline icons */

@@ -21,19 +21,19 @@ if (!function_exists('hw_story_clay_icon')) {
      */
     function hw_story_clay_icon($name) {
         $paths = [
-            'star' => '<path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6 5.8 21.2l1.6-6.9L2.1 9.6l7-.7z" fill="currentColor" stroke="none"/>',
-            'eye' => '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
-            'chapters' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
-            'book' => '<path d="M2.5 4.5H9a3 3 0 0 1 3 3V20a2.2 2.2 0 0 0-2.2-2.2H2.5z"/><path d="M21.5 4.5H15a3 3 0 0 0-3 3V20a2.2 2.2 0 0 1 2.2-2.2h7.3z"/>',
-            'bookmark' => '<path d="M6.5 3.5h11v17L12 16.8 6.5 20.5z"/>',
+            'star' => '<path d="M12 2.7l2.74 5.72 6.31.84-4.61 4.4 1.15 6.26L12 16.86l-5.59 3.06 1.15-6.26-4.61-4.4 6.31-.84L12 2.7z" fill="currentColor" fill-opacity="0.26"/>',
+            'eye' => '<path d="M2.25 12c2.2-4.25 5.65-6.4 9.75-6.4s7.55 2.15 9.75 6.4c-2.2 4.25-5.65 6.4-9.75 6.4S4.45 16.25 2.25 12z" fill="currentColor" fill-opacity="0.10"/><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity="0.22"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>',
+            'chapters' => '<path d="M3 5.6C3 4.72 3.72 4 4.6 4h5.1c1.27 0 2.3 1.03 2.3 2.3v13.2c-.6-.56-1.4-.9-2.3-.9H4.6A1.6 1.6 0 0 1 3 17V5.6z"/><path d="M21 5.6c0-.88-.72-1.6-1.6-1.6h-5.1C13.03 4 12 5.03 12 6.3v13.2c.6-.56 1.4-.9 2.3-.9h5.1A1.6 1.6 0 0 0 21 17V5.6z" fill="currentColor" fill-opacity="0.18"/><path d="M15.6 4v5.8l1.45-1.05L18.5 9.8V4" fill="currentColor" fill-opacity="0.30"/>',
+            'book' => '<path d="M3 5.6C3 4.72 3.72 4 4.6 4h5.1c1.27 0 2.3 1.03 2.3 2.3v13.2c-.6-.56-1.4-.9-2.3-.9H4.6A1.6 1.6 0 0 1 3 17V5.6z"/><path d="M21 5.6c0-.88-.72-1.6-1.6-1.6h-5.1C13.03 4 12 5.03 12 6.3v13.2c.6-.56 1.4-.9 2.3-.9h5.1A1.6 1.6 0 0 0 21 17V5.6z" fill="currentColor" fill-opacity="0.18"/><path d="M15.6 4v5.8l1.45-1.05L18.5 9.8V4" fill="currentColor" fill-opacity="0.30"/>',
+            'bookmark' => '<path d="M6.5 3.75h11a1 1 0 0 1 1 1v15.5L12 16.1l-6.5 4.15V4.75a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity="0.18"/>',
             'search' => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
             'heart' => '<path d="M12 20.5S3.5 15 3.5 9a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11.5-8.5 11.5z" fill="currentColor" stroke="none"/>',
-            'rise' => '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+            'rise' => '<path d="M12 4.25l6.25 6.5H14.5v8.5h-5v-8.5H5.75L12 4.25z" fill="currentColor" fill-opacity="0.18"/>',
         ];
         if (!isset($paths[$name])) {
             return '';
         }
-        return '<svg class="hw-story-ico hw-story-ico--' . esc_attr($name) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $paths[$name] . '</svg>';
+        return '<svg class="hw-story-ico hw-story-ico--' . esc_attr($name) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' . $paths[$name] . '</svg>';
     }
 }
 
@@ -74,7 +74,7 @@ if (!function_exists('hw_story_clay_capstats_html')) {
         $views_html = '<li class="hw-story-capstats__item hw-story-capstats__item--views">' . hw_story_clay_icon('eye') . '<span>' . esc_html(hw_story_clay_compact_count($views)) . '</span></li>';
         $chapters_html = '<li class="hw-story-capstats__item hw-story-capstats__item--chapters">' . hw_story_clay_icon('chapters') . '<span>' . esc_html(number_format_i18n((int) $chapters)) . '</span></li>';
         if ($variant === 'hero') {
-            $items = [$views_html, $chapters_html, $rating_html];
+            $items = [$rating_html, $views_html, $chapters_html];
         } else {
             $items = [];
             if ((float) $rating > 0) {

@@ -26,6 +26,7 @@ html {
   --bad: #e2786b;
   --info: #78c6d8;
   --gold: #edc25e;
+  --hw-stat-star: var(--gold);
   --ember: #f09b69;
   --flame: #ff8c4c;
   --radius: 8px;
@@ -191,6 +192,7 @@ html[data-hw-scheme="light"] {
   --genre-ink: var(--clink);
   --quiet: var(--faint);
   --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
   --cline: color-mix(in srgb, var(--text) 12%, transparent);
   --cline-soft: color-mix(in srgb, var(--cline) 55%, transparent);
   --surface: #efdbc5;
@@ -482,6 +484,7 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette
   --muted: #465c4d;
   --faint: #647b6c;
   --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
   --cline: #2e4a382e;
   --hw-clay-room: var(--room);
   --hw-clay-surface: var(--surface);
@@ -511,6 +514,23 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
     repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.045) 0 24px, transparent 24px 56px),
     linear-gradient(180deg, #3c2a1c 0%, #2a1d13 38%, #160f0a 100%);
   border-top-color: rgba(207, 166, 102, 0.62);
+}
+
+/* Unified Editorial Nib & Wash inline icon rules */
+.hw-pack-icon--svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: currentColor;
+}
+.hw-pack-icon--svg > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hw-pack-icon--stat-rating {
+  color: var(--hw-stat-star, var(--gold));
 }
 
 /*

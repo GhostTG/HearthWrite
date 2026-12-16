@@ -117,7 +117,38 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   box-shadow: var(--raised);
   overflow: visible;
 }
-.hw-premium .lib-slab + .lib-slab { margin-top: 24px; }
+.hw-premium .lib-slab + .lib-slab,
+.hw-premium__veil-stage + .lib-slab { margin-top: 24px; }
+
+.hw-premium__veil-stage { position: relative; }
+.hw-premium__veil-blur {
+  display: flow-root;
+  filter: blur(9px);
+  opacity: 0.58;
+  pointer-events: none;
+  user-select: none;
+}
+.hw-premium__coming-soon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(190px, 28vh, 300px) 16px 48px;
+  z-index: 3;
+  pointer-events: none;
+}
+.hw-premium .hw-premium__coming-soon h2 {
+  position: sticky;
+  top: 42vh;
+  padding: 18px 34px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 600 clamp(28px, 3vw, 40px)/1 var(--disp);
+}
 
 .hw-premium .cbtn {
   min-height: 44px;
@@ -139,7 +170,7 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
 .hw-premium .cbtn.pri:hover,
 .hw-premium .cbtn.pri * { color: var(--pri-ink); }
 .hw-premium .cbtn:active { box-shadow: var(--recess); }
-.hw-premium .cbtn:disabled { color: var(--muted); box-shadow: var(--recess); background: var(--well); }
+.hw-premium .cbtn:disabled { color: var(--muted); box-shadow: var(--recess); background: var(--well); cursor: not-allowed; }
 
 .hw-premium .md-well {
   padding: 6px 20px;

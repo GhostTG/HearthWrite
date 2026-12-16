@@ -186,7 +186,9 @@ function hw_story_hero_shortcode_html($atts = []) {
                 ? hw_collections_genre_icon_name($bucket !== '' ? $bucket : sanitize_title((string) $genre_object->slug))
                 : 'genre-fantasy';
             $icon_html = '';
-            if (is_readable($icon_dir . $icon_name . '.svg')) {
+            if (function_exists('hw_pack_icon_html')) {
+                $icon_html = hw_pack_icon_html($icon_name, 'hw-story-genre__icon', 16);
+            } elseif (is_readable($icon_dir . $icon_name . '.svg')) {
                 $icon_html = '<img class="hw-story-genre__icon hw-pack-icon" src="' . esc_url($icon_base . $icon_name . '.svg') . '" alt="" width="16" height="16">';
             }
             $genre_href = function_exists('hw_explore_genre_url')
@@ -475,6 +477,48 @@ function hw_story_hero_shortcode_html($atts = []) {
                     </button>
                 <?php endif; ?>
                 <?php
+                if (is_user_logged_in()) :
+                    $hw_notify_mode = function_exists('hw_story_notify_cadence_for_user')
+                        ? hw_story_notify_cadence_for_user(get_current_user_id(), (int) $story_id)
+                        : 'instant';
+                    $hw_notify_label = function_exists('hw_story_notify_cadence_label')
+                        ? hw_story_notify_cadence_label($hw_notify_mode)
+                        : __('Alerts · Instant', 'default');
+                    ?>
+                    <details
+                        class="hw-story-notify"
+                        data-hw-story-notify-wrap
+                        data-story-id="<?php echo esc_attr((string) $story_id); ?>"
+                        data-rest-url="<?php echo esc_url(rest_url('hearthwrite/v1/story-notify-pref')); ?>"
+                        data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
+                        data-rest-nonce="<?php echo esc_attr(wp_create_nonce('wp_rest')); ?>"
+                        <?php echo $is_following ? '' : 'hidden'; ?>
+                    >
+                        <summary class="hw-story-link" data-hw-story-notify-summary><?php echo esc_html($hw_notify_label); ?></summary>
+                        <div class="hw-story-notify__menu" role="menu" aria-label="<?php echo esc_attr__('Chapter alert cadence', 'default'); ?>">
+                            <?php
+                            $hw_notify_choices = [
+                                'instant' => __('Instant alerts', 'default'),
+                                'digest' => __('Weekly digest', 'default'),
+                                'mute' => __('Library only (muted)', 'default'),
+                            ];
+                            foreach ($hw_notify_choices as $hw_mode_key => $hw_mode_title) :
+                                $hw_mode_on = ($hw_notify_mode === $hw_mode_key);
+                                ?>
+                                <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    aria-checked="<?php echo $hw_mode_on ? 'true' : 'false'; ?>"
+                                    class="hw-story-notify__item<?php echo $hw_mode_on ? ' is-active' : ''; ?>"
+                                    data-hw-story-notify-mode="<?php echo esc_attr($hw_mode_key); ?>"
+                                >
+                                    <span><?php echo esc_html($hw_mode_title); ?></span>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                <?php endif; ?>
+                <?php
                 $hw_support_html = function_exists('hw_story_support_link_html')
                     ? hw_story_support_link_html((int) $story_id, 'hw-story-link hw-support-link')
                     : '';
@@ -621,10 +665,28 @@ function hw_story_hero_shortcode_html($atts = []) {
     <div class="hw-tab-panels">
 
         <!-- CONTENTS -->
+        <?php $hw_next_sched = hw_story_next_scheduled_chapter_info((int) $story_id); ?>
         <section class="hw-tab-panel is-active" data-panel="chapters">
             <div class="hw-story-contents">
                 <div class="hw-story-contents__head">
-                    <h2 class="hw-story-panel__title"><?php esc_html_e('Contents', 'default'); ?></h2>
+                    <div class="hw-story-contents__title-row">
+                        <h2 class="hw-story-panel__title"><?php esc_html_e('Contents', 'default'); ?></h2>
+                        <?php if ($hw_next_sched) : ?>
+                            <span
+                                class="hw-story-contents__sched"
+                                data-hw-release-ts="<?php echo esc_attr((string) $hw_next_sched['timestamp_gmt']); ?>"
+                            >
+                                <?php
+                                echo esc_html(sprintf(
+                                    /* translators: 1: short date, 2: relative countdown */
+                                    __('Next chapter · %1$s (in %2$s)', 'default'),
+                                    $hw_next_sched['date_label'],
+                                    $hw_next_sched['countdown_label']
+                                ));
+                                ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
 
                     <div class="hw-chapter-tools">
                         <label class="hw-story-search md-well">

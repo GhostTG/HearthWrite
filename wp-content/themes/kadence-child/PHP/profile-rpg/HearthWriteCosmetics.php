@@ -920,7 +920,7 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
             }
             $out[] = $item;
         }
-        /* Include free starter site-wide Room Theme Packs in the Shop under Theme packs */
+        /* Include site-wide Theme Packs in the Shop alongside Settings → Appearance. */
         if (function_exists('hw_ui_theme_catalog') && empty($args['exclude_room_themes'])) {
             $active_room = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($user_id) : 'ember';
             foreach (hw_ui_theme_catalog() as $tkey => $tinfo) {
@@ -930,6 +930,9 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
                 if ($rarity !== '' && $rarity !== 'common') {
                     continue;
                 }
+                $is_owned_theme = function_exists('hw_ui_theme_user_owns')
+                    ? hw_ui_theme_user_owns($user_id, $tkey)
+                    : !empty($tinfo['free']);
                 $out[] = [
                     'id' => 0,
                     'pack_id' => sanitize_key((string) $tkey),
@@ -938,13 +941,15 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
                     'name' => (string) ($tinfo['label'] ?? $tkey),
                     'category' => 'theme_pack',
                     'rarity' => 'common',
-                    'source_type' => 'owned',
-                    'currency_type' => 'none',
-                    'price' => 0,
-                    'purchasable' => false,
-                    'owned' => true,
+                    'source_type' => $is_owned_theme ? 'owned' : 'shop',
+                    'currency_type' => $is_owned_theme ? 'none' : (string) ($tinfo['currency_type'] ?? 'site_currency'),
+                    'price' => $is_owned_theme ? 0 : max(0, (int) ($tinfo['price'] ?? 0)),
+                    'purchasable' => !$is_owned_theme && !empty($tinfo['price']),
+                    'owned' => $is_owned_theme,
                     'equipped' => ($tkey === $active_room),
-                    'acquisition_label' => __('Free site-wide theme', 'default'),
+                    'acquisition_label' => $is_owned_theme
+                        ? __('Free site-wide theme', 'default')
+                        : (string) ($tinfo['acquisition_label'] ?? __('Site-wide theme', 'default')),
                     'asset_key' => sanitize_key((string) $tkey),
                     'blurb' => (string) ($tinfo['blurb'] ?? ''),
                     'theme_url' => (string) ($tinfo['window_url'] ?? ''),

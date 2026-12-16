@@ -35,6 +35,8 @@ export function CollectionsApp({ payload }: CollectionsAppProps) {
     <CollectionsH3
       h3={payload.h3}
       wantToRead={normalizeWantToRead(payload.want_to_read, boot.libraryUrl || "/library/")}
+      activeRecList={payload.active_rec_list ?? null}
+      publicRecLists={payload.public_rec_lists ?? []}
     />
   );
 }

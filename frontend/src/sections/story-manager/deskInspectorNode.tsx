@@ -73,7 +73,7 @@ export function DeskInspectorNode({ scope: s }: { scope: DeskScope }) {
           focusNoteId={notesFocusId}
           entity={null}
           stages={stages}
-          onSaveMeta={(id, summary, purpose) => void desk.saveChapterMeta(id, summary, purpose).catch(desk.fail)}
+          onSaveMeta={(id, summary, purpose, extras) => void desk.saveChapterMeta(id, summary, purpose, extras).catch(desk.fail)}
           onSaveNote={(note, id) => desk.saveChapterNote(note, id)}
           onDeleteNote={desk.deleteNote}
           onJump={(targetChapterId, noteId) => {
@@ -120,7 +120,7 @@ export function DeskInspectorNode({ scope: s }: { scope: DeskScope }) {
       focusNoteId={notesFocusId}
       entity={entity}
       stages={stages}
-      onSaveMeta={(id, summary) => void desk.saveChapterMeta(id, summary).catch(desk.fail)}
+      onSaveMeta={(id, summary, purpose, extras) => void desk.saveChapterMeta(id, summary, purpose, extras).catch(desk.fail)}
       onSaveNote={desk.saveChapterNote}
       onDeleteNote={desk.deleteNote}
       onJump={(id, noteId) => {

@@ -7,7 +7,12 @@
   var ajax = root.getAttribute("data-ajax") || "/wp-admin/admin-ajax.php";
   var nonce = root.getAttribute("data-nonce") || "";
   var stripeLive = root.getAttribute("data-stripe-live") === "1";
-  var payoutBps = Number(root.getAttribute("data-payout-bps") || 500);
+  var payoutBpsRaw = root.getAttribute("data-payout-bps");
+  var payoutBps = payoutBpsRaw !== null && payoutBpsRaw !== "" ? Number(payoutBpsRaw) : 0;
+  var payoutFreeMinRaw = root.getAttribute("data-payout-free-min");
+  var payoutFreeMin = payoutFreeMinRaw !== null && payoutFreeMinRaw !== "" ? Number(payoutFreeMinRaw) : 5000;
+  var payoutEarlyFeeRaw = root.getAttribute("data-payout-early-fee-cents");
+  var payoutEarlyFeeCents = payoutEarlyFeeRaw !== null && payoutEarlyFeeRaw !== "" ? Number(payoutEarlyFeeRaw) : 250;
   var adsBps = Number(root.getAttribute("data-ads-bps") || 3000);
   var emberCents = Number(root.getAttribute("data-ember-cents") || 1);
   var durationMult = { 7: 1, 14: 1.8, 30: 3.5 };
@@ -45,11 +50,19 @@
     var preview = root.querySelector("[data-hw-mono-fee-preview]");
     if (!form || !preview) return;
     var amount = Number((form.querySelector('[name="amount"]') || {}).value || 0);
-    var fee = Math.floor((amount * payoutBps) / 10000);
-    var net = Math.max(0, amount - fee);
-    var pct = (payoutBps / 100).toFixed(payoutBps % 100 === 0 ? 0 : 1);
-    var dollars = ((net * emberCents) / 100).toFixed(2);
-    preview.textContent = "You receive ≈ $" + dollars + " after the " + pct + "% fee.";
+    var grossCents = amount * emberCents;
+    var bpsFee = Math.floor((grossCents * payoutBps) / 10000);
+    var earlyFee = amount > 0 && amount < payoutFreeMin ? payoutEarlyFeeCents : 0;
+    var netCents = Math.max(0, grossCents - bpsFee - earlyFee);
+    var dollars = (netCents / 100).toFixed(2);
+    if (payoutBps === 0 && earlyFee === 0) {
+      preview.textContent = "You receive ≈ $" + dollars + " (free payout).";
+    } else if (payoutBps === 0 && earlyFee > 0) {
+      preview.textContent = "You receive ≈ $" + dollars + " after the $" + (earlyFee / 100).toFixed(2) + " early payout fee.";
+    } else {
+      var pct = (payoutBps / 100).toFixed(payoutBps % 100 === 0 ? 0 : 1);
+      preview.textContent = "You receive ≈ $" + dollars + " after the " + pct + "% fee.";
+    }
   }
 
   function updateCampaignMin() {

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Inspector } from "../../../shared/h3/Inspector";
-import { TextAreaField } from "../../../shared/h3/FieldSet";
+import { TextAreaField, TextField } from "../../../shared/h3/FieldSet";
 import { chapterStatusLabel, formatWords, kindLabel, linkedTo } from "../format";
-import type { ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import type { ChapterMetaExtras, ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { ChapterNotes } from "./ChapterNotes";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
 
@@ -18,7 +18,7 @@ export type ChapterInspectorProps = {
   links: StoryLink[];
   addToken: number;
   focusNoteId: number | null;
-  onSaveMeta: (id: number, summary: string, purpose: string) => void;
+  onSaveMeta: (id: number, summary: string, purpose: string, extras?: ChapterMetaExtras) => void;
   onSaveNote: SaveNote;
   onDeleteNote: (note: NoteRow) => void;
   onJump: (chapterId: number, noteId: number) => void;
@@ -43,6 +43,36 @@ function whenLabel(entity: EntityRow | undefined) {
 function MetaArea({
   label,
   value,
+  bare = true,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  bare?: boolean;
+  onCommit: (next: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const [echo, setEcho] = useState(value);
+  const timer = useRef(0);
+  if (text === echo && value !== echo) {
+    setEcho(value);
+    setText(value);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function edit(next: string) {
+    setText(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setEcho(next);
+      onCommit(next);
+    }, 700);
+  }
+  return <TextAreaField bare={bare} label={label} value={text} onChange={edit} />;
+}
+
+function MetaLine({
+  label,
+  value,
   onCommit,
 }: {
   label: string;
@@ -65,7 +95,7 @@ function MetaArea({
       onCommit(next);
     }, 700);
   }
-  return <TextAreaField bare label={label} value={text} onChange={edit} />;
+  return <TextField label={label} value={text} onChange={edit} />;
 }
 
 export function ChapterInspector({
@@ -86,15 +116,45 @@ export function ChapterInspector({
   onLink,
   onUnlink,
 }: ChapterInspectorProps) {
-  const pair = useRef({ summary: chapter?.summary || "", purpose: chapter?.purpose || "" });
+  const pair = useRef({
+    summary: chapter?.summary || "",
+    purpose: chapter?.purpose || "",
+    pre_note: chapter?.pre_note || "",
+    post_note: chapter?.post_note || "",
+    poll_question: chapter?.poll_question || "",
+    poll_options: chapter?.poll_options || "",
+  });
   useEffect(() => {
-    pair.current = { summary: chapter?.summary || "", purpose: chapter?.purpose || "" };
-  }, [chapter?.id, chapter?.summary, chapter?.purpose]);
+    pair.current = {
+      summary: chapter?.summary || "",
+      purpose: chapter?.purpose || "",
+      pre_note: chapter?.pre_note || "",
+      post_note: chapter?.post_note || "",
+      poll_question: chapter?.poll_question || "",
+      poll_options: chapter?.poll_options || "",
+    };
+  }, [
+    chapter?.id,
+    chapter?.summary,
+    chapter?.purpose,
+    chapter?.pre_note,
+    chapter?.post_note,
+    chapter?.poll_question,
+    chapter?.poll_options,
+  ]);
 
-  function commit(which: "summary" | "purpose", next: string) {
+  function commit(
+    which: "summary" | "purpose" | "pre_note" | "post_note" | "poll_question" | "poll_options",
+    next: string,
+  ) {
     if (!chapter) return;
     pair.current = { ...pair.current, [which]: next };
-    onSaveMeta(chapter.id, pair.current.summary, pair.current.purpose);
+    onSaveMeta(chapter.id, pair.current.summary, pair.current.purpose, {
+      pre_note: pair.current.pre_note,
+      post_note: pair.current.post_note,
+      poll_question: pair.current.poll_question,
+      poll_options: pair.current.poll_options,
+    });
   }
 
   const refs = chapter ? linkedTo(links, "chapter", chapter.id, chapters, entities, notes) : [];
@@ -178,6 +238,41 @@ export function ChapterInspector({
       badge={chapterStatusLabel(chapter.status)}
       sections={[
         { id: "summary", title: "Summary", children: <MetaArea key={`${chapter.id}-summary`} label="Summary" value={chapter.summary || ""} onCommit={(next) => commit("summary", next)} /> },
+        {
+          id: "author-notes",
+          title: "Author notes & poll",
+          children: (
+            <>
+              <MetaArea
+                key={`${chapter.id}-pre-note`}
+                bare={false}
+                label="Pre-chapter note"
+                value={chapter.pre_note || ""}
+                onCommit={(next) => commit("pre_note", next)}
+              />
+              <MetaArea
+                key={`${chapter.id}-post-note`}
+                bare={false}
+                label="Post-chapter afterword"
+                value={chapter.post_note || ""}
+                onCommit={(next) => commit("post_note", next)}
+              />
+              <MetaLine
+                key={`${chapter.id}-poll-q`}
+                label="Poll question"
+                value={chapter.poll_question || ""}
+                onCommit={(next) => commit("poll_question", next)}
+              />
+              <MetaArea
+                key={`${chapter.id}-poll-opts`}
+                bare={false}
+                label="Poll choices (one per line)"
+                value={chapter.poll_options || ""}
+                onCommit={(next) => commit("poll_options", next)}
+              />
+            </>
+          ),
+        },
         { id: "notes", title: "Notes", children: notesBlock },
         {
           id: "links",

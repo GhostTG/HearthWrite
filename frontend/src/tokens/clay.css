@@ -22,6 +22,7 @@ html[data-hw-scheme="dark"] {
   --bad: #e2786b;
   --info: #78c6d8;
   --gold: #edc25e;
+  --hw-stat-star: var(--gold);
   --ember: #f09b69;
   --flame: #ff8c4c;
   --radius: 8px;
@@ -136,6 +137,7 @@ html[data-hw-scheme="light"] {
   --muted: #644635;
   --faint: #775645;
   --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
   --cline: color-mix(in srgb, var(--text) 12%, transparent);
   --surface: #efdbc5;
   --well: #e9d2b9;
@@ -321,5 +323,23 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette
   --muted: #465c4d;
   --faint: #647b6c;
   --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
   --cline: #2e4a382e;
+}
+
+/* Unified Editorial Nib & Wash inline icon rules */
+.hw-pack-icon--svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: currentColor;
+}
+.hw-pack-icon--svg > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hw-pack-icon--stat-rating {
+  color: var(--hw-stat-star, var(--gold));
 }

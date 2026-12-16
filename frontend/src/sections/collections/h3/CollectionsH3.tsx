@@ -10,6 +10,7 @@ import type {
   CollectionsH3Payload,
   CollectionsH3Section,
   CollectionsWantToRead,
+  PublicRecListDTO,
 } from "../../../types/collections";
 import { decode, isRealCover } from "../../home/h3/h3data";
 import {
@@ -48,7 +49,114 @@ function collectionsStoryVisible(card: CollectionsHeroCard): boolean {
   return true;
 }
 
-type Props = { h3: CollectionsH3Payload; wantToRead?: CollectionsWantToRead | null };
+type Props = {
+  h3: CollectionsH3Payload;
+  wantToRead?: CollectionsWantToRead | null;
+  activeRecList?: PublicRecListDTO | null;
+  publicRecLists?: PublicRecListDTO[];
+};
+
+function ActiveRecListSection({ list }: { list: PublicRecListDTO }) {
+  const [copied, setCopied] = useState(false);
+  const stories = ((list.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
+  const notes = list.notes ?? {};
+
+  const copyLink = () => {
+    const abs = list.share_url.startsWith("http")
+      ? list.share_url
+      : `${window.location.origin}${list.share_url.startsWith("/") ? "" : "/"}${list.share_url}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(abs).then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      });
+    }
+  };
+
+  return (
+    <section className="block rail-sec hw-rec-spotlight" aria-label={decode(list.title)}>
+      <div className="hw-rec-spotlight__head">
+        <div className="hw-rec-spotlight__copy">
+          <div className="hw-rec-spotlight__byline">
+            <span>Curated by </span>
+            {list.curator_url ? (
+              <a href={list.curator_url}>{decode(list.curator_name)}</a>
+            ) : (
+              <b>{decode(list.curator_name)}</b>
+            )}
+            <span> · {stories.length} {stories.length === 1 ? "story" : "stories"}</span>
+          </div>
+          <h2 className="st">{decode(list.title)}</h2>
+          {list.description ? <p className="hw-rec-spotlight__desc">{decode(list.description)}</p> : null}
+        </div>
+        <div className="hw-rec-spotlight__actions">
+          <button type="button" className="cbtn pri" onClick={copyLink}>
+            {copied ? "Link copied" : "Copy share link"}
+          </button>
+          <a className="cbtn" href="/collections/">
+            All Collections
+          </a>
+        </div>
+      </div>
+      {stories.length ? (
+        <div className="shelf clay-rail" style={SHELF_VARS}>
+          <ShelfRail label={decode(list.title)}>
+            <div className="rail-track">
+              <div className="books books--cin">
+                {stories.map((s) => {
+                  const recNote = notes[String(s.id)] || "";
+                  return (
+                    <div className="bk-col" key={s.id}>
+                      <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                      <Cap card={s} stats>
+                        {recNote ? <p className="hw-rec-note">“{decode(recNote)}”</p> : null}
+                      </Cap>
+                    </div>
+                  );
+                })}
+              </div>
+              <Plank l={1} lx="30%" className="cplank" />
+            </div>
+          </ShelfRail>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function CommunityRecListsSection({ lists }: { lists: PublicRecListDTO[] }) {
+  const visible = lists.filter((l) => (l.stories ?? []).some((s) => collectionsStoryVisible(s as CollectionsHeroCard)));
+  if (!visible.length) return null;
+
+  return (
+    <section className="block hw-rec-grid-sec" aria-label="Community reading lists">
+      <Sh title="Community reading lists" />
+      <div className="hw-rec-grid">
+        {visible.map((list) => {
+          const items = (list.stories as CollectionsHeroCard[]).filter(collectionsStoryVisible);
+          return (
+            <a key={list.id} className="hw-rec-card" href={list.share_url}>
+              <span className="hw-rec-stack" aria-hidden="true">
+                {items.slice(0, 4).map((story) => (
+                  <span key={story.id} className="hw-rec-thumb">
+                    <CoverFace s={story} w={56} />
+                  </span>
+                ))}
+              </span>
+              <span className="hw-rec-meta">
+                <b className="hw-rec-title">{decode(list.title)}</b>
+                <span className="hw-rec-sub">
+                  Curated by {decode(list.curator_name)} · {items.length} {items.length === 1 ? "story" : "stories"}
+                </span>
+                {list.description ? <span className="hw-rec-blurb">{decode(list.description)}</span> : null}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
@@ -265,7 +373,12 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
   );
 }
 
-export function CollectionsH3({ h3, wantToRead = null }: Props) {
+export function CollectionsH3({
+  h3,
+  wantToRead = null,
+  activeRecList = null,
+  publicRecLists = [],
+}: Props) {
   const boot = getWpCollectionsBootstrap();
   const pageRef = useRef<HTMLDivElement | null>(null);
   useCinematicViewport(pageRef);
@@ -307,6 +420,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
           <div className="hw-h3" data-hw-collections="h3-9c">
             <div className="page" ref={pageRef}>
               <div className="W">
+                {activeRecList ? <ActiveRecListSection list={activeRecList} /> : null}
                 <CollectionsTrending
                   boards={h3.hero_boards}
                   items={h3.trending as CollectionsHeroCard[]}
@@ -319,6 +433,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
                   }
                   return null;
                 })}
+                {publicRecLists.length ? <CommunityRecListsSection lists={publicRecLists} /> : null}
               </div>
             </div>
           </div>

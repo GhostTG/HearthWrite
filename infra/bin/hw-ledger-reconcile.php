@@ -411,13 +411,14 @@ $fee_ok = function_exists('hw_monetization_fee_bps_ads')
     && hw_monetization_fee_bps_featured() === 3000
     && hw_monetization_fee_bps_artist_sales() === 2000
     && hw_monetization_fee_bps_jobs() === 1500
-    && hw_monetization_fee_bps_tips() === 2000;
+    && hw_monetization_fee_bps_tips() === 1000
+    && (!function_exists('hw_monetization_fee_bps_payout') || hw_monetization_fee_bps_payout() === 0);
 if (!$fee_ok) {
     $report['status'] = 'fail';
-    $report['findings'][] = 'fee bps helpers missing or not at locked defaults (ads/featured 3000, tips 2000, sales 2000, jobs 1500)';
+    $report['findings'][] = 'fee bps helpers missing or not at locked v3.4 defaults (ads/featured 3000, sales 2000, jobs 1500, tips 1000, payout 0)';
 }
 $report['checks']['fee_bps'] = $fee_ok
-    ? 'locked fee matrix loaded (ads/featured 30%, tips/sales 20%, jobs 15%)'
+    ? 'locked v3.4 fee matrix loaded (ads/featured 30%, sales 20%, jobs 15%, tips 10%, cash-out 0%)'
     : 'fee matrix mismatch';
 
 // Released Jobs escrows: worker credit + platform fee should equal stake (legacy full release allowed).

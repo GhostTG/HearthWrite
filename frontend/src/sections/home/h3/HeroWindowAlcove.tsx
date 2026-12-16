@@ -602,14 +602,10 @@ export function HeroWindowAlcove() {
               <rect x="23" y="339" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
               <rect x="23" y="247" width="52" height="5.5" rx="2" fill={`url(#${id("msMetal")})`} stroke="#c5daf8" strokeOpacity="0.28" strokeWidth="0.8" />
               <path d="M 20 242 L 78 242 L 75 247 L 23 247 Z" fill={`url(#${id("msMetal")})`} />
-              <circle cx="27" cy="240.5" r="2.2" fill="#a8c4ed" />
-              <circle cx="71" cy="240.5" r="2.2" fill="#a8c4ed" />
-              <circle cx="27" cy="352" r="1.8" fill="#7d96ba" />
-              <circle cx="71" cy="352" r="1.8" fill="#7d96ba" />
               <line x1="27" y1="252" x2="27" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
               <line x1="71" y1="252" x2="71" y2="339" stroke={`url(#${id("msMetal")})`} strokeWidth="2.8" />
-              <rect x="24.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
-              <rect x="68.5" y="293" width="5" height="4" rx="1.5" fill="#9cb5d8" />
+              <rect x="24.5" y="293" width="5" height="4" rx="1.5" fill={`url(#${id("msMetal")})`} />
+              <rect x="68.5" y="293" width="5" height="4" rx="1.5" fill={`url(#${id("msMetal")})`} />
               <path
                 d="M 32 252 C 32 276 45.5 287 46 295 C 45.5 303 32 314 32 339 L 66 339 C 66 314 52.5 303 52 295 C 52.5 287 66 276 66 252 Z"
                 fill={`url(#${id("msGlass")})`}

@@ -37,19 +37,19 @@ if (!function_exists('hw_monetization_fee_bps_jobs')) {
 }
 
 if (!function_exists('hw_monetization_fee_bps_tips')) {
-    /** Tips — platform share (default 20%). */
+    /** Tips — platform share (default 10%; v3.4). */
     function hw_monetization_fee_bps_tips() {
-        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_tips', 2000)));
+        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_tips', 1000)));
     }
 }
 
 if (!function_exists('hw_monetization_fee_bps_payout')) {
     /**
-     * Creator Stripe payout processing fee (default 5%).
-     * Covers Connect/transfer costs so cash-outs stay solvent.
+     * Creator Stripe percentage cash-out cut (default 0%; v3.4).
+     * Earned Embers carry no second percentage cut on withdrawal.
      */
     function hw_monetization_fee_bps_payout() {
-        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_payout', 500)));
+        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_payout', 0)));
     }
 }
 
@@ -65,11 +65,83 @@ if (!function_exists('hw_monetization_fee_bps_peer_embers')) {
 
 if (!function_exists('hw_stripe_payout_min_embers')) {
     /**
-     * Minimum Embers for a creator cash-out.
-     * Default 2,500 ≈ $25 at 1¢/Ember — above Stripe noise, affordable for a young platform.
+     * Minimum Embers for a creator cash-out (early/on-demand withdrawal).
+     * Default 2,000 = $20 at 1¢/Ember (v3.4).
      */
     function hw_stripe_payout_min_embers($user_id = 0) {
-        return max(1, (int) apply_filters('hw_stripe_payout_min_embers', 2500, absint($user_id)));
+        return max(1, (int) apply_filters('hw_stripe_payout_min_embers', 2000, absint($user_id)));
+    }
+}
+
+if (!function_exists('hw_stripe_payout_free_monthly_min_embers')) {
+    /**
+     * Minimum Embers for a free monthly payout (platform absorbs Stripe Connect fee).
+     * Default 5,000 = $50 at 1¢/Ember (v3.4).
+     */
+    function hw_stripe_payout_free_monthly_min_embers($user_id = 0) {
+        return max(1, (int) apply_filters('hw_stripe_payout_free_monthly_min_embers', 5000, absint($user_id)));
+    }
+}
+
+if (!function_exists('hw_stripe_payout_early_fee_cents')) {
+    /**
+     * Flat Stripe Connect pass-through fee (cents) for early withdrawals
+     * between payout_min ($20) and free_monthly_min ($50). Default 250 = $2.50 (v3.4).
+     */
+    function hw_stripe_payout_early_fee_cents($user_id = 0) {
+        return max(0, (int) apply_filters('hw_stripe_payout_early_fee_cents', 250, absint($user_id)));
+    }
+}
+
+if (!function_exists('hw_monetization_payout_net_cents')) {
+    /**
+     * Compute creator net payout cents after any percentage cut and early-withdrawal flat fee.
+     *
+     * @param int $gross_cents
+     * @param int $amount_embers
+     * @param int $user_id
+     * @return array{creator:int,platform_bps_cents:int,early_fee_cents:int,total_fee_cents:int,gross_cents:int,bps:int}
+     */
+    function hw_monetization_payout_net_cents($gross_cents, $amount_embers, $user_id = 0) {
+        $gross_cents = max(0, (int) $gross_cents);
+        $amount_embers = max(0, (int) $amount_embers);
+        $bps = hw_monetization_fee_bps_payout();
+        $split = hw_monetization_split_amount($gross_cents, $bps);
+        $bps_fee = (int) $split['platform'];
+        $after_bps = (int) $split['creator'];
+        $free_min = hw_stripe_payout_free_monthly_min_embers($user_id);
+        $early_fee = ($amount_embers > 0 && $amount_embers < $free_min)
+            ? hw_stripe_payout_early_fee_cents($user_id)
+            : 0;
+        if ($early_fee > $after_bps) {
+            $early_fee = $after_bps;
+        }
+        $creator = max(0, $after_bps - $early_fee);
+        return [
+            'creator' => $creator,
+            'platform_bps_cents' => $bps_fee,
+            'early_fee_cents' => $early_fee,
+            'total_fee_cents' => $bps_fee + $early_fee,
+            'gross_cents' => $gross_cents,
+            'bps' => $bps,
+        ];
+    }
+}
+
+if (!function_exists('hw_monetization_buyer_fee_cents')) {
+    /**
+     * Buyer-paid card processing fee added on top of listed price (Principle 9, v3.4).
+     * Default: ceil(listed_cents * 2.9%) + 30 cents.
+     */
+    function hw_monetization_buyer_fee_cents($listed_cents) {
+        $listed_cents = max(0, (int) $listed_cents);
+        if ($listed_cents <= 0) {
+            return 0;
+        }
+        $pct = (float) apply_filters('hw_monetization_buyer_fee_pct', 2.9);
+        $fixed = max(0, (int) apply_filters('hw_monetization_buyer_fee_fixed_cents', 30));
+        $fee = (int) ceil(($listed_cents * max(0.0, $pct)) / 100.0) + $fixed;
+        return max(0, (int) apply_filters('hw_monetization_buyer_fee_cents', $fee, $listed_cents));
     }
 }
 
@@ -106,7 +178,7 @@ if (!function_exists('hw_monetization_platform_account_id')) {
 
 if (!function_exists('hw_monetization_tip_embers')) {
     /**
-     * Tip an author from hard Embers (80/20 default).
+     * Tip an author from hard Embers (90/10 default; v3.4).
      *
      * @return array{ok:bool,message:string,split?:array{creator:int,platform:int,gross:int,bps:int},balance?:int}
      */

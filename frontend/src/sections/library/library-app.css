@@ -617,7 +617,73 @@ html body.hw-library-react-shell {
 
 .hw-library-app .hw-library-app__lists { display: flex; flex-direction: column; gap: 24px; }
 .hw-library-app .hw-library-app__list-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.hw-library-app .hw-library-app__list-block > .ln { font: 600 24px/1.1 var(--disp); }
+.hw-library-app .hw-library-app__list-block > .ln,
+.hw-library-app .hw-lib-rec-title-wrap .ln { font: 600 24px/1.1 var(--disp); margin: 0; }
+.hw-library-app .hw-lib-rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.hw-library-app .hw-lib-rec-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.hw-library-app .hw-lib-rec-vis.is-public {
+  background: color-mix(in srgb, var(--cbtn) 18%, var(--control));
+  color: var(--clink);
+}
+.hw-library-app .hw-lib-rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hw-library-app .hw-lib-rec-desc {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--muted);
+  font: italic 14px/1.45 var(--acc);
+}
+.hw-library-app .hw-lib-rec-blurb-form { margin-bottom: 4px; }
+.hw-library-app .hw-lib-rec-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font: italic 12.5px/1.38 var(--acc);
+}
+.hw-library-app .hw-lib-rec-note-btn {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clink);
+  font: 600 11.5px/1.2 var(--ui);
+  cursor: pointer;
+  text-align: left;
+}
+.hw-library-app .hw-lib-rec-note-btn:hover { text-decoration: underline; }
+.hw-library-app .hw-lib-rec-note-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.hw-library-app .hw-lib-rec-note-input {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.hw-library-app .hw-lib-rec-note-btns {
+  display: flex;
+  gap: 6px;
+}
+.hw-library-app .hw-lib-rec-note-btns .cbtn {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
 
 .hw-library-app .hw-library-app__hint { margin: 0; color: var(--muted); font: 500 14px/1.4 var(--ui); }
 

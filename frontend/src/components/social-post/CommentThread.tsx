@@ -2,6 +2,7 @@ import { Text } from "../../primitives/Text";
 import type { PostCommentDTO } from "../../types/social";
 import { CosmeticBadge, FlairAvatar, VoteControls } from "./atoms";
 import { formatWhen, netScore, type CommentTreeNode, type VoteValue } from "./shared";
+import { SpoilerText } from "./SpoilerText";
 
 type CommentThreadProps = {
   node: CommentTreeNode;
@@ -68,7 +69,7 @@ export function CommentThread({
               </button>
             ) : null}
           </div>
-          <p className="hw-social-comment__text">{node.body}</p>
+          <p className="hw-social-comment__text"><SpoilerText text={node.body} /></p>
           <div className="hw-social-comment__actions">
             <VoteControls
               size="sm"

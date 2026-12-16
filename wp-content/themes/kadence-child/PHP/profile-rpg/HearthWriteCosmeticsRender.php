@@ -176,7 +176,9 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 'category' => 'theme_pack',
             ];
         }
-        $room_themes = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
+        $room_themes = function_exists('hw_ui_theme_owned_catalog')
+            ? hw_ui_theme_owned_catalog($uid)
+            : (function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : []);
         $active_room_theme = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
         $room_part_labels = function_exists('hw_ui_theme_part_keys') ? hw_ui_theme_part_keys() : [];
         $room_parts = function_exists('hw_ui_theme_parts_get') ? hw_ui_theme_parts_get($uid) : [];
@@ -187,6 +189,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 'category' => 'room_theme',
             ];
         }
+        $appearance_url = home_url('/settings/#appearance');
         $wallet_url = home_url('/wallet/');
         $cat_labels = [
             'room_theme' => __('Site theme', 'default'),
@@ -324,7 +327,10 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 <section class="lib-slab m2c-rooms" aria-label="<?php esc_attr_e('Site-wide room themes', 'default'); ?>">
                     <header class="csh">
                         <h2 class="cst"><?php esc_html_e('Site-wide themes', 'default'); ?></h2>
-                        <div class="cshr"><span class="clay-pill lib-count"><?php esc_html_e('Free', 'default'); ?></span></div>
+                        <div class="cshr">
+                            <a class="clay-pill section-link" href="<?php echo esc_url($appearance_url); ?>"><?php esc_html_e('Appearance', 'default'); ?></a>
+                            <span class="clay-pill lib-count"><?php echo esc_html(number_format_i18n(count($room_themes))); ?></span>
+                        </div>
                     </header>
 
                     <div class="md-well m2c-room-parts" data-hw-room-parts>
@@ -358,7 +364,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                                 <div class="m2c-room-card__body">
                                     <div class="m2c-ih">
                                         <h3><?php echo esc_html((string) ($tinfo['label'] ?? $tkey)); ?></h3>
-                                        <span class="md-chip"><?php esc_html_e('Free', 'default'); ?></span>
+                                        <span class="md-chip"><?php echo !empty($tinfo['free']) ? esc_html__('Free', 'default') : esc_html__('Owned', 'default'); ?></span>
                                     </div>
                                     <div class="m2c-room-card__attrs">
                                         <?php foreach ($attrs as $attr_label) : ?>

@@ -49,6 +49,10 @@ export function applyChapterFields(tree: StoryTree, rows: unknown): StoryTree {
       released_at: item.released_at,
       summary: item.summary,
       purpose: item.purpose,
+      pre_note: item.pre_note,
+      post_note: item.post_note,
+      poll_question: item.poll_question,
+      poll_options: item.poll_options,
       modified_gmt: item.modified_gmt,
       view_url: item.view_url,
     });

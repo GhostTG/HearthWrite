@@ -299,7 +299,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 .hw-cosmetics .hw-cosmetics__msg.is-ok { color: var(--clink); }
 .hw-cosmetics .nt-gate { display: grid; gap: 14px; justify-items: start; }
 
-/* Site-wide free room themes + per-part toggles inside Inventory */
+/* Site-wide owned themes + per-part toggles inside Inventory */
 .hw-cosmetics .m2c-rooms { display: grid; gap: 14px; }
 .hw-cosmetics .m2c-room-parts {
   display: flex;
@@ -325,7 +325,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   gap: 7px;
   padding: 6px 11px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius);
   background: var(--control);
   border: 1px solid var(--cline);
   color: var(--text);
@@ -357,14 +357,16 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   border-color: var(--cbtn);
   box-shadow: inset 0 0 0 1px var(--cbtn), var(--recess);
 }
-.hw-cosmetics .m2c-room-card__media {
+.hw-cosmetics .m2c-room-card__media,
+.hw-cosmetics .m2c-shop-win {
   position: relative;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--well);
   border: 1px solid var(--cline);
 }
-.hw-cosmetics .m2c-room-card__media img {
+.hw-cosmetics .m2c-room-card__media img,
+.hw-cosmetics .m2c-shop-win img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -392,7 +394,7 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-room-attr {
   padding: 3px 7px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--cline);
   color: var(--muted);

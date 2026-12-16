@@ -368,24 +368,60 @@ if (!function_exists('hw_mono_payout_card')) {
         $cents = (int) $ctx['cents'];
         $bps = (int) $ctx['payout_bps'];
         $min = (int) $ctx['payout_min'];
-        $fee = (int) floor(($withdraw * $bps) / 10000);
-        $net = max(0, $withdraw - $fee);
+        $free_min = (int) ($ctx['payout_free_min'] ?? 5000);
+        $early_fee_cents = (int) ($ctx['payout_early_fee_cents'] ?? 250);
+        $gross_cents = $withdraw * $cents;
+        if (function_exists('hw_monetization_payout_net_cents')) {
+            $calc = hw_monetization_payout_net_cents($gross_cents, $withdraw);
+            $net_cents = (int) $calc['creator'];
+            $applied_early = (int) $calc['early_fee_cents'];
+        } else {
+            $bps_fee = (int) floor(($gross_cents * $bps) / 10000);
+            $applied_early = ($withdraw > 0 && $withdraw < $free_min) ? $early_fee_cents : 0;
+            $net_cents = max(0, $gross_cents - $bps_fee - $applied_early);
+        }
         $html .= '<div class="hw-studio-earn__month"><p class="hw-studio-earn__k">' . esc_html__('Withdrawable', 'default') . '</p><p class="hw-studio-earn__n">' . esc_html(number_format_i18n($withdraw)) . ' <small>' . esc_html__('Embers', 'default') . '</small></p>';
         if ($withdraw > 0) {
-            $html .= '<p class="hw-studio-earn__ready">' . esc_html(sprintf(
-                /* translators: %s: USD after the processing fee */
-                __('≈ %s after the processing fee', 'default'),
-                hw_mono_usd($net, $cents)
-            )) . '</p>';
+            $net_usd = '$' . number_format_i18n($net_cents / 100, 2);
+            if ($bps === 0 && $applied_early === 0) {
+                $html .= '<p class="hw-studio-earn__ready">' . esc_html(sprintf(
+                    /* translators: %s: USD payout amount */
+                    __('≈ %s (free monthly payout)', 'default'),
+                    $net_usd
+                )) . '</p>';
+            } elseif ($bps === 0 && $applied_early > 0) {
+                $html .= '<p class="hw-studio-earn__ready">' . esc_html(sprintf(
+                    /* translators: 1: USD net amount, 2: flat Stripe fee */
+                    __('≈ %1$s after %2$s early payout fee', 'default'),
+                    $net_usd,
+                    '$' . number_format_i18n($applied_early / 100, 2)
+                )) . '</p>';
+            } else {
+                $html .= '<p class="hw-studio-earn__ready">' . esc_html(sprintf(
+                    /* translators: %s: USD after the processing fee */
+                    __('≈ %s after the processing fee', 'default'),
+                    $net_usd
+                )) . '</p>';
+            }
         }
         $html .= '</div>';
         $on = !empty($ctx['connect_on']);
         $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Stripe Connect', 'default') . '</span><b>' . ($on ? hw_mono_chip(__('Connected', 'default'), 't-strong') : hw_mono_chip(__('Not connected', 'default'), 't-quiet')) . '</b></div>';
         if (!$compact) {
             $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Minimum', 'default') . '</span><b>' . esc_html(number_format_i18n($min) . ' · ' . hw_mono_usd($min, $cents)) . '</b></div>';
-            $pct = $bps / 100;
-            $whole = abs($pct - round($pct)) < 0.05;
-            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Processing fee', 'default') . '</span><b>' . esc_html(number_format_i18n($whole ? (int) round($pct) : $pct, $whole ? 0 : 1) . '%') . '</b></div>';
+            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Free monthly threshold', 'default') . '</span><b>' . esc_html(number_format_i18n($free_min) . ' · ' . hw_mono_usd($free_min, $cents)) . '</b></div>';
+            if ($bps === 0) {
+                $fee_label = sprintf(
+                    /* translators: %s: flat Stripe early withdrawal fee */
+                    __('0%% (%s early fee under $50)', 'default'),
+                    '$' . number_format_i18n($early_fee_cents / 100, 2)
+                );
+            } else {
+                $pct = $bps / 100;
+                $whole = abs($pct - round($pct)) < 0.05;
+                $fee_label = number_format_i18n($whole ? (int) round($pct) : $pct, $whole ? 0 : 1) . '%';
+            }
+            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Cash-out fee', 'default') . '</span><b>' . esc_html($fee_label) . '</b></div>';
             $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Rate', 'default') . '</span><b>' . esc_html(sprintf(
                 /* translators: %s: cents per Ember */
                 __('%s¢ per Ember', 'default'),
@@ -706,9 +742,11 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
             'stories_url' => function_exists('hw_author_dashboard_panel_url') ? hw_author_dashboard_panel_url('stories') : '',
             'withdrawable' => function_exists('hw_stripe_withdrawable_embers') ? (int) hw_stripe_withdrawable_embers($user_id) : (function_exists('hw_embers_balance') ? (int) hw_embers_balance($user_id) : 0),
             'wisps' => function_exists('hw_wisps_balance') ? (int) hw_wisps_balance($user_id) : 0,
-            'payout_min' => function_exists('hw_stripe_payout_min_embers') ? (int) hw_stripe_payout_min_embers($user_id) : 2500,
-            'payout_bps' => function_exists('hw_monetization_fee_bps_payout') ? (int) hw_monetization_fee_bps_payout() : 500,
-            'tip_bps' => function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000,
+            'payout_min' => function_exists('hw_stripe_payout_min_embers') ? (int) hw_stripe_payout_min_embers($user_id) : 2000,
+            'payout_free_min' => function_exists('hw_stripe_payout_free_monthly_min_embers') ? (int) hw_stripe_payout_free_monthly_min_embers($user_id) : 5000,
+            'payout_early_fee_cents' => function_exists('hw_stripe_payout_early_fee_cents') ? (int) hw_stripe_payout_early_fee_cents($user_id) : 250,
+            'payout_bps' => function_exists('hw_monetization_fee_bps_payout') ? (int) hw_monetization_fee_bps_payout() : 0,
+            'tip_bps' => function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 1000,
             'ads_bps' => function_exists('hw_monetization_fee_bps_ads') ? (int) hw_monetization_fee_bps_ads() : 3000,
             'cents' => max(1, (int) apply_filters('hw_stripe_cents_per_ember', 1, $user_id)),
             'stripe_live' => function_exists('hw_monetization_stripe_configured') && hw_monetization_stripe_configured(),
@@ -738,6 +776,8 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
             data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
             data-stripe-live="<?php echo !empty($ctx['stripe_live']) ? '1' : '0'; ?>"
             data-payout-bps="<?php echo esc_attr((string) $ctx['payout_bps']); ?>"
+            data-payout-free-min="<?php echo esc_attr((string) $ctx['payout_free_min']); ?>"
+            data-payout-early-fee-cents="<?php echo esc_attr((string) $ctx['payout_early_fee_cents']); ?>"
             data-ads-bps="<?php echo esc_attr((string) $ctx['ads_bps']); ?>"
             data-ember-cents="<?php echo esc_attr((string) $ctx['cents']); ?>"
         >

@@ -1084,50 +1084,80 @@ if (!function_exists('hw_ad_campaign_boost_panel_html')) {
         }
         $pool = hw_ad_campaign_community_pool($story_id);
         $logged_in = is_user_logged_in();
-        $wallet = home_url('/wallet/');
+        $user_id = $logged_in ? get_current_user_id() : 0;
+        $balance = ($logged_in && function_exists('hw_embers_balance')) ? (int) hw_embers_balance($user_id) : 0;
+        $wallet = home_url('/wallet/#buy');
         $min = (int) apply_filters('hw_ad_campaign_contribute_min', 25);
+        $presets = [25, 50, 100, 250, 500];
+        $default_amt = max($min, 50);
         ob_start();
         ?>
-        <div class="hw-review-modal hw-story-boost" data-hw-boost-modal data-hw-story-boost data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" aria-hidden="true">
+        <div class="hw-review-modal hw-story-boost hw-story-ember-modal" data-hw-boost-modal data-hw-story-boost data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" aria-hidden="true">
             <div class="hw-review-modal-backdrop" data-hw-action="close-boost-modal"></div>
-            <div class="hw-review-modal-panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-boost-title">
-                <div class="hw-review-modal-head">
-                    <h2 id="hw-story-boost-title"><?php esc_html_e('Boost', 'default'); ?></h2>
+            <div class="hw-review-modal-panel hw-story-ember-modal__panel" role="dialog" aria-modal="true" aria-labelledby="hw-story-boost-title">
+                <div class="hw-review-modal-head hw-story-ember-modal__head">
+                    <div class="hw-story-ember-modal__title-wrap">
+                        <h2 id="hw-story-boost-title"><?php esc_html_e('Boost', 'default'); ?></h2>
+                        <?php if ($logged_in) : ?>
+                            <span class="hw-story-ember-modal__bal" data-hw-boost-balance>
+                                <?php
+                                echo esc_html(
+                                    sprintf(
+                                        /* translators: %s: user Ember balance */
+                                        __('%s Embers', 'default'),
+                                        number_format_i18n($balance)
+                                    )
+                                );
+                                ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
                     <button type="button" data-hw-action="close-boost-modal" aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo function_exists('hw_story_hero_safe_icon') ? hw_story_hero_safe_icon('close') : '×'; ?></button>
                 </div>
-                <div class="hw-story-boost__panel">
-                <p class="hw-story-boost__lead">
-                    <?php esc_html_e('Contribute Embers to raise this story in discovery. Paid placement never buys rankings, Trust, or Arena votes.', 'default'); ?>
-                </p>
-                <p class="hw-story-boost__pool" data-hw-story-boost-pool>
-                    <?php
-                    echo esc_html(
-                        sprintf(
-                            /* translators: 1: remaining Embers, 2: contributor count */
-                            __('Hearth pool: %1$s Embers left · %2$s supporters', 'default'),
-                            number_format_i18n((int) $pool['remaining_embers']),
-                            number_format_i18n((int) $pool['contributors'])
-                        )
-                    );
-                    ?>
-                </p>
-                <p class="hw-story-boost__msg" data-hw-story-boost-msg hidden></p>
-                <?php if ($logged_in) : ?>
-                    <form class="hw-story-boost__form" data-hw-story-boost-form>
-                        <label>
-                            <span><?php esc_html_e('Embers', 'default'); ?></span>
-                            <input type="number" name="amount" min="<?php echo esc_attr((string) $min); ?>" step="25" value="<?php echo esc_attr((string) $min); ?>" required />
-                        </label>
-                        <button type="submit" class="hw-story-boost__submit"><?php esc_html_e('Add to the hearth', 'default'); ?></button>
-                    </form>
-                    <p class="hw-story-boost__hint">
-                        <a href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                <div class="hw-story-boost__panel hw-story-ember-modal__body">
+                    <p class="hw-story-boost__lead hw-story-ember-modal__lead">
+                        <?php esc_html_e("Contribute Embers to boost this story's visibility! Paid placement never buys organic rankings or Community Trust.", 'default'); ?>
                     </p>
-                <?php else : ?>
-                    <p class="hw-story-boost__hint">
-                        <a href="<?php echo esc_url(wp_login_url(get_permalink($story_id))); ?>"><?php esc_html_e('Log in to contribute Embers.', 'default'); ?></a>
-                    </p>
-                <?php endif; ?>
+                    <div class="hw-story-ember-modal__tray" data-hw-story-boost-pool>
+                        <div class="hw-story-ember-modal__stat">
+                            <span><?php esc_html_e('Hearth pool', 'default'); ?></span>
+                            <strong data-hw-boost-pool-left><?php echo esc_html(sprintf(__('%s Embers left', 'default'), number_format_i18n((int) $pool['remaining_embers']))); ?></strong>
+                        </div>
+                        <div class="hw-story-ember-modal__stat">
+                            <span><?php esc_html_e('Supporters', 'default'); ?></span>
+                            <strong data-hw-boost-pool-supporters><?php echo esc_html(number_format_i18n((int) $pool['contributors'])); ?></strong>
+                        </div>
+                    </div>
+                    <?php if ($logged_in) : ?>
+                        <form class="hw-story-boost__form hw-story-ember-modal__form" data-hw-story-boost-form>
+                            <div class="hw-story-ember-modal__presets" role="group" aria-label="<?php esc_attr_e('Quick Ember amounts', 'default'); ?>">
+                                <?php foreach ($presets as $preset) : ?>
+                                    <?php if ($preset < $min) { continue; } ?>
+                                    <button type="button" class="hw-story-ember-modal__preset<?php echo $preset === $default_amt ? ' is-selected' : ''; ?>" data-hw-ember-preset="<?php echo esc_attr((string) $preset); ?>"><?php echo esc_html(number_format_i18n($preset)); ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                            <label class="hw-story-ember-modal__field">
+                                <span class="hw-story-ember-modal__field-top">
+                                    <span><?php esc_html_e('Embers', 'default'); ?></span>
+                                    <em class="hw-story-ember-modal__usd" data-hw-ember-usd><?php echo esc_html(sprintf('≈ $%s', number_format($default_amt / 100, 2))); ?></em>
+                                </span>
+                                <span class="hw-story-ember-modal__input-wrap">
+                                    <input type="number" name="amount" min="<?php echo esc_attr((string) $min); ?>" step="25" value="<?php echo esc_attr((string) $default_amt); ?>" required />
+                                    <span class="hw-story-ember-modal__unit" aria-hidden="true"><?php esc_html_e('EMB', 'default'); ?></span>
+                                </span>
+                            </label>
+                            <div class="hw-story-ember-modal__actions">
+                                <button type="submit" class="hw-story-boost__submit hw-story-ember-modal__submit"><?php esc_html_e('Boost story', 'default'); ?></button>
+                                <a class="hw-story-ember-modal__wallet" href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                            </div>
+                            <p class="hw-story-boost__msg hw-story-ember-modal__msg" data-hw-story-boost-msg hidden></p>
+                        </form>
+                    <?php else : ?>
+                        <div class="hw-story-ember-modal__actions">
+                            <a class="hw-story-ember-modal__submit" href="<?php echo esc_url(wp_login_url(get_permalink($story_id))); ?>"><?php esc_html_e('Log in to boost', 'default'); ?></a>
+                            <a class="hw-story-ember-modal__wallet" href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Buy Embers', 'default'); ?></a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

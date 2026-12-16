@@ -489,6 +489,10 @@ if (!function_exists('hw_story_manager_attach_link_names')) {
             $chapter['links'] = $by_chapter[$id] ?? [];
             $chapter['summary'] = (string) get_post_meta($id, 'hw_chapter_summary', true);
             $chapter['purpose'] = (string) get_post_meta($id, 'hw_chapter_purpose', true);
+            $chapter['pre_note'] = (string) get_post_meta($id, 'hw_chapter_pre_note', true);
+            $chapter['post_note'] = (string) get_post_meta($id, 'hw_chapter_post_note', true);
+            $chapter['poll_question'] = (string) get_post_meta($id, 'hw_chapter_poll_question', true);
+            $chapter['poll_options'] = (string) get_post_meta($id, 'hw_chapter_poll_options', true);
             return $chapter;
         };
         $walk = static function (array $chapters) use ($decorate) {

@@ -529,6 +529,7 @@ body,
   animation: hw-dropdown-reveal-center 180ms var(--hw-ease-out) both;
 }
 .wnav-account.is-open > .wnav-flyout,
+.wnav-notif.is-open > .wnav-flyout,
 .wnav-q.is-open > .wnav-flyout {
   animation: hw-dropdown-reveal 180ms var(--hw-ease-out) both;
 }

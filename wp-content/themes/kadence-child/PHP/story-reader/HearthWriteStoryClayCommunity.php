@@ -91,11 +91,46 @@ if (!function_exists('hw_story_clay_community_panel')) {
             ? hw_community_rules('story', $story_id)
             : [];
 
+        $total_story_chapters = function_exists('hw_home_get_story_chapter_count')
+            ? max(0, (int) hw_home_get_story_chapter_count($story_id))
+            : 0;
+        $viewer_completed_ch = function_exists('hw_hero_reader_completed_chapters_for_story')
+            ? max(0, (int) hw_hero_reader_completed_chapters_for_story($story_id))
+            : 0;
+        $has_spoiler_threads = false;
+        foreach ($topics as $t_probe) {
+            if (((int) ($t_probe['spoiler_chapter'] ?? 0) > 0) || ((string) ($t_probe['tag'] ?? '') === 'spoiler')) {
+                $has_spoiler_threads = true;
+                break;
+            }
+        }
+        $guard_default_on = $has_spoiler_threads && ($total_story_chapters === 0 || $viewer_completed_ch < $total_story_chapters);
+        $guard_label = $viewer_completed_ch > 0
+            ? sprintf(/* translators: %d: reader chapter progress */ __('Hide spoilers past Ch. %d', 'default'), $viewer_completed_ch)
+            : __('Hide spoiler threads', 'default');
+
         ob_start();
         ?>
-        <div class="hw-story-community" data-hw-story-community>
+        <div
+            class="hw-story-community"
+            data-hw-story-community
+            data-reader-chapter="<?php echo esc_attr((string) $viewer_completed_ch); ?>"
+            data-spoiler-guard="<?php echo $guard_default_on ? '1' : '0'; ?>"
+        >
             <div class="hw-story-community__main">
-                <h2 class="hw-story-panel__title"><?php esc_html_e('Community', 'default'); ?></h2>
+                <div class="hw-story-community__head">
+                    <h2 class="hw-story-panel__title"><?php esc_html_e('Community', 'default'); ?></h2>
+                    <?php if ($has_spoiler_threads) : ?>
+                        <button
+                            type="button"
+                            class="cbtn sm hw-story-community__spoiler-guard<?php echo $guard_default_on ? ' is-active' : ''; ?>"
+                            data-hw-spoiler-filter
+                            aria-pressed="<?php echo $guard_default_on ? 'true' : 'false'; ?>"
+                        >
+                            <?php echo esc_html($guard_label); ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
                 <div class="hw-story-community__sort lib-seg" role="group" aria-label="<?php echo esc_attr__('Sort topics', 'default'); ?>">
                     <button type="button" class="is-active" data-hw-community-sort="active" aria-pressed="true"><?php esc_html_e('Active', 'default'); ?></button>
                     <button type="button" data-hw-community-sort="new" aria-pressed="false"><?php esc_html_e('New', 'default'); ?></button>
@@ -113,7 +148,12 @@ if (!function_exists('hw_story_clay_community_panel')) {
                             $replies = (int) ($topic['reply_count'] ?? 0);
                             $kind = sanitize_key((string) ($topic['topic_kind'] ?? 'discussion'));
                             $pinned = ($kind === 'announcement');
+                            $tag_slug = sanitize_key((string) ($topic['tag'] ?? ''));
                             $tag_label = trim((string) ($topic['tag_label'] ?? ''));
+                            $spoiler_ch = max(0, (int) ($topic['spoiler_chapter'] ?? 0));
+                            $is_spoiler_beyond = ($spoiler_ch > 0 && $spoiler_ch > $viewer_completed_ch)
+                                || ($spoiler_ch === 0 && $tag_slug === 'spoiler' && ($total_story_chapters === 0 || $viewer_completed_ch < $total_story_chapters));
+                            $masked_init = $guard_default_on && $is_spoiler_beyond;
                             $created_ts = !empty($topic['created_at']) ? (int) strtotime((string) $topic['created_at']) : 0;
                             $active_ts = !empty($topic['last_activity_at']) ? (int) strtotime((string) $topic['last_activity_at']) : 0;
                             $score = (int) ($topic['score'] ?? 0);
@@ -135,10 +175,12 @@ if (!function_exists('hw_story_clay_community_panel')) {
                             }
                             ?>
                             <li
-                                class="hw-story-community__row<?php echo $pinned ? ' is-pinned' : ''; ?>"
+                                class="hw-story-community__row<?php echo $pinned ? ' is-pinned' : ''; ?><?php echo $masked_init ? ' is-spoiler-masked' : ''; ?>"
                                 data-sort-active="<?php echo esc_attr((string) $active_ts); ?>"
                                 data-sort-new="<?php echo esc_attr((string) $created_ts); ?>"
                                 data-sort-top="<?php echo esc_attr((string) max($score, $replies)); ?>"
+                                data-spoiler-chapter="<?php echo esc_attr((string) $spoiler_ch); ?>"
+                                data-spoiler-tag="<?php echo $tag_slug === 'spoiler' ? '1' : '0'; ?>"
                             >
                                 <span class="hw-story-community__avatar" aria-hidden="true"><?php echo esc_html(hw_story_clay_community_initials($author)); ?></span>
                                 <div class="hw-story-community__body">
@@ -147,8 +189,14 @@ if (!function_exists('hw_story_clay_community_panel')) {
                                         <?php if ($pinned) : ?>
                                             <span class="hw-story-community__badge"><?php esc_html_e('Pinned', 'default'); ?></span>
                                         <?php endif; ?>
-                                        <?php if ($tag_label !== '') : ?>
+                                        <?php if ($spoiler_ch > 0) : ?>
+                                            <span class="hw-story-community__badge hw-story-community__badge--spoiler"><?php echo esc_html(sprintf(__('Ch. %d spoilers', 'default'), $spoiler_ch)); ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($tag_label !== '' && !($spoiler_ch > 0 && $tag_slug === 'spoiler')) : ?>
                                             <span class="hw-story-community__badge hw-story-community__badge--tag"><?php echo esc_html($tag_label); ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($is_spoiler_beyond) : ?>
+                                            <button type="button" class="hw-story-community__unmask" data-hw-unmask-thread><?php esc_html_e('Show thread', 'default'); ?></button>
                                         <?php endif; ?>
                                     </div>
                                     <?php if ($meta_bits) : ?>

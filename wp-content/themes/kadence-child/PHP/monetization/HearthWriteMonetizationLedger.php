@@ -506,10 +506,12 @@ if (!function_exists('hw_subscription_plans')) {
             'reader_premium' => [
                 'label' => __('Reader Premium', 'default'),
                 'audience' => 'reader',
+                'price_cents' => 499,
                 'perks' => [
                     'ad_free' => true,
-                    'early_access_sponsor' => true,
+                    'early_access_sponsor' => false,
                     'monthly_embers_stipend' => true,
+                    'monthly_embers_stipend_amount' => 200,
                     'seasonal_cosmetics' => true,
                     'offline_download' => true,
                     'priority_support' => true,
@@ -519,6 +521,7 @@ if (!function_exists('hw_subscription_plans')) {
             'author_premium' => [
                 'label' => __('Author Premium', 'default'),
                 'audience' => 'author',
+                'price_cents' => 799,
                 'perks' => [
                     'ad_free' => true,
                     'author_analytics' => true,

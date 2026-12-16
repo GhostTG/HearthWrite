@@ -3,7 +3,7 @@ import { applyChapterFields } from "./deskPatch";
 import { pickChapterId } from "./deskState";
 import { countWords, flattenChapters } from "./format";
 import { chapterSlot, moveChapter, type Slot } from "./treeOps";
-import type { ChapterRow, DeskMode } from "./types";
+import type { ChapterMetaExtras, ChapterRow, DeskMode } from "./types";
 import type { MoveTarget } from "./StructureTree";
 import type { DeskState } from "./deskState";
 import { getLive, lastChapterKey, type DeskCtx, type OpenChapterOptions } from "./deskActionsCore";
@@ -185,18 +185,41 @@ export function createChapterActions({ dispatch, refresh, applyStructure, refres
     }
     if (!data || !applyStructure(data)) await refresh();
   }
-  async function saveChapterMeta(id: number, summary: string, purpose?: string) {
+  async function saveChapterMeta(id: number, summary: string, purpose?: string, extras?: ChapterMetaExtras) {
     const previous = flattenChapters(getLive().state.payload.tree).find((row) => row.id === id);
-    dispatch({ type: "chapter", id, patch: { summary, ...(purpose === undefined ? {} : { purpose }) } });
+    const extraPatch: ChapterMetaExtras = extras ? { ...extras } : {};
+    dispatch({
+      type: "chapter",
+      id,
+      patch: { summary, ...(purpose === undefined ? {} : { purpose }), ...extraPatch },
+    });
     try {
-      await postManager(getLive().boot, "hw_ad_chapter_save", {
+      const body: Record<string, string> = {
         chapter_id: String(id),
         meta_only: "1",
         summary,
-        ...(purpose === undefined ? {} : { purpose }),
-      }, "chapters");
+      };
+      if (purpose !== undefined) body.purpose = purpose;
+      if (extraPatch.pre_note !== undefined) body.pre_note = extraPatch.pre_note;
+      if (extraPatch.post_note !== undefined) body.post_note = extraPatch.post_note;
+      if (extraPatch.poll_question !== undefined) body.poll_question = extraPatch.poll_question;
+      if (extraPatch.poll_options !== undefined) body.poll_options = extraPatch.poll_options;
+      await postManager(getLive().boot, "hw_ad_chapter_save", body, "chapters");
     } catch (err) {
-      if (previous) dispatch({ type: "chapter", id, patch: { summary: previous.summary || "", purpose: previous.purpose || "" } });
+      if (previous) {
+        dispatch({
+          type: "chapter",
+          id,
+          patch: {
+            summary: previous.summary || "",
+            purpose: previous.purpose || "",
+            pre_note: previous.pre_note || "",
+            post_note: previous.post_note || "",
+            poll_question: previous.poll_question || "",
+            poll_options: previous.poll_options || "",
+          },
+        });
+      }
       await refreshAfterConflict(err);
       throw err;
     }

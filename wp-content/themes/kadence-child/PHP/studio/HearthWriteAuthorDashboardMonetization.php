@@ -22,7 +22,7 @@ if (!function_exists('hw_author_dashboard_monetization_fee_rows')) {
         return [
             [
                 'label' => __('Tips', 'default'),
-                'bps' => function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 2000,
+                'bps' => function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 1000,
             ],
             [
                 'label' => __('Jobs Board payout', 'default'),
@@ -42,7 +42,7 @@ if (!function_exists('hw_author_dashboard_monetization_fee_rows')) {
             ],
             [
                 'label' => __('Creator cash-out', 'default'),
-                'bps' => function_exists('hw_monetization_fee_bps_payout') ? (int) hw_monetization_fee_bps_payout() : 500,
+                'bps' => function_exists('hw_monetization_fee_bps_payout') ? (int) hw_monetization_fee_bps_payout() : 0,
             ],
         ];
     }

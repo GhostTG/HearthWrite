@@ -532,6 +532,88 @@ if (!function_exists('hw_reader_next_card_html')) {
     }
 }
 
+if (!function_exists('hw_reader_caught_up_card_html')) {
+    /**
+     * Caught-up funnel card rendered at the end of the latest published chapter.
+     *
+     * @param int $story_id
+     * @param int $chapter_id
+     * @param int $comment_count
+     * @return string
+     */
+    function hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count = 0) {
+        $story_id = absint($story_id);
+        $chapter_id = absint($chapter_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $story_title = (string) get_the_title($story_id);
+        $story_url = (string) get_permalink($story_id);
+        $is_following = function_exists('hw_reader_follows_story')
+            ? (bool) hw_reader_follows_story($story_id)
+            : (function_exists('hw_find_interaction') && hw_find_interaction($story_id, 'follow'));
+        $sched = hw_story_next_scheduled_chapter_info($story_id);
+        $comment_count = max(0, (int) $comment_count);
+
+        ob_start();
+        ?>
+        <aside
+            class="hw-rd-caught-up"
+            data-hw-caught-up
+            data-story-id="<?php echo esc_attr((string) $story_id); ?>"
+            data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>"
+            aria-label="<?php echo esc_attr__('Caught up with story', 'default'); ?>"
+        >
+            <div class="hw-rd-caught-up__top">
+                <div class="hw-rd-caught-up__copy">
+                    <span class="hw-rd-caught-up__k"><?php esc_html_e("You're caught up", 'default'); ?></span>
+                    <h3 class="hw-rd-caught-up__t"><?php echo esc_html($story_title !== '' ? $story_title : __('Latest chapter complete', 'default')); ?></h3>
+                </div>
+                <?php if ($sched) : ?>
+                    <span
+                        class="hw-rd-caught-up__sched"
+                        data-hw-release-ts="<?php echo esc_attr((string) $sched['timestamp_gmt']); ?>"
+                    >
+                        <?php
+                        echo esc_html(sprintf(
+                            /* translators: 1: short date, 2: relative countdown */
+                            __('Next chapter · %1$s (in %2$s)', 'default'),
+                            $sched['date_label'],
+                            $sched['countdown_label']
+                        ));
+                        ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+            <div class="hw-rd-caught-up__actions">
+                <button
+                    type="button"
+                    class="hw-rd-caught-up__btn hw-rd-caught-up__btn--pri<?php echo $is_following ? ' is-active' : ''; ?>"
+                    data-hw-caughtup-follow
+                    data-story-id="<?php echo esc_attr((string) $story_id); ?>"
+                    aria-pressed="<?php echo $is_following ? 'true' : 'false'; ?>"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+                    <span data-hw-caughtup-follow-label><?php echo esc_html($is_following ? __('Following for updates', 'default') : __('Follow for next chapter', 'default')); ?></span>
+                </button>
+                <button
+                    type="button"
+                    class="hw-rd-caught-up__btn"
+                    data-hw-caughtup-discuss
+                >
+                    <span><?php echo esc_html(sprintf(__('Join discussion (%s)', 'default'), number_format_i18n($comment_count))); ?></span>
+                </button>
+                <?php if ($story_url !== '') : ?>
+                    <a class="hw-rd-caught-up__btn" href="<?php echo esc_url($story_url . '#reviews'); ?>"><?php esc_html_e('Leave a review', 'default'); ?></a>
+                    <a class="hw-rd-caught-up__btn" href="<?php echo esc_url($story_url . '#support'); ?>"><?php esc_html_e('Boost story', 'default'); ?></a>
+                <?php endif; ?>
+            </div>
+        </aside>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 if (!function_exists('hw_reader_boot_script')) {
     /**
      * Stamp the reader theme and auto-advance state on <html> before first paint

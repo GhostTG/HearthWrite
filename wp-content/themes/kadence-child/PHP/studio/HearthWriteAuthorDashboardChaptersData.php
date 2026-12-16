@@ -64,6 +64,10 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
                 'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
                 'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
                 'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
+                'pre_note' => (string) get_post_meta($p->ID, 'hw_chapter_pre_note', true),
+                'post_note' => (string) get_post_meta($p->ID, 'hw_chapter_post_note', true),
+                'poll_question' => (string) get_post_meta($p->ID, 'hw_chapter_poll_question', true),
+                'poll_options' => (string) get_post_meta($p->ID, 'hw_chapter_poll_options', true),
                 'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
                 'modified_gmt' => (string) $p->post_modified_gmt,
             ];
@@ -95,6 +99,10 @@ function hw_ad_ajax_chapter_get() {
         'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id((int) $p->ID) : 0,
         'summary' => (string) get_post_meta($p->ID, 'hw_chapter_summary', true),
         'purpose' => (string) get_post_meta($p->ID, 'hw_chapter_purpose', true),
+        'pre_note' => (string) get_post_meta($p->ID, 'hw_chapter_pre_note', true),
+        'post_note' => (string) get_post_meta($p->ID, 'hw_chapter_post_note', true),
+        'poll_question' => (string) get_post_meta($p->ID, 'hw_chapter_poll_question', true),
+        'poll_options' => (string) get_post_meta($p->ID, 'hw_chapter_poll_options', true),
         'word_count' => (int) get_post_meta($p->ID, 'hw_chapter_word_count', true),
         'modified_gmt' => (string) $p->post_modified_gmt,
     ], ['word_count' => str_word_count(wp_strip_all_tags((string) $p->post_content))]));
@@ -256,6 +264,18 @@ function hw_ad_ajax_chapter_save() {
     }
     if (array_key_exists('purpose', $_POST)) {
         update_post_meta($chapter_id, 'hw_chapter_purpose', sanitize_textarea_field(wp_unslash((string) $_POST['purpose'])));
+    }
+    if (array_key_exists('pre_note', $_POST)) {
+        update_post_meta($chapter_id, 'hw_chapter_pre_note', mb_substr(sanitize_textarea_field(wp_unslash((string) $_POST['pre_note'])), 0, 2000));
+    }
+    if (array_key_exists('post_note', $_POST)) {
+        update_post_meta($chapter_id, 'hw_chapter_post_note', mb_substr(sanitize_textarea_field(wp_unslash((string) $_POST['post_note'])), 0, 2000));
+    }
+    if (array_key_exists('poll_question', $_POST)) {
+        update_post_meta($chapter_id, 'hw_chapter_poll_question', mb_substr(sanitize_text_field(wp_unslash((string) $_POST['poll_question'])), 0, 240));
+    }
+    if (array_key_exists('poll_options', $_POST)) {
+        update_post_meta($chapter_id, 'hw_chapter_poll_options', mb_substr(sanitize_textarea_field(wp_unslash((string) $_POST['poll_options'])), 0, 900));
     }
     if ($meta_only) { goto hw_ad_chapter_save_done; }
     if (!empty($GLOBALS['hw_sm_skip_catalog'])) {
