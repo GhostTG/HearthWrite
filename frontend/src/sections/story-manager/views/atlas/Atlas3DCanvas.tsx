@@ -14,7 +14,7 @@ import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough,
   lookAt, multiplyMat4, perspective, projectPoint, type Camera3D, type Vec3,
 } from "./atlas3dMath";
-import { buildCity3DMesh, buildFloorplan3DMesh, buildWorldGridMesh, smoothTerrainHeights, type MeshBuffer } from "./atlas3dGeometry";
+import { buildCity3DMesh, buildFloorplan3DMesh, buildOrbital3DMesh, buildWorldGridMesh, smoothTerrainHeights, type MeshBuffer } from "./atlas3dGeometry";
 
 export type Atlas3DPin = {
   id: number;
@@ -157,18 +157,25 @@ uniform vec3 uSunDir;
 uniform vec3 uCamPos;
 uniform float uHaze;
 uniform vec3 uFogCol;
+uniform float uIsOrbital;
 out vec4 outColor;
 
 void main() {
   vec3 n = normalize(vNorm);
-  vec3 sun = normalize(uSunDir);
+  vec3 sun = uIsOrbital > 0.5 ? normalize(vec3(0.0, 0.04, 0.0) - vWorldPos) : normalize(uSunDir);
   float ndotl = max(0.0, dot(n, sun));
   float hemi = 0.5 + 0.5 * n.y;
-  float ao = mix(0.76, 1.0, smoothstep(0.0, 0.022, vWorldPos.y));
+  float ao = uIsOrbital > 0.5 ? 1.0 : mix(0.76, 1.0, smoothstep(0.0, 0.022, vWorldPos.y));
 
   vec3 baseCol = vCol;
   vec3 emissive = vec3(0.0);
   int mat = int(vMat + 0.5);
+
+  if (mat == 5) {
+    // Self-luminous 3D star core / solar corona
+    outColor = vec4(baseCol, 1.0);
+    return;
+  }
 
   if (mat == 1) {
     // Procedural stone masonry courses on walls, keeps & cathedrals
@@ -289,7 +296,7 @@ export default function Atlas3DCanvas({
     return 0.01;
   }, [preset, exaggeration]);
 
-  // Build deterministic 3D architectural mesh for City / Floorplan
+  // Build deterministic 3D mesh for City, Floorplan, or Solar System Orrery
   const archMesh = useMemo<MeshBuffer | null>(() => {
     if (preset === "city") {
       const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
@@ -298,6 +305,9 @@ export default function Atlas3DCanvas({
     if (preset === "floorplan") {
       const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
       return buildFloorplan3DMesh(layout, exaggeration * 0.90);
+    }
+    if (preset === "orbital") {
+      return buildOrbital3DMesh(seed, exaggeration * 0.95);
     }
     return null;
   }, [preset, seed, style, floor, exaggeration]);
@@ -586,7 +596,8 @@ export default function Atlas3DCanvas({
     const sunRad = (sunElevation * Math.PI) / 180;
     const sunDir: Vec3 = [Math.cos(sunRad) * 0.78, Math.sin(sunRad), -Math.cos(sunRad) * 0.62];
     const isWorld = preset === "world";
-    const fogCol: Vec3 = isWorld ? [0.075, 0.115, 0.155] : [0.095, 0.085, 0.082];
+    const isOrbital = preset === "orbital";
+    const fogCol: Vec3 = isOrbital ? [0.035, 0.042, 0.068] : isWorld ? [0.075, 0.115, 0.155] : [0.095, 0.085, 0.082];
 
     const { gl } = st;
     gl.viewport(0, 0, cw, ch);
@@ -596,27 +607,29 @@ export default function Atlas3DCanvas({
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    // Pass 1: Terrain / Ground plane
-    gl.useProgram(st.terrainProg);
-    gl.bindVertexArray(st.terrainVao);
-    gl.uniformMatrix4fv(gl.getUniformLocation(st.terrainProg, "uVP"), false, vp);
-    gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uSunDir"), sunDir);
-    gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uCamPos"), eye);
-    gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uFogCol"), fogCol);
-    gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uExaggeration"), exaggeration);
-    gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uHaze"), haze);
-    gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uIsWorld"), isWorld ? 1.0 : 0.0);
+    // Pass 1: Terrain / Ground plane (skipped for 3D Solar System so planets float freely in cosmos!)
+    if (!isOrbital) {
+      gl.useProgram(st.terrainProg);
+      gl.bindVertexArray(st.terrainVao);
+      gl.uniformMatrix4fv(gl.getUniformLocation(st.terrainProg, "uVP"), false, vp);
+      gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uSunDir"), sunDir);
+      gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uCamPos"), eye);
+      gl.uniform3fv(gl.getUniformLocation(st.terrainProg, "uFogCol"), fogCol);
+      gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uExaggeration"), exaggeration);
+      gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uHaze"), haze);
+      gl.uniform1f(gl.getUniformLocation(st.terrainProg, "uIsWorld"), isWorld ? 1.0 : 0.0);
 
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, st.albedoTex);
-    gl.uniform1i(gl.getUniformLocation(st.terrainProg, "uAlbedo"), 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, st.heightTex);
-    gl.uniform1i(gl.getUniformLocation(st.terrainProg, "uHeight"), 1);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, st.albedoTex);
+      gl.uniform1i(gl.getUniformLocation(st.terrainProg, "uAlbedo"), 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, st.heightTex);
+      gl.uniform1i(gl.getUniformLocation(st.terrainProg, "uHeight"), 1);
 
-    gl.drawElements(gl.TRIANGLES, st.terrainIndexCount, gl.UNSIGNED_INT, 0);
+      gl.drawElements(gl.TRIANGLES, st.terrainIndexCount, gl.UNSIGNED_INT, 0);
+    }
 
-    // Pass 2: Extruded 3D City / Floorplan Architecture
+    // Pass 2: Extruded 3D City / Floorplan Architecture / Solar System Orrery
     if (st.archVertexCount > 0) {
       gl.useProgram(st.archProg);
       gl.bindVertexArray(st.archVao);
@@ -624,7 +637,8 @@ export default function Atlas3DCanvas({
       gl.uniform3fv(gl.getUniformLocation(st.archProg, "uSunDir"), sunDir);
       gl.uniform3fv(gl.getUniformLocation(st.archProg, "uCamPos"), eye);
       gl.uniform3fv(gl.getUniformLocation(st.archProg, "uFogCol"), fogCol);
-      gl.uniform1f(gl.getUniformLocation(st.archProg, "uHaze"), haze);
+      gl.uniform1f(gl.getUniformLocation(st.archProg, "uHaze"), isOrbital ? haze * 0.25 : haze);
+      gl.uniform1f(gl.getUniformLocation(st.archProg, "uIsOrbital"), isOrbital ? 1.0 : 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, st.archVertexCount);
     }
     gl.bindVertexArray(null);
@@ -634,13 +648,33 @@ export default function Atlas3DCanvas({
     if (hctx) {
       hctx.clearRect(0, 0, cw, ch);
 
-      // Subtle warm golden-hour horizon glow
-      const glow = hctx.createRadialGradient(cw * 0.78, ch * 0.14, 10, cw * 0.78, ch * 0.14, cw * 0.48);
-      glow.addColorStop(0, "rgba(226, 138, 86, 0.16)");
-      glow.addColorStop(0.5, "rgba(184, 92, 58, 0.05)");
-      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      hctx.fillStyle = glow;
-      hctx.fillRect(0, 0, cw, ch);
+      // Subtle warm golden-hour horizon glow (or starfield + central star corona for Solar System!)
+      if (isOrbital) {
+        const starProj = projectPoint([0, 0.04, 0], vp, cw, ch);
+        if (starProj.visible) {
+          const corona = hctx.createRadialGradient(starProj.x, starProj.y, 4 * dpr, starProj.x, starProj.y, 130 * dpr);
+          corona.addColorStop(0, "rgba(255, 240, 200, 0.36)");
+          corona.addColorStop(0.35, "rgba(232, 146, 78, 0.16)");
+          corona.addColorStop(1, "rgba(0, 0, 0, 0)");
+          hctx.fillStyle = corona;
+          hctx.fillRect(0, 0, cw, ch);
+        }
+        // Subtle parallax cosmic starfield dots
+        hctx.fillStyle = "rgba(243, 232, 220, 0.32)";
+        for (let sIdx = 0; sIdx < 95; sIdx++) {
+          const sx = (((Math.sin(sIdx * 127.1) * 43758.5453) % 1 + 1) % 1) * cw;
+          const sy = (((Math.sin(sIdx * 311.7) * 43758.5453) % 1 + 1) % 1) * ch;
+          const sr = (sIdx % 3 === 0 ? 1.5 : 0.9) * dpr;
+          hctx.fillRect(sx, sy, sr, sr);
+        }
+      } else {
+        const glow = hctx.createRadialGradient(cw * 0.78, ch * 0.14, 10, cw * 0.78, ch * 0.14, cw * 0.48);
+        glow.addColorStop(0, "rgba(226, 138, 86, 0.16)");
+        glow.addColorStop(0.5, "rgba(184, 92, 58, 0.05)");
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        hctx.fillStyle = glow;
+        hctx.fillRect(0, 0, cw, ch);
+      }
 
       // Elevated 3D chapter journey route ribbon connecting pins
       if (pins.length >= 2) {

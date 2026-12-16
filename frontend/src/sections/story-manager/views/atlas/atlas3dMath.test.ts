@@ -3,7 +3,7 @@ import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough,
   lookAt, multiplyMat4, perspective, projectPoint,
 } from "./atlas3dMath";
-import { buildCity3DMesh, buildFloorplan3DMesh, buildWorldGridMesh, smoothTerrainHeights } from "./atlas3dGeometry";
+import { buildCity3DMesh, buildFloorplan3DMesh, buildOrbital3DMesh, buildWorldGridMesh, smoothTerrainHeights } from "./atlas3dGeometry";
 import { simulateCity } from "./citySim";
 import { simulateFloorplan } from "./floorplanSim";
 
@@ -65,5 +65,9 @@ describe("Atlas 3D Math & Geometry", () => {
     const fpMesh = buildFloorplan3DMesh(fpLayout, 1.0);
     expect(fpMesh.vertexCount).toBeGreaterThan(600);
     expect(fpMesh.data.length).toBe(fpMesh.vertexCount * 10);
+
+    const orbMesh = buildOrbital3DMesh("ashen-system-3d", 1.0);
+    expect(orbMesh.vertexCount).toBeGreaterThan(1200);
+    expect(orbMesh.data.length).toBe(orbMesh.vertexCount * 10);
   });
 });

@@ -19,6 +19,9 @@ export function createDefaultCamera(mode: "3d" | "street", preset: string): Came
     if (preset === "floorplan") {
       return { target: [0, 0.04, 0.05], yaw: -0.45, pitch: 0.22, distance: 0.42, fov: (56 * Math.PI) / 180 };
     }
+    if (preset === "orbital") {
+      return { target: [0.18, 0.04, 0.12], yaw: -0.68, pitch: 0.16, distance: 0.62, fov: (54 * Math.PI) / 180 };
+    }
     return { target: [0, 0.08, 0.04], yaw: -0.52, pitch: 0.28, distance: 0.86, fov: (54 * Math.PI) / 180 };
   }
   if (preset === "city") {
@@ -26,6 +29,9 @@ export function createDefaultCamera(mode: "3d" | "street", preset: string): Came
   }
   if (preset === "floorplan") {
     return { target: [0, 0.02, 0], yaw: -0.58, pitch: 0.78, distance: 1.65, fov: (40 * Math.PI) / 180 };
+  }
+  if (preset === "orbital") {
+    return { target: [0, 0.04, 0], yaw: -0.48, pitch: 0.56, distance: 1.72, fov: (42 * Math.PI) / 180 };
   }
   return { target: [0, 0.04, 0], yaw: -0.54, pitch: 0.74, distance: 1.98, fov: (42 * Math.PI) / 180 };
 }
