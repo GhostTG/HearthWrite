@@ -452,7 +452,6 @@ if (!function_exists('hw_mono_payout_card')) {
         return $html . hw_mono_close();
     }
 }
-
 if (!function_exists('hw_mono_panel_earnings')) {
     /**
      * @param array<string,mixed> $ctx
@@ -474,7 +473,6 @@ if (!function_exists('hw_mono_panel_earnings')) {
         return $html . hw_mono_close();
     }
 }
-
 if (!function_exists('hw_mono_panel_payouts')) {
     /**
      * @param array<string,mixed> $ctx
@@ -799,6 +797,7 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
                     </a>
                 <?php endforeach; ?>
             </nav>
+            <p class="hw-mono-policy" role="note"><strong><?php esc_html_e('Fan fiction', 'default'); ?></strong> <?php esc_html_e('Fan fiction is excluded from HearthWrite’s monetization scheme because authors do not hold full commercial rights to the material.', 'default'); ?></p>
             <?php
             if ($tab === 'earnings') {
                 echo hw_mono_panel_earnings($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
