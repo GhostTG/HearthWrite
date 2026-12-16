@@ -21,11 +21,12 @@ import { type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
 import {
-  applySculptOps, BUILDER_TOOLS_BY_PRESET, getBuilderToolDef, hitTestSculptOp, nextOpId,
+  applySculptOps, BUILDER_TOOLS_BY_PRESET, getBuilderToolDef, hasBlankOp, hitTestSculptOp, nextOpId,
   parseSculptOps, resamplePath, sampleBiomeAt, serializeSculptOps,
   snapVertexToGeography, undoLastSculptGroup,
   type BuilderToolDef, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
+import { extractPresetOps } from "./atlasPresetExtract";
 import { type StampKind } from "./worldStamps";
 import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
 import { simulateWorld } from "./worldSim";
@@ -81,13 +82,20 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [sculptPicking, setSculptPicking] = useState(false);
   const [isSculpting, setIsSculpting] = useState(false);
   const [selectedOpId, setSelectedOpId] = useState<string | null>(null);
+  const [hoveredOpId, setHoveredOpId] = useState<string | null>(null);
   const [previewOp, setPreviewOp] = useState<SculptOp | null>(null);
+  const [spacePanning, setSpacePanning] = useState(false);
   const savedSculptOps = useMemo(() => parseSculptOps(map.attrs.sculpt_ops), [map.attrs.sculpt_ops]);
   const [sculptOps, setSculptOps] = useState<SculptOp[]>(savedSculptOps);
   const [sculptRedo, setSculptRedo] = useState<SculptOp[][]>([]);
   const sculptingRef = useRef(false);
   const sculptOpsRef = useRef<SculptOp[]>(savedSculptOps);
   const lastSculptPt = useRef<{ x: number; y: number } | null>(null);
+  const lastCursorNormRef = useRef<{ x: number; y: number }>({ x: 0.5, y: 0.5 });
+  const clipboardOpRef = useRef<SculptOp | null>(null);
+  const panDragRef = useRef<{ x: number; y: number } | null>(null);
+  const spaceHeldRef = useRef(false);
+  const prevDeskPanesRef = useRef<{ railCollapsed: boolean; inspectorCollapsed: boolean } | null>(null);
   const activeStrokeGidRef = useRef<string | null>(null);
   const activePathRef = useRef<Array<[number, number]>>([]);
   const roomAnchorRef = useRef<{ x: number; y: number } | null>(null);
@@ -98,7 +106,36 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     setSculptOps(savedSculptOps);
     setSculptRedo([]);
     setSelectedOpId(null);
+    setHoveredOpId(null);
   }, [map.id, savedSculptOps]);
+
+  // Replace Story Manager's outer left/right sidebars while in Map Edit mode so the canvas stays wide!
+  useEffect(() => {
+    if (sculptMode && viewMode === "2d") {
+      if (!prevDeskPanesRef.current) {
+        prevDeskPanesRef.current = {
+          railCollapsed: desk.railCollapsed,
+          inspectorCollapsed: desk.inspectorCollapsed,
+        };
+      }
+      if (!desk.railCollapsed || !desk.inspectorCollapsed) {
+        desk.patch({ railCollapsed: true, inspectorCollapsed: true });
+      }
+    } else if (prevDeskPanesRef.current) {
+      const prev = prevDeskPanesRef.current;
+      prevDeskPanesRef.current = null;
+      desk.patch(prev);
+    }
+  }, [sculptMode, viewMode]);
+
+  useEffect(() => {
+    return () => {
+      if (prevDeskPanesRef.current) {
+        desk.patch(prevDeskPanesRef.current);
+        prevDeskPanesRef.current = null;
+      }
+    };
+  }, []);
   const file = useRef<HTMLInputElement>(null);
   const lastVertex = useRef<{ x: number; y: number; time: number } | null>(null);
   const saving = useRef(false);
@@ -161,17 +198,54 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }, [playing, temporal]);
 
   const { zoomBy, reclamp } = frame;
+  const wheelActionEvent = useEffectEvent((event: WheelEvent, rect: DOMRect) => {
+    if (!event.deltaY) return;
+    event.preventDefault();
+    const dir = event.deltaY < 0 ? 1 : -1;
+
+    // Mouse wheel controls in Edit mode:
+    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps)
+    // Ctrl + Wheel = Resize active asset/brush or selected object
+    if (sculptMode && canEditMap && (event.shiftKey || event.altKey)) {
+      const stepDeg = dir * 15;
+      if (editMode === "select_obj" && selectedOp) {
+        const nextRot = (((selectedOp.rot || 0) + stepDeg) % 360 + 360) % 360;
+        updateSelectedOp({ rot: nextRot });
+      } else {
+        setSculptRotation((prev) => {
+          const next = ((prev + stepDeg) % 360 + 360) % 360;
+          setPreviewOp((p) => (p ? { ...p, rot: next } : p));
+          return next;
+        });
+      }
+      return;
+    }
+    if (sculptMode && canEditMap && (event.ctrlKey || event.metaKey)) {
+      const stepR = dir * 0.005;
+      if (editMode === "select_obj" && selectedOp) {
+        const nextR = Math.max(0.01, Math.min(0.16, selectedOp.r + stepR));
+        updateSelectedOp({ r: nextR });
+      } else {
+        setSculptRadius((prev) => {
+          const next = Math.max(0.008, Math.min(0.14, prev + stepR));
+          setPreviewOp((p) => (p ? { ...p, r: next } : p));
+          return next;
+        });
+      }
+      return;
+    }
+
+    zoomBy(dir, {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+    });
+  });
+
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
-      if (!event.deltaY) return;
-      event.preventDefault();
-      const rect = el.getBoundingClientRect();
-      zoomBy(event.deltaY < 0 ? 1 : -1, {
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-      });
+      wheelActionEvent(event, el.getBoundingClientRect());
     };
     const resize = new ResizeObserver(() => reclamp());
     resize.observe(el);
@@ -180,7 +254,124 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       resize.disconnect();
       el.removeEventListener("wheel", onWheel);
     };
-  }, [zoomBy, reclamp]);
+  }, [reclamp]);
+
+  // Global creative-app keybinds while in Map Edit mode (Ctrl+Z/Y/C/X/V/D, Del, Q/E/R, [/], Space pan, Esc)
+  const handleEditKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!sculptMode || !canEditMap || viewMode !== "2d") return;
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target as HTMLElement | null)?.isContentEditable) {
+      return;
+    }
+    const mod = event.ctrlKey || event.metaKey;
+    const k = event.key.toLowerCase();
+
+    if (event.code === "Space") {
+      event.preventDefault();
+      spaceHeldRef.current = true;
+      setSpacePanning(true);
+      return;
+    }
+    if (mod && k === "z" && !event.shiftKey) {
+      event.preventDefault();
+      undoSculpt();
+      return;
+    }
+    if ((mod && k === "z" && event.shiftKey) || (mod && k === "y")) {
+      event.preventDefault();
+      redoSculpt();
+      return;
+    }
+    if (mod && k === "c" && selectedOp) {
+      event.preventDefault();
+      clipboardOpRef.current = { ...selectedOp, pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [px, py]) : undefined };
+      return;
+    }
+    if (mod && k === "x" && selectedOp && selectedOpId) {
+      event.preventDefault();
+      clipboardOpRef.current = { ...selectedOp, pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [px, py]) : undefined };
+      deleteOpById(selectedOpId);
+      return;
+    }
+    if (mod && k === "v" && clipboardOpRef.current) {
+      event.preventDefault();
+      const src = clipboardOpRef.current;
+      const target = snapCoord(lastCursorNormRef.current);
+      const dx = target.x - src.x;
+      const dy = target.y - src.y;
+      const pasted: SculptOp = {
+        ...src,
+        id: nextOpId("paste"),
+        x: target.x,
+        y: target.y,
+        pts: src.pts ? src.pts.map(([px, py]) => [Math.max(0, Math.min(1, px + dx)), Math.max(0, Math.min(1, py + dy))]) : undefined,
+      };
+      setEditMode("select_obj");
+      setSelectedOpId(pasted.id ?? null);
+      commitOps([...sculptOpsRef.current, pasted]);
+      return;
+    }
+    if (mod && k === "d" && selectedOp) {
+      event.preventDefault();
+      duplicateSelectedOp();
+      return;
+    }
+    if ((k === "delete" || k === "backspace") && selectedOpId) {
+      event.preventDefault();
+      deleteOpById(selectedOpId);
+      return;
+    }
+    if (k === "escape") {
+      setSelectedOpId(null);
+      setPreviewOp(null);
+      activePathRef.current = [];
+      roomAnchorRef.current = null;
+      return;
+    }
+    if (k === "r" || k === "e" || k === "q") {
+      event.preventDefault();
+      const step = k === "q" ? -15 : 15;
+      if (editMode === "select_obj" && selectedOp) {
+        updateSelectedOp({ rot: (((selectedOp.rot || 0) + step) % 360 + 360) % 360 });
+      } else {
+        setSculptRotation((prev) => {
+          const next = ((prev + step) % 360 + 360) % 360;
+          setPreviewOp((p) => (p ? { ...p, rot: next } : p));
+          return next;
+        });
+      }
+      return;
+    }
+    if (k === "[" || k === "]") {
+      event.preventDefault();
+      const step = k === "[" ? -0.006 : 0.006;
+      if (editMode === "select_obj" && selectedOp) {
+        updateSelectedOp({ r: Math.max(0.01, Math.min(0.16, selectedOp.r + step)) });
+      } else {
+        setSculptRadius((prev) => {
+          const next = Math.max(0.008, Math.min(0.14, prev + step));
+          setPreviewOp((p) => (p ? { ...p, r: next } : p));
+          return next;
+        });
+      }
+    }
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handleEditKeyDown(e);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        spaceHeldRef.current = false;
+        setSpacePanning(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, []);
 
   async function persist(action: () => Promise<unknown>) {
     if (saving.current) return;
@@ -245,11 +436,22 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     editMap({ sculpt_ops: serializeSculptOps(next) });
   }
 
+  /** Convert generated procedural features into editable ops on first Edit entry (City/Floorplan/Dungeon/Orbital). */
+  function ensureEditableFeatures() {
+    if (preset === "world" || preset === "image" || preset === "sketch") return;
+    if (hasBlankOp(sculptOpsRef.current)) return;
+    const extracted = extractPresetOps(preset, seed, mapStyle, Number(map.attrs.floor || 0));
+    const merged = [...extracted, ...sculptOpsRef.current];
+    commitOps(merged, false);
+  }
+
   function pickEditMode(nextMode: EditMode) {
     if (viewMode !== "2d") setViewMode("2d");
+    ensureEditableFeatures();
     setSculptMode(true);
     setEditMode(nextMode);
     setPreviewOp(null);
+    setHoveredOpId(null);
     if (nextMode !== "select_obj") setSelectedOpId(null);
     // Auto-select a matching tool for the chosen mode if current brush doesn't match
     if (nextMode === "place" && activeDef.mode !== "asset") {
@@ -329,9 +531,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    // Middle-click, Right-click, or Space + Left-click ALWAYS pans the map smoothly in any tool mode!
+    if (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeldRef.current)) {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      panDragRef.current = { x: event.clientX, y: event.clientY };
+      return;
+    }
+
     if (sculptMode && canEditMap && event.button === 0) {
       const rawPt = mapNormCoords(event);
       if (!rawPt) return;
+      lastCursorNormRef.current = rawPt;
       const pt = snapCoord(rawPt);
       event.preventDefault();
 
@@ -340,9 +551,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // 1. SELECT & DRAG-MOVE MODE
+      // 1. SELECT & DRAG-MOVE MODE (clicking empty space pans the map!)
       if (editMode === "select_obj") {
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
           const hit = sculptOpsRef.current[hitIdx];
           setSelectedOpId(hit.id ?? null);
@@ -358,6 +569,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           };
         } else {
           setSelectedOpId(null);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          panDragRef.current = { x: event.clientX, y: event.clientY };
         }
         return;
       }
@@ -366,7 +579,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       if (editMode === "erase") {
         event.currentTarget.setPointerCapture(event.pointerId);
         sculptingRef.current = true;
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
           const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
           sculptOpsRef.current = next;
@@ -424,14 +637,25 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    // Active click-and-drag pan
+    if (panDragRef.current) {
+      const dx = event.clientX - panDragRef.current.x;
+      const dy = event.clientY - panDragRef.current.y;
+      panDragRef.current = { x: event.clientX, y: event.clientY };
+      frame.setOrigin((o) => ({ x: o.x + dx, y: o.y + dy }));
+      return;
+    }
+
     if (sculptMode && canEditMap) {
       const rawPt = mapNormCoords(event);
       if (!rawPt) return;
+      lastCursorNormRef.current = rawPt;
       const pt = snapCoord(rawPt);
 
-      // Hover ghost preview when placing a 1-click asset (not dragging)
+      // Hover ghost preview (Place) or hover selection highlight (Select / Erase)
       if (!sculptingRef.current) {
         if (editMode === "place" && activeDef.mode === "asset") {
+          setHoveredOpId(null);
           setPreviewOp({
             k: effectiveBrush,
             x: pt.x,
@@ -441,8 +665,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
             ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
           });
-        } else if (previewOp) {
-          setPreviewOp(null);
+        } else if (editMode === "select_obj" || editMode === "erase") {
+          if (previewOp) setPreviewOp(null);
+          const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
+          setHoveredOpId(hitIdx >= 0 ? (sculptOpsRef.current[hitIdx].id ?? null) : null);
+        } else {
+          if (hoveredOpId) setHoveredOpId(null);
+          if (previewOp) setPreviewOp(null);
         }
         return;
       }
@@ -472,7 +701,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
       // Sweep erase
       if (editMode === "erase") {
-        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
           const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
           sculptOpsRef.current = next;
@@ -518,6 +747,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (panDragRef.current) {
+      panDragRef.current = null;
+      return;
+    }
     if (sculptingRef.current) {
       sculptingRef.current = false;
       lastSculptPt.current = null;
@@ -745,10 +978,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <ModeToggle label={preset === "world" ? "Sculpt" : "Edit"} pressed={sculptMode} disabled={busy} onClick={() => {
               if (!sculptMode) {
                 if (viewMode !== "2d") setViewMode("2d");
+                ensureEditableFeatures();
                 setPanelsOpen(true);
               }
               setSculptMode(!sculptMode);
               setPreviewOp(null);
+              setHoveredOpId(null);
             }} />
           ) : null}
           {canEditMap && sculptMode && viewMode === "2d" ? (
@@ -837,15 +1072,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             />
           ) : null}
           <div className="atlas-board">
-          <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" || sculptMode ? " is-marking" : ""}${drawing ? " is-dragging" : ""}`}
+          <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" || sculptMode ? " is-marking" : ""}${drawing || spacePanning ? " is-dragging" : ""}`}
             tabIndex={0} aria-label="Map surface" onKeyDown={onKey} onPointerDown={onViewportPointerDown}
             onPointerMove={onViewportPointerMove} onPointerUp={onViewportPointerUp} onPointerCancel={onViewportPointerUp} onLostPointerCapture={onViewportPointerUp}
-            onPointerLeave={() => { setHover(null); if (!sculptingRef.current) setPreviewOp(null); }}
+            onContextMenu={(e) => { if (sculptMode) e.preventDefault(); }}
+            onPointerLeave={() => { setHover(null); setHoveredOpId(null); if (!sculptingRef.current) setPreviewOp(null); }}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} selectedOpId={selectedOpId} previewOp={previewOp} interactive={isSculpting} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} selectedOpId={selectedOpId} hoveredOpId={hoveredOpId} previewOp={previewOp} zoomScale={frame.scale} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />

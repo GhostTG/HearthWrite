@@ -189,32 +189,111 @@ export function resamplePath(pts: Array<[number, number]>, minStep = 0.008): Arr
   return out;
 }
 
+const HIT_UNDERLAY_KINDS = new Set<SculptBrush>([
+  "city_park", "city_plaza", "fp_room", "fp_rug",
+  "cave_chamber", "cave_pool", "orb_nebula",
+  "raise", "lower", "smooth", "biome",
+]);
+
+const HIT_RECT_ASPECT: Partial<Record<SculptBrush, [number, number]>> = {
+  city_house: [0.78, 0.56],
+  city_manor: [1.10, 0.72],
+  city_keep: [0.96, 0.84],
+  city_gate: [0.84, 0.42],
+  city_bridge: [0.96, 0.42],
+  city_market: [0.72, 0.44],
+  city_dock: [1.10, 0.34],
+  fp_stairs: [0.75, 0.95],
+  fp_bed: [0.64, 0.88],
+  fp_hearth: [0.70, 0.46],
+  fp_chest: [0.52, 0.36],
+  fp_door: [0.72, 0.55],
+  cave_bridge: [0.96, 0.38],
+  cave_door: [0.72, 0.35],
+};
+
 /**
- * Hit-test placed ops from topmost to bottommost. Returns index in `ops` or -1.
- * Skips the synthetic "blank" op.
+ * Precision priority-tiered hit-test (Foreground Assets → Paths/Walls → Underlays/Rooms).
+ * Uses exact rotated bounding boxes in aspect-corrected space and picks the closest match,
+ * scaling tolerance inversely with zoom so zoomed-in selection is razor-sharp.
  */
-export function hitTestSculptOp(ops: SculptOp[], nx: number, ny: number, extraPad = 0.012): number {
+export function hitTestSculptOp(ops: SculptOp[], nx: number, ny: number, zoomScale = 1): number {
+  const pad = 0.0045 / Math.max(1, zoomScale);
+  const aspectY = 600 / 960; // H / W (0.625)
+
+  // Tier 1: Foreground 1-click assets (exact rotated box or exact radius, pick closest center)
+  let bestAssetIdx = -1;
+  let bestAssetDist = Infinity;
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i];
+    if (op.k === "blank" || HIT_UNDERLAY_KINDS.has(op.k)) continue;
+    if (op.pts && op.pts.length >= 2) continue;
+    if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) continue;
+
+    // Convert delta to uniform X-normalized units so circles & rotated boxes match visual pixels
+    const dx = nx - op.x;
+    const dy = (ny - op.y) * aspectY;
+    const rectAspect = HIT_RECT_ASPECT[op.k];
+    const baseR = Math.max(0.012, op.r);
+
+    if (rectAspect) {
+      const rotRad = -(((op.rot || 0) * Math.PI) / 180);
+      const cos = Math.cos(rotRad);
+      const sin = Math.sin(rotRad);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      const hw = baseR * rectAspect[0] * 0.5 + pad;
+      const hh = baseR * rectAspect[1] * 0.5 + pad;
+      if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) {
+        const dist = Math.hypot(dx, dy);
+        if (dist < bestAssetDist) {
+          bestAssetDist = dist;
+          bestAssetIdx = i;
+        }
+      }
+    } else {
+      const rad = Math.max(0.012, baseR * 0.42) + pad;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= rad && dist < bestAssetDist) {
+        bestAssetDist = dist;
+        bestAssetIdx = i;
+      }
+    }
+  }
+  if (bestAssetIdx >= 0) return bestAssetIdx;
+
+  // Tier 2: Continuous spline paths & walls (exact half-width, pick closest segment)
+  let bestPathIdx = -1;
+  let bestPathDist = Infinity;
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i];
+    if (!op.pts || op.pts.length < 2) continue;
+    const thresh = Math.max(0.008, op.r * 0.46) + pad;
+    for (let j = 1; j < op.pts.length; j++) {
+      const d = distToSegment(nx, ny * aspectY, op.pts[j - 1][0], op.pts[j - 1][1] * aspectY, op.pts[j][0], op.pts[j][1] * aspectY);
+      if (d <= thresh && d < bestPathDist) {
+        bestPathDist = d;
+        bestPathIdx = i;
+      }
+    }
+  }
+  if (bestPathIdx >= 0) return bestPathIdx;
+
+  // Tier 3: Underlays / rooms / plazas / areas (topmost containing hit)
   for (let i = ops.length - 1; i >= 0; i--) {
     const op = ops[i];
     if (op.k === "blank") continue;
-    if (op.pts && op.pts.length >= 2) {
-      const thresh = Math.max(0.016, op.r * 0.65) + extraPad;
-      for (let j = 1; j < op.pts.length; j++) {
-        if (distToSegment(nx, ny, op.pts[j - 1][0], op.pts[j - 1][1], op.pts[j][0], op.pts[j][1]) <= thresh) {
-          return i;
-        }
-      }
-      continue;
-    }
     if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
-      const hw = op.w * 0.5 + extraPad;
-      const hh = op.h * 0.5 + extraPad;
+      const hw = op.w * 0.5 + pad;
+      const hh = op.h * 0.5 + pad;
       if (Math.abs(nx - op.x) <= hw && Math.abs(ny - op.y) <= hh) return i;
       continue;
     }
-    const rad = Math.max(0.022, op.r * 0.55) + extraPad;
-    if (Math.hypot(nx - op.x, ny - op.y) <= rad) {
-      return i;
+    if (HIT_UNDERLAY_KINDS.has(op.k)) {
+      const dx = nx - op.x;
+      const dy = (ny - op.y) * aspectY;
+      const rad = Math.max(0.018, op.r * 0.65) + pad;
+      if (Math.hypot(dx, dy) <= rad) return i;
     }
   }
   return -1;

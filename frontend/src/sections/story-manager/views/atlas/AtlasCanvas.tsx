@@ -28,15 +28,15 @@ function imagePreview({ ctx, palette }: Scene) {
   ctx.lineTo(425, 280); ctx.moveTo(480, 225); ctx.lineTo(535, 280); ctx.stroke();
 }
 
-export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive }: {
-  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; selectedOpId?: string | null; previewOp?: SculptOp | null; preview?: boolean; interactive?: boolean;
+export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale = 1, preview, interactive }: {
+  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; selectedOpId?: string | null; hoveredOpId?: string | null; previewOp?: SculptOp | null; zoomScale?: number; preview?: boolean; interactive?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const samplerRef = useRef<CanvasRenderingContext2D | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
-  const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive });
-  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive };
+  const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive });
+  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive };
 
   const paintRef = useRef<(force?: boolean) => void>(() => {});
   paintRef.current = (force = false) => {
@@ -49,9 +49,14 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
     if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
 
     const p = propsRef.current;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const nextW = Math.round(canvas.clientWidth * ratio);
-    const nextH = Math.round(canvas.clientHeight * ratio);
+    const baseDpr = Math.min(2, window.devicePixelRatio || 1);
+    // Scale backing buffer dynamically with 2D zoom so zooming in 2x-4x stays razor-sharp!
+    const zoomBoost = p.preview ? 1 : Math.min(2.6, Math.max(1, p.zoomScale || 1));
+    const maxW = 3840;
+    const rawW = Math.round(canvas.clientWidth * baseDpr * zoomBoost);
+    const scaleClamp = rawW > maxW ? maxW / rawW : 1;
+    const nextW = Math.max(1, Math.round(rawW * scaleClamp));
+    const nextH = Math.max(1, Math.round(canvas.clientHeight * baseDpr * zoomBoost * scaleClamp));
     const resized = nextW !== sizeRef.current.w || nextH !== sizeRef.current.h;
     if (!force && !resized) return;
     if (resized) {
@@ -153,14 +158,22 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
     };
   }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, preview, interactive]);
 
-  // 60fps lightweight overlay canvas for cursor ghost preview, live dragging road/wall, and drag-to-size room
+  // Re-rasterize crisply when zoom settles (debounced 90ms so wheel zoom stays butter-smooth)
+  useEffect(() => {
+    if (preview) return;
+    const t = window.setTimeout(() => paintRef.current(false), 90);
+    return () => window.clearTimeout(t);
+  }, [zoomScale, preview]);
+
+  // 60fps lightweight overlay canvas for cursor ghost preview, hover highlight, live dragging road/wall, and drag-to-size room
   useEffect(() => {
     const ov = overlayRef.current;
     const base = ref.current;
     if (!ov || !base) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(base.clientWidth * ratio) || W;
-    const h = Math.round(base.clientHeight * ratio) || H;
+    const baseDpr = Math.min(2, window.devicePixelRatio || 1);
+    const zoomBoost = Math.min(2.2, Math.max(1, zoomScale || 1));
+    const w = Math.min(3200, Math.round(base.clientWidth * baseDpr * zoomBoost) || W);
+    const h = Math.min(2000, Math.round(base.clientHeight * baseDpr * zoomBoost) || H);
     if (ov.width !== w || ov.height !== h) {
       ov.width = w;
       ov.height = h;
@@ -169,10 +182,15 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
     if (!octx) return;
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.clearRect(0, 0, ov.width, ov.height);
-    if (!previewOp) return;
     octx.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0);
-    renderSingleBuilderOp2D(octx, previewOp, { ghost: true });
-  }, [previewOp]);
+    if (hoveredOpId && hoveredOpId !== selectedOpId && sculptOps?.length) {
+      const hov = sculptOps.find((o) => o.id === hoveredOpId);
+      if (hov) renderSingleBuilderOp2D(octx, hov, { ghost: true, selected: true });
+    }
+    if (previewOp) {
+      renderSingleBuilderOp2D(octx, previewOp, { ghost: true });
+    }
+  }, [previewOp, hoveredOpId, selectedOpId, sculptOps, zoomScale]);
 
   return (
     <>

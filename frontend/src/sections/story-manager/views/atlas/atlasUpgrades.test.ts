@@ -10,6 +10,7 @@ import {
   undoLastSculptGroup,
   type SculptOp,
 } from "./worldSculpt";
+import { extractPresetOps } from "./atlasPresetExtract";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
 
@@ -154,5 +155,35 @@ describe("Map Editor Workstation Overhaul invariants", () => {
     expect(resampled.length).toBeLessThan(20);
     expect(resampled[0]).toEqual([0.1, 0.5]);
     expect(resampled[resampled.length - 1]).toEqual([0.2, 0.5]);
+  });
+
+  it("prioritizes foreground assets over underlays and picks the closest object on tight hitboxes", () => {
+    const ops: SculptOp[] = [
+      { id: "rm", k: "fp_room", x: 0.5, y: 0.5, r: 0.06, s: 1, w: 0.4, h: 0.4 },
+      { id: "h1", k: "city_house", x: 0.48, y: 0.5, r: 0.04, s: 1 },
+      { id: "h2", k: "city_house", x: 0.53, y: 0.5, r: 0.04, s: 1 },
+    ];
+    // Clicking right on h1 picks h1 (not h2 and not the underlying room)
+    expect(hitTestSculptOp(ops, 0.48, 0.5, 2)).toBe(1);
+    // Clicking right on h2 picks h2
+    expect(hitTestSculptOp(ops, 0.53, 0.5, 2)).toBe(2);
+    // Clicking empty floor inside the room picks the room underlay
+    expect(hitTestSculptOp(ops, 0.62, 0.62, 2)).toBe(0);
+  });
+
+  it("extracts procedurally-generated features into real editable ops for City, Floorplan, Dungeon, and Orbital", () => {
+    const cityOps = extractPresetOps("city", "demo-city", "walled", 0);
+    expect(cityOps[0].k).toBe("blank");
+    expect(cityOps.some((o) => o.k === "city_road" && (o.pts?.length ?? 0) >= 2)).toBe(true);
+    expect(cityOps.some((o) => o.k === "city_house" || o.k === "city_keep" || o.k === "city_manor")).toBe(true);
+
+    const fpOps = extractPresetOps("floorplan", "demo-fp", "tavern", 0);
+    expect(fpOps.some((o) => o.k === "fp_room" && (o.w ?? 0) > 0)).toBe(true);
+
+    const caveOps = extractPresetOps("dungeon", "demo-cave", "cavern", 0);
+    expect(caveOps.some((o) => o.k === "cave_carve" && (o.pts?.length ?? 0) >= 2)).toBe(true);
+
+    const orbOps = extractPresetOps("orbital", "demo-orb", "system", 0);
+    expect(orbOps.some((o) => o.k === "orb_star")).toBe(true);
   });
 });
