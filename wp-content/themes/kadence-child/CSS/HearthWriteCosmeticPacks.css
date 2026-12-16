@@ -431,6 +431,15 @@ html[data-hw-scheme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before
   --hw-frame-scale: 2.08;
   --hw-frame-oy: -2.9%;
 }
+.hw-flair-avatar.hw-cosmetic-pack--first-hearth {
+  --hw-frame-scale: 1.66;
+  --hw-frame-oy: 0%;
+  --hw-avatar-fill: 0.86;
+}
+.hw-flair-avatar.hw-cosmetic-pack--first-hearth > img,
+.hw-flair-avatar.hw-cosmetic-pack--first-hearth .hw-profile__avatar {
+  --hw-avatar-fill: 0.86;
+}
 
 /*
  * Compact frames draw larger than the avatar box (transform scale).
@@ -690,16 +699,12 @@ html[data-hw-scheme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before
 }
 
 .hw-social-comment__row:has(.hw-flair-avatar.hw-cosmetic-pack),
+.hw-social-comment__avatar-col:has(.hw-flair-avatar.hw-cosmetic-pack),
 .hw-social-comment__head:has(.hw-flair-avatar.hw-cosmetic-pack) {
   overflow: visible;
 }
 
-.hw-social-comment__head:has(.hw-flair-avatar.hw-cosmetic-pack) {
-  gap: 0.45rem;
-  align-items: center;
-  padding-block: 0;
-}
-
+.hw-social-comment__avatar-col .hw-flair-avatar.hw-cosmetic-pack,
 .hw-social-comment__head .hw-flair-avatar.hw-cosmetic-pack {
   --hw-frame-breath: 0.15rem;
 }

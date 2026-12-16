@@ -37,17 +37,11 @@ export function CommentThread({
       data-hw-depth={depth}
     >
       <div className="hw-social-comment__row">
-        <VoteControls
-          size="sm"
-          label="Comment vote"
-          score={netScore(node.score, node.up_count, node.down_count)}
-          myVote={node.my_vote ?? 0}
-          disabled={voting}
-          onVote={onVote ? (vote) => onVote(node, vote) : undefined}
-        />
+        <div className="hw-social-comment__avatar-col">
+          <FlairAvatar author={node.author} name={authorName} className="hw-social-comment__avatar" />
+        </div>
         <div className="hw-social-comment__body">
           <div className="hw-social-comment__head">
-            <FlairAvatar author={node.author} name={authorName} className="hw-social-comment__avatar" />
             <a
               className={`hw-social-comment__author${
                 node.author?.username_effect ? ` hw-uname--${node.author.username_effect}` : ""
@@ -75,15 +69,25 @@ export function CommentThread({
             ) : null}
           </div>
           <p className="hw-social-comment__text">{node.body}</p>
-          {onReplyClick ? (
-            <button
-              type="button"
-              className="hw-social-comment__reply"
-              onClick={() => onReplyClick(node)}
-            >
-              Reply
-            </button>
-          ) : null}
+          <div className="hw-social-comment__actions">
+            <VoteControls
+              size="sm"
+              label="Comment vote"
+              score={netScore(node.score, node.up_count, node.down_count)}
+              myVote={node.my_vote ?? 0}
+              disabled={voting}
+              onVote={onVote ? (vote) => onVote(node, vote) : undefined}
+            />
+            {onReplyClick ? (
+              <button
+                type="button"
+                className="hw-social-comment__reply"
+                onClick={() => onReplyClick(node)}
+              >
+                Reply
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
       {node.children.length ? (
