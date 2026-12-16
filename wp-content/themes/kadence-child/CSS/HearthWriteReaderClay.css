@@ -747,6 +747,9 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
   .hw-rd-top__pct { font-size: 12px; }
 
   .hw-rd-main.hw-chapter-main { padding: 32px 16px 0; }
+  .hw-rd .hw-reader-stream {
+    padding-bottom: max(min(42vh, 420px), calc(var(--rd-pill-h) + env(safe-area-inset-bottom)));
+  }
   .hw-rd-title { font-size: 36px; }
   .hw-rd .hw-reader-chapter + .hw-reader-chapter { margin-top: 48px; padding-top: 36px; }
   .hw-rd[data-autoadvance="on"] .hw-reader-chapter + .hw-reader-chapter { margin-top: 32px; padding-top: 28px; }

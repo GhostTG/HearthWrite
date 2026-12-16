@@ -857,6 +857,16 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
     zoom: 1;
   }
 
+  .hw-story-page :is(button, input, select, textarea) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .hw-story-page a:not(.hw-story-about__body a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-story-page > :is(.hw-story-hero, .hw-story-support, .hw-story-stage, .hw-story-related, .hw-story-trust-banner) {
     width: 100%;
     max-width: none;
@@ -886,6 +896,18 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
     justify-content: center;
   }
 
+  .hw-story-author a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hw-story-author a,
+  .hw-story-hero .hw-story-genre,
+  .hw-story-about__rail .hw-tag-row a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-story-support {
     grid-template-columns: 1fr;
   }
@@ -910,6 +932,7 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   .hw-tabs {
     overflow-x: auto;
     scrollbar-width: none;
+    box-shadow: inset -14px 0 10px -8px var(--clink);
   }
 
   .hw-tabs > button {

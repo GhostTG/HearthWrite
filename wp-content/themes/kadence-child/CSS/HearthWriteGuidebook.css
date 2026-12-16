@@ -709,4 +709,12 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .hw-gb :is(button, input[type="search"], summary) {
+    min-height: 44px;
+  }
+  .hw-gb a:not(.hw-gb-article__body a) {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
