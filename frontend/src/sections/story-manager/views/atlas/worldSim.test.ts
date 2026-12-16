@@ -135,4 +135,99 @@ describe("Regional World geometry invariants (no wall-hugging, no circular blobs
 
     expect(failures).toEqual([]);
   });
+
+  it("produces diverse, jagged non-oblong silhouettes across Single Continent seeds", () => {
+    const singleSeeds = [
+      "hearth-alpha",
+      "hearth-beta",
+      "hearth-gamma",
+      "hearth-delta",
+      "hearth-epsilon",
+      "hearth-zeta",
+      "hearth-eta",
+      "hearth-theta",
+      "651027177",
+      "1225786361",
+    ];
+    const cols = 160;
+    const rows = 100;
+    const aspects: number[] = [];
+    const compactnessScores: number[] = [];
+
+    for (const seed of singleSeeds) {
+      const sim = simulateWorld(seed, "single", cols, rows, 960, 600, "temperate", "balanced");
+      let minX = cols;
+      let maxX = 0;
+      let minY = rows;
+      let maxY = 0;
+      let area = 0;
+      let coastEdges = 0;
+
+      for (let j = 1; j < rows - 1; j++) {
+        for (let i = 1; i < cols - 1; i++) {
+          const k = j * cols + i;
+          if (sim.heights[k] >= 0) {
+            area++;
+            if (i < minX) minX = i;
+            if (i > maxX) maxX = i;
+            if (j < minY) minY = j;
+            if (j > maxY) maxY = j;
+            if (sim.heights[k - 1] < 0) coastEdges++;
+            if (sim.heights[k + 1] < 0) coastEdges++;
+            if (sim.heights[k - cols] < 0) coastEdges++;
+            if (sim.heights[k + cols] < 0) coastEdges++;
+          }
+        }
+      }
+      // Physical pixel bounding-box aspect on 960x600 canvas
+      const spanW = ((maxX - minX) / cols) * 960;
+      const spanH = ((maxY - minY) / rows) * 600;
+      aspects.push(spanW / Math.max(1, spanH));
+      // Isoperimetric coastline complexity: perimeter / sqrt(area) (circle ~ 3.54; jagged peninsular continent > 7.5)
+      compactnessScores.push(coastEdges / Math.sqrt(Math.max(1, area)));
+    }
+
+    const minAspect = Math.min(...aspects);
+    const maxAspect = Math.max(...aspects);
+    // Single continent seeds must span genuine orientation/proportion variety (not locked to a fixed horizontal oblong)
+    expect(maxAspect - minAspect).toBeGreaterThan(0.32);
+    for (const score of compactnessScores) {
+      expect(score).toBeGreaterThan(7.5);
+    }
+  });
+
+  it("maintains spatially coherent regional biomes with zero impossible climate adjacencies", () => {
+    const cols = 192;
+    const rows = 120;
+    for (const style of ["single", "continents"] as const) {
+      const sim = simulateWorld("climate-coherence-seed", style, cols, rows, 960, 600, "temperate", "balanced");
+      let impossibleEdges = 0;
+      let sameBiomeNeighbors = 0;
+      let totalLandEdges = 0;
+
+      for (let j = 1; j < rows - 1; j++) {
+        for (let i = 1; i < cols - 1; i++) {
+          const k = j * cols + i;
+          if (sim.heights[k] < 0) continue;
+          const b0 = sim.biome[k];
+          for (const nk of [k + 1, k + cols]) {
+            if (sim.heights[nk] < 0) continue;
+            const b1 = sim.biome[nk];
+            totalLandEdges++;
+            if (b0 === b1) sameBiomeNeighbors++;
+            // Polar Glacier (0) must never directly touch Sand Desert (9) or Rainforest (5)
+            const pairMin = Math.min(b0, b1);
+            const pairMax = Math.max(b0, b1);
+            if (pairMin === 0 && (pairMax === 5 || pairMax === 9)) {
+              impossibleEdges++;
+            }
+          }
+        }
+      }
+
+      expect(impossibleEdges).toBe(0);
+      // Coherent regions rather than noisy per-cell confetti (>82% of adjacent land cells share the same regional biome)
+      expect(sameBiomeNeighbors / Math.max(1, totalLandEdges)).toBeGreaterThan(0.82);
+    }
+  });
 });

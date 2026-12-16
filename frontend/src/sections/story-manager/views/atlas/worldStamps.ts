@@ -104,7 +104,7 @@ export function drawCartoStamp(
   pal: StampPalette,
   lean = 0,
 ): void {
-  const s = Math.max(0.4, Math.min(3.5, scale));
+  const s = Math.max(0.28, Math.min(3.5, scale));
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -458,12 +458,12 @@ export function drawBiomeDetailStamps(
   const pal = stampPaletteForTheme(theme);
   const placed: Array<{ kind: StampKind; x: number; y: number; s: number }> = [];
 
-  const stepX = 16;
-  const stepY = 14;
-  for (let py = 24; py < H - 24; py += stepY) {
-    for (let px = 24; px < W - 24; px += stepX) {
-      const jx = px + (rand() - 0.5) * 10;
-      const jy = py + (rand() - 0.5) * 9;
+  const stepX = 11;
+  const stepY = 10;
+  for (let py = 20; py < H - 20; py += stepY) {
+    for (let px = 20; px < W - 20; px += stepX) {
+      const jx = px + (rand() - 0.5) * 7.5;
+      const jy = py + (rand() - 0.5) * 6.5;
       const col = Math.max(0, Math.min(cols - 1, Math.floor((jx / W) * cols)));
       const row = Math.max(0, Math.min(rows - 1, Math.floor((jy / H) * rows)));
       const k = row * cols + col;
@@ -472,25 +472,25 @@ export function drawBiomeDetailStamps(
       const b = biome[k];
 
       let kind: StampKind | null = null;
-      let scale = 0.72;
-      let minGap = 24;
+      let scale = 0.40;
+      let minGap = 14;
 
-      if (b === 10 && h < 0.22 && rand() < 0.36) {
+      if (b === 10 && h < 0.22 && rand() < 0.38) {
         kind = "swamp";
-        scale = 0.72 + rand() * 0.24;
-        minGap = 16;
-      } else if (b === 8 && h > 0.18 && h < 0.52 && rand() < 0.22) {
+        scale = 0.34 + rand() * 0.12;
+        minGap = 9.5;
+      } else if (b === 8 && h > 0.16 && h < 0.52 && rand() < 0.24) {
         kind = "mesa";
-        scale = 0.68 + rand() * 0.26;
-        minGap = 24;
-      } else if (b === 5 && h < 0.14 && rand() < 0.28) {
+        scale = 0.32 + rand() * 0.14;
+        minGap = 13.5;
+      } else if (b === 5 && h < 0.14 && rand() < 0.26) {
         kind = "palm";
-        scale = 0.64 + rand() * 0.22;
-        minGap = 18;
-      } else if (h > 0.84 && rand() < 0.08) {
+        scale = 0.30 + rand() * 0.12;
+        minGap = 10.5;
+      } else if (h > 0.84 && rand() < 0.09) {
         kind = "volcano";
-        scale = 0.78 + rand() * 0.2;
-        minGap = 68;
+        scale = 0.44 + rand() * 0.12;
+        minGap = 54;
       }
 
       if (!kind) continue;

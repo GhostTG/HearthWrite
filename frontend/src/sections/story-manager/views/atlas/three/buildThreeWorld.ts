@@ -88,41 +88,52 @@ export function buildThreeWorld(
   waterMesh.receiveShadow = true;
   group.add(waterMesh);
 
-  // GPU-Instanced 3D Forests scattered strictly on woodland biomes (3=Taiga, 4=Temperate Forest, 5=Rainforest)
-  const rand = random(`${seed}:world-3d-forests`);
+  // Continental-scale GPU-Instanced 3D Forests with natural tree-line ecotone feathering
+  const rand = random(`${seed}:world-3d-forests-v2`);
   const treePositions: Array<{ x: number; z: number; baseY: number; scale: number; tint: number }> = [];
-  const stepC = Math.max(4, Math.floor(sim.cols / 86));
-  const stepR = Math.max(4, Math.floor(sim.rows / 54));
+  const stepC = Math.max(2, Math.floor(sim.cols / 162));
+  const stepR = Math.max(2, Math.floor(sim.rows / 102));
 
   for (let r = stepR; r < sim.rows - stepR; r += stepR) {
     for (let c = stepC; c < sim.cols - stepC; c += stepC) {
       const idx = r * sim.cols + c;
       const biome = sim.biome[idx];
       const h = smoothed[idx];
-      if ((biome === 3 || biome === 4 || biome === 5) && h > 0.045 && h < 0.34 && sim.riverMask[idx] < 0.2 && sim.lakeMask[idx] < 0.2) {
-        if (rand() > 0.62) continue;
-        const u = (c + (rand() - 0.5) * stepC * 0.7) / (sim.cols - 1);
-        const v = (r + (rand() - 0.5) * stepR * 0.7) / (sim.rows - 1);
-        if (userOps?.some((op) => op.k !== "blank" && op.k !== "raise" && op.k !== "lower" && op.k !== "smooth" && op.k !== "biome" && Math.hypot(u - op.x, v - op.y) < Math.max(0.028, op.r * 0.9))) {
-          continue;
-        }
-        const coastalEase = Math.min(1, h / 0.055);
-        const baseY = coastalEase * Math.pow(h, 1.12) * 0.14;
-        treePositions.push({
-          x: (u - 0.5) * 2.0,
-          z: (v - 0.5) * 1.25,
-          baseY,
-          scale: 0.75 + rand() * 0.65,
-          tint: biome === 3 ? 0x2a4a34 : biome === 5 ? 0x265638 : 0x385e36,
-        });
+      const m = sim.moisture[idx];
+      const t = sim.temp[idx];
+      const rip = sim.riparian[idx];
+      if (h <= 0.032 || h >= 0.44 || sim.riverMask[idx] >= 0.18 || sim.lakeMask[idx] >= 0.18) continue;
+
+      const isCoreForest = biome === 3 || biome === 4 || biome === 5;
+      const ecotoneDensity = isCoreForest
+        ? Math.min(0.84, 0.36 + (m - 0.36) * 1.35)
+        : (biome === 6 || biome === 7 || biome === 2 || biome === 10) && t > 0.22 && m + rip * 0.35 > 0.35
+          ? Math.min(0.36, (m + rip * 0.35 - 0.35) * 1.15)
+          : 0;
+      if (ecotoneDensity <= 0.04 || rand() > ecotoneDensity) continue;
+
+      const u = (c + (rand() - 0.5) * stepC * 0.8) / (sim.cols - 1);
+      const v = (r + (rand() - 0.5) * stepR * 0.8) / (sim.rows - 1);
+      if (userOps?.some((op) => op.k !== "blank" && op.k !== "raise" && op.k !== "lower" && op.k !== "smooth" && op.k !== "biome" && Math.hypot(u - op.x, v - op.y) < Math.max(0.024, op.r * 0.85))) {
+        continue;
       }
+      const coastalEase = Math.min(1, h / 0.055);
+      const baseY = coastalEase * Math.pow(h, 1.12) * 0.14;
+      const styleBiome = biome === 3 || t < 0.43 ? 3 : biome === 5 || m > 0.64 ? 5 : 4;
+      treePositions.push({
+        x: (u - 0.5) * 2.0,
+        z: (v - 0.5) * 1.25,
+        baseY,
+        scale: 0.72 + Math.min(0.35, ecotoneDensity * 0.35) + rand() * 0.48,
+        tint: styleBiome === 3 ? 0x2a4a34 : styleBiome === 5 ? 0x265638 : 0x385e36,
+      });
     }
   }
 
   let forestMesh: THREE.InstancedMesh | null = null;
   if (treePositions.length > 0) {
-    const coneGeo = new THREE.ConeGeometry(0.0085, 0.024, 6);
-    coneGeo.translate(0, 0.012, 0);
+    const coneGeo = new THREE.ConeGeometry(0.0040, 0.011, 6);
+    coneGeo.translate(0, 0.0055, 0);
     const treeMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.88,

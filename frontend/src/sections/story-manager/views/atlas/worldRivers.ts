@@ -45,20 +45,20 @@ export function buildRivers(
   }
   const flowElev = blur2D(potential, cols, rows, Math.max(3, Math.round(cols / 120)));
 
-  for (let r = 0; r < 80 && rivers.length < 14; r++) {
+  for (let r = 0; r < 110 && rivers.length < 18; r++) {
     let cx = W * (0.08 + riverRand() * 0.84);
     let cy = H * (0.08 + riverRand() * 0.84);
     const startK = idxOf(cx, cy);
-    if (heights[startK] < 0.36 || landDist[startK] < cols * 0.05) continue;
-    if (rivers.some((rv) => Math.hypot(rv.points[0][0] - cx, rv.points[0][1] - cy) < 52)) continue;
+    if (heights[startK] < 0.30 || landDist[startK] < cols * 0.04) continue;
+    if (rivers.some((rv) => Math.hypot(rv.points[0][0] - cx, rv.points[0][1] - cy) < 38)) continue;
 
     const pts: Point[] = [[cx, cy]];
     let vx = 0;
     let vy = 0;
     let reachedSea = false;
-    const stepPx = 6.5;
+    const stepPx = 5.5;
 
-    for (let step = 0; step < 120; step++) {
+    for (let step = 0; step < 145; step++) {
       const k = idxOf(cx, cy);
       if (heights[k] < 0) {
         reachedSea = true;
@@ -91,12 +91,12 @@ export function buildRivers(
 
   // Add branching tributary creeks that join main river trunks for authentic dendritic watersheds
   const mainCount = rivers.length;
-  for (let t = 0; t < 50 && rivers.length < mainCount + 9; t++) {
+  for (let t = 0; t < 80 && rivers.length < mainCount + 16; t++) {
     let cx = W * (0.1 + riverRand() * 0.8);
     let cy = H * (0.1 + riverRand() * 0.8);
     const startK = idxOf(cx, cy);
-    if (heights[startK] < 0.24 || landDist[startK] < cols * 0.04) continue;
-    if (rivers.some((rv) => Math.hypot(rv.points[0][0] - cx, rv.points[0][1] - cy) < 34)) continue;
+    if (heights[startK] < 0.20 || landDist[startK] < cols * 0.035) continue;
+    if (rivers.some((rv) => Math.hypot(rv.points[0][0] - cx, rv.points[0][1] - cy) < 26)) continue;
 
     const pts: Point[] = [[cx, cy]];
     let vx = 0;
@@ -186,8 +186,8 @@ export function rasterizeRivers(
         const ry = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
         const gx = rx * scaleX;
         const gy = ry * scaleY;
-        const waterRad = (0.55 + Math.pow(t, 1.35) * (1.25 + rv.strength * 1.1)) * scaleX;
-        const valleyRad = waterRad * 4.5 + 3.2 * scaleX;
+        const waterRad = (0.36 + Math.pow(t, 1.45) * (0.85 + rv.strength * 0.82)) * scaleX;
+        const valleyRad = waterRad * 4.2 + 2.4 * scaleX;
         const rCeil = Math.ceil(valleyRad);
         const cx0 = Math.max(0, Math.floor(gx - rCeil));
         const cx1 = Math.min(cols - 1, Math.ceil(gx + rCeil));
