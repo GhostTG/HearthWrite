@@ -849,7 +849,6 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Writing streak', 'default'); ?>">
                                     <header class="csh csh--tight">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Write streak', 'default'); ?></h2>
-                                        <?php if ($author_streak > 0) : ?><span class="clay-pill recess"><?php esc_html_e('Live', 'default'); ?></span><?php endif; ?>
                                     </header>
                                     <div>
                                         <div class="big-num"><?php echo esc_html((string) $author_streak); ?><span class="big-num__unit"><?php echo esc_html(_n('day', 'days', $author_streak, 'default')); ?></span></div>

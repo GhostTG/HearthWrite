@@ -478,8 +478,16 @@
   function activateCustomizeSection(id) {
     if (!customize) return;
     customize.querySelectorAll('[data-hw-customize-section]').forEach(function (btn) {
-      btn.classList.toggle('is-active', btn.getAttribute('data-hw-customize-section') === id);
+      var active = btn.getAttribute('data-hw-customize-section') === id;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    if (customize.classList.contains('pf-customize-modal')) {
+      customize.querySelectorAll('[data-hw-customize-panel]').forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-hw-customize-panel') !== id;
+      });
+      return;
+    }
     var panel = customize.querySelector('[data-hw-customize-panel="' + id + '"]');
     if (panel && typeof panel.scrollIntoView === 'function') {
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1048,7 +1056,9 @@
       if (previewWrap && previewImg) {
         previewWrap.hidden = !url && !preset;
         previewWrap.setAttribute('data-banner-preset', preset);
-        if (url) {
+        var hasValidUrl = !!url && (url.indexOf('http') === 0 || url.indexOf('/') === 0 || url.indexOf('data:') === 0) && sourceInput && sourceInput.value === 'upload';
+        if (hasValidUrl) {
+          previewImg.onerror = function () { previewImg.hidden = true; };
           previewImg.src = url;
           previewImg.hidden = false;
           previewImg.style.objectPosition = 'center ' + focal + '%';
