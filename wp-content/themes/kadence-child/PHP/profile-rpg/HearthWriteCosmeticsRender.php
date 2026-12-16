@@ -458,6 +458,7 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
         $frame_url = (string) ($item['frame_url'] ?? '');
         $badge_url = (string) ($item['badge_url'] ?? '');
         $avatar_url = (string) ($item['avatar_url'] ?? '');
+        $theme_url = (string) ($item['theme_url'] ?? '');
         if ($frame_url !== '') {
             ob_start();
             ?>
@@ -471,6 +472,15 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
                 <?php if ($badge_url !== '') : ?>
                     <img class="m2c-pk-badge" src="<?php echo esc_url($badge_url); ?>" alt="" width="24" height="24" loading="lazy" decoding="async" />
                 <?php endif; ?>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
+        if ($theme_url !== '') {
+            ob_start();
+            ?>
+            <div class="m2c-room-card__media m2c-shop-win" aria-hidden="true">
+                <img src="<?php echo esc_url($theme_url); ?>" alt="" loading="lazy" decoding="async" />
             </div>
             <?php
             return (string) ob_get_clean();
@@ -508,7 +518,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
             return ob_get_clean();
         }
         foreach ($items as $item) {
-            $is_pack = (($item['kind'] ?? '') === 'pack') || !empty($item['pack_id']);
+            $is_room_theme = (($item['kind'] ?? '') === 'room_theme');
+            $is_pack = $is_room_theme || (($item['kind'] ?? '') === 'pack') || !empty($item['pack_id']);
             $id = (int) ($item['id'] ?? 0);
             $pack_id = sanitize_key((string) ($item['pack_id'] ?? ''));
             $owned = !empty($item['owned']) || $mode === 'inventory';
@@ -556,7 +567,9 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                     <?php if (!empty($item['acquisition_label'])) : ?><span class="m2c-note"><?php echo esc_html((string) $item['acquisition_label']); ?></span><?php endif; ?>
                 </div>
                 <?php if ($mode === 'shop') : ?>
-                    <?php if ($owned) : ?>
+                    <?php if ($is_room_theme) : ?>
+                        <button type="button" class="cbtn sm m2-block<?php echo $is_eq ? '' : ' pri'; ?>" data-hw-room-theme-equip="<?php echo esc_attr($pack_id); ?>" <?php disabled($is_eq); ?>><?php echo $is_eq ? esc_html__('Equipped', 'default') : esc_html__('Equip theme', 'default'); ?></button>
+                    <?php elseif ($owned) : ?>
                         <button type="button" class="cbtn sm m2-block" disabled><?php esc_html_e('Owned', 'default'); ?></button>
                     <?php elseif ($purchasable) : ?>
                         <button type="button" class="cbtn pri sm m2-block" data-hw-buy="<?php echo esc_attr((string) $id); ?>"><?php esc_html_e('Buy', 'default'); ?></button>
@@ -588,7 +601,8 @@ if (!function_exists('hw_cosmetics_render_shop_groups')) {
         $packs = [];
         $cats = [];
         foreach ($items as $item) {
-            $is_pack = (($item['kind'] ?? '') === 'pack') || !empty($item['pack_id']);
+            $is_room_theme = (($item['kind'] ?? '') === 'room_theme');
+            $is_pack = $is_room_theme || (($item['kind'] ?? '') === 'pack') || !empty($item['pack_id']);
             if ($is_pack) {
                 $packs[] = $item;
             } else {

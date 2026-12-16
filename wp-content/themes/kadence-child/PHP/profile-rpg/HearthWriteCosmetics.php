@@ -920,6 +920,41 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
             }
             $out[] = $item;
         }
+        /* Include free starter site-wide Room Theme Packs in the Shop under Theme packs */
+        if (function_exists('hw_ui_theme_catalog') && empty($args['exclude_room_themes'])) {
+            $active_room = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($user_id) : 'ember';
+            foreach (hw_ui_theme_catalog() as $tkey => $tinfo) {
+                if ($tkey === 'ember') {
+                    continue;
+                }
+                if ($rarity !== '' && $rarity !== 'common') {
+                    continue;
+                }
+                $out[] = [
+                    'id' => 0,
+                    'pack_id' => sanitize_key((string) $tkey),
+                    'kind' => 'room_theme',
+                    'slug' => 'room-theme-' . sanitize_key((string) $tkey),
+                    'name' => (string) ($tinfo['label'] ?? $tkey),
+                    'category' => 'theme_pack',
+                    'rarity' => 'common',
+                    'source_type' => 'owned',
+                    'currency_type' => 'none',
+                    'price' => 0,
+                    'purchasable' => false,
+                    'owned' => true,
+                    'equipped' => ($tkey === $active_room),
+                    'acquisition_label' => __('Free site-wide theme', 'default'),
+                    'asset_key' => sanitize_key((string) $tkey),
+                    'blurb' => (string) ($tinfo['blurb'] ?? ''),
+                    'theme_url' => (string) ($tinfo['window_url'] ?? ''),
+                    'frame_url' => '',
+                    'badge_url' => '',
+                    'avatar_url' => '',
+                    'in_season' => true,
+                ];
+            }
+        }
         return $out;
     }
 }
@@ -974,7 +1009,7 @@ if (!function_exists('hw_cosmetics_inventory_list_for_hub')) {
     function hw_cosmetics_inventory_list_for_hub($user_id) {
         $user_id = absint($user_id);
         $packs = [];
-        foreach (hw_cosmetics_pack_shop_items($user_id) as $pack) {
+        foreach (hw_cosmetics_pack_shop_items($user_id, ['exclude_room_themes' => true]) as $pack) {
             if (!empty($pack['owned'])) {
                 $packs[] = $pack;
             }

@@ -370,6 +370,10 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   object-fit: cover;
   display: block;
 }
+.hw-cosmetics .m2c-shop-win {
+  width: 100%;
+  height: 112px;
+}
 .hw-cosmetics .m2c-room-card__default {
   display: block;
   width: 100%;
