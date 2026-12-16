@@ -629,8 +629,8 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     ctx.restore();
   }
 
-  // Author-placed vector stamps (from Stamp Brush — always visible and Y-sorted)
-  if (sculptOps && sculptOps.length && !preview) {
+  // Author-placed vector stamps (from Stamp Brush — 2D only; 3D renders real Three.js meshes!)
+  if (sculptOps && sculptOps.length && !preview && !scene.albedo3D) {
     const stampOps = sculptOps
       .filter((op) => op.k === "stamp" && op.st)
       .sort((a, b) => a.y - b.y);

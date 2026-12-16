@@ -4,7 +4,7 @@ import type { WorldSimulation } from "./worldSimTypes";
 import type { StampKind } from "./worldStamps";
 
 export type SculptBrush =
-  | "raise" | "lower" | "smooth" | "water" | "biome" | "stamp" | "world_road" | "blank"
+  | "raise" | "lower" | "smooth" | "water" | "biome" | "stamp" | "world_road" | "blank" | "clear_zone"
   // City
   | "city_house" | "city_manor" | "city_tower" | "city_keep" | "city_gate"
   | "city_bridge" | "city_tree" | "city_market" | "city_dock"
@@ -226,7 +226,7 @@ export function hitTestSculptOp(ops: SculptOp[], nx: number, ny: number, zoomSca
   let bestAssetDist = Infinity;
   for (let i = ops.length - 1; i >= 0; i--) {
     const op = ops[i];
-    if (op.k === "blank" || HIT_UNDERLAY_KINDS.has(op.k)) continue;
+    if (op.k === "blank" || op.k === "clear_zone" || HIT_UNDERLAY_KINDS.has(op.k)) continue;
     if (op.pts && op.pts.length >= 2) continue;
     if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) continue;
 
@@ -282,7 +282,7 @@ export function hitTestSculptOp(ops: SculptOp[], nx: number, ny: number, zoomSca
   // Tier 3: Underlays / rooms / plazas / areas (topmost containing hit)
   for (let i = ops.length - 1; i >= 0; i--) {
     const op = ops[i];
-    if (op.k === "blank") continue;
+    if (op.k === "blank" || op.k === "clear_zone") continue;
     if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
       const hw = op.w * 0.5 + pad;
       const hh = op.h * 0.5 + pad;

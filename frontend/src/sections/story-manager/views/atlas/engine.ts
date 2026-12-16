@@ -75,6 +75,7 @@ export type Scene = {
   floor: number;
   preview: boolean;
   interactive?: boolean;
+  albedo3D?: boolean;
   sculptOps?: SculptOp[];
 };
 

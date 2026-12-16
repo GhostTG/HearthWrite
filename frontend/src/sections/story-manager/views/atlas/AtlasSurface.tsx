@@ -21,12 +21,12 @@ import { type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
 import {
-  applySculptOps, BUILDER_TOOLS_BY_PRESET, getBuilderToolDef, hasBlankOp, hitTestSculptOp, nextOpId,
+  applySculptOps, BUILDER_TOOLS_BY_PRESET, getBuilderToolDef, hitTestSculptOp, nextOpId,
   parseSculptOps, resamplePath, sampleBiomeAt, serializeSculptOps,
   snapVertexToGeography, undoLastSculptGroup,
   type BuilderToolDef, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
-import { extractPresetOps } from "./atlasPresetExtract";
+import { hitTestProceduralFeature } from "./atlasPresetExtract";
 import { type StampKind } from "./worldStamps";
 import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
 import { simulateWorld } from "./worldSim";
@@ -69,6 +69,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [sculptMode, setSculptMode] = useState(false);
+  const [activeToolKind, setActiveToolKind] = useState<"builder" | "atlas">("builder");
   const [editMode, setEditMode] = useState<EditMode>("place");
   const [panelsOpen, setPanelsOpen] = useState(true);
   const [sculptBrush, setSculptBrush] = useState<SculptBrush>("raise");
@@ -126,7 +127,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       prevDeskPanesRef.current = null;
       desk.patch(prev);
     }
-  }, [sculptMode, viewMode]);
+  }, [sculptMode, viewMode, desk.railCollapsed, desk.inspectorCollapsed]);
 
   useEffect(() => {
     return () => {
@@ -436,19 +437,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     editMap({ sculpt_ops: serializeSculptOps(next) });
   }
 
-  /** Convert generated procedural features into editable ops on first Edit entry (City/Floorplan/Dungeon/Orbital). */
-  function ensureEditableFeatures() {
-    if (preset === "world" || preset === "image" || preset === "sketch") return;
-    if (hasBlankOp(sculptOpsRef.current)) return;
-    const extracted = extractPresetOps(preset, seed, mapStyle, Number(map.attrs.floor || 0));
-    const merged = [...extracted, ...sculptOpsRef.current];
-    commitOps(merged, false);
-  }
-
   function pickEditMode(nextMode: EditMode) {
     if (viewMode !== "2d") setViewMode("2d");
-    ensureEditableFeatures();
     setSculptMode(true);
+    setActiveToolKind("builder");
+    setTool("select");
+    resetDraft();
     setEditMode(nextMode);
     setPreviewOp(null);
     setHoveredOpId(null);
@@ -467,6 +461,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function pickBrushDef(def: BuilderToolDef) {
+    setActiveToolKind("builder");
+    setTool("select");
     setSculptBrush(def.id);
     setSculptRadius(def.defaultRadius);
     if (def.mode === "asset") setEditMode("place");
@@ -539,7 +535,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       return;
     }
 
-    if (sculptMode && canEditMap && event.button === 0) {
+    if (sculptMode && activeToolKind === "builder" && canEditMap && event.button === 0) {
+      // Allow direct interaction with SVG map pins/markers when in Select mode
+      if (editMode === "select_obj" && (event.target as Element | null)?.closest(".atlas-mark, .atlas-pin, .atlas-vertex")) {
+        start(event);
+        return;
+      }
+
       const rawPt = mapNormCoords(event);
       if (!rawPt) return;
       lastCursorNormRef.current = rawPt;
@@ -551,7 +553,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // 1. SELECT & DRAG-MOVE MODE (clicking empty space pans the map!)
+      // 1. UNIFIED SELECT & DRAG-MOVE MODE (selects user ops OR lifts individual procedural features on demand!)
       if (editMode === "select_obj") {
         const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
@@ -567,15 +569,56 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             origY: hit.y,
             origPts: hit.pts ? hit.pts.map(([px, py]) => [px, py]) : undefined,
           };
-        } else {
-          setSelectedOpId(null);
-          event.currentTarget.setPointerCapture(event.pointerId);
-          panDragRef.current = { x: event.clientX, y: event.clientY };
+          return;
         }
+        // Check if the user clicked an existing procedural feature on the generated map
+        const lifted = hitTestProceduralFeature(
+          preset,
+          seed,
+          mapStyle,
+          Number(map.attrs.floor || 0),
+          sculptOpsRef.current,
+          rawPt.x,
+          rawPt.y,
+          frame.scale,
+        );
+        if (lifted) {
+          const gid = nextOpId("liftgrp");
+          const clearOp: SculptOp = {
+            id: nextOpId("clr"),
+            gid,
+            k: "clear_zone",
+            x: lifted.x,
+            y: lifted.y,
+            r: Math.max(0.032, lifted.r * 0.9),
+            s: 1,
+          };
+          const editableOp: SculptOp = { ...lifted, gid };
+          const next = [...sculptOpsRef.current, clearOp, editableOp];
+          sculptOpsRef.current = next;
+          setSculptOps(next);
+          setSculptRedo([]);
+          setSelectedOpId(editableOp.id ?? null);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          sculptingRef.current = true;
+          dragObjRef.current = {
+            id: editableOp.id ?? "",
+            startX: rawPt.x,
+            startY: rawPt.y,
+            origX: editableOp.x,
+            origY: editableOp.y,
+            origPts: editableOp.pts ? editableOp.pts.map(([px, py]) => [px, py]) : undefined,
+          };
+          return;
+        }
+
+        setSelectedOpId(null);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        panDragRef.current = { x: event.clientX, y: event.clientY };
         return;
       }
 
-      // 2. ERASER MODE
+      // 2. ERASER MODE (erases user ops OR masks out individual procedural features!)
       if (editMode === "erase") {
         event.currentTarget.setPointerCapture(event.pointerId);
         sculptingRef.current = true;
@@ -585,23 +628,67 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           sculptOpsRef.current = next;
           setSculptOps(next);
           setSculptRedo([]);
+        } else {
+          const procHit = hitTestProceduralFeature(
+            preset,
+            seed,
+            mapStyle,
+            Number(map.attrs.floor || 0),
+            sculptOpsRef.current,
+            rawPt.x,
+            rawPt.y,
+            frame.scale,
+          );
+          if (procHit) {
+            const clearOp: SculptOp = {
+              id: nextOpId("clr"),
+              k: "clear_zone",
+              x: procHit.x,
+              y: procHit.y,
+              r: Math.max(0.034, procHit.r * 0.95),
+              s: 1,
+            };
+            const next = [...sculptOpsRef.current, clearOp];
+            sculptOpsRef.current = next;
+            setSculptOps(next);
+            setSculptRedo([]);
+          }
         }
         return;
       }
 
-      // 3. SINGLE-CLICK ASSET PLACEMENT (never sprays on drag!)
+      // 3. SINGLE-CLICK ASSET PLACEMENT (never sprays on drag, prevents duplicate stacking/clipping!)
       if (activeDef.mode === "asset") {
+        let placeX = pt.x;
+        let placeY = pt.y;
+        const baseOps = sculptOpsRef.current.filter((existing) => {
+          if (existing.k === "blank" || existing.k === "clear_zone" || existing.pts || existing.w) return true;
+          // If clicking almost the exact center of an existing asset (< 1.1% map width), replace it cleanly instead of stacking
+          return Math.hypot(placeX - existing.x, placeY - existing.y) >= 0.011;
+        });
+        // Gently separate from immediate overlapping neighbors so 2D/3D meshes don't clip through each other
+        for (const existing of baseOps) {
+          if (existing.k === "blank" || existing.k === "clear_zone" || existing.pts || existing.w) continue;
+          const minDist = (sculptRadius + existing.r) * 0.36;
+          const dx = placeX - existing.x;
+          const dy = placeY - existing.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.001 && d < minDist) {
+            placeX = Math.max(0.02, Math.min(0.98, existing.x + (dx / d) * minDist));
+            placeY = Math.max(0.02, Math.min(0.98, existing.y + (dy / d) * minDist));
+          }
+        }
         const op: SculptOp = {
           id: nextOpId("asset"),
           k: effectiveBrush,
-          x: pt.x,
-          y: pt.y,
+          x: placeX,
+          y: placeY,
           r: sculptRadius,
           s: 1,
           ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
           ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
         };
-        commitOps([...sculptOpsRef.current, op]);
+        commitOps([...baseOps, op]);
         return;
       }
 
@@ -646,7 +733,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       return;
     }
 
-    if (sculptMode && canEditMap) {
+    if (sculptMode && activeToolKind === "builder" && canEditMap) {
       const rawPt = mapNormCoords(event);
       if (!rawPt) return;
       lastCursorNormRef.current = rawPt;
@@ -893,8 +980,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   function resetDraft() { lastVertex.current = null; setVertices([]); setHover(null); setTrace([]); }
 
+  function handleGestureSetTool(nextTool: Tool) {
+    setTool(nextTool);
+    if (nextTool === "select") {
+      setActiveToolKind("builder");
+      setEditMode("select_obj");
+    }
+  }
+
   const { finish, start, startVertex, removeVertex, move, end, drop, onKey } = useAtlasGestures({
-    map, stage, viewport, frame, markers, entities, tool, setTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
+    map, stage, viewport, frame, markers, entities, tool, setTool: handleGestureSetTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
     persist, saveMap, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
     label, setLabel, sketches, pathTool, minimum,
     snapPoint: preset === "world" && snapBorders ? (pt) => {
@@ -978,7 +1073,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <ModeToggle label={preset === "world" ? "Sculpt" : "Edit"} pressed={sculptMode} disabled={busy} onClick={() => {
               if (!sculptMode) {
                 if (viewMode !== "2d") setViewMode("2d");
-                ensureEditableFeatures();
+                setActiveToolKind("builder");
                 setPanelsOpen(true);
               }
               setSculptMode(!sculptMode);
@@ -1046,6 +1141,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           <AtlasToolRail
             canEditMap={canEditMap}
             sculptMode={sculptMode}
+            activeToolKind={activeToolKind}
             editMode={editMode}
             tool={tool}
             onSelectEditMode={(m) => {
@@ -1053,8 +1149,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               pickEditMode(m);
             }}
             onSelectAtlasTool={(t) => {
-              setSculptMode(false);
+              // Keep Edit mode & workstation panels open when using Pin / Region / Route / Label / Measure!
+              setActiveToolKind("atlas");
               setPreviewOp(null);
+              setHoveredOpId(null);
               setTool(t);
               resetDraft();
             }}
@@ -1088,7 +1186,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               </div>
             </div>
           </div>
-          {!sculptMode && (tool === "label" || tool === "route" || (tool === "region" && preset === "world") || (pathTool && vertices.length > 0) || (preset === "image" && !image)) ? <div className="atlas-tool-actions">
+          {(!sculptMode || activeToolKind === "atlas") && (tool === "label" || tool === "route" || (tool === "region" && preset === "world") || (pathTool && vertices.length > 0) || (preset === "image" && !image)) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
             {tool === "region" && preset === "world" ? (
               <button type="button" className={`btn sm${snapBorders ? " pri" : ""}`} aria-pressed={snapBorders} onClick={() => setSnapBorders(!snapBorders)}>

@@ -88,6 +88,7 @@ function AssetGlyph({ id }: { id: SculptBrush }) {
 export function AtlasToolRail({
   canEditMap,
   sculptMode,
+  activeToolKind,
   editMode,
   tool,
   onSelectEditMode,
@@ -95,6 +96,7 @@ export function AtlasToolRail({
 }: {
   canEditMap: boolean;
   sculptMode: boolean;
+  activeToolKind: "builder" | "atlas";
   editMode: EditMode;
   tool: Tool;
   onSelectEditMode: (mode: EditMode) => void;
@@ -103,7 +105,7 @@ export function AtlasToolRail({
   const editItems: Array<{ id: EditMode; label: string; icon: ReactNode }> = [
     {
       id: "select_obj",
-      label: "Select & Move Objects",
+      label: "Select & Move",
       icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3l12 6.5-5.2 1.8L9 16.5 4 3Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>,
     },
     {
@@ -128,12 +130,14 @@ export function AtlasToolRail({
     },
   ];
 
+  const annotationTools = canEditMap ? TOOLS.filter(([id]) => id !== "select") : TOOLS;
+
   return (
     <aside className="atlas-rail" aria-label="Map editor tool rail">
       {canEditMap ? (
         <div className="atlas-rail__group" role="group" aria-label="Build tools">
           {editItems.map((it) => {
-            const active = sculptMode && editMode === it.id;
+            const active = sculptMode ? (activeToolKind === "builder" && editMode === it.id) : (it.id === "select_obj" && tool === "select");
             return (
               <button
                 key={it.id}
@@ -152,8 +156,8 @@ export function AtlasToolRail({
       ) : null}
       {canEditMap ? <span className="atlas-rail__sep" aria-hidden="true" /> : null}
       <div className="atlas-rail__group" role="group" aria-label="Annotation tools">
-        {TOOLS.map(([id, name]) => {
-          const active = !sculptMode && tool === id;
+        {annotationTools.map(([id, name]) => {
+          const active = (!sculptMode || activeToolKind === "atlas") && tool === id;
           return (
             <button
               key={id}
@@ -214,7 +218,7 @@ export function AtlasAssetBrowser({
   }, [tools, editMode]);
 
   const placedList = useMemo(
-    () => sculptOps.filter((o) => o.k !== "blank").slice().reverse(),
+    () => sculptOps.filter((o) => o.k !== "blank" && o.k !== "clear_zone").slice().reverse(),
     [sculptOps],
   );
 

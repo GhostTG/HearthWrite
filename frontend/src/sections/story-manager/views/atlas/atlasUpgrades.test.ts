@@ -10,7 +10,7 @@ import {
   undoLastSculptGroup,
   type SculptOp,
 } from "./worldSculpt";
-import { extractPresetOps } from "./atlasPresetExtract";
+import { extractPresetOps, hitTestProceduralFeature } from "./atlasPresetExtract";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
 
@@ -185,5 +185,22 @@ describe("Map Editor Workstation Overhaul invariants", () => {
 
     const orbOps = extractPresetOps("orbital", "demo-orb", "system", 0);
     expect(orbOps.some((o) => o.k === "orb_star")).toBe(true);
+  });
+
+  it("non-destructively hit-tests individual procedural features and respects clear_zone masks", () => {
+    const cityOps = extractPresetOps("city", "non-destruct-seed", "walled", 0);
+    const sampleBuilding = cityOps.find((o) => o.k === "city_house" || o.k === "city_keep" || o.k === "city_manor");
+    expect(sampleBuilding).toBeDefined();
+
+    // Hit-testing with empty user ops finds the exact procedural feature without mutating anything
+    const hit = hitTestProceduralFeature("city", "non-destruct-seed", "walled", 0, [], sampleBuilding!.x, sampleBuilding!.y, 2);
+    expect(hit).not.toBeNull();
+
+    // Once a clear_zone is placed at that spot, procedural hit-test skips it cleanly
+    const cleared: SculptOp[] = [{ id: "c1", k: "clear_zone", x: sampleBuilding!.x, y: sampleBuilding!.y, r: 0.05, s: 1 }];
+    const afterClear = hitTestProceduralFeature("city", "non-destruct-seed", "walled", 0, cleared, sampleBuilding!.x, sampleBuilding!.y, 2);
+    expect(afterClear).toBeNull();
+    // And hitTestSculptOp never selects invisible clear_zone ops
+    expect(hitTestSculptOp(cleared, sampleBuilding!.x, sampleBuilding!.y, 2)).toBe(-1);
   });
 });

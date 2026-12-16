@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { smoothTerrainHeights } from "../atlas3dGeometry";
 import type { WorldSimulation } from "../worldSimTypes";
+import type { SculptOp } from "../worldSculpt";
 import { random } from "../engine";
 
 export type WorldSceneResult = {
@@ -23,6 +24,7 @@ export function buildThreeWorld(
   albedoCanvas: HTMLCanvasElement,
   seed: string,
   exaggeration: number,
+  userOps?: SculptOp[],
 ): WorldSceneResult {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -101,6 +103,9 @@ export function buildThreeWorld(
         if (rand() > 0.62) continue;
         const u = (c + (rand() - 0.5) * stepC * 0.7) / (sim.cols - 1);
         const v = (r + (rand() - 0.5) * stepR * 0.7) / (sim.rows - 1);
+        if (userOps?.some((op) => op.k !== "blank" && op.k !== "raise" && op.k !== "lower" && op.k !== "smooth" && op.k !== "biome" && Math.hypot(u - op.x, v - op.y) < Math.max(0.028, op.r * 0.9))) {
+          continue;
+        }
         const coastalEase = Math.min(1, h / 0.055);
         const baseY = coastalEase * Math.pow(h, 1.12) * 0.14;
         treePositions.push({

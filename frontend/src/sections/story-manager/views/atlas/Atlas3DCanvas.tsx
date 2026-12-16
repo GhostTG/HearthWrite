@@ -235,7 +235,8 @@ export default function Atlas3DCanvas({
         features: readFeatures(features),
         sculptOps,
         preview: false,
-        // Skip 2D mountain stickers on 3D World and 2D furniture silhouettes under 3D Floorplans
+        albedo3D: true,
+        // Skip 2D mountain/forest stickers on 3D World and 2D furniture silhouettes under 3D Floorplans
         interactive: preset === "world" || preset === "floorplan",
       };
       ctx.fillStyle = color(palette.ground);
@@ -260,20 +261,33 @@ export default function Atlas3DCanvas({
         const wsl = (seaLevel || "balanced") as WorldSeaLevel;
         const cached = getCachedHiResWorld(seed, ws, wc, wsl);
         renderWorld(scene2d, cached);
-        renderBuilderOps2D(ctx, preset, sculptOps);
+        renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         const baseSim = cached ?? simulateWorld(seed, ws, 320, 200, W, H, wc, wsl);
         const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-        const wr = buildThreeWorld(finalSim, off, seed, exaggeration);
+        const wr = buildThreeWorld(finalSim, off, seed, exaggeration, sculptOps);
+        if (sculptOps?.length) {
+          const sampleWorldY = (u: number, v: number) => {
+            const col = Math.min(wr.cols - 1, Math.max(0, Math.round(u * (wr.cols - 1))));
+            const row = Math.min(wr.rows - 1, Math.max(0, Math.round(v * (wr.rows - 1))));
+            const h = Math.max(0, wr.heights[row * wr.cols + col] ?? 0);
+            const coastalEase = Math.min(1, h / 0.055);
+            return coastalEase * Math.pow(h, 1.12) * 0.14 * exaggeration;
+          };
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleWorldY);
+          wr.group.add(extra.group);
+          const origDispose = wr.dispose;
+          wr.dispose = () => { origDispose(); extra.dispose(); };
+        }
         worldResultRef.current = wr;
         tr.contentRoot.add(wr.group);
       } else if (preset === "city") {
         const isBlank = hasBlankOp(sculptOps);
         if (isBlank) {
           renderBlankBase2D(ctx, preset);
-          renderBuilderOps2D(ctx, preset, sculptOps);
+          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         } else {
           renderCity(scene2d);
-          renderBuilderOps2D(ctx, preset, sculptOps);
+          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         }
         const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
         const sampleFlat = () => 0;
@@ -285,7 +299,7 @@ export default function Atlas3DCanvas({
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
         } else {
-          const res = buildThreeCity(sim, off, tr.pbr, exaggeration);
+          const res = buildThreeCity(sim, off, tr.pbr, exaggeration, sculptOps);
           if (sculptOps?.length) {
             const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
             res.group.add(extra.group);
@@ -299,10 +313,10 @@ export default function Atlas3DCanvas({
         const isBlank = hasBlankOp(sculptOps);
         if (isBlank) {
           renderBlankBase2D(ctx, preset);
-          renderBuilderOps2D(ctx, preset, sculptOps);
+          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         } else {
           renderFloorplan(scene2d);
-          renderBuilderOps2D(ctx, preset, sculptOps);
+          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         }
         const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
         const sampleFlat = () => 0;
@@ -314,7 +328,7 @@ export default function Atlas3DCanvas({
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
         } else {
-          const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration);
+          const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration, sculptOps);
           if (sculptOps?.length) {
             const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
             res.group.add(extra.group);
@@ -330,7 +344,7 @@ export default function Atlas3DCanvas({
         } else {
           renderDungeon(scene2d);
         }
-        renderBuilderOps2D(ctx, preset, sculptOps);
+        renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         const res = buildThreeCave(seed, off, tr.pbr, exaggeration);
         if (sculptOps?.length) {
           const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);

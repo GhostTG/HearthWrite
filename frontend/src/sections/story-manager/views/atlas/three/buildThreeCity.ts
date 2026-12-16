@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { H, random, W } from "../engine";
 import type { CitySimulation, WardRole } from "../citySim";
+import type { SculptOp } from "../worldSculpt";
 import { polygonCentroid, type Polygon } from "../voronoi";
 import type { PbrTextureSet } from "./atlasPbrTextures";
 
@@ -68,6 +69,7 @@ export function buildThreeCity(
   _unusedGroundCanvas: HTMLCanvasElement,
   pbr: PbrTextureSet,
   heightScale = 1.0,
+  userOps?: SculptOp[],
 ): ThreeSceneResult {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -205,9 +207,31 @@ export function buildThreeCity(
   const foliageMat = new THREE.MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x2e5430 : 0x355c35, roughness: 0.88 });
   disposables.push(stoneMat, wallMat, woodMat, ...roofMats, copperRoofMat, slateRoofMat, goldSpireMat, sailMat, foliageMat);
 
-  // Spatial collision registry
+  // Spatial collision registry (pre-seeded with user-placed ops & clear_zones so procedural buildings/trees never clip!)
   const placed: Array<{ x: number; z: number; r: number }> = [];
   const wallSegsXZ: Array<[number, number, number, number]> = [];
+  if (userOps?.length) {
+    for (const op of userOps) {
+      if (op.k === "blank") continue;
+      if (op.pts && op.pts.length >= 2) {
+        for (let i = 1; i < op.pts.length; i++) {
+          wallSegsXZ.push([
+            (op.pts[i - 1][0] - 0.5) * 2.0,
+            (op.pts[i - 1][1] - 0.5) * 1.25,
+            (op.pts[i][0] - 0.5) * 2.0,
+            (op.pts[i][1] - 0.5) * 1.25,
+          ]);
+        }
+        continue;
+      }
+      const wx = (op.x - 0.5) * 2.0;
+      const wz = (op.y - 0.5) * 1.25;
+      const wr = typeof op.w === "number" && typeof op.h === "number"
+        ? Math.hypot(op.w, op.h * 0.625)
+        : Math.max(0.032, op.r * (op.k === "clear_zone" ? 1.7 : 1.25));
+      placed.push({ x: wx, z: wz, r: wr });
+    }
+  }
   const canPlace = (x: number, z: number, r: number, wallPad = 0.013): boolean => {
     for (const p of placed) {
       if (Math.hypot(x - p.x, z - p.z) < p.r + r + 0.005) return false;
@@ -298,6 +322,7 @@ export function buildThreeCity(
     const [cx, cz] = toWorldXZ(cxPx, cyPx);
 
     if (role === "citadel") {
+      if (!canPlace(cx, cz, 0.055, 0.008)) continue;
       const ang = 0.22;
       const baseH = 0.018 * hs;
       const keepH = 0.072 * hs;
@@ -317,6 +342,7 @@ export function buildThreeCity(
       }
       placed.push({ x: cx, z: cz, r: 0.088 });
     } else if (role === "cathedral") {
+      if (!canPlace(cx, cz, 0.048, 0.008)) continue;
       const ang = (rand() - 0.5) * 0.5;
       const navH = 0.052 * hs;
       addMesh(unitBox, stoneMat, cx, 0.004 + navH * 0.5, cz, 0.104, navH, 0.042, ang);

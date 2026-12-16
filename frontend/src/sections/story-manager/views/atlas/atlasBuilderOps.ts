@@ -53,7 +53,7 @@ export function renderSingleBuilderOp2D(
   op: SculptOp,
   opts?: { ghost?: boolean; selected?: boolean },
 ) {
-  if (op.k === "blank") return;
+  if (op.k === "blank" || op.k === "clear_zone") return;
   ctx.save();
   if (opts?.ghost) {
     ctx.globalAlpha = 0.58;
@@ -652,6 +652,7 @@ export function renderBuilderOps2D(
   preset: AtlasBase,
   ops?: SculptOp[],
   selectedId?: string | null,
+  opts?: { groundOnly?: boolean },
 ) {
   if (!ops?.length) return;
   const underlays: SculptOp[] = [];
@@ -659,7 +660,7 @@ export function renderBuilderOps2D(
   const assets: SculptOp[] = [];
 
   for (const op of ops) {
-    if (op.k === "blank") continue;
+    if (op.k === "blank" || op.k === "clear_zone") continue;
     if (preset === "world" && op.k !== "world_road") continue;
     if (UNDERLAY_KINDS.has(op.k)) underlays.push(op);
     else if (op.k === "city_wall" || op.k === "fp_wall") walls.push(op);
@@ -667,6 +668,8 @@ export function renderBuilderOps2D(
   }
 
   for (const op of underlays) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId) });
+  // When baking 3D ground albedo textures (groundOnly: true), skip 2D walls/trees/buildings/props because Three.js renders real 3D meshes!
+  if (opts?.groundOnly) return;
   for (const op of walls) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId) });
   for (const op of assets) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId) });
 }
@@ -683,7 +686,7 @@ export function buildBuilderOpsThree(
 ): { group: THREE.Group; dispose: () => void } {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
-  if (!ops?.length || preset === "world") return { group, dispose: () => {} };
+  if (!ops?.length) return { group, dispose: () => {} };
 
   const groundAt = (u: number, v: number): number => {
     if (sampleGroundY) return sampleGroundY(u, v);
@@ -736,7 +739,8 @@ export function buildBuilderOpsThree(
   };
 
   for (const op of ops) {
-    if (op.k === "blank") continue;
+    if (op.k === "blank" || op.k === "clear_zone") continue;
+    if (preset === "world" && op.k !== "stamp" && op.k !== "world_road") continue;
     const wx = (op.x - 0.5) * 2.0;
     const wz = (op.y - 0.5) * 1.25;
     const gy = groundAt(op.x, op.y);
@@ -745,13 +749,63 @@ export function buildBuilderOpsThree(
     const embed = -0.003; // slight foundation embed so nothing ever floats on slopes!
 
     if (op.pts && op.pts.length >= 2) {
-      if (op.k === "city_road") addRibbon(op.pts, Math.max(0.022, op.r * 1.4), 0.004, roadMat, 0.001);
+      if (op.k === "city_road" || op.k === "world_road") addRibbon(op.pts, Math.max(0.016, op.r * 1.3), 0.004, roadMat, 0.001);
       else if (op.k === "city_dirt_road") addRibbon(op.pts, Math.max(0.016, op.r * 1.1), 0.003, dirtMat, 0.001);
       else if (op.k === "city_wall") addRibbon(op.pts, Math.max(0.018, op.r * 0.9), 0.042, stoneMat, embed);
       else if (op.k === "city_canal") addRibbon(op.pts, Math.max(0.028, op.r * 1.6), 0.004, waterMat, 0.001);
       else if (op.k === "fp_corridor") addRibbon(op.pts, Math.max(0.04, op.r * 1.8), 0.005, woodMat, 0.001);
       else if (op.k === "fp_wall") addRibbon(op.pts, Math.max(0.014, op.r * 0.8), 0.052, stoneMat, embed);
       else if (op.k === "cave_lava") addRibbon(op.pts, Math.max(0.024, op.r * 1.4), 0.004, lavaMat, 0.001);
+      continue;
+    }
+
+    // Real 3D meshes for World Map stamps (groves, peaks, volcanoes, citadels, ports, lighthouses, ruins)
+    if (op.k === "stamp") {
+      const st = op.st || "peak";
+      if (st === "pine" || st === "broadleaf" || st === "palm" || st === "deadwood" || st === "swamp") {
+        const offsets = [[0, 0, 1], [-0.014, 0.009, 0.82], [0.013, -0.008, 0.78], [0.009, 0.012, 0.7]];
+        for (const [ox, oz, ts] of offsets) {
+          const s = scale * ts;
+          const tg = groundAt(Math.max(0, Math.min(1, op.x + ox * 0.5)), Math.max(0, Math.min(1, op.y + oz * 0.8)));
+          const trunk = new THREE.Mesh(unitCyl, woodMat);
+          trunk.position.set(wx + ox, tg + 0.006 * s + embed, wz + oz);
+          trunk.scale.set(0.003 * s, 0.014 * s, 0.003 * s);
+          group.add(trunk);
+          if (st !== "deadwood") {
+            const canopy = new THREE.Mesh(st === "broadleaf" ? unitSphere : treeCone, leafMat);
+            canopy.position.set(wx + ox, tg + 0.020 * s + embed, wz + oz);
+            canopy.scale.set(0.014 * s, (st === "broadleaf" ? 0.015 : 0.026) * s, 0.014 * s);
+            canopy.castShadow = true;
+            group.add(canopy);
+          }
+        }
+      } else if (st === "peak" || st === "volcano" || st === "mesa") {
+        const mh = (st === "mesa" ? 0.042 : 0.068) * scale;
+        const m = new THREE.Mesh(st === "mesa" ? unitCyl : treeCone, stoneMat);
+        m.position.set(wx, gy + mh * 0.5 + embed, wz);
+        m.scale.set(0.052 * scale, mh, 0.052 * scale);
+        m.castShadow = true; m.receiveShadow = true; group.add(m);
+        if (st === "volcano") {
+          const cr = new THREE.Mesh(unitCyl, lavaMat);
+          cr.position.set(wx, gy + mh * 0.92 + embed, wz);
+          cr.scale.set(0.012 * scale, 0.008 * scale, 0.012 * scale);
+          group.add(cr);
+        }
+      } else {
+        // Citadel, lighthouse, port, ruins -> real grounded 3D stone architecture
+        const th = (st === "lighthouse" ? 0.072 : st === "ruins" ? 0.026 : 0.048) * scale;
+        const tw = st === "lighthouse" ? 0.014 : 0.036;
+        const m = new THREE.Mesh(st === "lighthouse" ? unitCyl : unitBox, stoneMat);
+        m.position.set(wx, gy + th * 0.5 + embed, wz);
+        m.scale.set(tw * scale, th, tw * scale);
+        m.castShadow = true; m.receiveShadow = true; group.add(m);
+        if (st === "lighthouse") {
+          const beacon = new THREE.Mesh(unitSphere, torchMat);
+          beacon.position.set(wx, gy + th + 0.005 * scale + embed, wz);
+          beacon.scale.set(0.008 * scale, 0.008 * scale, 0.008 * scale);
+          group.add(beacon);
+        }
+      }
       continue;
     }
 
@@ -808,14 +862,20 @@ export function buildBuilderOpsThree(
       m.rotation.y = rotY;
       m.castShadow = true; group.add(m);
     } else if (op.k === "city_tree") {
-      const trunk = new THREE.Mesh(unitCyl, woodMat);
-      trunk.position.set(wx, gy + 0.008 * scale + embed, wz);
-      trunk.scale.set(0.005 * scale, 0.016 * scale, 0.005 * scale);
-      group.add(trunk);
-      const canopy = new THREE.Mesh(treeCone, leafMat);
-      canopy.position.set(wx, gy + 0.026 * scale + embed, wz);
-      canopy.scale.set(0.022 * scale, 0.032 * scale, 0.022 * scale);
-      canopy.castShadow = true; group.add(canopy);
+      // Multi-canopy 3D tree cluster with cast shadows (never a flat 2D sticker)
+      const treeParts = [[0, 0, 1], [-0.008, 0.006, 0.72], [0.007, -0.005, 0.68]];
+      for (const [ox, oz, ts] of treeParts) {
+        const s = scale * ts;
+        const trunk = new THREE.Mesh(unitCyl, woodMat);
+        trunk.position.set(wx + ox, gy + 0.009 * s + embed, wz + oz);
+        trunk.scale.set(0.004 * s, 0.018 * s, 0.004 * s);
+        group.add(trunk);
+        const canopy = new THREE.Mesh(unitSphere, leafMat);
+        canopy.position.set(wx + ox, gy + 0.024 * s + embed, wz + oz);
+        canopy.scale.set(0.018 * s, 0.020 * s, 0.018 * s);
+        canopy.castShadow = true;
+        group.add(canopy);
+      }
     } else if (op.k === "fp_room") {
       const rw = (op.w ? op.w * 2.0 : 0.14 * scale);
       const rd = (op.h ? op.h * 1.25 : 0.10 * scale);

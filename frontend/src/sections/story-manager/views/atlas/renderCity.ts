@@ -43,6 +43,34 @@ const CITY_PALETTES: Array<{ roofs: RGB[]; nobleRoofs: RGB[]; dockRoofs: RGB[]; 
   },
 ];
 
+function isBlockedByUserOps(px: number, py: number, padPx: number, ops?: Scene["sculptOps"]): boolean {
+  if (!ops?.length) return false;
+  for (const op of ops) {
+    if (op.k === "blank") continue;
+    if (op.pts && op.pts.length >= 2) {
+      const thresh = Math.max(10, op.r * W * 0.55) + padPx;
+      for (let i = 1; i < op.pts.length; i++) {
+        const ax = op.pts[i - 1][0] * W, ay = op.pts[i - 1][1] * H;
+        const bx = op.pts[i][0] * W, by = op.pts[i][1] * H;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        const t = len2 > 1e-4 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+        if (Math.hypot(px - (ax + t * dx), py - (ay + t * dy)) <= thresh) return true;
+      }
+      continue;
+    }
+    if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
+      const hw = op.w * W * 0.5 + padPx;
+      const hh = op.h * H * 0.5 + padPx;
+      if (Math.abs(px - op.x * W) <= hw && Math.abs(py - op.y * H) <= hh) return true;
+      continue;
+    }
+    const rad = Math.max(12, op.r * W * (op.k === "clear_zone" ? 0.85 : 0.6)) + padPx;
+    if (Math.hypot(px - op.x * W, py - op.y * H) <= rad) return true;
+  }
+  return false;
+}
+
 function drawPolygon(ctx: CanvasRenderingContext2D, poly: Polygon) {
   if (poly.length < 3) return;
   ctx.beginPath();
@@ -350,15 +378,18 @@ export function renderCity(scene: Scene) {
         continue;
       }
       if (role === "citadel") {
-        drawCitadelWard(ctx, ward, cityPal.civic);
+        const [cx, cy] = polygonCentroid(ward);
+        if (!isBlockedByUserOps(cx, cy, 18, scene.sculptOps)) drawCitadelWard(ctx, ward, cityPal.civic);
         continue;
       }
       if (role === "cathedral") {
-        drawCathedralWard(ctx, ward, cityPal.civic);
+        const [cx, cy] = polygonCentroid(ward);
+        if (!isBlockedByUserOps(cx, cy, 18, scene.sculptOps)) drawCathedralWard(ctx, ward, cityPal.civic);
         continue;
       }
       if (role === "park") {
-        drawParkWard(ctx, ward, rand, preview);
+        const [cx, cy] = polygonCentroid(ward);
+        if (!isBlockedByUserOps(cx, cy, 14, scene.sculptOps)) drawParkWard(ctx, ward, rand, preview);
         continue;
       }
 
@@ -384,6 +415,8 @@ export function renderCity(scene: Scene) {
         if (role === "suburb" && rand() < 0.42) continue;
         if (role === "noble" && rand() < 0.24) continue;
         if (role === "artisan" && rand() < 0.08) continue;
+        const [lx, ly] = polygonCentroid(lot);
+        if (isBlockedByUserOps(lx, ly, 8, scene.sculptOps)) continue;
         drawHouse(ctx, lot, rand, palette, cityPal.civic, false);
       }
     }
@@ -480,6 +513,7 @@ export function renderCity(scene: Scene) {
 
     // Arched stone bridges across rivers & canals
     for (const br of bridges) {
+      if (isBlockedByUserOps(br.p[0], br.p[1], 10, scene.sculptOps)) continue;
       ctx.save();
       ctx.translate(br.p[0], br.p[1]);
       ctx.rotate(br.angle);

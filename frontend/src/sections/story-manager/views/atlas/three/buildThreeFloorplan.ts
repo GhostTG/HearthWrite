@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { H, W } from "../engine";
 import type { FloorplanLayout, FloorRoom } from "../floorplanSim";
+import type { SculptOp } from "../worldSculpt";
 import type { PbrTextureSet } from "./atlasPbrTextures";
 import type { ThreeSceneResult } from "./buildThreeCity";
 
@@ -29,6 +30,7 @@ export function buildThreeFloorplan(
   floorCanvas: HTMLCanvasElement,
   pbr: PbrTextureSet,
   heightScale = 1.0,
+  userOps?: SculptOp[],
 ): ThreeSceneResult {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -92,6 +94,9 @@ export function buildThreeFloorplan(
     ...layout.stairs.map((st) => ({ x: st.x + st.w * 0.5, y: st.y + st.h * 0.5, r: Math.hypot(st.w, st.h) * 0.65 })),
     ...layout.hearths.map((h) => ({ x: h.x + h.w * 0.5, y: h.y + h.h * 0.5, r: Math.hypot(h.w, h.h) * 0.72 })),
     ...layout.doors.map((d) => ({ x: d.x, y: d.y, r: d.w * 0.85 })),
+    ...(userOps ?? [])
+      .filter((op) => op.k !== "blank")
+      .map((op) => ({ x: op.x * W, y: op.y * H, r: Math.max(22, op.r * W * 0.9) })),
   ];
 
   // Exact wall-segment builder that cuts crisp door openings + stone lintel headers (ZERO floating doors!)

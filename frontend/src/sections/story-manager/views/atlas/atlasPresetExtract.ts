@@ -2,7 +2,47 @@ import { H, random, W } from "./engine";
 import { simulateCity } from "./citySim";
 import { simulateFloorplan, type FloorplanStyle } from "./floorplanSim";
 import type { AtlasBase, CityStyle } from "./presets";
-import { nextOpId, resamplePath, type SculptOp } from "./worldSculpt";
+import { hasBlankOp, hitTestSculptOp, nextOpId, resamplePath, type SculptOp } from "./worldSculpt";
+
+/**
+ * Non-destructively hit-test a single procedural feature on the generated map (when not blank).
+ * Returns the matched procedural feature as an editable SculptOp (excluding roads/canals/rooms
+ * unless no foreground structure was hit), skipping any spot already cleared by a `clear_zone`.
+ */
+export function hitTestProceduralFeature(
+  preset: AtlasBase,
+  seed: string,
+  style: string,
+  floor: number,
+  existingOps: SculptOp[],
+  nx: number,
+  ny: number,
+  zoomScale = 1,
+): SculptOp | null {
+  if (preset === "world" || preset === "image" || preset === "sketch") return null;
+  if (hasBlankOp(existingOps)) return null;
+
+  // Skip areas already cleared by the author
+  for (const op of existingOps) {
+    if (op.k === "clear_zone" && Math.hypot(nx - op.x, ny - op.y) <= op.r * 0.9) {
+      return null;
+    }
+  }
+
+  const candidates = extractPresetOps(preset, seed, style, floor).filter(
+    (c) => c.k !== "blank" && c.k !== "city_canal" && c.k !== "city_road",
+  );
+  const idx = hitTestSculptOp(candidates, nx, ny, zoomScale);
+  if (idx < 0) return null;
+  const hit = candidates[idx];
+  // Don't double-lift if already cleared right at the feature's center
+  for (const op of existingOps) {
+    if (op.k === "clear_zone" && Math.hypot(hit.x - op.x, hit.y - op.y) <= Math.max(0.025, op.r * 0.8)) {
+      return null;
+    }
+  }
+  return { ...hit, id: nextOpId("lifted") };
+}
 
 /**
  * Extracts procedurally-generated map features (City, Floorplan, Dungeon, Orbital)
