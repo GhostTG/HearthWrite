@@ -16,15 +16,18 @@ import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
 import { TemporalBar } from "./TemporalBar";
 
-import { ToolIcon, ModeToggle } from "./atlasSurfaceShared";
-import { TOOLS, type Geometry, type Tool } from "./atlasSurfaceTypes";
+import { ModeToggle } from "./atlasSurfaceShared";
+import { type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
 import {
-  applySculptOps, BUILDER_BRUSHES_BY_PRESET, parseSculptOps, sampleBiomeAt, SCULPT_BIOMES, serializeSculptOps,
-  snapVertexToGeography, type SculptBrush, type SculptOp,
+  applySculptOps, BUILDER_TOOLS_BY_PRESET, getBuilderToolDef, hitTestSculptOp, nextOpId,
+  parseSculptOps, resamplePath, sampleBiomeAt, serializeSculptOps,
+  snapVertexToGeography, undoLastSculptGroup,
+  type BuilderToolDef, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
-import { AUTHOR_STAMP_KINDS, type StampKind } from "./worldStamps";
+import { type StampKind } from "./worldStamps";
+import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
 import { exportAtlasPrintPng } from "./atlasExport";
@@ -65,25 +68,36 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [sculptMode, setSculptMode] = useState(false);
+  const [editMode, setEditMode] = useState<EditMode>("place");
+  const [panelsOpen, setPanelsOpen] = useState(true);
   const [sculptBrush, setSculptBrush] = useState<SculptBrush>("raise");
   const [sculptRadius, setSculptRadius] = useState(0.055);
+  const [sculptRotation, setSculptRotation] = useState(0);
+  const [snapGrid, setSnapGrid] = useState(false);
   const [sculptBiome, setSculptBiome] = useState(4);
   const [sculptRaiseBiome, setSculptRaiseBiome] = useState(-1); // -1 = auto-match nearby land
   const [sculptStamp, setSculptStamp] = useState<StampKind>("peak");
   const [snapBorders, setSnapBorders] = useState(true);
   const [sculptPicking, setSculptPicking] = useState(false);
   const [isSculpting, setIsSculpting] = useState(false);
+  const [selectedOpId, setSelectedOpId] = useState<string | null>(null);
+  const [previewOp, setPreviewOp] = useState<SculptOp | null>(null);
   const savedSculptOps = useMemo(() => parseSculptOps(map.attrs.sculpt_ops), [map.attrs.sculpt_ops]);
   const [sculptOps, setSculptOps] = useState<SculptOp[]>(savedSculptOps);
   const [sculptRedo, setSculptRedo] = useState<SculptOp[][]>([]);
   const sculptingRef = useRef(false);
   const sculptOpsRef = useRef<SculptOp[]>(savedSculptOps);
   const lastSculptPt = useRef<{ x: number; y: number } | null>(null);
+  const activeStrokeGidRef = useRef<string | null>(null);
+  const activePathRef = useRef<Array<[number, number]>>([]);
+  const roomAnchorRef = useRef<{ x: number; y: number } | null>(null);
+  const dragObjRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number; origPts?: Array<[number, number]> } | null>(null);
   const sculptRafRef = useRef<number>(0);
   sculptOpsRef.current = sculptOps;
   useEffect(() => {
     setSculptOps(savedSculptOps);
     setSculptRedo([]);
+    setSelectedOpId(null);
   }, [map.id, savedSculptOps]);
   const file = useRef<HTMLInputElement>(null);
   const lastVertex = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -205,12 +219,63 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     setSculptPicking(false);
   }
 
-  const canEditMap = preset in BUILDER_BRUSHES_BY_PRESET;
-  const activeBrushes = BUILDER_BRUSHES_BY_PRESET[preset] ?? BUILDER_BRUSHES_BY_PRESET.world;
-  const effectiveBrush: SculptBrush = activeBrushes.some(([id]) => id === sculptBrush) ? sculptBrush : activeBrushes[0][0];
+  const canEditMap = preset in BUILDER_TOOLS_BY_PRESET;
+  const presetTools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
+  const activeDef: BuilderToolDef = getBuilderToolDef(preset, sculptBrush);
+  const effectiveBrush: SculptBrush = activeDef.id;
+  const selectedOp = useMemo(
+    () => (selectedOpId ? sculptOps.find((o) => o.id === selectedOpId) ?? null : null),
+    [sculptOps, selectedOpId],
+  );
 
-  function applyBrushAt(x: number, y: number) {
+  function snapCoord(pt: { x: number; y: number }): { x: number; y: number } {
+    if (!snapGrid) return pt;
+    const stepX = 1 / 30;
+    const stepY = 1 / 19;
+    return {
+      x: Math.max(0, Math.min(1, Math.round(pt.x / stepX) * stepX)),
+      y: Math.max(0, Math.min(1, Math.round(pt.y / stepY) * stepY)),
+    };
+  }
+
+  function commitOps(next: SculptOp[], clearRedo = true) {
+    sculptOpsRef.current = next;
+    setSculptOps(next);
+    if (clearRedo) setSculptRedo([]);
+    editMap({ sculpt_ops: serializeSculptOps(next) });
+  }
+
+  function pickEditMode(nextMode: EditMode) {
+    if (viewMode !== "2d") setViewMode("2d");
+    setSculptMode(true);
+    setEditMode(nextMode);
+    setPreviewOp(null);
+    if (nextMode !== "select_obj") setSelectedOpId(null);
+    // Auto-select a matching tool for the chosen mode if current brush doesn't match
+    if (nextMode === "place" && activeDef.mode !== "asset") {
+      const first = presetTools.find((t) => t.mode === "asset");
+      if (first) { setSculptBrush(first.id); setSculptRadius(first.defaultRadius); }
+    } else if (nextMode === "path" && activeDef.mode !== "path") {
+      const first = presetTools.find((t) => t.mode === "path");
+      if (first) { setSculptBrush(first.id); setSculptRadius(first.defaultRadius); }
+    } else if (nextMode === "area" && activeDef.mode !== "area" && activeDef.mode !== "room") {
+      const first = presetTools.find((t) => t.mode === "area" || t.mode === "room");
+      if (first) { setSculptBrush(first.id); setSculptRadius(first.defaultRadius); }
+    }
+  }
+
+  function pickBrushDef(def: BuilderToolDef) {
+    setSculptBrush(def.id);
+    setSculptRadius(def.defaultRadius);
+    if (def.mode === "asset") setEditMode("place");
+    else if (def.mode === "path") setEditMode("path");
+    else setEditMode("area");
+  }
+
+  function applyAreaBrushAt(x: number, y: number) {
     const op: SculptOp = {
+      id: nextOpId("dab"),
+      gid: activeStrokeGidRef.current ?? undefined,
       k: effectiveBrush,
       x,
       y,
@@ -218,7 +283,6 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       s: effectiveBrush === "smooth" ? 0.85 : 0.65,
       ...(effectiveBrush === "biome" ? { b: sculptBiome } : {}),
       ...(effectiveBrush === "raise" && sculptRaiseBiome >= 0 ? { b: sculptRaiseBiome } : {}),
-      ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
     };
     const next = [...sculptOpsRef.current, op];
     sculptOpsRef.current = next;
@@ -233,48 +297,220 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function startBlankMap() {
-    const blankOp: SculptOp = { k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 };
-    setSculptOps([blankOp]);
-    setSculptRedo([]);
-    sculptOpsRef.current = [blankOp];
-    editMap({ sculpt_ops: serializeSculptOps([blankOp]) });
+    const blankOp: SculptOp = { id: nextOpId("blank"), k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 };
+    setSelectedOpId(null);
+    commitOps([blankOp]);
+  }
+
+  function updateSelectedOp(patch: Partial<SculptOp>) {
+    if (!selectedOpId) return;
+    const next = sculptOpsRef.current.map((o) => (o.id === selectedOpId ? { ...o, ...patch } : o));
+    commitOps(next);
+  }
+
+  function duplicateSelectedOp() {
+    if (!selectedOp) return;
+    const copy: SculptOp = {
+      ...selectedOp,
+      id: nextOpId("dup"),
+      x: Math.min(0.96, selectedOp.x + 0.03),
+      y: Math.min(0.96, selectedOp.y + 0.03),
+      pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [Math.min(0.98, px + 0.03), Math.min(0.98, py + 0.03)]) : undefined,
+    };
+    const next = [...sculptOpsRef.current, copy];
+    setSelectedOpId(copy.id ?? null);
+    commitOps(next);
+  }
+
+  function deleteOpById(id: string) {
+    const next = sculptOpsRef.current.filter((o) => o.id !== id);
+    if (selectedOpId === id) setSelectedOpId(null);
+    commitOps(next);
   }
 
   function onViewportPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (sculptMode && canEditMap && event.button === 0) {
-      const pt = mapNormCoords(event);
-      if (pt) {
-        event.preventDefault();
-        if (preset === "world" && (sculptPicking || event.altKey)) {
-          pickTerrainAt(pt.x, pt.y);
-          return;
+      const rawPt = mapNormCoords(event);
+      if (!rawPt) return;
+      const pt = snapCoord(rawPt);
+      event.preventDefault();
+
+      if (preset === "world" && (sculptPicking || event.altKey)) {
+        pickTerrainAt(rawPt.x, rawPt.y);
+        return;
+      }
+
+      // 1. SELECT & DRAG-MOVE MODE
+      if (editMode === "select_obj") {
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        if (hitIdx >= 0) {
+          const hit = sculptOpsRef.current[hitIdx];
+          setSelectedOpId(hit.id ?? null);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          sculptingRef.current = true;
+          dragObjRef.current = {
+            id: hit.id ?? "",
+            startX: rawPt.x,
+            startY: rawPt.y,
+            origX: hit.x,
+            origY: hit.y,
+            origPts: hit.pts ? hit.pts.map(([px, py]) => [px, py]) : undefined,
+          };
+        } else {
+          setSelectedOpId(null);
         }
+        return;
+      }
+
+      // 2. ERASER MODE
+      if (editMode === "erase") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        sculptingRef.current = true;
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        if (hitIdx >= 0) {
+          const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
+          sculptOpsRef.current = next;
+          setSculptOps(next);
+          setSculptRedo([]);
+        }
+        return;
+      }
+
+      // 3. SINGLE-CLICK ASSET PLACEMENT (never sprays on drag!)
+      if (activeDef.mode === "asset") {
+        const op: SculptOp = {
+          id: nextOpId("asset"),
+          k: effectiveBrush,
+          x: pt.x,
+          y: pt.y,
+          r: sculptRadius,
+          s: 1,
+          ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+          ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
+        };
+        commitOps([...sculptOpsRef.current, op]);
+        return;
+      }
+
+      // 4. CONTINUOUS SPLINE PATH (roads, city walls, canals, corridors, tunnels, jump lanes)
+      if (activeDef.mode === "path") {
         event.currentTarget.setPointerCapture(event.pointerId);
         sculptingRef.current = true;
         setIsSculpting(true);
-        applyBrushAt(pt.x, pt.y);
+        activePathRef.current = [[pt.x, pt.y]];
+        setPreviewOp({ k: effectiveBrush, x: pt.x, y: pt.y, r: sculptRadius, s: 1, pts: [[pt.x, pt.y], [pt.x, pt.y]] });
+        return;
       }
+
+      // 5. DRAG-TO-SIZE ROOM / PLAZA
+      if (activeDef.mode === "room") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        sculptingRef.current = true;
+        setIsSculpting(true);
+        roomAnchorRef.current = pt;
+        setPreviewOp({ k: effectiveBrush, x: pt.x, y: pt.y, r: sculptRadius, s: 1, w: 0.08, h: 0.08 });
+        return;
+      }
+
+      // 6. CONTINUOUS AREA / TERRAIN BRUSH (grouped by gid for stroke-level Undo)
+      event.currentTarget.setPointerCapture(event.pointerId);
+      sculptingRef.current = true;
+      setIsSculpting(true);
+      activeStrokeGidRef.current = nextOpId("grp");
+      applyAreaBrushAt(pt.x, pt.y);
       return;
     }
     start(event);
   }
 
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (sculptingRef.current && sculptMode && canEditMap) {
-      const pt = mapNormCoords(event);
-      const isDiscreteProp =
-        effectiveBrush === "stamp" ||
-        effectiveBrush.startsWith("city_") ||
-        effectiveBrush.startsWith("fp_") ||
-        effectiveBrush.startsWith("orb_") ||
-        effectiveBrush === "cave_crystal";
-      const step = isDiscreteProp
-        ? Math.max(0.045, sculptRadius * 1.2)
-        : effectiveBrush === "water" && sculptRadius <= 0.024
-          ? Math.max(0.004, sculptRadius * 0.45)
-          : 0.022;
-      if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step)) {
-        applyBrushAt(pt.x, pt.y);
+    if (sculptMode && canEditMap) {
+      const rawPt = mapNormCoords(event);
+      if (!rawPt) return;
+      const pt = snapCoord(rawPt);
+
+      // Hover ghost preview when placing a 1-click asset (not dragging)
+      if (!sculptingRef.current) {
+        if (editMode === "place" && activeDef.mode === "asset") {
+          setPreviewOp({
+            k: effectiveBrush,
+            x: pt.x,
+            y: pt.y,
+            r: sculptRadius,
+            s: 1,
+            ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+            ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
+          });
+        } else if (previewOp) {
+          setPreviewOp(null);
+        }
+        return;
+      }
+
+      // Drag-move selected object
+      if (editMode === "select_obj" && dragObjRef.current) {
+        const d = dragObjRef.current;
+        const dx = rawPt.x - d.startX;
+        const dy = rawPt.y - d.startY;
+        const next = sculptOpsRef.current.map((o) => {
+          if (o.id !== d.id) return o;
+          if (d.origPts) {
+            return {
+              ...o,
+              x: Math.max(0, Math.min(1, d.origX + dx)),
+              y: Math.max(0, Math.min(1, d.origY + dy)),
+              pts: d.origPts.map(([px, py]) => [Math.max(0, Math.min(1, px + dx)), Math.max(0, Math.min(1, py + dy))] as [number, number]),
+            };
+          }
+          const moved = snapCoord({ x: Math.max(0, Math.min(1, d.origX + dx)), y: Math.max(0, Math.min(1, d.origY + dy)) });
+          return { ...o, x: moved.x, y: moved.y };
+        });
+        sculptOpsRef.current = next;
+        setSculptOps(next);
+        return;
+      }
+
+      // Sweep erase
+      if (editMode === "erase") {
+        const hitIdx = hitTestSculptOp(sculptOpsRef.current, rawPt.x, rawPt.y);
+        if (hitIdx >= 0) {
+          const next = sculptOpsRef.current.filter((_, idx) => idx !== hitIdx);
+          sculptOpsRef.current = next;
+          setSculptOps(next);
+          setSculptRedo([]);
+        }
+        return;
+      }
+
+      // Live path drawing
+      if (activeDef.mode === "path") {
+        const pts = activePathRef.current;
+        const prev = pts[pts.length - 1];
+        if (!prev || Math.hypot(pt.x - prev[0], pt.y - prev[1]) >= 0.006) {
+          pts.push([pt.x, pt.y]);
+          setPreviewOp({ k: effectiveBrush, x: pts[0][0], y: pts[0][1], r: sculptRadius, s: 1, pts: pts.slice() });
+        }
+        return;
+      }
+
+      // Live drag-to-size room / plaza
+      if (activeDef.mode === "room" && roomAnchorRef.current) {
+        const a = roomAnchorRef.current;
+        const w = Math.max(0.04, Math.abs(pt.x - a.x));
+        const h = Math.max(0.04, Math.abs(pt.y - a.y));
+        const cx = (a.x + pt.x) * 0.5;
+        const cy = (a.y + pt.y) * 0.5;
+        setPreviewOp({ k: effectiveBrush, x: cx, y: cy, r: sculptRadius, s: 1, w, h });
+        return;
+      }
+
+      // Area brush drag
+      if (activeDef.mode === "area") {
+        const step = 0.022;
+        if (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step) {
+          applyAreaBrushAt(pt.x, pt.y);
+        }
+        return;
       }
       return;
     }
@@ -285,13 +521,72 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (sculptingRef.current) {
       sculptingRef.current = false;
       lastSculptPt.current = null;
+      activeStrokeGidRef.current = null;
       if (sculptRafRef.current) {
         cancelAnimationFrame(sculptRafRef.current);
         sculptRafRef.current = 0;
       }
       setIsSculpting(false);
-      setSculptOps(sculptOpsRef.current);
-      editMap({ sculpt_ops: serializeSculptOps(sculptOpsRef.current) });
+
+      // Finalize drag-move
+      if (editMode === "select_obj" && dragObjRef.current) {
+        dragObjRef.current = null;
+        commitOps(sculptOpsRef.current, false);
+        return;
+      }
+
+      // Finalize sweep erase
+      if (editMode === "erase") {
+        commitOps(sculptOpsRef.current, false);
+        return;
+      }
+
+      // Finalize continuous path stroke
+      if (activeDef.mode === "path" && activePathRef.current.length > 0) {
+        const raw = activePathRef.current;
+        activePathRef.current = [];
+        setPreviewOp(null);
+        const pts = resamplePath(raw, 0.008);
+        if (pts.length >= 2) {
+          const mid = pts[Math.floor(pts.length / 2)];
+          const op: SculptOp = {
+            id: nextOpId("path"),
+            k: effectiveBrush,
+            x: mid[0],
+            y: mid[1],
+            r: sculptRadius,
+            s: 1,
+            pts,
+          };
+          commitOps([...sculptOpsRef.current, op]);
+        }
+        return;
+      }
+
+      // Finalize drag-to-size room
+      if (activeDef.mode === "room" && roomAnchorRef.current) {
+        const a = roomAnchorRef.current;
+        roomAnchorRef.current = null;
+        const p = previewOp;
+        setPreviewOp(null);
+        const w = p?.w && p.w > 0.045 ? p.w : Math.max(0.09, sculptRadius * 2.0);
+        const h = p?.h && p.h > 0.045 ? p.h : Math.max(0.08, sculptRadius * 1.6);
+        const op: SculptOp = {
+          id: nextOpId("room"),
+          k: effectiveBrush,
+          x: p?.x ?? a.x,
+          y: p?.y ?? a.y,
+          r: sculptRadius,
+          s: 1,
+          w,
+          h,
+        };
+        commitOps([...sculptOpsRef.current, op]);
+        return;
+      }
+
+      // Finalize area brush stroke
+      commitOps(sculptOpsRef.current);
       return;
     }
     end(event);
@@ -299,7 +594,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   function undoSculpt() {
     if (!sculptOps.length) return;
-    const prev = sculptOps.slice(0, -1);
+    const prev = undoLastSculptGroup(sculptOps);
     sculptOpsRef.current = prev;
     setSculptRedo((r) => [...r, sculptOps]);
     setSculptOps(prev);
@@ -448,9 +743,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
           {canEditMap ? (
             <ModeToggle label={preset === "world" ? "Sculpt" : "Edit"} pressed={sculptMode} disabled={busy} onClick={() => {
-              if (!sculptMode && viewMode !== "2d") setViewMode("2d");
+              if (!sculptMode) {
+                if (viewMode !== "2d") setViewMode("2d");
+                setPanelsOpen(true);
+              }
               setSculptMode(!sculptMode);
+              setPreviewOp(null);
             }} />
+          ) : null}
+          {canEditMap && sculptMode && viewMode === "2d" ? (
+            <ModeToggle label="Panels" pressed={panelsOpen} onClick={() => setPanelsOpen(!panelsOpen)} />
           ) : null}
           <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
             setPlaying(false); setCompare(null); onDraft(null);
@@ -505,28 +807,52 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               }}
             />
           </Suspense>
-        </div> : <div className="atlas-board">
+        </div> : <div className={`atlas-workstation${sculptMode && canEditMap && panelsOpen ? " has-panels" : ""}`}>
+          <AtlasToolRail
+            canEditMap={canEditMap}
+            sculptMode={sculptMode}
+            editMode={editMode}
+            tool={tool}
+            onSelectEditMode={(m) => {
+              setPanelsOpen(true);
+              pickEditMode(m);
+            }}
+            onSelectAtlasTool={(t) => {
+              setSculptMode(false);
+              setPreviewOp(null);
+              setTool(t);
+              resetDraft();
+            }}
+          />
+          {canEditMap && sculptMode && panelsOpen ? (
+            <AtlasAssetBrowser
+              preset={preset}
+              editMode={editMode}
+              activeBrush={effectiveBrush}
+              sculptOps={sculptOps}
+              selectedOpId={selectedOpId}
+              onPickBrush={pickBrushDef}
+              onSelectOp={(id) => setSelectedOpId(id)}
+              onDeleteOp={deleteOpById}
+            />
+          ) : null}
+          <div className="atlas-board">
           <div ref={viewport} className={`canvas-view atlas-viewport${tool !== "select" || sculptMode ? " is-marking" : ""}${drawing ? " is-dragging" : ""}`}
             tabIndex={0} aria-label="Map surface" onKeyDown={onKey} onPointerDown={onViewportPointerDown}
             onPointerMove={onViewportPointerMove} onPointerUp={onViewportPointerUp} onPointerCancel={onViewportPointerUp} onLostPointerCapture={onViewportPointerUp}
-            onPointerLeave={() => setHover(null)}
+            onPointerLeave={() => { setHover(null); if (!sculptingRef.current) setPreviewOp(null); }}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div className="map-stage" ref={stage}>
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
-                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} interactive={isSculpting} /> : null}
+                {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={sculptOps} selectedOpId={selectedOpId} previewOp={previewOp} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />
               </div>
             </div>
           </div>
-          <div className="atlas-dock" role="group" aria-label="Atlas tools">
-            {TOOLS.map(([id, name]) => <button type="button" key={id} className="btn sm atlas-tool" title={name} aria-label={name} aria-pressed={tool === id} onClick={() => { setTool(id); resetDraft(); }}>
-              <ToolIcon id={id} />
-            </button>)}
-          </div>
-          {tool === "label" || tool === "route" || (tool === "region" && preset === "world") || (pathTool && vertices.length > 0) || (preset === "image" && !image) ? <div className="atlas-tool-actions">
+          {!sculptMode && (tool === "label" || tool === "route" || (tool === "region" && preset === "world") || (pathTool && vertices.length > 0) || (preset === "image" && !image)) ? <div className="atlas-tool-actions">
             {tool === "label" ? <input aria-label="Label text" placeholder="Label text" maxLength={80} value={label} onChange={(event) => setLabel(event.target.value)} /> : null}
             {tool === "region" && preset === "world" ? (
               <button type="button" className={`btn sm${snapBorders ? " pri" : ""}`} aria-pressed={snapBorders} onClick={() => setSnapBorders(!snapBorders)}>
@@ -552,77 +878,6 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </> : null}
             {preset === "image" && !image ? <button type="button" className="btn sm" onClick={() => file.current?.click()}>Upload image</button> : null}
           </div> : null}
-          {canEditMap && sculptMode ? (
-            <div className="atlas-sculpt-bar" role="toolbar" aria-label="Map editing brushes">
-              <div className="seg" role="group" aria-label="Edit brush">
-                {activeBrushes.map(([id, name]) => (
-                  <button
-                    type="button"
-                    key={id}
-                    className={effectiveBrush === id ? "on" : undefined}
-                    aria-pressed={effectiveBrush === id}
-                    onClick={() => {
-                      setSculptBrush(id);
-                      if (id === "water" && sculptRadius > 0.022) setSculptRadius(0.012);
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              {preset === "world" && effectiveBrush === "raise" ? (
-                <>
-                  <select aria-label="Raise terrain biome" value={sculptRaiseBiome} onChange={(e) => setSculptRaiseBiome(Number(e.target.value))}>
-                    <option value={-1}>Match Nearby</option>
-                    {SCULPT_BIOMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                  <button
-                    type="button"
-                    className={`btn sm${sculptPicking ? " pri" : ""}`}
-                    aria-pressed={sculptPicking}
-                    onClick={() => setSculptPicking(!sculptPicking)}
-                  >
-                    {sculptPicking ? "Click map..." : "Pick Terrain"}
-                  </button>
-                </>
-              ) : null}
-              {sculptBrush === "biome" ? (
-                <>
-                  <select aria-label="Paint biome" value={sculptBiome} onChange={(e) => setSculptBiome(Number(e.target.value))}>
-                    {SCULPT_BIOMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                  <button
-                    type="button"
-                    className={`btn sm${sculptPicking ? " pri" : ""}`}
-                    aria-pressed={sculptPicking}
-                    onClick={() => setSculptPicking(!sculptPicking)}
-                  >
-                    {sculptPicking ? "Click map..." : "Pick Terrain"}
-                  </button>
-                </>
-              ) : null}
-              {sculptBrush === "stamp" ? (
-                <select aria-label="Stamp icon" value={sculptStamp} onChange={(e) => setSculptStamp(e.target.value as StampKind)}>
-                  {AUTHOR_STAMP_KINDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                </select>
-              ) : null}
-              <label className="atlas-sculpt-size">
-                <span>Size</span>
-                <input
-                  type="range"
-                  aria-label="Brush size"
-                  min={6}
-                  max={110}
-                  value={Math.round(sculptRadius * 1000)}
-                  onChange={(e) => setSculptRadius(Number(e.target.value) / 1000)}
-                />
-              </label>
-              <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={undoSculpt}>Undo</button>
-              <button type="button" className="btn sm" disabled={!sculptRedo.length} onClick={redoSculpt}>Redo</button>
-              <button type="button" className="btn sm" onClick={startBlankMap}>Start Blank</button>
-              <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={resetSculpt}>Reset to Seed</button>
-            </div>
-          ) : null}
           <div className="atlas-zoom" role="group" aria-label="Map zoom">
             <button type="button" className="btn sm" onClick={frame.fit}>Fit</button>
             <button type="button" className="ico" aria-label="Zoom out" disabled={!frame.canZoomOut} onClick={frame.zoomOut}>−</button>
@@ -633,6 +888,39 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             <div className="atlas-compass" aria-label="North"><span>N</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 24 16 38 20 24 24 20 38 16 24 2 20 16 16Z M20 2V38 M2 20H38" /></svg></div>
             <div className="atlas-scale"><span>0</span><span>{Math.round(100 / frame.scale)} km</span><i /></div>
           </> : null}
+        </div>
+        {canEditMap && sculptMode && panelsOpen ? (
+          <AtlasInspectorPanel
+            preset={preset}
+            editMode={editMode}
+            activeDef={activeDef}
+            radius={sculptRadius}
+            rotation={sculptRotation}
+            snapGrid={snapGrid}
+            sculptBiome={sculptBiome}
+            sculptRaiseBiome={sculptRaiseBiome}
+            sculptPicking={sculptPicking}
+            sculptStamp={sculptStamp}
+            selectedOp={selectedOp}
+            canUndo={sculptOps.length > 0}
+            canRedo={sculptRedo.length > 0}
+            hasOps={sculptOps.length > 0}
+            onRadius={setSculptRadius}
+            onRotation={setSculptRotation}
+            onSnapGrid={setSnapGrid}
+            onSculptBiome={setSculptBiome}
+            onSculptRaiseBiome={setSculptRaiseBiome}
+            onSculptPicking={setSculptPicking}
+            onSculptStamp={setSculptStamp}
+            onUpdateSelected={updateSelectedOp}
+            onDuplicateSelected={duplicateSelectedOp}
+            onDeleteSelected={() => { if (selectedOpId) deleteOpById(selectedOpId); }}
+            onUndo={undoSculpt}
+            onRedo={redoSculpt}
+            onStartBlank={startBlankMap}
+            onResetSeed={resetSculpt}
+          />
+        ) : null}
         </div>}
         {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
           readerVisible={map.attrs.reader_visible === "1"}

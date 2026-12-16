@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parseSculptOps, serializeSculptOps, snapVertexToGeography, type SculptOp } from "./worldSculpt";
+import {
+  BUILDER_TOOLS_BY_PRESET,
+  getBuilderToolDef,
+  hitTestSculptOp,
+  parseSculptOps,
+  resamplePath,
+  serializeSculptOps,
+  snapVertexToGeography,
+  undoLastSculptGroup,
+  type SculptOp,
+} from "./worldSculpt";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
 
@@ -82,5 +92,67 @@ describe("Atlas Upgrades A & B invariants", () => {
       expect(oceanNonZero).toBe(0);
       expect(landClaimed).toBeGreaterThan(500);
     }
+  });
+});
+
+describe("Map Editor Workstation Overhaul invariants", () => {
+  it("separates single-click assets from continuous spline paths across presets", () => {
+    expect(getBuilderToolDef("city", "city_house").mode).toBe("asset");
+    expect(getBuilderToolDef("city", "city_tower").mode).toBe("asset");
+    expect(getBuilderToolDef("city", "city_road").mode).toBe("path");
+    expect(getBuilderToolDef("city", "city_wall").mode).toBe("path");
+    expect(getBuilderToolDef("floorplan", "fp_room").mode).toBe("room");
+    expect(getBuilderToolDef("floorplan", "fp_corridor").mode).toBe("path");
+    expect(getBuilderToolDef("floorplan", "fp_door").mode).toBe("asset");
+    expect(getBuilderToolDef("dungeon", "cave_carve").mode).toBe("path");
+    expect(BUILDER_TOOLS_BY_PRESET.city.length).toBeGreaterThanOrEqual(12);
+    expect(BUILDER_TOOLS_BY_PRESET.floorplan.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("round-trips polyline paths, rotation, room dimensions, and ids cleanly", () => {
+    const ops: SculptOp[] = [
+      { id: "h1", k: "city_house", x: 0.3, y: 0.4, r: 0.046, s: 1, rot: 45 },
+      { id: "r1", k: "city_road", x: 0.5, y: 0.5, r: 0.022, s: 1, pts: [[0.1, 0.2], [0.5, 0.5], [0.8, 0.6]] },
+      { id: "rm1", k: "fp_room", x: 0.5, y: 0.5, r: 0.06, s: 1, w: 0.22, h: 0.16 },
+    ];
+    const parsed = parseSculptOps(serializeSculptOps(ops));
+    expect(parsed).toHaveLength(3);
+    expect(parsed[0].rot).toBe(45);
+    expect(parsed[1].pts).toHaveLength(3);
+    expect(parsed[2].w).toBeCloseTo(0.22, 3);
+    expect(parsed[2].h).toBeCloseTo(0.16, 3);
+  });
+
+  it("performs stroke-level Undo for grouped area brushes and single-item Undo for assets", () => {
+    const ops: SculptOp[] = [
+      { id: "a1", k: "city_house", x: 0.2, y: 0.2, r: 0.045, s: 1 },
+      { id: "d1", gid: "g1", k: "city_park", x: 0.4, y: 0.4, r: 0.04, s: 0.65 },
+      { id: "d2", gid: "g1", k: "city_park", x: 0.45, y: 0.42, r: 0.04, s: 0.65 },
+      { id: "d3", gid: "g1", k: "city_park", x: 0.5, y: 0.44, r: 0.04, s: 0.65 },
+    ];
+    const afterStrokeUndo = undoLastSculptGroup(ops);
+    expect(afterStrokeUndo).toHaveLength(1);
+    expect(afterStrokeUndo[0].id).toBe("a1");
+    expect(undoLastSculptGroup(afterStrokeUndo)).toHaveLength(0);
+  });
+
+  it("hit-tests placed assets, rooms, and polyline road segments cleanly while ignoring blank", () => {
+    const ops: SculptOp[] = [
+      { id: "b0", k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 },
+      { id: "r1", k: "city_road", x: 0.5, y: 0.2, r: 0.022, s: 1, pts: [[0.1, 0.2], [0.9, 0.2]] },
+      { id: "h1", k: "city_house", x: 0.5, y: 0.6, r: 0.046, s: 1 },
+    ];
+    expect(hitTestSculptOp(ops, 0.5, 0.205)).toBe(1);
+    expect(hitTestSculptOp(ops, 0.5, 0.6)).toBe(2);
+    expect(hitTestSculptOp(ops, 0.95, 0.95)).toBe(-1);
+  });
+
+  it("resamples dense pointer polylines while preserving endpoints", () => {
+    const dense: Array<[number, number]> = [];
+    for (let i = 0; i <= 50; i++) dense.push([0.1 + i * 0.002, 0.5]);
+    const resampled = resamplePath(dense, 0.01);
+    expect(resampled.length).toBeLessThan(20);
+    expect(resampled[0]).toEqual([0.1, 0.5]);
+    expect(resampled[resampled.length - 1]).toEqual([0.2, 0.5]);
   });
 });

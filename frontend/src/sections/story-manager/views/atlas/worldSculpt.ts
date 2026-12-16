@@ -4,63 +4,221 @@ import type { WorldSimulation } from "./worldSimTypes";
 import type { StampKind } from "./worldStamps";
 
 export type SculptBrush =
-  | "raise" | "lower" | "smooth" | "water" | "biome" | "stamp" | "blank"
-  | "city_house" | "city_tower" | "city_road" | "city_park"
-  | "fp_room" | "fp_table" | "fp_bed" | "fp_hearth"
-  | "cave_carve" | "cave_crystal" | "cave_pool"
-  | "orb_planet" | "orb_ringed" | "orb_moon";
+  | "raise" | "lower" | "smooth" | "water" | "biome" | "stamp" | "world_road" | "blank"
+  // City
+  | "city_house" | "city_manor" | "city_tower" | "city_keep" | "city_gate"
+  | "city_bridge" | "city_tree" | "city_market" | "city_dock"
+  | "city_road" | "city_dirt_road" | "city_wall" | "city_canal" | "city_park" | "city_plaza"
+  // Floorplan
+  | "fp_room" | "fp_corridor" | "fp_wall"
+  | "fp_door" | "fp_stairs" | "fp_table" | "fp_bed" | "fp_hearth" | "fp_pillar" | "fp_rug" | "fp_chest"
+  // Dungeon / Cave
+  | "cave_carve" | "cave_chamber" | "cave_pool" | "cave_lava"
+  | "cave_crystal" | "cave_torch" | "cave_bridge" | "cave_pillar" | "cave_door"
+  // Orbital
+  | "orb_star" | "orb_planet" | "orb_ringed" | "orb_moon" | "orb_station"
+  | "orb_lane" | "orb_nebula" | "orb_belt";
+
+export type BuilderToolMode = "asset" | "path" | "area" | "room";
+
+export interface BuilderToolDef {
+  id: SculptBrush;
+  label: string;
+  mode: BuilderToolMode;
+  category: string;
+  defaultRadius: number;
+  rotatable?: boolean;
+}
 
 export interface SculptOp {
+  /** Optional unique ID for selection/move/rotate/delete */
+  id?: string;
+  /** Optional stroke group ID so one continuous brush drag = one Undo step */
+  gid?: string;
   /** Brush tool kind */
   k: SculptBrush;
   /** Normalized [0..1] X coordinate */
   x: number;
   /** Normalized [0..1] Y coordinate */
   y: number;
-  /** Normalized brush radius [0.015..0.14] */
+  /** Normalized brush/asset radius or stroke width [0.008..0.18] */
   r: number;
   /** Strength multiplier [0.1..1] */
   s: number;
+  /** Rotation in degrees [0..360] for rotatable assets */
+  rot?: number;
+  /** Normalized width/height for drag-to-size rooms or plazas */
+  w?: number;
+  h?: number;
+  /** Continuous polyline vertices [x, y][] for path strokes (roads, walls, rivers, tunnels, lanes) */
+  pts?: Array<[number, number]>;
   /** Optional biome ID (0..10) when k === 'biome' or k === 'raise' (-1 = auto-match) */
   b?: number;
   /** Optional stamp kind when k === 'stamp' */
   st?: StampKind;
 }
 
-export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> = [
-  ["raise", "Raise Land"],
-  ["lower", "Lower Sea"],
-  ["smooth", "Smooth"],
-  ["water", "Lake / River"],
-  ["biome", "Paint Biome"],
-  ["stamp", "Stamp"],
-];
-
-export const BUILDER_BRUSHES_BY_PRESET: Record<string, ReadonlyArray<readonly [SculptBrush, string]>> = {
-  world: SCULPT_BRUSHES,
+export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDef>> = {
+  world: [
+    { id: "raise", label: "Raise Land", mode: "area", category: "Terrain", defaultRadius: 0.055 },
+    { id: "lower", label: "Lower Sea", mode: "area", category: "Terrain", defaultRadius: 0.055 },
+    { id: "smooth", label: "Smooth", mode: "area", category: "Terrain", defaultRadius: 0.055 },
+    { id: "biome", label: "Paint Biome", mode: "area", category: "Terrain", defaultRadius: 0.055 },
+    { id: "water", label: "River / Lake", mode: "path", category: "Paths", defaultRadius: 0.014 },
+    { id: "world_road", label: "Trade Road", mode: "path", category: "Paths", defaultRadius: 0.010 },
+    { id: "stamp", label: "Map Stamp", mode: "asset", category: "Assets", defaultRadius: 0.048, rotatable: false },
+  ],
   city: [
-    ["city_house", "Place House"],
-    ["city_tower", "Place Tower"],
-    ["city_road", "Paint Road"],
-    ["city_park", "Place Park"],
+    // Paths
+    { id: "city_road", label: "Cobble Road", mode: "path", category: "Paths", defaultRadius: 0.022 },
+    { id: "city_dirt_road", label: "Dirt Path", mode: "path", category: "Paths", defaultRadius: 0.016 },
+    { id: "city_wall", label: "City Wall", mode: "path", category: "Paths", defaultRadius: 0.018 },
+    { id: "city_canal", label: "Canal / River", mode: "path", category: "Paths", defaultRadius: 0.030 },
+    // Areas
+    { id: "city_park", label: "Park / Green", mode: "area", category: "Areas", defaultRadius: 0.048 },
+    { id: "city_plaza", label: "Paved Plaza", mode: "room", category: "Areas", defaultRadius: 0.055 },
+    // Buildings
+    { id: "city_house", label: "House", mode: "asset", category: "Buildings", defaultRadius: 0.046, rotatable: true },
+    { id: "city_manor", label: "Manor / Hall", mode: "asset", category: "Buildings", defaultRadius: 0.068, rotatable: true },
+    { id: "city_tower", label: "Watchtower", mode: "asset", category: "Buildings", defaultRadius: 0.042, rotatable: false },
+    { id: "city_keep", label: "Keep / Citadel", mode: "asset", category: "Buildings", defaultRadius: 0.080, rotatable: true },
+    { id: "city_gate", label: "Gatehouse", mode: "asset", category: "Buildings", defaultRadius: 0.054, rotatable: true },
+    // Infrastructure & Nature
+    { id: "city_bridge", label: "Stone Bridge", mode: "asset", category: "Infrastructure", defaultRadius: 0.058, rotatable: true },
+    { id: "city_market", label: "Market Stall", mode: "asset", category: "Infrastructure", defaultRadius: 0.044, rotatable: true },
+    { id: "city_dock", label: "Dock / Pier", mode: "asset", category: "Infrastructure", defaultRadius: 0.062, rotatable: true },
+    { id: "city_tree", label: "Tree / Grove", mode: "asset", category: "Nature", defaultRadius: 0.036, rotatable: false },
   ],
   floorplan: [
-    ["fp_room", "Add Room"],
-    ["fp_table", "Place Table"],
-    ["fp_bed", "Place Bed"],
-    ["fp_hearth", "Place Hearth"],
+    // Structure
+    { id: "fp_room", label: "Room", mode: "room", category: "Structure", defaultRadius: 0.065 },
+    { id: "fp_corridor", label: "Corridor", mode: "path", category: "Structure", defaultRadius: 0.032 },
+    { id: "fp_wall", label: "Wall", mode: "path", category: "Structure", defaultRadius: 0.010 },
+    { id: "fp_door", label: "Doorway", mode: "asset", category: "Architecture", defaultRadius: 0.034, rotatable: true },
+    { id: "fp_stairs", label: "Stairs", mode: "asset", category: "Architecture", defaultRadius: 0.048, rotatable: true },
+    { id: "fp_pillar", label: "Pillar", mode: "asset", category: "Architecture", defaultRadius: 0.024, rotatable: false },
+    // Furnishings
+    { id: "fp_table", label: "Table", mode: "asset", category: "Furnishings", defaultRadius: 0.040, rotatable: true },
+    { id: "fp_bed", label: "Bed", mode: "asset", category: "Furnishings", defaultRadius: 0.042, rotatable: true },
+    { id: "fp_hearth", label: "Hearth", mode: "asset", category: "Furnishings", defaultRadius: 0.042, rotatable: true },
+    { id: "fp_rug", label: "Rug / Carpet", mode: "asset", category: "Furnishings", defaultRadius: 0.064, rotatable: true },
+    { id: "fp_chest", label: "Chest / Crate", mode: "asset", category: "Furnishings", defaultRadius: 0.028, rotatable: true },
   ],
   dungeon: [
-    ["cave_carve", "Carve Tunnel"],
-    ["cave_crystal", "Place Crystal"],
-    ["cave_pool", "Water Pool"],
+    // Caverns & Hazards
+    { id: "cave_carve", label: "Carve Tunnel", mode: "path", category: "Caverns", defaultRadius: 0.036 },
+    { id: "cave_chamber", label: "Cavern Room", mode: "area", category: "Caverns", defaultRadius: 0.068 },
+    { id: "cave_pool", label: "Water Pool", mode: "area", category: "Hazards", defaultRadius: 0.048 },
+    { id: "cave_lava", label: "Lava / Chasm", mode: "path", category: "Hazards", defaultRadius: 0.028 },
+    // Props
+    { id: "cave_crystal", label: "Crystal", mode: "asset", category: "Props", defaultRadius: 0.032, rotatable: true },
+    { id: "cave_torch", label: "Torch / Brazier", mode: "asset", category: "Props", defaultRadius: 0.030, rotatable: false },
+    { id: "cave_bridge", label: "Plank Bridge", mode: "asset", category: "Props", defaultRadius: 0.056, rotatable: true },
+    { id: "cave_pillar", label: "Stalagmite", mode: "asset", category: "Props", defaultRadius: 0.030, rotatable: false },
+    { id: "cave_door", label: "Portcullis", mode: "asset", category: "Props", defaultRadius: 0.040, rotatable: true },
   ],
   orbital: [
-    ["orb_planet", "Add Planet"],
-    ["orb_ringed", "Ringed Giant"],
-    ["orb_moon", "Add Moon"],
+    // Paths & Clouds
+    { id: "orb_lane", label: "Jump Lane", mode: "path", category: "Routes", defaultRadius: 0.012 },
+    { id: "orb_nebula", label: "Nebula Cloud", mode: "area", category: "Clouds", defaultRadius: 0.085 },
+    { id: "orb_belt", label: "Asteroid Belt", mode: "path", category: "Routes", defaultRadius: 0.022 },
+    // Celestial Bodies
+    { id: "orb_star", label: "Star / Sun", mode: "asset", category: "Bodies", defaultRadius: 0.052, rotatable: false },
+    { id: "orb_planet", label: "Planet", mode: "asset", category: "Bodies", defaultRadius: 0.038, rotatable: false },
+    { id: "orb_ringed", label: "Ringed Giant", mode: "asset", category: "Bodies", defaultRadius: 0.050, rotatable: true },
+    { id: "orb_moon", label: "Moon", mode: "asset", category: "Bodies", defaultRadius: 0.022, rotatable: false },
+    { id: "orb_station", label: "Station", mode: "asset", category: "Bodies", defaultRadius: 0.034, rotatable: true },
   ],
 };
+
+export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> =
+  BUILDER_TOOLS_BY_PRESET.world.map((t) => [t.id, t.label] as const);
+
+export const BUILDER_BRUSHES_BY_PRESET: Record<string, ReadonlyArray<readonly [SculptBrush, string]>> =
+  Object.fromEntries(
+    Object.entries(BUILDER_TOOLS_BY_PRESET).map(([k, list]) => [k, list.map((t) => [t.id, t.label] as const)]),
+  );
+
+export function getBuilderToolDef(preset: string, brushId: SculptBrush): BuilderToolDef {
+  const list = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
+  return list.find((t) => t.id === brushId) ?? list[0];
+}
+
+let _opSeq = 1;
+export function nextOpId(prefix = "op"): string {
+  _opSeq += 1;
+  return `${prefix}_${Date.now().toString(36)}_${_opSeq.toString(36)}`;
+}
+
+/** Stroke-level Undo: removes all trailing ops sharing the same gid, or the last single op. */
+export function undoLastSculptGroup(ops: SculptOp[]): SculptOp[] {
+  if (!ops.length) return ops;
+  const last = ops[ops.length - 1];
+  if (last.gid) {
+    let i = ops.length - 1;
+    while (i >= 0 && ops[i].gid === last.gid) i--;
+    return ops.slice(0, i + 1);
+  }
+  return ops.slice(0, -1);
+}
+
+/** Distance from point (px, py) to segment (ax, ay)-(bx, by). */
+function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  if (len2 <= 1e-9) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Resample a raw pointer polyline so stored paths stay smooth and compact. */
+export function resamplePath(pts: Array<[number, number]>, minStep = 0.008): Array<[number, number]> {
+  if (pts.length <= 2) return pts.slice();
+  const out: Array<[number, number]> = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const prev = out[out.length - 1];
+    if (Math.hypot(pts[i][0] - prev[0], pts[i][1] - prev[1]) >= minStep) {
+      out.push(pts[i]);
+    }
+  }
+  const last = pts[pts.length - 1];
+  if (Math.hypot(last[0] - out[out.length - 1][0], last[1] - out[out.length - 1][1]) > 1e-4) {
+    out.push(last);
+  }
+  return out;
+}
+
+/**
+ * Hit-test placed ops from topmost to bottommost. Returns index in `ops` or -1.
+ * Skips the synthetic "blank" op.
+ */
+export function hitTestSculptOp(ops: SculptOp[], nx: number, ny: number, extraPad = 0.012): number {
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i];
+    if (op.k === "blank") continue;
+    if (op.pts && op.pts.length >= 2) {
+      const thresh = Math.max(0.016, op.r * 0.65) + extraPad;
+      for (let j = 1; j < op.pts.length; j++) {
+        if (distToSegment(nx, ny, op.pts[j - 1][0], op.pts[j - 1][1], op.pts[j][0], op.pts[j][1]) <= thresh) {
+          return i;
+        }
+      }
+      continue;
+    }
+    if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
+      const hw = op.w * 0.5 + extraPad;
+      const hh = op.h * 0.5 + extraPad;
+      if (Math.abs(nx - op.x) <= hw && Math.abs(ny - op.y) <= hh) return i;
+      continue;
+    }
+    const rad = Math.max(0.022, op.r * 0.55) + extraPad;
+    if (Math.hypot(nx - op.x, ny - op.y) <= rad) {
+      return i;
+    }
+  }
+  return -1;
+}
 
 export function hasBlankOp(ops?: SculptOp[]): boolean {
   return Boolean(ops?.some((o) => o.k === "blank"));
@@ -115,15 +273,20 @@ export function parseSculptOps(raw: string | undefined): SculptOp[] {
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (op): op is SculptOp =>
-        op &&
-        typeof op === "object" &&
-        typeof op.k === "string" &&
-        typeof op.x === "number" &&
-        typeof op.y === "number" &&
-        typeof op.r === "number",
-    );
+    return parsed
+      .filter(
+        (op): op is SculptOp =>
+          op &&
+          typeof op === "object" &&
+          typeof op.k === "string" &&
+          typeof op.x === "number" &&
+          typeof op.y === "number" &&
+          typeof op.r === "number",
+      )
+      .map((op, idx) => ({
+        ...op,
+        id: typeof op.id === "string" && op.id ? op.id : `legacy_${idx}`,
+      }));
   } catch {
     return [];
   }
@@ -136,8 +299,16 @@ export function serializeSculptOps(ops: SculptOp[]): string {
       x: Math.round(op.x * 1000) / 1000,
       y: Math.round(op.y * 1000) / 1000,
       r: Math.round(op.r * 1000) / 1000,
-      s: Math.round(op.s * 100) / 100,
+      s: Math.round((op.s ?? 0.65) * 100) / 100,
     };
+    if (typeof op.id === "string" && op.id) base.id = op.id;
+    if (typeof op.gid === "string" && op.gid) base.gid = op.gid;
+    if (typeof op.rot === "number" && op.rot !== 0) base.rot = Math.round(op.rot);
+    if (typeof op.w === "number" && op.w > 0) base.w = Math.round(op.w * 1000) / 1000;
+    if (typeof op.h === "number" && op.h > 0) base.h = Math.round(op.h * 1000) / 1000;
+    if (Array.isArray(op.pts) && op.pts.length >= 2) {
+      base.pts = op.pts.map(([px, py]) => [Math.round(px * 1000) / 1000, Math.round(py * 1000) / 1000]);
+    }
     if (typeof op.b === "number") base.b = op.b;
     if (typeof op.st === "string") base.st = op.st;
     return base;
@@ -275,33 +446,55 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
         }
       }
     } else if (op.k === "water") {
-      const isFineRiver = op.r <= 0.024;
+      // Support both continuous polyline river strokes (pts) and single-point lake dabs
+      const waterPts: Array<[number, number]> =
+        Array.isArray(op.pts) && op.pts.length >= 2
+          ? (() => {
+              const expanded: Array<[number, number]> = [];
+              for (let p = 1; p < op.pts.length; p++) {
+                const [ax, ay] = op.pts[p - 1];
+                const [bx, by] = op.pts[p];
+                const segDist = Math.hypot(bx - ax, by - ay);
+                const steps = Math.max(1, Math.ceil(segDist / Math.max(0.004, op.r * 0.45)));
+                for (let st = 0; st <= steps; st++) {
+                  const t = st / steps;
+                  expanded.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
+                }
+              }
+              return expanded;
+            })()
+          : [[op.x, op.y]];
+      const isFineRiver = op.r <= 0.024 || (Array.isArray(op.pts) && op.pts.length >= 2);
       const wRadX = Math.max(1.2, op.r * cols);
       const wRadY = Math.max(1.2, op.r * rows);
-      const wMinX = Math.max(1, Math.floor(cx - wRadX * 1.3));
-      const wMaxX = Math.min(cols - 2, Math.ceil(cx + wRadX * 1.3));
-      const wMinY = Math.max(1, Math.floor(cy - wRadY * 1.3));
-      const wMaxY = Math.min(rows - 2, Math.ceil(cy + wRadY * 1.3));
-      for (let j = wMinY; j <= wMaxY; j++) {
-        const ny = j / rows;
-        const dy = (j - cy) / wRadY;
-        for (let i = wMinX; i <= wMaxX; i++) {
-          const nx = i / cols;
-          const dx = (i - cx) / wRadX;
-          const d = Math.hypot(dx, dy);
-          if (d >= 1.25) continue;
-          const nEdge = isFineRiver ? 0 : SCULPT_NOISE(nx * 18 + 5.2, ny * 18 + 1.9, 3) * 0.30;
-          const wd = Math.max(0, d + nEdge * 0.7);
-          if (wd >= 1) continue;
-          const k = j * cols + i;
-          if (heights[k] < 0) continue;
-          const falloff = 1 - wd * wd;
-          const waterCutoff = isFineRiver ? 0.88 : 0.72;
-          if (wd < waterCutoff) {
-            lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - wd / waterCutoff) * 0.98));
-            heights[k] = Math.max(0.02, heights[k] - falloff * 0.04);
-          } else {
-            riparian[k] = Math.min(1, Math.max(riparian[k], falloff * 0.85));
+      for (const [wx, wy] of waterPts) {
+        const wcx = wx * cols;
+        const wcy = wy * rows;
+        const wMinX = Math.max(1, Math.floor(wcx - wRadX * 1.3));
+        const wMaxX = Math.min(cols - 2, Math.ceil(wcx + wRadX * 1.3));
+        const wMinY = Math.max(1, Math.floor(wcy - wRadY * 1.3));
+        const wMaxY = Math.min(rows - 2, Math.ceil(wcy + wRadY * 1.3));
+        for (let j = wMinY; j <= wMaxY; j++) {
+          const ny = j / rows;
+          const dy = (j - wcy) / wRadY;
+          for (let i = wMinX; i <= wMaxX; i++) {
+            const nx = i / cols;
+            const dx = (i - wcx) / wRadX;
+            const d = Math.hypot(dx, dy);
+            if (d >= 1.25) continue;
+            const nEdge = isFineRiver ? 0 : SCULPT_NOISE(nx * 18 + 5.2, ny * 18 + 1.9, 3) * 0.30;
+            const wd = Math.max(0, d + nEdge * 0.7);
+            if (wd >= 1) continue;
+            const k = j * cols + i;
+            if (heights[k] < 0) continue;
+            const falloff = 1 - wd * wd;
+            const waterCutoff = isFineRiver ? 0.88 : 0.72;
+            if (wd < waterCutoff) {
+              lakeMask[k] = Math.min(1, Math.max(lakeMask[k], (1 - wd / waterCutoff) * 0.98));
+              heights[k] = Math.max(0.02, heights[k] - falloff * 0.04);
+            } else {
+              riparian[k] = Math.min(1, Math.max(riparian[k], falloff * 0.85));
+            }
           }
         }
       }

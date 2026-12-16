@@ -691,3 +691,393 @@
   width: 100%;
   accent-color: var(--cbtn);
 }
+
+/* ---------- Blender-Style Cartography Workstation ---------- */
+
+.hw-desk .atlas-workstation {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--well);
+}
+
+.hw-desk .atlas-workstation > .atlas-board {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hw-desk .atlas-raster.atlas-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Left Vertical Tool Rail */
+.hw-desk .atlas-rail {
+  flex: 0 0 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--desk-line);
+  z-index: 4;
+  overflow-y: auto;
+}
+
+.hw-desk .atlas-rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  align-items: center;
+}
+
+.hw-desk .atlas-rail__sep {
+  width: 26px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--desk-line);
+}
+
+.hw-desk .atlas-rail__btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.hw-desk .atlas-rail__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hw-desk .atlas-rail__btn:hover {
+  background: var(--control);
+  color: var(--text);
+  border-color: var(--cline);
+}
+
+.hw-desk .atlas-rail__btn.is-active {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  border-color: color-mix(in srgb, var(--pri-top) 65%, transparent);
+  box-shadow: var(--clay-press);
+}
+
+/* Collapsible Asset Browser & Inspector Sidebars */
+.hw-desk .atlas-sidebar {
+  flex: 0 0 232px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: color-mix(in srgb, var(--surface) 94%, var(--well) 6%);
+  z-index: 3;
+}
+
+.hw-desk .atlas-sidebar--left {
+  border-inline-end: 1px solid var(--desk-line);
+}
+
+.hw-desk .atlas-sidebar--right {
+  border-inline-start: 1px solid var(--desk-line);
+}
+
+.hw-desk .atlas-sidebar__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--desk-line);
+}
+
+.hw-desk .atlas-sidebar__head strong {
+  font: 700 12.5px/1.2 var(--ui);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.hw-desk .atlas-sidebar__head span {
+  font: 600 11px/1 var(--ui);
+  text-transform: capitalize;
+  color: var(--faint);
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--well);
+}
+
+.hw-desk .atlas-sidebar__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hw-desk .atlas-sidebar__empty {
+  margin: 4px 0;
+  color: var(--muted);
+  font: 400 12.5px/1.5 var(--ui);
+}
+
+.hw-desk .atlas-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hw-desk .atlas-cat__title {
+  margin: 0;
+  font: 700 11px/1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.hw-desk .atlas-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.hw-desk .atlas-asset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 6px 8px;
+  border-radius: var(--radius, 8px);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.hw-desk .atlas-asset-card:hover {
+  border-color: color-mix(in srgb, var(--ember) 48%, transparent);
+  color: var(--text);
+  background: var(--control);
+  transform: translateY(-1px);
+}
+
+.hw-desk .atlas-asset-card.is-active {
+  border-color: var(--ember);
+  color: var(--text);
+  background: color-mix(in srgb, var(--pri-bot) 16%, var(--control));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember) 28%, transparent);
+}
+
+.hw-desk .atlas-asset-card__thumb {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--ember);
+}
+
+.hw-desk .atlas-asset-card__thumb svg {
+  width: 26px;
+  height: 26px;
+}
+
+.hw-desk .atlas-asset-card__label {
+  font: 600 11.5px/1.15 var(--ui);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* Outliner (Placed Objects list in Select mode) */
+.hw-desk .atlas-outliner {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hw-desk .atlas-outliner li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-sm, 6px);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  padding: 2px 4px;
+}
+
+.hw-desk .atlas-outliner li.is-selected {
+  border-color: var(--ember);
+  background: color-mix(in srgb, var(--pri-bot) 16%, var(--control));
+}
+
+.hw-desk .atlas-outliner__pick {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 12px/1.2 var(--ui);
+  cursor: pointer;
+  text-align: left;
+}
+
+.hw-desk .atlas-outliner__ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ember);
+}
+
+.hw-desk .atlas-outliner__ico svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hw-desk .atlas-outliner__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-desk .atlas-outliner__del {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 0;
+  border-radius: var(--r-sm, 6px);
+  background: transparent;
+  color: var(--faint);
+  font: 700 15px/1 var(--ui);
+  cursor: pointer;
+}
+
+.hw-desk .atlas-outliner__del:hover {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: var(--bad);
+}
+
+/* Right Properties Inspector */
+.hw-desk .atlas-prop-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hw-desk .atlas-prop-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--r-sm, 6px);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  font: 500 12px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.hw-desk .atlas-prop-active b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hw-desk .atlas-prop {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font: 600 12px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.hw-desk .atlas-prop span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hw-desk .atlas-prop b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-desk .atlas-prop input[type="range"] {
+  width: 100%;
+  accent-color: var(--cbtn);
+}
+
+.hw-desk .atlas-prop select {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm, 6px);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  color: var(--text);
+  font: 600 12px/1.2 var(--ui);
+}
+
+.hw-desk .atlas-prop-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.hw-desk .atlas-prop-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/1.2 var(--ui);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hw-desk .atlas-prop-check input {
+  accent-color: var(--cbtn);
+}
+
+.hw-desk .atlas-prop-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hw-desk .atlas-prop-divider {
+  height: 1px;
+  background: var(--desk-line);
+}
+
+.hw-desk .atlas-btn-danger {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 36%, transparent);
+}
+
+@media (max-width: 1020px) {
+  .hw-desk .atlas-sidebar {
+    flex: 0 0 196px;
+  }
+}

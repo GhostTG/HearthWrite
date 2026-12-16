@@ -241,12 +241,26 @@ export default function Atlas3DCanvas({
       ctx.fillStyle = color(palette.ground);
       ctx.fillRect(0, 0, W, H);
 
+      const buildBlankGroundPlane = (albedoCanvas: HTMLCanvasElement): { mesh: THREE.Mesh; dispose: () => void } => {
+        const tex = new THREE.CanvasTexture(albedoCanvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        const geo = new THREE.PlaneGeometry(2.0, 1.25);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 0;
+        mesh.receiveShadow = true;
+        return { mesh, dispose: () => { geo.dispose(); mat.dispose(); tex.dispose(); } };
+      };
+
       if (preset === "world") {
         const ws = (style || "continents") as WorldStyle;
         const wc = (climate || "temperate") as WorldClimate;
         const wsl = (seaLevel || "balanced") as WorldSeaLevel;
         const cached = getCachedHiResWorld(seed, ws, wc, wsl);
         renderWorld(scene2d, cached);
+        renderBuilderOps2D(ctx, preset, sculptOps);
         const baseSim = cached ?? simulateWorld(seed, ws, 320, 200, W, H, wc, wsl);
         const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
         const wr = buildThreeWorld(finalSim, off, seed, exaggeration);
@@ -259,19 +273,28 @@ export default function Atlas3DCanvas({
           renderBuilderOps2D(ctx, preset, sculptOps);
         } else {
           renderCity(scene2d);
+          renderBuilderOps2D(ctx, preset, sculptOps);
         }
         const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-        const res = isBlank
-          ? buildBuilderOpsThree(preset, sculptOps, tr.pbr)
-          : buildThreeCity(sim, off, tr.pbr, exaggeration);
-        if (!isBlank && sculptOps?.length) {
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
-          res.group.add(extra.group);
-          const orig = res.dispose;
-          res.dispose = () => { orig(); extra.dispose(); };
+        const sampleFlat = () => 0;
+        if (isBlank) {
+          const ground = buildBlankGroundPlane(off);
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+          const root = new THREE.Group();
+          root.add(ground.mesh, extra.group);
+          activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
+          tr.contentRoot.add(root);
+        } else {
+          const res = buildThreeCity(sim, off, tr.pbr, exaggeration);
+          if (sculptOps?.length) {
+            const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+            res.group.add(extra.group);
+            const orig = res.dispose;
+            res.dispose = () => { orig(); extra.dispose(); };
+          }
+          activeSceneRef.current = res;
+          tr.contentRoot.add(res.group);
         }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
       } else if (preset === "floorplan") {
         const isBlank = hasBlankOp(sculptOps);
         if (isBlank) {
@@ -279,19 +302,28 @@ export default function Atlas3DCanvas({
           renderBuilderOps2D(ctx, preset, sculptOps);
         } else {
           renderFloorplan(scene2d);
+          renderBuilderOps2D(ctx, preset, sculptOps);
         }
         const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
-        const res = isBlank
-          ? buildBuilderOpsThree(preset, sculptOps, tr.pbr)
-          : buildThreeFloorplan(layout, off, tr.pbr, exaggeration);
-        if (!isBlank && sculptOps?.length) {
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
-          res.group.add(extra.group);
-          const orig = res.dispose;
-          res.dispose = () => { orig(); extra.dispose(); };
+        const sampleFlat = () => 0;
+        if (isBlank) {
+          const ground = buildBlankGroundPlane(off);
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+          const root = new THREE.Group();
+          root.add(ground.mesh, extra.group);
+          activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
+          tr.contentRoot.add(root);
+        } else {
+          const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration);
+          if (sculptOps?.length) {
+            const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+            res.group.add(extra.group);
+            const orig = res.dispose;
+            res.dispose = () => { orig(); extra.dispose(); };
+          }
+          activeSceneRef.current = res;
+          tr.contentRoot.add(res.group);
         }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
       } else if (preset === "dungeon") {
         if (hasBlankOp(sculptOps)) {
           renderBlankBase2D(ctx, preset);
@@ -301,7 +333,7 @@ export default function Atlas3DCanvas({
         renderBuilderOps2D(ctx, preset, sculptOps);
         const res = buildThreeCave(seed, off, tr.pbr, exaggeration);
         if (sculptOps?.length) {
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
           res.group.add(extra.group);
           const orig = res.dispose;
           res.dispose = () => { orig(); extra.dispose(); };

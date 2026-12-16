@@ -3,7 +3,7 @@ import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
 import { hasBlankOp } from "./worldSculpt";
-import { renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
+import { renderBlankBase2D, renderBuilderOps2D, renderSingleBuilderOp2D } from "./atlasBuilderOps";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderDungeon, renderOrbital } from "./renderGenres";
@@ -28,14 +28,15 @@ function imagePreview({ ctx, palette }: Scene) {
   ctx.lineTo(425, 280); ctx.moveTo(480, 225); ctx.lineTo(535, 280); ctx.stroke();
 }
 
-export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive }: {
-  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; preview?: boolean; interactive?: boolean;
+export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive }: {
+  preset: AtlasBase; seed: string; style?: string; theme?: WorldTheme; climate?: WorldClimate; seaLevel?: WorldSeaLevel; floor?: number; layers?: string; features?: string; sculptOps?: SculptOp[]; selectedOpId?: string | null; previewOp?: SculptOp | null; preview?: boolean; interactive?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const overlayRef = useRef<HTMLCanvasElement>(null);
   const samplerRef = useRef<CanvasRenderingContext2D | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
-  const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive });
-  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive };
+  const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive });
+  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, previewOp, preview, interactive };
 
   const paintRef = useRef<(force?: boolean) => void>(() => {});
   paintRef.current = (force = false) => {
@@ -93,13 +94,14 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
       const wsl = (p.seaLevel || "balanced") as WorldSeaLevel;
       const hiRes = !p.preview ? getCachedHiResWorld(p.seed, ws, wc, wsl) : undefined;
       renderWorld(scene, hiRes);
+      renderBuilderOps2D(ctx, p.preset, p.sculptOps, p.selectedOpId);
     } else {
       if (hasBlankOp(p.sculptOps)) {
         renderBlankBase2D(ctx, p.preset);
       } else {
         renderers[p.preset](scene);
       }
-      renderBuilderOps2D(ctx, p.preset, p.sculptOps);
+      renderBuilderOps2D(ctx, p.preset, p.sculptOps, p.selectedOpId);
     }
   };
 
@@ -149,7 +151,33 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
       cancelled = true;
       cancelAnimationFrame(id);
     };
-  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, preview, interactive]);
+  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, preview, interactive]);
 
-  return <canvas className="atlas-raster" ref={ref} aria-hidden="true" />;
+  // 60fps lightweight overlay canvas for cursor ghost preview, live dragging road/wall, and drag-to-size room
+  useEffect(() => {
+    const ov = overlayRef.current;
+    const base = ref.current;
+    if (!ov || !base) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(base.clientWidth * ratio) || W;
+    const h = Math.round(base.clientHeight * ratio) || H;
+    if (ov.width !== w || ov.height !== h) {
+      ov.width = w;
+      ov.height = h;
+    }
+    const octx = ov.getContext("2d");
+    if (!octx) return;
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, ov.width, ov.height);
+    if (!previewOp) return;
+    octx.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0);
+    renderSingleBuilderOp2D(octx, previewOp, { ghost: true });
+  }, [previewOp]);
+
+  return (
+    <>
+      <canvas className="atlas-raster" ref={ref} aria-hidden="true" />
+      {!preview ? <canvas className="atlas-raster atlas-overlay" ref={overlayRef} aria-hidden="true" /> : null}
+    </>
+  );
 }
