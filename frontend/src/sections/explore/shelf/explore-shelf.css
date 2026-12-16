@@ -716,6 +716,9 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
   }
   .hw-e7-page .hw-e7-field { height: 44px; }
   .hw-e7-page .hw-e7-sel { height: auto; min-height: 44px; }
+  .hw-e7-modal-root .hw-e7-slider__range { height: 44px; }
+  .hw-e7-modal-root .hw-e7-slider__track,
+  .hw-e7-modal-root .hw-e7-slider__fill { top: 20px; }
 }
 .hw-e7-page.is-phone .hw-e7-head { gap: 0; }
 .hw-e7-page.is-phone .hw-e7-ctl { flex-direction: column; align-items: stretch; }

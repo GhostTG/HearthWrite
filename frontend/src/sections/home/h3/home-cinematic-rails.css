@@ -785,6 +785,13 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .seg button { min-height: 44px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .sh .lnk,
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W #upd .lnk { height: auto; min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .ut {
+    display: flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .pcol .pbtn { min-height: 44px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav {
