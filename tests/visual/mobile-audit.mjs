@@ -58,6 +58,8 @@ export function auditMobile({ scheme, bottom = false }) {
   }
 
   if (document.documentElement.scrollWidth > vw + 1) add("scrollWidth", document.documentElement, `${document.documentElement.scrollWidth} > ${vw}`);
+  const actualScheme = document.documentElement.getAttribute("data-hw-scheme");
+  if (actualScheme !== scheme) add("scheme", document.documentElement, `expected ${scheme}, got ${actualScheme || "missing"}`);
   const header = document.querySelector("[data-hw-global-nav]");
   if (!shown(header)) add("header", header, "missing or hidden");
   else {
@@ -80,6 +82,7 @@ export function auditMobile({ scheme, bottom = false }) {
       if (shown(el) && !promo.contains(el) && intersects(p, el.getBoundingClientRect())) add("promo-content", el, `overlaps ${selector(promo)}`);
     }
   }
+  if (reader && !shown(dock)) add("reader-dock", dock, "missing or hidden");
   if (!reader) {
     if (!shown(dock)) add("tabbar", dock, "missing or hidden");
     const tabs = dock ? [...dock.querySelectorAll(".hw-phone-tab")] : [];

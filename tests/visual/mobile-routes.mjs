@@ -81,7 +81,7 @@ try {
           for (const message of result.warnings) console.warn(`WARN ${label}: ${message}`);
           if (width === 390) {
             const name = `${route.id}-${role}-${scheme}.png`;
-            const actual = await page.screenshot({ path: path.join(output, name), animations: "disabled" });
+            const actual = await page.screenshot({ path: path.join(output, name), animations: "disabled", fullPage: true });
             const baseline = path.join(baselines, name);
             if (!fs.existsSync(baseline)) fail(`screenshot baseline missing: tests/visual/mobile-baselines/${name} (requires Tre approval)`);
             else {
