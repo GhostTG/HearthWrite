@@ -1,0 +1,10 @@
+{
+  "exploreCloth": ["#2b3a4a", "#d9a441"],
+  "atlas": {
+    "clayAccent": "#b85c3a",
+    "uppercaseClayAccent": "#B85C3A",
+    "blue": "#4a90e2",
+    "uppercaseBlue": "#4A90E2",
+    "green": "#00ff00"
+  }
+}

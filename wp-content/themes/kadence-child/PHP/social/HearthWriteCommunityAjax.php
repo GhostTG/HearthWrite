@@ -114,7 +114,7 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     $has_spoiler_col = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM %i LIKE %s", $topics_table, 'spoiler_chapter'));
     if (!$has_spoiler_col) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
-        $wpdb->query("ALTER TABLE {$topics_table} ADD COLUMN spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0 AFTER topic_kind");
+        $wpdb->query($wpdb->prepare('ALTER TABLE %i ADD COLUMN spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0 AFTER topic_kind', $topics_table));
         $has_spoiler_col = true;
     }
     $now = current_time('mysql');

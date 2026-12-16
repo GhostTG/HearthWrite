@@ -118,7 +118,7 @@
 .hw-sm-btn.is-active {
   background: var(--hw-sm-ember);
   border-color: var(--hw-sm-ember-deep);
-  color: #fff;
+  color: var(--hw-sm-solid-white);
 }
 
 .hw-sm-btn--primary:hover,
@@ -126,7 +126,7 @@
 .hw-sm-row.is-active:hover,
 .hw-sm-btn.is-active:hover {
   background: var(--hw-sm-press);
-  color: #fff;
+  color: var(--hw-sm-solid-white);
 }
 
 .hw-sm-btn--block,

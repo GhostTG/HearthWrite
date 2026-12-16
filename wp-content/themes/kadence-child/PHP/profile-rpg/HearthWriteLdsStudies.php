@@ -984,7 +984,10 @@ add_action('wp_ajax_hw_lds_submit_attempt', static function () {
         wp_send_json_error(['message' => __('Invalid security token.', 'default')], 403);
     }
     $slug = isset($_POST['study_slug']) ? sanitize_key(wp_unslash($_POST['study_slug'])) : '';
-    $raw_answers = isset($_POST['answers']) ? wp_unslash($_POST['answers']) : '';
+    // JSON (or array) body: decoded and shape-checked below, stored via wp_json_encode().
+    $raw_answers = isset($_POST['answers'])
+        ? filter_var(wp_unslash($_POST['answers']), FILTER_UNSAFE_RAW, is_array($_POST['answers']) ? FILTER_REQUIRE_ARRAY : 0)
+        : '';
     $answers = is_string($raw_answers) ? json_decode($raw_answers, true) : (is_array($raw_answers) ? $raw_answers : []);
     if (!is_array($answers)) {
         $answers = [];

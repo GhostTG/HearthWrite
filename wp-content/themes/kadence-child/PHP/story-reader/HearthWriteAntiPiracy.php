@@ -98,7 +98,7 @@ if (!function_exists('hw_anti_piracy_viewer_fingerprint')) {
         if ($uid > 0) {
             $actor = 'u' . $uid;
         } else {
-            $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : 'anon';
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : 'anon';
             $salt = defined('NONCE_SALT') ? NONCE_SALT : 'hw-ap';
             $actor = 'a' . substr(hash('sha256', $ip . '|' . $salt), 0, 8);
         }
@@ -228,7 +228,7 @@ add_filter('rest_prepare_chapter', 'hw_anti_piracy_lock_wp_rest_chapter', 99, 3)
 
 if (!function_exists('hw_anti_piracy_ip_hash')) {
     function hw_anti_piracy_ip_hash($ip = null) {
-        $ip = $ip !== null ? (string) $ip : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0');
+        $ip = $ip !== null ? (string) $ip : (isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '0.0.0.0');
         $salt = defined('NONCE_SALT') ? NONCE_SALT : 'hw-ap';
         return substr(hash('sha256', $ip . '|' . $salt), 0, 16);
     }
@@ -310,7 +310,7 @@ if (!function_exists('hw_anti_piracy_check_velocity')) {
             return true;
         }
         $uid = get_current_user_id();
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '0.0.0.0';
         $key = 'hw_ap_vel_' . substr(hash('sha256', ($uid > 0 ? 'u' . $uid : 'ip:' . $ip)), 0, 16);
         $now = time();
         $window = (int) HW_ANTI_PIRACY_BURST_WINDOW;

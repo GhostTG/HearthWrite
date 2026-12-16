@@ -520,7 +520,7 @@ add_action('wp_ajax_hw_cursor_fx_save', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
-    $scope = hw_cursor_fx_sanitize(wp_unslash($_POST['scope'] ?? ''), null);
+    $scope = hw_cursor_fx_sanitize(isset($_POST['scope']) ? sanitize_key(wp_unslash($_POST['scope'])) : '', null);
     if ($scope === null) {
         wp_send_json_error(['message' => __('Invalid cursor effect scope.', 'default')], 400);
     }

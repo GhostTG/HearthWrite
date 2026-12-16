@@ -1,3 +1,4 @@
+import { BADGE_COLORS, LOCKED_PALETTE, METAL_PALETTES, type MetalPalette } from "../../tokens/palettes/badgeSvg";
 import {
   resolveBadgeMeta,
   type BadgeEmblemId,
@@ -7,123 +8,6 @@ import {
   type BadgeSymbolKey,
   type BadgeTier,
 } from "./badgeSymbols";
-
-interface MetalPalette {
-  goldHi: string;
-  goldMid: string;
-  goldLo: string;
-  goldDeep: string;
-  accentHi: string;
-  accentMid: string;
-  accentLo: string;
-  accentDeep: string;
-  stroke: string;
-  wellCenter: string;
-  wellEdge: string;
-  coreHi: string;
-  coreMid: string;
-  coreLo: string;
-  rimGlow: string;
-  engrave: string;
-}
-
-const METAL_PALETTES: Record<1 | 2 | 3 | 4, MetalPalette> = {
-  // T1 Stamped Bronze — warm burnished walnut-bronze
-  1: {
-    goldHi: "#deb68e",
-    goldMid: "#a67148",
-    goldLo: "#663e22",
-    goldDeep: "#361d0e",
-    accentHi: "#cca078",
-    accentMid: "#8f5a36",
-    accentLo: "#522e16",
-    accentDeep: "#291408",
-    stroke: "#2e160a",
-    wellCenter: "#26140d",
-    wellEdge: "#110804",
-    coreHi: "#f5d7b3",
-    coreMid: "#c77d48",
-    coreLo: "#753c18",
-    rimGlow: "#c77d48",
-    engrave: "#d4a67d",
-  },
-  // T2 Engraved Silver — warm pewter-silver (never cold blue-gray)
-  2: {
-    goldHi: "#f5ede4",
-    goldMid: "#bfb0a2",
-    goldLo: "#75675c",
-    goldDeep: "#382f29",
-    accentHi: "#e6d8cc",
-    accentMid: "#9c8d80",
-    accentLo: "#5c5047",
-    accentDeep: "#2b241f",
-    stroke: "#2e251f",
-    wellCenter: "#261c18",
-    wellEdge: "#110c0a",
-    coreHi: "#fff7ed",
-    coreMid: "#d4a16a",
-    coreLo: "#82552b",
-    rimGlow: "#e0c4a4",
-    engrave: "#e0d2c3",
-  },
-  // T3 Forged Gold — satin heirloom antique gold
-  3: {
-    goldHi: "#f7e3b2",
-    goldMid: "#d4a65a",
-    goldLo: "#96682c",
-    goldDeep: "#4a2c0e",
-    accentHi: "#ebd08f",
-    accentMid: "#b88435",
-    accentLo: "#734a16",
-    accentDeep: "#382107",
-    stroke: "#331c08",
-    wellCenter: "#2e1b0f",
-    wellEdge: "#120904",
-    coreHi: "#fff7cc",
-    coreMid: "#eb9e42",
-    coreLo: "#9c4d14",
-    rimGlow: "#eab854",
-    engrave: "#ebd08f",
-  },
-  // T4 Sovereign Ember — dual-metal satin Imperial Gold + Forged Ember-Copper
-  4: {
-    goldHi: "#f7e3b2",
-    goldMid: "#d4a65a",
-    goldLo: "#96682c",
-    goldDeep: "#4a2c0e",
-    accentHi: "#e8a77b",
-    accentMid: "#b85830",
-    accentLo: "#702b14",
-    accentDeep: "#331006",
-    stroke: "#331507",
-    wellCenter: "#3b170c",
-    wellEdge: "#0d0301",
-    coreHi: "#ffffff",
-    coreMid: "#f28330",
-    coreLo: "#b8340c",
-    rimGlow: "#ff9c47",
-    engrave: "#e3bc78",
-  },
-};
-
-const LOCKED_PALETTE: MetalPalette = {
-  goldHi: "#8c7c72",
-  goldMid: "#5e514a",
-  goldLo: "#3b322d",
-  goldDeep: "#1f1916",
-  accentHi: "#75675f",
-  accentMid: "#4d423c",
-  accentLo: "#2e2622",
-  accentDeep: "#171210",
-  stroke: "#1c1613",
-  wellCenter: "#1e1714",
-  wellEdge: "#0f0b09",
-  coreHi: "#9e8f85",
-  coreMid: "#695c54",
-  coreLo: "#3b322d",
-  rimGlow: "#695c54",
-  engrave: "#75675f",
-};
 
 const CX = 180;
 const CY = 180;
@@ -175,9 +59,9 @@ function tickMarks(
   return out;
 }
 
-function starGlint(cx: number, cy: number, r: number, color = "#fff6cc", opacity = 0.9): string {
+function starGlint(cx: number, cy: number, r: number, color: string = BADGE_COLORS.starGlint, opacity = 0.9): string {
   const s = r * 0.2;
-  return `<g opacity="${opacity}"><path d="M${cx},${cy - r} Q${cx + s * 0.5},${cy - s * 0.5} ${cx + r},${cy} Q${cx + s * 0.5},${cy + s * 0.5} ${cx},${cy + r} Q${cx - s * 0.5},${cy + s * 0.5} ${cx - r},${cy} Q${cx - s * 0.5},${cy - s * 0.5} ${cx},${cy - r} Z" fill="${color}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.22}" fill="#ffffff"/></g>`;
+  return `<g opacity="${opacity}"><path d="M${cx},${cy - r} Q${cx + s * 0.5},${cy - s * 0.5} ${cx + r},${cy} Q${cx + s * 0.5},${cy + s * 0.5} ${cx},${cy + r} Q${cx - s * 0.5},${cy + s * 0.5} ${cx - r},${cy} Q${cx - s * 0.5},${cy - s * 0.5} ${cx},${cy - r} Z" fill="${color}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.22}" fill="${BADGE_COLORS.white}"/></g>`;
 }
 
 interface Pt2 {
@@ -296,7 +180,7 @@ function renderOuterFrame(uid: string, shape: BadgeShape, p: MetalPalette, tier:
       const mid = (d1 + d2) / 2;
       if (i % 2 === 1) {
         if (effectiveTier === 4) {
-          details += `<path d="${arcSector(110, 121, d1 + 10, d2 - 10)}" fill="#170602" stroke="${p.engrave}" stroke-width="0.75" stroke-opacity="0.7"/>`;
+          details += `<path d="${arcSector(110, 121, d1 + 10, d2 - 10)}" fill="${BADGE_COLORS.engravingRecess}" stroke="${p.engrave}" stroke-width="0.75" stroke-opacity="0.7"/>`;
         }
       } else {
         const isVert = i === 0 || i === 4;
@@ -487,13 +371,13 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
         const top = [P(x0, H_TOP + PAD_Y, z0), P(x1, H_TOP + PAD_Y, z1), P(x1, H_BOT - PAD_Y, z1), P(x0, H_BOT - PAD_Y, z0)];
         const edge = [P(x0, H_BOT - PAD_Y, z0), P(x1, H_BOT - PAD_Y, z1), P(x1, H_BOT - PAD_Y, z1 - BOARD_THICK), P(x0, H_BOT - PAD_Y, z0 - BOARD_THICK)];
         const corner = [P(x1, H_BOT - PAD_Y, z1 + 0.4), P(x1 - side * 13, H_BOT - PAD_Y, boardZ(0.84) + 0.4), P(x1, H_BOT - PAD_Y + 13, z1 + 0.4)];
-        return `<path d="${ptsToPath(edge)}" fill="#291008" stroke="${p.stroke}" stroke-width="0.8"/><path d="${ptsToPath(top)}" fill="url(#${uid}-leather)" stroke="${p.stroke}" stroke-width="0.95"/><path d="${ptsToPath(corner)}" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.7"/>`;
+        return `<path d="${ptsToPath(edge)}" fill="${BADGE_COLORS.bookBoardEdge}" stroke="${p.stroke}" stroke-width="0.8"/><path d="${ptsToPath(top)}" fill="url(#${uid}-leather)" stroke="${p.stroke}" stroke-width="0.95"/><path d="${ptsToPath(corner)}" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.7"/>`;
       };
       const block = (side: number) => {
         const botF = sampleEdge(side, H_BOT, 0), topF = sampleEdge(side, H_BOT, PAGE_THICK);
         let leaves = "";
         for (let k = 1; k <= 4; k++) {
-          leaves += `<path d="${ptsToPath(sampleEdge(side, H_BOT, PAGE_THICK * (k / 5)), false)}" fill="none" stroke="#42240a" stroke-width="0.65" stroke-opacity="0.72"/>`;
+          leaves += `<path d="${ptsToPath(sampleEdge(side, H_BOT, PAGE_THICK * (k / 5)), false)}" fill="none" stroke="${BADGE_COLORS.bookLeafLine}" stroke-width="0.65" stroke-opacity="0.72"/>`;
         }
         const sheet = [...sampleEdge(side, H_TOP, PAGE_THICK), ...topF.slice().reverse()];
         let lines = "";
@@ -504,7 +388,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
             const u = uS + (0.84 - uS) * (i / 6);
             return P(side * u * W, yR, boardZ(u) + PAGE_THICK + pageArch(u, 10) + 0.3);
           });
-          lines += `<path d="${ptsToPath(lp, false)}" fill="none" stroke="#522c12" stroke-width="1" stroke-opacity="0.62"/>`;
+          lines += `<path d="${ptsToPath(lp, false)}" fill="none" stroke="${BADGE_COLORS.engravingLine}" stroke-width="1" stroke-opacity="0.62"/>`;
         }
         const cap =
           side === -1
@@ -513,18 +397,18 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
                 P(-0.54 * W, H_TOP - 7, boardZ(0.54) + PAGE_THICK + pageArch(0.54, 10) + 0.4),
                 P(-0.54 * W, H_TOP - 22, boardZ(0.54) + PAGE_THICK + pageArch(0.54, 10) + 0.4),
                 P(-0.82 * W, H_TOP - 22, boardZ(0.82) + PAGE_THICK + pageArch(0.82, 10) + 0.4),
-              ])}" fill="#a62b0a" stroke="${p.engrave}" stroke-width="0.75"/>`
+              ])}" fill="${BADGE_COLORS.bookBookmark}" stroke="${p.engrave}" stroke-width="0.75"/>`
             : "";
-        return `<path d="${ptsToPath([...topF, ...botF.slice().reverse()])}" fill="url(#${uid}-page-stack)" stroke="#3d2108" stroke-width="0.95"/>${leaves}<path d="${ptsToPath(sheet)}" fill="url(#${uid}-page-${side === -1 ? "L" : "R"})" stroke="#4a2b10" stroke-width="0.95"/>${cap}${lines}`;
+        return `<path d="${ptsToPath([...topF, ...botF.slice().reverse()])}" fill="url(#${uid}-page-stack)" stroke="${BADGE_COLORS.bookBlockEdge}" stroke-width="0.95"/>${leaves}<path d="${ptsToPath(sheet)}" fill="url(#${uid}-page-${side === -1 ? "L" : "R"})" stroke="${BADGE_COLORS.bookPageEdge}" stroke-width="0.95"/>${cap}${lines}`;
       };
       const rib = [P(-2.5, H_BOT + 10, PAGE_THICK + 0.5), P(2.5, H_BOT + 10, PAGE_THICK + 0.5), P(3.2, H_BOT - 3, PAGE_THICK - 2), P(4.2, H_BOT - 10, -15), P(0, H_BOT - 8, -9), P(-4.2, H_BOT - 10, -15), P(-3.2, H_BOT - 3, PAGE_THICK - 2)];
       const pen =
         tier >= 3
-          ? `<path d="${ptsToPath([P(-6, -9, PAGE_THICK + 1), P(42, 31, PAGE_THICK + 1), P(46, 26, PAGE_THICK + 1), P(-2, -14, PAGE_THICK + 1)])}" fill="#1a0903" fill-opacity="0.32"/>
+          ? `<path d="${ptsToPath([P(-6, -9, PAGE_THICK + 1), P(42, 31, PAGE_THICK + 1), P(46, 26, PAGE_THICK + 1), P(-2, -14, PAGE_THICK + 1)])}" fill="${BADGE_COLORS.bookPageShadow}" fill-opacity="0.32"/>
              <path d="${ptsToPath([P(6, -3, PAGE_THICK + 13), P(46, 34, PAGE_THICK + 30), P(42, 39, PAGE_THICK + 30), P(1, 4, PAGE_THICK + 13)])}" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.95"/>
              <path d="${ptsToPath([P(-10, -12, PAGE_THICK + 5), P(1, -10, PAGE_THICK + 10), P(6, -3, PAGE_THICK + 13), P(1, 4, PAGE_THICK + 13), P(-4, -1, PAGE_THICK + 10)])}" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.9"/>`
           : "";
-      return `<g filter="url(#${uid}-shadow)">${board(-1)}${board(1)}${block(-1)}${block(1)}<line x1="${P(0, H_TOP, boardZ(0) + PAGE_THICK).sx}" y1="${P(0, H_TOP, boardZ(0) + PAGE_THICK).sy}" x2="${P(0, H_BOT, boardZ(0) + PAGE_THICK).sx}" y2="${P(0, H_BOT, boardZ(0) + PAGE_THICK).sy}" stroke="#361907" stroke-width="1.6"/><path d="${ptsToPath(rib)}" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.8"/>${pen}</g>`;
+      return `<g filter="url(#${uid}-shadow)">${board(-1)}${board(1)}${block(-1)}${block(1)}<line x1="${P(0, H_TOP, boardZ(0) + PAGE_THICK).sx}" y1="${P(0, H_TOP, boardZ(0) + PAGE_THICK).sy}" x2="${P(0, H_BOT, boardZ(0) + PAGE_THICK).sx}" y2="${P(0, H_BOT, boardZ(0) + PAGE_THICK).sy}" stroke="${BADGE_COLORS.bookSpine}" stroke-width="1.6"/><path d="${ptsToPath(rib)}" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.8"/>${pen}</g>`;
     }
 
     case "armillary_sphere": {
@@ -555,7 +439,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
           const isF = avgZ >= 0;
           segs.push({
             z: avgZ,
-            svg: `<path d="${ptsToPath(q)}" fill="${isF ? cF : cB}" stroke="${isF ? p.stroke : "#1c0903"}" stroke-width="0.48" stroke-linejoin="round"/>`,
+            svg: `<path d="${ptsToPath(q)}" fill="${isF ? cF : cB}" stroke="${isF ? p.stroke : BADGE_COLORS.orreryBackEdge}" stroke-width="0.48" stroke-linejoin="round"/>`,
           });
         }
       };
@@ -564,7 +448,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
       addRing(40, 5.2, 72, 0, -18, `url(#${uid}-gold)`, `url(#${uid}-gold-dark)`, 36);
       const pTop = proj(rot3([0, 62, 0], 10, 0, 0)), pBot = proj(rot3([0, -62, 0], 10, 0, 0));
       segs.push({ z: -1, svg: `<line x1="${pTop.sx}" y1="${pTop.sy}" x2="${pBot.sx}" y2="${pBot.sy}" stroke="url(#${uid}-gold)" stroke-width="2.8" stroke-linecap="round"/><circle cx="${pTop.sx}" cy="${pTop.sy}" r="4" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.8"/><circle cx="${pBot.sx}" cy="${pBot.sy}" r="4" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.8"/>` });
-      segs.push({ z: 0, svg: `<circle cx="${CX}" cy="${CY}" r="14" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.95"/><circle cx="${CX - 4}" cy="${CY - 4}" r="4.5" fill="#ffffff" fill-opacity="0.7"/>` });
+      segs.push({ z: 0, svg: `<circle cx="${CX}" cy="${CY}" r="14" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.95"/><circle cx="${CX - 4}" cy="${CY - 4}" r="4.5" fill="${BADGE_COLORS.white}" fill-opacity="0.7"/>` });
       segs.sort((a, b) => a.z - b.z);
       return `<g filter="url(#${uid}-shadow)"><ellipse cx="${CX}" cy="240" rx="28" ry="7.5" fill="url(#${uid}-gold-dark)" stroke="${p.stroke}" stroke-width="0.9"/><ellipse cx="${CX}" cy="237" rx="24" ry="6" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.75"/><polygon points="175,222 185,222 189,237 171,237" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.85"/>${segs.map((s) => s.svg).join("")}</g>`;
     }
@@ -577,20 +461,20 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
         joints += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${p.stroke}" stroke-width="1"/>`;
       }
       return `<g filter="url(#${uid}-shadow)">
-        <path d="M138,216 L138,174 A42,42 0 0,1 222,174 L222,216 Z" fill="#170703"/>
+        <path d="M138,216 L138,174 A42,42 0 0,1 222,174 L222,216 Z" fill="${BADGE_COLORS.emblemWell}"/>
         <path d="M140,216 L140,174 A40,40 0 0,1 220,174 L220,216 L210,210 L210,176 A30,30 0 0,0 150,176 L150,210 Z" fill="url(#${uid}-gold-dark)" stroke="${p.stroke}" stroke-width="0.85"/>
-        <polygon points="140,216 152,206 208,206 220,216" fill="#4a1f0e" stroke="${p.stroke}" stroke-width="0.8"/>
+        <polygon points="140,216 152,206 208,206 220,216" fill="${BADGE_COLORS.hearthStone}" stroke="${p.stroke}" stroke-width="0.8"/>
         <circle cx="180" cy="194" r="46" fill="url(#${uid}-fire-glow)"/>
         <path d="M124,218 L124,174 C124,141 149,118 180,118 C211,118 236,141 236,174 L236,218 L218,218 L218,175 C218,152 201,136 180,136 C159,136 142,152 142,175 L142,218 Z" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="1.05"/>
         ${joints}
         <polygon points="168,111 192,111 187,139 173,139" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.95"/>
         <polygon points="116,214 244,214 248,221 112,221" fill="${p.goldHi}" stroke="${p.stroke}" stroke-width="0.85"/>
         <polygon points="112,221 248,221 242,231 118,231" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.95"/>
-        <path d="M148,204 Q180,212 212,204 L208,215 Q180,222 152,215 Z" fill="#2b1b15" stroke="#140501" stroke-width="0.85"/>
-        <line x1="158" y1="205" x2="158" y2="216" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="169" y1="207" x2="169" y2="218" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="180" y1="208" x2="180" y2="219" stroke="#fff2b8" stroke-width="1.5"/><line x1="191" y1="207" x2="191" y2="218" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="202" y1="205" x2="202" y2="216" stroke="${p.goldHi}" stroke-width="1.3"/>
+        <path d="M148,204 Q180,212 212,204 L208,215 Q180,222 152,215 Z" fill="${BADGE_COLORS.hearthGrate}" stroke="${BADGE_COLORS.hearthGrateEdge}" stroke-width="0.85"/>
+        <line x1="158" y1="205" x2="158" y2="216" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="169" y1="207" x2="169" y2="218" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="180" y1="208" x2="180" y2="219" stroke="${BADGE_COLORS.hearthGrateGlow}" stroke-width="1.5"/><line x1="191" y1="207" x2="191" y2="218" stroke="${p.goldHi}" stroke-width="1.3"/><line x1="202" y1="205" x2="202" y2="216" stroke="${p.goldHi}" stroke-width="1.3"/>
         <path d="M180,136 C192,154 205,166 205,187 C205,202 194,209 180,209 C166,209 155,202 155,187 C155,172 164,162 168,150 C170,159 173,161 174,158 C175,148 177,141 180,136 Z" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="0.95"/>
         <path d="M180,149 C189,163 197,173 197,189 C197,201 189,207 180,207 C171,207 163,201 163,189 C163,178 171,165 180,149 Z" fill="url(#${uid}-core)"/>
-        <path d="M180,170 C186,180 189,187 189,195 C189,203 185,206 180,206 C175,206 171,203 171,195 C171,187 174,180 180,170 Z" fill="#fffbe6"/>
+        <path d="M180,170 C186,180 189,187 189,195 C189,203 185,206 180,206 C175,206 171,203 171,195 C171,187 174,180 180,170 Z" fill="${BADGE_COLORS.hearthFlame}"/>
       </g>`;
     }
 
@@ -629,8 +513,8 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
     case "wax_seal":
       return `<g filter="url(#${uid}-shadow)">
         <rect x="128" y="182" width="104" height="44" rx="4" fill="url(#${uid}-page-L)" stroke="${p.stroke}" stroke-width="1"/>
-        <line x1="140" y1="194" x2="220" y2="194" stroke="#522c12" stroke-width="1.2" stroke-opacity="0.65"/>
-        <line x1="140" y1="204" x2="206" y2="204" stroke="#522c12" stroke-width="1.2" stroke-opacity="0.65"/>
+        <line x1="140" y1="194" x2="220" y2="194" stroke="${BADGE_COLORS.engravingLine}" stroke-width="1.2" stroke-opacity="0.65"/>
+        <line x1="140" y1="204" x2="206" y2="204" stroke="${BADGE_COLORS.engravingLine}" stroke-width="1.2" stroke-opacity="0.65"/>
         <ellipse cx="180" cy="186" rx="28" ry="12" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1"/>
         <ellipse cx="180" cy="183" rx="22" ry="8.5" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.85"/>
         <path d="M168,180 C168,162 174,154 174,142 C168,136 168,122 180,120 C192,122 192,136 186,142 C186,154 192,162 192,180 Z" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="1"/>
@@ -640,7 +524,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
     case "hearth_lantern":
       return `<g filter="url(#${uid}-shadow)">
         <circle cx="180" cy="182" r="44" fill="url(#${uid}-fire-glow)" opacity="0.72"/>
-        <polygon points="146,146 214,146 204,218 156,218" fill="#1c0904" stroke="url(#${uid}-gold)" stroke-width="2.5"/>
+        <polygon points="146,146 214,146 204,218 156,218" fill="${BADGE_COLORS.instrumentWell}" stroke="url(#${uid}-gold)" stroke-width="2.5"/>
         <polygon points="154,152 206,152 198,212 162,212" fill="url(#${uid}-core)" fill-opacity="0.85"/>
         <line x1="180" y1="146" x2="180" y2="218" stroke="url(#${uid}-gold)" stroke-width="3"/>
         <polygon points="138,146 222,146 196,126 164,126" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="1"/>
@@ -652,7 +536,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
       return `<g filter="url(#${uid}-shadow)">
         <polygon points="142,196 218,196 226,226 134,226" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1"/>
         <polygon points="152,184 208,184 216,196 144,196" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.95"/>
-        <ellipse cx="180" cy="184" rx="20" ry="6" fill="#170703" stroke="${p.goldHi}" stroke-width="1"/>
+        <ellipse cx="180" cy="184" rx="20" ry="6" fill="${BADGE_COLORS.emblemWell}" stroke="${p.goldHi}" stroke-width="1"/>
         <path d="M180,112 L204,160 L194,186 L180,186 Z" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1"/>
         <path d="M180,112 L156,160 L166,186 L180,186 Z" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="1"/>
         <line x1="180" y1="113" x2="180" y2="156" stroke="${p.stroke}" stroke-width="2"/>
@@ -677,10 +561,10 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
         <rect x="142" y="228" width="76" height="10" rx="2" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.95"/>
         <line x1="150" y1="132" x2="150" y2="228" stroke="url(#${uid}-accent)" stroke-width="3.5"/>
         <line x1="210" y1="132" x2="210" y2="228" stroke="url(#${uid}-accent)" stroke-width="3.5"/>
-        <path d="M156,132 L204,132 C204,162 186,174 186,180 C186,186 204,198 204,228 L156,228 C156,198 174,186 174,180 C174,174 156,162 156,132 Z" fill="#1c0904" stroke="${p.goldHi}" stroke-width="1.4"/>
+        <path d="M156,132 L204,132 C204,162 186,174 186,180 C186,186 204,198 204,228 L156,228 C156,198 174,186 174,180 C174,174 156,162 156,132 Z" fill="${BADGE_COLORS.instrumentWell}" stroke="${p.goldHi}" stroke-width="1.4"/>
         <polygon points="164,148 196,148 180,174" fill="url(#${uid}-core)"/>
         <polygon points="162,226 198,226 180,202" fill="url(#${uid}-core)"/>
-        <line x1="180" y1="176" x2="180" y2="204" stroke="#fff7cc" stroke-width="1.4" stroke-dasharray="2 2"/>
+        <line x1="180" y1="176" x2="180" y2="204" stroke="${BADGE_COLORS.hourglassSand}" stroke-width="1.4" stroke-dasharray="2 2"/>
       </g>`;
 
     case "manuscript_stack":
@@ -688,8 +572,8 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
         <polygon points="124,202 180,224 236,202 236,214 180,236 124,214" fill="url(#${uid}-page-stack)" stroke="${p.stroke}" stroke-width="0.9"/>
         <polygon points="124,186 180,208 236,186 236,198 180,220 124,198" fill="url(#${uid}-page-stack)" stroke="${p.stroke}" stroke-width="0.9"/>
         <polygon points="124,170 180,148 236,170 180,192" fill="url(#${uid}-page-L)" stroke="${p.stroke}" stroke-width="1"/>
-        <line x1="152" y1="168" x2="196" y2="182" stroke="#522c12" stroke-width="1.1" stroke-opacity="0.65"/>
-        <line x1="164" y1="161" x2="208" y2="175" stroke="#522c12" stroke-width="1.1" stroke-opacity="0.65"/>
+        <line x1="152" y1="168" x2="196" y2="182" stroke="${BADGE_COLORS.engravingLine}" stroke-width="1.1" stroke-opacity="0.65"/>
+        <line x1="164" y1="161" x2="208" y2="175" stroke="${BADGE_COLORS.engravingLine}" stroke-width="1.1" stroke-opacity="0.65"/>
         <path d="M174,176 C182,148 198,128 224,114 C214,138 202,156 184,172 Z" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.95"/>
         <circle cx="174" cy="176" r="3" fill="url(#${uid}-core)"/>
       </g>`;
@@ -716,7 +600,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
     case "metronome":
       return `<g filter="url(#${uid}-shadow)">
         <polygon points="164,124 196,124 216,226 144,226" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1.05"/>
-        <polygon points="169,134 191,134 202,216 158,216" fill="#1c0904" stroke="${p.goldHi}" stroke-width="1"/>
+        <polygon points="169,134 191,134 202,216 158,216" fill="${BADGE_COLORS.instrumentWell}" stroke="${p.goldHi}" stroke-width="1"/>
         <line x1="180" y1="212" x2="206" y2="136" stroke="url(#${uid}-gold)" stroke-width="3.2" stroke-linecap="round"/>
         <polygon points="196,154 208,158 202,170 190,166" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.85"/>
         <rect x="138" y="220" width="84" height="10" rx="2" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="0.95"/>
@@ -725,9 +609,9 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
     case "optical_loupe":
       return `<g filter="url(#${uid}-shadow)">
         <circle cx="174" cy="168" r="40" fill="url(#${uid}-gold)" stroke="${p.stroke}" stroke-width="1.1"/>
-        <circle cx="174" cy="168" r="32" fill="#170703" stroke="${p.goldHi}" stroke-width="1"/>
+        <circle cx="174" cy="168" r="32" fill="${BADGE_COLORS.emblemWell}" stroke="${p.goldHi}" stroke-width="1"/>
         <circle cx="174" cy="168" r="28" fill="url(#${uid}-fire-glow)" opacity="0.65"/>
-        <path d="M156,154 A22,22 0 0,1 188,150" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.72" stroke-linecap="round"/>
+        <path d="M156,154 A22,22 0 0,1 188,150" fill="none" stroke="${BADGE_COLORS.white}" stroke-width="2.2" stroke-opacity="0.72" stroke-linecap="round"/>
         <polygon points="200,192 208,184 234,218 224,228" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1"/>
         <circle cx="174" cy="168" r="7" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.8"/>
       </g>`;
@@ -740,7 +624,7 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
           const [x, y] = polar(cx, cy, rad, (360 / (teeth * 2)) * i);
           d += `${i === 0 ? "M" : "L"}${x},${y}`;
         }
-        return `<path d="${d}Z" fill="${fill}" stroke="${p.stroke}" stroke-width="0.9"/><circle cx="${cx}" cy="${cy}" r="${r * 0.44}" fill="#170703" stroke="${p.goldHi}" stroke-width="1.1"/>`;
+        return `<path d="${d}Z" fill="${fill}" stroke="${p.stroke}" stroke-width="0.9"/><circle cx="${cx}" cy="${cy}" r="${r * 0.44}" fill="${BADGE_COLORS.emblemWell}" stroke="${p.goldHi}" stroke-width="1.1"/>`;
       };
       return `<g filter="url(#${uid}-shadow)">${gear(162, 166, 28, 10, `url(#${uid}-gold)`)}${gear(202, 198, 22, 8, `url(#${uid}-accent)`)}<circle cx="162" cy="166" r="6" fill="url(#${uid}-core)"/><circle cx="202" cy="198" r="5" fill="url(#${uid}-core)"/></g>`;
     }
@@ -771,15 +655,13 @@ function renderEmblem(uid: string, emblem: BadgeEmblemId, p: MetalPalette, tier:
         <path d="M158,172 L158,154 C158,138 202,138 202,154 L202,172" fill="none" stroke="url(#${uid}-gold)" stroke-width="9" stroke-linecap="round"/>
         <rect x="144" y="170" width="72" height="54" rx="8" fill="url(#${uid}-accent)" stroke="${p.stroke}" stroke-width="1.1"/>
         <rect x="150" y="176" width="60" height="42" rx="5" fill="none" stroke="${p.goldHi}" stroke-width="0.9" stroke-opacity="0.5"/>
-        <circle cx="180" cy="193" r="6.5" fill="#171210" stroke="${p.goldHi}" stroke-width="0.9"/>
-        <polygon points="177,197 183,197 185,210 175,210" fill="#171210"/>
+        <circle cx="180" cy="193" r="6.5" fill="${BADGE_COLORS.keyhole}" stroke="${p.goldHi}" stroke-width="0.9"/>
+        <polygon points="177,197 183,197 185,210 175,210" fill="${BADGE_COLORS.keyhole}"/>
       </g>`;
   }
 }
 
-// ============================================================================
 // MAIN PUBLIC SVG RENDERER
-// ============================================================================
 export interface RenderBadgeSvgOptions {
   uid: string;
   symbol: BadgeSymbolKey;
@@ -833,11 +715,11 @@ export function renderBadgeSvg({
 
   let fxOver = "";
   if (!locked && fx === "sheen") {
-    fxOver = `<g clip-path="url(#${uid}-outer-clip)" opacity="0.88"><polygon points="74,40 132,40 278,320 220,320" fill="url(#${uid}-sheen)"/></g>${starGlint(128, 108, 14, "#fff9e6", 0.92)}`;
+    fxOver = `<g clip-path="url(#${uid}-outer-clip)" opacity="0.88"><polygon points="74,40 132,40 278,320 220,320" fill="url(#${uid}-sheen)"/></g>${starGlint(128, 108, 14, BADGE_COLORS.sheenGlint, 0.92)}`;
   } else if (!locked && fx === "foil") {
-    fxOver = `<g clip-path="url(#${uid}-bezel-clip)" style="mix-blend-mode:screen" opacity="0.65"><rect x="60" y="60" width="240" height="240" fill="url(#${uid}-foil)"/></g>${starGlint(238, 118, 14, "#ffe8f0", 0.9)}`;
+    fxOver = `<g clip-path="url(#${uid}-bezel-clip)" style="mix-blend-mode:screen" opacity="0.65"><rect x="60" y="60" width="240" height="240" fill="url(#${uid}-foil)"/></g>${starGlint(238, 118, 14, BADGE_COLORS.foilGlint, 0.9)}`;
   } else if (!locked && fx === "aura") {
-    fxOver = `<ellipse cx="180" cy="180" rx="156" ry="60" transform="rotate(-24 180 180)" fill="none" stroke="#ffd28a" stroke-width="1.5" stroke-opacity="0.62" filter="url(#${uid}-glow)"/>${starGlint(284, 120, 14, "#fff4cc", 0.92)}`;
+    fxOver = `<ellipse cx="180" cy="180" rx="156" ry="60" transform="rotate(-24 180 180)" fill="none" stroke="${BADGE_COLORS.auraRing}" stroke-width="1.5" stroke-opacity="0.62" filter="url(#${uid}-glow)"/>${starGlint(284, 120, 14, BADGE_COLORS.auraGlint, 0.92)}`;
   }
 
   const showMoltenRim = !locked && (safeTier === 4 || fx === "molten");
@@ -861,16 +743,16 @@ export function renderBadgeSvg({
         <stop offset="0%" stop-color="${p.accentMid}"/><stop offset="50%" stop-color="${p.accentLo}"/><stop offset="100%" stop-color="${p.accentDeep}"/>
       </linearGradient>
       <linearGradient id="${uid}-leather" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#783922"/><stop offset="55%" stop-color="#451c0e"/><stop offset="100%" stop-color="#1c0803"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.leatherLight}"/><stop offset="55%" stop-color="${BADGE_COLORS.leatherMid}"/><stop offset="100%" stop-color="${BADGE_COLORS.leatherDeep}"/>
       </linearGradient>
       <linearGradient id="${uid}-page-L" x1="0%" y1="10%" x2="100%" y2="20%">
-        <stop offset="0%" stop-color="#fff9ec"/><stop offset="52%" stop-color="#f2d6a8"/><stop offset="86%" stop-color="#ba8b54"/><stop offset="100%" stop-color="#5c3515"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.pageLight}"/><stop offset="52%" stop-color="${BADGE_COLORS.pageMid}"/><stop offset="86%" stop-color="${BADGE_COLORS.pageShade}"/><stop offset="100%" stop-color="${BADGE_COLORS.pageDeep}"/>
       </linearGradient>
       <linearGradient id="${uid}-page-R" x1="0%" y1="20%" x2="100%" y2="10%">
-        <stop offset="0%" stop-color="#593214"/><stop offset="15%" stop-color="#c4955e"/><stop offset="55%" stop-color="#f7dfb8"/><stop offset="100%" stop-color="#d4a772"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.pageRightEdge}"/><stop offset="15%" stop-color="${BADGE_COLORS.pageRightShade}"/><stop offset="55%" stop-color="${BADGE_COLORS.pageRightLight}"/><stop offset="100%" stop-color="${BADGE_COLORS.pageRightMid}"/>
       </linearGradient>
       <linearGradient id="${uid}-page-stack" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#deb070"/><stop offset="48%" stop-color="#966530"/><stop offset="100%" stop-color="#47280e"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.pageStackLight}"/><stop offset="48%" stop-color="${BADGE_COLORS.pageStackMid}"/><stop offset="100%" stop-color="${BADGE_COLORS.pageStackDeep}"/>
       </linearGradient>
       <radialGradient id="${uid}-well" cx="50%" cy="46%" r="58%">
         <stop offset="0%" stop-color="${p.wellCenter}"/><stop offset="100%" stop-color="${p.wellEdge}"/>
@@ -879,22 +761,22 @@ export function renderBadgeSvg({
         <stop offset="0%" stop-color="${p.coreHi}"/><stop offset="55%" stop-color="${p.coreMid}"/><stop offset="100%" stop-color="${p.coreLo}"/>
       </linearGradient>
       <radialGradient id="${uid}-fire-glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#ffe799" stop-opacity="0.8"/><stop offset="45%" stop-color="#ff7722" stop-opacity="0.32"/><stop offset="100%" stop-color="#801a00" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.flameGlowLight}" stop-opacity="0.8"/><stop offset="45%" stop-color="${BADGE_COLORS.flameGlowMid}" stop-opacity="0.32"/><stop offset="100%" stop-color="${BADGE_COLORS.flameGlowEdge}" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="${uid}-bloom" cx="50%" cy="50%" r="50%">
-        <stop offset="44%" stop-color="#e87d38" stop-opacity="0.22"/><stop offset="76%" stop-color="#cfa048" stop-opacity="0.08"/><stop offset="100%" stop-color="#ff6a1a" stop-opacity="0"/>
+        <stop offset="44%" stop-color="${BADGE_COLORS.rimGlowInner}" stop-opacity="0.22"/><stop offset="76%" stop-color="${BADGE_COLORS.rimGlowMid}" stop-opacity="0.08"/><stop offset="100%" stop-color="${BADGE_COLORS.rimGlowEdge}" stop-opacity="0"/>
       </radialGradient>
       <linearGradient id="${uid}-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#fff7e6" stop-opacity="0"/><stop offset="50%" stop-color="#fff7e6" stop-opacity="0.5"/><stop offset="100%" stop-color="#fff7e6" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.sheen}" stop-opacity="0"/><stop offset="50%" stop-color="${BADGE_COLORS.sheen}" stop-opacity="0.5"/><stop offset="100%" stop-color="${BADGE_COLORS.sheen}" stop-opacity="0"/>
       </linearGradient>
       <linearGradient id="${uid}-foil" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ff8c69"/><stop offset="25%" stop-color="#ffe099"/><stop offset="50%" stop-color="#f7b2d9"/><stop offset="75%" stop-color="#9ee8f5"/><stop offset="100%" stop-color="#ffad70"/>
+        <stop offset="0%" stop-color="${BADGE_COLORS.foilCoral}"/><stop offset="25%" stop-color="${BADGE_COLORS.foilGold}"/><stop offset="50%" stop-color="${BADGE_COLORS.foilRose}"/><stop offset="75%" stop-color="${BADGE_COLORS.foilBlue}"/><stop offset="100%" stop-color="${BADGE_COLORS.foilPeach}"/>
       </linearGradient>
       <filter id="${uid}-shadow" x="-25%" y="-25%" width="150%" height="150%">
-        <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#080200" flood-opacity="0.82"/>
+        <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${BADGE_COLORS.shadow}" flood-opacity="0.82"/>
       </filter>
       <filter id="${uid}-soft-lift" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#0a0301" flood-opacity="0.7"/>
+        <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="${BADGE_COLORS.innerShadow}" flood-opacity="0.7"/>
       </filter>
       <filter id="${uid}-glow" x="-35%" y="-35%" width="170%" height="170%">
         <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -911,7 +793,7 @@ export function renderBadgeSvg({
       ${renderEmblem(uid, emblemId, p, safeTier)}
     </g>
     ${showMoltenRim ? wellOutline : ""}
-    ${showCrownGlint ? starGlint(180, resolvedShape === "oct" ? 32 : 22, 12, "#fff6d6", 0.9) : ""}
+    ${showCrownGlint ? starGlint(180, resolvedShape === "oct" ? 32 : 22, 12, BADGE_COLORS.crownGlint, 0.9) : ""}
     ${fxOver}
   </svg>`;
 }

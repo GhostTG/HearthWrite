@@ -144,7 +144,7 @@ if (!function_exists('hw_import_ajax_upload_file')) {
 
         // Normalize single (`import_file`) or multi-file batch (`import_files[]`).
         $incoming = [];
-        if (!empty($_FILES['import_files']) && is_array($_FILES['import_files']['name'])) {
+        if (!empty($_FILES['import_files']) && isset($_FILES['import_files']['name']) && is_array($_FILES['import_files']['name'])) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
             $batch = $_FILES['import_files'];
             $count = min(100, count($batch['name']));

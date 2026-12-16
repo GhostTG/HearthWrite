@@ -1,3 +1,4 @@
+import { ATLAS_EXPORT_COLORS } from "../../../../tokens/palettes/atlas";
 import { H, W } from "./engine";
 
 export interface AtlasPrintOptions {
@@ -54,7 +55,7 @@ export function exportAtlasPrintPng(opts: AtlasPrintOptions): string {
     ctx.stroke();
 
     ctx.font = '600 54px "Cormorant Garamond", Georgia, serif';
-    ctx.fillStyle = opts.grayscale ? "#161616" : "#fff4e6";
+    ctx.fillStyle = opts.grayscale ? ATLAS_EXPORT_COLORS.grayscaleFrame : ATLAS_EXPORT_COLORS.creamInk;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(opts.title.trim(), 116, 78 + boxH * 0.52);
@@ -71,9 +72,9 @@ export function exportAtlasPrintPng(opts: AtlasPrintOptions): string {
   ctx.beginPath();
   ctx.roundRect(bx - 18, by - 36, barW + 46, 62, 10);
   ctx.fill();
-  ctx.fillStyle = opts.grayscale ? "#181818" : "#fff4e6";
+  ctx.fillStyle = opts.grayscale ? ATLAS_EXPORT_COLORS.grayscaleInk : ATLAS_EXPORT_COLORS.creamInk;
   ctx.fillRect(bx, by, barW * 0.5, 10);
-  ctx.strokeStyle = opts.grayscale ? "#181818" : "#fff4e6";
+  ctx.strokeStyle = opts.grayscale ? ATLAS_EXPORT_COLORS.grayscaleInk : ATLAS_EXPORT_COLORS.creamInk;
   ctx.lineWidth = 2;
   ctx.strokeRect(bx, by, barW, 10);
   ctx.font = '700 22px "DM Sans", sans-serif';

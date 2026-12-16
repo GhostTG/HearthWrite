@@ -1,3 +1,4 @@
+import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
@@ -549,8 +550,8 @@ export default function Atlas3DCanvas({
           hctx.stroke();
         }
         const radius = (pin.selected ? 8 : 6.5) * dpr;
-        hctx.fillStyle = pin.selected ? "#cd8a6e" : "#b85c3a";
-        hctx.strokeStyle = "#f3e8dc";
+        hctx.fillStyle = pin.selected ? ATLAS_PIN_COLORS.selected : ATLAS_PIN_COLORS.normal;
+        hctx.strokeStyle = ATLAS_PIN_COLORS.outline;
         hctx.lineWidth = 2 * dpr;
         hctx.beginPath();
         hctx.arc(headP.x, headP.y, radius, 0, Math.PI * 2);
@@ -569,7 +570,7 @@ export default function Atlas3DCanvas({
         hctx.roundRect(headP.x - tw / 2 - padX, pillY, tw + padX * 2, pillH, 6 * dpr);
         hctx.fill();
         hctx.stroke();
-        hctx.fillStyle = "#f3e8dc";
+        hctx.fillStyle = ATLAS_PIN_COLORS.outline;
         hctx.textAlign = "center";
         hctx.textBaseline = "middle";
         hctx.fillText(pin.name, headP.x, pillY + pillH / 2);

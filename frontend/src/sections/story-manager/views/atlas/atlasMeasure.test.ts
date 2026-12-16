@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
+import colorFixtures from "../../../../tokens/palettes/colorFixtures.json";
 import {
   labelFontSizeOf, labelFontStyleOf, labelRotationOf, PIN_ICONS, pinIconOf,
   routeCurvedOf, routeLineStyleOf, routeMidpoint, smoothRoutePath, straightRoutePath,
 } from "../mapMarkers";
 import { hexToHsv, hsvToHex, parsePinPresets, routeDistanceKm, travelEstimates, validHexColor } from "./atlasMeasure";
 
+const { clayAccent, uppercaseClayAccent, blue, uppercaseBlue, green } = colorFixtures.atlas;
+
 describe("atlasMeasure", () => {
   it("validates 6-digit hex colors and deduplicates presets", () => {
-    expect(validHexColor("#B85C3A")).toBe("#b85c3a");
+    expect(validHexColor(uppercaseClayAccent)).toBe(clayAccent);
     expect(validHexColor("red")).toBe("");
-    expect(parsePinPresets("#b85c3a, #4A90E2, invalid, #B85C3A")).toEqual(["#b85c3a", "#4a90e2"]);
+    expect(parsePinPresets(`${clayAccent}, ${uppercaseBlue}, invalid, ${uppercaseClayAccent}`)).toEqual([clayAccent, blue]);
   });
 
   it("computes route distance and travel estimates", () => {
@@ -19,11 +22,11 @@ describe("atlasMeasure", () => {
   });
 
   it("round-trips HSV and hex colors for the full colour wheel", () => {
-    const [h, s, v] = hexToHsv("#b85c3a");
+    const [h, s, v] = hexToHsv(clayAccent);
     expect(h).toBeGreaterThanOrEqual(14);
     expect(h).toBeLessThanOrEqual(18);
-    expect(hsvToHex(h, s, v)).toBe("#b85c3a");
-    expect(hsvToHex(120, 1, 1)).toBe("#00ff00");
+    expect(hsvToHex(h, s, v)).toBe(clayAccent);
+    expect(hsvToHex(120, 1, 1)).toBe(green);
   });
 
   it("validates cartography pin icons, route curves/styles, and label typography attrs", () => {

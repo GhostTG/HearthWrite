@@ -1,3 +1,4 @@
+import { SPRAY_COLORS } from "../../tokens/palettes/flowSprint";
 import { useEffect, useRef, useState } from "react";
 
 interface Particle {
@@ -30,8 +31,6 @@ interface FlowSprintCanvasProps {
   onExit: () => void;
   onFinish: (result: SprintResult) => void;
 }
-
-const SPRAY_COLORS = ["#e87747", "#c17052", "#b85c3a", "#f0a27a", "#d45d31"];
 
 function cursorFxEnabled(): boolean {
   const scope = document.documentElement.getAttribute("data-hw-cursor-fx") || "activities";

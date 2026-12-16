@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import colorFixtures from "../../../tokens/palettes/colorFixtures.json";
 import type { CardDTO } from "../../../types/card";
 import type { ExploreItem } from "../../../types/explore";
 import {
@@ -124,7 +125,7 @@ describe("capCardFromItem", () => {
 
 describe("bookCardFromItem", () => {
   it("preserves cloth palette tuple when present on item.card", () => {
-    const cloth: [string, string] = ["#2b3a4a", "#d9a441"];
+    const cloth: [string, string] = [colorFixtures.exploreCloth[0], colorFixtures.exploreCloth[1]];
     const card = bookCardFromItem(makeItem({ card: makeCard({ cloth }) }));
     expect(card.cloth).toEqual(cloth);
     expect(card.id).toBe(42);
@@ -163,23 +164,25 @@ describe("pageWindow", () => {
 });
 
 describe("plain", () => {
+  const numericEntity = (code: string) => `&#${code};`;
+
   it("returns empty or entity-free strings untouched", () => {
     expect(plain("")).toBe("");
     expect(plain("No entities here")).toBe("No entities here");
   });
 
   it("decodes WordPress typographic quote and dash entities", () => {
-    expect(plain("It&#8217;s a &#8220;test&#8221; &#8212; really &#8211; &lsquo;ok&rsquo;")).toBe(
+    expect(plain(`It${numericEntity("8217")}s a ${numericEntity("8220")}test${numericEntity("8221")} ${numericEntity("8212")} really ${numericEntity("8211")} &lsquo;ok&rsquo;`)).toBe(
       "It\u2019s a \u201ctest\u201d \u2014 really \u2013 \u2018ok\u2019",
     );
-    expect(plain("&#x2018;hex&#x2019; &ldquo;named&rdquo; &#x201C;upper&#x201D;")).toBe(
+    expect(plain(`${numericEntity("x2018")}hex${numericEntity("x2019")} &ldquo;named&rdquo; ${numericEntity("x201C")}upper${numericEntity("x201D")}`)).toBe(
       "\u2018hex\u2019 \u201cnamed\u201d \u201cupper\u201d",
     );
     expect(plain("A &ndash; B &mdash; C")).toBe("A \u2013 B \u2014 C");
   });
 
   it("decodes ampersand, quote, and apostrophe entities while leaving unknown ones alone", () => {
-    expect(plain("Sword &#038; Shield &amp; &quot;Fire&quot; &#039;n&apos; &unknown;")).toBe(
+    expect(plain(`Sword ${numericEntity("038")} Shield &amp; &quot;Fire&quot; ${numericEntity("039")}n&apos; &unknown;`)).toBe(
       "Sword & Shield & \"Fire\" 'n' &unknown;",
     );
   });

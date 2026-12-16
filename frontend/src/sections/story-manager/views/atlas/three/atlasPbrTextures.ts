@@ -1,3 +1,4 @@
+import { ATLAS_PBR_COLORS } from "../../../../../tokens/palettes/atlas";
 import * as THREE from "three";
 
 export type PbrTextureSet = {
@@ -38,9 +39,9 @@ export function createAtlasPbrTextures(): PbrTextureSet {
   // 1. Cut Stone Masonry (Diffuse + Bump)
   const [stC, stCtx] = makeCanvas(256);
   const [stBC, stBCtx] = makeCanvas(256);
-  stCtx.fillStyle = "#5b5148";
+  stCtx.fillStyle = ATLAS_PBR_COLORS.stoneBase;
   stCtx.fillRect(0, 0, 256, 256);
-  stBCtx.fillStyle = "#282828";
+  stBCtx.fillStyle = ATLAS_PBR_COLORS.stoneBump;
   stBCtx.fillRect(0, 0, 256, 256);
   const rows = 8;
   const rowH = 256 / rows;
@@ -63,9 +64,9 @@ export function createAtlasPbrTextures(): PbrTextureSet {
   // 2. Half-Timber Medieval Wall + Warm Dusk Glowing Windows (Diffuse + Emissive)
   const [twC, twCtx] = makeCanvas(256);
   const [twEC, twECtx] = makeCanvas(256);
-  twCtx.fillStyle = "#b8a995";
+  twCtx.fillStyle = ATLAS_PBR_COLORS.timberPlaster;
   twCtx.fillRect(0, 0, 256, 256);
-  twECtx.fillStyle = "#000000";
+  twECtx.fillStyle = ATLAS_PBR_COLORS.emissiveOff;
   twECtx.fillRect(0, 0, 256, 256);
 
   // Subtle stucco grain
@@ -76,7 +77,7 @@ export function createAtlasPbrTextures(): PbrTextureSet {
     twCtx.fillRect(gx, gy, 3, 3);
   }
   // Dark oak timber frame grid
-  twCtx.fillStyle = "#3b281c";
+  twCtx.fillStyle = ATLAS_PBR_COLORS.timberBeam;
   for (let y = 0; y < 256; y += 128) {
     twCtx.fillRect(0, y, 256, 12);
     twCtx.fillRect(0, y + 118, 256, 10);
@@ -90,19 +91,19 @@ export function createAtlasPbrTextures(): PbrTextureSet {
       const wx = c * 64 + 19;
       const wy = r * 128 + 32;
       const lit = (r * 5 + c * 3) % 3 !== 0;
-      twCtx.fillStyle = "#2b1d14";
+      twCtx.fillStyle = ATLAS_PBR_COLORS.windowFrame;
       twCtx.fillRect(wx - 3, wy - 3, 32, 46);
-      twCtx.fillStyle = lit ? "#f8c776" : "#242a34";
+      twCtx.fillStyle = lit ? ATLAS_PBR_COLORS.windowLit : ATLAS_PBR_COLORS.windowUnlit;
       twCtx.fillRect(wx, wy, 26, 40);
       if (lit) {
-        twECtx.fillStyle = "#ffb956";
+        twECtx.fillStyle = ATLAS_PBR_COLORS.windowEmissive;
         twECtx.fillRect(wx, wy, 26, 40);
       }
       // Window cross mullions
-      twCtx.fillStyle = "#2b1d14";
+      twCtx.fillStyle = ATLAS_PBR_COLORS.windowFrame;
       twCtx.fillRect(wx + 12, wy, 2, 40);
       twCtx.fillRect(wx, wy + 18, 26, 2);
-      twECtx.fillStyle = "#000000";
+      twECtx.fillStyle = ATLAS_PBR_COLORS.emissiveOff;
       twECtx.fillRect(wx + 12, wy, 2, 40);
       twECtx.fillRect(wx, wy + 18, 26, 2);
     }
@@ -111,9 +112,9 @@ export function createAtlasPbrTextures(): PbrTextureSet {
   // 3. Clay / Slate Roof Shingles (Diffuse + Bump)
   const [rfC, rfCtx] = makeCanvas(256);
   const [rfBC, rfBCtx] = makeCanvas(256);
-  rfCtx.fillStyle = "#c8c2bc";
+  rfCtx.fillStyle = ATLAS_PBR_COLORS.roofBase;
   rfCtx.fillRect(0, 0, 256, 256);
-  rfBCtx.fillStyle = "#707070";
+  rfBCtx.fillStyle = ATLAS_PBR_COLORS.roofBump;
   rfBCtx.fillRect(0, 0, 256, 256);
   for (let r = 0; r < 16; r++) {
     const y = r * 16;
@@ -125,9 +126,9 @@ export function createAtlasPbrTextures(): PbrTextureSet {
       rfCtx.fillRect(x + 1, y + 1, 14, 13);
       rfCtx.fillStyle = "rgba(20,14,12,0.22)";
       rfCtx.fillRect(x, y + 14, 16, 2);
-      rfBCtx.fillStyle = "#d8d8d8";
+      rfBCtx.fillStyle = ATLAS_PBR_COLORS.roofTileBump;
       rfBCtx.fillRect(x + 1, y + 1, 14, 12);
-      rfBCtx.fillStyle = "#303030";
+      rfBCtx.fillStyle = ATLAS_PBR_COLORS.recessBump;
       rfBCtx.fillRect(x, y + 13, 16, 3);
     }
   }
@@ -135,9 +136,9 @@ export function createAtlasPbrTextures(): PbrTextureSet {
   // 4. Warm Oak Floorboards (Diffuse + Bump)
   const [wdC, wdCtx] = makeCanvas(256);
   const [wdBC, wdBCtx] = makeCanvas(256);
-  wdCtx.fillStyle = "#5c402a";
+  wdCtx.fillStyle = ATLAS_PBR_COLORS.woodBase;
   wdCtx.fillRect(0, 0, 256, 256);
-  wdBCtx.fillStyle = "#909090";
+  wdBCtx.fillStyle = ATLAS_PBR_COLORS.woodBump;
   wdBCtx.fillRect(0, 0, 256, 256);
   for (let p = 0; p < 12; p++) {
     const y = Math.floor((p * 256) / 12);
@@ -147,18 +148,18 @@ export function createAtlasPbrTextures(): PbrTextureSet {
     wdCtx.fillRect(0, y + 1, 256, ph - 2);
     wdCtx.fillStyle = "rgba(22, 12, 8, 0.45)";
     wdCtx.fillRect(0, y, 256, 1.5);
-    wdBCtx.fillStyle = "#c8c8c8";
+    wdBCtx.fillStyle = ATLAS_PBR_COLORS.woodPlankBump;
     wdBCtx.fillRect(0, y + 2, 256, ph - 3);
-    wdBCtx.fillStyle = "#323232";
+    wdBCtx.fillStyle = ATLAS_PBR_COLORS.woodSeamBump;
     wdBCtx.fillRect(0, y, 256, 2);
   }
 
   // 5. Cobblestone Plazas (Diffuse + Bump)
   const [cbC, cbCtx] = makeCanvas(256);
   const [cbBC, cbBCtx] = makeCanvas(256);
-  cbCtx.fillStyle = "#3b322b";
+  cbCtx.fillStyle = ATLAS_PBR_COLORS.cobbleBase;
   cbCtx.fillRect(0, 0, 256, 256);
-  cbBCtx.fillStyle = "#303030";
+  cbBCtx.fillStyle = ATLAS_PBR_COLORS.recessBump;
   cbBCtx.fillRect(0, 0, 256, 256);
   for (let r = 0; r < 16; r++) {
     const off = (r % 2) * 8;
@@ -170,7 +171,7 @@ export function createAtlasPbrTextures(): PbrTextureSet {
       cbCtx.beginPath();
       cbCtx.roundRect(x + 1.5, y + 1.5, 13, 13, 3);
       cbCtx.fill();
-      cbBCtx.fillStyle = "#cccccc";
+      cbBCtx.fillStyle = ATLAS_PBR_COLORS.cobbleStoneBump;
       cbBCtx.beginPath();
       cbBCtx.roundRect(x + 2, y + 2, 12, 12, 3);
       cbBCtx.fill();

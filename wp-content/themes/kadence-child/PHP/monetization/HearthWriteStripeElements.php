@@ -487,7 +487,7 @@ add_action('wp_ajax_hw_checkout_create', static function () {
     }
     $kind = isset($_POST['kind']) ? sanitize_key(wp_unslash((string) $_POST['kind'])) : '';
     $id = isset($_POST['item']) ? sanitize_key(wp_unslash((string) $_POST['item'])) : '';
-    $ack = !empty($_POST['terms']) && (string) wp_unslash($_POST['terms']) === '1';
+    $ack = !empty($_POST['terms']) && hash_equals('1', (string) wp_unslash($_POST['terms']));
     $uid = get_current_user_id();
     if ($kind === 'embers') {
         $r = hw_checkout_create_ember_intent($uid, $id, $ack);

@@ -94,13 +94,13 @@ export function pageWindow(page: number, total: number): Array<number | "gap"> {
 export function plain(text: string): string {
   if (!text || !text.includes("&")) return text;
   return text
-    .replace(/&#8217;|&#x2019;|&rsquo;/gi, "\u2019")
-    .replace(/&#8216;|&#x2018;|&lsquo;/gi, "\u2018")
-    .replace(/&#8220;|&#x201C;|&ldquo;/gi, "\u201c")
-    .replace(/&#8221;|&#x201D;|&rdquo;/gi, "\u201d")
-    .replace(/&#8211;|&ndash;/gi, "\u2013")
-    .replace(/&#8212;|&mdash;/gi, "\u2014")
-    .replace(/&#038;|&amp;/g, "&")
+    .replace(/&(?:#(?:8217|x2019)|rsquo);/gi, "\u2019")
+    .replace(/&(?:#(?:8216|x2018)|lsquo);/gi, "\u2018")
+    .replace(/&(?:#(?:8220|x201C)|ldquo);/gi, "\u201c")
+    .replace(/&(?:#(?:8221|x201D)|rdquo);/gi, "\u201d")
+    .replace(/&(?:[#]8211|ndash);/gi, "\u2013")
+    .replace(/&(?:[#]8212|mdash);/gi, "\u2014")
+    .replace(/&(?:[#]038|amp);/g, "&")
     .replace(/&quot;/g, "\"")
-    .replace(/&#039;|&apos;/g, "'");
+    .replace(/&(?:[#]039|apos);/g, "'");
 }

@@ -175,7 +175,7 @@ body.admin-bar .hw-sm--focus {
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 62%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 62%, transparent);
 }
 
 .hw-sm-binder__group-label--arc {
@@ -198,7 +198,7 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid var(--hw-sm-line);
   border-radius: 8px;
   background: var(--hw-sm-control, var(--hw-elevated));
-  color: var(--hw-sm-ink, #211b16);
+  color: var(--hw-sm-ink, var(--hw-sm-ink-fallback));
   font: 700 0.84rem/1.25 var(--hw-font-ui, "DM Sans", sans-serif);
   box-shadow: 0 1px 0 rgba(33, 27, 22, 0.04);
   cursor: pointer;
@@ -213,7 +213,7 @@ body.admin-bar .hw-sm--focus {
 .hw-sm-binder__tree .hw-sm-binder__row.is-active .hw-sm-binder__chapter {
   background: var(--hw-sm-ember);
   border-color: var(--hw-sm-ember-deep);
-  color: #fff;
+  color: var(--hw-sm-solid-white);
 }
 
 .hw-sm-binder__chapter-title {
@@ -285,8 +285,8 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 85%, var(--hw-sm-ember) 15%);
   border-radius: 1rem;
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 55%, transparent),
-    0 18px 40px color-mix(in srgb, var(--hw-sm-ink, #211b16) 8%, transparent);
+    0 1px 0 color-mix(in srgb, var(--hw-sm-solid-white) 55%, transparent),
+    0 18px 40px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 8%, transparent);
   padding: 1rem 1.15rem 1.5rem;
 }
 
@@ -302,7 +302,7 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-focus-empty p {
   margin: 0;
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 72%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 72%, transparent);
   font-size: 1.05rem;
 }
 
@@ -402,7 +402,7 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid var(--hw-sm-line);
   border-radius: 999px;
   background: var(--hw-sm-control, var(--hw-elevated));
-  color: var(--hw-sm-ink, #211b16);
+  color: var(--hw-sm-ink, var(--hw-sm-ink-fallback));
   font: 700 0.78rem/1.2 var(--hw-font-ui, "DM Sans", sans-serif);
   padding: 0.35rem 0.7rem;
   cursor: pointer;
@@ -412,7 +412,7 @@ body.admin-bar .hw-sm--focus {
 .hw-sm-codex-tabs button[aria-selected="true"] {
   background: var(--hw-sm-ember);
   border-color: var(--hw-sm-ember-deep);
-  color: #fff;
+  color: var(--hw-sm-solid-white);
 }
 
 .hw-sm-codex-list {
@@ -440,7 +440,7 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid var(--hw-sm-line);
   border-radius: 10px;
   background: color-mix(in srgb, var(--hw-elevated) 92%, var(--hw-bg) 8%);
-  color: var(--hw-sm-ink, #211b16);
+  color: var(--hw-sm-ink, var(--hw-sm-ink-fallback));
   cursor: pointer;
   font: inherit;
 }
@@ -455,7 +455,7 @@ body.admin-bar .hw-sm--focus {
 }
 
 .hw-sm-codex-list small {
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 64%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 64%, transparent);
   font-size: 0.78rem;
   line-height: 1.35;
   display: -webkit-box;
@@ -531,7 +531,7 @@ body.admin-bar .hw-sm--focus {
   appearance: none;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--hw-sm-ink, #2a221c);
+  color: var(--hw-sm-ink, var(--hw-sm-warm-ink-fallback));
   font: inherit;
   font-size: 0.86rem;
   font-weight: 650;
@@ -550,7 +550,7 @@ body.admin-bar .hw-sm--focus {
 .hw-sm-focus-seg button.is-active {
   border-color: color-mix(in srgb, var(--hw-sm-ember) 45%, var(--hw-sm-line));
   background: color-mix(in srgb, var(--hw-elevated) 78%, var(--hw-sm-ember) 22%);
-  color: var(--hw-sm-ember-deep, #7a3b1e);
+  color: var(--hw-sm-ember-deep, var(--hw-sm-ember-deep-fallback));
 }
 
 .hw-sm-binder__row {
@@ -887,7 +887,7 @@ body.admin-bar .hw-sm--focus {
 
 .hw-sm-binder__empty small {
   display: block;
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 68%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 68%, transparent);
   line-height: 1.4;
 }
 
@@ -921,7 +921,7 @@ body.admin-bar .hw-sm--focus {
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--hw-sm-ember-deep, #7a3b1e);
+  color: var(--hw-sm-ember-deep, var(--hw-sm-ember-deep-fallback));
 }
 
 .hw-sm-canvas__cta {
@@ -937,7 +937,7 @@ body.admin-bar .hw-sm--focus {
   border-radius: 0.9rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-ember) 28%, var(--hw-sm-line));
   background: color-mix(in srgb, var(--hw-elevated) 88%, var(--hw-sm-ember) 12%);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 6%, transparent);
   max-width: 36rem;
 }
 
@@ -958,8 +958,8 @@ body.admin-bar .hw-sm--focus {
     radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--hw-sm-ember) 16%, transparent), transparent 55%),
     var(--hw-elevated);
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 60%, transparent),
-    0 22px 48px color-mix(in srgb, var(--hw-sm-ink, #211b16) 8%, transparent);
+    0 1px 0 color-mix(in srgb, var(--hw-sm-solid-white) 60%, transparent),
+    0 22px 48px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 8%, transparent);
 }
 
 .hw-sm-canvas-empty__card h3 {
@@ -972,7 +972,7 @@ body.admin-bar .hw-sm--focus {
 .hw-sm-canvas-empty__card p {
   margin: 0 auto 1.25rem;
   max-width: 34ch;
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 74%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 74%, transparent);
   line-height: 1.55;
 }
 
@@ -1005,8 +1005,8 @@ body.admin-bar .hw-sm--focus {
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 88%, var(--hw-sm-ember) 12%);
   background: color-mix(in srgb, var(--hw-elevated) 94%, var(--hw-bg) 6%);
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 50%, transparent),
-    0 14px 32px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
+    0 1px 0 color-mix(in srgb, var(--hw-sm-solid-white) 50%, transparent),
+    0 14px 32px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 6%, transparent);
 }
 
 .hw-sm-canvas-volume--flat {
@@ -1060,7 +1060,7 @@ body.admin-bar .hw-sm--focus {
   padding: 0.65rem 0.75rem;
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--hw-bg) 70%, transparent);
-  color: color-mix(in srgb, var(--hw-sm-ink, #211b16) 68%, transparent);
+  color: color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 68%, transparent);
   font-size: 0.92rem;
 }
 
@@ -1083,7 +1083,7 @@ body.admin-bar .hw-sm--focus {
   border-radius: 0.75rem;
   border: 1px solid var(--hw-sm-line);
   background: var(--hw-elevated);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--hw-sm-ink, #211b16) 4%, transparent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 4%, transparent);
 }
 
 .hw-sm-canvas-chapter__main {
@@ -1103,7 +1103,7 @@ body.admin-bar .hw-sm--focus {
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 750;
-  color: var(--hw-sm-ember-deep, #7a3b1e);
+  color: var(--hw-sm-ember-deep, var(--hw-sm-ember-deep-fallback));
   background: color-mix(in srgb, var(--hw-sm-ember) 18%, var(--hw-elevated));
 }
 
@@ -1155,7 +1155,7 @@ body.admin-bar .hw-sm--focus {
   border-radius: 1rem;
   border: 1px solid color-mix(in srgb, var(--hw-sm-line) 80%, var(--hw-sm-ember) 20%);
   background: var(--hw-elevated);
-  box-shadow: 0 14px 32px color-mix(in srgb, var(--hw-sm-ink, #211b16) 6%, transparent);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--hw-sm-ink, var(--hw-sm-ink-fallback)) 6%, transparent);
 }
 
 .hw-sm--focus.hw-sm--planning .hw-sm-create textarea {

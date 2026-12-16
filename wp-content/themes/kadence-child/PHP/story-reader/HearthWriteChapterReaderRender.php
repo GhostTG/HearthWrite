@@ -398,9 +398,10 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <?php echo hw_chapter_reader_render_discussion_section($chapter_id, $comment_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php
                 if ($is_chapter_page) {
-                    echo $next_id > 0
+                    $hw_reader_tail_card = $next_id > 0
                         ? hw_reader_next_card_html($next_id, $next_url, $next_title)
-                        : (function_exists('hw_reader_caught_up_card_html') ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count) : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        : (function_exists('hw_reader_caught_up_card_html') ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count) : '');
+                    echo $hw_reader_tail_card; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- card builders escape their own fields.
                 }
                 ?>
                 <span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>

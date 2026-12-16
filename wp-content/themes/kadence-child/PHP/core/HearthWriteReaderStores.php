@@ -148,6 +148,18 @@ if (!function_exists('hw_reader_keyed_stores')) {
                 ],
             ],
 
+            'hw_chapter_poll_votes' => [
+                'resolver' => 'table',
+                'strategy' => 'upsert',
+                'stamp_user_id' => true,
+                'merge' => [
+                    'option_index' => 'newer',
+                    'user_id' => 'positive',
+                    'updated_at' => 'newer',
+                ],
+                'note' => 'One vote per reader per chapter poll (uniq_poll_reader); the newer choice wins.',
+            ],
+
             'hw_tracking_marks' => [
                 'resolver' => 'tracking',
                 'strategy' => 'insert_ignore',

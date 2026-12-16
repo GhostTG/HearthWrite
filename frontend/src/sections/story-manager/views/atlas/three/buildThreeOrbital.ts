@@ -1,3 +1,4 @@
+import { ATLAS_ORBITAL_COLORS } from "../../../../../tokens/palettes/atlas";
 import * as THREE from "three";
 import { random } from "../engine";
 import type { ThreeSceneResult } from "./buildThreeCity";
@@ -83,7 +84,7 @@ function createPlanetTextures(seed: number, kind: "gas" | "ocean" | "arid" | "ic
   const rand = random(`planet-tex:${seed}:${kind}`);
 
   if (kind === "gas") {
-    const bands = ["#d8b582", "#b88a56", "#e4cfa4", "#986a42", "#c89f6c"];
+    const bands = ATLAS_ORBITAL_COLORS.gasBands;
     for (let y = 0; y < 128; y++) {
       const idx = Math.floor((y / 128) * 9 + Math.sin(y * 0.12) * 0.8) % bands.length;
       ctx.fillStyle = bands[(idx + bands.length) % bands.length];
@@ -96,10 +97,10 @@ function createPlanetTextures(seed: number, kind: "gas" | "ocean" | "arid" | "ic
       ctx.fill();
     }
   } else if (kind === "ocean") {
-    ctx.fillStyle = "#26586e";
+    ctx.fillStyle = ATLAS_ORBITAL_COLORS.ocean;
     ctx.fillRect(0, 0, 256, 128);
     // Continents
-    ctx.fillStyle = "#4d7852";
+    ctx.fillStyle = ATLAS_ORBITAL_COLORS.continents;
     for (let k = 0; k < 18; k++) {
       ctx.beginPath();
       ctx.ellipse(rand() * 256, 18 + rand() * 92, 12 + rand() * 26, 8 + rand() * 16, rand() * 3, 0, Math.PI * 2);
@@ -116,9 +117,9 @@ function createPlanetTextures(seed: number, kind: "gas" | "ocean" | "arid" | "ic
     const ec = document.createElement("canvas");
     ec.width = 256; ec.height = 128;
     const ectx = ec.getContext("2d")!;
-    ectx.fillStyle = "#000000";
+    ectx.fillStyle = ATLAS_ORBITAL_COLORS.emissiveOff;
     ectx.fillRect(0, 0, 256, 128);
-    ectx.fillStyle = "#ffca6e";
+    ectx.fillStyle = ATLAS_ORBITAL_COLORS.cityLights;
     for (let k = 0; k < 42; k++) {
       ectx.fillRect(rand() * 256, 24 + rand() * 80, 2, 2);
     }
@@ -128,19 +129,19 @@ function createPlanetTextures(seed: number, kind: "gas" | "ocean" | "arid" | "ic
     emissiveMap.colorSpace = THREE.SRGBColorSpace;
     return { map, emissiveMap };
   } else if (kind === "ice") {
-    ctx.fillStyle = "#5c8cb8";
+    ctx.fillStyle = ATLAS_ORBITAL_COLORS.ice;
     ctx.fillRect(0, 0, 256, 128);
     ctx.fillStyle = "rgba(216, 236, 252, 0.32)";
     for (let y = 0; y < 128; y += 8) ctx.fillRect(0, y, 256, 3);
   } else if (kind === "arid") {
-    ctx.fillStyle = "#b8623d";
+    ctx.fillStyle = ATLAS_ORBITAL_COLORS.arid;
     ctx.fillRect(0, 0, 256, 128);
     ctx.fillStyle = "rgba(118, 48, 28, 0.40)";
     for (let k = 0; k < 24; k++) {
       ctx.beginPath(); ctx.arc(rand() * 256, rand() * 128, 6 + rand() * 16, 0, Math.PI * 2); ctx.fill();
     }
   } else {
-    ctx.fillStyle = "#8a7f76";
+    ctx.fillStyle = ATLAS_ORBITAL_COLORS.rock;
     ctx.fillRect(0, 0, 256, 128);
     ctx.fillStyle = "rgba(52, 46, 42, 0.42)";
     for (let k = 0; k < 32; k++) {

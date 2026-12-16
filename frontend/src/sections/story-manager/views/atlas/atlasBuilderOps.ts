@@ -1,30 +1,30 @@
+import { ATLAS_BUILDER_COLORS } from "../../../../tokens/palettes/atlasBuilder";
 import * as THREE from "three";
 import { dot, H, W } from "./engine";
 import type { AtlasBase } from "./presets";
 import type { SculptOp } from "./worldSculpt";
 import type { PbrTextureSet } from "./three/atlasPbrTextures";
 
-/** Draw blank-slate base canvas when author clicks "Start Blank" on non-world map types. */
 export function renderBlankBase2D(ctx: CanvasRenderingContext2D, preset: AtlasBase) {
   if (preset === "city") {
-    ctx.fillStyle = "#36442d";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.cityGround;
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(210, 198, 168, 0.06)";
     ctx.lineWidth = 1;
     for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else if (preset === "floorplan") {
-    ctx.fillStyle = "#221b17";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.floorplanGround;
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(196, 162, 128, 0.12)";
     ctx.lineWidth = 1;
     for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else if (preset === "dungeon") {
-    ctx.fillStyle = "#191512";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.dungeonGround;
     ctx.fillRect(0, 0, W, H);
   } else if (preset === "orbital") {
-    ctx.fillStyle = "#080b12";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.orbitalGround;
     ctx.fillRect(0, 0, W, H);
   }
 }
@@ -74,7 +74,7 @@ export function renderSingleBuilderOp2D(
     ctx.lineWidth = Math.max(4, r * 0.65);
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#c9a678";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.tradeRoad;
     ctx.lineWidth = Math.max(2, r * 0.38);
     ctx.setLineDash([6, 4]);
     ctx.stroke();
@@ -87,11 +87,11 @@ export function renderSingleBuilderOp2D(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#3a3029";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.stoneRoadEdge;
       ctx.lineWidth = rw + 5;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#8a7d70";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.stoneRoad;
       ctx.lineWidth = rw;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
@@ -101,7 +101,7 @@ export function renderSingleBuilderOp2D(
       ctx.stroke();
       ctx.setLineDash([]);
     } else {
-      ctx.fillStyle = "#8a7d70";
+      ctx.fillStyle = ATLAS_BUILDER_COLORS.stoneRoad;
       dot(ctx, x, y, r * 0.48);
     }
   } else if (op.k === "city_dirt_road") {
@@ -110,15 +110,15 @@ export function renderSingleBuilderOp2D(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#5a4632";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.dirtRoadEdge;
       ctx.lineWidth = rw + 3;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#9b7e5c";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.dirtRoad;
       ctx.lineWidth = rw;
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#9b7e5c";
+      ctx.fillStyle = ATLAS_BUILDER_COLORS.dirtRoad;
       dot(ctx, x, y, r * 0.4);
     }
   } else if (op.k === "city_wall") {
@@ -131,11 +131,11 @@ export function renderSingleBuilderOp2D(
       ctx.lineWidth = ww + 6;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#7e756c";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.cityWallEdge;
       ctx.lineWidth = ww;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#b8aea2";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.cityWall;
       ctx.lineWidth = Math.max(2, ww * 0.35);
       ctx.setLineDash([7, 5]);
       ctx.stroke();
@@ -143,8 +143,8 @@ export function renderSingleBuilderOp2D(
       // Automatic corner/end bastions
       const ends = [op.pts![0], op.pts![op.pts!.length - 1]];
       for (const [ex, ey] of ends) {
-        ctx.fillStyle = "#8f857a";
-        ctx.strokeStyle = "#221a14";
+        ctx.fillStyle = ATLAS_BUILDER_COLORS.bastion;
+        ctx.strokeStyle = ATLAS_BUILDER_COLORS.bastionOutline;
         ctx.lineWidth = 1.6;
         dot(ctx, ex * W, ey * H, ww * 0.72);
         ctx.stroke();
@@ -156,11 +156,11 @@ export function renderSingleBuilderOp2D(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#4d463e";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.canalStone;
       ctx.lineWidth = cw + 6;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#2a5d70";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.canalWater;
       ctx.lineWidth = cw;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
@@ -168,12 +168,12 @@ export function renderSingleBuilderOp2D(
       ctx.lineWidth = Math.max(2, cw * 0.25);
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#2a5d70";
+      ctx.fillStyle = ATLAS_BUILDER_COLORS.canalWater;
       dot(ctx, x, y, r * 0.6);
     }
   } else if (op.k === "city_park") {
-    ctx.fillStyle = "#3c6638";
-    ctx.strokeStyle = "#254022";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.parkGrass;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.parkEdge;
     ctx.lineWidth = 1.5;
     dot(ctx, x, y, r * 0.65);
     ctx.stroke();
@@ -184,8 +184,8 @@ export function renderSingleBuilderOp2D(
     const ph = (op.h ? op.h * H : r * 1.35);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#988d80";
-    ctx.strokeStyle = "#3c332c";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.plazaPaving;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.plazaEdge;
     ctx.lineWidth = 2;
     ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
     ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
@@ -201,15 +201,15 @@ export function renderSingleBuilderOp2D(
     ctx.fillStyle = "rgba(14, 10, 8, 0.46)";
     ctx.fillRect(-bw * 0.5 + 4, -bh * 0.5 + 4, bw, bh);
     // Two-tone gabled roof
-    ctx.fillStyle = "#b85c3a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.terracotta;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh * 0.5);
-    ctx.fillStyle = "#944428";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.roofShade;
     ctx.fillRect(-bw * 0.5, 0, bw, bh * 0.5);
-    ctx.strokeStyle = "#261812";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.roofOutline;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
     // Roof ridge line
-    ctx.strokeStyle = "#df9a78";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.roofRidge;
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(-bw * 0.46, 0); ctx.lineTo(bw * 0.46, 0); ctx.stroke();
   } else if (op.k === "city_manor") {
@@ -219,30 +219,30 @@ export function renderSingleBuilderOp2D(
     ctx.fillStyle = "rgba(14, 10, 8, 0.48)";
     ctx.fillRect(-bw * 0.5 + 5, -bh * 0.5 + 5, bw, bh);
     // Main wing + side wing
-    ctx.fillStyle = "#7a5244";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.manorMainWing;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    ctx.fillStyle = "#9e6b58";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.manorSideWing;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh * 0.48);
-    ctx.strokeStyle = "#221610";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.manorOutline;
     ctx.lineWidth = 1.8;
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
     // Courtyard inner frame
-    ctx.fillStyle = "#8a7d70";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.stoneRoad;
     ctx.fillRect(-bw * 0.16, -bh * 0.16, bw * 0.32, bh * 0.32);
     ctx.strokeRect(-bw * 0.16, -bh * 0.16, bw * 0.32, bh * 0.32);
   } else if (op.k === "city_tower") {
     const tr = r * 0.38;
     ctx.fillStyle = "rgba(14, 10, 8, 0.46)";
     dot(ctx, x + 3, y + 4, tr);
-    ctx.fillStyle = "#8f8377";
-    ctx.strokeStyle = "#241c16";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.towerStone;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.towerOutline;
     ctx.lineWidth = 1.8;
     dot(ctx, x, y, tr);
     ctx.stroke();
-    ctx.fillStyle = "#5c534a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.darkMasonry;
     dot(ctx, x, y, tr * 0.58);
     // Crenellations
-    ctx.fillStyle = "#b4a89c";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.crenellation;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       dot(ctx, x + Math.cos(a) * tr * 0.84, y + Math.sin(a) * tr * 0.84, Math.max(1.8, tr * 0.14));
@@ -253,19 +253,19 @@ export function renderSingleBuilderOp2D(
     ctx.rotate(rotRad);
     ctx.fillStyle = "rgba(14, 10, 8, 0.52)";
     ctx.fillRect(-kw * 0.5 + 5, -kh * 0.5 + 5, kw, kh);
-    ctx.fillStyle = "#7d746b";
-    ctx.strokeStyle = "#201812";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.keepStone;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.keepOutline;
     ctx.lineWidth = 2;
     ctx.fillRect(-kw * 0.5, -kh * 0.5, kw, kh);
     ctx.strokeRect(-kw * 0.5, -kh * 0.5, kw, kh);
     // Inner keep roof
-    ctx.fillStyle = "#a35437";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.keepRoof;
     ctx.fillRect(-kw * 0.28, -kh * 0.28, kw * 0.56, kh * 0.56);
     ctx.strokeRect(-kw * 0.28, -kh * 0.28, kw * 0.56, kh * 0.56);
     // 4 corner turrets
     const corners = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]];
     for (const [cx, cy] of corners) {
-      ctx.fillStyle = "#968b80";
+      ctx.fillStyle = ATLAS_BUILDER_COLORS.paleMasonry;
       dot(ctx, cx * kw, cy * kh, Math.max(5, r * 0.16));
       ctx.stroke();
     }
@@ -273,10 +273,10 @@ export function renderSingleBuilderOp2D(
     const gw = r * 0.84, gh = r * 0.42;
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#5c534a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.darkMasonry;
     ctx.fillRect(-gw * 0.5, -gh * 0.5, gw, gh);
-    ctx.fillStyle = "#968b80";
-    ctx.strokeStyle = "#201812";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.paleMasonry;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.keepOutline;
     ctx.lineWidth = 1.8;
     dot(ctx, -gw * 0.4, 0, gh * 0.65); ctx.stroke();
     dot(ctx, gw * 0.4, 0, gh * 0.65); ctx.stroke();
@@ -286,9 +286,9 @@ export function renderSingleBuilderOp2D(
     ctx.rotate(rotRad);
     ctx.fillStyle = "rgba(12, 10, 8, 0.4)";
     ctx.fillRect(-bw * 0.5 + 2, -bh * 0.5 + 3, bw, bh);
-    ctx.fillStyle = "#a4988a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.cityBridge;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    ctx.strokeStyle = "#3a312a";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.cityBridgeOutline;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(-bw * 0.5, -bh * 0.5); ctx.lineTo(bw * 0.5, -bh * 0.5);
@@ -298,21 +298,21 @@ export function renderSingleBuilderOp2D(
     const mw = r * 0.72, mh = r * 0.44;
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#d99b52";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.marketCanvas;
     ctx.fillRect(-mw * 0.5, -mh * 0.5, mw, mh);
-    ctx.fillStyle = "#b85c3a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.terracotta;
     for (let sx = -mw * 0.5; sx < mw * 0.5; sx += mw * 0.25) {
       ctx.fillRect(sx, -mh * 0.5, mw * 0.125, mh);
     }
-    ctx.strokeStyle = "#261812";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.roofOutline;
     ctx.lineWidth = 1.4;
     ctx.strokeRect(-mw * 0.5, -mh * 0.5, mw, mh);
   } else if (op.k === "city_dock") {
     const dw = r * 1.1, dh = r * 0.34;
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7a5738";
-    ctx.strokeStyle = "#2e1f12";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.dockTimber;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.dockOutline;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
     ctx.strokeRect(-dw * 0.5, -dh * 0.5, dw, dh);
@@ -324,18 +324,18 @@ export function renderSingleBuilderOp2D(
     const tr = r * 0.42;
     ctx.fillStyle = "rgba(12, 18, 10, 0.38)";
     dot(ctx, x + 3, y + 3, tr);
-    ctx.fillStyle = "#2d5229";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.treeCanopyDark;
     dot(ctx, x, y, tr);
-    ctx.fillStyle = "#487a3d";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.treeCanopyMid;
     dot(ctx, x - tr * 0.22, y - tr * 0.2, tr * 0.68);
-    ctx.fillStyle = "#689a56";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.treeCanopyLight;
     dot(ctx, x + tr * 0.18, y - tr * 0.12, tr * 0.45);
   }
   // --- FLOORPLAN ---
   else if (op.k === "fp_room") {
     const rw = op.w ? op.w * W : r * 2.0;
     const rh = op.h ? op.h * H : r * 1.45;
-    ctx.fillStyle = "#564434";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.roomTimber;
     ctx.fillRect(x - rw * 0.5, y - rh * 0.5, rw, rh);
     // Subtle timber floorboards
     ctx.strokeStyle = "rgba(32, 22, 16, 0.28)";
@@ -343,10 +343,10 @@ export function renderSingleBuilderOp2D(
     for (let fy = y - rh * 0.5 + 10; fy < y + rh * 0.5; fy += 10) {
       ctx.beginPath(); ctx.moveTo(x - rw * 0.5, fy); ctx.lineTo(x + rw * 0.5, fy); ctx.stroke();
     }
-    ctx.strokeStyle = "#1c1511";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.floorplanOutline;
     ctx.lineWidth = 6;
     ctx.strokeRect(x - rw * 0.5, y - rh * 0.5, rw, rh);
-    ctx.strokeStyle = "#b0a494";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.boardSeam;
     ctx.lineWidth = 3;
     ctx.strokeRect(x - rw * 0.5, y - rh * 0.5, rw, rh);
   } else if (op.k === "fp_corridor" && hasPts) {
@@ -354,15 +354,15 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "square";
     ctx.lineJoin = "miter";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#1c1511";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.floorplanOutline;
     ctx.lineWidth = cw + 10;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#b0a494";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.boardSeam;
     ctx.lineWidth = cw + 5;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#5e4b3a";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.corridorTimber;
     ctx.lineWidth = cw;
     ctx.stroke();
   } else if (op.k === "fp_wall" && hasPts) {
@@ -370,18 +370,18 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#1c1511";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.floorplanOutline;
     ctx.lineWidth = ww + 4;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#b8ac9c";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.wallHighlight;
     ctx.lineWidth = ww;
     ctx.stroke();
   } else if (op.k === "fp_door") {
     const dw = Math.max(16, r * 0.72);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6e4e32";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.doorTimber;
     ctx.fillRect(-dw * 0.5, -3, dw, 6);
     ctx.strokeStyle = "rgba(235, 222, 200, 0.65)";
     ctx.lineWidth = 1.4;
@@ -394,8 +394,8 @@ export function renderSingleBuilderOp2D(
     const sw = Math.max(20, r * 0.75), sh = Math.max(26, r * 0.95);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6c5d50";
-    ctx.strokeStyle = "#1c1511";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.stairsStone;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.floorplanOutline;
     ctx.lineWidth = 1.6;
     ctx.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
     ctx.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
@@ -403,11 +403,11 @@ export function renderSingleBuilderOp2D(
       ctx.beginPath(); ctx.moveTo(-sw * 0.5, sy); ctx.lineTo(sw * 0.5, sy); ctx.stroke();
     }
     // Direction arrow
-    ctx.strokeStyle = "#e8c49a";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.stairsArrow;
     ctx.beginPath(); ctx.moveTo(0, sh * 0.32); ctx.lineTo(0, -sh * 0.32); ctx.lineTo(-4, -sh * 0.2); ctx.moveTo(0, -sh * 0.32); ctx.lineTo(4, -sh * 0.2); ctx.stroke();
   } else if (op.k === "fp_pillar") {
-    ctx.fillStyle = "#9c9082";
-    ctx.strokeStyle = "#1c1511";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.pillarStone;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.floorplanOutline;
     ctx.lineWidth = 2;
     dot(ctx, x, y, Math.max(7, r * 0.32));
     ctx.stroke();
@@ -417,8 +417,8 @@ export function renderSingleBuilderOp2D(
     ctx.rotate(rotRad);
     ctx.fillStyle = "rgba(12, 8, 6, 0.4)";
     dot(ctx, 2, 3, tr);
-    ctx.fillStyle = "#8a6240";
-    ctx.strokeStyle = "#28180e";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.tableTimber;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.furnitureOutline;
     ctx.lineWidth = 1.6;
     dot(ctx, 0, 0, tr);
     ctx.stroke();
@@ -426,43 +426,43 @@ export function renderSingleBuilderOp2D(
     const bw = Math.max(22, r * 0.64), bh = Math.max(30, r * 0.88);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#b85c3a";
-    ctx.strokeStyle = "#28180e";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.terracotta;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.furnitureOutline;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    ctx.fillStyle = "#ebe2d4";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.pillow;
     ctx.fillRect(-bw * 0.36, -bh * 0.4, bw * 0.72, bh * 0.22);
   } else if (op.k === "fp_hearth") {
     const hw = Math.max(24, r * 0.7), hh = Math.max(16, r * 0.46);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7c7066";
-    ctx.strokeStyle = "#1e1612";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.hearthStone;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.hearthOutline;
     ctx.lineWidth = 1.6;
     ctx.fillRect(-hw * 0.5, -hh * 0.5, hw, hh);
     ctx.strokeRect(-hw * 0.5, -hh * 0.5, hw, hh);
-    ctx.fillStyle = "#e67232";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.hearthCoal;
     ctx.fillRect(-hw * 0.28, -hh * 0.22, hw * 0.56, hh * 0.46);
   } else if (op.k === "fp_rug") {
     const rw = Math.max(34, r * 1.15), rh = Math.max(24, r * 0.78);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7a3428";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.rugWeave;
     ctx.fillRect(-rw * 0.5, -rh * 0.5, rw, rh);
-    ctx.strokeStyle = "#d9a864";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.brassTrim;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(-rw * 0.42, -rh * 0.4, rw * 0.84, rh * 0.8);
   } else if (op.k === "fp_chest") {
     const cw = Math.max(16, r * 0.52), ch = Math.max(11, r * 0.36);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6e4b2c";
-    ctx.strokeStyle = "#1e140c";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.chestTimber;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.chestOutline;
     ctx.lineWidth = 1.4;
     ctx.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
     ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
-    ctx.fillStyle = "#d9a864";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.brassTrim;
     ctx.fillRect(-2, -2, 4, 4);
   }
   // --- DUNGEON / CAVE ---
@@ -472,24 +472,24 @@ export function renderSingleBuilderOp2D(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#342a24";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.caveRockEdge;
       ctx.lineWidth = tw + 6;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#564a40";
+      ctx.strokeStyle = ATLAS_BUILDER_COLORS.caveCarve;
       ctx.lineWidth = tw;
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#564a40";
+      ctx.fillStyle = ATLAS_BUILDER_COLORS.caveCarve;
       dot(ctx, x, y, r * 0.85);
     }
   } else if (op.k === "cave_chamber") {
-    ctx.fillStyle = "#342a24";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.caveRockEdge;
     dot(ctx, x, y, r * 0.92);
-    ctx.fillStyle = "#5a4d42";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.caveChamber;
     dot(ctx, x, y, r * 0.82);
   } else if (op.k === "cave_pool") {
-    ctx.fillStyle = "#26687a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.cavePool;
     dot(ctx, x, y, r * 0.72);
     ctx.fillStyle = "rgba(116, 212, 232, 0.28)";
     dot(ctx, x - r * 0.12, y - r * 0.1, r * 0.35);
@@ -498,15 +498,15 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#7a220e";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.lavaCrust;
     ctx.lineWidth = lw + 5;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#e86424";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.lavaFlow;
     ctx.lineWidth = lw;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#ffd166";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.lavaCore;
     ctx.lineWidth = Math.max(2, lw * 0.32);
     ctx.stroke();
   } else if (op.k === "cave_crystal") {
@@ -518,8 +518,8 @@ export function renderSingleBuilderOp2D(
     glow.addColorStop(1, "rgba(118, 228, 242, 0)");
     ctx.fillStyle = glow;
     dot(ctx, 0, 0, cr * 2.4);
-    ctx.fillStyle = "#76e4f2";
-    ctx.strokeStyle = "#1b4d5a";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.crystalLight;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.crystalShade;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, -cr); ctx.lineTo(cr * 0.7, 0); ctx.lineTo(0, cr); ctx.lineTo(-cr * 0.7, 0); ctx.closePath();
@@ -532,20 +532,20 @@ export function renderSingleBuilderOp2D(
     glow.addColorStop(1, "rgba(232, 108, 44, 0)");
     ctx.fillStyle = glow;
     dot(ctx, x, y, tr * 4.2);
-    ctx.fillStyle = "#ffbe55";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.torchFlame;
     dot(ctx, x, y, tr * 0.65);
   } else if (op.k === "cave_bridge") {
     const bw = r * 0.96, bh = r * 0.38;
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7c5838";
-    ctx.strokeStyle = "#24160c";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.caveBridge;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.caveBridgeOutline;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
   } else if (op.k === "cave_pillar") {
-    ctx.fillStyle = "#3a3029";
-    ctx.strokeStyle = "#1a1410";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.stoneRoadEdge;
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.cavePillarOutline;
     ctx.lineWidth = 1.8;
     dot(ctx, x, y, Math.max(8, r * 0.38));
     ctx.stroke();
@@ -553,7 +553,7 @@ export function renderSingleBuilderOp2D(
     const dw = Math.max(18, r * 0.72);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.strokeStyle = "#c4b6a4";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.caveDoor;
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-dw * 0.5, 0); ctx.lineTo(dw * 0.5, 0); ctx.stroke();
   }
@@ -584,21 +584,21 @@ export function renderSingleBuilderOp2D(
   } else if (op.k === "orb_star") {
     const sr = Math.max(12, r * 0.42);
     const glow = ctx.createRadialGradient(x, y, sr * 0.2, x, y, sr * 2.6);
-    glow.addColorStop(0, "#fff8d6");
+    glow.addColorStop(0, ATLAS_BUILDER_COLORS.starGlow);
     glow.addColorStop(0.35, "rgba(255, 192, 86, 0.85)");
     glow.addColorStop(1, "rgba(255, 140, 48, 0)");
     ctx.fillStyle = glow;
     dot(ctx, x, y, sr * 2.6);
-    ctx.fillStyle = "#fff4cc";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.starCore;
     dot(ctx, x, y, sr * 0.72);
   } else if (op.k === "orb_station") {
     const sr = Math.max(9, r * 0.32);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.strokeStyle = "#d8e4ec";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.stationOutline;
     ctx.lineWidth = 2;
     ctx.strokeRect(-sr * 0.7, -sr * 0.7, sr * 1.4, sr * 1.4);
-    ctx.fillStyle = "#78c6d8";
+    ctx.fillStyle = ATLAS_BUILDER_COLORS.stationBody;
     dot(ctx, 0, 0, sr * 0.35);
   } else if (op.k === "orb_planet" || op.k === "orb_ringed" || op.k === "orb_moon") {
     const dist = Math.hypot(x - W * 0.5, y - H * 0.5);
@@ -606,7 +606,7 @@ export function renderSingleBuilderOp2D(
     ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, dist, 0, Math.PI * 2); ctx.stroke();
     const pr = op.k === "orb_ringed" ? Math.max(12, r * 0.38) : op.k === "orb_moon" ? Math.max(5, r * 0.24) : Math.max(9, r * 0.32);
-    ctx.fillStyle = op.k === "orb_ringed" ? "#d6b27c" : op.k === "orb_moon" ? "#c2b8ae" : "#569cb4";
+    ctx.fillStyle = op.k === "orb_ringed" ? ATLAS_BUILDER_COLORS.ringedPlanet : op.k === "orb_moon" ? ATLAS_BUILDER_COLORS.moon : ATLAS_BUILDER_COLORS.planet;
     dot(ctx, x, y, pr);
     if (op.k === "orb_ringed") {
       ctx.strokeStyle = "rgba(224, 198, 156, 0.78)";
@@ -619,7 +619,7 @@ export function renderSingleBuilderOp2D(
   if (opts?.selected) {
     ctx.restore();
     ctx.save();
-    ctx.strokeStyle = "#ff9c54";
+    ctx.strokeStyle = ATLAS_BUILDER_COLORS.selectionRing;
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
     if (hasPts) {

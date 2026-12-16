@@ -416,7 +416,10 @@ add_action('wp_ajax_hw_studio_activity_save', static function () {
     }
     $slug = isset($_POST['activity_slug']) ? sanitize_key(wp_unslash($_POST['activity_slug'])) : '';
     $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
-    $raw = isset($_POST['payload']) ? wp_unslash($_POST['payload']) : '';
+    // JSON (or array) body: decoded and shape-checked below, stored via wp_json_encode().
+    $raw = isset($_POST['payload'])
+        ? filter_var(wp_unslash($_POST['payload']), FILTER_UNSAFE_RAW, is_array($_POST['payload']) ? FILTER_REQUIRE_ARRAY : 0)
+        : '';
     $payload = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : []);
     if (!is_array($payload)) {
         $payload = [];

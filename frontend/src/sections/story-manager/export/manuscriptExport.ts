@@ -1,3 +1,4 @@
+import { MANUSCRIPT_EXPORT_COLORS } from "../../../tokens/palettes/manuscriptExport";
 export type ExportChapter = {
   id: number;
   title: string;
@@ -107,12 +108,12 @@ export function compileManuscript(doc: ExportDocument, format: ExportFormat, inc
 <meta charset="utf-8" />
 <title>${escapeHtml(title)}</title>
 <style>
-  body { max-width: 42rem; margin: 3rem auto; padding: 0 1.5rem; font: 18px/1.75 Georgia, serif; color: #1c1917; }
-  .title-page { margin-bottom: 4rem; padding-bottom: 2rem; border-bottom: 1px solid #d6d3d1; }
-  .byline { font-style: italic; color: #57534e; }
+  body { max-width: 42rem; margin: 3rem auto; padding: 0 1.5rem; font: 18px/1.75 Georgia, serif; color: ${MANUSCRIPT_EXPORT_COLORS.body}; }
+  .title-page { margin-bottom: 4rem; padding-bottom: 2rem; border-bottom: 1px solid ${MANUSCRIPT_EXPORT_COLORS.titleDivider}; }
+  .byline { font-style: italic; color: ${MANUSCRIPT_EXPORT_COLORS.byline}; }
   .chapter { page-break-before: always; margin-top: 3rem; }
   hr { border: 0; text-align: center; margin: 2rem 0; }
-  hr::after { content: "* * *"; color: #78716c; }
+  hr::after { content: "* * *"; color: ${MANUSCRIPT_EXPORT_COLORS.sceneBreak}; }
 </style>
 </head>
 <body>

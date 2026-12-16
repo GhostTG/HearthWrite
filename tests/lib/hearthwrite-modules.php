@@ -80,6 +80,9 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteCallingStanding.php',
             'HearthWriteCallingStore.php',
             'HearthWriteProgression.php',
+            // functions.php loads Streaks right after Progression; the reader
+            // streak tick (hw_reader_streak_touch) delegates to hw_streak_touch().
+            'HearthWriteStreaks.php',
             'HearthWriteReaderMilestones.php',
             'HearthWriteAuthorMilestones.php',
             'HearthWriteCommunity.php',

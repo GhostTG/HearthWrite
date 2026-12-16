@@ -1,3 +1,4 @@
+import { ATLAS_WORLD_COLORS } from "../../../../tokens/palettes/atlas";
 import { H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { blur2D, sampleContinuousBiomeColor } from "./worldClimate";
@@ -369,8 +370,8 @@ function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSimulatio
   // Pass 2: Fine Y-sorted canopy crowns & conifer spires
   for (const c of clumps) {
     if (c.biome === 3) {
-      const lit = parchment ? "#9e9878" : "#4b7252";
-      const dark = parchment ? "#726c52" : "#2f4e37";
+      const lit = parchment ? ATLAS_WORLD_COLORS.coniferParchmentLight : ATLAS_WORLD_COLORS.coniferGreenLight;
+      const dark = parchment ? ATLAS_WORLD_COLORS.coniferParchmentDark : ATLAS_WORLD_COLORS.coniferGreenDark;
       const ink = parchment ? "rgba(54, 42, 28, 0.42)" : "rgba(18, 30, 20, 0.40)";
       const offsets: [number, number, number][] = [
         [-c.r * 0.54, 0.45, 0.80],
@@ -407,11 +408,11 @@ function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSimulatio
     } else {
       const isRain = c.biome === 5;
       const baseFill = parchment
-        ? (isRain ? "#94906c" : "#a8a07a")
-        : (isRain ? "#2f6244" : "#4c7844");
+        ? (isRain ? ATLAS_WORLD_COLORS.rainforestParchmentBase : ATLAS_WORLD_COLORS.forestParchmentBase)
+        : (isRain ? ATLAS_WORLD_COLORS.rainforestGreenBase : ATLAS_WORLD_COLORS.forestGreenBase);
       const litFill = parchment
-        ? (isRain ? "#b2ad88" : "#c2ba94")
-        : (isRain ? "#48845c" : "#6b9658");
+        ? (isRain ? ATLAS_WORLD_COLORS.rainforestParchmentLight : ATLAS_WORLD_COLORS.forestParchmentLight)
+        : (isRain ? ATLAS_WORLD_COLORS.rainforestGreenLight : ATLAS_WORLD_COLORS.forestGreenLight);
       const ink = parchment ? "rgba(56, 44, 28, 0.38)" : "rgba(18, 32, 18, 0.36)";
 
       const lobes: [number, number, number][] = [
@@ -726,8 +727,8 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
       ctx.setLineDash([]);
     }
     if (sim.capitals?.length) {
-      const capFill = isNight ? "#e8c89c" : "#f6eedc";
-      const capStroke = isNight ? "#241914" : "#3a2618";
+      const capFill = isNight ? ATLAS_WORLD_COLORS.capitalNightFill : ATLAS_WORLD_COLORS.capitalDayFill;
+      const capStroke = isNight ? ATLAS_WORLD_COLORS.capitalNightStroke : ATLAS_WORLD_COLORS.capitalDayStroke;
       const capRing = isNight ? "rgba(205, 138, 110, 0.72)" : "rgba(184, 92, 58, 0.65)";
       for (const cap of sim.capitals) {
         const cx = cap.x * W;

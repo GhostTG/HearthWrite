@@ -1,3 +1,4 @@
+import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { useRef, useState, type PointerEvent } from "react";
 import { hexToHsv, hsvToHex, validHexColor } from "./atlasMeasure";
 
@@ -17,7 +18,7 @@ export function ColorWheelPicker({
   onSavePreset?: (hex: string) => void;
   onReset?: () => void;
 }) {
-  const resolved = validHexColor(value) || "#b85c3a";
+  const resolved = validHexColor(value) || ATLAS_PIN_COLORS.normal;
   const [hsv, setHsv] = useState<[number, number, number]>(() => hexToHsv(resolved));
   const [hexDraft, setHexDraft] = useState(resolved);
   const [lastProp, setLastProp] = useState(resolved);
