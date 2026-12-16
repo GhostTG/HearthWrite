@@ -88,15 +88,56 @@ export function buildThreeFloorplan(
 
   // Structural obstacle registry so ZERO furniture clips pillars, stairs, hearths, or doorway swings
   const obstacles: ObstaclePx[] = [
-    ...layout.pillars.map((p) => ({ x: p.x, y: p.y, r: p.r + 12 })),
-    ...layout.stairs.map((st) => ({ x: st.x + st.w * 0.5, y: st.y + st.h * 0.5, r: Math.hypot(st.w, st.h) * 0.56 })),
-    ...layout.hearths.map((h) => ({ x: h.x + h.w * 0.5, y: h.y + h.h * 0.5, r: Math.hypot(h.w, h.h) * 0.65 })),
-    ...layout.doors.map((d) => ({ x: d.x, y: d.y, r: d.w * 0.72 })),
+    ...layout.pillars.map((p) => ({ x: p.x, y: p.y, r: p.r + 16 })),
+    ...layout.stairs.map((st) => ({ x: st.x + st.w * 0.5, y: st.y + st.h * 0.5, r: Math.hypot(st.w, st.h) * 0.65 })),
+    ...layout.hearths.map((h) => ({ x: h.x + h.w * 0.5, y: h.y + h.h * 0.5, r: Math.hypot(h.w, h.h) * 0.72 })),
+    ...layout.doors.map((d) => ({ x: d.x, y: d.y, r: d.w * 0.85 })),
   ];
 
-  const doorPts = layout.doors.map((d) => ({ x: d.x, y: d.y, w: d.w }));
-  const hasDoorNear = (mx: number, my: number) =>
-    doorPts.some((d) => Math.hypot(d.x - mx, d.y - my) < Math.max(24, d.w * 0.8));
+  // Exact wall-segment builder that cuts crisp door openings + stone lintel headers (ZERO floating doors!)
+  const buildWallWithOpenings = (x0: number, y0: number, x1: number, y1: number) => {
+    const isHoriz = Math.abs(y1 - y0) < 2;
+    const minC = isHoriz ? Math.min(x0, x1) : Math.min(y0, y1);
+    const maxC = isHoriz ? Math.max(x0, x1) : Math.max(y0, y1);
+    const fixed = isHoriz ? (y0 + y1) * 0.5 : (x0 + x1) * 0.5;
+
+    const openings: Array<[number, number]> = [];
+    for (const d of layout.doors) {
+      const dFixed = isHoriz ? d.y : d.x;
+      const dAlong = isHoriz ? d.x : d.y;
+      if (Math.abs(dFixed - fixed) <= 12 && dAlong > minC + 6 && dAlong < maxC - 6) {
+        const half = Math.max(10, d.w * 0.52);
+        openings.push([Math.max(minC + 4, dAlong - half), Math.min(maxC - 4, dAlong + half)]);
+      }
+    }
+    openings.sort((a, b) => a[0] - b[0]);
+
+    const addSolidSeg = (a: number, b: number, h: number, yBase: number, mat: THREE.Material, withCap: boolean) => {
+      if (b - a < 2) return;
+      const [wx0, wz0] = isHoriz ? toWorldXZ(a, fixed) : toWorldXZ(fixed, a);
+      const [wx1, wz1] = isHoriz ? toWorldXZ(b, fixed) : toWorldXZ(fixed, b);
+      const len = Math.hypot(wx1 - wx0, wz1 - wz0);
+      const ang = -Math.atan2(wz1 - wz0, wx1 - wx0);
+      add(unitBox, mat, (wx0 + wx1) * 0.5, yBase + h * 0.5, (wz0 + wz1) * 0.5, len, h, 0.016, ang);
+      if (withCap) {
+        add(unitBox, stoneCapMat, (wx0 + wx1) * 0.5, yBase + h + 0.002, (wz0 + wz1) * 0.5, len, 0.004, 0.018, ang);
+      }
+    };
+
+    let cursor = minC;
+    for (const [opStart, opEnd] of openings) {
+      if (opStart > cursor) {
+        addSolidSeg(cursor, opStart, wallH, 0, stoneMat, true);
+      }
+      // Wooden sill + stone lintel header right over the exact doorway!
+      addSolidSeg(opStart, opEnd, 0.005, 0, darkWoodMat, false);
+      addSolidSeg(opStart, opEnd, wallH * 0.18, wallH * 0.82, stoneMat, true);
+      cursor = Math.max(cursor, opEnd);
+    }
+    if (cursor < maxC) {
+      addSolidSeg(cursor, maxC, wallH, 0, stoneMat, true);
+    }
+  };
 
   const addChair = (cx: number, cz: number, ang: number) => {
     const seatH = 0.012 * hs;
@@ -279,31 +320,13 @@ export function buildThreeFloorplan(
     }
   };
 
-  // 1. Cutaway Stone Masonry Walls + Room Furniture
+  // 1. Cutaway Stone Masonry Walls (exact door openings + stone lintels) + Room Furniture
   for (const room of layout.rooms) {
     if (!room.isExteriorOpen) {
-      const segs: Array<[number, number, number, number]> = [
-        [room.x, room.y, room.x + room.w, room.y],
-        [room.x + room.w, room.y, room.x + room.w, room.y + room.h],
-        [room.x + room.w, room.y + room.h, room.x, room.y + room.h],
-        [room.x, room.y + room.h, room.x, room.y],
-      ];
-      for (const [x0, y0, x1, y1] of segs) {
-        for (let s = 0; s < 3; s++) {
-          const sx0 = x0 + (x1 - x0) * (s / 3), sy0 = y0 + (y1 - y0) * (s / 3);
-          const sx1 = x0 + (x1 - x0) * ((s + 1) / 3), sy1 = y0 + (y1 - y0) * ((s + 1) / 3);
-          const [ax, az] = toWorldXZ(sx0, sy0), [bx, bz] = toWorldXZ(sx1, sy1);
-          const len = Math.hypot(bx - ax, bz - az);
-          if (len < 0.003) continue;
-          const ang = -Math.atan2(bz - az, bx - ax);
-          if (hasDoorNear((sx0 + sx1) * 0.5, (sy0 + sy1) * 0.5)) {
-            add(unitBox, darkWoodMat, (ax + bx) * 0.5, 0.003, (az + bz) * 0.5, len, 0.006, 0.016, ang);
-          } else {
-            add(unitBox, stoneMat, (ax + bx) * 0.5, wallH * 0.5, (az + bz) * 0.5, len, wallH, 0.016, ang);
-            add(unitBox, stoneCapMat, (ax + bx) * 0.5, wallH + 0.002, (az + bz) * 0.5, len, 0.004, 0.018, ang);
-          }
-        }
-      }
+      buildWallWithOpenings(room.x, room.y, room.x + room.w, room.y);
+      buildWallWithOpenings(room.x + room.w, room.y, room.x + room.w, room.y + room.h);
+      buildWallWithOpenings(room.x + room.w, room.y + room.h, room.x, room.y + room.h);
+      buildWallWithOpenings(room.x, room.y + room.h, room.x, room.y);
     }
     populateRoom(room);
   }

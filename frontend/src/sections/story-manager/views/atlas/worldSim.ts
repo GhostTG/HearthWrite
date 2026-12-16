@@ -15,23 +15,23 @@ const MAX_SIM_CACHE = 8;
 type TectonicPlate = { x: number; y: number; land: boolean; bias: number; vx: number; vy: number; scale: number };
 
 function buildTectonicPlates(rand: () => number): { plates: TectonicPlate[]; seeds: LandmassSeed[] } {
-  // 2 to 5 continental plates + 3 to 5 oceanic plates scattered freely (NO fixed grid!)
-  const landCount = 2 + Math.floor(rand() * 4); // 2, 3, 4, or 5 continents
-  const oceanCount = 3 + Math.floor(rand() * 3);
+  // 4 to 7 distinct continental plates + 4 to 6 oceanic basins for true multi-continent worlds!
+  const landCount = 4 + Math.floor(rand() * 4); // 4, 5, 6, or 7 continents
+  const oceanCount = 4 + Math.floor(rand() * 3);
   const plates: TectonicPlate[] = [];
   const seeds: LandmassSeed[] = [];
 
   let tries = 0;
-  while (plates.length < landCount && tries < 120) {
+  while (plates.length < landCount && tries < 220) {
     tries++;
-    const x = 0.22 + rand() * 0.56;
-    const y = 0.22 + rand() * 0.56;
-    const minDist = landCount >= 4 ? 0.21 : 0.26;
-    if (plates.every((p) => Math.hypot((p.x - x) * 1.15, p.y - y) > minDist)) {
+    const x = 0.19 + rand() * 0.62;
+    const y = 0.20 + rand() * 0.60;
+    const minDist = landCount >= 6 ? 0.16 : 0.19;
+    if (plates.every((p) => Math.hypot((p.x - x) * 1.12, p.y - y) > minDist)) {
       const a = rand() * Math.PI * 2;
-      const scale = 0.52 + rand() * 0.78; // wildly varied continent sizes (major continent + smaller sub-continents)!
-      plates.push({ x, y, land: true, bias: 0.22 + rand() * 0.22, vx: Math.cos(a), vy: Math.sin(a), scale });
-      seeds.push({ x, y, area: scale * 0.08 });
+      const scale = 0.42 + rand() * 0.56;
+      plates.push({ x, y, land: true, bias: 0.32 + rand() * 0.20, vx: Math.cos(a), vy: Math.sin(a), scale });
+      seeds.push({ x, y, area: scale * 0.06 });
     }
   }
   // Anchor outer oceanic basins near corners/edges so tectonic plates naturally pull away from walls
@@ -130,18 +130,33 @@ export function simulateWorld(
   const coastSin = Math.sin(coastAng);
   const coastCurve = (rand() - 0.5) * 0.35;
 
-  // Archipelago: 1 to 3 curved volcanic arcs at arbitrary angles
-  const arcCount = 1 + Math.floor(rand() * 3);
-  const volcanicArcs: Array<{ cx: number; cy: number; ang: number; len: number; bend: number; spread: number }> = [];
+  // Archipelago: 18 to 28 discrete scattered volcanic & coral island kernels along 2-3 arcs (NO giant blob!)
+  const islands: Array<{ x: number; y: number; rx: number; ry: number; ang: number; peak: number }> = [];
   if (style === "archipelago") {
-    for (let c = 0; c < arcCount; c++) {
-      volcanicArcs.push({
-        cx: 0.25 + rand() * 0.50,
-        cy: 0.25 + rand() * 0.50,
+    const arcCount = 2 + Math.floor(rand() * 2);
+    const totalIslands = 18 + Math.floor(rand() * 11);
+    const arcs = Array.from({ length: arcCount }, () => ({
+      cx: 0.24 + rand() * 0.52,
+      cy: 0.24 + rand() * 0.52,
+      ang: rand() * Math.PI,
+      len: 0.26 + rand() * 0.26,
+      bend: (rand() - 0.5) * 0.22,
+    }));
+    for (let m = 0; m < totalIslands; m++) {
+      const arc = arcs[m % arcs.length];
+      const t = (rand() - 0.5) * 2;
+      const u = t * arc.len;
+      const v = t * t * arc.bend + (rand() - 0.5) * 0.14;
+      const ix = Math.max(0.14, Math.min(0.86, arc.cx + u * Math.cos(arc.ang) - v * Math.sin(arc.ang)));
+      const iy = Math.max(0.14, Math.min(0.86, arc.cy + u * Math.sin(arc.ang) + v * Math.cos(arc.ang)));
+      const isMajor = m < 4;
+      islands.push({
+        x: ix,
+        y: iy,
+        rx: isMajor ? 0.055 + rand() * 0.032 : 0.022 + rand() * 0.026,
+        ry: isMajor ? 0.038 + rand() * 0.026 : 0.016 + rand() * 0.022,
         ang: rand() * Math.PI,
-        len: 0.26 + rand() * 0.28,
-        bend: (rand() - 0.5) * 0.24,
-        spread: 0.08 + rand() * 0.07,
+        peak: isMajor ? 0.72 + rand() * 0.25 : 0.48 + rand() * 0.34,
       });
     }
   }
@@ -183,7 +198,7 @@ export function simulateWorld(
       // geography (never letting an outer border mask shift seaLevel and flood interior seas!)
       const marginDrop = 0;
 
-      let macro = 0;
+      let macro: number;
 
       if (style === "continents" && continentData) {
         // Organic warped tectonic Voronoi plates with natural colliding mountain uplift & oceanic rifts
@@ -201,9 +216,9 @@ export function simulateWorld(
         const plateBlend = Math.min(1, edgeGap / 0.16);
         macro = p1.bias * (0.45 + plateBlend * 0.55) + p2.bias * (1 - plateBlend) * 0.45;
         // Convergent mountain uplift along colliding plate boundaries
-        const collision = p1.land !== p2.land && edgeGap < 0.12 ? (1 - edgeGap / 0.12) * 0.22 : 0;
-        // Natural ocean trench between two separate land plates
-        const rift = p1.land && p2.land && edgeGap < 0.13 ? (1 - edgeGap / 0.13) * 0.58 : 0;
+        const collision = p1.land !== p2.land && edgeGap < 0.11 ? (1 - edgeGap / 0.11) * 0.24 : 0;
+        // Deep guaranteed ocean strait between two separate continental plates so continents stay clearly distinct!
+        const rift = p1.land && p2.land && edgeGap < 0.16 ? (1 - edgeGap / 0.16) * 1.18 : 0;
         macro = macro + collision - rift - marginDrop;
       } else if (style === "single") {
         // Asymmetric, elongated, curved supercontinent with deep organic gulfs (never a circle!)
@@ -213,25 +228,24 @@ export function simulateWorld(
         const v = -dx * singleSin + dy * singleCos + u * u * singleCurve;
         const dist = Math.hypot(u / (singleRx * 1.18), v / (singleRy * 0.62));
         const ang = Math.atan2(v, u);
-        // Carve 2 asymmetric ocean gulfs so single continents have dramatic peninsulas
         const gulf = Math.sin(ang * 2 + offX) * 0.20 + Math.cos(ang * 3 + offY) * 0.18;
         macro = 0.46 - Math.pow(dist, 1.35) * 0.62 + gulf - marginDrop;
       } else if (style === "archipelago") {
-        // High-frequency fractured volcanic arcs + scattered islets
-        let bestArc = -0.55;
-        for (const arc of volcanicArcs) {
-          const dx = px - arc.cx;
-          const dy = py - arc.cy;
-          const u = dx * Math.cos(arc.ang) + dy * Math.sin(arc.ang);
-          const v = -dx * Math.sin(arc.ang) + dy * Math.cos(arc.ang);
-          const clampedU = Math.max(-arc.len, Math.min(arc.len, u));
-          const curveV = (clampedU / arc.len) * (clampedU / arc.len) * arc.bend;
-          const dist = Math.hypot(u - clampedU, v - curveV);
-          const val = 0.42 - (dist / arc.spread) * 0.42;
-          if (val > bestArc) bestArc = val;
+        // Discrete scattered island kernels with high-frequency jagged coves (NO merged mainland blob!)
+        let bestIsl = -0.65;
+        for (const isl of islands) {
+          const dx = px - isl.x;
+          const dy = py - isl.y;
+          const u = dx * Math.cos(isl.ang) + dy * Math.sin(isl.ang);
+          const v = -dx * Math.sin(isl.ang) + dy * Math.cos(isl.ang);
+          const dist = Math.hypot(u / isl.rx, v / isl.ry);
+          if (dist < 1.9) {
+            const val = isl.peak * (1 - Math.pow(dist / 1.45, 1.6)) - 0.12;
+            if (val > bestIsl) bestIsl = val;
+          }
         }
-        const volcanicPeaks = detailNoise(px * 11.5 + offX + 2.3, py * 11.5 + offY + 8.1, 3) * 0.44;
-        macro = bestArc * 0.65 + volcanicPeaks - marginDrop;
+        const coveDetail = detailNoise(px * 14.0 + offX, py * 14.0 + offY, 3) * 0.22;
+        macro = bestIsl + coveDetail;
       } else if (style === "inland_sea") {
         // Warped, asymmetric, tilted Mediterranean-style inland sea with deep outer gulfs & straits
         const dx = px - basinCx;
@@ -240,8 +254,8 @@ export function simulateWorld(
         const v = (-dx * basinSin + dy * basinCos) / (basinRy * 0.78);
         const r = Math.hypot(u, v);
         const ang = Math.atan2(v, u);
-        const outerBays = Math.sin(ang * 2 + offX) * 0.28 + Math.cos(ang * 3 + offY) * 0.24;
-        const basinCut = r < 1.05 ? -1.45 * Math.pow(1 - r / 1.05, 1.1) : 0;
+        const outerBays = Math.sin(ang * 2 + offX) * 0.34 + Math.cos(ang * 3 + offY) * 0.28;
+        const basinCut = r < 1.08 ? -1.85 * Math.pow(1 - r / 1.08, 1.05) : 0;
         const landRim = 0.44 - Math.max(0, r - 1.12) * 0.66 + outerBays;
         const aDiff1 = Math.abs(Math.atan2(Math.sin(ang - straitAngle), Math.cos(ang - straitAngle)));
         const strait1 = aDiff1 < 0.28 ? Math.cos((aDiff1 / 0.28) * (Math.PI / 2)) * 0.58 : 0;
@@ -261,7 +275,8 @@ export function simulateWorld(
         macro = shelf + offshore;
       }
 
-      rawHeights[k] = macro + fbm + totalRidge * 0.26;
+      const fbmWeight = style === "archipelago" ? 0.14 : style === "continents" ? 0.46 : 0.72;
+      rawHeights[k] = macro + fbm * fbmWeight + totalRidge * 0.18;
       ridges[k] = totalRidge;
     }
   }
@@ -283,9 +298,19 @@ export function simulateWorld(
       const x = i / cols;
       const k = j * cols + i;
       const rel = rawHeights[k] - seaLevel;
-      let h = rel >= 0
-        ? Math.min(1, Math.pow(Math.min(1, rel / maxLand), 1.65) * 0.78 + ridges[k] * 0.32)
-        : -Math.min(1, -rel / maxDepth);
+      let h: number;
+      if (rel >= 0) {
+        // Earth-like hypsometric curve: ~62% of land forms broad, flat lowland plains/basins (0.02..0.16),
+        // while localized tectonic spines rise steeply into alpine mountain ranges (0.45..0.95)!
+        const norm = Math.min(1, rel / maxLand);
+        const plainsBase = norm < 0.62
+          ? 0.015 + (norm / 0.62) * 0.145
+          : 0.16 + Math.pow((norm - 0.62) / 0.38, 1.5) * 0.56;
+        const alpineBelt = Math.max(0, norm - 0.46) / 0.54;
+        h = Math.min(1, plainsBase + ridges[k] * alpineBelt * 0.38);
+      } else {
+        h = -Math.min(1, -rel / maxDepth);
+      }
 
       // Post-calibration warped organic ocean margin (never shifts seaLevel, never hugs walls, never circles!)
       if (style !== "coast") {
@@ -384,7 +409,7 @@ export function simulateWorld(
       : style === "single"
         ? [{ x: 0.5, y: 0.5, area: 0.32 }]
         : style === "archipelago"
-          ? volcanicArcs.map((a) => ({ x: a.cx, y: a.cy, area: 0.05 }))
+          ? islands.slice(0, 8).map((a) => ({ x: a.x, y: a.y, area: 0.03 }))
           : style === "inland_sea"
             ? [{ x: basinCx, y: basinCy, area: 0.16 }]
             : [{ x: 0.5 - coastSin * 0.24, y: 0.5 + coastCos * 0.24, area: 0.28 }];

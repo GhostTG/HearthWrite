@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
+import { hasBlankOp } from "./worldSculpt";
+import { renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderDungeon, renderOrbital } from "./renderGenres";
@@ -92,7 +94,12 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
       const hiRes = !p.preview ? getCachedHiResWorld(p.seed, ws, wc, wsl) : undefined;
       renderWorld(scene, hiRes);
     } else {
-      renderers[p.preset](scene);
+      if (hasBlankOp(p.sculptOps)) {
+        renderBlankBase2D(ctx, p.preset);
+      } else {
+        renderers[p.preset](scene);
+      }
+      renderBuilderOps2D(ctx, p.preset, p.sculptOps);
     }
   };
 

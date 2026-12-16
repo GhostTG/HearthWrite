@@ -1,4 +1,5 @@
 import { color, dot, H, layer, mix, noise2D, path, random, W, type RGB, type Scene } from "./engine";
+import { drawMapVignette, drawWarmLightPool } from "./atlas2dCraft";
 
 function makeRaster(cols: number, rows: number) {
   const c = document.createElement("canvas");
@@ -361,7 +362,24 @@ export function renderDungeon(scene: Scene) {
           dot(ctx, px, py, 1.7 + rand() * 1.9);
         }
       }
+
+      // Tier 2 2D Cave Parity: glowing bioluminescent crystal cluster & warm torchlight pool
+      if (!preview) {
+        drawWarmLightPool(ctx, rx, ry, rm.rx * W * 1.15, 0.26);
+        if (idx % 2 === 1) {
+          const cx = rx + rm.rx * W * 0.35;
+          const cy = ry - rm.ry * H * 0.25;
+          const cGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 22);
+          cGlow.addColorStop(0, "rgba(116, 228, 242, 0.62)");
+          cGlow.addColorStop(1, "rgba(42, 148, 168, 0)");
+          ctx.fillStyle = cGlow;
+          dot(ctx, cx, cy, 22);
+          ctx.fillStyle = "rgba(182, 246, 255, 0.92)";
+          dot(ctx, cx, cy, 3.2);
+        }
+      }
     });
+    if (!preview) drawMapVignette(ctx, W, H, 0.32);
   });
 }
 

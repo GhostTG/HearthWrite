@@ -2,7 +2,8 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
-import { applySculptOps, type SculptOp } from "./worldSculpt";
+import { applySculptOps, hasBlankOp, type SculptOp } from "./worldSculpt";
+import { buildBuilderOpsThree, renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
 import { renderWorld } from "./renderWorld";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
@@ -19,6 +20,7 @@ import { buildThreeWorld, type WorldSceneResult } from "./three/buildThreeWorld"
 import { buildThreeCity, type ThreeSceneResult } from "./three/buildThreeCity";
 import { buildThreeFloorplan } from "./three/buildThreeFloorplan";
 import { buildThreeOrbital } from "./three/buildThreeOrbital";
+import { buildThreeCave } from "./three/buildThreeCave";
 
 export type Atlas3DPin = {
   id: number;
@@ -192,6 +194,12 @@ export default function Atlas3DCanvas({
 
       if (isOrbital) {
         const res = buildThreeOrbital(seed, exaggeration);
+        if (sculptOps?.length) {
+          const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          res.group.add(userBuilt.group);
+          const origDispose = res.dispose;
+          res.dispose = () => { origDispose(); userBuilt.dispose(); };
+        }
         activeSceneRef.current = res;
         tr.contentRoot.add(res.group);
         return;
@@ -237,20 +245,63 @@ export default function Atlas3DCanvas({
         worldResultRef.current = wr;
         tr.contentRoot.add(wr.group);
       } else if (preset === "city") {
-        renderCity(scene2d);
+        const isBlank = hasBlankOp(sculptOps);
+        if (isBlank) {
+          renderBlankBase2D(ctx, preset);
+          renderBuilderOps2D(ctx, preset, sculptOps);
+        } else {
+          renderCity(scene2d);
+        }
         const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-        const res = buildThreeCity(sim, off, tr.pbr, exaggeration);
+        const res = isBlank
+          ? buildBuilderOpsThree(preset, sculptOps, tr.pbr)
+          : buildThreeCity(sim, off, tr.pbr, exaggeration);
+        if (!isBlank && sculptOps?.length) {
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          res.group.add(extra.group);
+          const orig = res.dispose;
+          res.dispose = () => { orig(); extra.dispose(); };
+        }
         activeSceneRef.current = res;
         tr.contentRoot.add(res.group);
       } else if (preset === "floorplan") {
-        renderFloorplan(scene2d);
+        const isBlank = hasBlankOp(sculptOps);
+        if (isBlank) {
+          renderBlankBase2D(ctx, preset);
+          renderBuilderOps2D(ctx, preset, sculptOps);
+        } else {
+          renderFloorplan(scene2d);
+        }
         const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
-        const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration);
+        const res = isBlank
+          ? buildBuilderOpsThree(preset, sculptOps, tr.pbr)
+          : buildThreeFloorplan(layout, off, tr.pbr, exaggeration);
+        if (!isBlank && sculptOps?.length) {
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          res.group.add(extra.group);
+          const orig = res.dispose;
+          res.dispose = () => { orig(); extra.dispose(); };
+        }
+        activeSceneRef.current = res;
+        tr.contentRoot.add(res.group);
+      } else if (preset === "dungeon") {
+        if (hasBlankOp(sculptOps)) {
+          renderBlankBase2D(ctx, preset);
+        } else {
+          renderDungeon(scene2d);
+        }
+        renderBuilderOps2D(ctx, preset, sculptOps);
+        const res = buildThreeCave(seed, off, tr.pbr, exaggeration);
+        if (sculptOps?.length) {
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          res.group.add(extra.group);
+          const orig = res.dispose;
+          res.dispose = () => { orig(); extra.dispose(); };
+        }
         activeSceneRef.current = res;
         tr.contentRoot.add(res.group);
       } else {
-        // Fallback 3D shadowed plane for dungeon / uploaded image / sketch
-        if (preset === "dungeon") renderDungeon(scene2d);
+        // Fallback 3D shadowed plane for uploaded image / sketch
         const tex = new THREE.CanvasTexture(off);
         tex.colorSpace = THREE.SRGBColorSpace;
         const geo = new THREE.PlaneGeometry(2.0, 1.25);

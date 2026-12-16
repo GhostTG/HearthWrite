@@ -3,7 +3,12 @@ import type { WorldSimulation } from "./worldSimTypes";
 
 import type { StampKind } from "./worldStamps";
 
-export type SculptBrush = "raise" | "lower" | "smooth" | "water" | "biome" | "stamp";
+export type SculptBrush =
+  | "raise" | "lower" | "smooth" | "water" | "biome" | "stamp" | "blank"
+  | "city_house" | "city_tower" | "city_road" | "city_park"
+  | "fp_room" | "fp_table" | "fp_bed" | "fp_hearth"
+  | "cave_carve" | "cave_crystal" | "cave_pool"
+  | "orb_planet" | "orb_ringed" | "orb_moon";
 
 export interface SculptOp {
   /** Brush tool kind */
@@ -30,6 +35,36 @@ export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> = [
   ["biome", "Paint Biome"],
   ["stamp", "Stamp"],
 ];
+
+export const BUILDER_BRUSHES_BY_PRESET: Record<string, ReadonlyArray<readonly [SculptBrush, string]>> = {
+  world: SCULPT_BRUSHES,
+  city: [
+    ["city_house", "Place House"],
+    ["city_tower", "Place Tower"],
+    ["city_road", "Paint Road"],
+    ["city_park", "Place Park"],
+  ],
+  floorplan: [
+    ["fp_room", "Add Room"],
+    ["fp_table", "Place Table"],
+    ["fp_bed", "Place Bed"],
+    ["fp_hearth", "Place Hearth"],
+  ],
+  dungeon: [
+    ["cave_carve", "Carve Tunnel"],
+    ["cave_crystal", "Place Crystal"],
+    ["cave_pool", "Water Pool"],
+  ],
+  orbital: [
+    ["orb_planet", "Add Planet"],
+    ["orb_ringed", "Ringed Giant"],
+    ["orb_moon", "Add Moon"],
+  ],
+};
+
+export function hasBlankOp(ops?: SculptOp[]): boolean {
+  return Boolean(ops?.some((o) => o.k === "blank"));
+}
 
 export const SCULPT_BIOMES: ReadonlyArray<readonly [number, string]> = [
   [6, "Plains"],
@@ -129,6 +164,14 @@ export function applySculptOps(base: WorldSimulation, ops: SculptOp[]): WorldSim
   let touchedCoast = false;
 
   for (const op of ops) {
+    if (op.k === "blank") {
+      heights.fill(-0.35);
+      ridges.fill(0);
+      lakeMask.fill(0);
+      riparian.fill(0);
+      touchedCoast = true;
+      continue;
+    }
     const cx = op.x * cols;
     const cy = op.y * rows;
     const radX = Math.max(2.5, op.r * cols);

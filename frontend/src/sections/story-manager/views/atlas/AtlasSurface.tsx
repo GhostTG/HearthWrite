@@ -21,7 +21,7 @@ import { TOOLS, type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
 import {
-  applySculptOps, parseSculptOps, sampleBiomeAt, SCULPT_BIOMES, SCULPT_BRUSHES, serializeSculptOps,
+  applySculptOps, BUILDER_BRUSHES_BY_PRESET, parseSculptOps, sampleBiomeAt, SCULPT_BIOMES, serializeSculptOps,
   snapVertexToGeography, type SculptBrush, type SculptOp,
 } from "./worldSculpt";
 import { AUTHOR_STAMP_KINDS, type StampKind } from "./worldStamps";
@@ -205,16 +205,20 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     setSculptPicking(false);
   }
 
+  const canEditMap = preset in BUILDER_BRUSHES_BY_PRESET;
+  const activeBrushes = BUILDER_BRUSHES_BY_PRESET[preset] ?? BUILDER_BRUSHES_BY_PRESET.world;
+  const effectiveBrush: SculptBrush = activeBrushes.some(([id]) => id === sculptBrush) ? sculptBrush : activeBrushes[0][0];
+
   function applyBrushAt(x: number, y: number) {
     const op: SculptOp = {
-      k: sculptBrush,
+      k: effectiveBrush,
       x,
       y,
       r: sculptRadius,
-      s: sculptBrush === "smooth" ? 0.85 : 0.65,
-      ...(sculptBrush === "biome" ? { b: sculptBiome } : {}),
-      ...(sculptBrush === "raise" && sculptRaiseBiome >= 0 ? { b: sculptRaiseBiome } : {}),
-      ...(sculptBrush === "stamp" ? { st: sculptStamp } : {}),
+      s: effectiveBrush === "smooth" ? 0.85 : 0.65,
+      ...(effectiveBrush === "biome" ? { b: sculptBiome } : {}),
+      ...(effectiveBrush === "raise" && sculptRaiseBiome >= 0 ? { b: sculptRaiseBiome } : {}),
+      ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
     };
     const next = [...sculptOpsRef.current, op];
     sculptOpsRef.current = next;
@@ -228,12 +232,20 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     }
   }
 
+  function startBlankMap() {
+    const blankOp: SculptOp = { k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 };
+    setSculptOps([blankOp]);
+    setSculptRedo([]);
+    sculptOpsRef.current = [blankOp];
+    editMap({ sculpt_ops: serializeSculptOps([blankOp]) });
+  }
+
   function onViewportPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (sculptMode && preset === "world" && event.button === 0) {
+    if (sculptMode && canEditMap && event.button === 0) {
       const pt = mapNormCoords(event);
       if (pt) {
         event.preventDefault();
-        if (sculptPicking || event.altKey) {
+        if (preset === "world" && (sculptPicking || event.altKey)) {
           pickTerrainAt(pt.x, pt.y);
           return;
         }
@@ -248,14 +260,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (sculptingRef.current && sculptMode && preset === "world") {
+    if (sculptingRef.current && sculptMode && canEditMap) {
       const pt = mapNormCoords(event);
-      const step =
-        sculptBrush === "stamp"
-          ? Math.max(0.028, sculptRadius * 1.1)
-          : sculptBrush === "water" && sculptRadius <= 0.024
-            ? Math.max(0.004, sculptRadius * 0.45)
-            : 0.022;
+      const isDiscreteProp =
+        effectiveBrush === "stamp" ||
+        effectiveBrush.startsWith("city_") ||
+        effectiveBrush.startsWith("fp_") ||
+        effectiveBrush.startsWith("orb_") ||
+        effectiveBrush === "cave_crystal";
+      const step = isDiscreteProp
+        ? Math.max(0.045, sculptRadius * 1.2)
+        : effectiveBrush === "water" && sculptRadius <= 0.024
+          ? Math.max(0.004, sculptRadius * 0.45)
+          : 0.022;
       if (pt && (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step)) {
         applyBrushAt(pt.x, pt.y);
       }
@@ -429,8 +446,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }}>New seed</button> : null}
         <button type="button" className="btn sm" aria-pressed={list} onClick={() => setList(!list)}>{list ? "Canvas" : "Markers"}</button>
         <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
-          {preset === "world" ? (
-            <ModeToggle label="Sculpt" pressed={sculptMode} disabled={busy} onClick={() => setSculptMode(!sculptMode)} />
+          {canEditMap ? (
+            <ModeToggle label={preset === "world" ? "Sculpt" : "Edit"} pressed={sculptMode} disabled={busy} onClick={() => {
+              if (!sculptMode && viewMode !== "2d") setViewMode("2d");
+              setSculptMode(!sculptMode);
+            }} />
           ) : null}
           <ModeToggle label="Temporal" pressed={temporal} disabled={busy} onClick={() => {
             setPlaying(false); setCompare(null); onDraft(null);
@@ -532,15 +552,15 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </> : null}
             {preset === "image" && !image ? <button type="button" className="btn sm" onClick={() => file.current?.click()}>Upload image</button> : null}
           </div> : null}
-          {preset === "world" && sculptMode ? (
-            <div className="atlas-sculpt-bar" role="toolbar" aria-label="Terrain sculpting brushes">
-              <div className="seg" role="group" aria-label="Sculpt brush">
-                {SCULPT_BRUSHES.map(([id, name]) => (
+          {canEditMap && sculptMode ? (
+            <div className="atlas-sculpt-bar" role="toolbar" aria-label="Map editing brushes">
+              <div className="seg" role="group" aria-label="Edit brush">
+                {activeBrushes.map(([id, name]) => (
                   <button
                     type="button"
                     key={id}
-                    className={sculptBrush === id ? "on" : undefined}
-                    aria-pressed={sculptBrush === id}
+                    className={effectiveBrush === id ? "on" : undefined}
+                    aria-pressed={effectiveBrush === id}
                     onClick={() => {
                       setSculptBrush(id);
                       if (id === "water" && sculptRadius > 0.022) setSculptRadius(0.012);
@@ -550,7 +570,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                   </button>
                 ))}
               </div>
-              {sculptBrush === "raise" ? (
+              {preset === "world" && effectiveBrush === "raise" ? (
                 <>
                   <select aria-label="Raise terrain biome" value={sculptRaiseBiome} onChange={(e) => setSculptRaiseBiome(Number(e.target.value))}>
                     <option value={-1}>Match Nearby</option>
@@ -599,6 +619,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               </label>
               <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={undoSculpt}>Undo</button>
               <button type="button" className="btn sm" disabled={!sculptRedo.length} onClick={redoSculpt}>Redo</button>
+              <button type="button" className="btn sm" onClick={startBlankMap}>Start Blank</button>
               <button type="button" className="btn sm" disabled={!sculptOps.length} onClick={resetSculpt}>Reset to Seed</button>
             </div>
           ) : null}
