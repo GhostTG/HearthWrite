@@ -81,6 +81,14 @@ export default function Atlas3DCanvas({
     pbr: PbrTextureSet;
     contentRoot: THREE.Group;
   } | null>(null);
+  const heldKeysRef = useRef<Set<string>>(new Set());
+  const lastFrameMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    const clearKeys = () => heldKeysRef.current.clear();
+    window.addEventListener("blur", clearKeys);
+    return () => window.removeEventListener("blur", clearKeys);
+  }, []);
 
   useEffect(() => {
     targetCamRef.current = createDefaultCamera(viewMode, preset);
@@ -374,9 +382,37 @@ export default function Atlas3DCanvas({
       if (flyCam) targetCamRef.current = flyCam;
     }
 
+    const dt = lastFrameMsRef.current > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMsRef.current) / 1000)) : 1 / 60;
+    lastFrameMsRef.current = nowMs;
+
     const cam = camRef.current;
     const tgt = targetCamRef.current;
-    const damp = 0.14;
+
+    // Continuous 60fps WASD / Arrow camera pan (zero OS key-repeat delay, controlled speed)
+    const keys = heldKeysRef.current;
+    let moveF = 0;
+    let moveR = 0;
+    if (keys.has("w") || keys.has("arrowup")) moveF += 1;
+    if (keys.has("s") || keys.has("arrowdown")) moveF -= 1;
+    if (keys.has("d") || keys.has("arrowright")) moveR += 1;
+    if (keys.has("a") || keys.has("arrowleft")) moveR -= 1;
+    const hasKeyMove = moveF !== 0 || moveR !== 0;
+    if (hasKeyMove) {
+      const len = Math.hypot(moveF, moveR);
+      moveF /= len;
+      moveR /= len;
+      const baseSpeed = viewMode === "street" ? 0.22 : 0.36;
+      const distScale = Math.max(0.35, Math.min(1.35, tgt.distance / 1.5));
+      const delta = baseSpeed * distScale * dt;
+      const fwdX = -Math.sin(tgt.yaw);
+      const fwdZ = -Math.cos(tgt.yaw);
+      const rightX = Math.cos(tgt.yaw);
+      const rightZ = -Math.sin(tgt.yaw);
+      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + (fwdX * moveF + rightX * moveR) * delta));
+      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (fwdZ * moveF + rightZ * moveR) * delta));
+    }
+
+    const damp = hasKeyMove ? 0.24 : 0.16;
     cam.target[0] += (tgt.target[0] - cam.target[0]) * damp;
     cam.target[1] += (tgt.target[1] - cam.target[1]) * damp;
     cam.target[2] += (tgt.target[2] - cam.target[2]) * damp;
@@ -564,23 +600,20 @@ export default function Atlas3DCanvas({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const step = viewMode === "street" ? 0.045 : 0.08;
-    const tgt = targetCamRef.current;
-    const fwdX = -Math.sin(tgt.yaw), fwdZ = -Math.cos(tgt.yaw);
-    const rightX = Math.cos(tgt.yaw), rightZ = -Math.sin(tgt.yaw);
-    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + fwdX * step));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + fwdZ * step));
-    } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - fwdX * step));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] - fwdZ * step));
-    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + rightX * step));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + rightZ * step));
-    } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - rightX * step));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] - rightZ * step));
+    const k = e.key.toLowerCase();
+    if (k === "w" || k === "a" || k === "s" || k === "d" || k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright") {
+      e.preventDefault();
+      setFlythroughActive(false);
+      heldKeysRef.current.add(k);
     }
+  };
+
+  const onKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    heldKeysRef.current.delete(e.key.toLowerCase());
+  };
+
+  const onBlur = () => {
+    heldKeysRef.current.clear();
   };
 
   if (webglError) {
@@ -602,6 +635,8 @@ export default function Atlas3DCanvas({
       onPointerCancel={onPointerUp}
       onWheel={onWheel}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onBlur={onBlur}
       onContextMenu={(e) => e.preventDefault()}
     >
       <canvas ref={glCanvasRef} className="atlas-3d-gl" />
