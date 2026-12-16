@@ -1,63 +1,88 @@
 import { useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import { mergeAttributes } from "@tiptap/core";
 import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
-import { ManagerRequestError, postManager } from "./api";
+import { postManager } from "./api";
 import { FormatBar } from "./FormatBar";
-import type { ChapterRow, SaveState } from "./types";
+import { CodexMention } from "./mention";
+import { MentionCard, MentionMenu, type QuickCreateKind } from "./mention-ui";
+import { countWords } from "./format";
+import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
+import { FindReplaceBar } from "./writing/FindReplaceBar";
+import { ChapterEditorFooter, SelectionCapturePopover } from "./writing/ChapterEditorChrome";
+import { useChapterMentions } from "./writing/useChapterMentions";
+import { useChapterSave } from "./writing/useChapterSave";
+import "./writing/writing-studio.css";
 
 type ChapterEditorProps = {
   boot: StoryManagerBoot;
   chapter: ChapterRow;
+  zen?: boolean;
+  restorePayload?: { key: number; title: string; html: string } | null;
   content: string;
+  entities: EntityRow[];
+  saveLabel: string;
+  onFocusMode?: () => void;
   onSaved: (chapterId: number, modifiedGmt: string, wordCount: number, title: string, html: string) => void;
+  onLinks?: (links: StoryLink[]) => void;
   onState: (state: SaveState) => void;
   onCapture: (name: string, type: "character" | "location") => void;
-  onPreview: () => void;
+  onOpenEntry: (kind: string, id: number) => void;
+  onOpenDossier: (kind: string, id: number) => void;
+  onCreateEntry: (name: string, type: QuickCreateKind) => Promise<EntityRow | undefined>;
+  onPreview: (html: string, title: string) => void;
+  /** Live count of the text in the editor, same rules as the chapter list. */
+  onWords?: (count: number) => void;
   /** One quiet line under the save chip; never a modal. */
   onError?: (message: string) => void;
 };
 
-function draftKey(id: number) {
-  return `hw-sm-chapter-${id}`;
-}
-
-/** True when HTML is blank or only empty paragraphs / breaks TipTap emits. */
-export function isEffectivelyEmptyHtml(html: string) {
-  const trimmed = (html || "").trim();
-  if (!trimmed) return true;
-  const text = trimmed
-    .replace(/<br\s*\/?>/gi, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text === "";
-}
-
-export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapture, onPreview, onError }: ChapterEditorProps) {
-  const modified = useRef(chapter.modified_gmt || "");
-  const timer = useRef<number | null>(null);
-  const saveGen = useRef(0);
+export function ChapterEditor({
+  boot,
+  chapter,
+  zen = false,
+  restorePayload = null,
+  content,
+  entities,
+  saveLabel,
+  onFocusMode,
+  onSaved,
+  onLinks,
+  onState,
+  onCapture,
+  onOpenEntry,
+  onOpenDossier,
+  onCreateEntry,
+  onPreview,
+  onWords,
+  onError,
+}: ChapterEditorProps) {
   const [title, setTitle] = useState(chapter.title || "");
-  const [summary, setSummary] = useState(chapter.summary || "");
   const titleRef = useRef(title);
-  const summaryRef = useRef(summary);
-  /** Load finished and editor shows server (or recovered) body. */
-  const ready = useRef(false);
-  /** User changed title/body/summary since the last successful load or save. */
-  const dirty = useRef(false);
-  /** Non-empty body present when this chapter finished loading; blocks empty overwrites. */
-  const loadedHadBody = useRef(false);
-  const chapterIdRef = useRef(chapter.id);
-  titleRef.current = title;
-  summaryRef.current = summary;
-  chapterIdRef.current = chapter.id;
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [typewriter, setTypewriter] = useState(() => {
+    try { return window.localStorage.getItem("hw-sm-typewriter") === "1"; } catch { return false; }
+  });
+  const [wordGoal, setWordGoal] = useState(() => {
+    try { return Number(window.localStorage.getItem(`hw-sm-goal-${chapter.id}`) || 0) || 0; } catch { return 0; }
+  });
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState(() => (wordGoal ? String(wordGoal) : ""));
+  const [sessionBase] = useState(() => chapter.word_count ?? countWords(content));
+  const [selection, setSelection] = useState<{ text: string; top: number; left: number } | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [href, setHref] = useState("https://");
+  const syncRef = useRef<(ed: Editor) => void>(() => undefined);
+  const onUpdateRef = useRef<(ed: Editor) => void>(() => undefined);
   const [, setTick] = useState(0);
+  const quietRef = useRef(false);
+  const onEditorKeyRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
 
   const editor = useEditor({
     extensions: [
@@ -69,244 +94,317 @@ export function ChapterEditor({ boot, chapter, content, onSaved, onState, onCapt
       }),
       Underline,
       Link.configure({ openOnClick: false }),
+      CodexMention,
     ],
-    content: content || "<p></p>",
     editorProps: {
       attributes: { class: "hw-sm-prose", "aria-label": "Chapter manuscript" },
+      handleKeyDown: (_view, event) => onEditorKeyRef.current(event),
     },
-    onSelectionUpdate: () => setTick((n) => n + 1),
+    content: content || "<p></p>",
+    onSelectionUpdate: ({ editor: ed }) => {
+      setTick((n) => n + 1);
+      syncRef.current(ed);
+    },
     onTransaction: () => setTick((n) => n + 1),
-    onUpdate: () => {
-      if (!ready.current) return;
-      dirty.current = true;
-      onState("unsaved");
-      if (timer.current) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        void save("autosave");
-      }, 1500);
+    onUpdate: ({ editor: ed }) => onUpdateRef.current(ed),
+  });
+
+  const {
+    liveWords,
+    setLiveWords,
+    ready,
+    dirty,
+    timer,
+    reportedWords,
+    onWordsRef,
+    saveRef,
+    save,
+    markDirty,
+  } = useChapterSave({
+    boot,
+    chapter,
+    content,
+    restorePayload,
+    editor,
+    titleRef,
+    setTitle,
+    onSaved,
+    onLinks,
+    onState,
+    onWords,
+    onError,
+  });
+
+  const {
+    choices,
+    query: mentionQuery,
+    canCreate: canQuickCreate,
+    creating: creatingMention,
+    menuOpen,
+    activeIndex,
+    menuAt,
+    setMentionIndex,
+    pickMention,
+    quickCreate,
+    card,
+    setCard,
+    cardTimer,
+  } = useChapterMentions({
+    editor,
+    entities,
+    quietRef,
+    onEditorKeyRef,
+    onOpenEntry,
+    onCreateEntry,
+    onCreatedEntity: async (saved) => {
+      if (!saved.id || !chapter.id) return;
+      try {
+        const linked = await postManager(boot, "hw_story_manager_link_set", {
+          from_kind: "chapter",
+          from_id: String(chapter.id),
+          to_kind: "entity",
+          to_id: String(saved.id),
+          link_role: "appears",
+        });
+        if (Array.isArray(linked.links)) onLinks?.(linked.links as StoryLink[]);
+      } catch {
+        /* chapter autosave will also sync mention links */
+      }
     },
   });
 
   useEffect(() => {
-    setTitle(chapter.title || "");
-    setSummary(chapter.summary || "");
-    modified.current = chapter.modified_gmt || "";
-  }, [chapter.id]);
-
-  // Hydrate once per chapter load (chapter id + content from parent). Do NOT re-setContent
-  // when modified_gmt changes after our own save — that was reverting/wiping the editor.
-  useEffect(() => {
-    if (!editor) return;
-    ready.current = false;
-    dirty.current = false;
-    if (timer.current) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-    const server = content && content.trim() !== "" ? content : "<p></p>";
-    let html = server;
-    const raw = window.localStorage.getItem(draftKey(chapter.id));
-    if (raw) {
-      try {
-        const stored = JSON.parse(raw) as { html?: string; base?: string; title?: string };
-        const storedHtml = stored.html || "";
-        const emptyDraft = isEffectivelyEmptyHtml(storedHtml);
-        const serverHasText = !isEffectivelyEmptyHtml(server);
-        if (storedHtml && stored.base === (chapter.modified_gmt || "") && storedHtml !== server && !(emptyDraft && serverHasText)) {
-          html = storedHtml;
-          if (stored.title) setTitle(stored.title);
-          dirty.current = true;
-          onState("unsaved");
-        }
-      } catch {
-        window.localStorage.removeItem(draftKey(chapter.id));
+    titleRef.current = title;
+    onUpdateRef.current = (ed) => {
+      if (!ready.current || quietRef.current) return;
+      const count = countWords(ed.getHTML());
+      setLiveWords(count);
+      if (reportedWords.current !== count) {
+        reportedWords.current = count;
+        onWordsRef.current?.(count);
       }
-    }
-    loadedHadBody.current = !isEffectivelyEmptyHtml(server) || !isEffectivelyEmptyHtml(html);
-    editor.commands.setContent(html, { emitUpdate: false });
-    ready.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only rehydrate on chapter/content identity
-  }, [chapter.id, content, editor]);
-
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState !== "hidden") return;
-      if (!dirty.current || !ready.current) return;
+      dirty.current = true;
+      onState("unsaved");
       if (timer.current) window.clearTimeout(timer.current);
-      timer.current = null;
-      void save("autosave");
+      timer.current = window.setTimeout(() => {
+        saveRef.current("autosave");
+      }, 1500);
     };
-    window.addEventListener("visibilitychange", onHide);
-    return () => {
-      window.removeEventListener("visibilitychange", onHide);
-      if (timer.current) {
-        window.clearTimeout(timer.current);
-        timer.current = null;
+    syncRef.current = (ed) => {
+      if (ed.isDestroyed) return;
+      const { from, to } = ed.state.selection;
+      if (from === to) {
+        setSelection(null);
+        return;
       }
-      // Invalidate in-flight saves from this mount; never flush empty on unmount.
-      saveGen.current += 1;
-      ready.current = false;
+      const text = ed.state.doc.textBetween(from, to, " ").trim();
+      const box = rootRef.current?.getBoundingClientRect();
+      if (!text || !box) {
+        setSelection(null);
+        return;
+      }
+      const coords = ed.view.coordsAtPos(to);
+      setSelection({
+        text,
+        top: coords.bottom - box.top + 8,
+        left: Math.max(8, Math.min(coords.left - box.left, box.width - 220)),
+      });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, chapter.id]);
+  });
 
-  async function save(mode: "autosave" | "publish") {
-    if (!editor || !ready.current) return;
-    if (mode === "autosave" && !dirty.current) return;
-    const html = editor.getHTML();
-    const named = titleRef.current.trim() || "Untitled chapter";
-    const emptyNow = isEffectivelyEmptyHtml(html);
-    if (emptyNow && loadedHadBody.current && mode === "autosave") {
-      onState("failed");
-      onError?.("Save skipped: the editor looks empty, but this chapter had text. Your text is kept here — try again or reload.");
-      return;
+  function applyLink(address: string) {
+    const next = address.trim();
+    if (!next) {
+      editor?.chain().focus().unsetLink().run();
+    } else {
+      editor?.chain().focus().setLink({ href: next }).run();
     }
-    if (emptyNow && loadedHadBody.current && mode === "publish") {
-      onState("failed");
-      onError?.("Cannot publish an empty chapter over existing text.");
-      return;
-    }
-
-    const gen = ++saveGen.current;
-    const savingId = chapterIdRef.current;
-    window.localStorage.setItem(
-      draftKey(savingId),
-      JSON.stringify({
-        html,
-        base: modified.current,
-        title: named,
-        summary: summaryRef.current,
-      }),
-    );
-    onState("saving");
-    try {
-      const data = await postManager(
-        boot,
-        "hw_ad_chapter_save",
-        {
-          chapter_id: String(savingId),
-          title: named,
-          content: html,
-          summary: summaryRef.current,
-          status: mode === "publish" ? "publish" : chapter.status || "draft",
-          autosave: mode === "autosave" ? "1" : "0",
-          base_modified_gmt: modified.current,
-          chapter_number: String(chapter.chapter_number || ""),
-        },
-        "chapters",
-      );
-      if (gen !== saveGen.current || savingId !== chapterIdRef.current) return;
-      modified.current = String(data.modified_gmt || modified.current);
-      window.localStorage.removeItem(draftKey(savingId));
-      dirty.current = false;
-      if (!emptyNow) loadedHadBody.current = true;
-      onSaved(savingId, modified.current, Number(data.word_count || 0), named, html);
-      onState("saved");
-      onError?.("");
-    } catch (err) {
-      if (gen !== saveGen.current || savingId !== chapterIdRef.current) return;
-      // Keep editor text and local draft; never clear on failure.
-      onState("failed");
-      if (err instanceof ManagerRequestError && err.status === 409) {
-        onError?.(err.message || "This chapter changed in another tab. Reload to see it; your text is kept here.");
-      } else if (err instanceof ManagerRequestError && err.code === "refuse_empty_overwrite") {
-        onError?.(err.message || "Save blocked: refusing to overwrite chapter text with an empty body.");
-      } else {
-        onError?.(err instanceof Error && err.message ? err.message : "Could not save. Your text is kept on this device.");
-      }
-    }
-  }
-
-  function markDirty() {
-    if (!ready.current) return;
-    dirty.current = true;
-    onState("unsaved");
-  }
-
-  function capture(type: "character" | "location") {
-    const text = editor?.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
-    const name = (text || "").trim();
-    if (name) onCapture(name, type);
+    setLinkOpen(false);
   }
 
   function setLink() {
     const previous = editor?.getAttributes("link").href as string | undefined;
-    const href = window.prompt("Link address", previous || "https://");
-    if (href === null) return;
-    if (href.trim() === "") {
-      editor?.chain().focus().unsetLink().run();
-      return;
-    }
-    editor?.chain().focus().setLink({ href: href.trim() }).run();
+    setHref(previous || "https://");
+    setLinkOpen(true);
+  }
+
+  useEffect(() => {
+    if (!typewriter || !editor || editor.isDestroyed) return;
+    const centerCaret = () => {
+      const scroller = canvasRef.current;
+      if (!scroller) return;
+      try {
+        const coords = editor.view.coordsAtPos(editor.state.selection.head);
+        const box = scroller.getBoundingClientRect();
+        const target = scroller.scrollTop + (coords.top - box.top) - box.height * 0.45;
+        if (Math.abs(target - scroller.scrollTop) > 24) {
+          scroller.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+        }
+      } catch {
+        /* position outside viewport */
+      }
+    };
+    editor.on("selectionUpdate", centerCaret);
+    return () => { editor.off("selectionUpdate", centerCaret); };
+  }, [typewriter, editor]);
+
+  function toggleTypewriter() {
+    setTypewriter((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem("hw-sm-typewriter", next ? "1" : "0"); } catch { /* ignore */ }
+      return next;
+    });
+  }
+
+  function saveGoal(raw: string) {
+    const parsed = Math.min(200000, Math.max(0, Math.round(Number(raw) || 0)));
+    setWordGoal(parsed);
+    setGoalInput(parsed ? String(parsed) : "");
+    setEditingGoal(false);
+    try {
+      if (parsed > 0) window.localStorage.setItem(`hw-sm-goal-${chapter.id}`, String(parsed));
+      else window.localStorage.removeItem(`hw-sm-goal-${chapter.id}`);
+    } catch { /* ignore */ }
+    void postManager(boot, "hw_story_manager_chapter_goal_save", {
+      chapter_id: String(chapter.id),
+      word_goal: String(parsed),
+    }).catch(() => { /* local fallback kept */ });
   }
 
   const published = chapter.status === "publish";
+  const words = liveWords;
+  const sessionDelta = words - sessionBase;
+  const goalRatio = wordGoal > 0 ? Math.min(1, words / wordGoal) : 0;
+  const ringCircumference = 2 * Math.PI * 9;
+  const ringOffset = ringCircumference * (1 - goalRatio);
 
   return (
     <div
+      ref={rootRef}
       className="hw-sm-editor hw-sm-page-editor"
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
           event.preventDefault();
           if (timer.current) window.clearTimeout(timer.current);
           void save("autosave");
+        } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+          event.preventDefault();
+          setFindOpen(true);
         }
       }}
     >
-      <input
-        className="hw-sm-page-title"
-        value={title}
-        placeholder="Untitled chapter"
-        aria-label="Chapter title"
-        onChange={(event) => {
-          setTitle(event.target.value);
-          markDirty();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            editor?.commands.focus("start");
-          }
-        }}
-        onBlur={() => {
-          if (dirty.current) void save("autosave");
-        }}
-      />
-      <FormatBar editor={editor} onLink={setLink} />
-      <EditorContent editor={editor} />
-      <div className="hw-sm-page-foot">
-        <details className="hw-sm-page-details">
-          <summary>Summary</summary>
-          <div className="hw-sm-intent">
-            <label className="hw-sm-field">
-              <span>Summary</span>
-              <textarea
-                value={summary}
-                placeholder="What happens in this chapter"
-                onChange={(event) => {
-                  setSummary(event.target.value);
-                  markDirty();
-                }}
-                onBlur={() => {
-                  if (dirty.current) void save("autosave");
-                }}
-                rows={3}
-              />
-            </label>
-          </div>
-        </details>
-        <div className="hw-sm-page-actions">
-          <span className="hw-sm-page-capture">
-            Selection to
-            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("character")}>character</button>
-            <button type="button" className="hw-sm-textbtn" onMouseDown={(event) => event.preventDefault()} onClick={() => capture("location")}>location</button>
-          </span>
-          <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
-          {published ? null : (
-            <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={() => void save("publish")}>Publish</button>
-          )}
+      <div className="hw-sm-page-tools">
+        <FormatBar editor={editor} onLink={setLink} />
+        <div className="hw-sm-editor-toggles">
+          <button type="button" className={`hw-sm-btn${findOpen ? " is-active" : ""}`} aria-pressed={findOpen} onClick={() => setFindOpen((v) => !v)}>
+            <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+            Find
+          </button>
+          <button type="button" className={`hw-sm-btn${typewriter ? " is-active" : ""}`} aria-pressed={typewriter} onClick={toggleTypewriter}>
+            <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M5 4h6M5 12h6" /></svg>
+            Typewriter
+          </button>
+          {onFocusMode && <button type="button" className="hw-sm-btn" onClick={onFocusMode}>Focus mode</button>}
         </div>
       </div>
+      {wordGoal > 0 ? (
+        <div className={`hw-sm-goal-hairline${words >= wordGoal ? " is-met" : ""}`} aria-hidden="true">
+          <i style={{ transform: `scaleX(${goalRatio})` }} />
+        </div>
+      ) : null}
+      {findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
+      <div ref={canvasRef} className={`hw-sm-prose-canvas${typewriter ? " is-typewriter" : ""}`} onScroll={() => setCard(null)}>
+        <input
+          className="hw-sm-page-title"
+          value={title}
+          placeholder="Untitled chapter"
+          aria-label="Chapter title"
+          onChange={(event) => {
+            setTitle(event.target.value);
+            markDirty();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              editor?.commands.focus("start");
+            }
+          }}
+          onBlur={() => {
+            if (dirty.current) void save("autosave");
+          }}
+        />
+        <EditorContent editor={editor} className="hw-sm-prose-wrap" />
+      </div>
+      {menuAt ? (
+        <MentionMenu
+          items={choices}
+          index={activeIndex}
+          top={menuAt.top}
+          left={menuAt.left}
+          query={mentionQuery}
+          canCreate={canQuickCreate}
+          creating={creatingMention}
+          onHover={setMentionIndex}
+          onPick={(item) => void pickMention(item)}
+          onCreate={(kind) => void quickCreate(kind)}
+        />
+      ) : null}
+      {card ? (
+        <MentionCard
+          entity={card.entity}
+          rect={card.rect}
+          onEnter={() => window.clearTimeout(cardTimer.current)}
+          onLeave={() => setCard(null)}
+          onOpen={async () => {
+            if (dirty.current) {
+              if (timer.current) window.clearTimeout(timer.current);
+              const before = editor?.getHTML();
+              const named = titleRef.current;
+              if (!await save("autosave") || editor?.getHTML() !== before || titleRef.current !== named) return;
+            }
+            setCard(null);
+            onOpenDossier(card.entity.entity_type, card.entity.id);
+          }}
+        />
+      ) : null}
+      {selection && !menuOpen ? (
+        <SelectionCapturePopover
+          selection={selection}
+          linkOpen={linkOpen}
+          href={href}
+          onHrefChange={setHref}
+          onCapture={onCapture}
+          onSetLink={setLink}
+          onApplyLink={applyLink}
+        />
+      ) : null}
+      <ChapterEditorFooter
+        zen={zen}
+        words={words}
+        wordGoal={wordGoal}
+        sessionDelta={sessionDelta}
+        ringCircumference={ringCircumference}
+        ringOffset={ringOffset}
+        editingGoal={editingGoal}
+        goalInput={goalInput}
+        onGoalInputChange={setGoalInput}
+        onOpenGoal={(toggle) => {
+          setGoalInput(wordGoal ? String(wordGoal) : "");
+          setEditingGoal((v) => (toggle ? !v : true));
+        }}
+        onCloseGoal={() => setEditingGoal(false)}
+        onSaveGoal={saveGoal}
+        typewriter={typewriter}
+        saveLabel={saveLabel}
+        linkOpen={linkOpen}
+        hasSelection={Boolean(selection)}
+        href={href}
+        onHrefChange={setHref}
+        onApplyLink={applyLink}
+        published={published}
+        onPreview={() => onPreview(editor?.getHTML() || content || "", titleRef.current)}
+        onPublish={() => void save("publish")}
+      />
     </div>
   );
 }

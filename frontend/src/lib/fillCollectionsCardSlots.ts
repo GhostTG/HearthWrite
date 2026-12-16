@@ -10,7 +10,6 @@ import type {
 } from "../types/collections";
 
 export const COLLECTIONS_SLOT_TARGETS = {
-  wantToRead: 20,
   popular: 20,
   shelf: 20,
   genreStories: 20,
@@ -34,29 +33,6 @@ const PALETTES: Array<[string, string, string]> = [
   ["#202834", "#4a5a70", "#101418"],
   ["#302020", "#6a4040", "#181010"],
   ["#223028", "#4a6858", "#101814"],
-];
-
-const WANT_TITLES = [
-  "Lantern Ward",
-  "Quiet Street Rain",
-  "Night Market Embers",
-  "Second Cup Stories",
-  "Shelf of Soft Maps",
-  "Ink Before Dawn",
-  "Harbor Smoke Letters",
-  "Olive Window Pact",
-  "Glass Rain Station",
-  "Borrowed Quill League",
-  "Maple Desk Mysteries",
-  "Warm Glass Letters",
-  "Tainted Rose",
-  "The Siren",
-  "Hushed",
-  "I Tagged Her in My Heart",
-  "Dating You / Hating You",
-  "Approximately Yours",
-  "Ember Ledger",
-  "Candlewick Correspondence",
 ];
 
 const POPULAR_TITLES = [
@@ -125,6 +101,12 @@ const SHELF_DEFS: Array<{ id: string; title: string; kicker: string; href: strin
     title: "Consistently Updated",
     kicker: "Steady cadence",
     href: "/collections/consistently-updated/",
+  },
+  {
+    id: "strongest_fans",
+    title: "Strongest Fans",
+    kicker: "",
+    href: "/collections/strongest-fans/",
   },
 ];
 
@@ -331,13 +313,13 @@ function fillBoard(
 export function fillCollectionsCardSlots(payload: CollectionsPayload): CollectionsPayload {
   if (!collectionsPreviewFillEnabled(payload)) return payload;
 
-  const wantDummies = WANT_TITLES.map((title, i) => makeCard(-(1100 + i), title, i));
-  const want_to_read = padById(payload.want_to_read ?? [], wantDummies, COLLECTIONS_SLOT_TARGETS.wantToRead);
+  // Want to Read is per-reader real data only — never pad with dummies (Collections brief §4.1).
+  const want_to_read = payload.want_to_read ?? null;
 
   const weekly = fillBoard(
     payload.period_boards?.weekly ?? {
-      best_story: payload.best_story,
-      popular: payload.popular,
+      best_story: payload.best_story ?? null,
+      popular: payload.popular ?? [],
     },
     1,
     0,

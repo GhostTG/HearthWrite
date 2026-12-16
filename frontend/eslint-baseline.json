@@ -1,0 +1,7 @@
+{
+  "generated": "2026-12-14T06:53:57.106Z",
+  "node": "v22.23.5",
+  "note": "Per-file, per-rule ESLint error counts for frontend/. npm run lint is already red on develop. CI fails only when a count grows or a new file reports errors. Counts may shrink. Refresh with: node frontend/scripts/eslint-ratchet.mjs --update",
+  "total": 0,
+  "files": {}
+}

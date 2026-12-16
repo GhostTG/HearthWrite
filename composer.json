@@ -23,7 +23,7 @@
     },
     "scripts": {
         "test": "phpunit",
-        "test:unit": "phpunit --testsuite unit",
+        "test:unit": "phpunit -c phpunit-unit.xml.dist",
         "test:integration": "phpunit --testsuite integration",
         "lint": "phpcs",
         "lint:fix": "phpcbf",

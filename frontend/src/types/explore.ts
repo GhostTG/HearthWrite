@@ -47,7 +47,23 @@ export type ExploreStoriesPayload = {
   flags?: {
     react_enabled?: boolean;
     preview_fill?: boolean;
+    /** API total before local dummy padding. The shelf uses this so counts stay real. */
+    catalog_total?: number;
+    catalog_pages?: number;
   };
+};
+
+/** `GET hw/v1/explore/stories?count_only=1` — cheap total + cover previews for the filter panel. */
+export type ExploreCountPreview = {
+  id: number;
+  title: string;
+  cover: string;
+  cloth?: [string, string];
+};
+
+export type ExploreCountPayload = {
+  total: number;
+  preview: ExploreCountPreview[];
 };
 
 export type ExploreFiltersSchema = {
@@ -102,6 +118,15 @@ export type ExploreQueryState = {
   /** Tag category slug → excluded term slugs */
   excludedTags: Record<string, string[]>;
   tagMatchMode: "any" | "all";
+  /** Maturity ratings to show (everyone|teen|mature|explicit). Empty = any the reader's settings allow. */
+  contentRatings?: string[];
+  /** Story languages (english|spanish|french|german). Empty = any. */
+  languages?: string[];
+  /** week | month | 3months | year. Empty = any time. */
+  updatedWithin?: string;
+  /** Custom word range, used only when no length preset is picked. 0 = open. */
+  lengthMin?: number;
+  lengthMax?: number;
 };
 
 export const DEFAULT_EXPLORE_QUERY: ExploreQueryState = {

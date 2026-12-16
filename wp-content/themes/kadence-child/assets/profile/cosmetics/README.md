@@ -4,10 +4,10 @@ Desk / editorial product chrome — **not** watercolor wash.
 
 | File | Role |
 |------|------|
-| `frame.png` | Ornamental avatar surround (wings / horns / brackets) |
-| `badge.png` | Small icon beside username |
-| `username.png` | Name-style mockup reference |
-| `theme.png` | Look-picker preview only — **never** painted on the live profile |
+| `frame.webp` | Ornamental avatar surround (wings / horns / brackets) |
+| `badge.webp` | Small icon beside username |
+| `username.webp` | Name-style mockup reference |
+| `theme.webp` | Look-picker preview only — **never** painted on the live profile |
 | `theme-bg.png` | Retired blur of the mockup — unused |
 
 Live atmosphere is CSS geometry (no profile UI, no mockup photos). The frame overlay is sized to the avatar box and scaled so the ring hugs the photo.

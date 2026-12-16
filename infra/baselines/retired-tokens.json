@@ -1,0 +1,81 @@
+{
+  "note": "Retired-token ratchet recorded when the guard was added. This is a new baseline of that tree, not a raised cap. Per-file counts may only shrink. A file that is not listed may not introduce a count. A category with no entries is at zero, and any hit fails. Do not use --record to hide a regression. style-lint.mjs is a separate ratchet and is not updated here.",
+  "files": {
+    "frontend/src/components/StoryBook.tsx": {
+      "storyBook": 16
+    },
+    "frontend/src/components/bookshelf-row.css": {
+      "storyBook": 1
+    },
+    "frontend/src/components/social-post.css": {
+      "hwFe": 1
+    },
+    "frontend/src/components/social-side-nav.css": {
+      "hwFe": 1
+    },
+    "frontend/src/components/story-book.css": {
+      "storyBook": 36
+    },
+    "frontend/src/sections/story-manager/styles/sm-focus.css": {
+      "hwFe": 1
+    },
+    "frontend/src/sections/story-manager/styles/sm-tokens.css": {
+      "hwFe": 1
+    },
+    "frontend/src/theme/packs.css": {
+      "hwFe": 72
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardChapters.css": {
+      "hwFe": 49
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteAuthorDashboardManage.css": {
+      "hwFe": 43
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCollectionsReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCommunity.css": {
+      "hwFe": 37
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteControls.css": {
+      "hwFe": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteCosmeticPacks.css": {
+      "hwFe": 132
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteExploreReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFeaturePromo.css": {
+      "hwFe": 22
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteFrontendTokens.css": {
+      "hwFe": 35
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteGlobalNav-glue.css": {
+      "hwFe": 33
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteHomepageReactShell.css": {
+      "hwFe": 14
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLegal.css": {
+      "hwFe": 1
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteLibraryReactShell.css": {
+      "hwFe": 2
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteSocialReactShell.css": {
+      "hwFe": 3
+    },
+    "wp-content/themes/kadence-child/CSS/HearthWriteThemePacks.css": {
+      "hwFe": 123
+    },
+    "wp-content/themes/kadence-child/PHP/story-reader/HearthWriteLibraryRender.php": {
+      "storyBook": 28,
+      "storiesShelf": 11
+    },
+    "wp-content/themes/kadence-child/tools/hw-render-stories-panel.php": {
+      "storyBook": 1
+    }
+  }
+}

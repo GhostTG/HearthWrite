@@ -63,6 +63,12 @@
   --hw-success: #4f7658;
   --hw-warning: #b7833d;
   --hw-error: #b34b45;
+  /* Story publication status (Room pills / modal). */
+  --hw-status-ongoing: var(--hw-success);
+  --hw-status-completed: #3d6b8a;
+  --hw-status-hiatus: var(--hw-warning);
+  --hw-status-dropped: var(--hw-error);
+  --hw-status-unknown: var(--hw-accent);
   --hw-red: var(--hw-error);
   --hw-red-rgb: 179, 75, 69;
   --hw-cinder: #e4ded4;
@@ -109,11 +115,10 @@
 
   /* Canvas — ivory + soft light pools (texture layered in app shells) */
   --hw-canvas-surface: var(--hw-bg);
+  /* Flat base + top light pool — avoid vertical fixed washes that seam at the footer. */
   --hw-canvas-bg:
     radial-gradient(ellipse 70% 45% at 50% -8%, var(--hw-ambient-ember), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 88% 92%, rgba(var(--hw-accent-rgb), 0.04), transparent 50%),
-    radial-gradient(ellipse 50% 35% at 8% 78%, var(--hw-ambient-cream), transparent 55%),
-    linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 48%, var(--hw-bg) 100%);
+    var(--hw-bg);
   --hw-ember-bg: var(--hw-canvas-bg);
   --hw-home-canvas-bg: var(--hw-canvas-bg);
 

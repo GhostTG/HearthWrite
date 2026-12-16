@@ -45,7 +45,7 @@ body.hw-reader-ads-mock .hw-ads-mock-legend__head {
 
 body.hw-reader-ads-mock .hw-ads-mock-legend__title {
   margin: 0;
-  font-family: Georgia, "Playfair Display", serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1rem;
   font-weight: 700;
   color: #f7f0e6;
@@ -216,7 +216,7 @@ body.hw-reader-ads-mock .hw-ads-mock-card__media::after {
 
 body.hw-reader-ads-mock .hw-ads-mock-card__title {
   margin: 0;
-  font-family: Georgia, "Playfair Display", serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.05rem;
   line-height: 1.25;
   color: #f7f0e6;

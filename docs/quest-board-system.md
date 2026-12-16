@@ -12,7 +12,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 | Ledger / Embers (hard) + Wisps (soft) | [`monetization-system.md`](monetization-system.md) |
 | Organic scores | [`discovery-ranking.md`](discovery-ranking.md) |
 | Schema | [`database-schema.md`](database-schema.md) § Jobs Board / Callings |
-| UI mockups | Removed from the theme tree. See `assets/design-kit-v2/mockups/README.md` (git history holds the old boards). |
+| UI mockups | Archived under `tools/archive/design-kit-mockups/` (git history holds older paths). |
 | Weekly Prompt (not this board) | [`weekly-prompt.md`](weekly-prompt.md) |
 
 **Status:** Peer paid jobs **enabled by default** via option `hw_calling_peer_posting_enabled` (default true) + filter `hw_calling_peer_posting_enabled`. Disable with `update_option('hw_calling_peer_posting_enabled', 0)` or `add_filter(..., '__return_false')`.
@@ -21,7 +21,7 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 |--------------|------|
 | Board bootstrap | `PHP/HearthWriteQuestBoard.php` — quarantine predicate, catalog, claim/settle hooks, URLs (always loaded) |
 | Discovery ingest gate | `PHP/HearthWriteDiscoveryIngest.php` — the single chokepoint every discovery writer consults |
-| Board hub UI | `PHP/HearthWriteQuestBoardRender.php` — shortcodes, enqueue, `hw_calling_claim` (lazy on `/job-board/`) |
+| Board hub UI | `PHP/HearthWriteQuestBoardRender.php` — shortcode, enqueue, `hw_calling_claim` (lazy on `/job-board/`). Detail, My Jobs, and Post render in `HearthWriteQuestBoardDetail.php`, `HearthWriteQuestBoardMine.php`, `HearthWriteQuestBoardPost.php` |
 | Embers escrow | `PHP/HearthWriteHearthCoin.php` — pool hold, slot release/refund, cancel remaining-slot refund (15% platform cut at payout) |
 | Standing / anti-farm | `PHP/HearthWriteCallingStanding.php` — age, reciprocal settle damp, bot gate |
 | Job tables / peer CRUD | `PHP/HearthWriteCallingStore.php` — create/claim/submit/accept/reject/cancel/disputes |
@@ -41,14 +41,14 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 | URL | Design | Purpose |
 |-----|--------|---------|
-| `/job-board/` | Browse (ticket bench) | Hero in-progress ticket, search + Post CTA, open-ticket grid, Tonight’s Official |
-| `/job-board/?view=mine` | My Jobs (mockup 03) | Posted, active, review queue, history, cancel/dispute |
-| `/job-board/?view=post` | Post (mockup 04) | Dedicated peer composer + live escrow preview |
-| `/job-board/?calling={key}` | Detail (mockup 02) | Platform or `peer_{id}`: meta bar, steps, claim CTA |
+| `/job-board/` | Clay browse (J-d2). Centered 1344px frame at every desktop width | Post / My Jobs, Your board snapshot, Tonight’s Official, search and sort, open-job list |
+| `/job-board/?view=mine` | Clay My Jobs | Posted, active claims, review queue, history. Standing numbers are KPI tiles. Cancel, submit, accept, and reject stay on those rows. A rejected peer claim in History can open a dispute |
+| `/job-board/?view=post` | Clay post form | One form tray (title, template, story, reward, slots, scope) and an escrow tray. Cancel, or Hold Embers & publish |
+| `/job-board/?calling={key}` | Clay detail | Platform or `peer_{id}`: breadcrumb, hero tray (chips, KPIs, claim), brief, steps, claimants, and the poster’s other open jobs when those rows exist. A claimed official job’s filled button is the work link, with My Jobs beside it. A claimed peer job continues in My Jobs |
 
 **Product name:** Jobs Board.
 
-Atmosphere assets: `assets/quest-board/qb-explore-promo.png`, `qb-mine-hearth.png`. Ivory comps: `hw-job-board-mockup-01-browse.png` … `04-post.png`.
+The hub no longer paints the explore or My Jobs atmosphere images. Ivory comps under `tools/archive/` are historical.
 
 ---
 
@@ -127,6 +127,8 @@ Do **not** overload user meta `hw_progression_quests` for peer posts. Table-back
 Reader · Author · Community · Feedback · Discovery · Competition — each maps to allowed `template_key`s with fixed verify modes.
 
 Browse also exposes a **Sort** control (default **Newest**): oldest, reward pool high/low, poster reputation high→low. See poster budgets section for fairness rules.
+
+The browse hero lists active claims separately from the open-job catalog. Every in-progress job is excluded from both the Open jobs count and rows, not only the featured Continue job.
 
 **Example allowed keys:** `beta_read`, `critique_packet`, `chapter_feedback`, `welcome_member`, `shelf_share`, `genre_tag`, `prompt_adjacent` (Arena pointer only).
 
@@ -288,7 +290,7 @@ Organic-only inputs feed `hw_tracking_recalc_discovery()` and homepage snapshot 
 ## Anti-farm / fairness
 
 - Daily claim caps; concurrent claim limits; claim rate limits; Turnstile on high-stake claims.
-- Cooldown after reject / expire; diminishing XP for same `template_key` same day.
+- Cooldown after reject / expire. Official job Wisps capped per user per week (see [`gamification.md`](gamification.md) §2.4). Jobs never grant XP. Matching Progress goals still complete through their own base action.
 - Story-scoped callings require ownership or community mod role.
 - Reciprocal graph damping (A↔B mutual settles).
 - Min account age / activity to post or claim above dust stake.
@@ -344,7 +346,7 @@ Enable/disable peer posting: filter `hw_calling_peer_posting_enabled` (option de
 ### Phase 2 behavior notes
 
 - **HearthCoin module** (`HearthWriteHearthCoin.php`): balance via `hw_ledger_entries` (`account_type=hearthcoin`, `currency=HCN`); escrow table `hw_hearthcoin_escrows`.
-- **Helpers:** `hw_hearthcoin_balance()`, `hw_hearthcoin_grant()`, `hw_hearthcoin_escrow_hold()`, `hw_hearthcoin_escrow_release()`, `hw_hearthcoin_escrow_refund()`, `hw_hearthcoin_wallet_summary()`.
+- **Helpers:** `hw_hearthcoin_balance()`, `hw_hearthcoin_grant()`, `hw_hearthcoin_escrow_hold()`, `hw_hearthcoin_escrow_release()`, `hw_hearthcoin_escrow_refund()`, `hw_hearthcoin_escrow_held_summary()` (read-only remainder, split into hard-Ember and Wisps holds by the ledger currency), `hw_hearthcoin_wallet_summary()`.
 - **Poster budgets:** user meta `hw_calling_budget_daily` / `hw_calling_budget_weekly`; caps via filters `hw_calling_poster_daily_budget_cap` (default 500), `hw_calling_poster_weekly_budget_cap` (default 2000). Escrow hold consumes budget; refund restores.
 - **Stake limits:** `hw_calling_stake_min_coins` (5), `hw_calling_stake_max_coins` (200); listing fee `hw_calling_listing_fee_coins` (2, non-refundable).
 - **Tables installed:** `hw_callings`, `hw_calling_claims` via `HearthWriteCallingStore.php`.

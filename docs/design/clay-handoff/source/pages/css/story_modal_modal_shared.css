@@ -1,0 +1,109 @@
+/* Story-card modal: scrim, type, actions. Option sheets set layout + surface. */
+html[data-theme="dark"] {
+  --sm-scrim: rgba(22, 11, 7, .66);
+  --sm-surface: #3a231a;
+  --sm-edge: #ffe4c933;
+  --sm-title: #f8ecda;
+  --sm-author: #dcbfa4;
+  --sm-blurb: #e8d8c3;
+  --sm-stat: #e3cfb8;
+  --sm-link: #cd8a6e;
+  --sm-ctl: #4a2d22;
+  --sm-ctl-ink: #f8ecda;
+  --sm-chip-bg: #2a1710;
+  --sm-shadow: 0 24px 48px -12px rgba(8, 3, 1, .8), 0 3px 8px rgba(8, 3, 1, .5);
+}
+html[data-theme="light"] {
+  --sm-scrim: rgba(84, 56, 40, .52);
+  --sm-surface: #fffdf9;
+  --sm-edge: #7348303d;
+  --sm-title: #2a1710;
+  --sm-author: #6a4838;
+  --sm-blurb: #432e24;
+  --sm-stat: #4f372b;
+  --sm-link: #9a4a2c;
+  --sm-ctl: #f6ece0;
+  --sm-ctl-ink: #2a1710;
+  --sm-chip-bg: #f6ece0;
+  --sm-shadow: 0 24px 48px -12px rgba(50, 26, 14, .5), 0 3px 8px rgba(50, 26, 14, .3);
+}
+
+.sm-scrim { position: fixed; inset: 0; z-index: 900; background: var(--sm-scrim); }
+.sm {
+  position: fixed; z-index: 910; box-sizing: border-box;
+  display: grid; color: var(--sm-blurb);
+  background: var(--sm-surface); border: 1px solid var(--sm-edge);
+  box-shadow: var(--sm-shadow);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.sm *, .sm *::before, .sm *::after { box-sizing: border-box; }
+.sm-body { display: contents; }
+.sm-grab { display: none; }
+
+.sm-cover { grid-area: cover; position: relative; margin: 0; }
+.sm-cover img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  border-radius: 2px 4px 4px 2px;
+}
+
+.sm-head { grid-area: head; min-width: 0; }
+.sm-t {
+  margin: 0; font: 600 38px/1.02 "Cormorant Garamond", Georgia, serif;
+  color: var(--sm-title); letter-spacing: .005em;
+}
+.sm-a { margin: 6px 0 0; font: italic 400 16px/1.3 "Lora", Georgia, serif; color: var(--sm-author); }
+.sm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.sm-chip {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 12px;
+  font: 600 12px/1 "DM Sans", sans-serif; letter-spacing: .02em;
+  color: var(--sm-title); background: var(--sm-chip-bg);
+  border: 1px solid var(--sm-edge); border-radius: 999px;
+}
+.sm-stats { display: flex; align-items: center; gap: 14px; font: 500 13px/1 "DM Sans", sans-serif; color: var(--sm-stat); }
+.sm-stats span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.sm-stats b { font-weight: 700; color: var(--sm-title); }
+.sm-stats svg { width: 13px; height: 13px; fill: #b85c3a; }
+html[data-theme="dark"] .sm-stats svg { fill: #d9805c; }
+
+.sm-blurb {
+  grid-area: blurb; margin: 0; font: italic 400 15.5px/1.55 "Lora", Georgia, serif; color: var(--sm-blurb);
+}
+
+.sm-acts { grid-area: acts; min-width: 0; }
+.sm-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.sm-btn {
+  appearance: none; cursor: pointer; height: 42px; padding: 0 20px; border-radius: 999px;
+  font: 600 14px/1 "DM Sans", sans-serif; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--sm-ctl-ink); background: var(--sm-ctl); border: 1px solid var(--sm-edge);
+}
+.sm-btn.pri {
+  color: #fff; border-color: #a14c2d;
+  background: linear-gradient(180deg, #c17052, #b85c3a);
+  box-shadow: inset 0 1px #ffffff40, 0 2px 5px rgba(20, 8, 4, .35);
+}
+.sm-btn svg { width: 14px; height: 14px; fill: currentColor; }
+.sm-link {
+  display: inline-block; margin-top: 14px; font: 600 13.5px/1 "DM Sans", sans-serif;
+  color: var(--sm-link); text-decoration: underline; text-underline-offset: 3px;
+}
+
+.sm-x {
+  position: absolute; z-index: 3; top: 14px; right: 14px; width: 36px; height: 36px; padding: 0;
+  display: grid; place-items: center; cursor: pointer; border-radius: 50%;
+  color: var(--sm-ctl-ink); background: var(--sm-ctl); border: 1px solid var(--sm-edge);
+}
+.sm-x svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+
+@media (max-width: 480px) {
+  .sm-t { font-size: 30px; }
+  .sm-a { font-size: 14.5px; }
+  .sm-blurb { font-size: 14px; line-height: 1.5; }
+  .sm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sm-btn.pri { grid-column: 1 / -1; }
+  .sm-btn { padding: 0 10px; }
+}
+
+/* Scroll-lock while the modal is open; also keeps the dimmed Home from widening the 390 viewport. */
+html[data-modal], html[data-modal] body { overflow: hidden; max-width: 100vw; }
+html[data-modal] .page { overflow: clip; max-width: 100vw; }

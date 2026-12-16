@@ -1,0 +1,19 @@
+/* H3 plank aliases sitewide layout content (Home optic). Edges live on :root. */
+html.hw-h3-home,
+.hw-h3 {
+  --h3-hero-cap: var(--hw-layout-cap, 1440px);
+  --h3-edge: var(--hw-layout-edge, 72px);
+  --h3-plank-w: var(--hw-layout-content, calc(min(100vw, var(--h3-hero-cap)) - 2 * var(--h3-edge)));
+  --h3-plank-w-base: var(--h3-plank-w);
+}
+
+:root {
+  --hw-r-cover: 2px 4px 4px 2px;
+  --hw-r-spine: 2px 2px 1px 1px;
+  --hw-r-flat: 2px 5px 5px 2px;
+  --hw-r-card: 4px 4px 2px 2px;
+  --hw-r-bar: 9px;
+  --hw-r-pop: 14px;
+  --sg: 30px;
+  --pin: 26px;
+}

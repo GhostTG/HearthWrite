@@ -1,14 +1,27 @@
 :root {
 
+  /*
+   * Canonical page content width = Home H3 plank optic (fluid desktop).
+   * Edge 48px; content = viewport − 2×edge, safety-capped at 2464px
+   * (outer frame cap 2560). At 1440 → 1344 (unchanged mockup fill).
+   */
+  --hw-layout-cap: 2560px;
+  --hw-layout-content-max: 2464px;
+  --hw-layout-edge: 48px;
+  --hw-layout-content: min(
+    calc(100vw - 2 * var(--hw-layout-edge)),
+    var(--hw-layout-content-max)
+  );
+
   --hw-stage-max: 1920px;
 
-  --hw-stage-wide: 1680px;
+  --hw-stage-wide: var(--hw-layout-content);
 
-  --hw-stage-content: 1600px;
+  --hw-stage-content: var(--hw-layout-content);
 
-  --hw-stage-cozy: 1480px;
+  --hw-stage-cozy: var(--hw-layout-content);
 
-  --hw-stage-rail: 1280px;
+  --hw-stage-rail: var(--hw-layout-content);
 
   /* Phone-first floor: never edge-flush; grows on tablet/desktop */
   --hw-stage-pad: clamp(0.85rem, 3.5vw, 3.5rem);
@@ -17,9 +30,9 @@
 
   --hw-ad-rail: 200px;
 
-  --hw-content-width: var(--hw-stage-content);
+  --hw-content-width: var(--hw-layout-content);
 
-  --hw-page-pad: clamp(16px, 5vw, 72px);
+  --hw-page-pad: var(--hw-layout-edge);
 
   --hw-global-nav-h: 68px;
 
@@ -102,6 +115,18 @@
  * React shells that opt into .hw-stage--ad-aware inherit this cap.
 
  */
+
+@media (max-width: 1180px) {
+  :root {
+    --hw-layout-edge: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --hw-layout-edge: 16px;
+  }
+}
 
 @media (max-width: 720px) {
   html,

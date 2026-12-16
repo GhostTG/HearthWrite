@@ -1,0 +1,37 @@
+/**
+ * Creator onboarding page canvas. The write flow itself is .hw-write.
+ */
+
+body.hw-creator-onboarding-page {
+  overflow-x: clip;
+  background: var(--room);
+  color: var(--text);
+}
+
+body.hw-global-nav-active.hw-creator-onboarding-page {
+  background: var(--room) !important;
+  background-color: var(--room) !important;
+}
+
+body.hw-creator-onboarding-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-container, .site-container, .entry-content, .entry-content-wrap, article.page, .content-area) {
+  width: 100%;
+  max-width: none !important;
+  margin-inline: 0;
+  padding-inline: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.hw-creator-onboarding-page :is(.entry-hero, .entry-hero-container, .entry-header, .entry-title) {
+  display: none !important;
+}
+
+.hw-creator-onboarding {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 8px var(--gx, 48px) 64px;
+  color: var(--text);
+  font-family: var(--ui);
+}

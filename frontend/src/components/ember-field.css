@@ -324,3 +324,17 @@
   z-index: 0;
 }
 
+/*
+ * Full-page app shells (*__embers) sit flush above the site footer.
+ * Hearth/sparse bottom-anchored washes read as a warm band that cuts off
+ * hard against the flat footer canvas. Keep floating embers; move pools
+ * to top/mid so the body chrome canvas continues cleanly under the footer.
+ */
+[class*="__embers"].hw-ember-field::before,
+[class*="__embers"].hw-ember-field--hearth::before {
+  background:
+    radial-gradient(ellipse 42% 34% at 12% 12%, rgba(184, 92, 58, 0.05), transparent 70%),
+    radial-gradient(ellipse 36% 28% at 88% 16%, rgba(143, 64, 39, 0.035), transparent 68%),
+    radial-gradient(ellipse 48% 36% at 62% 38%, rgba(201, 148, 118, 0.03), transparent 70%);
+}
+

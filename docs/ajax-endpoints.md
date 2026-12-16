@@ -10,7 +10,7 @@ Engineering reference for **all `admin-ajax.php` actions** registered by the Hea
 | Explore REST + React shortcode | [`HearthWriteExplore.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExplore.php) (PHP grid: `HearthWriteExploreRender.php`) |
 | Homepage / collections snapshots | [`HearthWriteHomeSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomeSnapshot.php), [`HearthWriteCollectionsSnapshot.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCollectionsSnapshot.php) |
 
-**REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
+**REST (related):** `GET hw/v1/home` — hydrated homepage payload for the React island (`hw_home_build_public_payload()` in [`HearthWriteHomepage.php`](../wp-content/themes/kadence-child/PHP/HearthWriteHomepage.php)). See [`frontend-architecture.md`](frontend-architecture.md). Explore listing: `GET hw/v1/explore/stories`. Same route with `?count_only=1&preview_n=12`: cheap `{ total, preview:[{id,title,cover,cloth}] }` for the filter panel (5-minute `count:` transient; no cards/promos). Room flag on, same route with `?preview={story_id}`: one-story Room detail payload (plain-text chapter opening, no list query) — do not reuse `preview` for count. The shipped small-card story preview is **M1c** (`StoryModalM1c`), which hydrates from the list `CardDTO` (+ Home `h3.hero_meta` for Continue vs Start); it does not require this query. Library: `GET hw/v1/library`. Chapter stream: `GET hearthwrite/v1/chapter-reader/{id}`.
 | Chapter read tracking | [`HearthWriteTracking1.php`](../wp-content/themes/kadence-child/PHP/HearthWriteTracking1.php) |
 | Chapter discussion (emoji stubbed) | [`HearthWriteChapterDiscussion.php`](../wp-content/themes/kadence-child/PHP/HearthWriteChapterDiscussion.php) |
 | Fan/community metrics recalc | [`HearthWriteMetricsEngine.php`](../wp-content/themes/kadence-child/PHP/HearthWriteMetricsEngine.php) |
@@ -71,7 +71,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | `hw_toggle_interaction` | Core | Yes | Story hero — follow / favorite |
 | `hw_set_reader_status` | Core | Yes | Story hero — shelf status |
 | `hw_track_story_view` | Core | Yes | Story page load |
-| `hw_submit_review` | Core | Yes | Story hero — review modal |
+| `hw_submit_review` | Core | No (login) | Story hero — review modal |
 | `hw_get_custom_lists` | Core | Yes | Story hero — “Add to list” |
 | `hw_create_custom_list` | Core | Yes | Story hero — new list |
 | `hw_toggle_custom_list_story` | Core | Yes | Story hero — list membership |
@@ -105,7 +105,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in; keyed by `hw_current_user_or_guest_key()` |
 | **Success `data`** | `active` (bool), `type`, `follow_count`, `favorite_count` |
-| **Frontend** | [`HearthWriteStoryFrontendJS.js`](../wp-content/themes/kadence-child/JS/HearthWriteStoryFrontendJS.js) — `post("hw_toggle_interaction", { type })`; auto-includes `story_id` from `[data-hw-story-root]` |
+| **Frontend** | Story hero: [`HearthWriteStoryFrontendJS.js`](../wp-content/themes/kadence-child/JS/HearthWriteStoryFrontendJS.js) — `post("hw_toggle_interaction", { type })`; auto-includes `story_id` from `[data-hw-story-root]`. Home H3 and the Explore shelf call the same action from React via `postRegistryAction` with `type=follow` (Follow, not a like). Author Follow on the H3 homepage is the separate member action `hw_social_follow_toggle`. |
 | **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_count_interactions`, `hw_get_story_id_from_request` |
 | **Writes** | **`hw_reader_interactions`** upsert/delete via CPT lifecycle; **`story_interaction`** CPT; story meta **`follow_count`** / **`favorite_count`**; on create → `do_action('hw_interaction_event', …, 'added', …)` → tracking may insert **`hw_tracking_events`** for `follow` |
 | **Scaling** | O(1) per request; `hw_db_count_interactions` COUNT on toggle — acceptable at story scale; avoid hammering without debounce on UI |
@@ -124,9 +124,10 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Nonce** | `hw_story_nonce` |
 | **Auth** | Guest + logged-in |
 | **Success `data`** | `status`, `want_to_read_count`, `currently_reading_count`, `on_hold_count`, `dropped_count`, `completed_count` |
-| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })` |
-| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction` |
-| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event` |
+| **Frontend** | Story frontend — `data-hw-action="set-reader-status"` → `post("hw_set_reader_status", { status })`; Collections Want to Read × remove uses `status: "none"` via `postRegistryAction` |
+| **Helpers** | `hw_find_interaction`, `hw_create_interaction`, `hw_db_upsert_interaction`, `hw_remove_interaction` |
+| **Handler file** | `HearthWriteReaderStatusAjax.php` (loaded after CoreFoundation) |
+| **Writes** | CPT `interaction_reader_status`; table row with **`interaction_value`** = status slug; incremental story meta `*_count`; delete path uses `wp_delete_post` → `hw_emit_interaction_removed_event`. Clearing with `none` relies on `hw_remove_interaction` / removal effects; if a legacy CPT omits `interaction_reader_status` meta so the count does not move, the AJAX arm patches `{old_status}_count` when scored. |
 | **Scaling** | O(1); status histogram is denormalized — use `hw_recalculate_reader_status_counts` for repair, not per page view |
 
 ---
@@ -160,7 +161,7 @@ Login merge: `hw_merge_guest_identity_on_login` re-keys table rows and meta from
 | **Request flow** | Nonce → story → `hw_review_upsert()` / table row for `reader_key` → update rating aggregates → JSON. |
 | **POST fields** | `action`, `nonce`, **`story_id`**, optional: **`interaction_rating_overall`**, **`interaction_rating_story`**, **`interaction_rating_characters`**, **`interaction_rating_worldbuilding`**, **`interaction_rating_writing`**, **`interaction_rating_pacing`** (0–5), **`interaction_recommend`** (`1` / other), **`interaction_review`** (HTML, kses’d) |
 | **Nonce** | `hw_story_nonce` |
-| **Auth** | Guest + logged-in (one review row per `reader_key`) |
+| **Auth** | **Login only.** Guests are rejected. Story authors (and filterable co-authors) cannot review their own story. |
 | **Success `data`** | `rating_count`, `rating_weighted`, `rating_subcategory_composite`, `recommend_count`, `not_recommend_count`, `recommend_percent` |
 | **Frontend** | Story frontend — review form sets `action=hw_submit_review` on submit |
 | **Writes** | **`hw_story_reviews`** (SoT); story meta `rating_*` / recommend aggregates; first create may fire `hw_interaction_event` → tracking event type **`review`**. CPT is not the write path. |
@@ -447,7 +448,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 
 <!-- GENERATED by `php infra/bin/hw-ajax-inventory.php --write-docs` — do not edit by hand -->
 
-202 actions, all guarded before dispatch by `hw_ajax_registry_guard()`. 24 accept guests; 45 also rate-limit themselves inside the handler.
+225 actions, all guarded before dispatch by `hw_ajax_registry_guard()`. 25 accept guests; 46 also rate-limit themselves inside the handler.
 
 | Action | Auth | Kind | Guard limit | Own limit | Nonce | Handler |
 |--------|------|------|-------------|-----------|-------|---------|
@@ -475,7 +476,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_ad_volume_delete` | login | write | 20/60s | — | yes | `hw_ad_ajax_volume_delete` |
 | `hw_ad_volume_save` | login | write | 30/60s | — | yes | `hw_ad_ajax_volume_save` |
 | `hw_arena_admin_mod` | `cap:edit_others_posts` | write | 30/60s | yes | yes | `(closure)` |
-| `hw_arena_fragment` | guest | read | 90/60s | yes | yes | `(closure)` |
+| `hw_arena_fragment` | guest | read | 180/60s | yes | yes | `(closure)` |
 | `hw_arena_leaderboard` | guest | read | 120/60s | — | yes | `(closure)` |
 | `hw_arena_report` | login | write | 10/300s | yes | yes | `(closure)` |
 | `hw_arena_save_draft` | login | write | 60/60s | yes | yes | `(closure)` |
@@ -490,6 +491,8 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_calling_reject_peer` | login | write | 20/60s | — | yes | `(closure)` |
 | `hw_calling_resolve_dispute` | login | write | 30/60s | — | yes | `(closure)` |
 | `hw_calling_submit_peer` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_checkout_confirm` | login | write | 30/300s | — | yes | `(closure)` |
+| `hw_checkout_create` | login | write | 10/300s | — | yes | `(closure)` |
 | `hw_community_create_reply` | login | write | 20/60s | yes | yes | `(closure)` |
 | `hw_community_create_topic` | login | write | 10/300s | yes | yes | `(closure)` |
 | `hw_community_join` | guest | write | 30/60s | yes | yes | `(closure)` |
@@ -520,6 +523,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_cs_identity_save_draft` | login | write | 60/60s | — | yes | `hw_cs_ajax_identity_save_draft` |
 | `hw_cs_monetization_save` | login | write | 30/60s | — | yes | `hw_cs_ajax_monetization_save` |
 | `hw_cs_reader_experience_save` | login | write | 30/60s | — | yes | `hw_cs_ajax_reader_experience_save` |
+| `hw_delete_chapter_comment` | guest | write | 20/60s | yes | yes | `hw_ajax_delete_chapter_comment` |
 | `hw_dm_mark_read` | login | write | 60/60s | — | yes | `(closure)` |
 | `hw_dm_messages` | login | read | 120/60s | — | yes | `(closure)` |
 | `hw_dm_send` | login | write | 30/60s | yes | yes | `(closure)` |
@@ -552,7 +556,11 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_import_parse_url` | login | write | 20/60s | yes | yes | `hw_import_ajax_parse_url` |
 | `hw_import_save_review` | login | write | 30/60s | — | yes | `hw_import_ajax_save_review` |
 | `hw_import_start_verification` | login | write | 10/300s | — | yes | `hw_import_ajax_start_verification` |
+| `hw_import_sync_new_chapters` | `—` | — | **none** | — | yes | `hw_import_ajax_sync_new_chapters` |
 | `hw_import_upload_file` | login | write | 10/300s | — | yes | `hw_import_ajax_upload_file` |
+| `hw_lds_submit_attempt` | login | write | 30/60s | — | yes | `(closure)` |
+| `hw_lds_sync_manuscript_proofs` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_lds_toggle_evidence_public` | login | write | 20/60s | — | yes | `(closure)` |
 | `hw_moderation_report` | login | write | 8/300s | yes | yes | `(closure)` |
 | `hw_moderation_resolve` | login | write | 60/60s | — | yes | `(closure)` |
 | `hw_moderation_resolve_bulk` | login | write | 30/60s | — | yes | `(closure)` |
@@ -569,6 +577,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_profile_upload_avatar` | login | write | 10/300s | yes | yes | `(closure)` |
 | `hw_profile_upload_banner` | login | write | 10/300s | yes | yes | `(closure)` |
 | `hw_progression_opt_in` | login | write | 10/60s | — | yes | `(closure)` |
+| `hw_reader_atlas_payload` | guest | read | 120/60s | — | yes | `hw_ajax_reader_atlas_payload` |
 | `hw_recalculate_story_metrics` | login | write | 10/300s | — | yes | `hw_ajax_recalculate_story_metrics` |
 | `hw_request_payout` | login | write | 5/300s | — | yes | `(closure)` |
 | `hw_save_reader_genres` | login | write | 30/60s | — | yes | `(closure)` |
@@ -616,11 +625,16 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_art_submit` | login | write | 8/300s | — | yes | `(closure)` |
 | `hw_story_manager_bootstrap` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_bootstrap` |
 | `hw_story_manager_brief_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_brief_save` |
+| `hw_story_manager_chapter_craft_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_chapter_craft_save` |
+| `hw_story_manager_chapter_goal_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_chapter_goal_save` |
 | `hw_story_manager_details_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_details_save` |
+| `hw_story_manager_entity_batch_save` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_batch_save` |
 | `hw_story_manager_entity_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_entity_delete` |
 | `hw_story_manager_entity_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_get` |
 | `hw_story_manager_entity_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_entity_list` |
 | `hw_story_manager_entity_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_entity_save` |
+| `hw_story_manager_export_data` | login | read | 30/60s | — | yes | `hw_story_manager_ajax_export_data` |
+| `hw_story_manager_index_category` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_index_category` |
 | `hw_story_manager_link_set` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_set` |
 | `hw_story_manager_link_unset` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_link_unset` |
 | `hw_story_manager_media_upload` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_media_upload` |
@@ -628,16 +642,24 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_story_manager_note_get` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_get` |
 | `hw_story_manager_note_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_note_list` |
 | `hw_story_manager_note_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_note_save` |
+| `hw_story_manager_outline_meta` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_outline_meta` |
 | `hw_story_manager_preview` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_preview` |
 | `hw_story_manager_search` | login | read | 60/60s | — | yes | `hw_story_manager_ajax_search` |
+| `hw_story_manager_snapshot_delete` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_snapshot_delete` |
+| `hw_story_manager_snapshot_list` | login | read | 120/60s | — | yes | `hw_story_manager_ajax_snapshot_list` |
+| `hw_story_manager_snapshot_save` | login | write | 60/60s | — | yes | `hw_story_manager_ajax_snapshot_save` |
 | `hw_story_manager_world_category` | login | write | 30/60s | — | yes | `hw_story_manager_ajax_world_category` |
 | `hw_story_reverify_check` | login | read | 60/60s | yes | yes | `hw_story_trust_ajax_reverify_check` |
 | `hw_story_reverify_start` | login | write | 10/300s | yes | yes | `hw_story_trust_ajax_reverify_start` |
 | `hw_story_trust_report` | guest | write | 10/300s | yes | yes | `hw_story_trust_ajax_report` |
 | `hw_story_trust_staff_lookup` | `cap:edit_others_posts` | read | 60/60s | — | yes | `hw_story_trust_ajax_staff_lookup` |
+| `hw_streak_buy_freeze` | login | write | 10/300s | — | yes | `(closure)` |
+| `hw_streak_set_timezone` | login | write | 5/300s | — | yes | `(closure)` |
+| `hw_studio_activity_delete` | login | write | 30/300s | — | yes | `(closure)` |
+| `hw_studio_activity_export` | login | write | 20/300s | — | yes | `(closure)` |
+| `hw_studio_activity_save` | login | write | 30/300s | — | yes | `(closure)` |
 | `hw_submit_chapter_comment` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_chapter_comment` |
-| `hw_delete_chapter_comment` | guest | write | 20/60s | yes | yes | `hw_ajax_delete_chapter_comment` |
-| `hw_submit_review` | guest | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
+| `hw_submit_review` | login | write | 10/300s | yes | yes | `hw_ajax_submit_review` |
 | `hw_suggestions_set_roadmap_status` | `cap:edit_others_posts` | write | 30/60s | — | yes | `(closure)` |
 | `hw_toggle_chapter_like` | guest | write | 60/60s | yes | yes | `hw_ajax_toggle_chapter_like` |
 | `hw_toggle_custom_list_story` | guest | write | 60/60s | — | yes | `hw_ajax_toggle_custom_list_story` |
@@ -646,6 +668,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_track_chapter_time` | guest | write | 120/60s | — | yes | `hw_ajax_track_chapter_time` |
 | `hw_track_scroll_milestone` | guest | write | 120/60s | — | yes | `hw_ajax_track_scroll_milestone` |
 | `hw_track_story_view` | guest | write | 120/60s | — | yes | `hw_ajax_track_story_view` |
+| `hw_ui_theme_parts_save` | login | write | 30/60s | — | yes | `(closure)` |
 | `hw_ui_theme_save` | login | write | 30/60s | — | yes | `(closure)` |
 | `hw_user_block_list` | login | read | 120/60s | — | yes | `(closure)` |
 | `hw_user_block_toggle` | login | write | 30/60s | — | yes | `(closure)` |
@@ -684,8 +707,8 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_calling_reject_peer` | Logged-in | `hw_quest_board` | Poster rejects; slot reopens; sets `quarantine_until` cooldown |
 | `hw_calling_open_dispute` | Logged-in | `hw_quest_board` | Party opens row in `hw_calling_disputes` after reject / stuck settle |
 | `hw_calling_resolve_dispute` | Admin | `hw_quest_board` | force_pay / force_refund / dismiss / sanction |
-| `hw_hearthcoin_wallet` | Logged-in | `hw_quest_board` | Embers wallet summary (balance + poster budgets) |
-| `hw_embers_wallet` | Logged-in | `hw_story_nonce` | Embers / Wisps wallet summary (profile refresh) |
+| `hw_hearthcoin_wallet` | Logged-in | `hw_quest_board` | Embers wallet summary (balance, poster budgets, `escrow_held`, `escrow_jobs`, `escrow_wisps_held`, `escrow_wisps_jobs`) |
+| `hw_embers_wallet` | Logged-in | `hw_story_nonce` | Embers / Wisps wallet summary, including `escrow_held`, `escrow_jobs`, `escrow_wisps_held`, and `escrow_wisps_jobs` (profile refresh). Wisps escrow is the remainder of open holds whose ledger row is `WSP` / `wisps`. |
 | `hw_wisps_lookup_user` | Logged-in | `hw_story_nonce` | Resolve recipient by username for peer Wisp transfer (avatar + confirm panel) |
 | `hw_wisps_transfer` | Logged-in | `hw_story_nonce` | Peer Wisp transfer (requires ToS checkbox; final; blocks mutual-blocked users) |
 | `hw_embers_gift_hearth` | Logged-in | `hw_story_nonce` | Deprecated — returns 410; replaced by `hw_wisps_transfer` |
@@ -738,7 +761,8 @@ See [`weekly-prompt.md`](weekly-prompt.md).
 | `hw_ad_campaign_contribute` | Logged-in | `hw_story_nonce` | Community hearth: add Embers to a published story’s visibility pool |
 | `hw_profile_save` | Logged-in | `hw_story_nonce` | Save bio + digest opt-in (legacy) |
 | `hw_profile_save_featured` | Logged-in | `hw_story_nonce` | Save bio, digest, showcase toggles, featured badge pins, profile banner settings, profile shell cosmetics (`theme` / `accent` / `frame`), and equipped cosmetic pack (`cosmetic_pack` → meta `hw_cosmetic_pack`) |
-| `hw_ui_theme_save` | Logged-in | `hw_story_nonce` | Save sitewide UI theme pack (`theme` → meta `hw_ui_theme`; allowlisted). Settings → Appearance, and the nav Ember/Cinder switch. Guests do not call this action; their nav switch writes cookie `hw_ui_theme_guest` (`ember` or `cinder` only) |
+| `hw_ui_theme_save` | Logged-in | `hw_story_nonce` | Save sitewide UI theme pack (`theme` → meta `hw_ui_theme`; allowlisted). Settings → Appearance, and the nav light/dark switch. Guests do not call this action; their nav switch writes cookie `hw_ui_theme_guest` (`ember` or `cinder` only). **Room on (D2):** optional `room_time` (`auto`, `day`, `dusk`, `night`) is stored in user meta `hw_room_time`, and the success payload gains `room_time`. Invalid values are ignored and do not clear a stored preference. `theme=cinder` is stored as `cinder` with scheme `dark`. The same action, nonce, and registry limit (30/60s) are used. **Room off:** `room_time` is ignored and omitted from the response; `cinder` still folds to ember + dark. Guests still do not call this action; with the Room on, their nav switch writes cookie `hw_room_time`. |
+| `hw_cursor_fx_save` | Logged-in | `hw_story_nonce` | Save interactive cursor particle scope (`scope` ∈ `off\|activities\|studio\|everywhere` → meta `hw_cursor_fx_scope`, default `activities`; stamped on `<html data-hw-cursor-fx>`). |
 | `hw_settings_change_password` | Logged-in | `hw_story_nonce` | Change password (`current_password`, `new_password`, `confirm_password`); re-issues auth cookie; rate-limited; audited |
 | `hw_settings_request_email_change` | Logged-in | `hw_story_nonce` | Queue email change (`email`, `password`); confirmation link `?hw_confirm_email=&uid=`; rate-limited |
 | `hw_settings_resend_email_verify` | Logged-in | `hw_story_nonce` | Resend `?hw_verify_email=` link; rate-limited |

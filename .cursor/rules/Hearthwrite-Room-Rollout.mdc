@@ -1,0 +1,87 @@
+---
+description: How to work one Room rollout slice — scope, flag-off zero diff, legacy guards, contracts, PR transport, build hygiene, stop rules. Use for any Room implementation slice, or when this rule is @-mentioned.
+globs: docs/design/room/**,design/assets/pipeline/**,design/assets/sets/**,frontend/src/tokens/room.css,frontend/src/visual/room/**,wp-content/themes/kadence-child/PHP/HearthWriteRoom*.php,wp-content/themes/kadence-child/PHP/HearthWriteCoverPalette.php,wp-content/themes/kadence-child/CSS/HearthWriteRoom*.css,wp-content/themes/kadence-child/assets/room/**
+alwaysApply: false
+---
+
+**Superseded 26 Nov 2026** — Room UI retired. Renovated pages use `frontend/src/shared/h3/` and `CSS/tokens/` (`Hearthwrite-Design-Precedence.mdc`).
+
+# Room rollout — working a slice
+
+Plan: `docs/design/room/IMPLEMENTATION-PLAN.md` (slice blocks in §3, prompts in §5). Tracker: `docs/design/room/PROGRESS.md`.
+
+## Precedence
+
+- This rule is scoped by glob. It is **subordinate to every always-on rule**, and above all to `Hearthwrite-Design-Precedence.mdc`.
+- Until slice P0-01 merges, the Phase 0 note in `Hearthwrite-Room-Design.mdc` also binds.
+- If this rule, the plan or a spec disagrees with an always-on rule, **stop and report**. Never resolve a conflict by editing a rule.
+- Only slices P0-01 and P5-12 may edit `Hearthwrite-Design-Precedence.mdc` or `Hearthwrite-Room-Design.mdc`.
+- The Recraft, visual-verification, context-economy and graphify rules apply as written; this rule doesn't restate them.
+
+## One slice = one PR
+
+- Work only on the slice you were given.
+- Branch `room/<slice-id>-<slug>` from `develop` and open one draft PR into `develop`. Tre squash-merges.
+- No other branches. Never push to `main`, and never merge.
+- Every "Depends on" slice must be Merged, and every D# or O# the slice needs must be answered in PROGRESS.md. Otherwise, stop.
+- Touch only the slice's "Files / areas". If you need another file, stop and report.
+- Stay under about 600 changed lines, excluding `.min.*`, `assets/room/dist/**` and test fixtures.
+
+## Flag-off is a zero diff
+
+- **PHP:** new behaviour only behind `hw_room_ui_enabled()` or `hw_room_surface_enabled('<surface>')`.
+- **CSS:** new rules only under `html[data-hw-room="1"]` or `body.hw-room`.
+- **React:** new behaviour only on the flag-gated path.
+- **Legacy rules that fight the Room** get `:not(.hw-room)`, or the page class, in the same PR.
+- Never add `!important` to win. Never redefine a legacy token, such as the `!important`-pinned pack tokens in `HearthWriteThemePacks.css`.
+- **Room CSS for a PHP surface** goes in `CSS/HearthWriteRoom<Surface>.css`, enqueued only when that surface is on. Legacy files receive guards only.
+
+## Contracts
+
+- These stay unchanged: shortcodes, AJAX `action` names, nonces (including `hw_story_nonce`), REST routes, Pods fields and JSON-LD.
+- The only approved new meta keys are `hw_cover_palette`, `hw_room_time` and `hw_room_beta`.
+- Additive fields (DTO keys, POST fields, response keys) need the D-item the slice names, for example D2 or D3.
+- Reuse the existing handlers: `hw_toggle_interaction` with `type=follow`, `hw_ui_theme_save`, and StoryFrontendJS's delegated clicks. Don't duplicate interaction logic.
+
+## Atmosphere and occupancy
+
+- Respect the page's atmosphere level: none, tint-only or scene (ROLLOUT §1a). The story page is "none".
+- Real content is an object, and empty slots are vessels. Never fake books, members or tickets.
+
+## Build hygiene
+
+- `cd frontend && npm ci && npm run lint && npm run build`
+- **Theme CSS or JS changed:** `cd frontend && npm run minify:theme`, then commit only the `.min` siblings of the files you changed. On a `.min` merge conflict, take either side and re-run the minify.
+- **PHP changed:** `vendor/bin/phpunit -c phpunit-unit.xml.dist`. CI also runs `infra-static.yml` and `php-tests.yml`.
+- **After P0-15 lands:** `node frontend/scripts/check-room-guards.mjs --all`.
+- Orient with `graphify update .` and then `graphify query "<surface>"`. Read files in ranges.
+
+## Evidence and tracker
+
+- **The PR body contains:**
+  - the mapping from files to regions
+  - the commands run, with their results
+  - the acceptance checklist
+  - the DoD checklist (plan §7.1)
+  - the verifier tag `@room-<surface>`
+  - any questions for Tre
+- Set your row in `docs/design/room/PROGRESS.md` to "In PR #n".
+- Never commit screenshots or other binaries. Evidence stays in `infra/reports/room-evidence/<slice-id>/`.
+
+## Stop rules and automatic fails
+
+- **Fix rounds:** at most two per tier, then escalate one tier. After two escalations, stop and ask Tre: one paragraph, one question.
+- **Stop at once** on any of these:
+  - a conflict with an always-on rule
+  - an unapproved contract change
+  - an unanswered D# or O#
+  - a needed file outside the slice's list
+- **The reviewer rejects on sight:**
+  - scenery beyond the page's level
+  - hex outside the token files
+  - any flag-off diff
+  - a contract change
+  - text contrast below 4.5:1 or non-text below 3:1
+  - a `budgets.json` breach
+  - `!important` added to win
+  - fake books

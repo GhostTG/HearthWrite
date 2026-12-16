@@ -1,0 +1,942 @@
+/* Cinematic Home Hero — Locked Mockup 44 (41 soft-modern geometry + live site palette).
+   Two matched-height cards: Left soft-ambient Story Card + Right recessed Sunken Clay Alcove
+   with standing book spines, right-flush rainy-night window & stoneware incense on a 3D shelf.
+   Zero raw hex/rgb/rgba — all paint derives from clay tokens. */
+
+:is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
+  --gx: max(48px, calc((100vw - 1600px) / 2));
+  --hero-inset: var(--gx);
+  --frame: minmax(0, 1fr) 596px;
+  --home-col: min(1600px, calc(100vw - 96px));
+  --h3-plank-w: var(--home-col);
+  --hw-layout-content: var(--home-col);
+  --h44-radius: 10px;
+  --h44-card-radius: 8px;
+  --h44-btn-radius: 8px;
+  --h44-tag-radius: 6px;
+  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
+  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  --h44-slab-shadow:
+    var(--h44-slab-ring),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent),
+    0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --h44-well-shadow:
+    var(--h44-well-ring),
+    inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent),
+    0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+  --h44-btn-shadow:
+    var(--h44-btn-ring),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent),
+    0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+}
+
+/* Homepage Modern Polish: Frosted translucent glass top navbar + crisp primary CTA highlight */
+html.hw-h3-home .wnav,
+html.hw-h3-home .wnav-bar {
+  background: color-mix(in srgb, var(--room) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
+}
+
+html.hw-h3-home .hw-h3 .cbtn.pri,
+html.hw-h3-home .hw-h3 .h3-btn-pri {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--pri-ink) 28%, transparent),
+    0 6px 18px color-mix(in srgb, var(--cbtn) 38%, transparent);
+}
+
+/* Subtle overhead cinematic hearth stage wash + viewport-proportional cinema zoom */
+html.hw-h3-home .hw-h3 .page {
+  zoom: var(--cin-zoom, 1);
+  background: radial-gradient(ellipse 72% 460px at 50% 0%, color-mix(in srgb, var(--cbtn) 8%, transparent), transparent 72%);
+}
+
+/* ---------- Hero grid (two matched-height sculpted cards) ---------- */
+.hw-h3 .hero.cin {
+  --ht-well: color-mix(in srgb, var(--well) 90%, var(--shade-clay));
+  --ht-in: inset 0 1.5px 3px color-mix(in srgb, var(--shade-clay) 86%, transparent), 0 1px 0 color-mix(in srgb, var(--paper) 6%, transparent);
+  --ht-glow: color-mix(in srgb, var(--cbtn) 55%, transparent);
+  isolation: isolate;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--frame, minmax(0, 1fr) 596px);
+  column-gap: 20px;
+  align-items: stretch;
+  width: var(--home-col);
+  max-width: calc(100% - 96px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+  outline: none;
+  padding: 20px 0 0;
+}
+
+/* ---------- Left Spotlight: Frameless Story Card directly on the room wall ---------- */
+.hw-h3 .hero.cin .reading {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+  min-height: 416px;
+  padding: 20px 12px 20px 2px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  perspective: 1100px;
+}
+
+/* ---------- Featured cover (2:3 frame, zero tilt, vertical hover lift + warm halo) ---------- */
+.hw-h3 .hero.cin .fcv {
+  position: relative;
+  width: 224px;
+  aspect-ratio: 2 / 3;
+  align-self: center;
+  z-index: 2;
+  transition: transform var(--hw-duration-med, 260ms) var(--hw-ease-out, ease);
+}
+.hw-h3 .hero.cin .fcv:hover {
+  transform: translateY(-5px);
+}
+.hw-h3 .hero.cin .fcv::before {
+  content: "";
+  position: absolute;
+  inset: -24px -30px -20px -26px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 68% 64% at 50% 48%, color-mix(in srgb, var(--cbtn) 20%, transparent), color-mix(in srgb, var(--ledge-edge) 8%, transparent) 48%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity var(--hw-duration-med, 260ms) ease, transform var(--hw-duration-med, 260ms) var(--hw-ease-out, ease);
+}
+.hw-h3 .hero.cin .fcv:hover::before {
+  opacity: 1.2;
+  transform: scale(1.06);
+}
+.hw-h3 .hero.cin .fcv .cov {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--jacket, 6px);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent),
+    0 16px 34px color-mix(in srgb, var(--shade-clay) 88%, transparent);
+}
+.hw-h3 .hero.cin .fcv .cov::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--shade-clay) 48%, transparent), color-mix(in srgb, var(--paper) 14%, transparent) 2.5%, color-mix(in srgb, var(--shade-clay) 24%, transparent) 4.5%, transparent 7.5%, transparent 97%, color-mix(in srgb, var(--shade-clay) 28%, transparent));
+}
+.hw-h3 .hero.cin .fcv .cov > .cvl,
+.hw-h3 .hero.cin .fcv .cov img {
+  position: absolute;
+  inset: 0;
+}
+.hw-h3 .hero.cin .fcv .cov img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.hw-h3 .hero.cin .fcv .cov .ccov { width: 100%; height: 100%; }
+.hw-h3 .hero.cin .fcv .drib {
+  position: absolute;
+  top: -1px;
+  right: 14px;
+  width: 11px;
+  height: 38px;
+  background: var(--pri-shine);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  filter: drop-shadow(0 2px 3px var(--shade-clay));
+  z-index: 4;
+}
+
+/* ---------- Center editorial column (flush with top & bottom of 2:3 cover) ---------- */
+.hw-h3 .hero.cin .fcol {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: center;
+  min-height: 336px;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+}
+.hw-h3 .hero.cin .ftop { min-width: 0; display: flex; flex-direction: column; }
+.hw-h3 .hero.cin .chtl {
+  font: 600 48px / 0.92 var(--disp, var(--h3-disp));
+  color: var(--h3-text);
+  margin: -3px 0 0;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hw-h3 .hero.cin .chau { font: italic 16px / 1.25 var(--h3-acc); color: var(--h3-muted); margin-top: 6px; }
+
+/* Ultra-soft translucent tonal pills (zero harsh dark wells) */
+.hw-h3 .hero.cin .hpills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+.hw-h3 .hero.cin .hpill {
+  display: inline-flex;
+  align-items: center;
+  font: 500 11.5px / 1 var(--ui);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: var(--h44-tag-radius, 6px);
+  background: color-mix(in srgb, var(--paper) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ledge-edge) 20%, transparent);
+  white-space: nowrap;
+}
+.hw-h3 .hero.cin .hpill.gold { color: var(--gold); font-weight: 600; }
+
+.hw-h3 .hero.cin .hdesc {
+  font: 400 13.5px / 1.56 var(--h3-acc);
+  color: var(--h3-muted);
+  margin: 13px 0 0;
+  max-width: 52ch;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Whisper-thin inline reading progress line */
+.hw-h3 .hero.cin .fbot { flex: none; display: flex; flex-direction: column; gap: 14px; }
+.hw-h3 .hero.cin .cprog-block { display: flex; flex-direction: column; gap: 7px; }
+.hw-h3 .hero.cin .cprog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hw-h3 .hero.cin .chap {
+  font: 400 12px / 1.25 var(--ui);
+  color: var(--h3-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-h3 .hero.cin .cprog-meta { font: 500 12px / 1 var(--ui); color: var(--h3-muted); white-space: nowrap; }
+.hw-h3 .hero.cin .cprog-meta b { color: var(--h3-text); font-weight: 600; }
+.hw-h3 .hero.cin .cprog-block .bar {
+  width: 100%;
+  height: 3.5px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--paper) 10%, transparent);
+  overflow: hidden;
+}
+.hw-h3 .hero.cin .cprog-block .bar i {
+  display: block;
+  height: 100%;
+  min-width: 12px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: linear-gradient(90deg, var(--pri-top), var(--ledge-edge));
+}
+
+/* ---------- Borderless circular pressed-clay streak medallions ---------- */
+.hw-h3 .hero.cin .cstreak { display: flex; align-items: center; gap: 12px; width: 100%; flex-wrap: wrap; }
+.hw-h3 .hero.cin .cstreak .lab { font: 600 16.5px / 1 var(--disp); color: var(--h3-text); white-space: nowrap; }
+.hw-h3 .hero.cin .cstreak .erow { display: flex; align-items: center; gap: 5px; }
+.hw-h3 .hero.cin .cstreak .em {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 9.5px / 1 var(--ui);
+  color: color-mix(in srgb, var(--h3-faint) 74%, transparent);
+  background: var(--ht-well);
+  box-shadow: var(--ht-in);
+}
+.hw-h3 .hero.cin .cstreak .em.on {
+  background: linear-gradient(180deg, var(--pri-bot), color-mix(in srgb, var(--pri-bot) 84%, var(--ledge-drop)));
+  color: var(--pri-ink);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 38%, transparent), 0 4px 10px -2px var(--ht-glow);
+}
+.hw-h3 .hero.cin .cstreak .em.today:not(.on) { background: var(--control); color: var(--gold); box-shadow: var(--clay-press); }
+.hw-h3 .hero.cin .cstreak .em.on.today {
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper) 42%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--gold) 55%, transparent), 0 4px 10px -2px var(--ht-glow);
+  animation: hw-streak-pulse 3.4s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .cstreak .n { font: italic 13.5px / 1 var(--h3-acc); color: var(--h3-faint); white-space: nowrap; }
+.hw-h3 .hero.cin .cstreak .n b { font: 700 14px / 1 var(--ui); color: var(--gold); font-style: normal; margin-right: 2px; }
+
+/* ---------- Action buttons (full pill, soft-modern 41) ---------- */
+.hw-h3 .hero.cin .cacts { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+.hw-h3 .hero.cin .cbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--h44-btn-radius, 8px);
+  border: 0;
+  background: var(--control);
+  font: 600 13.5px / 1 var(--ui);
+  color: var(--text);
+  box-shadow: var(--h44-btn-ring), var(--clay-highlight), 0 2px 5px color-mix(in srgb, var(--shade-clay) 55%, transparent);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+.hw-h3 .hero.cin .cbtn svg { width: 15px; height: 15px; flex: none; }
+.hw-h3 .hero.cin .cbtn.pri {
+  flex: 0 0 auto;
+  min-width: 176px;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  padding: 0 24px;
+  box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--paper) 40%, transparent), 0 6px 16px -4px var(--ht-glow), 0 1px 2px var(--shade-clay);
+}
+.hw-h3 .hero.cin .cbtn.ico {
+  width: 40px;
+  flex: none;
+  padding: 0;
+}
+.hw-h3 .hero.cin .cbtn.ico.on {
+  color: var(--clink);
+}
+.hw-h3 .hero.cin :is(.cbtn, .ib, .s7):focus-visible { outline: 2px solid var(--h3-acct); outline-offset: 2px; }
+
+/* ---------- Right Card: Recessed Spine & Window Alcove on Pronounced 3D Shelf ---------- */
+.hw-h3 .hero.cin .s5 {
+  grid-area: 1 / 2;
+  position: relative;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  align-self: stretch;
+  justify-self: end;
+  z-index: 2;
+}
+.hw-h3 .hero.cin .u7 {
+  height: 100%;
+  min-height: 416px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--h44-radius);
+  background:
+    radial-gradient(ellipse 64% 55% at 78% 100%, color-mix(in srgb, var(--cbtn) 9%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 36%, var(--well)) 0%, var(--well) 52%, var(--well) 100%);
+  box-shadow: var(--h44-well-shadow);
+  overflow: hidden;
+}
+
+/* Top-left pill pager (Locked Mockup 44) */
+.hw-h3 .hero.cin :is(.hero-pager, .home-pager) {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+.hw-h3 .hero.cin .pn {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--h44-tag-radius, 6px);
+  background: var(--surface);
+  box-shadow: var(--h44-well-ring), inset 0 1px 4px color-mix(in srgb, var(--shade-clay) 72%, transparent);
+  font: 600 11.5px / 1 var(--ui);
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hw-h3 .hero.cin .ib {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--h44-tag-radius, 6px);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: var(--control);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: var(--h44-btn-ring), var(--clay-highlight), 0 2px 5px color-mix(in srgb, var(--shade-clay) 55%, transparent);
+}
+.hw-h3 .hero.cin .chev { width: 14px; height: 14px; display: grid; place-items: center; color: var(--text); }
+.hw-h3 .hero.cin .chev svg { width: 13px; height: 13px; }
+.hw-h3 .hero.cin .chev.flip { transform: scaleX(-1); }
+
+/* Alcove stage: standing spines left + right-flush window & incense seated ON the shelf deck */
+.hw-h3 .hero.cin .alcove-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-left: 18px;
+  margin-bottom: -6px;
+  min-width: 0;
+  position: relative;
+  z-index: 5;
+}
+.hw-h3 .hero.cin .row7 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 52px 0 0;
+  overflow: visible;
+  position: relative;
+  z-index: 3;
+}
+.hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; border-radius: 5px 5px 1px 1px; }
+.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 210ms var(--hw-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)); }
+.hw-h3 .hero.cin .s7 .cs { box-shadow: 3px 4px 10px -1px var(--shade-clay); transition: box-shadow 210ms ease; }
+.hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(var(--hw-lift-spine, -9px)); }
+.hw-h3 .hero.cin .s7:hover:not(.on) .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 32%, transparent), 5px 12px 18px -4px var(--shade-clay); }
+.hw-h3 .hero.cin .s7.on { transform: translateY(-6px); }
+.hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent), 6px 10px 16px -4px var(--shade-clay); }
+.hw-h3 .hero.cin .s7.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pri-shine); box-shadow: 0 0 8px var(--ht-glow); }
+.hw-h3 .hero.cin.reduce .s7,
+.hw-h3 .hero.cin.reduce .alcove-rain,
+.hw-h3 .hero.cin.reduce .alcove-smoke,
+.hw-h3 .hero.cin.reduce .alcove-ember-halo,
+.hw-h3 .hero.cin.reduce .alcove-moon-halo,
+.hw-h3 .hero.cin.reduce .cstreak .em.on.today { transition: none; animation: none !important; }
+
+.hw-h3 .hero.cin .alcove-scene {
+  flex: none;
+  width: 226px;
+  height: 354px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  position: relative;
+  z-index: 4;
+  overflow: visible;
+}
+.hw-h3 .hero.cin .alcove-scene-svg {
+  display: block;
+  width: 226px;
+  height: 354px;
+  overflow: visible;
+}
+.hw-h3 .hero.cin .alcove-incense-hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes hw-spotlight-in {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hw-h3 .hero.cin .reading .fcv,
+.hw-h3 .hero.cin .reading .fcol {
+  animation: hw-spotlight-in 240ms var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes hw-alcove-rain {
+  0% { transform: translate3d(14px, -48px, 0); opacity: 0; }
+  16% { opacity: 0.48; }
+  80% { opacity: 0.38; }
+  100% { transform: translate3d(-18px, 72px, 0); opacity: 0; }
+}
+@keyframes hw-alcove-smoke {
+  0% { transform: translate3d(0, 12px, 0) scaleX(0.92); opacity: 0.15; }
+  30% { transform: translate3d(5px, -10px, 0) scaleX(1.08); opacity: 0.95; }
+  70% { transform: translate3d(-5px, -28px, 0) scaleX(1.02); opacity: 0.72; }
+  100% { transform: translate3d(3px, -44px, 0) scaleX(0.96); opacity: 0; }
+}
+@keyframes hw-alcove-ember {
+  0%, 100% { opacity: 0.65; transform: scale(0.84); }
+  50% { opacity: 1; transform: scale(1.42); }
+}
+@keyframes hw-alcove-flare {
+  0% { opacity: 0.9; transform: scale(1); }
+  25% { opacity: 1; transform: scale(2.1); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+@keyframes hw-alcove-moon {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.hw-h3 .hero.cin .alcove-rain--a {
+  animation: hw-alcove-rain 2.1s linear infinite;
+}
+.hw-h3 .hero.cin .alcove-rain--b {
+  animation: hw-alcove-rain 2.7s linear 1.05s infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--a {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 4.4s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 5.4s ease-in-out 1.6s infinite;
+}
+.hw-h3 .hero.cin .alcove-smoke--c {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-smoke 3.8s ease-in-out 0.8s infinite;
+}
+.hw-h3 .hero.cin .alcove-ember-halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-ember 2.4s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-halo {
+  animation: hw-alcove-flare 1.15s var(--hw-ease-out, ease-out) 1;
+}
+.hw-h3 .hero.cin .alcove-moon-halo {
+  animation: hw-alcove-moon 6.5s ease-in-out infinite;
+}
+
+/* Interactive window & theme-specific ambient + click animations */
+.hw-h3 .hero.cin .alcove-win-hit {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes hw-alcove-twinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.96; }
+}
+@keyframes hw-alcove-eclipse-pulse {
+  0%, 100% { opacity: 0.48; transform: scale(0.96); }
+  50% { opacity: 0.88; transform: scale(1.06); }
+}
+@keyframes hw-alcove-shoot {
+  0% { opacity: 0; stroke-dashoffset: 130; }
+  18% { opacity: 1; }
+  75% { opacity: 0.9; }
+  100% { opacity: 0; stroke-dashoffset: -130; }
+}
+@keyframes hw-alcove-diamond {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 1; transform: scale(1.55); }
+  100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes hw-alcove-lightning {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 0.58; }
+  22% { opacity: 0.08; }
+  34% { opacity: 0.42; }
+  65% { opacity: 0; }
+}
+@keyframes hw-alcove-glint {
+  0%, 100% { opacity: 0.22; transform: translateX(0); }
+  50% { opacity: 0.72; transform: translateX(3px); }
+}
+@keyframes hw-alcove-firefly {
+  0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.55; }
+  33% { transform: translate(6px, -9px) scale(1.1); opacity: 1; }
+  66% { transform: translate(-5px, -4px) scale(0.95); opacity: 0.78; }
+}
+@keyframes hw-alcove-firefly-burst {
+  0% { opacity: 0; transform: translateY(10px) scale(0.75); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-48px) scale(1.18); }
+}
+@keyframes hw-alcove-flame {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.08) scaleX(0.95); }
+}
+@keyframes hw-alcove-sand {
+  0% { stroke-dashoffset: 16; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes hw-alcove-fern-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.8deg); }
+}
+@keyframes hw-alcove-fern-rustle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4.5deg); }
+  55% { transform: rotate(4deg); }
+  80% { transform: rotate(-2deg); }
+}
+@keyframes hw-alcove-sparks {
+  0% { opacity: 0; transform: translateY(4px) scale(0.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px) scale(1.15); }
+}
+
+.hw-h3 .hero.cin .alcove-eclipse-pulse {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-eclipse-pulse 5.2s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-eclipse-rays {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hw-alcove-eclipse-pulse 7.4s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-wax-subsurface {
+  transition: opacity 0.35s ease;
+  opacity: 0.72;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-subsurface {
+  opacity: 1;
+}
+.hw-h3 .hero.cin .alcove-lightning-bolt {
+  opacity: 0;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-lightning-bolt {
+  animation: hw-alcove-lightning 0.75s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-roof-glint {
+  animation: hw-alcove-lightning 0.9s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-moonbeam {
+  transition: opacity 0.55s ease;
+  opacity: 0.85;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-moonbeam {
+  opacity: 1;
+}
+.hw-h3 .hero.cin .alcove-vine-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: hw-alcove-fern-sway 6.2s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-twinkle--a { animation: hw-alcove-twinkle 3.4s ease-in-out infinite; }
+.hw-h3 .hero.cin .alcove-twinkle--b { animation: hw-alcove-twinkle 4.6s ease-in-out 1.4s infinite; }
+
+.hw-h3 .hero.cin .alcove-shooting-star {
+  opacity: 0;
+  stroke-dasharray: 46 160;
+  stroke-dashoffset: 130;
+}
+.hw-h3 .hero.cin .alcove-diamond-ring {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-shooting-star {
+  animation: hw-alcove-shoot 1.15s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-diamond-ring {
+  animation: hw-alcove-diamond 1.1s ease-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-lightning-flash { opacity: 0; pointer-events: none; }
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-lightning-flash {
+  animation: hw-alcove-lightning 0.95s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-harbor-glint {
+  animation: hw-alcove-glint 3.8s ease-in-out infinite;
+}
+
+.hw-h3 .hero.cin .alcove-firefly--a { animation: hw-alcove-firefly 5.6s ease-in-out infinite; }
+.hw-h3 .hero.cin .alcove-firefly--b { animation: hw-alcove-firefly 6.8s ease-in-out 1.8s infinite; }
+.hw-h3 .hero.cin .alcove-firefly--c { animation: hw-alcove-firefly 5.1s ease-in-out 3.1s infinite; }
+.hw-h3 .hero.cin .alcove-firefly-burst { opacity: 0; }
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-firefly-burst {
+  animation: hw-alcove-firefly-burst 1.35s ease-out 1;
+}
+
+/* Physical prop click animations: candle wax drip, 180° hourglass flip, falling fern leaves */
+@keyframes hw-alcove-wax-drop {
+  0% { opacity: 0; transform: translateY(0) scale(0.7); }
+  12% { opacity: 1; transform: translateY(2px) scale(1.1); }
+  72% { opacity: 1; transform: translateY(74px) scale(0.95); }
+  88% { opacity: 0.6; transform: translateY(78px) scale(1.3, 0.45); }
+  100% { opacity: 0; transform: translateY(78px) scale(1.5, 0.3); }
+}
+@keyframes hw-alcove-wax-trail {
+  0% { opacity: 0; transform: scaleY(0); }
+  15% { opacity: 0.85; transform: scaleY(0.12); }
+  75% { opacity: 0.85; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+@keyframes hw-alcove-wax-puddle {
+  0%, 62% { opacity: 0; transform: scale(0.4); }
+  82% { opacity: 0.85; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes hw-alcove-flame-dip {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  22% { transform: scaleY(0.72) scaleX(1.15) rotate(-5deg); }
+  55% { transform: scaleY(1.14) scaleX(0.92) rotate(3deg); }
+}
+@keyframes hw-alcove-hg-flip {
+  0% { transform: translateY(0) rotate(0deg); }
+  22% { transform: translateY(-16px) rotate(24deg); }
+  62% { transform: translateY(-18px) rotate(168deg); }
+  84% { transform: translateY(1px) rotate(182deg); }
+  100% { transform: translateY(0) rotate(180deg); }
+}
+@keyframes hw-alcove-hg-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.82; }
+  42% { transform: scale(0.76); opacity: 0.42; }
+}
+@keyframes hw-alcove-leaf-a {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  12% { opacity: 1; }
+  45% { opacity: 1; transform: translate(-16px, 34px) rotate(-42deg); }
+  76% { opacity: 1; transform: translate(-6px, 70px) rotate(14deg); }
+  90% { opacity: 0.9; transform: translate(-8px, 71px) rotate(6deg); }
+  100% { opacity: 0; transform: translate(-8px, 71px) rotate(6deg); }
+}
+@keyframes hw-alcove-leaf-b {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 1; }
+  48% { opacity: 1; transform: translate(14px, 38px) rotate(48deg); }
+  78% { opacity: 1; transform: translate(8px, 72px) rotate(-12deg); }
+  92% { opacity: 0.9; transform: translate(10px, 73px) rotate(-4deg); }
+  100% { opacity: 0; transform: translate(10px, 73px) rotate(-4deg); }
+}
+@keyframes hw-alcove-leaf-c {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  18% { opacity: 1; }
+  52% { opacity: 1; transform: translate(-10px, 44px) rotate(56deg); }
+  80% { opacity: 1; transform: translate(6px, 84px) rotate(-18deg); }
+  94% { opacity: 0.85; transform: translate(6px, 85px) rotate(-8deg); }
+  100% { opacity: 0; transform: translate(6px, 85px) rotate(-8deg); }
+}
+
+.hw-h3 .hero.cin .alcove-wax-drop,
+.hw-h3 .hero.cin .alcove-wax-trail,
+.hw-h3 .hero.cin .alcove-wax-puddle,
+.hw-h3 .hero.cin .alcove-leaf-fall {
+  opacity: 0;
+  transform-box: fill-box;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .alcove-wax-trail { transform-origin: 50% 0%; }
+.hw-h3 .hero.cin .alcove-wax-puddle { transform-origin: 50% 50%; }
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-drop {
+  animation: hw-alcove-wax-drop 2.2s ease-in 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-trail {
+  animation: hw-alcove-wax-trail 2.2s ease-in 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-puddle {
+  animation: hw-alcove-wax-puddle 2.2s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-candle-flame {
+  animation: hw-alcove-flame-dip 1.1s ease-in-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-hg-body {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-hg-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-hg-body {
+  animation: hw-alcove-hg-flip 1.15s cubic-bezier(0.34, 1.25, 0.64, 1) 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-hg-shadow {
+  animation: hw-alcove-hg-shadow 1.15s ease-in-out 1;
+}
+
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--a {
+  animation: hw-alcove-leaf-a 2.1s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--b {
+  animation: hw-alcove-leaf-b 2.25s ease-out 0.1s 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-leaf-fall--c {
+  animation: hw-alcove-leaf-c 2.35s ease-out 0.2s 1;
+}
+
+.hw-h3 .hero.cin .alcove-candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-flame 1.9s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-sand-stream {
+  animation: hw-alcove-sand 1.1s linear infinite;
+}
+.hw-h3 .hero.cin .alcove-fern-fronds {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hw-alcove-fern-sway 4.8s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-fern-fronds {
+  animation: hw-alcove-fern-rustle 0.95s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-prop-sparks { opacity: 0; }
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-prop-sparks {
+  animation: hw-alcove-sparks 1.1s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-h3 .hero.cin .alcove-rain,
+  .hw-h3 .hero.cin .alcove-smoke,
+  .hw-h3 .hero.cin .alcove-ember-halo,
+  .hw-h3 .hero.cin .alcove-moon-halo,
+  .hw-h3 .hero.cin .alcove-eclipse-pulse,
+  .hw-h3 .hero.cin .alcove-twinkle,
+  .hw-h3 .hero.cin .alcove-harbor-glint,
+  .hw-h3 .hero.cin .alcove-firefly,
+  .hw-h3 .hero.cin .alcove-candle-flame,
+  .hw-h3 .hero.cin .alcove-sand-stream,
+  .hw-h3 .hero.cin .alcove-fern-fronds,
+  .hw-h3 .hero.cin .cstreak .em.on.today {
+    animation: none !important;
+  }
+}
+
+/* Pronounced 22px 3D Flush Brass-Rimmed Shelf inside the Right Alcove */
+.hw-h3 .hero.cin .alcove-shelf {
+  flex: none;
+  height: 22px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 2;
+}
+.hw-h3 .hero.cin .alcove-shelf .deck {
+  height: 7px;
+  background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
+  border-bottom: 2px solid var(--ledge-edge);
+}
+.hw-h3 .hero.cin .alcove-shelf .fascia {
+  height: 11px;
+  background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 26%, transparent), 0 8px 16px var(--shade-clay);
+}
+.hw-h3 .hero.cin .alcove-shelf .drop {
+  height: 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 72%, transparent), transparent);
+}
+
+/* ---------- Light-theme contrast parity ---------- */
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 {
+  --h44-slab-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 36%, transparent);
+  --h44-well-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 30%, transparent);
+  --h44-btn-ring: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 38%, transparent);
+  --h44-well-shadow:
+    var(--h44-well-ring),
+    inset 0 4px 14px color-mix(in srgb, var(--shade-clay) 55%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--shade-clay) 38%, transparent);
+}
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .hpill {
+  background: color-mix(in srgb, var(--ledge-drop) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--ledge-drop) 28%, transparent);
+  color: var(--muted);
+}
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin :is(.hpill.gold, .cstreak .em.today:not(.on), .cstreak .n b) {
+  color: var(--clink);
+}
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .cprog-block .bar {
+  background: color-mix(in srgb, var(--ledge-drop) 24%, transparent);
+}
+
+/* ---------- Widescreen cinematic perspective (1920px / 2560px — 1600px base scaled via --cin-zoom) ---------- */
+@media (min-width: 1560px) {
+  :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
+    --frame: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    --home-col: 1600px;
+    --h3-plank-w: 1600px;
+    --hw-layout-content: 1600px;
+  }
+  .hw-h3 .hero.cin {
+    max-width: 1600px;
+    column-gap: 20px;
+    padding-top: 20px;
+  }
+  .hw-h3 .hero.cin .reading {
+    grid-template-columns: 238px minmax(0, 1fr);
+    gap: 30px;
+    min-height: 424px;
+    padding: 22px 14px 22px 2px;
+  }
+  .hw-h3 .hero.cin .fcv { width: 238px; }
+  .hw-h3 .hero.cin .fcol { min-height: 357px; }
+  .hw-h3 .hero.cin .chtl { font-size: 50px; }
+  .hw-h3 .hero.cin .hdesc { font-size: 14px; max-width: 56ch; }
+  .hw-h3 .hero.cin .u7 { min-height: 424px; }
+  .hw-h3 .hero.cin .row7 { gap: 5px; }
+  .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; }
+  .hw-h3 .hero.cin .alcove-scene,
+  .hw-h3 .hero.cin .alcove-scene-svg { width: 236px; height: 374px; }
+}
+
+/* ---------- Responsive (compact desktop, tablet & mobile) ---------- */
+@media (max-width: 1280px) and (min-width: 721px) {
+  .hw-h3 .hero.cin {
+    grid-template-columns: 1fr;
+    row-gap: 20px;
+    padding: 20px var(--h3-edge, 32px) 0;
+  }
+  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
+  .hw-h3 .hero.cin .u7 { min-height: 320px; }
+  .hw-h3 .hero.cin .row7 { gap: 8px; }
+}
+
+@media (max-width: 720px) {
+  :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
+    --gx: 14px;
+    --home-col: calc(100vw - 28px);
+    --h3-plank-w: var(--home-col);
+    --hw-layout-content: var(--home-col);
+  }
+  .hw-h3 .hero.cin {
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+    width: var(--home-col);
+    max-width: calc(100% - 28px);
+    padding: 16px 0 0;
+  }
+  .hw-h3 .hero.cin .reading {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 12px 4px;
+    min-height: 0;
+  }
+  .hw-h3 .hero.cin .fcv { width: 152px; justify-self: center; }
+  .hw-h3 .hero.cin .fcol { min-height: 0; align-self: stretch; }
+  .hw-h3 .hero.cin .chtl { font-size: 36px; }
+  .hw-h3 .hero.cin .hdesc { font-size: 14px; -webkit-line-clamp: 4; line-clamp: 4; }
+  .hw-h3 .hero.cin .cacts { flex-wrap: wrap; }
+  .hw-h3 .hero.cin .cbtn { min-height: 44px; }
+  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
+  .hw-h3 .hero.cin .u7 { min-height: 250px; }
+  .hw-h3 .hero.cin .alcove-stage { padding-left: 12px; }
+  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 56px; }
+  .hw-h3 .hero.cin .row7 .cs { width: 38px !important; max-height: 196px; }
+  .hw-h3 .hero.cin .alcove-scene { width: 156px; height: 244px; }
+  .hw-h3 .hero.cin .alcove-scene-svg { width: 156px; height: 244px; }
+}

@@ -1,0 +1,345 @@
+/**
+ * Clay token mirror for React islands (Batch 1).
+ * Hex lives here only (token file). Components use var(--surface) / --hw-clay-*.
+ * Theme sets selected via html[data-theme] the same way as theme CSS/tokens/hw-clay.css.
+ * Future packs (e.g. true-dark) add another block with the same keys.
+ */
+
+:root,
+html[data-theme="dark"],
+html[data-hw-palette="dark"],
+html[data-hw-scheme="dark"] {
+  --ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --disp: "Cormorant Garamond", Lora, Georgia, serif;
+  --acc: Lora, Georgia, serif;
+  --cbtn: #d45d31;
+  --cbtn-hi: #e87747;
+  --pri-top: #e87747;
+  --pri-bot: #c84f26;
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+  --pri-ink: #fff;
+  --ok: #7ed195;
+  --bad: #e2786b;
+  --info: #78c6d8;
+  --gold: #edc25e;
+  --hw-stat-star: var(--gold);
+  --ember: #f09b69;
+  --flame: #ff8c4c;
+  --radius: 8px;
+  --jacket: 6px;
+  --r-card: 8px;
+  --r-tray: 10px;
+  --r-well: 10px;
+  --r-shelf: 10px;
+  --r-plank: 2px;
+  --r-lip: 10px;
+  --clay-highlight: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+  --r-bar: 4px;
+  --hero-gap: 30px;
+  --hero-title: 61px;
+  --hero-spine: 0.82;
+  --hero-top: 23px;
+  --gx: max(48px, calc((100vw - 1344px) / 2));
+  --hero-inset: calc(var(--gx) - 19px);
+  --u-thumb: 40px;
+  --frame: minmax(0, 1fr) 438px;
+  --section-title: 34px;
+  --ledge-top: 3px;
+  --ledge-height: 16px;
+  --hero-ledge-top: 4px;
+  --hero-ledge-height: 27px;
+  --nav-h: 60px;
+  --room: #2b1a14;
+  --text: #fff4e6;
+  --muted: #e3c7b0;
+  --faint: #caa78d;
+  --clink: #f29d6e;
+  --cline: color-mix(in srgb, var(--text) 10%, transparent);
+  --surface: #2b1a14;
+  --well: #21120d;
+  --control: #3e261d;
+  --ledge: #4a2d21;
+  --ledge-edge: #d29a5b;
+  --ledge-shade: #361f16;
+  --ledge-drop: #1a0e09;
+  --adbg: #4a3326;
+  --adfg: #f3d9bd;
+  --csurf: #fff4e809;
+  --paper: #ffefdc;
+  --lit-clay: #9c6a4e52;
+  --shade-clay: #190d09b3;
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), var(--clay-highlight), 0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --raised: var(--clay-shadow);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --clay-recess: var(--recess);
+  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
+  --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  --clay-arrow: var(--clay-press);
+  --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+  --rank-rest: #26160f;
+  --rank-ink: #230e07;
+  --lib-shine: var(--pri-shine);
+
+  --hw-clay-surface: var(--surface);
+  --hw-clay-control: var(--control);
+  --hw-clay-well: var(--well);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-clay-raised: var(--raised);
+  --hw-clay-recess: var(--recess);
+  --hw-clay-press: var(--clay-press);
+  --hw-clay-link: var(--clink);
+  --hw-clay-pri-top: var(--pri-top);
+  --hw-clay-pri-bot: var(--pri-bot);
+  --hw-clay-pri-ink: var(--pri-ink);
+  --hw-clay-radius: var(--radius);
+  --hw-clay-jacket: var(--jacket);
+
+  /* Gamification v4 — A1 Faceted Relief Metal Tokens */
+  --seal-well: #1a100c;
+  --seal-locked-hi: #6b5d56;
+  --seal-locked-lo: #453a35;
+  --seal-t1-hi: #b8aea6;
+  --seal-t1-lo: #7a7068;
+  --seal-t1-core: #c9a482;
+  --seal-t2-hi: #e2c088;
+  --seal-t2-lo: #9e7b47;
+  --seal-t2-core: #e89062;
+  --seal-t3-hi: #f2a472;
+  --seal-t3-lo: #b85c3a;
+  --seal-t3-core: #ff9c54;
+  --seal-t4-hi: #fae094;
+  --seal-t4-lo: #c9863c;
+  --seal-t4-core: #ff7e3e;
+
+  /* Cosmetics v2 — First Hearth Founders Suite (Dark) */
+  --hw-fh-gold-hi: #fff8e6;
+  --hw-fh-gold: #e8bc72;
+  --hw-fh-ember: #e47d48;
+  --hw-fh-name-grad: linear-gradient(105deg, #fff8e6 0%, #f3cb81 42%, #e47d48 82%, #ffdf9e 100%);
+  --hw-fh-name-glow: drop-shadow(0 2px 10px rgba(224, 112, 64, 0.34));
+  --hw-fh-frame-shadow: drop-shadow(0 6px 14px rgba(8, 4, 2, 0.62));
+  --hw-fh-hero-border: rgba(232, 188, 114, 0.42);
+  --hw-fh-hero-shadow: 0 0 0 1px rgba(232, 188, 114, 0.14), 0 0 34px -12px rgba(224, 112, 64, 0.28), 0 20px 44px rgba(8, 4, 2, 0.56);
+  --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.22), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(232, 188, 114, 0.11), transparent 70%);
+  --hw-fh-spine-border: rgba(232, 188, 114, 0.48);
+  --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(243, 203, 129, 0.55), inset 0 -6px 0 -4px rgba(243, 203, 129, 0.55), 0 8px 18px rgba(8, 4, 2, 0.36);
+}
+
+html[data-theme="light"],
+html[data-hw-palette="light"],
+html[data-hw-scheme="light"] {
+  --room: #efdbc5;
+  --text: #352018;
+  --muted: #644635;
+  --faint: #775645;
+  --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
+  --cline: color-mix(in srgb, var(--text) 12%, transparent);
+  --surface: #efdbc5;
+  --well: #e9d2b9;
+  --control: #f3dfc9;
+  --ledge: #ddbd9c;
+  --ledge-edge: #fff0dc;
+  --ledge-shade: #c9a684;
+  --ledge-drop: #b48d6d;
+  --adbg: #e2c6a9;
+  --adfg: #4e3223;
+  --csurf: #ffffff8c;
+  --paper: #ffefdc;
+  --lit-clay: #fff9ebd9;
+  --shade-clay: #83583c42;
+  --clay-highlight: inset 0 1px 0 color-mix(in srgb, var(--paper) 75%, transparent);
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), var(--clay-highlight), 0 14px 30px -8px color-mix(in srgb, var(--shade-clay) 48%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 26%, transparent);
+  --raised: var(--clay-shadow);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), inset 0 3px 12px color-mix(in srgb, var(--shade-clay) 55%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paper) 55%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 80%, transparent), 0 3px 8px -2px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --clay-recess: var(--recess);
+  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
+  --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  --clay-arrow: var(--clay-press);
+  --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+  --rank-rest: #c9a684;
+  --rank-ink: #352018;
+
+  --hw-clay-surface: var(--surface);
+  --hw-clay-control: var(--control);
+  --hw-clay-well: var(--well);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-clay-raised: var(--raised);
+  --hw-clay-recess: var(--recess);
+  --hw-clay-press: var(--clay-press);
+  --hw-clay-link: var(--clink);
+
+  /* Gamification v4 — A1 Faceted Relief Metal Tokens (Light) */
+  --seal-well: #2c1b14;
+  --seal-locked-hi: #8c7b71;
+  --seal-locked-lo: #5c4e46;
+  --seal-t1-hi: #b5aaa2;
+  --seal-t1-lo: #6f665f;
+  --seal-t1-core: #c49266;
+  --seal-t2-hi: #dfb878;
+  --seal-t2-lo: #8f6b38;
+  --seal-t2-core: #e07c4a;
+  --seal-t3-hi: #eb935c;
+  --seal-t3-lo: #a64a28;
+  --seal-t3-core: #f58238;
+  --seal-t4-hi: #f5d276;
+  --seal-t4-lo: #b37128;
+  --seal-t4-core: #f26c2c;
+
+  /* Cosmetics v2 — First Hearth Founders Suite (Light) */
+  --hw-fh-gold-hi: #7a421a;
+  --hw-fh-gold: #9b5a24;
+  --hw-fh-ember: #b85c3a;
+  --hw-fh-name-grad: linear-gradient(105deg, #5a3014 0%, #9b5220 46%, #b85c3a 78%, #6d3b18 100%);
+  --hw-fh-name-glow: drop-shadow(0 1px 4px rgba(184, 92, 58, 0.18));
+  --hw-fh-frame-shadow: drop-shadow(0 4px 10px rgba(68, 36, 18, 0.26));
+  --hw-fh-hero-border: rgba(184, 92, 58, 0.38);
+  --hw-fh-hero-shadow: 0 0 0 1px rgba(184, 92, 58, 0.14), 0 14px 32px rgba(68, 36, 18, 0.10);
+  --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.12), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(216, 162, 94, 0.14), transparent 70%);
+  --hw-fh-spine-border: rgba(184, 92, 58, 0.45);
+  --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(184, 92, 58, 0.45), inset 0 -6px 0 -4px rgba(184, 92, 58, 0.45), 0 6px 14px rgba(68, 36, 18, 0.16);
+}
+
+/* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */
+html[data-hw-palette]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme="sepia"]),
+html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme="sepia"]) {
+  --hw-rp-bg: var(--room);
+  --hw-rp-text: var(--text);
+  --hw-rp-muted: var(--muted);
+  --hw-rp-faint: var(--faint);
+  --hw-rp-accent: var(--cbtn);
+  --hw-rp-acct: var(--clink);
+  --h3-bg: var(--room);
+}
+
+/* Free Starter Site-Wide Room Theme Packs (v2) */
+html[data-hw-theme="obsidian"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+  --room: #060608;
+  --nav-bg: #0a0a0d;
+  --surface: #101014;
+  --well: #040406;
+  --control: #1a1a20;
+  --ledge: #1b1b21;
+  --ledge-edge: #7c7771;
+  --ledge-shade: #0f0f13;
+  --ledge-drop: #000000;
+  --text: #f3eee8;
+  --muted: #a39c96;
+  --faint: #736d68;
+  --clink: #d88b6c;
+  --cline: #ffffff1c;
+  --lit-clay: #ffffff14;
+  --shade-clay: #000000e0;
+  --cbtn: #b85c3a;
+  --pri-top: #c47152;
+  --pri-bot: #a84f30;
+}
+
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+  --room: #0e131b;
+  --nav-bg: #121925;
+  --surface: #161f2e;
+  --well: #090d14;
+  --control: #202c40;
+  --ledge: #253348;
+  --ledge-edge: #8ca7d1;
+  --ledge-shade: #172030;
+  --ledge-drop: #04070c;
+  --text: #eef2f8;
+  --muted: #9ba9bf;
+  --faint: #6b7991;
+  --clink: #86b2f2;
+  --cline: #8fb0e329;
+  --lit-clay: #92b4eb24;
+  --shade-clay: #03060ce0;
+  --cbtn: #4d78b8;
+  --pri-top: #618fd1;
+  --pri-bot: #3d65a1;
+}
+
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-theme="light"],
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+  --room: #e4eaf2;
+  --nav-bg: #dce4ef;
+  --surface: #edf2f8;
+  --well: #d7e0ec;
+  --control: #f2f6fb;
+  --ledge: #c2d0e2;
+  --ledge-edge: #f5f9ff;
+  --ledge-shade: #9fb2cb;
+  --ledge-drop: #8498b5;
+  --text: #182233;
+  --muted: #455670;
+  --faint: #627490;
+  --clink: #3460a3;
+  --cline: #2841662e;
+  --cbtn: #3d65a1;
+  --pri-top: #4d78b8;
+  --pri-bot: #31548a;
+}
+
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+  --room: #0e1713;
+  --nav-bg: #121e19;
+  --surface: #16241e;
+  --well: #0a110e;
+  --control: #1f322a;
+  --ledge: #283d32;
+  --ledge-edge: #cfa666;
+  --ledge-shade: #17261f;
+  --ledge-drop: #050a08;
+  --text: #f0ece2;
+  --muted: #a5b2a4;
+  --faint: #738274;
+  --clink: #d4a068;
+  --cline: #cfa66630;
+  --lit-clay: #9ec4ad22;
+  --shade-clay: #050b08e0;
+  --cbtn: #b85c3a;
+  --pri-top: #c47152;
+  --pri-bot: #a84f30;
+}
+
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-theme="light"],
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+  --room: #e7ede5;
+  --nav-bg: #dde6db;
+  --surface: #eef3ec;
+  --well: #dae3d8;
+  --control: #f2f6f0;
+  --ledge: #c3d1be;
+  --ledge-edge: #f8f5e8;
+  --ledge-shade: #9db09a;
+  --ledge-drop: #7f947c;
+  --text: #1c2920;
+  --muted: #465c4d;
+  --faint: #647b6c;
+  --clink: #9a4a2c;
+  --hw-stat-star: #a8641e;
+  --cline: #2e4a382e;
+}
+
+/* Unified Editorial Nib & Wash inline icon rules */
+.hw-pack-icon--svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: currentColor;
+}
+.hw-pack-icon--svg > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hw-pack-icon--stat-rating {
+  color: var(--hw-stat-star, var(--gold));
+}

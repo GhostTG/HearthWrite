@@ -66,31 +66,31 @@ export const COMPONENTS = [
   { id: "ShelfScene", kind: "visual", path: "frontend/src/visual/ShelfScene.tsx" },
   { id: "FeaturedStoryStackCard", kind: "composite", path: "frontend/src/components/FeaturedStoryStackCard.tsx" },
   { id: "RankListRow", kind: "composite", path: "frontend/src/components/RankListRow.tsx" },
-  { id: "CommunityCard", kind: "composite", path: "frontend/src/components/CommunityCard.tsx" },
   { id: "SocialPost", kind: "composite", path: "frontend/src/components/SocialPost.tsx" },
+  { id: "Pane", kind: "shared", path: "frontend/src/shared/h3/Pane.tsx" },
+  { id: "Inspector", kind: "shared", path: "frontend/src/shared/h3/Inspector.tsx" },
+  { id: "TreeRow", kind: "shared", path: "frontend/src/shared/h3/TreeRow.tsx" },
+  { id: "Popover", kind: "shared", path: "frontend/src/shared/h3/Popover.tsx" },
+  { id: "CommandPalette", kind: "shared", path: "frontend/src/shared/h3/CommandPalette.tsx" },
+  { id: "FieldSet", kind: "shared", path: "frontend/src/shared/h3/FieldSet.tsx" },
+  { id: "CanvasSurface", kind: "shared", path: "frontend/src/shared/h3/CanvasSurface.tsx" },
 ] as const;
 
 export const HOME_SECTIONS = [
-  { id: "home.hero", jsonKey: "hero_slides", component: "FeaturedPosterHero" },
-  { id: "home.discovery", jsonKey: "genres", component: "GenrePosterRow" },
-  { id: "home.streak", jsonKey: "reading_ritual", component: "ReadingStreakSection" },
-  { id: "home.continue", jsonKey: "continue_items", component: "ContinueSection" },
-  { id: "home.latest", jsonKey: "latest", component: "LatestUpdates" },
-  { id: "home.prompt", jsonKey: "prompt", component: "WeeklyPromptPanel" },
-  { id: "home.spine_shelf", jsonKey: "spine (GET hw/v1/home/spine)", component: "StorySpineShelf" },
+  { id: "home.h3", jsonKey: "h3 (HomePayload)", component: "HomeH3" },
 ] as const;
 
+/** Shipped hub: H3 9c (`CollectionsH3.tsx`). Legacy carousel sections removed from registry (Phase 1). */
 export const COLLECTIONS_SECTIONS = [
-  { id: "collections.want_to_read", jsonKey: "want_to_read", component: "WantToReadCarousel" },
-  { id: "collections.best_story", jsonKey: "best_story", component: "BestStoryPanel" },
-  { id: "collections.popular", jsonKey: "popular", component: "PopularRankList" },
-  { id: "collections.shelves", jsonKey: "shelves", component: "CollectionsShelves" },
-  { id: "collections.genre_spotlight", jsonKey: "genre_spotlight", component: "GenreSpotlight" },
+  { id: "collections.h3.trending", jsonKey: "h3.trending", component: "CollectionsTrending" },
+  { id: "collections.h3.rails", jsonKey: "h3.sections", component: "RailSection" },
+  { id: "collections.h3.leaders", jsonKey: "h3.sections", component: "LeadersRow" },
+  { id: "collections.h3.genre", jsonKey: "h3.genre_spotlight", component: "GenreSpotlightH3" },
 ] as const;
 
 export const EXPLORE_SECTIONS = [
-  { id: "explore.filters", jsonKey: "filters", component: "ExploreToolbar" },
-  { id: "explore.results", jsonKey: "items", component: "ExploreResults" },
+  { id: "explore.shelf", jsonKey: "items", component: "ExploreShelf" },
+  { id: "explore.filters", jsonKey: "filters", component: "ExploreFilterPanel" },
 ] as const;
 
 export const SOCIAL_SECTIONS = [

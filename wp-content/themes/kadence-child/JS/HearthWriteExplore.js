@@ -470,7 +470,10 @@
           + (item.card_html || '')
           + '</div>';
       }
-      if (item._dummy) return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + (item.card_html || '') + '</div>';
+      if (item._dummy) {
+        var dummyHtml = item.card_html || '';
+        return '<div class="hw-explore-card-wrap hw-explore-card-wrap--dummy">' + dummyHtml + '</div>';
+      }
       var isActive = !!(item.is_want_to_read || item.reader_status === 'want_to_read');
       var active = isActive ? ' is-active' : '';
       var pressed = isActive ? 'true' : 'false';

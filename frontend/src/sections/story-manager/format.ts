@@ -95,6 +95,8 @@ export function kindLabel(kind: string) {
     outline_item: "Outline",
     world_entry: "World",
     timeline_event: "Timeline",
+    map: "Map",
+    map_marker: "Pin",
     note: "Note",
     entity: "Record",
   };
@@ -121,7 +123,25 @@ export function formatWords(count: number) {
   return new Intl.NumberFormat().format(count);
 }
 
+/** Matches PHP str_word_count: a word starts with a letter and may hold ' or - inside it. */
+export function countWords(html: string) {
+  const text = (html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#\d+;/g, " ")
+    .replace(/&[a-z]+;/gi, " ");
+  return text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length ?? 0;
+}
+
 export type NamedRef = { kind: string; id: number; title: string; role?: string };
+
+/** The link row that joins these two ends, in either direction. */
+export function linkBetween(links: StoryLink[], aKind: string, aId: number, bKind: string, bId: number): StoryLink | undefined {
+  return links.find((link) => (
+    (link.from_kind === aKind && link.from_id === aId && link.to_kind === bKind && link.to_id === bId)
+    || (link.to_kind === aKind && link.to_id === aId && link.from_kind === bKind && link.from_id === bId)
+  ));
+}
 
 export function linkedTo(
   links: StoryLink[],
@@ -133,8 +153,8 @@ export function linkedTo(
 ): NamedRef[] {
   const out: NamedRef[] = [];
   for (const link of links) {
-    let otherKind = "";
-    let otherId = 0;
+    let otherKind: string;
+    let otherId: number;
     if (link.from_kind === kind && link.from_id === id) {
       otherKind = link.to_kind;
       otherId = link.to_id;

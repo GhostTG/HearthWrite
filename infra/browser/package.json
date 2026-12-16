@@ -11,6 +11,8 @@
     "auth:admin": "php ../../bin/hw-playwright-auth.php .auth/admin.json"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0"
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.49.0",
+    "pngjs": "^7.0.0"
   }
 }

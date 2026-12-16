@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 require dirname(__DIR__, 4) . '/wp-load.php';
 $posts = get_posts([
     'post_type' => 'wpcode',

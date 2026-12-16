@@ -9,6 +9,8 @@ export type WpCollectionsBootstrap = {
   libraryUrl?: string;
   popularUrl?: string;
   homeUrl?: string;
+  loginUrl?: string;
+  registerUrl?: string;
   loggedIn?: boolean;
 };
 
@@ -43,6 +45,8 @@ export function getWpCollectionsBootstrap(): WpCollectionsBootstrap {
     libraryUrl: boot.libraryUrl ? String(boot.libraryUrl) : undefined,
     popularUrl: boot.popularUrl ? String(boot.popularUrl) : undefined,
     homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
+    loginUrl: boot.loginUrl ? String(boot.loginUrl) : undefined,
+    registerUrl: boot.registerUrl ? String(boot.registerUrl) : undefined,
     loggedIn,
   };
 }

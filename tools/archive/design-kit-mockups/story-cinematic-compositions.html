@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthwrite — Story compositions (intentional)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Mockup — 4 intentional compositions (not chrome variants).
+   Each relocates chapters / rating / CTAs / stats with a real idea.
+   Cinematic dye-void. Geometric cover only.
+------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  color: #f2e6d6;
+  background: #0a0706;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --void: #060202;
+  --flame: #c4633f;
+  --flame-rgb: 196, 99, 63;
+  --gold: #e0b56a;
+  --gold-rgb: 224, 181, 106;
+  --cream: #fff4e8;
+  --muted: rgba(242, 230, 214, 0.55);
+  --soft: rgba(242, 230, 214, 0.78);
+}
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 28px 100px;
+}
+.page h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 2.1rem;
+  margin: 0 0 10px;
+  color: var(--cream);
+}
+.page > .lede {
+  margin: 0 0 14px;
+  max-width: 62ch;
+  color: #9a8b7c;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+.note {
+  margin: 0 0 28px;
+  padding: 0.75rem 1rem;
+  border-left: 2px solid rgba(var(--flame-rgb), 0.7);
+  background: rgba(196, 99, 63, 0.08);
+  color: #cbb9a6;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  max-width: 70ch;
+}
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 48px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 12px 0;
+  background: linear-gradient(180deg, #0a0706 75%, transparent);
+}
+.toc a {
+  color: var(--soft);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.2);
+  background: rgba(16, 10, 8, 0.9);
+}
+.toc a:hover { color: var(--gold); border-color: rgba(var(--gold-rgb), 0.4); }
+
+.comp { scroll-margin-top: 64px; margin-bottom: 72px; }
+.comp-head { margin-bottom: 14px; }
+.comp-head h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.55rem;
+  margin: 0 0 6px;
+  color: var(--cream);
+}
+.comp-head p {
+  margin: 0;
+  color: #9a8b7c;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+.comp-head .idea {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.frame {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--gold-rgb), 0.12);
+  background: var(--void);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255, 180, 90, 0.32), transparent 55%),
+    radial-gradient(circle at 28% 72%, rgba(196, 99, 63, 0.55), transparent 45%),
+    linear-gradient(165deg, #3a1c12 0%, #160a06 50%, #080303 100%);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 14% 20% auto;
+  height: 34%;
+  border: 1px solid rgba(224, 181, 106, 0.28);
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,0.4));
+}
+.cover::after {
+  content: "EMBER\A ROAD";
+  white-space: pre;
+  position: absolute;
+  left: 0; right: 0; bottom: 13%;
+  text-align: center;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 244, 232, 0.88);
+  line-height: 1.35;
+}
+
+/* ============================================================
+   D1 — TOC INSIDE THE HERO
+   Chapters live as a vertical contents rail beside the cover.
+   No chapter card list under the fold.
+============================================================ */
+.d1 {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1.1fr) minmax(200px, 260px);
+  min-height: 560px;
+  background:
+    radial-gradient(ellipse 55% 70% at 18% 40%, rgba(var(--flame-rgb), 0.28), transparent 58%),
+    linear-gradient(180deg, #160c09 0%, #060202 100%);
+}
+.d1-cover {
+  padding: 40px 28px 36px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.d1-cover .cover {
+  width: 100%;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+}
+.d1-cover .micro {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.d1-cover .micro b { color: var(--soft); font-weight: 700; }
+
+.d1-center {
+  padding: 48px 28px 36px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-left: 1px solid rgba(var(--gold-rgb), 0.1);
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.d1-center .kicker {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.d1-center h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.4rem, 1.6rem + 2.2vw, 3.6rem);
+  margin: 0.2rem 0 0.35rem;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--cream);
+}
+.d1-center .by {
+  font-size: 0.9rem;
+  color: var(--soft);
+  margin-bottom: 0.85rem;
+}
+.d1-center .by em { font-style: italic; color: var(--gold); font-family: "Instrument Serif", Georgia, serif; font-size: 1.05rem; }
+.d1-center .blurb {
+  margin: 0 0 1.25rem;
+  max-width: 36ch;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.d1-center .cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.d1 .cta {
+  min-height: 2.55rem;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.d1 .ghost {
+  min-height: 2.55rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: transparent;
+  color: var(--soft);
+  font-weight: 650;
+  font-size: 0.78rem;
+}
+.d1-center .scoreline {
+  margin-top: 1.1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--gold);
+}
+.d1-center .scoreline .n {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 2rem;
+  line-height: 1;
+}
+.d1-center .scoreline .s { font-size: 0.78rem; color: var(--muted); }
+
+.d1-toc {
+  padding: 28px 22px 28px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.d1-toc .modes {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.d1-toc .modes button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.d1-toc .modes button.is-on {
+  color: var(--cream);
+  border-bottom-color: var(--flame);
+}
+.d1-toc .label {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(224, 181, 106, 0.55);
+  font-weight: 750;
+  margin-bottom: 0.65rem;
+}
+.d1-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  overflow: auto;
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+.d1-toc li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.55rem;
+  padding: 0.55rem 0.35rem;
+  border-top: 1px solid rgba(255, 244, 232, 0.06);
+  cursor: default;
+}
+.d1-toc li:first-child { border-top: 0; }
+.d1-toc li .num {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.05rem;
+  color: rgba(224, 181, 106, 0.55);
+  line-height: 1.2;
+}
+.d1-toc li .ttl {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.25;
+}
+.d1-toc li .meta {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.d1-toc li.is-now {
+  background: linear-gradient(90deg, rgba(196, 99, 63, 0.18), transparent);
+  margin: 0 -0.35rem;
+  padding-left: 0.7rem;
+  padding-right: 0.7rem;
+  border-radius: 8px;
+  border-top-color: transparent;
+}
+.d1-toc li.is-now .num { color: var(--gold); }
+.d1-toc li.is-now .ttl { color: var(--cream); }
+.d1-toc .footer-link {
+  margin-top: 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* ============================================================
+   D2 — OPEN ON THE TEXT
+   Chapter prose is the hero. Cover is a margin object.
+   Index is a number grid, not a card list.
+============================================================ */
+.d2 {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 14rem;
+  min-height: 620px;
+  background: #070303;
+}
+.d2-margin {
+  padding: 28px 12px;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(180deg, #120a08, #070303);
+}
+.d2-margin .cover {
+  width: 72px;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--gold-rgb), 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+.d2-margin .cover::after { font-size: 0.38rem; letter-spacing: 0.12em; }
+.d2-margin .tiny-score {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.95rem;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+.d2-read {
+  padding: 44px 48px 40px;
+  position: relative;
+}
+.d2-read::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(var(--flame-rgb), 0.12), transparent 55%);
+  pointer-events: none;
+}
+.d2-read .story-name {
+  position: relative;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+}
+.d2-read .ch-label {
+  position: relative;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+.d2-read h3 {
+  position: relative;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.8rem, 1.2rem + 1.4vw, 2.4rem);
+  margin: 0 0 1.25rem;
+  color: var(--cream);
+  line-height: 1.15;
+}
+.d2-read .prose {
+  position: relative;
+  max-width: 38rem;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.2rem;
+  line-height: 1.65;
+  color: rgba(242, 230, 214, 0.82);
+}
+.d2-read .prose p { margin: 0 0 1em; }
+.d2-read .prose p:first-child::first-letter {
+  float: left;
+  font-size: 3.4rem;
+  line-height: 0.85;
+  padding-right: 0.4rem;
+  color: var(--gold);
+}
+.d2-read .continue {
+  position: relative;
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.d2-read .cta {
+  min-height: 2.5rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.d2-read .meta-link {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.d2-read .meta-link a { color: var(--gold); font-weight: 700; }
+
+.d2-index {
+  border-left: 1px solid rgba(var(--gold-rgb), 0.1);
+  padding: 28px 18px;
+  background: #0b0705;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.d2-index .label {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(224, 181, 106, 0.55);
+  font-weight: 750;
+}
+.d2-index .modes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.d2-index .modes button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 0.35rem 0;
+  cursor: pointer;
+}
+.d2-index .modes button.is-on { color: var(--cream); }
+.d2-index .modes button.is-on::before {
+  content: "▸ ";
+  color: var(--flame);
+}
+.d2-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+.d2-grid button {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--gold-rgb), 0.12);
+  background: rgba(255, 244, 232, 0.03);
+  color: var(--muted);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.d2-grid button.is-here {
+  color: var(--cream);
+  border-color: rgba(var(--gold-rgb), 0.45);
+  background: rgba(196, 99, 63, 0.22);
+}
+.d2-index .hint {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: auto;
+}
+
+/* ============================================================
+   D3 — THE ROAD
+   Chapters are a horizontal path. Cover is the destination.
+============================================================ */
+.d3 {
+  min-height: 600px;
+  padding: 40px 40px 36px;
+  background:
+    radial-gradient(ellipse 90% 40% at 50% 100%, rgba(var(--flame-rgb), 0.35), transparent 55%),
+    linear-gradient(180deg, #120a08 0%, #060202 70%);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.d3-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2rem;
+  align-items: start;
+}
+.d3-top .kicker {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.d3-top h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.2rem, 1.4rem + 2vw, 3.3rem);
+  margin: 0.15rem 0 0.4rem;
+  line-height: 1.05;
+  max-width: 10ch;
+  color: var(--cream);
+}
+.d3-top .by { color: var(--soft); font-size: 0.9rem; margin-bottom: 0.85rem; }
+.d3-top .blurb {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.d3-top .actions {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.d3 .cta {
+  min-height: 2.45rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.d3 .ghost {
+  min-height: 2.45rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: transparent;
+  color: var(--soft);
+  font-weight: 650;
+  font-size: 0.76rem;
+}
+.d3-top .score {
+  text-align: right;
+  color: var(--gold);
+}
+.d3-top .score .n {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 3rem;
+  line-height: 1;
+}
+.d3-top .score .s { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+
+.d3-road {
+  position: relative;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+.d3-road .modes {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.d3-road .modes button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid transparent;
+}
+.d3-road .modes button.is-on {
+  color: var(--cream);
+  border-bottom-color: var(--gold);
+}
+.d3-path {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 120px;
+  gap: 0;
+  align-items: end;
+  min-height: 160px;
+}
+.d3-path::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 110px;
+  bottom: 52px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.15), rgba(var(--flame-rgb), 0.85));
+  box-shadow: 0 0 18px rgba(var(--flame-rgb), 0.35);
+}
+.d3-node {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.4rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+.d3-node .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1a100c;
+  border: 2px solid rgba(var(--gold-rgb), 0.35);
+  margin-bottom: 44px;
+}
+.d3-node.is-sel .dot {
+  background: var(--flame);
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(var(--flame-rgb), 0.7);
+}
+.d3-node .ch {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+.d3-node .nm {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.3;
+  max-width: 9ch;
+}
+.d3-node.is-sel .nm { color: var(--cream); font-weight: 600; }
+.d3-dest {
+  position: relative;
+  z-index: 2;
+  width: 110px;
+  justify-self: end;
+}
+.d3-dest .cover {
+  width: 110px;
+  border: 1px solid rgba(var(--gold-rgb), 0.3);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--flame-rgb), 0.2);
+  border-radius: 8px;
+}
+.d3-dest .cover::after { font-size: 0.45rem; }
+.d3-well {
+  margin-top: 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.55);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+}
+.d3-well .w-title {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.25rem;
+  color: var(--cream);
+}
+.d3-well .w-meta { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+.d3-well .w-cta {
+  min-height: 2.3rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  background: rgba(196, 99, 63, 0.18);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.d3-miles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 0.85rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.d3-miles b { color: var(--soft); }
+
+/* ============================================================
+   D4 — MOSAIC ROOMS
+   Four rooms. Latest chapters are two posters, not a list.
+============================================================ */
+.d4 {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  grid-template-rows: 320px 300px;
+  background: #050202;
+}
+.d4-room {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.d4-cover {
+  grid-row: 1 / 3;
+  padding: 0;
+}
+.d4-cover .cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.d4-cover .cover::after { font-size: clamp(0.9rem, 1.2vw, 1.2rem); bottom: 18%; }
+.d4-cover .veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 55%, rgba(5, 2, 2, 0.55));
+  pointer-events: none;
+}
+.d4-cover .stamp {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 244, 232, 0.7);
+  font-weight: 700;
+}
+
+.d4-identity {
+  padding: 28px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 0%, rgba(var(--flame-rgb), 0.22), transparent 55%),
+    #0c0705;
+}
+.d4-identity .modes {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.d4-identity .modes button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+}
+.d4-identity .modes button.is-on { color: var(--gold); }
+.d4-identity h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 1.3rem + 1.6vw, 2.8rem);
+  margin: 0.5rem 0 0.25rem;
+  line-height: 1.05;
+  color: var(--cream);
+}
+.d4-identity .by { color: var(--soft); font-size: 0.88rem; margin-bottom: 0.5rem; }
+.d4-identity .one-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  max-width: 36ch;
+}
+.d4-identity .cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+.d4 .cta {
+  min-height: 2.4rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(180deg, #d0704c, #b4532f);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+.d4 .ghost {
+  min-height: 2.4rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: transparent;
+  color: var(--soft);
+  font-weight: 650;
+  font-size: 0.76rem;
+}
+
+.d4-latest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #0a0604;
+}
+.d4-poster {
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+  position: relative;
+  background:
+    linear-gradient(180deg, transparent 30%, rgba(5, 2, 2, 0.85)),
+    radial-gradient(ellipse 80% 60% at 30% 20%, rgba(var(--flame-rgb), 0.2), transparent 55%);
+  cursor: default;
+}
+.d4-poster:last-child { border-right: 0; }
+.d4-poster .eyebrow {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 750;
+}
+.d4-poster .pt {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--cream);
+  line-height: 1.15;
+}
+.d4-poster .pm {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.d4-poster .go {
+  margin-top: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.d4-score {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.35rem;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(var(--gold-rgb), 0.1), transparent 45%),
+    #0c0705;
+  border-left: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.d4-score .n {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 4.2rem;
+  line-height: 0.9;
+  color: var(--gold);
+}
+.d4-score .stars { color: var(--gold); letter-spacing: 0.08em; font-size: 0.9rem; }
+.d4-score .rec {
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cream);
+}
+.d4-score .rec span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+.d4-score a {
+  margin-top: 0.65rem;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.d4-score .stats {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.d4-score .stats b { color: var(--soft); }
+
+@media (max-width: 920px) {
+  .d1, .d2, .d4 { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .d1-cover { max-width: 220px; }
+  .d2-margin { flex-direction: row; writing-mode: horizontal-tb; }
+  .d2-margin .tiny-score { writing-mode: horizontal-tb; transform: none; }
+  .d3-path { grid-template-columns: repeat(3, 1fr); }
+  .d3-dest { grid-column: 1 / -1; justify-self: start; margin-top: 1rem; }
+  .d4-cover { grid-row: auto; min-height: 360px; }
+  .d4-latest { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Four compositions — not six skins</h1>
+  <p class="lede">
+    Each option relocates chapters, rating, and CTAs on purpose. If two options feel interchangeable,
+    this batch failed.
+  </p>
+  <p class="note">
+    Honest reset after the sloppy batches: fewer frames, denser intent. Cinematic void held.
+    Geometric cover only.
+  </p>
+
+  <nav class="toc">
+    <a href="#d1">D1 · Contents rail</a>
+    <a href="#d2">D2 · Open on text</a>
+    <a href="#d3">D3 · The road</a>
+    <a href="#d4">D4 · Mosaic rooms</a>
+  </nav>
+
+  <!-- D1 -->
+  <section class="comp" id="d1">
+    <div class="comp-head">
+      <h2>D1 — Contents live beside the cover</h2>
+      <p>
+        The chapter list is not under the hero — it <em>is</em> the right third of the hero.
+        A book’s table of contents, lit. Modes (Chapters / Reviews / Art) swap the rail, not a
+        separate tab bar over a duplicate list.
+      </p>
+      <span class="idea">Where chapters live: vertical TOC rail · Rating: under CTAs · Stats: on cover edge</span>
+    </div>
+    <div class="frame">
+      <div class="d1">
+        <aside class="d1-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="micro">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> follows</span>
+            <span><b>2d</b> ago</span>
+          </div>
+        </aside>
+        <div class="d1-center">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3>The Ember Road</h3>
+          <div class="by">by Mira Ashwood · <em>Ongoing</em></div>
+          <p class="blurb">A courier on a dying flame-road carries one sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="cta-row">
+            <button type="button" class="cta">Continue · Ch. 64</button>
+            <button type="button" class="ghost">Follow</button>
+            <button type="button" class="ghost">Lists</button>
+          </div>
+          <div class="scoreline">
+            <div class="n">4.7</div>
+            <div class="s">★★★★☆ · 92% recommend · breakdown</div>
+          </div>
+        </div>
+        <aside class="d1-toc">
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">About</button>
+          </div>
+          <div class="label">Contents</div>
+          <ol>
+            <li class="is-now">
+              <span class="num">64</span>
+              <div>
+                <div class="ttl">Ash at the Gate</div>
+                <div class="meta">You’re here · 3,412 words</div>
+              </div>
+            </li>
+            <li>
+              <span class="num">63</span>
+              <div>
+                <div class="ttl">Letters Without Seals</div>
+                <div class="meta">5d ago</div>
+              </div>
+            </li>
+            <li>
+              <span class="num">62</span>
+              <div>
+                <div class="ttl">The Third Waystation</div>
+                <div class="meta">9d ago</div>
+              </div>
+            </li>
+            <li>
+              <span class="num">61</span>
+              <div>
+                <div class="ttl">Coal Under Snow</div>
+                <div class="meta">12d ago</div>
+              </div>
+            </li>
+            <li>
+              <span class="num">60</span>
+              <div>
+                <div class="ttl">A Road That Remembers</div>
+                <div class="meta">16d ago</div>
+              </div>
+            </li>
+            <li>
+              <span class="num">59</span>
+              <div>
+                <div class="ttl">Salt and Cinder</div>
+                <div class="meta">20d ago</div>
+              </div>
+            </li>
+          </ol>
+          <a class="footer-link" href="#">Browse all 64 chapters →</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- D2 -->
+  <section class="comp" id="d2">
+    <div class="comp-head">
+      <h2>D2 — Open on the chapter text</h2>
+      <p>
+        The story page greets you with prose, not a marketing hero. Cover shrinks to a margin
+        object. Chapter picking is a number pad — denser, quieter, not another card stack.
+      </p>
+      <span class="idea">Where chapters live: number grid · Hero = latest chapter opening · Cover = margin stamp</span>
+    </div>
+    <div class="frame">
+      <div class="d2">
+        <aside class="d2-margin">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="tiny-score">4.7 · 92%</div>
+        </aside>
+        <article class="d2-read">
+          <div class="story-name">The Ember Road · Mira Ashwood</div>
+          <div class="ch-label">Chapter 64</div>
+          <h3>Ash at the Gate</h3>
+          <div class="prose">
+            <p>The gate did not burn so much as remember burning. Heat ghosted off the iron like a held breath, and every courier who passed claimed they could still smell the first fire — the one that taught the road to glow.</p>
+            <p>Mira kept the letter against her ribs, under the coat, under the fear. Seals were for people who believed paper could outrun kingdoms. She believed in distance.</p>
+          </div>
+          <div class="continue">
+            <button type="button" class="cta">Keep reading</button>
+            <div class="meta-link">or <a href="#">start from chapter 1</a> · <a href="#">follow story</a></div>
+          </div>
+        </article>
+        <aside class="d2-index">
+          <div class="label">Jump</div>
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">About</button>
+            <button type="button">Reviews</button>
+            <button type="button">Stats</button>
+            <button type="button">Art</button>
+            <button type="button">Community</button>
+          </div>
+          <div class="label">Index</div>
+          <div class="d2-grid" aria-label="Chapter numbers">
+            <button type="button">61</button>
+            <button type="button">62</button>
+            <button type="button">63</button>
+            <button type="button" class="is-here">64</button>
+            <button type="button">57</button>
+            <button type="button">58</button>
+            <button type="button">59</button>
+            <button type="button">60</button>
+            <button type="button">53</button>
+            <button type="button">54</button>
+            <button type="button">55</button>
+            <button type="button">56</button>
+          </div>
+          <p class="hint">Tap a number to load that opening. Full titles appear on hover in product — here the grid is the point.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- D3 -->
+  <section class="comp" id="d3">
+    <div class="comp-head">
+      <h2>D3 — Chapters as the road</h2>
+      <p>
+        Identity sits above; recent chapters become waypoints on a path that ends at the cover.
+        Selecting a node fills a detail well — not a repeating list. Modes recolor the path
+        (chapters / reviews / art stops).
+      </p>
+      <span class="idea">Where chapters live: horizontal path · Cover = destination · Detail well replaces list</span>
+    </div>
+    <div class="frame">
+      <div class="d3">
+        <div class="d3-top">
+          <div>
+            <div class="kicker">Hearthwrite Story</div>
+            <h3>The Ember Road</h3>
+            <div class="by">by Mira Ashwood · Ongoing · Fantasy</div>
+            <p class="blurb">A sealed letter. Three kingdoms. One road going dark — and a courier who still thinks distance is a kind of prayer.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue from last waypoint</button>
+              <button type="button" class="ghost">Follow</button>
+              <button type="button" class="ghost">Support</button>
+            </div>
+          </div>
+          <aside class="score">
+            <div class="n">4.7</div>
+            <div class="s">★★★★☆<br>92% recommend</div>
+          </aside>
+        </div>
+        <div class="d3-road">
+          <div class="modes">
+            <button type="button" class="is-on">Chapters</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">Stats</button>
+          </div>
+          <div class="d3-path">
+            <div class="d3-node">
+              <div class="ch">60</div>
+              <div class="nm">A Road That Remembers</div>
+              <div class="dot"></div>
+            </div>
+            <div class="d3-node">
+              <div class="ch">61</div>
+              <div class="nm">Coal Under Snow</div>
+              <div class="dot"></div>
+            </div>
+            <div class="d3-node">
+              <div class="ch">62</div>
+              <div class="nm">Third Waystation</div>
+              <div class="dot"></div>
+            </div>
+            <div class="d3-node">
+              <div class="ch">63</div>
+              <div class="nm">Letters Without Seals</div>
+              <div class="dot"></div>
+            </div>
+            <div class="d3-node is-sel">
+              <div class="ch">64</div>
+              <div class="nm">Ash at the Gate</div>
+              <div class="dot"></div>
+            </div>
+            <div class="d3-dest">
+              <div class="cover" role="img" aria-label="Story cover"></div>
+            </div>
+          </div>
+          <div class="d3-well">
+            <div>
+              <div class="w-title">Chapter 64 — Ash at the Gate</div>
+              <div class="w-meta">3,412 words · published 2 days ago · 184 likes · you’re caught up</div>
+            </div>
+            <button type="button" class="w-cta">Open chapter</button>
+          </div>
+          <div class="d3-miles">
+            <span><b>128.4k</b> views along the road</span>
+            <span><b>4,812</b> travelers following</span>
+            <span><b>214k</b> words mapped</span>
+            <span>last ember <b>2d</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D4 -->
+  <section class="comp" id="d4">
+    <div class="comp-head">
+      <h2>D4 — Four rooms, no list</h2>
+      <p>
+        Cover owns a full-height room. Identity is a quiet room with mode words as the only “tabs.”
+        Latest reading is two large chapter posters — not twelve identical rows. Score gets its
+        own room so rating isn’t a side column afterthought.
+      </p>
+      <span class="idea">Where chapters live: two posters · Rating = own room · Tabs = mode words in identity</span>
+    </div>
+    <div class="frame">
+      <div class="d4">
+        <aside class="d4-room d4-cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="veil"></div>
+          <div class="stamp">Cover · tap to enlarge</div>
+        </aside>
+        <div class="d4-room d4-identity">
+          <div class="modes">
+            <button type="button" class="is-on">Read</button>
+            <button type="button">About</button>
+            <button type="button">Reviews</button>
+            <button type="button">Art</button>
+            <button type="button">Community</button>
+          </div>
+          <div>
+            <h3>The Ember Road</h3>
+            <div class="by">Mira Ashwood · Ongoing</div>
+            <p class="one-line">A courier, a sealed letter, and a flame-road that is running out of light.</p>
+            <div class="cta-row">
+              <button type="button" class="cta">Continue Reading</button>
+              <button type="button" class="ghost">Follow</button>
+              <button type="button" class="ghost">Lists</button>
+            </div>
+          </div>
+        </div>
+        <div class="d4-room d4-latest">
+          <article class="d4-poster">
+            <div class="eyebrow">Latest · Ch. 64</div>
+            <div class="pt">Ash at the Gate</div>
+            <div class="pm">3,412 words · 2d ago</div>
+            <div class="go">Open →</div>
+          </article>
+          <article class="d4-poster">
+            <div class="eyebrow">Previous · Ch. 63</div>
+            <div class="pt">Letters Without Seals</div>
+            <div class="pm">2,980 words · 5d ago</div>
+            <div class="go">Open →</div>
+          </article>
+        </div>
+        <aside class="d4-room d4-score">
+          <div class="n">4.7</div>
+          <div class="stars">★★★★☆</div>
+          <div class="rec">92%<span>of readers recommend</span></div>
+          <a href="#">View full breakdown</a>
+          <div class="stats">
+            <span><b>128k</b> views</span>
+            <span><b>4.8k</b> followers</span>
+            <span><b>64</b> chapters</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

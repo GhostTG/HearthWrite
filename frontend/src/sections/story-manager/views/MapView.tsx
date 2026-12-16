@@ -1,0 +1,88 @@
+import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { postManager } from "../api";
+import { useDesk } from "../deskContext";
+import { AtlasCanvas } from "./atlas/AtlasCanvas";
+import { AtlasSurface } from "./atlas/AtlasSurface";
+import { newSeed, PRESETS, type Preset } from "./atlas/presets";
+import { currentMap, storyMaps } from "./mapLinks";
+import { mapMarkerAttrs } from "./mapMarkers";
+import "./map-surface.css";
+
+export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map" | "maps">) {
+  const desk = useDesk();
+  const maps = storyMaps(desk.payload.entities);
+  const map = currentMap(desk.payload.entities, desk.entityId, desk.atlasMapId);
+  const draft = desk.atlasDraft;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function create(preset: Preset, file?: File) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (file && file.size > 5 * 1024 * 1024) throw new Error("Image must be 5 MB or smaller.");
+      const data = file ? await postManager(desk.boot, "hw_story_manager_media_upload", { file, size: "large" }) : null;
+      const mediaId = Number(data?.media_id || 0);
+      if (file && !mediaId) throw new Error("Image upload did not return an attachment.");
+      const saved = await desk.saveEntity({
+        entity_type: "map",
+        parent_id: draft?.parentId,
+        media_id: mediaId,
+        name: PRESETS.find(({ id }) => id === preset)?.name || "Map",
+        attrs: {
+          base: preset === "image" ? "image" : "sketch",
+          preset, seed: newSeed(), temporal_enabled: "0",
+          ...(draft?.portalId ? { portal_id: String(draft.portalId) } : {}),
+          ...(data ? { image_url: String(data.media_url || ""), w: String(data.width || ""), h: String(data.height || "") } : {}),
+        },
+      }, false);
+      if (!saved) throw new Error("Map could not be saved.");
+      desk.patch({ atlasDraft: null });
+      desk.openRecord("map", saved.id, saved);
+      const location = desk.payload.entities.find((row) => row.id === draft?.locationId && row.entity_type === "location");
+      if (location) {
+        const marker = await desk.saveEntity({
+          entity_type: "map_marker", parent_id: saved.id, name: location.name,
+          attrs: mapMarkerAttrs({ kind: "pin", x: 50, y: 50, label: location.name }),
+        }, true);
+        if (!marker) throw new Error("Pin could not be saved.");
+        await desk.linkPair("entity", marker.id, "entity", location.id, "pin_of");
+      }
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pickImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void create("image", file);
+  }
+
+  return (
+    <section className="canvas map-surface" aria-label="Atlas">
+      {draft || !map ? (
+        <div className="atlas-picker">
+          <header>
+            <h2>{draft?.parentId ? "New Child Map" : "New Atlas Map"}</h2>
+            {map ? <button type="button" className="btn sm" disabled={busy} onClick={() => desk.patch({ atlasDraft: null })}>Cancel</button> : null}
+          </header>
+          <div className="atlas-presets">
+            {PRESETS.map(({ id, name }) => (
+              <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
+                if (id === "image") fileRef.current?.click();
+                else void create(id);
+              }}>
+                <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} preview /></span>
+                <span className="atlas-card-foot">{name}<span>{id === "image" ? "Upload" : "Select"}</span></span>
+              </button>
+            ))}
+          </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Map image" onChange={pickImage} />
+        </div>
+      ) : <AtlasSurface key={map.id} map={map} maps={maps} {...temporal} />}
+    </section>
+  );
+}

@@ -1,5 +1,12 @@
 export type LinkName = { kind: string; id: number; name: string };
 
+export type ChapterMetaExtras = {
+  pre_note?: string;
+  post_note?: string;
+  poll_question?: string;
+  poll_options?: string;
+};
+
 export type ChapterRow = {
   id: number;
   title: string;
@@ -7,6 +14,10 @@ export type ChapterRow = {
   chapter_number?: number;
   summary?: string;
   purpose?: string;
+  pre_note?: string;
+  post_note?: string;
+  poll_question?: string;
+  poll_options?: string;
   word_count?: number;
   modified_gmt?: string;
   volume_id?: number;
@@ -16,6 +27,8 @@ export type ChapterRow = {
   /** ISO / parseable date when a published chapter went live. */
   released_at?: string;
   links?: LinkName[];
+  excerpt?: string;
+  created?: string;
 };
 
 export type ArcNode = {
@@ -49,6 +62,8 @@ export type EntityType =
   | "outline_item"
   | "world_entry"
   | "timeline_event"
+  | "map"
+  | "map_marker"
   | string;
 
 export type EntityRow = {
@@ -102,6 +117,7 @@ export type PublishStrip = {
   status: string;
   checklist_done: number;
   checklist_total: number;
+  items?: { label: string; done: boolean }[];
   blockers: string[];
   warnings: string[];
   care: string[];
@@ -169,6 +185,7 @@ export type StoryManagerPayload = {
     cover_url: string;
     permalink: string;
     synopsis: string;
+    format_label?: string;
   };
   brief: StoryBrief;
   strip: PublishStrip;
@@ -224,13 +241,14 @@ export const NOTE_CATEGORIES = [
   "scene",
 ] as const;
 
-/** Desk modes swap the center only. Overview is the story home; Write opens a chapter. */
-export type DeskMode = "overview" | "write" | "outline" | "timeline" | "records";
+/** Desk modes swap the center only. Home is the story overview; Write opens a chapter. Pieces is the whole codex. */
+export type DeskMode = "overview" | "write" | "outline" | "timeline" | "map" | "pieces";
 
 export const DESK_MODES: { id: DeskMode; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "write", label: "Edit Chapter" },
+  { id: "overview", label: "Home" },
+  { id: "write", label: "Write" },
   { id: "outline", label: "Outline" },
   { id: "timeline", label: "Timeline" },
-  { id: "records", label: "Index" },
+  { id: "map", label: "Map" },
+  { id: "pieces", label: "Pieces" },
 ];

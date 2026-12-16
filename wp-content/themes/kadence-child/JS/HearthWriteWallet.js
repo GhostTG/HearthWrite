@@ -60,9 +60,11 @@
     root.querySelectorAll("[data-hw-wallet-nav]").forEach(function (n) {
       n.classList.toggle("is-active", n.getAttribute("data-hw-wallet-nav") === id);
     });
-    root.querySelectorAll("[data-hw-wallet-panel]").forEach(function (panel) {
-      panel.hidden = panel.getAttribute("data-hw-wallet-panel") !== id;
-    });
+    var panel = root.querySelector('[data-hw-wallet-panel="' + id + '"]');
+    if (panel) {
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }
     if (history.replaceState) {
       history.replaceState(null, "", "#" + id);
     }
@@ -91,10 +93,19 @@
   }
 
   /* Buy Embers */
+  document.addEventListener("hw:checkout:success", function (ev) {
+    var d = (ev && ev.detail) || {};
+    if (d.kind === "embers" && d.data && d.data.wallet) setBalances(d.data.wallet);
+  });
+
   root.querySelectorAll("[data-hw-buy-embers]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var packId = btn.getAttribute("data-hw-buy-embers");
       showMsg('[data-hw-wallet-msg="buy"]', "");
+      if (cfg.stripeLive && window.HWCheckout && window.HWCheckout.available()) {
+        window.HWCheckout.open("embers", packId, btn);
+        return;
+      }
       btn.disabled = true;
       post("hw_create_embers_checkout", { pack_id: packId })
         .then(function (json) {

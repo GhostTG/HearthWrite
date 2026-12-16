@@ -2,7 +2,7 @@
 
 .hw-ad-manage {
   --hw-mg-font: "DM Sans", "Segoe UI", system-ui, sans-serif;
-  --hw-mg-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-mg-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --hw-mg-text: var(--hw-ad-parchment, #211b16);
   --hw-mg-muted: var(--hw-ad-muted, #5c564e);
   --hw-mg-border: var(--hw-fe-border, #e4ded4);

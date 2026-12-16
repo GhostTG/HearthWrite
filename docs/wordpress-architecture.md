@@ -66,7 +66,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 | Domain | File | Examples |
 |--------|------|----------|
-| **Interactions & library** | `HearthWriteCoreFoundation.php` | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
+| **Interactions & library** | `HearthWriteCoreFoundation.php` (+ `HearthWriteReaderStatusAjax.php` for `hw_set_reader_status`) | `hw_toggle_interaction`, `hw_set_reader_status`, `hw_submit_review`, `hw_vote_review`, `hw_toggle_chapter_like`, custom lists |
 | **Story art** | `HearthWriteStoryArt.php` | `hw_story_art_submit`, `hw_story_art_review`, `hw_story_art_remove`, `hw_story_art_notify_pref` |
 | **Moderation** | `HearthWriteModeration.php`, `HearthWriteMediaScreening.php`, `HearthWriteModerationAdmin.php` | `hw_moderation_report`, `hw_moderation_resolve`, `hw_moderation_resolve_bulk` |
 | **Chapter read tracking** | `HearthWriteTracking1.php` | `hw_track_chapter_open`, `hw_track_scroll_milestone`, `hw_complete_chapter`, `hw_track_chapter_time` |
@@ -91,6 +91,7 @@ WPCode runs **eval’d PHP snippets** in production for some teams (large hero s
 
 - `hw_chapter_reader_enqueue_frontend_script` in `HearthWriteStoryHeroShortcode.php` (priority 19) for alternate reader bootstrap.
 - Inline **chapter tracking** script on empty handle `hw-chapter-tracking` (`HearthWriteTracking1.php`).
+- **Legacy shortcode inline CSS** (`hw-homepage-style`, `hw-explore-style`) still exists for WPCode-only boots. When `functions.php` registers **`kchw-hw-*`** handles or a React hub shell is active, module enqueue bails so the theme does not `file_get_contents` the same sheets twice.
 
 ---
 
@@ -113,7 +114,11 @@ Front-end WordPress/Kadence watermarks are stripped in [`HearthWritePublicBrandi
 | oEmbed `<link rel="alternate" … wp-json/oembed>` and `wp-embedded-content` iframes | `wp_oembed_add_discovery_links` + rich oEmbed HTML | Discovery links removed. `oembed_response_data` is forced to `type=link` (no iframe HTML). Open Graph from `HearthWriteSeoTitles.php` stays |
 | Footer `© {year} {site} - WordPress Theme by Kadence WP` | Kadence 1.5.2 default `footer_html_content` = `{copyright} {year} {site-title} {theme-credit}`. `Kadence\footer_html()` swaps `{theme-credit}` for a kadencewp.com link and does not filter the HTML | `theme_mod_footer_html_content` and `kadence_theme_options_defaults` drop `{theme-credit}`. Rendered `kadence_footer_html` output is filtered again so a saved Customizer string cannot bring the credit back |
 
-The copyright line (`© {year} {site title}`) stays. REST API discovery (`api.w.org`) and the RSD link stay; they are not what Discord/Slack unfurl.
+### Holding pages
+
+`/contests/` and `/for-authors/` stay published WordPress pages. They have no public content yet. `HearthWriteSeoTitles.php` marks them `noindex`. `HearthWriteHoldingPages.php` keeps them out of menus (`wp_nav_menu_objects`, navigation blocks, `wp_list_pages`), the core page sitemap, and in-content anchors. Nothing deletes the pages or writes the database. Weekly Prompts stays on `/writing-arena/`.
+
+The Kadence copyright row is still generated, then hidden. The visible copyright is the clay footer’s `© {year} Hearthwrite` (`hw_clay_footer_html()`). REST API discovery (`api.w.org`) and the RSD link stay; they are not what Discord/Slack unfurl.
 
 ### Optional one-time Customizer clear
 
@@ -158,6 +163,7 @@ kadence-child/
     HearthWriteDiscoveryHelpers.php
     HearthWriteDiscoveryTaxonomy.php
     HearthWriteExplore.php           # Explore REST + React shortcode (PHP grid is HearthWriteExploreRender.php)
+    HearthWriteExploreCount.php      # count_only + cover preview helper for the filter panel
     HearthWriteHomeSnapshot.php
     HearthWriteCollectionsSnapshot.php
     HearthWriteCollections.php       # Archive + genre helpers; hub HTML is HearthWriteCollectionsRender.php

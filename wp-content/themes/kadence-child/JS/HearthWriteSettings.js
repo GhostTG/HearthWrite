@@ -18,14 +18,14 @@
     msg.classList.toggle('is-ok', !!ok);
   }
 
-  function post(action, fields) {
+  function post(action, fields, url) {
     var fd = new FormData();
     fd.append('action', action);
     fd.append('nonce', nonce);
     Object.keys(fields || {}).forEach(function (k) {
       fd.append(k, fields[k]);
     });
-    return fetch(ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) {
+    return fetch(url || ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) {
       return r.json();
     });
   }
@@ -75,45 +75,213 @@
   }
 
   /* ---- Appearance ---- */
+  var cursorOptions = root.querySelectorAll('[data-hw-settings-cursor-fx]');
+  var cursorScope = document.documentElement.getAttribute('data-hw-cursor-fx') || 'activities';
+  var savedCursorScope = cursorScope;
+  var savingCursor = false;
+
+  function paintCursor(scope) {
+    document.documentElement.setAttribute('data-hw-cursor-fx', scope);
+    try {
+      window.localStorage.setItem('hw:cursorFx', scope);
+    } catch (err) {
+      // User meta still persists the preference when storage is unavailable.
+    }
+    window.dispatchEvent(new CustomEvent('hw:cursor-fx-change', { detail: { scope: scope } }));
+  }
+
+  function finishCursorSave(scope, json) {
+    savingCursor = false;
+    var ok = json && json.success && json.data && json.data.scope === scope;
+    if (ok) savedCursorScope = scope;
+    if (cursorScope !== scope) {
+      saveCursor();
+      return;
+    }
+    if (!ok) {
+      cursorScope = savedCursorScope;
+      cursorOptions.forEach(function (radio) { radio.checked = radio.value === cursorScope; });
+      paintCursor(cursorScope);
+    }
+    setMsg('cursor-fx', ok ? 'Saved' : (json && json.data && json.data.message) || i18n.error || 'Could not save.', ok);
+  }
+
+  function saveCursor() {
+    if (savingCursor) return;
+    savingCursor = true;
+    var scope = cursorScope;
+    setMsg('cursor-fx', 'Saving…', true);
+    post('hw_cursor_fx_save', { scope: scope }).then(function (json) {
+      finishCursorSave(scope, json);
+    }, function () {
+      finishCursorSave(scope, null);
+    });
+  }
+
+  cursorOptions.forEach(function (radio) {
+    radio.checked = radio.value === cursorScope;
+    radio.addEventListener('change', function () {
+      if (!radio.checked) return;
+      cursorScope = radio.value;
+      paintCursor(cursorScope);
+      saveCursor();
+    });
+  });
+
   var appearanceForm = root.querySelector('[data-hw-settings-appearance]');
   if (appearanceForm) {
-    appearanceForm.addEventListener('change', function (e) {
-      var t = e.target;
-      if (!t || t.name !== 'theme' || !t.checked) return;
-      var pack = t.value || 'ember';
-      if (pack === 'cinder') pack = 'ember';
-      document.documentElement.setAttribute('data-hw-theme', pack);
-      if (!document.documentElement.getAttribute('data-hw-scheme')) {
-        document.documentElement.setAttribute('data-hw-scheme', pack === 'ember' ? 'light' : 'dark');
-      }
-    });
-
-    appearanceForm.addEventListener('submit', function (e) {
-      e.preventDefault();
+    function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
-      var theme = el ? el.value : 'ember';
-      var btn = appearanceForm.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      return {
+        pack: (el && (el.getAttribute('data-pack') || el.value)) || 'ember',
+        scheme: (el && el.getAttribute('data-scheme')) || '',
+      };
+    }
+
+    function paintSite(pack, scheme) {
+      var html = document.documentElement;
+      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      if (scheme !== 'dark' && scheme !== 'light') return;
+      html.setAttribute('data-hw-scheme', scheme);
+      html.setAttribute('data-hw-palette', scheme);
+      html.setAttribute('data-theme', scheme);
+      try {
+        window.localStorage.setItem('hw:sitePalette', scheme);
+      } catch (err) {}
+      var sw = document.querySelector('[data-hw-wnav-switch]');
+      if (sw) {
+        sw.classList.toggle('is-night', scheme === 'dark');
+        sw.classList.toggle('is-day', scheme !== 'dark');
+        sw.setAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false');
+      }
+    }
+
+    // One in-flight save; coalesce further changes and send only the latest
+    // after it finishes so user meta cannot land out of order.
+    var saveInFlight = false;
+    var saveQueued = false;
+
+    function saveAppearance() {
+      if (saveInFlight) {
+        saveQueued = true;
+        return;
+      }
+      saveInFlight = true;
+      saveQueued = false;
+      var choice = picked();
+      var fields = { theme: choice.pack };
+      var saveUrl = ajax;
+      if (choice.scheme) fields.scheme = choice.scheme;
+      var navBtn = document.querySelector('[data-hw-theme-mode]');
       setMsg('appearance', 'Saving…', true);
-      post('hw_ui_theme_save', { theme: theme })
+      post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
-          if (btn) btn.disabled = false;
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
+          if (navBtn) navBtn.disabled = false;
           if (json && json.success) {
-            var saved = (json.data && json.data.theme) || theme;
-            var pack = saved === 'cinder' ? 'ember' : saved;
-            document.documentElement.setAttribute('data-hw-theme', pack);
-            if (json.data && json.data.scheme) {
-              document.documentElement.setAttribute('data-hw-scheme', json.data.scheme);
-            }
-            setMsg('appearance', 'Appearance saved.', true);
+            var saved = (json.data && json.data.theme) || choice.pack;
+            paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
+            setMsg('appearance', 'Saved', true);
             return;
           }
           setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
         })
         .catch(function () {
-          if (btn) btn.disabled = false;
+          saveInFlight = false;
+          if (saveQueued) {
+            if (navBtn) navBtn.disabled = false;
+            saveAppearance();
+            return;
+          }
+          if (navBtn) navBtn.disabled = false;
           setMsg('appearance', i18n.error || 'Could not save.', false);
         });
+    }
+
+    appearanceForm.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || t.name !== 'theme' || !t.checked) return;
+      var choice = picked();
+      paintSite(choice.pack, choice.scheme);
+      saveAppearance();
+    });
+
+    appearanceForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveAppearance();
+    });
+
+    /* Owned themes + active theme parts */
+    root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-hw-settings-equip-theme') || 'ember';
+        var payload = { theme: key };
+        if (key === 'obsidian') {
+          payload.scheme = 'dark';
+        }
+        btn.disabled = true;
+        setMsg('appearance', 'Saving…', true);
+        post('hw_ui_theme_save', payload)
+          .then(function (json) {
+            if (!json || !json.success) {
+              btn.disabled = false;
+              setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
+              return;
+            }
+            var savedTheme = (json.data && json.data.theme) || key;
+            var nextScheme = key === 'obsidian' ? 'dark' : ((json.data && json.data.scheme) || '');
+            paintSite(savedTheme, nextScheme);
+
+            /* Keep Dark/Light color-mode tiles paired with the newly equipped theme pack */
+            appearanceForm.querySelectorAll('[data-hw-settings-theme]').forEach(function (radio) {
+              if (radio.value === 'dark' || radio.value === 'light') {
+                radio.setAttribute('data-pack', savedTheme);
+              }
+              if (nextScheme === 'dark' && radio.value === 'dark') {
+                radio.checked = true;
+              }
+            });
+
+            root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (b) {
+              var on = b.getAttribute('data-hw-settings-equip-theme') === savedTheme;
+              b.disabled = on;
+              b.classList.toggle('is-equipped', on);
+              b.textContent = on ? 'Equipped' : 'Equip theme';
+              var card = b.closest('[data-hw-settings-theme-card]');
+              if (card) {
+                card.classList.toggle('is-equipped', on);
+                var badge = card.querySelector('[data-hw-settings-theme-badge]');
+                if (badge) badge.textContent = on ? 'Active' : 'Owned';
+              }
+            });
+            setMsg('appearance', 'Saved', true);
+          })
+          .catch(function () {
+            btn.disabled = false;
+            setMsg('appearance', i18n.error || 'Could not save.', false);
+          });
+      });
+    });
+
+    root.querySelectorAll('[data-hw-settings-part-toggle]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var part = input.getAttribute('data-hw-settings-part-toggle');
+        if (!part) return;
+        var val = input.checked ? '1' : '0';
+        document.documentElement.setAttribute('data-hw-theme-' + part, val);
+        var payload = {};
+        payload[part] = val;
+        post('hw_ui_theme_parts_save', payload).then(function (res) {
+          if (!res || !res.success) {
+            setMsg('appearance', (res && res.data && res.data.message) || i18n.error || 'Could not save.', false);
+          }
+        });
+      });
     });
   }
 

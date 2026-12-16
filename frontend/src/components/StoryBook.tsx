@@ -1,5 +1,6 @@
 import type { ContinueDTO } from "../types/home";
 import type { CardDTO } from "../types/card";
+import { chapterDisplayName } from "../lib/storyFormat";
 import "./story-book.css";
 
 type StoryBookProps = {
@@ -111,7 +112,7 @@ export function StoryBookFromContinue({
   lastReadLabel?: string;
 }) {
   const pct = Math.max(0, Math.min(100, item.progress));
-  const chapter = item.last_chapter || "Continue";
+  const chapter = chapterDisplayName(item.last_chapter) || item.last_chapter || "Continue";
   const subtitle = [chapter, `${pct}%`, lastReadLabel].filter(Boolean).join(" · ");
   return (
     <StoryBook

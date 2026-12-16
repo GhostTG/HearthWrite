@@ -32,6 +32,10 @@ export function Stage({
     .filter(Boolean)
     .join(" ");
 
-  return <Tag className={classes}>{children}</Tag>;
+  return (
+    <Tag className={classes}>
+      {children}
+    </Tag>
+  );
 }
 

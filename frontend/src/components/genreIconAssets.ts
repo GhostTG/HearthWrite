@@ -1,25 +1,29 @@
 import type { GenreBucket } from "../types/genre";
-import actionIcon from "../assets/genres/icons/action.webp";
-import adventureIcon from "../assets/genres/icons/adventure.webp";
-import comedyIcon from "../assets/genres/icons/comedy.webp";
-import dramaIcon from "../assets/genres/icons/drama.webp";
-import fantasyIcon from "../assets/genres/icons/fantasy.webp";
-import horrorIcon from "../assets/genres/icons/horror.webp";
-import mysteryIcon from "../assets/genres/icons/mystery.webp";
-import romanceIcon from "../assets/genres/icons/romance.webp";
-import sciFiIcon from "../assets/genres/icons/sci_fi.webp";
-import thrillerIcon from "../assets/genres/icons/thriller.webp";
 
-/** Mono filled genre glyphs (v3). Distinct from large GENRE_SHOWCASE_ART cutouts. */
+/**
+ * Compact genre marks — hand-drawn r15c pack (shared with CapStats / cover hover).
+ * Showcase cutouts stay in assets/genres/showcase/.
+ */
+const modules = import.meta.glob("../shared/hw-icons/svg/genre-*.svg", {
+  eager: true,
+  query: "?url",
+  import: "default",
+}) as Record<string, string>;
+
+function packUrl(file: string): string {
+  return modules[`../shared/hw-icons/svg/${file}.svg`] || "";
+}
+
+/** Mono genre glyphs for drawers / spines / GenreIcon. */
 export const GENRE_ICON_ART: Record<GenreBucket, string> = {
-  fantasy: fantasyIcon,
-  sci_fi: sciFiIcon,
-  romance: romanceIcon,
-  mystery: mysteryIcon,
-  thriller: thrillerIcon,
-  horror: horrorIcon,
-  adventure: adventureIcon,
-  action: actionIcon,
-  drama: dramaIcon,
-  comedy: comedyIcon,
+  fantasy: packUrl("genre-fantasy"),
+  sci_fi: packUrl("genre-sci-fi"),
+  romance: packUrl("genre-romance"),
+  mystery: packUrl("genre-mystery"),
+  thriller: packUrl("genre-thriller"),
+  horror: packUrl("genre-horror"),
+  adventure: packUrl("genre-adventure"),
+  action: packUrl("genre-action"),
+  drama: packUrl("genre-drama"),
+  comedy: packUrl("genre-comedy"),
 };

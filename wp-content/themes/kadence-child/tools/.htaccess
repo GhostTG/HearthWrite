@@ -1,0 +1,17 @@
+# Nothing under tools/ is meant to be served over HTTP.
+#
+# These are one-off CLI maintenance and diagnostic scripts. Each PHP file also
+# refuses non-CLI requests on its first line; this file is the second layer for
+# Apache. nginx ignores .htaccess and needs its own deny rule (see README.md).
+
+<IfModule mod_authz_core.c>
+    # Apache 2.4+
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    # Apache 2.2
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+Options -Indexes

@@ -6,7 +6,7 @@ Shortcode: `[hearthwrite_settings]` · Modules: `HearthWriteSettings.php` (hub U
 
 | Panel | Hash | Purpose |
 |-------|------|---------|
-| Appearance | `#appearance` | Site UI theme packs (`hw_ui_theme`: ember, cinder, midnight, parchment). Nav bar switch toggles Ember and Cinder wherever the header is shown; guests remember that pair in cookie `hw_ui_theme_guest` |
+| Appearance | `#appearance` | Color mode tiles (`Dark` / `Light`, applied on change via `hw_ui_theme_save` while preserving the equipped theme pack), **Owned themes** (`hw_ui_theme_owned_catalog()` — Walnut Hearth, Obsidian, Midnight Slate, Botanical Study, and any purchased site themes) with `Equip theme` / `Equipped` controls, **Active theme parts** toggles (`palette`, `pattern`, `shelf`, `window`, `prop` saved via `hw_ui_theme_parts_save`), and **Interactive cursor** (`Off`, `Activities only` [default], `While in the Studio`, `Everywhere` saved via `hw_cursor_fx_save` → meta `hw_cursor_fx_scope`, stamped as `html[data-hw-cursor-fx]` and driving `JS/HearthWriteCursorFx.js` + `FlowSprintCanvas.tsx`). Owned site themes appear here in addition to `/cosmetics/` (`Shop` & `Inventory`). |
 | Account | `#account` | Password; email change; email verification |
 | Privacy | `#privacy` | Profile visibility, hide reading, mature/explicit Explore prefs |
 | Notifications | `#notifications` | Shared prefs form (`hw_notifications_render_prefs_form` in `HearthWriteNotificationsRender.php`, loaded on `/settings/`) |

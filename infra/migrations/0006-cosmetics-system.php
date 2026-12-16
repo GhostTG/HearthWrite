@@ -10,7 +10,7 @@ return [
     'label' => 'Profile cosmetics inventory system',
     'up' => static function () {
         if (!function_exists('hw_cosmetics_install')) {
-            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteCosmetics.php';
+            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmetics.php';
             if (is_readable($path)) {
                 require_once $path;
             }

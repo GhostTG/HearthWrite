@@ -158,7 +158,7 @@
 
   /* Explore — P-DISCOVER: one vertical stream. Search and Filters share a row. */
   .hw-explore-toolbar--phone .hw-explore-toolbar__title {
-    font-family: var(--hw-font-display, Georgia, serif);
+    font-family: var(--hw-font-display, "Cormorant Garamond", serif);
     font-size: clamp(2rem, 9vw, 2.6rem);
   }
 
@@ -199,7 +199,7 @@
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 4;
     padding: 0.35rem 0;
-    background: var(--hw-bg, #f7f3ed);
+    background: var(--hw-bg);
   }
 
   .hw-library-app__tabs button,

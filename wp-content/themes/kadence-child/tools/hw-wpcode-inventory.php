@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Dump WPCode snippet inventory for ACTIVE_SNIPPETS.md (CLI).
  * Does NOT deactivate snippets — report only.

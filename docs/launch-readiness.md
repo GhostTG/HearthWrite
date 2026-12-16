@@ -42,7 +42,7 @@ Living checklist for the market-launch improvement program. Update phase status 
 |------|------------|--------|
 | Launch checklist | Manage hub panel with gates | shipped |
 | Import copy | Create Story onboarding explains verify | shipped |
-| RR migration page | `/migrate-from-royal-road/` auto-created | shipped |
+| RR migration guidance | Guidebook `/guidebook/topic/importing-a-story/` (legacy `/migrate-from-royal-road/` → 301) | shipped |
 
 ---
 
@@ -51,7 +51,7 @@ Living checklist for the market-launch improvement program. Update phase status 
 | Item | Acceptance | Status |
 |------|------------|--------|
 | Originality page | `/originality/` + Guidebook seed | shipped |
-| Rankings methodology | `/how-rankings-work/` | shipped |
+| Rankings methodology | Guidebook `/guidebook/topic/how-discovery-decides/` (legacy `/how-rankings-work/` → 301) | shipped |
 | Community announcements | Pinned topic type | shipped |
 | Suggestions status | Planned / In progress / Shipped | shipped |
 | JSON-LD | Story + chapter structured data | shipped |

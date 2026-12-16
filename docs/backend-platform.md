@@ -14,6 +14,7 @@ Related: [engineering-infrastructure-audit.md](engineering-infrastructure-audit.
 3. **Reader identity** — every `hw_*` table with a `reader_key` column is declared in `hw_reader_keyed_stores()`; `hw_merge_reader_identity()` walks that registry rather than naming tables inline. See [interaction-system.md](interaction-system.md#reader-keyed-store-registry).
 4. **Assets** — Disk paths must match PHP strings (case-sensitive on Linux). Child theme owns chapter-reader CSS/JS.
 5. **Ops off-request** — Health/drift/integrity/perf probes run via CLI/CI only; never block page render.
+6. **No buildup** — CI `buildup-guardrails` ratchets line caps (800 default), asset size (500 KB), version-suffix paths, hex literals, and unused exports. See [CLEANUP-PLAN.md](architecture/CLEANUP-PLAN.md) Phase 0 and `infra/scripts/buildup/`.
 
 ## Canonical PHP load order
 

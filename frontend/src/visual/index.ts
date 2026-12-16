@@ -32,3 +32,4 @@ export type { EmberCoreProps } from "./EmberCore";
 
 export { GenreSeal } from "./GenreSeal";
 export type { GenreSealProps } from "./GenreSeal";
+

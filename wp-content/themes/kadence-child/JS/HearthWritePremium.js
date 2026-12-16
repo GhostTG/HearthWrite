@@ -28,10 +28,18 @@
     el.textContent = text || "";
   }
 
+  document.addEventListener("hw:checkout:closed", function (ev) {
+    if (ev && ev.detail && ev.detail.success) window.location.reload();
+  });
+
   root.querySelectorAll("[data-hw-subscribe]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var plan = btn.getAttribute("data-hw-subscribe");
       showMsg("");
+      if (cfg.stripeLive && window.HWCheckout && window.HWCheckout.available()) {
+        window.HWCheckout.open("premium", plan, btn);
+        return;
+      }
       btn.disabled = true;
       post("hw_create_premium_checkout", { plan_slug: plan })
         .then(function (json) {

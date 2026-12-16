@@ -48,6 +48,7 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteChapterDiscussion.php',
             'HearthWriteStoryStructure.php',
             'HearthWriteTracking1.php',
+            'HearthWriteTrackingCleanup.php',
             'HearthWriteMetricsEngine.php',
             'HearthWriteStatsTaxonomy.php',
 
@@ -79,6 +80,11 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteCallingStanding.php',
             'HearthWriteCallingStore.php',
             'HearthWriteProgression.php',
+            // functions.php loads Streaks right after Progression; the reader
+            // streak tick (hw_reader_streak_touch) delegates to hw_streak_touch().
+            'HearthWriteStreaks.php',
+            'HearthWriteReaderMilestones.php',
+            'HearthWriteAuthorMilestones.php',
             'HearthWriteCommunity.php',
             'HearthWriteMessages.php',
             'HearthWriteArena.php',
@@ -91,6 +97,28 @@ if (!function_exists('hw_tests_module_list')) {
     }
 }
 
+if (!function_exists('hw_tests_resolve_module')) {
+    /**
+     * Resolve a HearthWrite module filename through kadence-child/PHP/manifest.php.
+     *
+     * @param string $basename
+     * @return string
+     */
+    function hw_tests_resolve_module($basename) {
+        $dir = hw_tests_php_dir();
+        if (!function_exists('kchw_hw_resolve_php_path')) {
+            $manifest = $dir . '/manifest.php';
+            if (is_readable($manifest)) {
+                require_once $manifest;
+            }
+        }
+        if (function_exists('kchw_hw_resolve_php_path')) {
+            return kchw_hw_resolve_php_path((string) $basename);
+        }
+        return $dir . '/' . ltrim((string) $basename, '/\\');
+    }
+}
+
 if (!function_exists('hw_tests_load_modules')) {
     /**
      * Require every test module once. Returns the list that actually loaded.
@@ -98,10 +126,9 @@ if (!function_exists('hw_tests_load_modules')) {
      * @return list<string>
      */
     function hw_tests_load_modules() {
-        $dir = hw_tests_php_dir();
         $loaded = [];
         foreach (hw_tests_module_list() as $basename) {
-            $path = $dir . '/' . $basename;
+            $path = hw_tests_resolve_module($basename);
             if (is_readable($path)) {
                 require_once $path;
                 $loaded[] = $basename;

@@ -1,0 +1,76 @@
+/* t794u — Analytics v6: dense, caption-free packing on top of studio-parity.css */
+.v6 .ap-g12.v6-g { align-items: stretch; margin-top: var(--ap-gap); }
+.v6 .ap-g12 > section.lib-slab { margin: 0; }
+.v6 .v6-h { margin-bottom: 12px; align-items: center; }
+.v6 .v6-h h2, .v6 .v6-h h3 { margin: 0; }
+.v6 .ap-card > .md-well { padding: 16px 18px; }
+/* per-story context bar */
+.v6-ctxs { margin: 0 0 var(--ap-gap); }
+.v6-ctx { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 16px; }
+.v6-cv { width: 48px; height: 72px; border-radius: 8px; overflow: hidden; display: block; }
+.v6-cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v6-tr { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.v6-tr h2 { margin: 0; font: 500 24px/1.1 var(--disp); color: var(--text); }
+.v6-meta { margin: 4px 0 0; font: 600 12.5px/1.4 var(--ui); color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 14px; }
+.v6-ln { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.v6-ln .ap-link { min-height: 32px; }
+.v6-sw .ap-sel select { min-width: 220px; }
+/* overview hero */
+.v6-hero { display: grid; grid-template-columns: minmax(200px, .7fr) minmax(0, 1.6fr); gap: 22px; align-items: center; }
+.v6-hl { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.v6-hl .ap-status { margin-top: 4px; }
+.v6-sig { border-left: 1px solid var(--cline); padding-left: 22px; }
+.v6-sig ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.v6-sig li { display: flex; gap: 8px; align-items: center; min-height: 34px; font: 600 13px/1.35 var(--ui); color: var(--text); }
+.v6-sig li.lead { grid-column: 1 / -1; flex-wrap: wrap; border-bottom: 1px solid var(--cline); padding-bottom: 4px; }
+.v6-sig li.lead .ap-link { margin-left: auto; }
+.v6-sig li svg { width: 14px; height: 14px; color: var(--flame); flex: none; } .v6-sig li.lead > svg { color: var(--gold); }
+/* audience */
+.v6-ks { display: flex; } .v6-kst { display: grid; gap: 12px; width: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.v6-ks .ap-kpi { justify-content: center; }
+.v6-comp { grid-template-columns: minmax(150px, .8fr) minmax(0, 1.2fr); }
+.v6-comp .ap-donut { max-width: 170px; }
+.v6-lv { margin-top: 2px; } .v6-lv b { margin-left: 4px; color: var(--text); } .v6-lv .q { margin-left: auto; color: var(--muted); }
+.v6-src { gap: 7px; } .v6-src li .ap-track { height: 5px; }
+.v6-geo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr); gap: 20px; align-items: center; }
+.v6-geo .ap-rank { gap: 6px; } .v6-geo .ap-rank li .ap-track { height: 5px; }
+.v6-dev { display: grid; gap: 14px; justify-items: center; } .v6-dev .ap-donut { max-width: 150px; } .v6-dev .ap-list3 { width: 100%; }
+/* retention */
+.v6-done { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--cline); font: 600 13px/1.3 var(--ui); color: var(--muted); }
+.v6-done b { font: 800 20px/1 var(--ui); color: var(--text); }
+.v6-wk { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--cline); } .v6-wk .ap-cmp { margin-top: 8px; }
+.v6-drops { list-style: none; margin: 0; padding: 0; display: grid; }
+.v6-drops li { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(80px, 1fr) 44px; gap: 2px 12px; align-items: center; min-height: 46px; border-top: 1px solid var(--cline); font: 600 13px/1.3 var(--ui); color: var(--text); }
+.v6-drops li:first-child { border-top: 0; }
+.v6-drops li strong { font-weight: 800; } .v6-drops li .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v6-drops li .ap-track { --hue: var(--bad); height: 7px; } .v6-drops li b { text-align: right; color: var(--bad); }
+.v6-drops li em { grid-column: 2 / -1; font-style: normal; font-size: 12px; color: var(--muted); margin-top: -6px; padding-bottom: 6px; }
+/* reception */
+.v6-rh { display: grid; gap: 8px; } .v6-rh .sc strong { font: 800 46px/1 var(--ui); color: var(--gold); } .v6-rh .sc span { font: 700 15px/1 var(--ui); color: var(--muted); margin-left: 4px; }
+.v6-rh .ap-rows li { min-height: 34px; }
+.v6-hist { height: 100%; min-height: 190px; }
+.v6-fan { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.v6-fan .ap-fsh strong { display: block; font: 800 46px/1 var(--ui); color: var(--gold); } .v6-fan .ap-fsh span { display: block; margin-top: 6px; font: 700 13px/1 var(--ui); color: var(--text); }
+.v6 .ap-revs li { padding: 10px 0; }
+@media (max-width: 1250px) {
+  .v6-hero { grid-template-columns: 1fr; } .v6-sig { border-left: 0; padding-left: 0; border-top: 1px solid var(--cline); padding-top: 12px; }
+  .v6-geo { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .v6-ctx { grid-template-columns: 40px minmax(0, 1fr); padding: 12px; } .v6-cv { width: 40px; height: 60px; }
+  .v6-tr h2 { font-size: 20px; } .v6-sw { grid-column: 1 / -1; } .v6-sw .ap-sel { width: 100%; } .v6-sw .ap-sel select { min-width: 0; width: 100%; }
+  .v6-sig ul { grid-template-columns: 1fr; } .v6-sig li.lead .ap-link { margin-left: 0; }
+  .v6-ks { display: block; } .v6-kst { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; } .v6-kst > :first-child { grid-column: 1 / -1; }
+  .v6-comp { grid-template-columns: 1fr; } .v6-fan { grid-template-columns: 1fr; }
+  .v6-drops li { grid-template-columns: 44px minmax(0, 1fr) 44px; } .v6-drops li .ap-track { grid-column: 1 / -1; grid-row: 3; }
+  .v6-drops li em { grid-column: 2 / -1; margin-top: 0; padding-bottom: 0; } .v6-drops li { padding: 6px 0; }
+}
+.v6 .ap-g12.v6-g { margin-top: 4px; }
+.v6 .ap-chips { margin-bottom: 16px; }
+.v6 .s8 .ap-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+.v6-peak { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--flame) 12%, var(--well)); font: 600 12.5px/1.3 var(--ui); color: var(--muted); }
+.v6-peak strong { font: 800 15px/1.2 var(--ui); color: var(--text); } .v6-peak em { font-style: normal; }
+.v6 .v6-hm { width: 100%; }
+.v6-hist { height: 200px; min-height: 0; }
+.v6 .s4 .ap-cat, .v6 .s6 .ap-bands { gap: 20px; }
+@media (max-width: 767px) { .v6 .v6-h { flex-wrap: wrap; } .v6-peak { width: 100%; } }

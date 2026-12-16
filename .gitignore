@@ -89,6 +89,7 @@ Thumbs.db
 
 # QA / browser automation artifacts
 /.playwright-mcp/
+/tests/visual/out/
 
 # Graphify: whole tree is regenerable (`graphify update`). Do not track day dumps.
 /graphify-out/

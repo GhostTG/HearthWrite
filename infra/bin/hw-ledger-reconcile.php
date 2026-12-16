@@ -63,22 +63,28 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ledger)) !== $ledger) 
 
 $case = hw_ledger_balance_sql();
 
-$report['counts']['ledger_rows'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$ledger}");
-$report['counts']['accounts'] = (int) $wpdb->get_var("SELECT COUNT(DISTINCT account_id) FROM {$ledger}");
-$report['counts']['net_outstanding'] = (int) $wpdb->get_var("SELECT COALESCE(SUM({$case}), 0) FROM {$ledger}");
+$report['counts']['ledger_rows'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $ledger));
+$report['counts']['accounts'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT account_id) FROM %i', $ledger));
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
+$report['counts']['net_outstanding'] = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM({$case}), 0) FROM %i", $ledger));
 
 /* -------------------------------------------------------------------------
    No account spent what it did not have
 ------------------------------------------------------------------------- */
 
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
 $negative = (array) $wpdb->get_results(
-    "SELECT account_id, account_type, SUM({$case}) AS balance
-     FROM {$ledger}
-     GROUP BY account_id, account_type
-     HAVING balance < 0
-     ORDER BY balance ASC",
+    $wpdb->prepare(
+        "SELECT account_id, account_type, SUM({$case}) AS balance
+         FROM %i
+         GROUP BY account_id, account_type
+         HAVING balance < 0
+         ORDER BY balance ASC",
+        $ledger
+    ),
     ARRAY_A
 );
+// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 if ($negative) {
     $report['status'] = 'fail';
@@ -100,7 +106,7 @@ $report['checks']['negative_balances'] = $negative
    Every row is attributable
 ------------------------------------------------------------------------- */
 
-$empty_keys = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$ledger} WHERE idempotency_key = ''");
+$empty_keys = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE idempotency_key = ''", $ledger));
 
 if ($empty_keys > 0) {
     $report['status'] = 'fail';
@@ -118,10 +124,13 @@ $report['checks']['empty_keys'] = $empty_keys === 0
 ------------------------------------------------------------------------- */
 
 $dupe_keys = (array) $wpdb->get_results(
-    "SELECT idempotency_key, COUNT(*) AS n
-     FROM {$ledger}
-     GROUP BY idempotency_key
-     HAVING n > 1",
+    $wpdb->prepare(
+        'SELECT idempotency_key, COUNT(*) AS n
+         FROM %i
+         GROUP BY idempotency_key
+         HAVING n > 1',
+        $ledger
+    ),
     ARRAY_A
 );
 
@@ -147,9 +156,14 @@ $report['checks']['duplicate_keys'] = $dupe_keys
 // hw_embers_fallback_key() marks its output with an `_nd_` segment. Legacy rows
 // predate the marker and are recognized by their trailing random segment.
 $unverifiable = (int) $wpdb->get_var(
-    "SELECT COUNT(*) FROM {$ledger}
-     WHERE idempotency_key LIKE '%\_nd\_%'
-        OR idempotency_key REGEXP '_[A-Za-z0-9]{6}$'"
+    $wpdb->prepare(
+        'SELECT COUNT(*) FROM %i
+         WHERE idempotency_key LIKE %s
+            OR idempotency_key REGEXP %s',
+        $ledger,
+        '%\_nd\_%',
+        '_[A-Za-z0-9]{6}$'
+    )
 );
 
 $report['counts']['unverifiable_keys'] = $unverifiable;
@@ -174,11 +188,11 @@ $escrows = function_exists('hw_hearthcoin_table')
 if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows) {
     $report['checks']['escrow_ledger_parity'] = 'escrow table absent — nothing to reconcile';
 } else {
-    $report['counts']['escrow_rows'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$escrows}");
+    $report['counts']['escrow_rows'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $escrows));
 
     $by_status = [];
     foreach ((array) $wpdb->get_results(
-        "SELECT status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM {$escrows} GROUP BY status",
+        $wpdb->prepare('SELECT status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM %i GROUP BY status', $escrows),
         ARRAY_A
     ) as $row) {
         $by_status[(string) $row['status']] = ['n' => (int) $row['n'], 'total' => (int) $row['total']];
@@ -226,8 +240,11 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows
     // entry means a poster's stake was silently kept.
     $unsettled = [];
     foreach ((array) $wpdb->get_results(
-        "SELECT id, status, poster_id, claimer_id, amount FROM {$escrows}
-         WHERE status IN ('released', 'refunded')",
+        $wpdb->prepare(
+            "SELECT id, status, poster_id, claimer_id, amount FROM %i
+             WHERE status IN ('released', 'refunded')",
+            $escrows
+        ),
         ARRAY_A
     ) as $row) {
         $wanted = (string) $row['status'] === 'released' ? 'escrow_release' : 'escrow_refund';
@@ -259,10 +276,15 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows
 
     // A held escrow whose calling is gone can never be released or refunded,
     // so the stake is stranded.
+    $callings_tbl = $wpdb->prefix . 'hw_callings';
     $orphans = (array) $wpdb->get_col(
-        "SELECT e.id FROM {$escrows} e
-         LEFT JOIN {$wpdb->prefix}hw_callings c ON c.id = e.calling_id
-         WHERE e.calling_id > 0 AND c.id IS NULL"
+        $wpdb->prepare(
+            'SELECT e.id FROM %i e
+             LEFT JOIN %i c ON c.id = e.calling_id
+             WHERE e.calling_id > 0 AND c.id IS NULL',
+            $escrows,
+            $callings_tbl
+        )
     );
 
     if ($orphans) {
@@ -282,7 +304,7 @@ if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) !== $escrows
 $entitlements = hw_monetization_table('hw_chapter_entitlements');
 $has_entitlement_table = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $entitlements)) === $entitlements;
 $entitlement_rows = $has_entitlement_table
-    ? (int) $wpdb->get_var("SELECT COUNT(*) FROM {$entitlements}")
+    ? (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $entitlements))
     : 0;
 
 // Nothing in the codebase writes an entitlement, so with the gate on, a gated
@@ -349,8 +371,8 @@ if (!function_exists('hw_payment_webhook_verify')) {
 
     $events = hw_payment_events_table();
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $events)) === $events) {
-        $report['counts']['payment_events'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$events}");
-        $failed = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$events} WHERE status = 'failed'");
+        $report['counts']['payment_events'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $events));
+        $failed = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE status = 'failed'", $events));
         if ($failed > 0) {
             $report['findings'][] = $failed . ' payment event(s) are in the failed state and need replay';
         }
@@ -366,13 +388,18 @@ if (!function_exists('hw_payment_webhook_verify')) {
    Dual currency + fee invariants
 ------------------------------------------------------------------------- */
 
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $case is a static SQL CASE expression from hw_ledger_balance_sql().
 $by_currency = (array) $wpdb->get_results(
-    "SELECT account_type, currency, COUNT(*) AS n, COALESCE(SUM({$case}), 0) AS balance
-     FROM {$ledger}
-     GROUP BY account_type, currency
-     ORDER BY account_type, currency",
+    $wpdb->prepare(
+        "SELECT account_type, currency, COUNT(*) AS n, COALESCE(SUM({$case}), 0) AS balance
+         FROM %i
+         GROUP BY account_type, currency
+         ORDER BY account_type, currency",
+        $ledger
+    ),
     ARRAY_A
 );
+// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $report['counts']['by_account_currency'] = [];
 foreach ($by_currency as $row) {
     $key = (string) $row['account_type'] . '/' . (string) $row['currency'];
@@ -384,20 +411,21 @@ $fee_ok = function_exists('hw_monetization_fee_bps_ads')
     && hw_monetization_fee_bps_featured() === 3000
     && hw_monetization_fee_bps_artist_sales() === 2000
     && hw_monetization_fee_bps_jobs() === 1500
-    && hw_monetization_fee_bps_tips() === 2000;
+    && hw_monetization_fee_bps_tips() === 1000
+    && (!function_exists('hw_monetization_fee_bps_payout') || hw_monetization_fee_bps_payout() === 0);
 if (!$fee_ok) {
     $report['status'] = 'fail';
-    $report['findings'][] = 'fee bps helpers missing or not at locked defaults (ads/featured 3000, tips 2000, sales 2000, jobs 1500)';
+    $report['findings'][] = 'fee bps helpers missing or not at locked v3.4 defaults (ads/featured 3000, sales 2000, jobs 1500, tips 1000, payout 0)';
 }
 $report['checks']['fee_bps'] = $fee_ok
-    ? 'locked fee matrix loaded (ads/featured 30%, tips/sales 20%, jobs 15%)'
+    ? 'locked v3.4 fee matrix loaded (ads/featured 30%, sales 20%, jobs 15%, tips 10%, cash-out 0%)'
     : 'fee matrix mismatch';
 
 // Released Jobs escrows: worker credit + platform fee should equal stake (legacy full release allowed).
 $jobs_fee_mismatches = [];
 if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $escrows)) === $escrows) {
     foreach ((array) $wpdb->get_results(
-        "SELECT id, amount, meta_json FROM {$escrows} WHERE status = 'released'",
+        $wpdb->prepare("SELECT id, amount, meta_json FROM %i WHERE status = 'released'", $escrows),
         ARRAY_A
     ) as $row) {
         $eid = (int) $row['id'];

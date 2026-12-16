@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 require 'c:/xampp/htdocs/WordPressWebsite/wp-load.php';
 if (function_exists('hw_guidebook_load_seed')) {
     hw_guidebook_load_seed();

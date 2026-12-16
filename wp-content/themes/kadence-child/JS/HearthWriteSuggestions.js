@@ -10,6 +10,11 @@
   var composer = root.querySelector('[data-hw-suggestions-composer]') || root.querySelector('[data-hw-community-topic]');
   var focusBtn = root.querySelector('[data-hw-suggestions-focus-composer]');
 
+  function setPressed(pill, pressed) {
+    pill.classList.toggle('is-active', pressed);
+    pill.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  }
+
   if (focusBtn && composer) {
     focusBtn.addEventListener('click', function () {
       composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -29,15 +34,14 @@
     });
 
     var tagInput = composer.querySelector('[data-hw-suggestions-tag]');
-    composer.querySelectorAll('[data-hw-suggestions-cat]').forEach(function (pill) {
+    var categoryPills = composer.querySelectorAll('[data-hw-suggestions-cat]');
+    categoryPills.forEach(function (pill) {
       pill.addEventListener('click', function () {
         var slug = pill.getAttribute('data-hw-suggestions-cat') || '';
         if (!slug || !tagInput) return;
         tagInput.value = slug;
-        composer.querySelectorAll('[data-hw-suggestions-cat]').forEach(function (p) {
-          var on = p === pill;
-          p.classList.toggle('is-active', on);
-          p.setAttribute('aria-pressed', on ? 'true' : 'false');
+        categoryPills.forEach(function (p) {
+          setPressed(p, p === pill);
         });
       });
     });
@@ -49,59 +53,65 @@
   var list = board.querySelector('[data-hw-suggestions-list]');
   var filterEmpty = board.querySelector('[data-hw-suggestions-filter-empty]');
   var searchInput = board.querySelector('[data-hw-suggestions-search]');
-  var sortSelect = board.querySelector('[data-hw-suggestions-sort]');
+  var sortBtns = board.querySelectorAll('[data-hw-suggestions-sort]');
   var filterBtns = board.querySelectorAll('[data-hw-suggestions-filter]');
+  var tagBtns = board.querySelectorAll('[data-hw-suggestions-tag-filter]');
+  var tagBadges = board.querySelectorAll('[data-hw-suggestions-tag-badge]');
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var state = {
     roadmap: '',
+    tag: board.getAttribute('data-hw-suggestions-initial-tag') || '',
     query: '',
-    sort: sortSelect ? sortSelect.value || 'top' : 'top',
+    sort: 'top',
   };
 
   function readUrlState() {
-    try {
-      var params = new URLSearchParams(window.location.search);
-      var roadmap = (params.get('hw_roadmap') || '').toLowerCase();
-      if (roadmap === 'open') roadmap = 'under_review';
-      var allowed = { under_review: 1, planned: 1, in_progress: 1, shipped: 1 };
-      state.roadmap = allowed[roadmap] ? roadmap : '';
-      var sort = (params.get('hw_sort') || state.sort || 'top').toLowerCase();
-      state.sort = sort === 'new' ? 'new' : 'top';
-      state.query = (params.get('hw_q') || '').trim();
-    } catch (e) {
-      /* ignore */
+    var params = new URLSearchParams(window.location.search);
+    var roadmap = (params.get('hw_roadmap') || '').toLowerCase();
+    if (roadmap === 'open') roadmap = 'under_review';
+    if (Array.from(filterBtns).some(function (btn) {
+      return btn.getAttribute('data-hw-suggestions-filter') === roadmap;
+    })) {
+      state.roadmap = roadmap;
     }
+    state.sort = (params.get('hw_sort') || '').toLowerCase() === 'new' ? 'new' : 'top';
+    state.query = (params.get('hw_q') || '').trim();
   }
 
   function writeUrlState() {
-    try {
-      var url = new URL(window.location.href);
-      if (state.roadmap) url.searchParams.set('hw_roadmap', state.roadmap);
-      else url.searchParams.delete('hw_roadmap');
-      if (state.sort && state.sort !== 'top') url.searchParams.set('hw_sort', state.sort);
-      else url.searchParams.delete('hw_sort');
-      if (state.query) url.searchParams.set('hw_q', state.query);
-      else url.searchParams.delete('hw_q');
-      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-    } catch (e) {
-      /* ignore */
-    }
+    var url = new URL(window.location.href);
+    if (state.roadmap) url.searchParams.set('hw_roadmap', state.roadmap);
+    else url.searchParams.delete('hw_roadmap');
+    if (state.tag) url.searchParams.set('hw_cat', state.tag);
+    else url.searchParams.delete('hw_cat');
+    url.searchParams.delete('hw_tag');
+    if (state.sort !== 'top') url.searchParams.set('hw_sort', state.sort);
+    else url.searchParams.delete('hw_sort');
+    if (state.query) url.searchParams.set('hw_q', state.query);
+    else url.searchParams.delete('hw_q');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   }
 
   function syncFilterUi() {
     filterBtns.forEach(function (btn) {
-      var on = (btn.getAttribute('data-hw-suggestions-filter') || '') === state.roadmap;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      setPressed(btn, btn.getAttribute('data-hw-suggestions-filter') === state.roadmap);
     });
-    if (sortSelect && sortSelect.value !== state.sort) {
-      sortSelect.value = state.sort;
-    }
+    sortBtns.forEach(function (btn) {
+      setPressed(btn, btn.getAttribute('data-hw-suggestions-sort') === state.sort);
+    });
+    tagBtns.forEach(function (btn) {
+      setPressed(btn, btn.getAttribute('data-hw-suggestions-tag-filter') === state.tag);
+    });
+    tagBadges.forEach(function (badge) {
+      setPressed(badge, badge.getAttribute('data-hw-suggestions-tag-badge') === state.tag);
+    });
     if (searchInput && searchInput.value !== state.query) {
       searchInput.value = state.query;
     }
   }
 
   function cardMatches(card) {
+    if (state.tag && card.getAttribute('data-sug-cat') !== state.tag) return false;
     if (state.roadmap) {
       var road = card.getAttribute('data-roadmap') || 'under_review';
       if (road !== state.roadmap) return false;
@@ -126,8 +136,7 @@
       if (scoreDiff !== 0) return scoreDiff;
       return (parseInt(b.getAttribute('data-created'), 10) || 0) - (parseInt(a.getAttribute('data-created'), 10) || 0);
     });
-    cards.forEach(function (card, i) {
-      card.style.setProperty('--hw-sug-i', String(i));
+    cards.forEach(function (card) {
       list.appendChild(card);
     });
   }
@@ -140,7 +149,10 @@
       var show = cardMatches(card);
       card.hidden = !show;
       card.classList.toggle('is-filtered-out', !show);
-      if (show) visible += 1;
+      if (show) {
+        card.style.setProperty('--hw-sug-i', String(visible));
+        visible += 1;
+      }
     });
     if (filterEmpty) {
       filterEmpty.hidden = visible > 0;
@@ -148,10 +160,15 @@
     list.hidden = visible === 0;
   }
 
-  function refresh(writeUrl) {
+  function refresh(writeUrl, animate) {
     syncFilterUi();
-    sortCards();
+    if (list) list.classList.remove('is-animating');
     applyBoard();
+    if (animate && list && !list.hidden && !reducedMotion.matches) {
+      // Flush the old animation before restarting it, even on rapid clicks.
+      void list.offsetWidth;
+      list.classList.add('is-animating');
+    }
     if (writeUrl !== false) writeUrlState();
     var clearBtn = board.querySelector('[data-hw-suggestions-search-clear]');
     if (clearBtn && searchInput) {
@@ -160,21 +177,44 @@
   }
 
   readUrlState();
+  sortCards();
   refresh(false);
 
   filterBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      state.roadmap = btn.getAttribute('data-hw-suggestions-filter') || '';
-      refresh(true);
+      var roadmap = btn.getAttribute('data-hw-suggestions-filter');
+      if (roadmap === state.roadmap) return;
+      state.roadmap = roadmap;
+      refresh(true, true);
     });
   });
 
-  if (sortSelect) {
-    sortSelect.addEventListener('change', function () {
-      state.sort = sortSelect.value === 'new' ? 'new' : 'top';
-      refresh(true);
+  tagBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tag = btn.getAttribute('data-hw-suggestions-tag-filter');
+      if (tag === state.tag) return;
+      state.tag = tag;
+      refresh(true, true);
     });
-  }
+  });
+
+  tagBadges.forEach(function (badge) {
+    badge.addEventListener('click', function () {
+      var tag = badge.getAttribute('data-hw-suggestions-tag-badge');
+      state.tag = state.tag === tag ? '' : tag;
+      refresh(true, true);
+    });
+  });
+
+  sortBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var sort = btn.getAttribute('data-hw-suggestions-sort');
+      if (sort === state.sort) return;
+      state.sort = sort;
+      sortCards();
+      refresh(true, true);
+    });
+  });
 
   if (searchInput) {
     var searchTimer = null;

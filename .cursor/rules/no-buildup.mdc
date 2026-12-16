@@ -1,0 +1,18 @@
+---
+description: Prevent organizational debt — replace, don't layer; keep CI green
+alwaysApply: true
+---
+
+# No buildup (Hearthwrite)
+
+When changing code or assets:
+
+1. **Replace, don't layer** — Do not add a parallel variant (`v9`, `e7`, `r14`, `o3`, Room fork) without removing or archiving the superseded path in the **same PR**.
+2. **Delete in the same PR** — If a component, registry row, or enqueue is obsolete, remove it here; do not leave dead catalog ids "for later".
+3. **No version-suffixed files** — New `*-v8.css`, `content-r14/`, or `o3/` trees are blocked by CI unless explicitly frozen in `infra/baselines/buildup-baselines.json` (Tre only).
+4. **Tokens only** — No new raw hex in `frontend/src/sections`, components, or PHP CSS outside `CSS/tokens/`, `HearthWriteReaderPalettes.css`, and `frontend/src/shared/h3/h3-tokens.css`. Ratchet may not grow.
+5. **Size caps** — New/grown source files above **800 lines** fail CI unless frozen at a higher cap in the baseline. New theme assets above **500 KB** fail CI.
+6. **Keep develop green** — `phpunit`, `php-lint-and-drift`, `frontend-ci` lint ratchet, and `buildup-guardrails` must pass before merge.
+7. **PR template** — Fill **Replaces / deleted in this PR** on every pull request.
+
+See `docs/architecture/CLEANUP-PLAN.md` Phase 0 and `infra/scripts/buildup/`.

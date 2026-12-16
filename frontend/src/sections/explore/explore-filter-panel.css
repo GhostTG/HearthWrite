@@ -1,0 +1,7 @@
+/* Explore filter modal — Option A Atelier Rail (desktop) / bottom sheet (phone). */
+/* Ordered partials — preserve cascade order. */
+@import "./panel/panel-shell.css";
+@import "./panel/panel-rail.css";
+@import "./panel/panel-controls.css";
+@import "./panel/panel-tags-sliders.css";
+@import "./panel/panel-footer-responsive.css";

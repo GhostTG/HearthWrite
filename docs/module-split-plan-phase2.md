@@ -67,7 +67,7 @@ Ranges are 1-based inclusive, against the file as it stood before its own cut.
 |------|-------------|----------:|---------|
 | `HearthWriteProfile.php` | — | 1,629 | Library/author/reader stat queries, showcase slots, hero stat catalog, activity feed, badge and seal renderers, enqueue, body class, shortcode registration |
 | `HearthWriteProfileRender.php` | 1529–2766 | 1,254 | `hw_profile_rpg_shortcode()` |
-| `HearthWriteProfileGenreOnboarding.php` | 2868–3201 | 349 | Reader genre preferences, force-preview hatch, first-run picker modal |
+| `HearthWriteProfileGenreOnboarding.php` | 2868–3201 | 349 | Reader genre preferences, force-preview hatch, first-run picker (later replaced by the full-page Welcome flow) |
 | `HearthWriteProfileAjax.php` | 3203–3495 | 309 | The seven `wp_ajax_hw_profile_*` closures plus `hw_save_reader_genres` |
 
 `hw_profile_rpg_shortcode` is a single 1,238-line function. It was not split;

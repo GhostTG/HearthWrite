@@ -20,6 +20,8 @@ type StructureTreeProps = {
   onEditSchedule?: (id: number) => void;
   onSchedule?: (id: number, when: string) => void;
   onClearSchedule?: (id: number) => void;
+  /** Home: same binder row, plus the release status the manuscript omits. */
+  showRelease?: boolean;
 };
 
 type Hint = { id: number; pos: "before" | "after" } | { slot: string } | null;
@@ -190,8 +192,11 @@ function InlineTitle({ title, onSave }: { title: string; onSave?: (title: string
   );
 }
 
-export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddChapter, onAddVolume, onAddArc, onRename, scheduleEditId = null, onEditSchedule, onSchedule, onClearSchedule }: StructureTreeProps) {
+export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddChapter, onAddVolume, onAddArc, onRename, scheduleEditId = null, onEditSchedule, onSchedule, onClearSchedule, showRelease = false }: StructureTreeProps) {
   const flat = flattenChapters(tree);
+  const [insertAt, setInsertAt] = useState(0);
+  const insertRef = useRef(0);
+  const dragRows = useRef<number[]>([]);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(window.localStorage.getItem(collapsedKey(variant)) || "{}") as Record<string, boolean>;
@@ -201,10 +206,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
   });
   const [dragId, setDragId] = useState<number | null>(null);
   const treeRef = useRef<HTMLDivElement | null>(null);
-  const [hint, setHintState] = useState<Hint>(null);
-  const setHint = (next: Hint) => {
-    setHintState(next);
-  };
+  const [hint, setHint] = useState<Hint>(null);
   const outline = variant === "outline";
 
   function toggle(key: string) {
@@ -232,10 +234,70 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     return null;
   }
 
+  function moveToHint(id: number, target: Hint) {
+    if (!target || ("id" in target && target.id === id)) return;
+    if ("id" in target) onMove(id, target.pos === "before" ? { beforeId: target.id } : { afterId: target.id });
+    else {
+      const [volumeId, arcId] = target.slot.split(":").map(Number);
+      onMove(id, { slot: { volumeId, arcId } });
+    }
+  }
+
   function startDrag(event: PointerEvent<HTMLSpanElement>, id: number) {
     if (event.button !== 0) return;
     event.preventDefault();
     const handle = event.currentTarget;
+    if (variant === "binder" && !showRelease) {
+      const list = handle.closest(".hw-sm-tree-chapters");
+      if (!list) return;
+      const y0 = event.clientY;
+      dragRows.current = [...list.querySelectorAll<HTMLElement>("li[data-chapter-row]")].map((row) => Number(row.dataset.chapterRow));
+      let mids: number[] | null = null;
+      const move = (ev: globalThis.PointerEvent) => {
+        if (!mids) {
+          if (Math.abs(ev.clientY - y0) < 5) return;
+          mids = [...list.querySelectorAll<HTMLElement>("li[data-chapter-row]")].flatMap((row) => {
+            if (Number(row.dataset.chapterRow) === id) return [];
+            const rect = row.getBoundingClientRect();
+            return [rect.top + rect.height / 2];
+          });
+        }
+        if (!list.contains(document.elementFromPoint(ev.clientX, ev.clientY))) {
+          setDragId(id);
+          setHint(hintAt(ev.clientX, ev.clientY));
+          return;
+        }
+        setHint(null);
+        let index = 0;
+        for (const mid of mids) if (ev.clientY > mid) index += 1;
+        insertRef.current = index;
+        setDragId(id);
+        setInsertAt(index);
+      };
+      const end = (ev: globalThis.PointerEvent) => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        const original = dragRows.current;
+        const moved = mids != null;
+        setDragId(null);
+        setHint(null);
+        if (!moved || ev.type === "pointercancel") return;
+        if (!list.contains(document.elementFromPoint(ev.clientX, ev.clientY))) {
+          moveToHint(id, hintAt(ev.clientX, ev.clientY));
+          return;
+        }
+        const from = original.indexOf(id);
+        const rest = original.filter((rowId) => rowId !== id);
+        const index = Math.min(insertRef.current, rest.length);
+        if (index === from || !rest.length) return;
+        onMove(id, index >= rest.length ? { afterId: rest[rest.length - 1] } : { beforeId: rest[index] });
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+      return;
+    }
     handle.setPointerCapture(event.pointerId);
     setDragId(id);
     const move = (ev: globalThis.PointerEvent) => {
@@ -247,15 +309,9 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", cancel);
-      const last = hintAt(ev.clientX, ev.clientY);
       setDragId(null);
       setHint(null);
-      if (!last || ("id" in last && last.id === id)) return;
-      if ("id" in last) onMove(id, last.pos === "before" ? { beforeId: last.id } : { afterId: last.id });
-      else {
-        const [volumeId, arcId] = last.slot.split(":").map(Number);
-        onMove(id, { slot: { volumeId, arcId } });
-      }
+      moveToHint(id, hintAt(ev.clientX, ev.clientY));
     };
     const cancel = () => {
       handle.removeEventListener("pointermove", move);
@@ -288,16 +344,34 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     ].filter(Boolean).join(" ");
     const number = flat.findIndex((item) => item.id === row.id) + 1;
     const release = chapterReleaseLabel(row);
-    const showSchedule = outline && !!onEditSchedule;
+    const showSchedule = !!onEditSchedule && (outline || showRelease);
+    const words = row.word_count ? row.word_count.toLocaleString() : chapterStatusLabel(row.status);
+    const releaseControl = !showRelease ? null : row.status === "publish" ? (
+      <span className="hw-sm-tree-release is-static">{release}</span>
+    ) : (
+      <button
+        type="button"
+        className={`hw-sm-tree-release${scheduleEditId === row.id ? " is-open" : ""}`}
+        aria-expanded={scheduleEditId === row.id}
+        title="Edit release date"
+        onClick={(event) => {
+          event.stopPropagation();
+          onEditSchedule?.(row.id);
+        }}
+      >
+        {release}
+      </button>
+    );
     return (
       <li key={row.id} className={classes} data-chapter-row={row.id}>
         <div className="hw-sm-tree-chapter-main">
           <span
             className="hw-sm-tree-grip"
             aria-hidden="true"
-            title="Drag to move"
             onPointerDown={(event) => startDrag(event, row.id)}
-          />
+          >
+            ⋮⋮
+          </span>
           <button
             type="button"
             className="hw-sm-tree-open"
@@ -308,10 +382,20 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           >
             <span className="hw-sm-tree-num">{number}</span>
             <span className="hw-sm-tree-title">{row.title || "Untitled chapter"}</span>
-            {!outline && row.status !== "publish" ? (
-              <span className="hw-sm-tree-meta">{chapterStatusLabel(row.status)}</span>
+            {!outline && !showRelease ? (
+              <span className="hw-sm-tree-meta">
+                <i className={row.status === "publish" ? "sdot" : "sdot draft"} aria-hidden="true" />
+                {words}
+              </span>
             ) : null}
           </button>
+          {!outline && showRelease ? (
+            <span className="hw-sm-tree-meta hw-sm-tree-meta--release">
+              <i className={row.status === "publish" ? "sdot" : "sdot draft"} aria-hidden="true" />
+              {words}
+              {releaseControl}
+            </span>
+          ) : null}
           {outline ? (
             <div className="hw-sm-tree-chapter-aside">
               <span className="hw-sm-tree-meta">
@@ -337,7 +421,6 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
             </div>
           ) : null}
         </div>
-        {outline && row.summary ? <p className="hw-sm-tree-summary">{row.summary}</p> : null}
         {showSchedule && scheduleEditId === row.id && onSchedule && onClearSchedule ? (
           <ChapterSchedulePanel row={row} onSchedule={onSchedule} onClearSchedule={onClearSchedule} onClose={() => onEditSchedule?.(row.id)} />
         ) : null}
@@ -345,13 +428,22 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     );
   }
 
+  function shownRows(rows: ChapterRow[]) {
+    if (variant !== "binder" || showRelease || dragId == null || !rows.some((row) => row.id === dragId)) return rows;
+    const rest = rows.filter((row) => row.id !== dragId);
+    const dragged = rows.find((row) => row.id === dragId);
+    if (!dragged) return rows;
+    const index = Math.min(insertAt, rest.length);
+    return [...rest.slice(0, index), dragged, ...rest.slice(index)];
+  }
+
   function chapterList(rows: ChapterRow[], slot: Slot) {
     const key = slotKey(slot);
     const hinted = hint && "slot" in hint && hint.slot === key;
     return (
       <ul className={`hw-sm-tree-chapters${hinted ? " is-drop-end" : ""}`} data-slot={key}>
-        {rows.map(chapterRow)}
-        {outline ? (
+        {shownRows(rows).map(chapterRow)}
+        {outline || showRelease ? (
           <li className="hw-sm-tree-insert">
             <InlineAdd label="Add chapter here" verb="Add" placeholder="Chapter title" onAdd={(title) => onAddChapter(title, slot)} />
           </li>
@@ -400,7 +492,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
               {(volume.volume_only || []).length || (outline && !(volume.arcs || []).length) ? (
                 <li className="hw-sm-tree-loose">{chapterList(volume.volume_only || [], { volumeId: volume.id, arcId: 0 })}</li>
               ) : null}
-              {outline && onAddArc ? (
+              {onAddArc ? (
                 <li className="hw-sm-tree-insert">
                   <InlineAdd label="Add arc" verb="Add" placeholder="Arc title" onAdd={(title) => onAddArc(volume.id, title)} />
                 </li>
@@ -413,12 +505,12 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           <li className="hw-sm-tree-loose">{chapterList(ungrouped, { volumeId: 0, arcId: 0 })}</li>
         ) : null}
       </ul>
-      {outline && onAddVolume ? (
+      {onAddVolume ? (
         <div className="hw-sm-tree-insert">
           <InlineAdd label="Add volume" verb="Add" placeholder="Volume title" onAdd={onAddVolume} />
         </div>
       ) : null}
-      {!outline ? (
+      {!outline && !showRelease ? (
         <div className="hw-sm-tree-foot">
           <InlineAdd label="Add chapter" verb="Add" placeholder="Chapter title" onAdd={(title) => onAddChapter(title, null)} />
         </div>

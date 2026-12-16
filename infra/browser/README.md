@@ -31,6 +31,10 @@ Copy `infra/config/urls.local.json.example` → `infra/config/urls.local.json` a
 
 `base_url` must match your local WordPress path (default `http://localhost/WordPressWebsite`).
 
+## Local fixtures
+
+Clay CI visual content is seeded by `php infra/bin/hw-room-fixtures.php --yes` on a WP_DEBUG localhost (the filename is historical; the Room matrix it once served is retired). It refuses any other host. `--self-check` does not load WordPress.
+
 ## Import suite (PHP, not Playwright)
 
 ```bash

@@ -1,0 +1,21 @@
+# Asset set brief — Set 3: home scene
+
+- **Atmosphere level served:** scene (ROLLOUT-CHECKLIST §1a). Login, Library and Weekly Prompt reuse these layers later; this slice only builds the Home kit.
+- **Pages that consume it:** R3 Home. The partials are not mounted on a route yet (P1A-15 renders them, P1B-11 places them).
+- **Tier per asset:** T2 SVG, colour from `var(--hw-room-*)` and the intensity vars. No new raster. The book stack in the scene is the SVG `flat_stack` fallback; the approved WebP stays with P1A-16.
+- **Inputs (CSS vars it reads):** `--hw-room-*` (wall, floor, wood, stone, desk, glow, sky, hill, flame, shaft, paper, vig, topf) plus `--hw-lamp`, `--hw-fire`, `--hw-shaft-s`, `--hw-shaft-n`, `--hw-sun`, `--hw-moon`, `--hw-stars`, `--hw-motes`, `--hw-haze-o`, `--hw-vig-o`, `--hw-topf-o`, `--hw-pat-o`, `--hw-spine-*`. Filters come from `hw-defs.svg` (`url(#hw-f-*)`).
+- **Slots/props it exposes:**
+  - `scene-home` — viewBox `0 0 1440 900`, the paint-ordered composition
+  - `scene-home-phone` — viewBox `0 0 390 844`, the same layer functions placed for a phone, not a crop of the desktop
+  - `layer-wall`, `layer-floor`, `layer-window` (glass, shaft, sill), `layer-shelf`, `layer-fire` (hearth), `layer-desk` (top, open book, SVG stack), `layer-lamp` (body plus the shared screen-blend spills), `layer-hourglass` (SVG hourglass and incense on the sill), `layer-dust`, `layer-foreground` (day wash, curtain, corner plant, vignette)
+  - Each layer partial uses the desktop viewBox so the home page can stack it. A later page that needs a different placement calls `desktop_fragments` / `phone_fragments` rather than stretching these files.
+- **Budgets (from budgets.json):** `scene-home` gzip 45 KB / raw 450 KB / 70 filter refs / 3,500 elements (D6). `scene-home-phone` gzip 16 KB / raw 120 KB / 48 filter refs / 1,000 elements. One entry per layer (`layer-wall` through `layer-foreground`).
+- **Reserved text (manifest `reserved`, kept clear of manifest `busy`):** desktop nav, greet, weekly-prompt note, continue plaque, streak. Phone nav, greet, streak, plaque. Busy objects are the window glass, the hourglass, the lamp shade, and the desktop firebox. The plaque sits in the lamp's cone, on the desk, and that cone is not part of the shade box.
+- **Reference:** `assets/home/home-v2-*.jpg` (Day / Dusk / Night and the pack proof). Phone text positions follow `build_phone.py`. The phone window is lowered so it clears the greet and the streak. Tre sign-off: [ ] yes (O3 still open)
+- **Exit checklist:**
+  - [x] `qa_assets.py budget` PASS on a `dist_build.py --no-svgo` rebuild (full `./run.sh qa` needs Chrome, fonts and Blender)
+  - [ ] 12 renders screenshot-reviewed — waits on O3 and the Home page slice
+  - [x] reduced-motion static (no `<animate>` and no CSS animation in the scene partials)
+  - [x] no hex outside `budgets.json` `allowed_literal_hex` (the night moon glow stays the accepted D5 chroma-capped `#cdb8ff`)
+  - [x] `manifest.json` records `reserved` and `busy`, and the version covers the shipped partials
+  - [x] README row for this set already listed; this brief is the Set 3 record

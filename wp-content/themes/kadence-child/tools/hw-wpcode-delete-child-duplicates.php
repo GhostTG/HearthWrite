@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Permanently delete WPCode snippets that duplicate child-theme PHP (draft or publish).
  * CLI: php wp-content/themes/kadence-child/tools/hw-wpcode-delete-child-duplicates.php

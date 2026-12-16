@@ -1,45 +1,42 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 
 const COACH_KEY = "hw-sm-coach-dismissed-v1";
 
 const TIPS = [
   {
-    title: "Overview",
-    body: "Opening a story lands on Overview — cover, synopsis, publishing, and the full structure before you write.",
+    title: "Home",
+    body: "Opening a story lands on Home. The story, its chapters, the publish checklist, and the release rhythm are on this page.",
   },
   {
-    title: "Structure",
-    body: "Drag the grip to reorder chapters. Click a title to write. Click the date (or Unscheduled) to set a release.",
+    title: "Manuscript",
+    body: "On Write, Outline, Timeline, and Map, drag the grip to reorder chapters. Click a title to write.",
   },
   {
-    title: "Edit Chapter",
-    body: "The page is a calm paper sheet. Autosave is quiet; notes open from the paper edge.",
+    title: "Write",
+    body: "The page is a calm paper sheet. Autosave is quiet. Summary, purpose, and notes stay in the inspector.",
   },
   {
-    title: "Timeline",
-    body: "Place story beats on a centered axis — above or below. Points mark a moment; spans mark a stretch.",
+    title: "Inspector",
+    body: "On the desk, summary, purpose, notes, links, and a selected entry or marker are edited here.",
   },
   {
-    title: "Index",
-    body: "Characters, places, notes, threads, and world entries live here, separate from the manuscript.",
+    title: "Timeline and Map",
+    body: "Timeline keeps this story's beats. Map stays empty until the story has a map.",
   },
 ] as const;
 
-export function SmCoach() {
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
-  const [mounted, setMounted] = useState(false);
+function readInitialCoachOpen(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(COACH_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
 
-  useEffect(() => {
-    setMounted(true);
-    try {
-      if (window.localStorage.getItem(COACH_KEY) === "1") return;
-    } catch {
-      return;
-    }
-    setOpen(true);
-  }, []);
+export function SmCoach() {
+  const [open, setOpen] = useState(readInitialCoachOpen);
+  const [step, setStep] = useState(0);
 
   function dismiss() {
     try {
@@ -54,7 +51,7 @@ export function SmCoach() {
     setStep((n) => Math.min(n + 1, TIPS.length - 1));
   }
 
-  if (!open || !mounted || typeof document === "undefined") return null;
+  if (!open || typeof document === "undefined") return null;
   const tip = TIPS[step];
   const last = step >= TIPS.length - 1;
 
@@ -68,9 +65,6 @@ export function SmCoach() {
       onClick={(event) => event.stopPropagation()}
     >
       <div className="hw-sm-coach-card">
-        <p className="hw-sm-coach-kicker">
-          Tip {step + 1} of {TIPS.length}
-        </p>
         <h3>{tip.title}</h3>
         <p>{tip.body}</p>
         <div className="hw-sm-coach-actions">
@@ -91,5 +85,5 @@ export function SmCoach() {
     </div>
   );
 
-  return createPortal(node, document.body);
+  return node;
 }

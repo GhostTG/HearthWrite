@@ -1,0 +1,246 @@
+/**
+ * On-site checkout window (Stripe Payment Element) for Wallet and Premium.
+ * Clay tokens only. The card fields themselves render inside Stripe's iframe and
+ * are themed from these same tokens in JS/HearthWriteCheckout.js.
+ */
+
+html.hw-co-open,
+html.hw-co-open body {
+  overflow: hidden;
+}
+
+.hw-co {
+  position: fixed;
+  inset: 0;
+  z-index: 12150;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.hw-co *,
+.hw-co *::before,
+.hw-co *::after {
+  box-sizing: border-box;
+}
+
+.hw-co__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--room) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.hw-co__panel {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 24px 26px 26px;
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font-family: var(--ui);
+}
+
+.hw-co__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 22%, transparent);
+}
+
+.hw-co__head h2 {
+  margin: 0;
+  color: var(--text);
+  font: 600 32px/1 var(--disp);
+  letter-spacing: 0.005em;
+}
+
+.hw-co__x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hw-co__x svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.hw-co__tray {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-co__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font: 500 14px/1.35 var(--ui);
+}
+
+.hw-co__row b {
+  color: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hw-co__row.is-total {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ledge-edge) 22%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hw-co__row.is-total b {
+  font-size: 16px;
+}
+
+.hw-co__pe {
+  min-height: 120px;
+  margin-top: 18px;
+}
+
+.hw-co__ack {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  align-items: start;
+  margin-top: 16px;
+  color: var(--muted);
+  font: 400 13px/1.45 var(--ui);
+  cursor: pointer;
+}
+
+.hw-co__ack input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--cbtn);
+}
+
+.hw-co__pay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 18px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 15px/1 var(--ui);
+  box-shadow: var(--clay-press);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.hw-co__pay:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.hw-co__pay:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hw-co__msg {
+  margin: 12px 0 0;
+  padding: 10px 13px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--bad);
+  font: 600 13px/1.4 var(--ui);
+}
+
+.hw-co__msg.is-ok {
+  color: var(--ok);
+}
+
+.hw-co__done {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+  text-align: center;
+}
+
+.hw-co__check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--ok);
+}
+
+.hw-co__check svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hw-co__done p {
+  margin: 0;
+  color: var(--text);
+  font: 600 16px/1.4 var(--ui);
+}
+
+.hw-co__done .hw-co__pay {
+  width: auto;
+  min-width: 140px;
+  margin-top: 4px;
+}
+
+.hw-co :is(.hw-co__x, .hw-co__pay, .hw-co__ack input):focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .hw-co {
+    padding: 10px;
+  }
+
+  .hw-co__panel {
+    padding: 20px 18px 22px;
+  }
+
+  .hw-co__head h2 {
+    font-size: 28px;
+  }
+}

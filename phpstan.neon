@@ -16,6 +16,7 @@ parameters:
         analyse:
             # Frozen WPCode snapshots: not loaded at runtime, not maintained.
             - wp-content/themes/kadence-child/PHP/*.wpcode-snippet.php
+            - wp-content/themes/kadence-child/PHP/*/*.wpcode-snippet.php
             # Vite build output.
             - wp-content/themes/kadence-child/app/*
 

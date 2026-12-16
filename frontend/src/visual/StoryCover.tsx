@@ -8,6 +8,7 @@ type SharedCoverProps = {
   title: string;
   presentation: BookPresentation;
   cover?: string;
+  priority?: boolean;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -36,9 +37,10 @@ export type StoryCoverProps = StoryCoverButtonProps | StoryCoverLinkProps | Stor
  * Reuses `deriveBookPresentation` for dye/material. Home imports this from `visual/`.
  */
 export function StoryCover(props: StoryCoverProps) {
-  const { title, presentation, cover = "", className = "", style, children, ...rest } = props;
+  const { title, presentation, cover = "", priority = false, className = "", style, children, ...rest } = props;
   const p = presentation;
   const hasArt = Boolean(cover);
+  const accessibleName = title;
   const rootClass = [
     "hw-story-cover",
     `hw-story-cover--${p.material}`,
@@ -61,14 +63,27 @@ export function StoryCover(props: StoryCoverProps) {
       <span className="hw-story-cover__shadow hw-object-contact-shadow" aria-hidden="true" />
       <span className="hw-story-cover__pages" aria-hidden="true" />
       <span className="hw-story-cover__body" aria-hidden={hasArt ? true : undefined}>
-        {hasArt ? <img className="hw-story-cover__art" src={cover} alt="" /> : null}
+        {hasArt ? (
+          <img
+            className="hw-story-cover__art"
+            src={cover}
+            alt=""
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={priority ? "high" : undefined}
+          />
+        ) : null}
         <span className="hw-story-cover__grain" />
       </span>
       <span className="hw-story-cover__thickness" aria-hidden="true" />
       <span className="hw-story-cover__highlight hw-object-highlight" aria-hidden="true" />
       <span className="hw-story-cover__ao hw-object-ao" aria-hidden="true" />
       <span className="hw-story-cover__ornament" aria-hidden="true" />
-      {!hasArt ? <span className="hw-story-cover__imprint">{title}</span> : null}
+      {!hasArt ? (
+        <span className="hw-story-cover__imprint">
+          {title}
+        </span>
+      ) : null}
       {children}
     </span>
   );
@@ -76,7 +91,7 @@ export function StoryCover(props: StoryCoverProps) {
   if ("href" in rest && rest.href) {
     const { href, ...linkRest } = rest;
     return (
-      <a className={rootClass} style={mergedStyle} href={href} aria-label={title} title={title} {...linkRest}>
+      <a className={rootClass} style={mergedStyle} href={href} aria-label={accessibleName} title={title} {...linkRest}>
         {inner}
       </a>
     );
@@ -89,7 +104,7 @@ export function StoryCover(props: StoryCoverProps) {
         type={buttonRest.type ?? "button"}
         className={rootClass}
         style={mergedStyle}
-        aria-label={title}
+        aria-label={accessibleName}
         title={title}
         {...buttonRest}
       >
@@ -99,7 +114,7 @@ export function StoryCover(props: StoryCoverProps) {
   }
 
   return (
-    <div className={rootClass} style={mergedStyle} aria-label={title} title={title}>
+    <div className={rootClass} style={mergedStyle} aria-label={accessibleName} title={title}>
       {inner}
     </div>
   );

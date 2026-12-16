@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 define('WP_USE_THEMES', false);
 require dirname(__DIR__, 4) . '/wp-load.php';
 wp_set_current_user(1);
@@ -20,4 +26,4 @@ if (strpos($html, 'function initStoriesPage') !== false) {
     echo "RAW JS LEAK IN OUTPUT\n";
     exit(1);
 }
-echo "OK len=" . strlen($html) . " has_library=" . (strpos($html, 'hw-stories-library') !== false ? 'yes' : 'no') . " has_book=" . (strpos($html, 'hw-story-book') !== false ? 'yes' : 'no') . "\n";
+echo "OK len=" . strlen($html) . " has_stories=" . (strpos($html, 'hw-stories') !== false ? 'yes' : 'no') . " has_book=" . (strpos($html, 'hw-story-book') !== false ? 'yes' : 'no') . "\n";

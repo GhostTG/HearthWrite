@@ -34,26 +34,22 @@ export function getWpCommunitiesBootstrap(): WpCommunitiesBootstrap {
   const core = window.HearthwriteCore || {};
   const restUrl = String(boot.restUrl || "/wp-json/");
   const base = restUrl.replace(/\/?$/, "/");
+  const opt = (value: unknown) => (value ? String(value) : undefined);
   return {
-    restCommunities: String(
-      boot.restCommunities || `${base}hw/v1/social/communities`,
-    ),
+    restCommunities: String(boot.restCommunities || `${base}hw/v1/social/communities`),
     communitySlug: String(boot.communitySlug || ""),
     postId: boot.postId ? Number(boot.postId) : 0,
     restPosts: String(boot.restPosts || `${base}hw/v1/social/posts`),
     restUrl,
     ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
     nonce: String(boot.nonce || core.nonce || ""),
-    restNonce: boot.restNonce ? String(boot.restNonce) : undefined,
-    assetBase: boot.assetBase ? String(boot.assetBase) : undefined,
+    restNonce: opt(boot.restNonce),
     loggedIn: boot.loggedIn ? Number(boot.loggedIn) : 0,
     userId: boot.userId ? Number(boot.userId) : 0,
-    loginUrl: boot.loginUrl ? String(boot.loginUrl) : undefined,
-    homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
-    profileUrl: boot.profileUrl ? String(boot.profileUrl) : undefined,
-    communitiesUrl: boot.communitiesUrl ? String(boot.communitiesUrl) : undefined,
-    feedUrl: boot.feedUrl ? String(boot.feedUrl) : undefined,
-    messagesUrl: boot.messagesUrl ? String(boot.messagesUrl) : undefined,
-    notificationsUrl: boot.notificationsUrl ? String(boot.notificationsUrl) : undefined,
+    loginUrl: opt(boot.loginUrl),
+    profileUrl: opt(boot.profileUrl),
+    communitiesUrl: opt(boot.communitiesUrl),
+    feedUrl: opt(boot.feedUrl),
+    messagesUrl: opt(boot.messagesUrl),
   };
 }

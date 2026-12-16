@@ -2,12 +2,21 @@ import type { CSSProperties, ReactNode } from "react";
 import type { VesselMotif } from "./types";
 import "./vessel.css";
 
+export type VesselTone = "empty" | "error";
+
 export type VesselProps = {
   label?: string;
   motif?: VesselMotif;
   variant?: "panel" | "portrait" | "banner" | "compact";
+  /**
+   * Empty keeps role="note". Error uses role="alert" and states the failure in `label`.
+   * One sentence in `label`, one action in `children`.
+   */
+  tone?: VesselTone;
   className?: string;
   style?: CSSProperties;
+  /** Hide the note role when the vessel sits inside a named slot. */
+  decorative?: boolean;
   children?: ReactNode;
 };
 
@@ -59,16 +68,30 @@ export function Vessel({
   label = "",
   motif = "diamond",
   variant = "panel",
+  tone = "empty",
   className = "",
   style,
+  decorative = false,
   children,
 }: VesselProps) {
-  const rootClass = ["hw-vessel", variant !== "panel" ? `hw-vessel--${variant}` : "", className.trim()]
+  const rootClass = [
+    "hw-vessel",
+    variant !== "panel" ? `hw-vessel--${variant}` : "",
+    tone === "error" ? "hw-vessel--error" : "",
+    className.trim(),
+  ]
     .filter(Boolean)
     .join(" ");
 
+  const role = decorative ? undefined : tone === "error" ? "alert" : "note";
+
   return (
-    <div className={rootClass} style={style} role="note">
+    <div
+      className={rootClass}
+      style={style}
+      role={role}
+      aria-hidden={decorative ? true : undefined}
+    >
       <span className="hw-vessel__grain" aria-hidden="true" />
       <VesselMotifArt motif={motif} />
       {label ? <p className="hw-vessel__copy">{label}</p> : null}

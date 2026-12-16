@@ -19,6 +19,8 @@ export type SocialUserCard = {
   cosmetic_pack?: string;
   /** Transparent frame overlay for the avatar. */
   frame_url?: string;
+  /** Viewer follows this member. Set on room member cards. */
+  following?: boolean;
 };
 
 export type CommunityCap =
@@ -50,6 +52,10 @@ export type CommunityDTO = {
   rules?: string[];
   /** ISO / MySQL datetime of last visible post, else community updated_at. */
   last_active_at?: string;
+  /** Public visible posts in the last 7 days, for this loaded community. */
+  posts_week?: number;
+  /** Prompts with status open. */
+  open_prompts?: number;
 };
 
 export type CommunityPromptDTO = {
@@ -92,6 +98,17 @@ export type PopularTopic = {
   name: string;
   slug: string;
   count: number;
+  /** Community room when a community stores this genre term id. */
+  url?: string;
+};
+
+export type CommunitiesBrowseStats = {
+  /** Active communities. The directory itself is capped at 100. */
+  communities: number;
+  /** Distinct people with an active membership in an active community. */
+  members: number;
+  /** Open prompts in active communities. */
+  open_prompts: number;
 };
 
 export type CommunityInvite = {
@@ -125,6 +142,8 @@ export type CommunitiesDiscoveryPayload = {
   pending_invites: CommunityInvite[];
   popular_topics: PopularTopic[];
   recommended: CommunityDTO[];
+  stats?: CommunitiesBrowseStats;
+  messages_unread?: number;
   flags: CommunitiesFlags;
 };
 
@@ -147,6 +166,8 @@ export type PostStoryRef = {
   id: number;
   title: string;
   url: string;
+  cover?: string;
+  genre?: string;
 };
 
 export type PostCommentDTO = {
@@ -207,6 +228,11 @@ export type CommunityRoomPayload = {
   moderator_caps?: Partial<CommunityPermissions>;
   prompts?: CommunityPromptDTO[];
   events?: CommunityEventDTO[];
+  /** Table counts. Discussion is visible posts. Events are status scheduled. */
+  counts?: {
+    discussion: number;
+    events_scheduled: number;
+  };
 };
 
 export type FeedTab = "for_you" | "following" | "communities";

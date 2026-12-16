@@ -1,0 +1,58 @@
+.hw-sm-feature-tag,
+.hw-sm-feature-fields [data-swatch] { --tag-color: var(--muted); }
+.hw-sm-feature-tag[data-swatch="accent"],
+.hw-sm-feature-fields [data-swatch="accent"] { --tag-color: var(--cbtn); }
+.hw-sm-feature-tag[data-swatch="gold"],
+.hw-sm-feature-fields [data-swatch="gold"] { --tag-color: var(--gold); }
+.hw-sm-feature-tag[data-swatch="info"],
+.hw-sm-feature-fields [data-swatch="info"] { --tag-color: var(--info); }
+.hw-sm-feature-tag[data-swatch="ok"],
+.hw-sm-feature-fields [data-swatch="ok"] { --tag-color: var(--ok); }
+.hw-sm-feature-tag[data-swatch="bad"],
+.hw-sm-feature-fields [data-swatch="bad"] { --tag-color: var(--bad); }
+.hw-sm-feature-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: fit-content;
+  min-width: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--tag-color) 16%, var(--control));
+  color: var(--text);
+  font: 500 11px/1.5 var(--ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.hw-sm-feature-tag::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 5px 2px 0;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--tag-color) 70%, var(--faint));
+}
+.hw-sm-feature-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.hw-sm-feature-fields > label { flex: 1 1 8rem; }
+.hw-sm-feature-fields fieldset { display: flex; gap: 5px; border: 0; padding: 0; margin: 0 0 4px; }
+.hw-sm-feature-fields input[type="radio"] {
+  appearance: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 2px solid var(--well);
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--tag-color) 72%, var(--faint));
+  box-shadow: var(--clay-press);
+  cursor: pointer;
+}
+.hw-sm-feature-fields input[type="radio"]:checked { outline: 1px solid var(--text); }
+.hw-sm-index-footer { margin-top: auto; padding: 10px 12px 12px; }
+.hw-sm-index-footer button { width: 100%; }

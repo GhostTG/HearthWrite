@@ -1,10 +1,10 @@
 :root {
-  --hw-radius-sm: 8px;
-  --hw-radius-md: 12px;
-  --hw-radius-lg: 16px;
-  --hw-radius-xl: 20px;
-  --hw-radius-2xl: 24px;
+  --hw-radius-sm: 6px;
+  --hw-radius-md: 8px;
+  --hw-radius-lg: 10px;
+  --hw-radius-xl: 10px;
+  --hw-radius-2xl: 12px;
   --hw-radius-pill: 999px;
-  /* Controls kit — actions/inputs use 10px; pills reserved for chips/seg */
-  --hw-radius-control: var(--hw-control-radius, 10px);
+  /* Controls kit — Mockup 39 architectural 8px controls */
+  --hw-radius-control: var(--hw-control-radius, 8px);
 }

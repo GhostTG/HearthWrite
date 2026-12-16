@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthwrite — Cinematic story explorations batch 2 (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Mockup only — cinematic batch 2 (new compositions, not C1–C6).
+   Dye-void / ember preserved. Geometric covers only.
+------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  color: #f3e8d8;
+  background: #0c0908;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --void: #070303;
+  --flame-rgb: 196, 90, 42;
+  --gold: #e8b86a;
+  --gold-rgb: 232, 184, 106;
+  --text: #f3e8d8;
+  --muted: rgba(243, 232, 216, 0.58);
+  --ink-soft: rgba(243, 232, 216, 0.78);
+  --stage: 1040px;
+}
+
+.page-head { max-width: 1320px; margin: 0 auto; padding: 36px 32px 12px; }
+.page-head h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.9rem;
+  margin: 0 0 8px;
+  color: #fff4e8;
+}
+.page-head p {
+  margin: 0;
+  max-width: 72ch;
+  line-height: 1.55;
+  color: #a89888;
+  font-size: 0.95rem;
+}
+.lock {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 106, 0.35);
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 16px 32px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #0c0908 72%, transparent);
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 106, 0.22);
+  background: rgba(20, 12, 10, 0.9);
+  color: #f3e8d8;
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.nav a:hover { border-color: rgba(232, 184, 106, 0.45); color: var(--gold); }
+.nav a .tag {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.gallery {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 32px 96px;
+  display: grid;
+  gap: 64px;
+}
+.option { scroll-margin-top: 68px; }
+.option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+.option-head h2 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #fff4e8;
+}
+.badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+.option-desc {
+  margin: 0 0 16px;
+  color: #a89888;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 76ch;
+}
+
+.frame {
+  border-radius: 18px;
+  border: 1px solid rgba(232, 184, 106, 0.14);
+  overflow: hidden;
+  background: var(--void);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.5);
+}
+.frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #1a1210;
+  border-bottom: 1px solid rgba(255, 244, 232, 0.06);
+}
+.frame-bar i {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255, 244, 232, 0.18); display: block;
+}
+.frame-bar span {
+  margin-left: 8px;
+  font-size: 0.68rem;
+  color: rgba(243, 232, 216, 0.4);
+}
+
+.cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255, 180, 90, 0.35), transparent 55%),
+    radial-gradient(circle at 30% 70%, rgba(196, 90, 42, 0.55), transparent 45%),
+    linear-gradient(165deg, #3a1c12 0%, #1a0c08 48%, #0c0604 100%);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 12% 18% auto;
+  height: 38%;
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.35)),
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(232,184,106,0.06) 10px 11px);
+}
+.cover::after {
+  content: "EMBER\A ROAD";
+  white-space: pre;
+  position: absolute;
+  left: 0; right: 0; bottom: 14%;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 244, 232, 0.88);
+  line-height: 1.35;
+}
+.kicker {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin: 0.25rem 0;
+  text-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.45rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d0704c 0%, #b85c3a 100%);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: 0;
+}
+.dock-btn {
+  min-height: 2.15rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: rgba(20, 12, 10, 0.55);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.chip {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 232, 0.06);
+  border: 1px solid rgba(255, 244, 232, 0.1);
+  color: var(--ink-soft);
+}
+.pill {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.chapter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--gold-rgb), 0.1);
+  background: rgba(12, 8, 6, 0.42);
+}
+.chapter .n { width: 1.5rem; font-size: 0.72rem; font-weight: 750; color: var(--gold); }
+.chapter .t { font-size: 0.88rem; font-weight: 650; color: #fff4e8; }
+.chapter .m { font-size: 0.7rem; color: var(--muted); margin-top: 0.12rem; }
+.chapter .likes { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); }
+
+/* ============================================================
+   C7 — Title card / film masthead + ribbon tabs
+============================================================ */
+.c7 .mast {
+  position: relative;
+  min-height: 360px;
+  padding: 64px 40px 48px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+.c7 .mast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 100%, rgba(var(--flame-rgb), 0.5), transparent 55%),
+    radial-gradient(ellipse 40% 50% at 8% 20%, rgba(var(--gold-rgb), 0.12), transparent 50%),
+    linear-gradient(180deg, #1a0e0a 0%, #080303 100%);
+}
+.c7 .mast::after {
+  content: "";
+  position: absolute;
+  inset: 18% 12%;
+  border: 1px solid rgba(var(--gold-rgb), 0.12);
+  border-radius: 4px;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, #000 20%, transparent 85%);
+}
+.c7 .mast-inner {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage), 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2rem;
+  align-items: end;
+}
+.c7 .title {
+  font-size: clamp(2.6rem, 1.6rem + 3vw, 4.2rem);
+  max-width: 12ch;
+  font-style: italic;
+}
+.c7 .meta {
+  margin: 0.5rem 0 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+.c7 .summary {
+  margin: 0 0 1rem;
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.c7 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.c7 .stamp {
+  width: 168px;
+  padding: 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  background: rgba(12, 8, 6, 0.55);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+.c7 .stamp .score {
+  margin-top: 0.65rem;
+  text-align: center;
+  color: var(--gold);
+  font-weight: 750;
+  font-size: 1.35rem;
+}
+.c7 .stamp .score span {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.c7 .ribbon {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  background: linear-gradient(180deg, #16100d, #0e0907);
+  border-top: 1px solid rgba(var(--gold-rgb), 0.18);
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.c7 .ribbon button {
+  flex: 1;
+  max-width: 9rem;
+  min-height: 2.8rem;
+  border: 0;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.c7 .ribbon button:last-child { border-right: 0; }
+.c7 .ribbon button.is-active {
+  color: #fff4e8;
+  background: linear-gradient(180deg, rgba(196, 90, 42, 0.28), transparent);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+.c7 .body {
+  width: min(var(--stage), 100%);
+  margin: 0 auto;
+  padding: 1.25rem 40px 2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.c7 .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.c7 .facts b { color: #fff4e8; }
+
+/* ============================================================
+   C8 — Dye bleed atmosphere + floating island stage
+============================================================ */
+.c8 .bleed {
+  position: relative;
+  min-height: 480px;
+  padding: 72px 36px 120px;
+  overflow: hidden;
+}
+.c8 .bleed::before {
+  content: "";
+  position: absolute;
+  inset: -10% -5%;
+  background:
+    radial-gradient(ellipse 50% 60% at 28% 40%, rgba(var(--flame-rgb), 0.55), transparent 55%),
+    radial-gradient(ellipse 40% 45% at 70% 30%, rgba(180, 70, 30, 0.35), transparent 50%),
+    linear-gradient(165deg, #3a1c12, #0a0403);
+  filter: blur(2px);
+  transform: scale(1.05);
+}
+.c8 .bleed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7,3,3,0.15) 20%, rgba(7,3,3,0.85) 78%, var(--void) 100%);
+}
+.c8 .bleed-inner {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage), 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: end;
+}
+.c8 .cover {
+  width: 200px;
+  border: 1px solid rgba(var(--gold-rgb), 0.3);
+  border-radius: 14px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), 0 0 60px rgba(var(--flame-rgb), 0.2);
+}
+.c8 .title { font-size: clamp(2rem, 1.3rem + 2vw, 3.1rem); }
+.c8 .meta {
+  margin: 0.4rem 0 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+.c8 .summary {
+  margin: 0 0 1rem;
+  max-width: 46ch;
+  color: rgba(243, 232, 216, 0.72);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.c8 .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.85rem;
+  align-items: flex-end;
+}
+.c8 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c8 .rating { text-align: right; color: var(--gold); }
+.c8 .rating .big { font-size: 1.8rem; font-weight: 750; line-height: 1; }
+
+.c8 .island {
+  position: relative;
+  z-index: 3;
+  width: min(var(--stage), calc(100% - 48px));
+  margin: -72px auto 28px;
+  padding: 1rem 1.15rem 1.25rem;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--gold-rgb), 0.18);
+  background: rgba(12, 8, 6, 0.88);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+}
+.c8 .strip {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.15rem;
+}
+.c8 .strip button {
+  min-height: 2.1rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(255, 244, 232, 0.03);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.c8 .strip button.is-active {
+  color: #fff6ea;
+  border-color: transparent;
+  background: linear-gradient(180deg, #d0704c, #b85c3a);
+}
+.c8 .panel { display: grid; gap: 0.4rem; }
+
+/* ============================================================
+   C9 — Triptych: cover | identity | score column
+============================================================ */
+.c9 .tri {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1.2fr) 11rem;
+  min-height: 420px;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.c9 .col {
+  padding: 36px 28px;
+  position: relative;
+}
+.c9 .col--cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 60%, rgba(var(--flame-rgb), 0.35), transparent 60%),
+    linear-gradient(180deg, #24120c, #0a0403);
+  border-right: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.c9 .col--cover .cover { width: 170px; }
+.c9 .col--mid {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    radial-gradient(ellipse 50% 40% at 90% 0%, rgba(var(--gold-rgb), 0.08), transparent 50%),
+    #0e0806;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.c9 .title { font-size: clamp(1.9rem, 1.2rem + 1.6vw, 2.7rem); }
+.c9 .meta {
+  margin: 0.35rem 0 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.c9 .summary {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  max-width: 44ch;
+}
+.c9 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c9 .col--score {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  text-align: right;
+  gap: 0.75rem;
+  background: #0c0705;
+}
+.c9 .score-big {
+  font-size: 2.6rem;
+  font-weight: 750;
+  color: var(--gold);
+  line-height: 1;
+}
+.c9 .col--score .stars { color: var(--gold); letter-spacing: 0.05em; }
+.c9 .col--score a { color: var(--gold); font-size: 0.7rem; font-weight: 700; }
+.c9 .rec { font-size: 1.15rem; font-weight: 750; }
+.c9 .rec span {
+  display: block;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.c9 .facts {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: grid;
+  gap: 0.35rem;
+}
+.c9 .facts b { color: #fff4e8; display: block; font-size: 0.9rem; }
+
+.c9 .drawer {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: #100a08;
+}
+.c9 .drawer button {
+  min-height: 3.2rem;
+  border: 0;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.1);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+}
+.c9 .drawer button:last-child { border-right: 0; }
+.c9 .drawer button small {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.7;
+}
+.c9 .drawer button.is-active {
+  color: #fff4e8;
+  background: rgba(196, 90, 42, 0.18);
+  box-shadow: inset 0 2px 0 var(--gold);
+}
+.c9 .body {
+  width: min(var(--stage), 100%);
+  margin: 0 auto;
+  padding: 1.15rem 28px 2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* ============================================================
+   C10 — Bookmark rail (tabs as chapter-like bookmarks)
+============================================================ */
+.c10 .shell {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  min-height: 640px;
+}
+.c10 .bookmarks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 0.35rem;
+  background: #100a08;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.12);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-items: stretch;
+}
+.c10 .bookmarks button {
+  min-height: 0;
+  min-width: 2.5rem;
+  flex: 0 0 auto;
+  padding: 0.85rem 0.35rem;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  border-radius: 0 10px 10px 0;
+  background: rgba(12, 8, 6, 0.55);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.c10 .bookmarks button.is-active {
+  color: #fff6ea;
+  background: linear-gradient(90deg, #b85c3a, #d0704c);
+  border-color: transparent;
+}
+
+.c10 .main {
+  display: flex;
+  flex-direction: column;
+}
+.c10 .hero {
+  position: relative;
+  padding: 48px 36px 28px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.c10 .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 80% at 0% 50%, rgba(var(--flame-rgb), 0.4), transparent 55%),
+    linear-gradient(90deg, #1c100c, #0a0403 70%);
+}
+.c10 .hero-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: end;
+}
+.c10 .cover { width: 180px; border: 1px solid rgba(var(--gold-rgb), 0.22); }
+.c10 .title { font-size: clamp(1.9rem, 1.2rem + 1.6vw, 2.7rem); }
+.c10 .meta {
+  margin: 0.35rem 0 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.c10 .summary {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  max-width: 48ch;
+}
+.c10 .bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.85rem;
+  align-items: flex-end;
+}
+.c10 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c10 .rating { text-align: right; color: var(--gold); }
+.c10 .rating .big { font-size: 1.7rem; font-weight: 750; line-height: 1; }
+
+.c10 .stage {
+  flex: 1;
+  padding: 0 36px 28px;
+  display: grid;
+  gap: 0.4rem;
+  background: #0c0705;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.1);
+  padding-top: 1.1rem;
+}
+.c10 .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.c10 .facts b { color: #fff4e8; }
+
+/* ============================================================
+   C11 — Magazine L-spread + top ticker tabs
+============================================================ */
+.c11 .spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 260px;
+  grid-template-rows: auto 1fr;
+  min-height: 620px;
+}
+.c11 .ticker {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.45rem 0.65rem;
+  background: #120c0a;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.14);
+  overflow-x: auto;
+}
+.c11 .ticker button {
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.c11 .ticker button.is-active {
+  color: #fff4e8;
+  background: rgba(196, 90, 42, 0.22);
+}
+.c11 .feature {
+  position: relative;
+  padding: 40px 36px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-right: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.c11 .feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 20% 80%, rgba(var(--flame-rgb), 0.4), transparent 55%),
+    linear-gradient(180deg, #1c100c 0%, #080303 100%);
+}
+.c11 .feature-inner { position: relative; z-index: 2; }
+.c11 .title { font-size: clamp(2.2rem, 1.4rem + 2.2vw, 3.4rem); max-width: 10ch; }
+.c11 .deck {
+  margin: 0.75rem 0 1rem;
+  font-size: 1.05rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  color: rgba(243, 232, 216, 0.78);
+  max-width: 28ch;
+  line-height: 1.4;
+}
+.c11 .meta {
+  margin: 0 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.c11 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c11 .aside {
+  padding: 24px 20px 28px;
+  background: #0e0907;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.c11 .aside .cover {
+  width: 100%;
+  max-width: 200px;
+  margin: 0 auto;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+}
+.c11 .scorebox {
+  text-align: center;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.5);
+}
+.c11 .scorebox .big { font-size: 1.9rem; font-weight: 750; color: var(--gold); }
+.c11 .scorebox a { color: var(--gold); font-size: 0.68rem; font-weight: 700; }
+.c11 .aside-stats {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.c11 .aside-stats div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+.c11 .aside-stats b { color: #fff4e8; }
+.c11 .chapters {
+  grid-column: 1 / -1;
+  padding: 1.1rem 28px 1.5rem;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.12);
+  display: grid;
+  gap: 0.4rem;
+  background: #0a0605;
+}
+.c11 .chapters h3 {
+  margin: 0 0 0.25rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.15rem;
+}
+
+/* ============================================================
+   C12 — Ember portal + filmstrip tabs
+============================================================ */
+.c12 .portal-hero {
+  position: relative;
+  padding: 56px 36px 40px;
+  text-align: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(var(--flame-rgb), 0.38), transparent 42%),
+    linear-gradient(180deg, #22110c, #080303);
+}
+.c12 .ring {
+  width: 230px;
+  height: 230px;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  padding: 10px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 180, 90, 0.2), transparent 55%),
+    rgba(12, 8, 6, 0.4);
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  box-shadow:
+    0 0 0 14px rgba(var(--gold-rgb), 0.04),
+    0 0 70px rgba(var(--flame-rgb), 0.25),
+    inset 0 0 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.c12 .ring .cover {
+  width: 140px;
+  border-radius: 10px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+.c12 .title { font-size: clamp(1.9rem, 1.2rem + 1.8vw, 2.8rem); }
+.c12 .meta {
+  justify-content: center;
+  margin: 0.35rem 0 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.c12 .summary {
+  margin: 0 auto 1rem;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.c12 .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.c12 .score-row {
+  margin-top: 0.85rem;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  color: var(--gold);
+  font-weight: 750;
+}
+.c12 .score-row span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.c12 .filmstrip {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.65rem 1rem;
+  background:
+    repeating-linear-gradient(90deg, #120c0a 0 10px, #0e0907 10px 14px);
+  border-top: 1px solid rgba(var(--gold-rgb), 0.16);
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.16);
+  overflow-x: auto;
+  justify-content: center;
+}
+.c12 .filmstrip button {
+  min-width: 5.5rem;
+  min-height: 3.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--gold-rgb), 0.18);
+  background: rgba(12, 8, 6, 0.75);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.c12 .filmstrip button::before {
+  content: "";
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(var(--gold-rgb), 0.25);
+}
+.c12 .filmstrip button.is-active {
+  color: #fff4e8;
+  border-color: rgba(var(--gold-rgb), 0.45);
+  background: rgba(196, 90, 42, 0.22);
+  box-shadow: 0 0 20px rgba(var(--flame-rgb), 0.2);
+}
+.c12 .filmstrip button.is-active::before {
+  background: linear-gradient(90deg, rgba(var(--flame-rgb), 0.95), rgba(var(--gold-rgb), 0.85));
+}
+.c12 .body {
+  width: min(var(--stage), 100%);
+  margin: 0 auto;
+  padding: 1.2rem 36px 2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.c12 .facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.c12 .facts b { color: #fff4e8; }
+
+@media (max-width: 900px) {
+  .page-head, .nav, .gallery { padding-left: 16px; padding-right: 16px; }
+  .c7 .mast-inner,
+  .c8 .bleed-inner,
+  .c10 .hero-inner,
+  .c11 .spread { grid-template-columns: 1fr; }
+  .c9 .tri { grid-template-columns: 1fr; }
+  .c9 .drawer { grid-template-columns: repeat(3, 1fr); }
+  .c10 .shell { grid-template-columns: 1fr; }
+  .c10 .bookmarks {
+    writing-mode: horizontal-tb;
+    transform: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid rgba(var(--gold-rgb), 0.12);
+  }
+  .c10 .bookmarks button { border-radius: 10px; }
+  .c11 .chapters { grid-column: auto; }
+  .c7 .body, .c9 .body, .c12 .body { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>Cinematic explorations — batch 2</h1>
+  <p>
+    Six new compositions beyond C1–C6: film masthead, dye-bleed island, triptych, bookmark rail,
+    magazine spread, and ember portal. Same charcoal void / cream / ember lock.
+  </p>
+  <div class="lock">Batch 2 · cinematic · geometric covers · no parchment chrome</div>
+</header>
+
+<nav class="nav">
+  <a href="#c7"><span class="tag">C7</span> Title card + ribbon</a>
+  <a href="#c8"><span class="tag">C8</span> Dye bleed + island</a>
+  <a href="#c9"><span class="tag">C9</span> Triptych + drawer</a>
+  <a href="#c10"><span class="tag">C10</span> Bookmark rail</a>
+  <a href="#c11"><span class="tag">C11</span> Magazine spread</a>
+  <a href="#c12"><span class="tag">C12</span> Portal + filmstrip</a>
+</nav>
+
+<main class="gallery">
+
+  <section class="option c7" id="c7">
+    <div class="option-head">
+      <h2>C7 — Film title card + ribbon tabs</h2>
+      <span class="badge">Masthead</span>
+    </div>
+    <p class="option-desc">
+      Oversized italic title as the hero signal, cover as a corner stamp with score under it.
+      Tabs become a cinema-style ribbon bar spanning the frame.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C7 · title card + ribbon</span></div>
+      <div class="mast">
+        <div class="mast-inner">
+          <div>
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span> <span class="chip">Adventure</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark.</p>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <button type="button" class="dock-btn">Follow</button>
+              <button type="button" class="dock-btn">Support</button>
+              <button type="button" class="dock-btn">Lists</button>
+            </div>
+          </div>
+          <aside class="stamp">
+            <div class="cover" role="img" aria-label="Story cover"></div>
+            <div class="score">4.7<span>92% recommend</span></div>
+          </aside>
+        </div>
+      </div>
+      <nav class="ribbon">
+        <button type="button" class="is-active">Chapters</button>
+        <button type="button">About</button>
+        <button type="button">Stats</button>
+        <button type="button">Reviews</button>
+        <button type="button">Art</button>
+        <button type="button">Community</button>
+      </nav>
+      <div class="body">
+        <div class="facts">
+          <span><b>128.4k</b> views</span>
+          <span><b>4,812</b> followers</span>
+          <span><b>64</b> chapters</span>
+          <span><b>316</b> reviews</span>
+          <span>Updated <b>2d ago</b></span>
+        </div>
+        <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+        <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+        <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="option c8" id="c8">
+    <div class="option-head">
+      <h2>C8 — Dye bleed + floating island</h2>
+      <span class="badge">Atmosphere first</span>
+    </div>
+    <p class="option-desc">
+      Soft-blurred ember field as the hero plane; sharp cover sits in front. Stage floats as a glass
+      island overlapping the fade — strip tabs live on the island.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C8 · dye bleed + island</span></div>
+      <div class="bleed">
+        <div class="bleed-inner">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div>
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span> <span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark.</p>
+            <div class="row">
+              <div class="actions">
+                <button type="button" class="cta">Continue Reading</button>
+                <button type="button" class="dock-btn">Follow</button>
+                <button type="button" class="dock-btn">Lists</button>
+              </div>
+              <div class="rating">
+                <div class="big">4.7</div>
+                <div>★★★★☆ · 92%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="island">
+        <nav class="strip">
+          <button type="button" class="is-active">Chapters</button>
+          <button type="button">About</button>
+          <button type="button">Stats</button>
+          <button type="button">Reviews</button>
+          <button type="button">Art</button>
+          <button type="button">Community</button>
+        </nav>
+        <div class="panel">
+          <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+          <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+          <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="option c9" id="c9">
+    <div class="option-head">
+      <h2>C9 — Triptych + bottom drawer tabs</h2>
+      <span class="badge">Three panes</span>
+    </div>
+    <p class="option-desc">
+      Cover / identity / score as three equal cinematic panes sharing a bottom edge. Tabs become a
+      full-width drawer with tiny counts — more control strip than text nav.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C9 · triptych + drawer</span></div>
+      <div class="tri">
+        <aside class="col col--cover">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+        </aside>
+        <div class="col col--mid">
+          <div class="kicker">Hearthwrite Story</div>
+          <h3 class="title">The Ember Road</h3>
+          <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span> <span class="chip">Adventure</span></div>
+          <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark.</p>
+          <div class="actions">
+            <button type="button" class="cta">Continue Reading</button>
+            <button type="button" class="dock-btn">Follow</button>
+            <button type="button" class="dock-btn">Support</button>
+            <button type="button" class="dock-btn">Lists</button>
+          </div>
+        </div>
+        <aside class="col col--score">
+          <div>
+            <div class="score-big">4.7</div>
+            <div class="stars">★★★★☆</div>
+            <a href="#">View full breakdown</a>
+          </div>
+          <div class="rec">92%<span>recommend</span></div>
+          <div class="facts">
+            <div><b>128.4k</b> views</div>
+            <div><b>4,812</b> followers</div>
+            <div><b>64</b> chapters</div>
+          </div>
+        </aside>
+      </div>
+      <nav class="drawer">
+        <button type="button" class="is-active">Chapters<small>64</small></button>
+        <button type="button">About<small>notes</small></button>
+        <button type="button">Stats<small>live</small></button>
+        <button type="button">Reviews<small>316</small></button>
+        <button type="button">Art<small>12</small></button>
+        <button type="button">Community<small>open</small></button>
+      </nav>
+      <div class="body">
+        <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+        <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+        <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="option c10" id="c10">
+    <div class="option-head">
+      <h2>C10 — Bookmark rail</h2>
+      <span class="badge">Edge tabs</span>
+    </div>
+    <p class="option-desc">
+      Tabs as vertical bookmark tabs along the left edge of the page (rotated labels). Hero stays
+      bottom-aligned cover + copy; stage fills the remaining canvas.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C10 · bookmark rail</span></div>
+      <div class="shell">
+        <nav class="bookmarks" aria-label="Story tabs">
+          <button type="button" class="is-active">Chapters</button>
+          <button type="button">About</button>
+          <button type="button">Stats</button>
+          <button type="button">Reviews</button>
+          <button type="button">Art</button>
+          <button type="button">Community</button>
+        </nav>
+        <div class="main">
+          <div class="hero">
+            <div class="hero-inner">
+              <div class="cover" role="img" aria-label="Story cover"></div>
+              <div>
+                <div class="kicker">Hearthwrite Story</div>
+                <h3 class="title">The Ember Road</h3>
+                <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span></div>
+                <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark.</p>
+                <div class="bottom">
+                  <div class="actions">
+                    <button type="button" class="cta">Continue Reading</button>
+                    <button type="button" class="dock-btn">Follow</button>
+                    <button type="button" class="dock-btn">Lists</button>
+                  </div>
+                  <div class="rating">
+                    <div class="big">4.7</div>
+                    <div>★★★★☆ · 92%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="facts">
+              <span><b>128.4k</b> views</span>
+              <span><b>4,812</b> followers</span>
+              <span><b>64</b> chapters</span>
+              <span><b>316</b> reviews</span>
+              <span>Updated <b>2d ago</b></span>
+            </div>
+            <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+            <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+            <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="option c11" id="c11">
+    <div class="option-head">
+      <h2>C11 — Magazine L-spread + ticker tabs</h2>
+      <span class="badge">Editorial</span>
+    </div>
+    <p class="option-desc">
+      Feature column with huge title + italic deck; cover and stats stack in a narrow aside.
+      Tabs live as a top ticker. Chapters become a full-bleed band under the spread.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C11 · magazine spread</span></div>
+      <div class="spread">
+        <nav class="ticker">
+          <button type="button" class="is-active">Chapters</button>
+          <button type="button">About</button>
+          <button type="button">Stats</button>
+          <button type="button">Reviews</button>
+          <button type="button">Art</button>
+          <button type="button">Community</button>
+        </nav>
+        <div class="feature">
+          <div class="feature-inner">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <p class="deck">A sealed letter. Three kingdoms. One road going dark.</p>
+            <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span> <span class="chip">Adventure</span></div>
+            <div class="actions">
+              <button type="button" class="cta">Continue Reading</button>
+              <button type="button" class="dock-btn">Follow</button>
+              <button type="button" class="dock-btn">Support</button>
+              <button type="button" class="dock-btn">Lists</button>
+            </div>
+          </div>
+        </div>
+        <aside class="aside">
+          <div class="cover" role="img" aria-label="Story cover"></div>
+          <div class="scorebox">
+            <div class="big">4.7</div>
+            <div style="color:var(--gold);margin:0.2rem 0">★★★★☆</div>
+            <a href="#">View full breakdown</a>
+            <div style="margin-top:0.45rem;font-weight:750">92% recommend</div>
+          </div>
+          <div class="aside-stats">
+            <div><span>Views</span><b>128.4k</b></div>
+            <div><span>Followers</span><b>4,812</b></div>
+            <div><span>Chapters</span><b>64</b></div>
+            <div><span>Words</span><b>214k</b></div>
+            <div><span>Updated</span><b>2d ago</b></div>
+          </div>
+        </aside>
+        <div class="chapters">
+          <h3>Chapters</h3>
+          <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+          <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+          <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="option c12" id="c12">
+    <div class="option-head">
+      <h2>C12 — Ember portal + filmstrip tabs</h2>
+      <span class="badge">Ritual center</span>
+    </div>
+    <p class="option-desc">
+      Cover framed in a circular portal over a centered ember bloom. Tabs become filmstrip frames —
+      equal cells with a lit sprocket mark on the active one.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>C12 · portal + filmstrip</span></div>
+      <div class="portal-hero">
+        <div class="ring"><div class="cover" role="img" aria-label="Story cover"></div></div>
+        <div class="kicker">Hearthwrite Story</div>
+        <h3 class="title">The Ember Road</h3>
+        <div class="meta">by Mira Ashwood <span class="pill">Ongoing</span> <span class="chip">Fantasy</span> <span class="chip">Adventure</span></div>
+        <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark.</p>
+        <div class="actions">
+          <button type="button" class="cta">Continue Reading</button>
+          <button type="button" class="dock-btn">Follow</button>
+          <button type="button" class="dock-btn">Support</button>
+          <button type="button" class="dock-btn">Lists</button>
+        </div>
+        <div class="score-row">
+          <div>4.7<span>rating</span></div>
+          <div>92%<span>recommend</span></div>
+          <div>64<span>chapters</span></div>
+        </div>
+      </div>
+      <nav class="filmstrip">
+        <button type="button" class="is-active">Chapters</button>
+        <button type="button">About</button>
+        <button type="button">Stats</button>
+        <button type="button">Reviews</button>
+        <button type="button">Art</button>
+        <button type="button">Community</button>
+      </nav>
+      <div class="body">
+        <div class="facts">
+          <span><b>128.4k</b> views</span>
+          <span><b>4,812</b> followers</span>
+          <span><b>316</b> reviews</span>
+          <span><b>214k</b> words</span>
+          <span>Updated <b>2d ago</b></span>
+        </div>
+        <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+        <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+        <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

@@ -84,6 +84,14 @@
   color: #c8ced6;
 }
 
+.hw-uname--first-hearth {
+  background: var(--hw-fh-name-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: var(--hw-fh-name-glow);
+}
+
 .hw-profile-shell.hw-cosmetic-theme--night {
   --hw-profile-shell-wash: #0a0b0d;
 }

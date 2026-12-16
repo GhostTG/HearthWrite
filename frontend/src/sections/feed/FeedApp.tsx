@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { EmberField } from "../../components/EmberField";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SocialPost } from "../../components/SocialPost";
-import { SocialSideNav } from "../../components/SocialSideNav";
-import { useToast } from "../../components/Toast";
+import { useToast } from "../../components/useToast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
 import { fetchFeed } from "../../islands/feed/fetchFeed";
-import { fetchCommunitiesDiscovery } from "../../islands/communities/fetchCommunities";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
-import { Segmented } from "../../primitives/Segmented";
-import { Stack } from "../../primitives/Stack";
-import { Stage } from "../../primitives/Stage";
-import { Text } from "../../primitives/Text";
+import { Icon } from "../../primitives/Icon";
 import { PostFocusView } from "../social/PostFocusView";
-import type { CommunityDTO, FeedPayload, FeedTab, PostCommentDTO, PostDTO } from "../../types/social";
+import { FeedComposer } from "./FeedComposer";
+import { FeedLeftRail } from "./FeedLeftRail";
+import { FeedRightRail } from "./FeedRightRail";
+import { initials } from "./feedUtils";
+import { useFeedSidebar } from "./useFeedSidebar";
+import type {
+  FeedPayload,
+  FeedTab,
+  PostCommentDTO,
+  PostDTO,
+} from "../../types/social";
 import "./feed-app.css";
+
 type FeedAppProps = {
   boot: WpFeedBootstrap;
 };
@@ -22,20 +27,22 @@ type FeedAppProps = {
 export function FeedApp({ boot }: FeedAppProps) {
   const [tab, setTab] = useState<FeedTab>("for_you");
   const [payload, setPayload] = useState<FeedPayload | null>(null);
-  const [myCommunities, setMyCommunities] = useState<CommunityDTO[]>([]);
+  const { myCommunities, weeklyPrompt, risingWriters, communityPrompts } = useFeedSidebar(boot);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [postId, setPostId] = useState(() => Number(boot.postId || 0));
   const [focusPost, setFocusPost] = useState<PostDTO | null>(null);
-  const [focusLoading, setFocusLoading] = useState(false);
+  const [focusLoading, setFocusLoading] = useState(() => Number(boot.postId || 0) > 0);
   const [focusError, setFocusError] = useState("");
+  const [composerType, setComposerType] = useState("writing_update");
+  const [composerBody, setComposerBody] = useState("");
+  const [posting, setPosting] = useState(false);
+  const composerFieldRef = useRef<HTMLTextAreaElement>(null);
   const { showToast, ToastSlot } = useToast();
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
     void fetchFeed(boot.restFeed, tab, 1, boot.restNonce)
       .then((data) => {
         if (cancelled) return;
@@ -61,39 +68,21 @@ export function FeedApp({ boot }: FeedAppProps) {
   }, [boot.restFeed, boot.restNonce, showToast, tab]);
 
   useEffect(() => {
-    if (!boot.loggedIn || !boot.restCommunities) return;
-    let cancelled = false;
-    void fetchCommunitiesDiscovery(boot.restCommunities, boot.restNonce)
-      .then((data) => {
-        if (!cancelled) setMyCommunities(data.my_communities || []);
-      })
-      .catch(() => {
-        /* sidebar list is optional */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.loggedIn, boot.restCommunities, boot.restNonce]);
-
-  useEffect(() => {
     const onPop = () => {
       const n = Number(new URLSearchParams(window.location.search).get("hw_post") || 0);
-      setPostId(Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+      const nextPostId = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+      setFocusPost(null);
+      setFocusLoading(nextPostId > 0);
+      setFocusError("");
+      setPostId(nextPostId);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
-    if (postId <= 0) {
-      setFocusPost(null);
-      setFocusError("");
-      setFocusLoading(false);
-      return;
-    }
+    if (postId <= 0) return;
     let cancelled = false;
-    setFocusLoading(true);
-    setFocusError("");
     const restPosts = boot.restPosts || `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
     void fetchSocialPost(restPosts, postId, boot.restNonce)
       .then((post) => {
@@ -196,10 +185,37 @@ export function FeedApp({ boot }: FeedAppProps) {
     [boot, showToast],
   );
 
+  async function submitPost() {
+    if (posting || !composerBody.trim()) return;
+    if (!boot.loggedIn) {
+      if (boot.loginUrl) window.location.href = boot.loginUrl;
+      return;
+    }
+    setPosting(true);
+    const result = await postAjax<{ post?: PostDTO }>(
+      "hw_social_post_create",
+      { body: composerBody.trim(), post_type: composerType },
+      boot,
+    );
+    setPosting(false);
+    if (!result.ok || !result.data?.post) {
+      showToast(result.message || "Could not publish your post.", "err");
+      return;
+    }
+    setPayload((previous) =>
+      previous ? { ...previous, items: [result.data!.post!, ...previous.items] } : previous,
+    );
+    setComposerBody("");
+  }
+
+  const mine = initials(boot.displayName || "");
+  const arenaHref = `${String(boot.homeUrl || "/").replace(/\/?$/, "/")}writing-arena/`;
+  const promptCount = (weeklyPrompt?.has_active ? 1 : 0) + communityPrompts.length;
+  const writers = risingWriters.filter((writer) => writer.id !== Number(boot.userId || 0)).slice(0, 3);
+
   return (
-    <div className="hw-feed-app hw-atmosphere-canvas hw-stage--ad-aware" data-hw-feed="react">
+    <main className="hw-feed-app lib md md-m2 md-feed" data-hw-feed="react">
       <ToastSlot />
-      <Stage density="wide" adAware pad={false} className="hw-feed-app__stage">
         {postId > 0 ? (
           <PostFocusView
             boot={boot}
@@ -212,6 +228,8 @@ export function FeedApp({ boot }: FeedAppProps) {
             onBack={() => {
               setPostId(0);
               setFocusPost(null);
+              setFocusLoading(false);
+              setFocusError("");
               syncFeedPostUrl(0, "push");
             }}
             currentUserId={Number(boot.userId || 0)}
@@ -221,86 +239,125 @@ export function FeedApp({ boot }: FeedAppProps) {
             onReply={replyToPost}
           />
         ) : (
-        <div className="hw-feed-app__shell">
-          <SocialSideNav boot={boot} active="activity" myCommunities={myCommunities} />
-          <div className="hw-feed-app__main">
-            <header className="hw-feed-app__hero">
-              <Text variant="hero" as="h1">
-                Social
-              </Text>
-              <Text variant="body" as="p" className="hw-feed-app__lede">
-                Updates from people, communities, and topics you follow.
-              </Text>
-            </header>
-
-            <div className="hw-feed-app__tabs" data-hw-section="feed.stream">
-              <Segmented
-                ariaLabel="Feed view"
-                value={tab}
-                onChange={setTab}
-                options={[
-                  { value: "for_you", label: "For You" },
-                  { value: "following", label: "Following" },
-                ]}
-              />
+          <>
+          <div className="lib-top">
+            <h1 className="lib-h1">Feed</h1>
+            <div className="lib-top-r">
+              <a className="cbtn" href={boot.messagesUrl || "/messages/"}>
+                <Icon name="envelope" size="sm" />
+                Messages
+              </a>
+              <button
+                type="button"
+                className="cbtn pri"
+                onClick={() => composerFieldRef.current?.focus()}
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+                New post
+              </button>
             </div>
+          </div>
+          <div className="m2f-cols">
+            <FeedLeftRail boot={boot} myCommunities={myCommunities} />
+            <div className="m2f-mid">
+              <div className="lib-tabs" role="tablist" aria-label="Feed" data-hw-section="feed.stream">
+                {([
+                  ["for_you", "For You"],
+                  ["following", "Following"],
+                  ["communities", "Communities"],
+                ] as Array<[FeedTab, string]>).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    className={tab === value ? "lib-tab on" : "lib-tab"}
+                    aria-selected={tab === value}
+                    onClick={() => {
+                      setLoading(true);
+                      setError("");
+                      setTab(value);
+                    }}
+                  >
+                    <span className="lt">{label}</span>
+                  </button>
+                ))}
+              </div>
+              <FeedComposer
+                mine={mine}
+                fieldRef={composerFieldRef}
+                body={composerBody}
+                onBodyChange={setComposerBody}
+                type={composerType}
+                onTypeChange={setComposerType}
+                posting={posting}
+                onSubmit={() => void submitPost()}
+              />
 
-            {error ? <p className="hw-feed-app__status">{error}</p> : null}
-            {loading ? <p className="hw-feed-app__status">Loading…</p> : null}
+              {error ? <p className="hw-feed-app__status" role="alert">{error}</p> : null}
+              {loading ? <p className="hw-feed-app__status" role="status">Loading…</p> : null}
 
-            {!loading && payload ? (
-              <Stack gap="md" className="hw-feed-app__list">
-                {payload.items.length === 0 ? (
+              {!loading && payload ? (
+                payload.items.length === 0 ? (
                   <p className="hw-feed-app__status">
                     {tab === "following"
                       ? "Follow writers to see their posts here."
-                      : "Nothing in For You yet — explore communities to get started."}
+                      : "Nothing here yet — explore communities to get started."}
                   </p>
                 ) : (
                   payload.items.map((post) => (
                     <SocialPost
                       key={post.id}
+                      className="lib-slab m2f-post"
                       post={post}
                       showReason
                       onVote={boot.loggedIn ? votePost : undefined}
                       voting={busyId === post.id}
-                      onOpenPost={(p) => {
-                        setPostId(p.id);
-                        syncFeedPostUrl(p.id, "push");
-                      }}
-                      fetchComments={async (p) => {
-                        const restPosts =
-                          boot.restPosts ||
-                          `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
-                        const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
-                        const rows = full.comments || [];
-                        setPayload((prev) => {
-                          if (!prev) return prev;
-                          return {
-                            ...prev,
-                            items: prev.items.map((row) =>
-                              row.id === p.id
-                                ? {
-                                    ...row,
-                                    comments: rows,
-                                    comment_count: full.comment_count ?? rows.length,
-                                  }
-                                : row,
-                            ),
-                          };
-                        });
-                        return rows;
-                      }}
+                        onOpenPost={(p) => {
+                          setFocusPost(null);
+                          setFocusLoading(true);
+                          setFocusError("");
+                          setPostId(p.id);
+                          syncFeedPostUrl(p.id, "push");
+                        }}
+                        fetchComments={async (p) => {
+                          const restPosts =
+                            boot.restPosts ||
+                            `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+                          const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
+                          const rows = full.comments || [];
+                          setPayload((prev) => {
+                            if (!prev) return prev;
+                            return {
+                              ...prev,
+                              items: prev.items.map((row) =>
+                                row.id === p.id
+                                  ? {
+                                      ...row,
+                                      comments: rows,
+                                      comment_count: full.comment_count ?? rows.length,
+                                    }
+                                  : row,
+                              ),
+                            };
+                          });
+                          return rows;
+                        }}
                     />
                   ))
-                )}
-              </Stack>
-            ) : null}
+                )
+              ) : null}
+            </div>
+            <FeedRightRail
+              boot={boot}
+              writers={writers}
+              weeklyPrompt={weeklyPrompt}
+              communityPrompts={communityPrompts}
+              promptCount={promptCount}
+              arenaHref={arenaHref}
+            />
           </div>
-        </div>
+          </>
         )}
-      </Stage>
-      <EmberField density="sparse" className="hw-feed-app__embers" />
-    </div>
+    </main>
   );
 }

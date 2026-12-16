@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthwrite — Story B stage iterations (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Mockup only — Option B (top-aligned duo) locked, with:
+   - Rating on the SAME bottom row as Read / action buttons
+   - Alternate treatments for stats ledger + tabs / chapter stage
+------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  color: #f3e8d8;
+  background: #12100e;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --void: #070303;
+  --bg-deep: #120805;
+  --flame-rgb: 196, 90, 42;
+  --gold: #e8b86a;
+  --gold-rgb: 232, 184, 106;
+  --text: #f3e8d8;
+  --muted: rgba(243, 232, 216, 0.58);
+  --ink-soft: rgba(243, 232, 216, 0.78);
+  --elevated: rgba(28, 16, 12, 0.72);
+  --page-pad: 28px;
+  --stage-max: 920px;
+  --cover: 280px;
+}
+
+.page-head { max-width: 1280px; margin: 0 auto; padding: 36px 32px 12px; }
+.page-head h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.85rem;
+  margin: 0 0 8px;
+  color: #fff4e8;
+}
+.page-head p {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.55;
+  color: #a89888;
+  font-size: 0.95rem;
+}
+.lock {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 106, 0.35);
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 32px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(180deg, #12100e 70%, transparent);
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 106, 0.22);
+  background: rgba(28, 16, 12, 0.85);
+  color: #f3e8d8;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.nav a:hover { border-color: rgba(232, 184, 106, 0.45); color: var(--gold); }
+.nav a .tag {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.gallery {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 80px;
+  display: grid;
+  gap: 56px;
+}
+.option { scroll-margin-top: 64px; }
+.option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+.option-head h2 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #fff4e8;
+}
+.badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+.option-desc {
+  margin: 0 0 16px;
+  color: #a89888;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  max-width: 74ch;
+}
+
+.frame {
+  border-radius: 16px;
+  border: 1px solid rgba(232, 184, 106, 0.14);
+  overflow: hidden;
+  background: var(--void);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+.frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #1a1210;
+  border-bottom: 1px solid rgba(255, 244, 232, 0.06);
+}
+.frame-bar i {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255, 244, 232, 0.18); display: block;
+}
+.frame-bar span {
+  margin-left: 8px;
+  font-size: 0.68rem;
+  color: rgba(243, 232, 216, 0.4);
+  letter-spacing: 0.04em;
+}
+
+/* ========== Shared B hero (rating bottom-locked) ========== */
+.hero {
+  position: relative;
+  padding: 88px var(--page-pad) 12px;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(-18deg, transparent 0 42px, rgba(var(--gold-rgb), 0.035) 42px 43px),
+    radial-gradient(ellipse 70% 55% at 14% 0%, rgba(var(--flame-rgb), 0.30), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 92% 18%, rgba(var(--gold-rgb), 0.10), transparent 52%),
+    linear-gradient(180deg, #2a140c 0%, var(--bg-deep) 72%);
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(7,3,3,0.08) 0%, rgba(7,3,3,0.18) 46%, rgba(7,3,3,0.55) 100%);
+  pointer-events: none;
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage-max), 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+.cover-wrap {
+  width: var(--cover);
+  padding: 7px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background:
+    linear-gradient(145deg, rgba(var(--gold-rgb), 0.12), transparent 62%),
+    var(--elevated);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 244, 232, 0.06) inset;
+}
+.cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, rgba(255, 180, 90, 0.35), transparent 55%),
+    radial-gradient(circle at 30% 70%, rgba(196, 90, 42, 0.55), transparent 45%),
+    linear-gradient(165deg, #3a1c12 0%, #1a0c08 48%, #0c0604 100%);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 12% 18% auto;
+  height: 38%;
+  border: 1px solid rgba(232, 184, 106, 0.28);
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.35)),
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(232,184,106,0.06) 10px 11px);
+}
+.cover::after {
+  content: "EMBER\A ROAD";
+  white-space: pre;
+  position: absolute;
+  left: 0; right: 0; bottom: 14%;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 244, 232, 0.88);
+  line-height: 1.35;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--cover) * 1.5 + 14px);
+  padding-top: 0.1rem;
+}
+.kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.35rem;
+}
+.title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.7rem, 1rem + 1.7vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.25rem;
+  line-height: 1.1;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.pill {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.tax { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.55rem; }
+.chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 232, 0.06);
+  border: 1px solid rgba(255, 244, 232, 0.1);
+  color: var(--ink-soft);
+}
+.summary {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 54ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Bottom row: actions + rating (LOCKED) */
+.bottom-row {
+  margin-top: auto;
+  padding-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d0704c 0%, #b85c3a 100%);
+  color: #fff6ea;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: 0;
+}
+.dock { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.dock-btn {
+  min-height: 2.15rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: rgba(20, 12, 10, 0.55);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.rating {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  text-align: right;
+  flex-shrink: 0;
+}
+.score-block { text-align: right; }
+.score {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stars { color: var(--gold); font-size: 0.8rem; letter-spacing: 0.05em; margin: 0.2rem 0 0.15rem; }
+.score-block a {
+  color: var(--gold);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.rec {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+  padding-bottom: 0.15rem;
+}
+.rec span {
+  display: block;
+  font-size: 0.6rem;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stage-wrap {
+  position: relative;
+  z-index: 2;
+  width: min(var(--stage-max), calc(100% - 2 * var(--page-pad)));
+  margin: 0 auto;
+  padding: 0 0 32px;
+}
+
+/* ========== Stats: hairline ledger (Today-like) ========== */
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 1rem 0 0;
+}
+.ledger > div {
+  padding: 0.55rem 0.35rem 0.6rem;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.18);
+}
+.ledger strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.ledger span {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ========== Stats: pulse chips ========== */
+.pulse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1.05rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.42);
+}
+.pulse-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 232, 0.04);
+  border: 1px solid rgba(255, 244, 232, 0.08);
+}
+.pulse-item strong { font-size: 0.85rem; font-weight: 750; }
+.pulse-item span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ========== Stats: primary + secondary split ========== */
+.stat-split {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem 1.5rem;
+  align-items: end;
+  margin: 1.05rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.14);
+}
+.stat-primary {
+  display: flex;
+  gap: 1.35rem;
+}
+.stat-primary > div strong {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #fff4e8;
+}
+.stat-primary > div span {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stat-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem 1rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.stat-secondary b { color: var(--ink-soft); font-weight: 700; }
+
+/* ========== Tabs: underline (Today-like) ========== */
+.tabs-underline {
+  display: flex;
+  gap: 1.1rem;
+  margin-top: 1.35rem;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.1);
+  overflow-x: auto;
+}
+.tabs-underline button {
+  position: relative;
+  min-height: 2.6rem;
+  padding: 0 0 0.7rem;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs-underline button.is-active { color: #fff4e8; }
+.tabs-underline button.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(var(--flame-rgb), 0.95), rgba(var(--gold-rgb), 0.85));
+}
+.tabs-underline .count {
+  margin-left: 0.35rem;
+  opacity: 0.65;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ========== Tabs: segmented pills ========== */
+.tabs-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 1.35rem;
+  padding: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.5);
+  width: fit-content;
+  max-width: 100%;
+}
+.tabs-seg button {
+  min-height: 2.1rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tabs-seg button.is-active {
+  background: linear-gradient(180deg, rgba(208, 112, 76, 0.95), rgba(184, 92, 58, 0.95));
+  color: #fff6ea;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+.tabs-seg .count {
+  margin-left: 0.25rem;
+  opacity: 0.75;
+  font-size: 0.68rem;
+}
+
+/* ========== Tabs: rail under stage header ========== */
+.stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1.35rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.12);
+}
+.stage-head h3 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff4e8;
+}
+.stage-head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.tabs-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.tabs-rail button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabs-rail button.is-active {
+  color: #fff4e8;
+  border-color: rgba(var(--gold-rgb), 0.28);
+  background: rgba(255, 244, 232, 0.06);
+}
+
+/* Chapter panel stub */
+.panel {
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.45rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.search {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 2.2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.45);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.sort {
+  min-height: 2.2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  background: rgba(12, 8, 6, 0.45);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.chapter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--gold-rgb), 0.1);
+  background: rgba(12, 8, 6, 0.42);
+}
+.chapter .n {
+  width: 1.6rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--gold);
+  opacity: 0.85;
+}
+.chapter .t {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #fff4e8;
+}
+.chapter .m {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.chapter .likes {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* B2: denser list rows */
+.b2 .chapter {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  background: transparent;
+  padding: 0.75rem 0.15rem;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.1);
+}
+
+/* B3: card-ish chapters with volume chip */
+.vol {
+  display: inline-flex;
+  margin-bottom: 0.55rem;
+  gap: 0.35rem;
+}
+.vol button {
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--gold-rgb), 0.16);
+  background: rgba(12, 8, 6, 0.35);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vol button.is-active {
+  color: #fff4e8;
+  border-color: rgba(var(--gold-rgb), 0.4);
+  background: rgba(196, 90, 42, 0.18);
+}
+
+@media (max-width: 780px) {
+  .page-head, .nav, .gallery { padding-left: 16px; padding-right: 16px; }
+  .hero-inner { grid-template-columns: 1fr; }
+  .cover-wrap { width: min(var(--cover), 180px); }
+  .content { min-height: 0; }
+  .ledger { grid-template-columns: repeat(3, 1fr); }
+  .ledger > div:nth-child(n+4) { display: none; }
+  .stat-split { grid-template-columns: 1fr; }
+  .stat-secondary { justify-content: flex-start; }
+  .rating { text-align: left; width: 100%; justify-content: flex-start; }
+  .score-block { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>Option B — stage iterations</h1>
+  <p>
+    Hero locked to <strong style="color:#e2cdb7;font-weight:600">top-aligned duo</strong>, with the
+    rating kept on the <strong style="color:#e2cdb7;font-weight:600">same bottom row</strong> as
+    Continue Reading and the action dock. Below that, three treatments for stats + tabs / chapters.
+  </p>
+  <div class="lock">Locked · B hero · rating ↔ CTA bottom row</div>
+</header>
+
+<nav class="nav" aria-label="Iteration options">
+  <a href="#b1"><span class="tag">B1</span> Ledger + underline</a>
+  <a href="#b2"><span class="tag">B2</span> Pulse + segmented</a>
+  <a href="#b3"><span class="tag">B3</span> Split stats + stage head</a>
+</nav>
+
+<main class="gallery">
+
+  <!-- B1 -->
+  <section class="option" id="b1">
+    <div class="option-head">
+      <h2>B1 — Hairline ledger + underline tabs</h2>
+      <span class="badge">Closest to today</span>
+    </div>
+    <p class="option-desc">
+      Keeps the familiar 7-cell ledger and uppercase underline tabs, but under the B hero with
+      bottom-locked rating. Lowest risk — mostly hierarchy + alignment polish.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>B1 · ledger + underline</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="bottom-row">
+              <div class="actions">
+                <button type="button" class="cta">Continue Reading</button>
+                <div class="dock">
+                  <button type="button" class="dock-btn">Follow</button>
+                  <button type="button" class="dock-btn">Support</button>
+                  <button type="button" class="dock-btn">Lists</button>
+                </div>
+              </div>
+              <div class="rating">
+                <div class="score-block">
+                  <div class="score">4.7</div>
+                  <div class="stars">★★★★☆</div>
+                  <a href="#">View full breakdown</a>
+                </div>
+                <div class="rec">92%<span>recommend</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="ledger">
+            <div><span>Views</span><strong>128.4k</strong></div>
+            <div><span>Followers</span><strong>4,812</strong></div>
+            <div><span>Reviews</span><strong>316</strong></div>
+            <div><span>Chapters</span><strong>64</strong></div>
+            <div><span>Words</span><strong>214k</strong></div>
+            <div><span>Avg / ch</span><strong>3.3k</strong></div>
+            <div><span>Updated</span><strong>2d ago</strong></div>
+          </div>
+          <nav class="tabs-underline" aria-label="Story tabs">
+            <button type="button" class="is-active">Chapters <span class="count">64</span></button>
+            <button type="button">About</button>
+            <button type="button">Stats</button>
+            <button type="button">Reviews <span class="count">316</span></button>
+            <button type="button">Art</button>
+            <button type="button">Community</button>
+          </nav>
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search">Search chapters…</div>
+              <button type="button" class="sort">Newest</button>
+            </div>
+            <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+            <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+            <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B2 -->
+  <section class="option b2" id="b2">
+    <div class="option-head">
+      <h2>B2 — Pulse stats + segmented tabs</h2>
+      <span class="badge">More product chrome</span>
+    </div>
+    <p class="option-desc">
+      Stats become a compact chip strip (same seven facts, less “spreadsheet”). Tabs become a
+      segmented pill control. Chapters turn into a denser list under a quieter stage.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>B2 · pulse + segmented</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="bottom-row">
+              <div class="actions">
+                <button type="button" class="cta">Continue Reading</button>
+                <div class="dock">
+                  <button type="button" class="dock-btn">Follow</button>
+                  <button type="button" class="dock-btn">Support</button>
+                  <button type="button" class="dock-btn">Lists</button>
+                </div>
+              </div>
+              <div class="rating">
+                <div class="score-block">
+                  <div class="score">4.7</div>
+                  <div class="stars">★★★★☆</div>
+                  <a href="#">View full breakdown</a>
+                </div>
+                <div class="rec">92%<span>recommend</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="pulse" aria-label="Story stats">
+            <div class="pulse-item"><strong>128.4k</strong><span>Views</span></div>
+            <div class="pulse-item"><strong>4,812</strong><span>Followers</span></div>
+            <div class="pulse-item"><strong>316</strong><span>Reviews</span></div>
+            <div class="pulse-item"><strong>64</strong><span>Chapters</span></div>
+            <div class="pulse-item"><strong>214k</strong><span>Words</span></div>
+            <div class="pulse-item"><strong>3.3k</strong><span>Avg / ch</span></div>
+            <div class="pulse-item"><strong>2d</strong><span>Updated</span></div>
+          </div>
+          <nav class="tabs-seg" aria-label="Story tabs">
+            <button type="button" class="is-active">Chapters <span class="count">64</span></button>
+            <button type="button">About</button>
+            <button type="button">Stats</button>
+            <button type="button">Reviews <span class="count">316</span></button>
+            <button type="button">Art</button>
+            <button type="button">Community</button>
+          </nav>
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search">Search chapters…</div>
+              <button type="button" class="sort">Newest</button>
+            </div>
+            <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+            <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+            <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B3 -->
+  <section class="option" id="b3">
+    <div class="option-head">
+      <h2>B3 — Split stats + stage header tabs</h2>
+      <span class="badge">Most editorial</span>
+    </div>
+    <p class="option-desc">
+      Primary stats (views / followers / chapters) get larger type; the rest tuck into a secondary
+      inline line. Tabs move into a stage header next to “Chapters” — more like a section title
+      than a full site nav. Volume chips stay available above the list.
+    </p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>B3 · split stats + stage head</span></div>
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <aside><div class="cover-wrap"><div class="cover" role="img" aria-label="Story cover"></div></div></aside>
+          <div class="content">
+            <div class="kicker">Hearthwrite Story</div>
+            <h3 class="title">The Ember Road</h3>
+            <div class="meta-row">by Mira Ashwood <span class="pill">Ongoing</span></div>
+            <div class="tax"><span class="chip">Fantasy</span><span class="chip">Adventure</span><span class="chip">Slow burn</span></div>
+            <p class="summary">A courier bound to a dying flame-road must smuggle a sealed letter across three kingdoms before the last waystation goes dark — and decide whether the message is worth the world it will burn.</p>
+            <div class="bottom-row">
+              <div class="actions">
+                <button type="button" class="cta">Continue Reading</button>
+                <div class="dock">
+                  <button type="button" class="dock-btn">Follow</button>
+                  <button type="button" class="dock-btn">Support</button>
+                  <button type="button" class="dock-btn">Lists</button>
+                </div>
+              </div>
+              <div class="rating">
+                <div class="score-block">
+                  <div class="score">4.7</div>
+                  <div class="stars">★★★★☆</div>
+                  <a href="#">View full breakdown</a>
+                </div>
+                <div class="rec">92%<span>recommend</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stat-split" aria-label="Story stats">
+            <div class="stat-primary">
+              <div><span>Views</span><strong>128.4k</strong></div>
+              <div><span>Followers</span><strong>4,812</strong></div>
+              <div><span>Chapters</span><strong>64</strong></div>
+            </div>
+            <div class="stat-secondary">
+              <span><b>316</b> reviews</span>
+              <span><b>214k</b> words</span>
+              <span><b>3.3k</b> avg / ch</span>
+              <span>Updated <b>2d ago</b></span>
+            </div>
+          </div>
+          <div class="stage-head">
+            <div>
+              <h3>Chapters</h3>
+              <p>64 released · newest first</p>
+            </div>
+            <nav class="tabs-rail" aria-label="Story tabs">
+              <button type="button" class="is-active">Chapters</button>
+              <button type="button">About</button>
+              <button type="button">Stats</button>
+              <button type="button">Reviews</button>
+              <button type="button">Art</button>
+              <button type="button">Community</button>
+            </nav>
+          </div>
+          <div class="panel">
+            <div class="vol">
+              <button type="button" class="is-active">All</button>
+              <button type="button">Vol. I</button>
+              <button type="button">Vol. II</button>
+              <button type="button">Vol. III</button>
+            </div>
+            <div class="toolbar">
+              <div class="search">Search chapters…</div>
+              <button type="button" class="sort">Newest</button>
+            </div>
+            <div class="chapter"><span class="n">64</span><div><div class="t">Ash at the Gate</div><div class="m">3,412 words · 2d ago</div></div><span class="likes">♥ 184</span></div>
+            <div class="chapter"><span class="n">63</span><div><div class="t">Letters Without Seals</div><div class="m">2,980 words · 5d ago</div></div><span class="likes">♥ 201</span></div>
+            <div class="chapter"><span class="n">62</span><div><div class="t">The Third Waystation</div><div class="m">3,740 words · 9d ago</div></div><span class="likes">♥ 256</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

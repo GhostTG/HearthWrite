@@ -1,0 +1,109 @@
+/* Reader palette base roles + material tokens (H3 shared kit). */
+
+html[data-hw-palette] {
+  --hw-rp-pg-bg: #1f140f;
+  --hw-rp-pg-text: #fff4e8;
+  --hw-rp-pg-accent: #b85c3a;
+  --hw-rp-pg-tint: #c9724f;
+  color-scheme: dark;
+}
+
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-rp-pg-bg: #f6f0e2;
+  --hw-rp-pg-text: #1a2a2b;
+  --hw-rp-pg-accent: #8f4027;
+  --hw-rp-pg-tint: #ffcf7a;
+  color-scheme: light;
+}
+
+html[data-hw-palette] {
+  --hw-rp-bg: var(--hw-rp-pg-bg);
+  --hw-rp-text: var(--hw-rp-pg-text);
+  --hw-rp-accent: var(--hw-rp-pg-accent);
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 30%;
+}
+
+html[data-hw-palette="ember"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 84%, var(--hw-rp-pg-accent));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 90%, var(--hw-rp-pg-tint));
+  --hw-rp-glow-c: var(--hw-rp-pg-accent);
+  --hw-rp-glow-a: 34%;
+}
+
+html[data-hw-palette="light"] {
+  --hw-rp-glow-a: 16%;
+}
+
+html[data-hw-palette="sepia"] {
+  --hw-rp-bg: color-mix(in srgb, var(--hw-rp-pg-bg) 80%, var(--hw-rp-pg-tint));
+  --hw-rp-text: color-mix(in srgb, var(--hw-rp-pg-text) 68%, var(--hw-rp-pg-accent));
+  --hw-rp-accent: color-mix(in srgb, var(--hw-rp-pg-accent) 86%, var(--hw-rp-pg-text));
+  --hw-rp-glow-c: var(--hw-rp-pg-tint);
+  --hw-rp-glow-a: 22%;
+}
+
+html[data-hw-palette] {
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 74%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 62%, var(--hw-rp-bg));
+  --hw-rp-ghost: color-mix(in srgb, var(--hw-rp-text) 30%, var(--hw-rp-bg));
+  --hw-rp-acct: color-mix(in srgb, var(--hw-rp-accent) 70%, var(--hw-rp-text));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-bg) 40%, black);
+  --hw-rp-sheet: color-mix(in srgb, var(--hw-rp-bg) 94%, var(--hw-rp-text));
+  --hw-rp-b1: color-mix(in srgb, var(--hw-rp-accent) 88%, #fff);
+  --hw-rp-b2: var(--hw-rp-accent);
+  --hw-rp-on-accent: #fff;
+  --hw-rp-ui: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --hw-rp-display: "Cormorant Garamond", Lora, Georgia, serif;
+  --hw-rp-serif: Lora, Georgia, serif;
+  --hw-rp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Material / overlay (from H3 shelf kit) */
+  --hw-rp-ov-ink: 20, 12, 8;
+  --hw-rp-ov-text: #fff4e8;
+  --hw-rp-ov-cta-1: #c17052;
+  --hw-rp-ov-cta-2: #b85c3a;
+  --hw-rp-cover-blank: #3a2a20;
+  --hw-rp-rib-1: #e58a5f;
+  --hw-rp-rib-2: #b85c3a;
+  --hw-rp-rib-3: #9a4626;
+  --hw-rp-gilt-1: #f8e4ae;
+  --hw-rp-gilt-2: #d9ae62;
+  --hw-rp-gilt-3: #f4d89c;
+  --hw-rp-gilt-4: #c0904a;
+  --hw-rp-ink-letter: #25160d;
+  --hw-rp-ember-1: #ffe0b0;
+  --hw-rp-ember-2: #f08a4a;
+  --hw-rp-ember-3: #a33c16;
+  --hw-rp-ember-glow: 255, 140, 70;
+  --hw-rp-cloth-hi: #fff;
+  --hw-rp-cloth-lo: #000;
+  --hw-rp-flat-ink: #f6e6cf;
+  --hw-rp-prompt-day-1: #fffaf0;
+  --hw-rp-prompt-day-2: #f3ead8;
+  --hw-rp-theme-dot-ring: #fff;
+
+  /* H3 chrome on reader-palette pages (Write pill, phone dock — values match current Home shell) */
+  --hw-rp-chrome-write-bg: #cc4c18;
+  --hw-rp-chrome-write-bg-hover: #b83c14;
+  --hw-rp-chrome-write-ink: var(--hw-rp-on-accent);
+  --hw-rp-chrome-phone-dock-fill: #ffffff;
+  --hw-rp-chrome-phone-dock-ink-muted: #6b5a50;
+  --hw-rp-chrome-phone-tab-active: #cc4c18;
+  --hw-rp-chrome-phone-tab-active-dark: #f08040;
+  --hw-rp-chrome-phone-dock-ink-muted-dark: #d2b8a4;
+  --hw-rp-chrome-phone-dock-shadow-day: #e8e4df;
+  --hw-rp-chrome-studio-orb: #cc4c18;
+}
+
+html[data-hw-palette="light"],
+html[data-hw-palette="sepia"] {
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 70%, var(--hw-rp-bg));
+  --hw-rp-shade: color-mix(in srgb, var(--hw-rp-text) 30%, transparent);
+}
+
+html[data-hw-palette="sepia"] {
+  --hw-rp-muted: color-mix(in srgb, var(--hw-rp-text) 86%, var(--hw-rp-bg));
+  --hw-rp-faint: color-mix(in srgb, var(--hw-rp-text) 82%, var(--hw-rp-bg));
+}

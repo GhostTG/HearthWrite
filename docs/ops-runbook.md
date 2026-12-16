@@ -258,7 +258,7 @@ C:\xampp\php\php.exe infra\bin\hw-staging-checklist.php
 
 ## Uptime / 5xx probe
 
-Critical smoke paths (see `infra/config/urls.local.json.example`): home, explore, collections, communities, guidebook, suggestions, studio, premium, migrate-from-royal-road, originality. Legacy `/rankings/` redirects to Collections.
+Critical smoke paths (see `infra/config/urls.local.json.example`): home, explore, collections, communities, guidebook, suggestions, studio, premium, originality, Guidebook import + discovery topics. Legacy `/rankings/` redirects to Collections. Legacy `/how-rankings-work/` → `/guidebook/topic/how-discovery-decides/`; `/migrate-from-royal-road/` → `/guidebook/topic/importing-a-story/`.
 
 ```bash
 C:\xampp\php\php.exe infra\bin\hw-uptime-check.php
@@ -319,6 +319,8 @@ Gate meanings:
 The warning backlog is real (unescaped output, unsanitized input, interpolated identifiers). Lock in a cleanup with `php infra\bin\hw-phpcs-ratchet.php --update`.
 
 CI: `.github/workflows/infra-static.yml` (PHPCS + ratchet + PHPStan) and `.github/workflows/php-tests.yml` (both PHPUnit suites against a MySQL service; fetches WordPress core, since core is gitignored here).
+
+Clay checks on every pull request into `develop`: `.github/workflows/clay-checks.yml` (`style-lint`, `bundle-budget`, `visual-clay`). Counts may shrink, never grow. They are not branch-protection requirements. Contract: [`ci-clay-checks.md`](ci-clay-checks.md).
 
 ## Import suite
 

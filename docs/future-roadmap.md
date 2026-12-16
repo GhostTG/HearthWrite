@@ -76,9 +76,9 @@ See [`weekly-prompt.md`](weekly-prompt.md). Phase 2 (guest voting, Story promoti
 
 **Later (P2):** richer announcement tools, fan-activity analytics that count topics/replies (not chapter likes), digest polish.
 
-## Discovery label: Strongest Fans (retired)
+## Discovery label: Strongest Fans (live)
 
-Public **Strongest Fans** shelves/sorts are **retired**. Legacy Collections slug `strongest-fandoms` redirects to Trending. Meta `hw_fandom_score` may still be computed internally — do not re-expose as a public L2 shelf. See [`discovery-ranking.md`](discovery-ranking.md) and [`stats-taxonomy.md`](stats-taxonomy.md).
+Public **Strongest Fans** is live on Collections (hub rail + `/collections/strongest-fans/` archive via `strongest_fandom_ids`). Legacy slugs `strongest-fandoms` and `fandom` resolve to that archive (not Trending). Meta `hw_fandom_score` remains the score writer. Not an Explore lane. See [`discovery-ranking.md`](discovery-ranking.md) and [`stats-taxonomy.md`](stats-taxonomy.md).
 
 ## Rankings board (retired → Collections)
 

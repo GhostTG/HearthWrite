@@ -17,9 +17,87 @@ final class CosmeticsTest extends HearthwriteTestCase {
             delete_option('hw_cosmetics_seed_v');
             hw_cosmetics_install();
         }
+        $this->seed_fixture_catalog();
     }
 
-    public function test_seed_catalog_includes_purchase_and_earned_items() {
+    /**
+     * The production seeder ships no starter items: the legacy catalog was
+     * purged on 2026-12-15 (f0022623) and v2 items arrive as collections are
+     * approved. These contracts (purchase, ownership, equip, earn-once,
+     * showcase, refund) are catalog-independent, so the test owns its items:
+     * the former starter rows, inserted into the test database only.
+     */
+    private function seed_fixture_catalog(): void {
+        global $wpdb;
+        $items_tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $rules_tbl = hw_cosmetics_table('hw_cosmetic_earn_rules');
+        $now = current_time('mysql');
+        $items = [
+            ['border-ember-rim', 'Ember Rim', 'border', 'common', 'purchase', 'site_currency', 40, 'soft', 'purchased', 'ember-rim', null, 10],
+            ['border-gilded-ember', 'Gilded Ember', 'border', 'rare', 'purchase', 'real_money', 25, 'hard', 'purchased', 'gilded-ember', null, 20],
+            ['badge-spark-reader', 'Spark Reader', 'badge', 'uncommon', 'earned', 'none', 0, 'earned', 'earned', 'spark-reader', null, 30],
+            ['badge-creator-hearth', 'Creator Hearth', 'badge', 'rare', 'author_tied', 'none', 0, 'creator', 'creator', 'creator-hearth', wp_json_encode(['any_author' => true]), 40],
+            ['uname-ember-glow', 'Ember Glow', 'username_effect', 'common', 'purchase', 'site_currency', 30, 'soft', 'purchased', 'ember-glow', null, 50],
+            ['theme-night-desk', 'Night Desk', 'theme', 'uncommon', 'purchase', 'real_money', 40, 'hard', 'purchased', 'night', null, 60],
+        ];
+        $ids = [];
+        foreach ($items as $row) {
+            list($slug, $name, $category, $rarity, $source, $currency, $price, $tier, $badge, $asset, $meta, $sort) = $row;
+            $existing = (int) $wpdb->get_var($wpdb->prepare('SELECT id FROM %i WHERE slug = %s LIMIT 1', $items_tbl, $slug));
+            if ($existing > 0) {
+                $ids[$slug] = $existing;
+                continue;
+            }
+            $wpdb->insert($items_tbl, [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => $source,
+                'currency_type' => $currency,
+                'price' => $price,
+                'tier' => $tier,
+                'acquisition_badge' => $badge,
+                'asset_key' => $asset,
+                'meta_json' => $meta,
+                'is_active' => 1,
+                'sort_order' => $sort,
+                'created_at' => $now,
+            ]);
+            $ids[$slug] = (int) $wpdb->insert_id;
+        }
+        $rules = [
+            ['chapters_read_5_spark', 'chapter_complete_count', 5, 'badge-spark-reader', null],
+            ['follow_any_creator_hearth', 'author_follow', 1, 'badge-creator-hearth', wp_json_encode(['any_author' => true])],
+        ];
+        foreach ($rules as $rule) {
+            list($key, $milestone, $threshold, $slug, $meta) = $rule;
+            if ((int) $wpdb->get_var($wpdb->prepare('SELECT id FROM %i WHERE rule_key = %s LIMIT 1', $rules_tbl, $key)) > 0) {
+                continue;
+            }
+            $wpdb->insert($rules_tbl, [
+                'rule_key' => $key,
+                'milestone_type' => $milestone,
+                'threshold' => $threshold,
+                'item_id' => (int) $ids[$slug],
+                'meta_json' => $meta,
+                'is_active' => 1,
+                'created_at' => $now,
+            ]);
+        }
+    }
+
+    public function test_production_seeder_adds_no_legacy_items(): void {
+        global $wpdb;
+        $items_tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $wpdb->query($wpdb->prepare('DELETE FROM %i', $items_tbl));
+        delete_option('hw_cosmetics_seed_v');
+        hw_cosmetics_seed_catalog();
+        $this->assertSame(0, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
+        $this->assertSame(2, (int) get_option('hw_cosmetics_seed_v'));
+    }
+
+    public function test_shop_lists_purchase_and_earned_items(): void {
         $shop = hw_cosmetics_shop_list([]);
         $this->assertNotEmpty($shop);
         $slugs = array_column($shop, 'slug');

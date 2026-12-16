@@ -1,0 +1,120 @@
+/* Round 2: D window nook, E two depths, F mantel */
+.flat{position:relative;flex:none}
+.flin{position:absolute;transform:rotate(90deg)}
+.flin .cs{position:absolute;inset:0}
+
+/* ---------- D: window nook ---------- */
+.dhero{position:relative;padding-top:48px;overflow:hidden}
+.dscene{position:absolute;inset:-72px 0 0 0;pointer-events:none;
+ background:radial-gradient(1000px 700px at 0% 100%,rgba(var(--glow),.50),transparent 70%),radial-gradient(1500px 800px at 20% 100%,rgba(var(--glow),.14),transparent 78%)}
+html[data-theme=light] .dscene{background:radial-gradient(1000px 700px at 0% 100%,rgba(var(--glow),.40),transparent 70%),radial-gradient(700px 520px at 80% 70%,rgba(255,255,255,.55),transparent 75%)}
+/* window light spilling onto the wall and seat */
+.dhero::after{content:"";position:absolute;right:120px;bottom:0;width:640px;height:220px;pointer-events:none;z-index:1;
+ background:radial-gradient(50% 100% at 50% 100%,rgba(150,180,220,.10),transparent 70%)}
+html[data-theme=light] .dhero::after{background:radial-gradient(50% 100% at 50% 100%,rgba(255,255,255,.6),transparent 70%)}
+.din{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;padding:0 var(--gx);min-height:470px}
+.dgrp{display:flex;align-items:flex-end;gap:56px}
+.dgrp .chcv{--cw:276px}
+.dgrp .cres{width:600px;padding-bottom:28px}
+.dgrp .chtl{font-size:78px}
+.dnook{position:relative;display:flex;align-items:flex-end;gap:0;margin-right:-8px}
+.dwin{width:340px;height:440px;display:block;margin-right:20px}
+.dwin .fr{fill:var(--plank2)}
+.dwin .in{stroke:rgba(0,0,0,.35);stroke-width:2}
+.dwin .mul rect{fill:var(--plank2)}
+html[data-theme=dark] .dwin .sky{fill:#1b2433}
+html[data-theme=dark] .dwin .moon{fill:#efe6cf}
+html[data-theme=dark] .dwin .moonc{fill:#1b2433}
+html[data-theme=dark] .dwin .stars{fill:#e8e2d0;opacity:.8}
+html[data-theme=dark] .dwin .cloud{fill:#2a3445;opacity:.8}
+html[data-theme=dark] .dwin .hill{fill:#131a24}
+html[data-theme=light] .dwin .sky{fill:#dbe7ee}
+html[data-theme=light] .dwin .moon,html[data-theme=light] .dwin .moonc,html[data-theme=light] .dwin .stars{display:none}
+html[data-theme=light] .dwin .cloud{fill:#f6f9fb}
+html[data-theme=light] .dwin .hill{fill:#b9c9b4}
+.dstack{position:absolute;left:-150px;bottom:0;display:flex;flex-direction:column;align-items:center;z-index:3}
+.dstack .flat:nth-child(2){margin-left:14px}.dstack .flat:nth-child(3){margin-left:-10px}
+.dstand{display:flex;align-items:flex-end;gap:3px;position:absolute;right:-6px;bottom:0;z-index:3;display:none}
+
+/* ---------- E: two depths ---------- */
+.ehero{position:relative;padding-top:24px;overflow:hidden}
+.escene{position:absolute;inset:-72px 0 0 0;pointer-events:none;background:radial-gradient(1100px 640px at 18% 100%,rgba(var(--glow),.46),transparent 72%)}
+html[data-theme=light] .escene{background:radial-gradient(1100px 640px at 18% 100%,rgba(var(--glow),.38),transparent 72%)}
+.eback{position:relative;z-index:1}
+.eback .cspr{padding:0;gap:2px;justify-content:center}
+.eback .plank{--ph:16px;--pt:6px}
+.eshade{position:absolute;inset:0 0 -40px 0;pointer-events:none;background:rgba(var(--shade-rgb),.42)}
+html[data-theme=light] .eshade{background:rgba(246,240,226,.45)}
+.efront{position:relative;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;padding:0 var(--gx);margin-top:-118px}
+.egrp{display:flex;align-items:flex-end;gap:56px}
+.egrp .chcv{--cw:290px;box-shadow:inset 4px 0 0 rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.25),-18px 0 40px -18px rgba(0,0,0,.6),18px 24px 44px -12px rgba(0,0,0,.75)}
+.egrp .cres{width:560px;padding-bottom:24px}
+.egrp .chtl{font-size:68px}
+.egrp .chap{margin-top:16px}
+.egrp .cacts{margin-top:20px}.egrp .cstreak{margin-top:20px}
+.eup{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.eup .cst{font-size:26px}
+.eupc{display:flex;gap:24px}
+.eupcap{position:relative;z-index:3;display:flex;gap:24px;justify-content:flex-end;padding:0 var(--gx);margin-top:12px}
+.eupcap .ccap{width:156px;padding-top:4px}
+.ehero .cplank.tall{z-index:2}
+
+/* ---------- F: mantel ---------- */
+.fhero{position:relative;padding-top:48px;overflow:hidden}
+/* light rises from the fire below the mantel */
+.fscene{position:absolute;inset:-72px 0 0 0;pointer-events:none;background:radial-gradient(1000px 520px at 46% 100%,rgba(var(--glow),.46),transparent 72%),radial-gradient(1700px 760px at 46% 110%,rgba(var(--glow),.14),transparent 78%)}
+html[data-theme=light] .fscene{background:radial-gradient(1000px 520px at 46% 100%,rgba(var(--glow),.40),transparent 72%)}
+.fbreast{position:absolute;left:var(--gx);right:var(--gx);top:20px;bottom:40px;pointer-events:none;
+ background:rgba(var(--rgb),.025);box-shadow:-18px 0 30px -24px rgba(0,0,0,.55),18px 0 30px -24px rgba(0,0,0,.55);border-left:1px solid var(--cline);border-right:1px solid var(--cline)}
+html[data-theme=light] .fbreast{background:rgba(255,255,255,.35)}
+.fin{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;padding:0 96px}
+.fgrp{display:flex;align-items:flex-end;gap:56px}
+.fgrp .chcv{--cw:270px}
+.fgrp .cres{width:540px;padding-bottom:24px}
+.fgrp .chtl{font-size:72px}
+.fobj{display:flex;align-items:flex-end;gap:24px}
+.fnext{display:flex;align-items:flex-end;gap:3px}
+.fend{width:14px;height:150px;background:var(--plank2);border-radius:2px 2px 0 0;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),4px 6px 10px -4px rgba(0,0,0,.5);margin-left:2px}
+.fprompt{width:250px;padding:20px 20px 18px;background:#f6ede4;color:#2a1c14;border-radius:2px;transform:rotate(-1.5deg);transform-origin:bottom left;
+ box-shadow:0 1px 0 rgba(0,0,0,.2),8px 12px 22px -10px rgba(0,0,0,.6)}
+html[data-theme=light] .fprompt{background:#fffdf8;box-shadow:0 0 0 1px rgba(90,60,30,.12),8px 12px 20px -12px rgba(90,60,30,.5)}
+.fprompt .lbl{font:700 11px/1 "DM Sans";letter-spacing:.08em;text-transform:uppercase;color:#7a5a46}
+.fprompt h3{font:600 28px/1.05 "Cormorant Garamond";margin:8px 0 0;color:#2a1c14}
+.fprompt p{font:400 14.5px/1.5 Lora;color:#4a3a30;margin:8px 0 12px}
+.fprompt .lnk{color:#a8482a}
+.fmantel{position:relative;z-index:3}
+.cplank.mantel{--ph:40px;--pt:14px}
+.ffire{position:relative;height:28px;margin:0 var(--gx);z-index:1;background:linear-gradient(180deg,rgba(var(--shade-rgb),.55),transparent)}
+html[data-theme=light] .ffire{background:linear-gradient(180deg,rgba(90,60,30,.16),transparent)}
+
+/* numbered row (E): numerals sit beside covers, never on them */
+.nrow{gap:20px}
+.nitem{display:flex;align-items:flex-end;gap:8px;flex:none}
+.nitem .no{width:44px;text-align:right;font:600 64px/.8 "Cormorant Garamond";color:rgba(var(--rgb),.42)}
+.ncap{display:flex;gap:8px;flex:none}
+.ncap .nospace{width:44px;flex:none}
+.ncap .ccap{width:var(--cw)}
+.cduo.f{grid-template-columns:1fr 1fr}
+.flin{transform:rotate(-90deg)}
+.eshade{z-index:5;background:rgba(var(--shade-rgb),.5)}
+html[data-theme=light] .eshade{background:rgba(246,240,226,.5)}
+.eback .cspr{justify-content:flex-start;margin-left:-20px}
+.fbreast{bottom:0}
+.ffire{display:none}
+.fend{display:none}
+.fgrp .cres{width:520px}
+.fprompt{width:240px;transform:rotate(-1deg)}
+.fin{padding:0 80px}
+.fmantel .cplank::after{opacity:1}
+.fbreast{display:none}
+.fgrp .cres{width:580px}
+.fgrp .chtl{font-size:70px;white-space:nowrap}
+.fin{padding:0 72px}
+.fmantel{position:relative}
+.fcorbel{position:absolute;top:40px;width:44px;height:46px;z-index:2;background:var(--plank2);
+ clip-path:polygon(0 0,100% 0,100% 30%,60% 100%,0 100%);box-shadow:inset -6px 0 0 rgba(0,0,0,.25)}
+.fcorbel::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.22)}
+.fcorbel.l{left:96px}.fcorbel.r{right:96px;transform:scaleX(-1)}
+html[data-cin=f] .cmain>.csec:first-child{padding-top:64px}
+.fhero{overflow:visible}.fhero .fscene{overflow:hidden}
+.fcorbel{top:24px;height:40px}

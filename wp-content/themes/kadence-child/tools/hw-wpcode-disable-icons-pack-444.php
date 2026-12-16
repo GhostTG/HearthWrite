@@ -1,4 +1,10 @@
 <?php
+// CLI-only maintenance script: refuse any web request before output or WP bootstrap.
+// Run with `php <file>` or `wp eval-file <file>`. See tools/README.md.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Disable WPCode snippet #444 (HearthWrite Icons Pack) — child theme loads the real PHP file.
  * Run: php wp-content/themes/kadence-child/tools/hw-wpcode-disable-icons-pack-444.php

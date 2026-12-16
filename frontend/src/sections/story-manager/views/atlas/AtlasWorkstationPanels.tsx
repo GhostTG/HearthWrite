@@ -1,0 +1,516 @@
+import { useMemo, type ReactNode } from "react";
+import type { AtlasBase } from "./presets";
+import {
+  BUILDER_TOOLS_BY_PRESET,
+  SCULPT_BIOMES,
+  type BuilderToolDef,
+  type SculptBrush,
+  type SculptOp,
+} from "./worldSculpt";
+import { AUTHOR_STAMP_KINDS, type StampKind } from "./worldStamps";
+import { ToolIcon } from "./atlasSurfaceShared";
+import { TOOLS, type Tool } from "./atlasSurfaceTypes";
+
+export type EditMode = "select_obj" | "place" | "path" | "area" | "erase";
+
+/** Crisp inline SVG thumbnail preview for each builder tool/asset card in the Asset Browser. */
+function AssetGlyph({ id }: { id: SculptBrush }) {
+  switch (id) {
+    case "city_house":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="9" width="18" height="11" rx="1.5" fill="currentColor" opacity="0.25" stroke="currentColor" strokeWidth="1.6"/><path d="M5 14.5h18" stroke="currentColor" strokeWidth="1.4"/></svg>;
+    case "city_manor":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="22" height="14" rx="1.5" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.6"/><rect x="10" y="11" width="8" height="6" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>;
+    case "city_tower":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="8" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.6"/><circle cx="14" cy="14" r="4" fill="currentColor" opacity="0.45"/></svg>;
+    case "city_keep":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="6" width="16" height="16" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5"/><circle cx="6" cy="6" r="2.6" fill="currentColor"/><circle cx="22" cy="6" r="2.6" fill="currentColor"/><circle cx="6" cy="22" r="2.6" fill="currentColor"/><circle cx="22" cy="22" r="2.6" fill="currentColor"/></svg>;
+    case "city_gate":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="11" width="18" height="6" fill="currentColor" opacity="0.28"/><circle cx="7" cy="14" r="4.5" fill="currentColor" opacity="0.45" stroke="currentColor" strokeWidth="1.5"/><circle cx="21" cy="14" r="4.5" fill="currentColor" opacity="0.45" stroke="currentColor" strokeWidth="1.5"/></svg>;
+    case "city_bridge":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10h22M3 18h22" stroke="currentColor" strokeWidth="2"/><rect x="4" y="10" width="20" height="8" fill="currentColor" opacity="0.22"/></svg>;
+    case "city_market":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="9" width="20" height="10" rx="1.5" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.5"/><path d="M9 9v10M14 9v10M19 9v10" stroke="currentColor" strokeWidth="1.4"/></svg>;
+    case "city_dock":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="11" width="22" height="6" fill="currentColor" opacity="0.25" stroke="currentColor" strokeWidth="1.4"/><path d="M8 11v6M13 11v6M18 11v6M22 11v6" stroke="currentColor" strokeWidth="1.2"/></svg>;
+    case "city_tree":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="7.5" fill="currentColor" opacity="0.28" stroke="currentColor" strokeWidth="1.5"/><circle cx="11" cy="12" r="4" fill="currentColor" opacity="0.35"/></svg>;
+    case "city_road":
+    case "city_dirt_road":
+    case "world_road":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 22 C10 18, 12 10, 24 6" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" opacity="0.45"/><path d="M4 22 C10 18, 12 10, 24 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 3" strokeLinecap="round"/></svg>;
+    case "city_wall":
+    case "fp_wall":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 20 L14 8 L24 16" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><circle cx="4" cy="20" r="2.8" fill="currentColor"/><circle cx="24" cy="16" r="2.8" fill="currentColor"/></svg>;
+    case "city_canal":
+    case "water":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 19 C9 12, 16 20, 25 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.55"/></svg>;
+    case "city_park":
+    case "city_plaza":
+    case "fp_room":
+    case "cave_chamber":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="6" width="20" height="16" rx="2" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.8"/></svg>;
+    case "fp_corridor":
+    case "cave_carve":
+    case "cave_lava":
+    case "orb_lane":
+    case "orb_belt":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 20 L12 12 L24 12" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.45"/></svg>;
+    case "fp_door":
+    case "cave_door":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 20h16M8 20V8a12 12 0 0 1 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>;
+    case "fp_stairs":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="5" width="16" height="18" fill="currentColor" opacity="0.16" stroke="currentColor" strokeWidth="1.5"/><path d="M6 9h16M6 13h16M6 17h16M14 20V8m-3 3 3-3 3 3" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>;
+    case "fp_table":
+    case "fp_pillar":
+    case "cave_pillar":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="7" fill="currentColor" opacity="0.28" stroke="currentColor" strokeWidth="1.6"/></svg>;
+    case "fp_bed":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="4" width="14" height="20" rx="1.5" fill="currentColor" opacity="0.26" stroke="currentColor" strokeWidth="1.5"/><rect x="9.5" y="6.5" width="9" height="4" rx="1" fill="currentColor" opacity="0.65"/></svg>;
+    case "fp_hearth":
+    case "cave_torch":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5c3.5 4.2 5.5 7 5.5 10.5a5.5 5.5 0 1 1-11 0C8.5 12 10.5 9.2 14 5Z" fill="currentColor" opacity="0.35" stroke="currentColor" strokeWidth="1.5"/></svg>;
+    case "fp_rug":
+    case "fp_chest":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="8" width="20" height="12" rx="1.5" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.5"/><rect x="7" y="11" width="14" height="6" fill="none" stroke="currentColor" strokeWidth="1.2"/></svg>;
+    case "cave_crystal":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,4 21,14 14,24 7,14" fill="currentColor" opacity="0.32" stroke="currentColor" strokeWidth="1.6"/></svg>;
+    case "orb_star":
+    case "orb_planet":
+    case "orb_ringed":
+    case "orb_moon":
+    case "orb_station":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6" fill="currentColor" opacity="0.3" stroke="currentColor" strokeWidth="1.5"/><ellipse cx="14" cy="14" rx="11" ry="3.5" fill="none" stroke="currentColor" strokeWidth="1.3" transform="rotate(-18 14 14)"/></svg>;
+    default:
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="8" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2"/></svg>;
+  }
+}
+
+export function AtlasToolRail({
+  canEditMap,
+  sculptMode,
+  activeToolKind,
+  editMode,
+  tool,
+  onSelectEditMode,
+  onSelectAtlasTool,
+}: {
+  canEditMap: boolean;
+  sculptMode: boolean;
+  activeToolKind: "builder" | "atlas";
+  editMode: EditMode;
+  tool: Tool;
+  onSelectEditMode: (mode: EditMode) => void;
+  onSelectAtlasTool: (t: Tool) => void;
+}) {
+  const editItems: Array<{ id: EditMode; label: string; icon: ReactNode }> = [
+    {
+      id: "select_obj",
+      label: "Select & Move",
+      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3l12 6.5-5.2 1.8L9 16.5 4 3Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>,
+    },
+    {
+      id: "place",
+      label: "Place Asset (1-Click)",
+      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6.5 3.8v6.4L10 17l-6.5-3.8V6.8L10 3Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M10 10.2V17M10 10.2L3.5 6.8M10 10.2l6.5-3.4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg>,
+    },
+    {
+      id: "path",
+      label: "Draw Path (Roads, Walls, Rivers)",
+      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16C6 11 9 13 11.5 9S14.5 5 16.5 4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/><circle cx="3.5" cy="16" r="1.8" fill="currentColor"/><circle cx="16.5" cy="4" r="1.8" fill="currentColor"/></svg>,
+    },
+    {
+      id: "area",
+      label: "Paint / Sculpt Area",
+      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.2l3 3-7.6 7.6c-.8.8-2 1.2-3.2 1.2H4v-2c0-1.2.4-2.4 1.2-3.2l8.6-6.6Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+    },
+    {
+      id: "erase",
+      label: "Erase Object or Stroke",
+      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.2l4.3 4.3-6.6 6.6H5.4L3.2 12.9l8.3-8.7ZM8.5 15.1h8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+    },
+  ];
+
+  const annotationTools = canEditMap ? TOOLS.filter(([id]) => id !== "select") : TOOLS;
+
+  return (
+    <aside className="atlas-rail" aria-label="Map editor tool rail">
+      {canEditMap ? (
+        <div className="atlas-rail__group" role="group" aria-label="Build tools">
+          {editItems.map((it) => {
+            const active = sculptMode ? (activeToolKind === "builder" && editMode === it.id) : (it.id === "select_obj" && tool === "select");
+            return (
+              <button
+                key={it.id}
+                type="button"
+                className={`atlas-rail__btn${active ? " is-active" : ""}`}
+                title={it.label}
+                aria-label={it.label}
+                aria-pressed={active}
+                onClick={() => onSelectEditMode(it.id)}
+              >
+                {it.icon}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {canEditMap ? <span className="atlas-rail__sep" aria-hidden="true" /> : null}
+      <div className="atlas-rail__group" role="group" aria-label="Annotation tools">
+        {annotationTools.map(([id, name]) => {
+          const active = (!sculptMode || activeToolKind === "atlas") && tool === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`atlas-rail__btn${active ? " is-active" : ""}`}
+              title={name}
+              aria-label={name}
+              aria-pressed={active}
+              onClick={() => onSelectAtlasTool(id)}
+            >
+              <ToolIcon id={id} />
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
+export function AtlasAssetBrowser({
+  preset,
+  editMode,
+  activeBrush,
+  sculptOps,
+  selectedOpId,
+  onPickBrush,
+  onSelectOp,
+  onDeleteOp,
+}: {
+  preset: AtlasBase;
+  editMode: EditMode;
+  activeBrush: SculptBrush;
+  sculptOps: SculptOp[];
+  selectedOpId: string | null;
+  onPickBrush: (def: BuilderToolDef) => void;
+  onSelectOp: (id: string | null) => void;
+  onDeleteOp: (id: string) => void;
+}) {
+  const tools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
+
+  const grouped = useMemo(() => {
+    const filtered =
+      editMode === "place"
+        ? tools.filter((t) => t.mode === "asset")
+        : editMode === "path"
+          ? tools.filter((t) => t.mode === "path")
+          : editMode === "area"
+            ? tools.filter((t) => t.mode === "area" || t.mode === "room")
+            : tools;
+    const list = filtered.length ? filtered : tools;
+    const map = new Map<string, BuilderToolDef[]>();
+    for (const t of list) {
+      const arr = map.get(t.category) ?? [];
+      arr.push(t);
+      map.set(t.category, arr);
+    }
+    return [...map.entries()];
+  }, [tools, editMode]);
+
+  const placedList = useMemo(
+    () => sculptOps.filter((o) => o.k !== "blank" && o.k !== "clear_zone").slice().reverse(),
+    [sculptOps],
+  );
+
+  const labelByKind = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const t of tools) m.set(t.id, t.label);
+    return m;
+  }, [tools]);
+
+  return (
+    <aside className="atlas-sidebar atlas-sidebar--left" aria-label="Asset and tool browser">
+      <div className="atlas-sidebar__head">
+        <strong>
+          {editMode === "select_obj"
+            ? "Placed Objects"
+            : editMode === "place"
+              ? "Assets"
+              : editMode === "path"
+                ? "Paths & Strokes"
+                : editMode === "area"
+                  ? "Areas & Sculpt"
+                  : "Eraser"}
+        </strong>
+        <span>{editMode === "select_obj" ? placedList.length : preset}</span>
+      </div>
+
+      {editMode === "select_obj" ? (
+        <div className="atlas-sidebar__body">
+          {placedList.length === 0 ? (
+            <p className="atlas-sidebar__empty">No placed assets or strokes yet.</p>
+          ) : (
+            <ul className="atlas-outliner">
+              {placedList.map((op) => {
+                const isSel = Boolean(selectedOpId && op.id === selectedOpId);
+                return (
+                  <li key={op.id || `${op.k}-${op.x}-${op.y}`} className={isSel ? "is-selected" : undefined}>
+                    <button
+                      type="button"
+                      className="atlas-outliner__pick"
+                      onClick={() => onSelectOp(op.id ?? null)}
+                    >
+                      <span className="atlas-outliner__ico"><AssetGlyph id={op.k} /></span>
+                      <span className="atlas-outliner__name">{labelByKind.get(op.k) ?? op.k}</span>
+                    </button>
+                    {op.id ? (
+                      <button
+                        type="button"
+                        className="atlas-outliner__del"
+                        aria-label="Delete item"
+                        title="Delete"
+                        onClick={() => onDeleteOp(op.id!)}
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : editMode === "erase" ? (
+        <div className="atlas-sidebar__body">
+          <p className="atlas-sidebar__empty">Click or drag over any placed asset or drawn path on the canvas to remove it.</p>
+        </div>
+      ) : (
+        <div className="atlas-sidebar__body">
+          {grouped.map(([cat, items]) => (
+            <section key={cat} className="atlas-cat">
+              <h4 className="atlas-cat__title">{cat}</h4>
+              <div className="atlas-asset-grid">
+                {items.map((def) => {
+                  const active = activeBrush === def.id;
+                  return (
+                    <button
+                      key={def.id}
+                      type="button"
+                      className={`atlas-asset-card${active ? " is-active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => onPickBrush(def)}
+                    >
+                      <span className="atlas-asset-card__thumb">
+                        <AssetGlyph id={def.id} />
+                      </span>
+                      <span className="atlas-asset-card__label">{def.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+export function AtlasInspectorPanel({
+  preset,
+  editMode,
+  activeDef,
+  radius,
+  rotation,
+  snapGrid,
+  sculptBiome,
+  sculptRaiseBiome,
+  sculptPicking,
+  sculptStamp,
+  selectedOp,
+  canUndo,
+  canRedo,
+  hasOps,
+  onRadius,
+  onRotation,
+  onSnapGrid,
+  onSculptBiome,
+  onSculptRaiseBiome,
+  onSculptPicking,
+  onSculptStamp,
+  onUpdateSelected,
+  onDuplicateSelected,
+  onDeleteSelected,
+  onUndo,
+  onRedo,
+  onStartBlank,
+  onResetSeed,
+}: {
+  preset: AtlasBase;
+  editMode: EditMode;
+  activeDef: BuilderToolDef;
+  radius: number;
+  rotation: number;
+  snapGrid: boolean;
+  sculptBiome: number;
+  sculptRaiseBiome: number;
+  sculptPicking: boolean;
+  sculptStamp: StampKind;
+  selectedOp: SculptOp | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  hasOps: boolean;
+  onRadius: (r: number) => void;
+  onRotation: (deg: number) => void;
+  onSnapGrid: (next: boolean) => void;
+  onSculptBiome: (b: number) => void;
+  onSculptRaiseBiome: (b: number) => void;
+  onSculptPicking: (next: boolean) => void;
+  onSculptStamp: (st: StampKind) => void;
+  onUpdateSelected: (patch: Partial<SculptOp>) => void;
+  onDuplicateSelected: () => void;
+  onDeleteSelected: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onStartBlank: () => void;
+  onResetSeed: () => void;
+}) {
+  return (
+    <aside className="atlas-sidebar atlas-sidebar--right" aria-label="Tool and object properties">
+      <div className="atlas-sidebar__head">
+        <strong>{selectedOp && editMode === "select_obj" ? "Selected Object" : "Tool Properties"}</strong>
+      </div>
+      <div className="atlas-sidebar__body">
+        {selectedOp && editMode === "select_obj" ? (
+          <div className="atlas-prop-group">
+            <label className="atlas-prop">
+              <span>Scale <b>{Math.round(selectedOp.r * 1000)}</b></span>
+              <input
+                type="range"
+                min={10}
+                max={140}
+                value={Math.round(selectedOp.r * 1000)}
+                onChange={(e) => onUpdateSelected({ r: Number(e.target.value) / 1000 })}
+              />
+            </label>
+            <label className="atlas-prop">
+              <span>Rotation <b>{Math.round(selectedOp.rot || 0)}°</b></span>
+              <input
+                type="range"
+                min={0}
+                max={355}
+                step={5}
+                value={Math.round((((selectedOp.rot || 0) % 360) + 360) % 360)}
+                onChange={(e) => onUpdateSelected({ rot: Number(e.target.value) })}
+              />
+            </label>
+            <div className="atlas-prop-row">
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: (((selectedOp.rot || 0) - 45) % 360 + 360) % 360 })}>−45°</button>
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: ((selectedOp.rot || 0) + 45) % 360 })}>+45°</button>
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: 0 })}>0°</button>
+            </div>
+            <div className="atlas-prop-row">
+              <button type="button" className="btn sm" onClick={onDuplicateSelected}>Duplicate</button>
+              <button type="button" className="btn sm atlas-btn-danger" onClick={onDeleteSelected}>Delete</button>
+            </div>
+          </div>
+        ) : (
+          <div className="atlas-prop-group">
+            <div className="atlas-prop-active">
+              <span>Active</span>
+              <b>{activeDef.label}</b>
+            </div>
+            <label className="atlas-prop">
+              <span>{activeDef.mode === "path" ? "Width" : "Size"} <b>{Math.round(radius * 1000)}</b></span>
+              <input
+                type="range"
+                min={8}
+                max={120}
+                value={Math.round(radius * 1000)}
+                onChange={(e) => onRadius(Number(e.target.value) / 1000)}
+              />
+            </label>
+
+            {activeDef.rotatable ? (
+              <>
+                <label className="atlas-prop">
+                  <span>Rotation <b>{rotation}°</b></span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={355}
+                    step={5}
+                    value={rotation}
+                    onChange={(e) => onRotation(Number(e.target.value))}
+                  />
+                </label>
+                <div className="atlas-prop-row">
+                  <button type="button" className="btn sm" onClick={() => onRotation((rotation - 45 + 360) % 360)}>−45°</button>
+                  <button type="button" className="btn sm" onClick={() => onRotation((rotation + 45) % 360)}>+45°</button>
+                  <button type="button" className="btn sm" onClick={() => onRotation(0)}>0°</button>
+                </div>
+              </>
+            ) : null}
+
+            <label className="atlas-prop-check">
+              <input type="checkbox" checked={snapGrid} onChange={(e) => onSnapGrid(e.target.checked)} />
+              <span>Snap to grid</span>
+            </label>
+
+            {preset === "world" && activeDef.id === "raise" ? (
+              <div className="atlas-prop-sub">
+                <label className="atlas-prop">
+                  <span>Raise Biome</span>
+                  <select value={sculptRaiseBiome} onChange={(e) => onSculptRaiseBiome(Number(e.target.value))}>
+                    <option value={-1}>Match Nearby</option>
+                    {SCULPT_BIOMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className={`btn sm${sculptPicking ? " pri" : ""}`} onClick={() => onSculptPicking(!sculptPicking)}>
+                  {sculptPicking ? "Click map..." : "Pick Terrain"}
+                </button>
+              </div>
+            ) : null}
+
+            {preset === "world" && activeDef.id === "biome" ? (
+              <div className="atlas-prop-sub">
+                <label className="atlas-prop">
+                  <span>Biome</span>
+                  <select value={sculptBiome} onChange={(e) => onSculptBiome(Number(e.target.value))}>
+                    {SCULPT_BIOMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className={`btn sm${sculptPicking ? " pri" : ""}`} onClick={() => onSculptPicking(!sculptPicking)}>
+                  {sculptPicking ? "Click map..." : "Pick Terrain"}
+                </button>
+              </div>
+            ) : null}
+
+            {preset === "world" && activeDef.id === "stamp" ? (
+              <label className="atlas-prop">
+                <span>Stamp Style</span>
+                <select value={sculptStamp} onChange={(e) => onSculptStamp(e.target.value as StampKind)}>
+                  {AUTHOR_STAMP_KINDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            ) : null}
+          </div>
+        )}
+
+        <div className="atlas-prop-divider" />
+
+        <div className="atlas-prop-group">
+          <h4 className="atlas-cat__title">History & Canvas</h4>
+          <div className="atlas-prop-row">
+            <button type="button" className="btn sm" disabled={!canUndo} onClick={onUndo}>Undo</button>
+            <button type="button" className="btn sm" disabled={!canRedo} onClick={onRedo}>Redo</button>
+          </div>
+          <div className="atlas-prop-row">
+            <button type="button" className="btn sm" onClick={onStartBlank}>Start Blank</button>
+            <button type="button" className="btn sm" disabled={!hasOps} onClick={onResetSeed}>Reset Seed</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

@@ -1,4 +1,5 @@
 import type { CardDTO } from "./card";
+import type { PromoCardDTO } from "../components/PromoCard";
 
 export type HeroSlideDTO = {
   story: CardDTO;
@@ -17,6 +18,8 @@ export type PromptDTO = {
   time_remaining?: string;
   past_url?: string;
   prompt_id?: number;
+  /** Closed prompt: its own page in the Arena archive. */
+  prompt_url?: string;
   theme?: string;
   ends_at?: string;
 };
@@ -83,6 +86,46 @@ export type HomeCta = {
   footer_tagline: string;
 };
 
+export type SpotlightItemDTO = {
+  cat: string;
+  figure: string;
+  story: import("./card").CardDTO & { chapters?: number; chapter_count?: number; synopsis?: string };
+};
+
+export type MostBoostedItemDTO = {
+  story: import("./card").CardDTO;
+  embers: number;
+  supporters: number;
+};
+
+export type PromptEntryDTO = {
+  id: number;
+  title: string;
+  author: string;
+  initials: string;
+  opening: string;
+  votes: number;
+  words: number;
+  url: string;
+};
+
+export type PromptEntriesDTO = {
+  prompt_id?: number;
+  prompt_title?: string;
+  items: PromptEntryDTO[];
+};
+
+export type RisingWriterDTO = {
+  id: number;
+  name: string;
+  initials: string;
+  followers: number;
+  readers: number;
+  gain_7d: number;
+  url: string;
+  story: CardDTO;
+};
+
 export type HomePayload = {
   hero_slides: HeroSlideDTO[];
   prompt: PromptDTO;
@@ -99,4 +142,16 @@ export type HomePayload = {
   hidden_gems: CardDTO[];
   flags: HomeFlags;
   cta: HomeCta;
+  spotlight?: SpotlightItemDTO[];
+  most_boosted?: MostBoostedItemDTO[];
+  /** O3: true only when the reader has real chapter progress. */
+  has_current_book?: boolean;
+  new_this_week?: CardDTO[];
+  quick_reads?: Array<CardDTO & { words?: number }>;
+  prompt_entries?: PromptEntriesDTO;
+  rising_writers?: RisingWriterDTO[];
+  /** Opening line of the lead Featured story (empty-state Continue card). */
+  featured_opening?: string;
+  /** External Sponsored tiles for New this week (PromoCard variant=external). */
+  promos?: PromoCardDTO[];
 };

@@ -1,29 +1,57 @@
-/* P-LEGAL — Terms / Privacy prose + site-wide footer legal chrome */
+/* P-LEGAL (clay) — Terms / Privacy documents + site footer chrome.
+   Clay tokens only (CSS/tokens/hw-clay.css). The footer itself is .foot.cfoot
+   (markup from hw_clay_footer_html, paint from tokens/hw-clay-components.css).
+   This file keeps the Kadence row from painting a second band. */
 
 /* ============================================================
-   Site footer band — match page / chrome canvas across themes.
-   GlobalNav leaves the Kadence footer transparent so body canvas
-   shows through. React shells (and some packs) wipe body to solid
-   --hw-bg while the page stage keeps an atmospheric wash, so the
-   footer reads as a flat off-strip. Paint the band with the same
-   fixed chrome/fe canvas tokens hub chrome already uses.
+   Site footer band — continuous with page chrome canvas.
+   GlobalNav keeps the Kadence footer transparent so the flat --room
+   ground shows through. React hub stages also apply .hw-atmosphere-canvas
+   grain that used to end at the app root, leaving a lighter footer strip.
+   Fix: paint the body with --room, keep the footer transparent, and paint
+   one fixed grain on the body so texture continues under the footer.
 ============================================================ */
 
-
-/* Restore fixed chrome canvas on hub shells. Vite island CSS often
-   wipes body to solid --hw-bg after HomepageReactShell, which leaves the
-   transparent/painted footer looking like a flat off-strip under the stage. */
+/* Flat clay room on hub / surface shells. Replaces the chrome-canvas radial. */
 body.hw-global-nav-active.hw-homepage-react-shell,
 body.hw-global-nav-active.hw-collections-react-shell,
+body.hw-global-nav-active.hw-collections-page,
 body.hw-global-nav-active.hw-explore-react-shell,
-body.hw-global-nav-active.hw-social-react:not(.hw-messages-page):not(.hw-notifications-page),
+body.hw-global-nav-active.hw-explore-page,
+body.hw-global-nav-active.hw-social-react,
 body.hw-global-nav-active.hw-communities-page,
 body.hw-global-nav-active.hw-feed-page,
-body.hw-global-nav-active.hw-legal-page {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
-  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
-  background-attachment: fixed !important;
+body.hw-global-nav-active.hw-guidebook-page,
+body.hw-global-nav-active.hw-settings-page,
+body.hw-global-nav-active.hw-quest-board-page,
+body.hw-global-nav-active.hw-job-board-page,
+body.hw-global-nav-active.hw-wallet-page,
+body.hw-global-nav-active.hw-profile-page,
+body.hw-global-nav-active.hw-library-react-shell {
+  background: var(--room) !important;
+  background-image: none !important;
 }
+
+/* One viewport-fixed grain — continues under transparent footer */
+body.hw-global-nav-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--hw-texture-opacity, 0.03);
+  mix-blend-mode: multiply;
+  background-image: var(--hw-paper-grain-url, var(--hw-noise-svg));
+  background-size: 280px 280px;
+  background-repeat: repeat;
+}
+
+/* Avoid double grain where React atmosphere canvases also paint texture */
+body.hw-global-nav-active .hw-atmosphere-canvas::before {
+  opacity: 0 !important;
+}
+
+/* Footer stays transparent — body canvas + grain show through (no off-strip) */
 body.hw-global-nav-active .site-footer,
 body.hw-global-nav-active #colophon,
 body.hw-global-nav-active .site-footer-wrap,
@@ -33,49 +61,12 @@ body.hw-global-nav-active .site-bottom-footer-wrap,
 body.hw-global-nav-active .site-footer-row-container,
 body.hw-global-nav-active .site-footer-row-container-inner,
 body.hw-global-nav-active .site-bottom-footer-inner-wrap {
-  background: var(--hw-chrome-canvas, var(--hw-fe-canvas, var(--hw-canvas-bg, var(--hw-fe-bg, transparent)))) !important;
-  background-color: var(--hw-fe-bg, var(--hw-bg, transparent)) !important;
-  background-attachment: fixed !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   border-top: none !important;
   box-shadow: none !important;
   color: var(--hw-chrome-ink, var(--hw-fe-text-soft, inherit)) !important;
-}
-
-body.hw-global-nav-active .site-footer a,
-body.hw-global-nav-active #colophon a {
-  color: var(--hw-chrome-link, var(--hw-fe-text, inherit)) !important;
-}
-
-body.hw-global-nav-active .site-footer a:hover,
-body.hw-global-nav-active #colophon a:hover,
-body.hw-global-nav-active .site-footer a:focus-visible,
-body.hw-global-nav-active #colophon a:focus-visible {
-  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
-}
-
-/* Legal link row — layout only; ink follows footer band tokens */
-.hw-legal-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem 0.55rem;
-  margin-top: 0.65rem;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: inherit;
-}
-
-.hw-legal-footer__link {
-  color: inherit !important;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-
-.hw-legal-footer__link:hover,
-.hw-legal-footer__link:focus-visible {
-  color: var(--hw-fe-accent, var(--hw-flame-light, inherit)) !important;
-  border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
 /* Hide Kadence theme-credit link if markup still injects (belt-and-suspenders).
@@ -86,146 +77,309 @@ body.hw-global-nav-active #colophon a:focus-visible {
   display: none !important;
 }
 
-.hw-legal-footer__sep {
-  color: inherit;
-  opacity: 0.72;
-  user-select: none;
+/* Kadence copyright row is replaced by the clay footer's own © line.
+   The hidden paragraph still computes a font; keep it on the theme stack. */
+#colophon .footer-html {
+  display: none !important;
+}
+#colophon .footer-html,
+#colophon .footer-html p,
+#colophon .footer-html-inner,
+#colophon .footer-html-inner p {
+  font-family: var(--ui) !important;
 }
 
-body.hw-legal-page .content-area,
-body.hw-legal-page .entry-content-wrap {
+/* Empty Kadence pages (contests, for-authors): hide the title band. */
+body.hw-bare-page {
+  background: var(--room);
+  color: var(--text);
+  font-family: var(--ui);
+}
+body.hw-bare-page :is(.entry-hero, .entry-hero-container, .entry-header, h1.entry-title, .entry-title) {
+  display: none !important;
+}
+body.hw-bare-page :is(.site, #wrapper, .content-bg, .content-area, .entry-content-wrap, .site-container, .content-container) {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--text);
+}
+
+/* Kadence wrappers must not leave padding, a max-width, or a second rule. */
+#colophon,
+#colophon .site-footer-wrap,
+#colophon .site-top-footer-wrap,
+#colophon .site-middle-footer-wrap,
+#colophon .site-bottom-footer-wrap,
+#colophon .site-footer-row-container,
+#colophon .site-footer-row-container-inner,
+#colophon .site-container,
+#colophon .site-bottom-footer-inner-wrap,
+#colophon .site-footer-row,
+#colophon .site-footer-section,
+#colophon .footer-widget-area,
+#colophon .footer-widget-area-inner {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#colophon .site-footer-row,
+#colophon .site-footer-section,
+#colophon .footer-widget-area,
+#colophon .footer-widget-area-inner {
+  display: block !important;
+}
+
+/* Wordmark stays --text; links stay --clink. Later page sheets use !important. */
+#colophon .cfoot .flogo {
+  color: var(--text) !important;
+}
+
+#colophon .cfoot nav a {
+  color: var(--clink) !important;
+}
+
+#colophon .cfoot nav a:hover,
+#colophon .cfoot nav a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Legal documents: room canvas, wrappers stripped so the slab frames the prose. */
+body.hw-legal-page {
+  background: var(--room);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+body.hw-legal-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-area, .entry-content-wrap, article.page) {
   max-width: none;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
 }
 
-body.hw-legal-page .entry-hero,
-body.hw-legal-page .entry-header,
-body.hw-legal-page .entry-title {
+body.hw-legal-page :is(.content-container, .site-container) {
+  max-width: none;
+  padding-inline: 0;
+}
+
+body.hw-legal-page :is(.entry-hero, .entry-header, .entry-title) {
   display: none !important;
 }
 
 .hw-legal-doc {
+  box-sizing: border-box;
   width: 100%;
-  padding: 1.25rem 1rem 3rem;
-  color: var(--hw-fe-text, #211b16);
+  padding: 18px var(--gx, 48px) 56px;
+  color: var(--text);
   background: transparent;
+  font-family: var(--ui);
 }
 
-.hw-legal-doc__inner {
-  max-width: 44rem;
-  margin: 0 auto;
-}
-
-.hw-legal-doc__chrome {
+.hw-legal-doc__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-  margin-bottom: 1.25rem;
-  font-size: 0.92rem;
-  color: var(--hw-fe-text-soft, #5c564e);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
 }
 
-.hw-legal-doc__chrome a,
-.hw-legal-doc__foot a {
-  color: var(--hw-fe-accent-strong, #8f4027);
+.hw-legal-doc__intro {
+  min-width: 0;
+  flex: 1;
+}
+
+.hw-legal-doc__title {
+  margin: 22px 0 0;
+  color: var(--text);
+  font: 600 clamp(44px, 5vw, 62px) / 1 var(--disp);
+  letter-spacing: -0.005em;
+}
+
+.hw-legal-doc__meta {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.hw-legal-doc__meta .hw-legal-doc__meta-line {
+  margin: 0;
+  color: var(--muted);
+  font: 600 12.5px / 1.45 var(--ui);
+}
+
+.hw-legal-doc__meta .hw-legal-doc__meta-line strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hw-legal-doc__meta .hw-legal-doc__meta-line a {
+  color: var(--clink);
   text-decoration: none;
-  border-bottom: 1px solid rgba(143, 64, 39, 0.28);
 }
 
-.hw-legal-doc__chrome a:hover,
-.hw-legal-doc__foot a:hover,
-.hw-legal-doc__chrome a:focus-visible,
-.hw-legal-doc__foot a:focus-visible {
-  color: var(--hw-fe-accent, #b85c3a);
-  border-bottom-color: rgba(184, 92, 58, 0.55);
+.hw-legal-doc__meta .hw-legal-doc__meta-line a:hover,
+.hw-legal-doc__meta .hw-legal-doc__meta-line a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.hw-legal-doc__chrome-sep {
-  color: var(--hw-fe-muted, #8a8379);
+.hw-legal-doc__date {
+  margin: 26px 0 0;
+  color: var(--muted);
+  font: 700 13px / 1 var(--ui);
+  white-space: nowrap;
+}
+
+.hw-legal-doc__layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  gap: 32px;
+  align-items: start;
+}
+
+.hw-legal-doc__toc {
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 64px) + 16px);
+  box-sizing: border-box;
+  padding: 14px 10px;
+  border-radius: var(--r-shelf);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-legal-doc__toc nav {
+  display: grid;
+  gap: 2px;
+}
+
+.hw-legal-doc__toc nav a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-tray);
+  color: var(--text);
+  font: 600 13px / 1.25 var(--ui);
+  text-decoration: none;
+}
+
+.hw-legal-doc__toc nav a:hover,
+.hw-legal-doc__toc nav a:focus-visible {
+  background: var(--control);
+  box-shadow: var(--clay-press);
+}
+
+.hw-legal-doc__ask {
+  margin: 14px 10px 0;
+  color: var(--muted);
+  font: 600 11px / 1.5 var(--ui);
+}
+
+.hw-legal-doc__ask a {
+  display: block;
+  color: var(--clink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .hw-legal-doc__prose {
-  font-size: 1.05rem;
-  line-height: 1.7;
-}
-
-.hw-legal-doc__prose .hw-legal-doc__title {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.75rem, 4vw, 2.15rem);
-  line-height: 1.2;
-  font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
-  letter-spacing: -0.02em;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 28px 34px 36px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 400 16px / 1.65 var(--acc);
 }
 
 .hw-legal-doc__prose .hw-legal-doc__heading {
-  margin: 1.85rem 0 0.65rem;
-  font-size: 1.2rem;
-  line-height: 1.35;
-  font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
+  margin: 28px 0 10px;
+  scroll-margin-top: calc(var(--hw-global-nav-h, 64px) + 16px);
+  color: var(--text);
+  font: 600 28px / 1.2 var(--disp);
+}
+
+.hw-legal-doc__prose .hw-legal-doc__heading:first-child {
+  margin-top: 6px;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__meta-line {
-  margin: 0.15rem 0;
-  font-size: 0.95rem;
-  color: var(--hw-fe-text-soft, #5c564e);
+  margin: 4px 0;
+  color: var(--muted);
 }
 
 .hw-legal-doc__prose p {
-  margin: 0.85rem 0;
+  margin: 10px 0;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__list {
-  margin: 0.65rem 0 0.85rem;
-  padding-left: 1.25rem;
+  margin: 10px 0;
+  padding-left: 20px;
 }
 
 .hw-legal-doc__prose .hw-legal-doc__list li {
-  margin: 0.35rem 0;
+  margin: 5px 0;
 }
 
 .hw-legal-doc__prose a {
-  color: var(--hw-fe-accent-strong, #8f4027);
+  color: var(--clink);
   text-decoration: none;
-  border-bottom: 1px solid rgba(143, 64, 39, 0.28);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .hw-legal-doc__prose a:hover,
 .hw-legal-doc__prose a:focus-visible {
-  color: var(--hw-fe-accent, #b85c3a);
-  border-bottom-color: rgba(184, 92, 58, 0.55);
+  filter: brightness(1.12);
+  text-decoration: underline;
 }
 
 .hw-legal-doc__prose strong {
+  color: var(--text);
   font-weight: 700;
-  color: var(--hw-fe-text, #211b16);
 }
 
-.hw-legal-doc__foot {
-  margin-top: 2.25rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--hw-fe-border-soft, rgba(33, 27, 22, 0.07));
-  font-size: 0.95rem;
-  color: var(--hw-fe-text-soft, #5c564e);
-}
+@media (max-width: 900px) {
+  .hw-legal-doc__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.hw-legal-doc__foot p {
-  margin: 0;
+  .hw-legal-doc__toc {
+    position: static;
+  }
+
+  .hw-legal-doc__toc nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+  }
 }
 
 @media (max-width: 720px) {
   .hw-legal-doc {
-    padding: 0.85rem 0.85rem 2.5rem;
+    padding: 12px 16px 40px;
+  }
+
+  .hw-legal-doc__head {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hw-legal-doc__date {
+    margin-top: 0;
   }
 
   .hw-legal-doc__prose {
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-
-  .hw-legal-doc__prose .hw-legal-doc__heading {
-    font-size: 1.12rem;
+    padding: 14px 18px 22px;
   }
 }

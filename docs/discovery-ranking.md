@@ -10,7 +10,7 @@ Engineering reference for **how stories get scored**, **how those scores are nor
 
 Related: [`tracking-system.md`](tracking-system.md) (event → meta pipeline), [`homepage-architecture.md`](homepage-architecture.md) (snapshot consumption, gates), [`stats-taxonomy.md`](stats-taxonomy.md) (public score family vs raw facts), [`quest-board-system.md`](quest-board-system.md) (Callings discovery quarantine).
 
-**Public discovery policy:** Consistency replaces Rising on rankings/Collections/Explore. Strongest Fans is retired as a public shelf (legacy URLs → Trending). `hw_fandom_score` / `hw_rising_score` may remain computed for internal benchmarks. Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md.
+**Public discovery policy:** Consistently Updated (`hw_consistency_score`) replaces Rising on rankings/Collections/Explore. Rising (`hw_rising_score`) remains computed as **Momentum × 150-day publish-age fade** for benchmarks/internal use — not a competing public board. Strongest Fans (`hw_fandom_score`) is a **live** Collections rail and archive (`snapshot_key` `strongest_fandom_ids` on hub shelves + `/collections/strongest-fans/`). Story **Fan Score** (Studio) and reader **Dedication** badges (community) are documented in stats-taxonomy.md. Reader-facing criteria live only in the Guidebook (`how-discovery-decides`); retired launch pages `/how-rankings-work/` and `/migrate-from-royal-road/` 301 to Guidebook topics.
 
 **Callings / Job Board quarantine (shipped):** Board page traffic, prize-pool size, boost spend, and **calling-attributed** product actions must **not** feed `hw_tracking_recalc_discovery()`, snapshot popularity, or ranking-facing story counters. Writers consult `hw_calling_score_quarantine(user, story)` / `hw_discovery_ingest_allowed()` (claim-active + 24h cooldown). Organic-only inputs remain the SoT for rankings. Board boosts are capped **overlay placement** only — never rewrite score meta. See [`quest-board-system.md`](quest-board-system.md).
 
@@ -37,7 +37,7 @@ Explore syncs **shareable** params (`genre`, `sort_by`, `search`) to the address
 3. **Site-relative baselines:** Two mechanisms provide **p50…p99 style baselines**: (a) transient **`hw_discovery_benchmarks`** from **`hw_tracking_recompute_discovery_benchmarks()`** (hourly), and (b) option **`hw_ranking_site_benchmarks_v1`** from snapshot jobs via **`hw_ranking_persist_site_benchmarks_option()`**.
 4. **Confidence dampening:** Several headline scores multiply a **base formula** by a **confidence factor** derived from how the story compares to site p75 unique readers and recent-readership baselines—reducing **noise from tiny samples**.
 5. **Popularity is snapshot-owned:** **`hw_popularity_score`** is written during **homepage / collections snapshot builds** (`hw_home_compute_popularity_score`), blending empirical percentile ranks—distinct from tracking’s momentum/hidden/binge scores.
-6. **Explore REST sorts:** `hw_explore_sort_map()` exposes public-family keys: `momentum`, `consistency`, `popularity`, `hidden_gem`, `bingeability`, `critical`/`acclaim`, plus catalog sorts (`title_az` / `title_za`, `word_count` / `word_count_asc`, `chapters`, `oldest`, legacy counters). Public `rising` / `fandom` sorts are retired. No new score inventors at query time — meta only. Explore UI: **ranking lanes** under search (`hw_explore_suggested_lanes()` / `simple_sort_options`) for discovery lists; **Sort by** uses `catalog_sort_options` (title, word count, etc.) with a shared **Asc/Desc** toggle (`?sort_dir=`), not duplicate high/low options. Lane and catalog Sort by are independent (`?lane=` + `?sort_by=`). Empty Sort by = ranking order for the active lane.
+6. **Explore REST sorts:** `hw_explore_sort_map()` exposes public-family keys: `momentum`, `consistency`, `popularity`, `hidden_gem`, `bingeability`, `critical`/`acclaim`, `new` → `hw_new_noteworthy_score` (with the shared New & Noteworthy publish-age gate via `hw_new_noteworthy_shelf_max_age_days()`, default **90** days — same as Collections primary and thin-list fallback), plus catalog sorts (`title_az` / `title_za`, `word_count` / `word_count_asc`, `chapters`, `oldest`/`published`, legacy counters). Public `rising` Explore sort is not a lane key; `fandom` / Strongest Fans is Collections-only (not an Explore lane). No new score inventors at query time — meta only. Explore UI: **ranking lanes** under search (`hw_explore_suggested_lanes()` / `simple_sort_options`) for discovery lists; **Sort by** uses `catalog_sort_options` (title, word count, etc.) with a shared **Asc/Desc** toggle (`?sort_dir=`), not duplicate high/low options. Lane and catalog Sort by are independent (`?lane=` + `?sort_by=`). Empty Sort by = ranking order for the active lane.
 
 ---
 
@@ -55,7 +55,7 @@ Explore syncs **shareable** params (`genre`, `sort_by`, `search`) to the address
 | `bingeability` | `hw_bingeability_score` |
 | `critical` | `hw_critical_score` |
 | `rising` | `hw_rising_score` (internal / benchmarks; not a public Explore sort) |
-| `fandom` | `hw_fandom_score` (internal signal; Strongest Fans shelf retired) |
+| `fandom` | `hw_fandom_score` (Strongest Fans Collections shelf + archive) |
 | `consistency` | `hw_consistency_score` (public cadence surface) |
 | `new_noteworthy` | `hw_new_noteworthy_score` |
 
@@ -185,16 +185,40 @@ hw_momentum_score      = mom * conf_recent
 critical_raw = 100 * (0.55 * rw_cl * rc_conf + 0.45 * rec_n)
 ```
 
-**Rising** (`hw_rising_score`): uses the same 7d channels as momentum plus a `mom` term:
+**Rising** (`hw_rising_score`) — alias policy, not a parallel board. Let `days_p` = days since publish (GMT), `age_f = max(0, 1 - min(1, days_p/150))`, and `mom_final` = stored `hw_momentum_score`:
 
 ```
-rising_raw = 100 * (
-  0.28*clamp01(o7/400) + 0.24*clamp01(u7/250) + 0.18*clamp01(c7/200)
-+ 0.16*clamp01(f7/120) + 0.14*clamp01(r7/120) + 0.10*clamp01(mom/100)
+rising_raw = mom_final * age_f
+```
+
+**Critical / Rising / Fandom / Consistency / New & Noteworthy** are all written in `hw_tracking_recalc_discovery()` (`HearthWriteTracking1.php`).
+
+**Fandom** (`hw_fandom_score`): blend of fan strength, fan loyalty, community activity, fan counter, follows+favorites vs audience, recommend percent, 7d return rate, and completion rate:
+
+```
+fandom_raw = 100 * (
+  0.17*clamp01(fs/100) + 0.17*clamp01(fl/100) + 0.15*clamp01(ca/100)
++ 0.10*clamp01(fc/250) + 0.12*ff_n + 0.12*rec_n
++ 0.09*clamp01(ret7) + 0.08*clamp01(cr)
 )
 ```
 
-**Fandom, consistency, new noteworthy** combine fan meta, returns, completion, recency decay (`exp(-days/55)`), publish age, etc.—see lines ~332–358 in `HearthWriteTracking1.php` for full weights.
+where `ff_n = clamp01((follows + favorites) / max(1, log(1 + uniques)))`.
+
+**Consistency** (`hw_consistency_score`) — **not** publish cadence. Let `days` = days since last update (`last_updated` meta or post modified), `rec_w = exp(-days/55)`, and `freq = clamp01((o7 + c7) / max(25, log(1 + uniques)))`:
+
+```
+cons_raw = 100 * (0.55 * rec_w + 0.45 * freq)
+```
+
+**New & Noteworthy** (`hw_new_noteworthy_score`): same `age_f` (150-day publish fade) as Rising, times an engagement mix of recent uniques, Momentum, and rating count:
+
+```
+eng = 0.38*clamp01(u7/100) + 0.32*clamp01(mom_final/100) + 0.30*clamp01(rating_count/5)
+new_raw = 100 * age_f * eng
+```
+
+Collections primary shelf for New & Noteworthy skips stories older than `hw_new_noteworthy_shelf_max_age_days()` (**90** by default). Thin-list fallback fill uses the **same** max-age helper (no wider 365-day window). The score formula still uses the shared **150-day** publish-age fade (`age_f`); shelves/Explore simply never surface titles past the 90-day eligibility gate.
 
 ---
 

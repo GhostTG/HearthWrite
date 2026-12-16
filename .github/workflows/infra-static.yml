@@ -5,6 +5,10 @@ on:
     branches: [main, infra/**]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   php-lint-and-drift:
     runs-on: ubuntu-latest
@@ -54,7 +58,7 @@ jobs:
         run: php infra/bin/hw-phpcs-ratchet.php
 
       - name: PHPStan (against committed baseline)
-        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+        run: vendor/bin/phpstan analyse --memory-limit=-1 --no-progress
 
       - name: Secret scan (blocking)
         run: |

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import { BookSpine } from "./BookSpine";
 import { ShelfScene } from "./ShelfScene";
 import { deriveBookPresentation, layoutSpineOffsets } from "./deriveBookPresentation";
@@ -118,5 +119,35 @@ export const ShelfComposition: Story = {
         </ShelfScene>
       </div>
     );
+  },
+};
+
+function SpineRow({ title }: { title: string }) {
+  const presentation = deriveBookPresentation({
+    id: 13,
+    title,
+    dye: "var(--hw-genre-fantasy)",
+  });
+  return (
+    <div style={{ position: "relative", width: presentation.widthPx + 24, height: 360 }}>
+      <BookSpine title={title} presentation={presentation} className="hw-book-spine--demo" />
+    </div>
+  );
+}
+
+export const SpineDye: Story = {
+  globals: { theme: "ember", scheme: "light" },
+  render: () => (
+    <div style={{ padding: "2rem", background: "var(--hw-bg)" }}>
+      <SpineRow title="Salt and Cinders" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const spine = canvas.getByRole("button", { name: "Salt and Cinders" });
+    const lift = spine.querySelector(".hw-book-spine__lift");
+    expect(lift).toBeTruthy();
+    const dye = getComputedStyle(lift as HTMLElement).getPropertyValue("--hw-book-dye");
+    expect(dye.includes("--hw-spine-")).toBe(false);
   },
 };

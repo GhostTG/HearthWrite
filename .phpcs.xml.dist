@@ -95,6 +95,16 @@
                 <element value="hw_global_nav_icon"/>
                 <element value="hw_icon"/>
                 <element value="hw_story_hero_safe_icon"/>
+                <element value="hw_ad_analytics_area_chart"/>
+                <element value="hw_ad_analytics_share_chart"/>
+                <element value="hw_ad_analytics_sparkline"/>
+                <element value="hw_ad_analytics_donut"/>
+                <element value="hw_ad_analytics_ring"/>
+                <element value="hw_ad_analytics_link_arrow"/>
+                <element value="hw_ad_an_delta_html"/>
+                <element value="hw_ad_an_track"/>
+                <element value="hw_ad_an_empty"/>
+                <element value="hw_audience_render_delta"/>
             </property>
         </properties>
     </rule>

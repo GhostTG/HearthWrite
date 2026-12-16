@@ -13,9 +13,9 @@ Related: [`frontend-architecture.md`](frontend-architecture.md), [`frontend-cata
 | Real story, genre, or reader ritual | Object-first: layered book, shelf plank, seal, ember |
 | Dummy pad, missing Continue/Latest, leftover canvas, panel chrome | Geometric vessel: ivory frame, type, CSS/SVG shapes |
 
-Do **not** invent fake books, dummy catalog titles, or Recraft art to occupy empty space. Home ([`HomeApp.tsx`](../frontend/src/sections/home/HomeApp.tsx) / Evening Desk) is the first consumer of this rule. Explore / Collections / Library copy it later.
+Do **not** invent fake books, dummy catalog titles, or Recraft art to occupy empty space. Home ([`HomeApp.tsx`](../frontend/src/sections/home/HomeApp.tsx) → cinematic `HomeH3` / `HeroCinematic`, #200/#201) is the first consumer of this rule. Explore / Collections / Library copy it later. Under the Room (`html[data-hw-room="1"]`), dummy rows from `fillHomeCardSlots`, `fillExploreCardSlots`, and `insertPromoSlots` render as `Vessel` slots (`Open slot`). While the flag is off, those helpers keep the existing preview books.
 
-**Evening Desk** maps objects as: continue covers are flat catalog art (no 2.5D book model on this surface); continue copy leftover hosts an additive geometric night-window vignette with incense (`ContinueNightWindow` — quarter-oval arch clipped by the card edge); streak heat → `EmberCore` plus a seven-day rail; empty continue → `Vessel`; spine row → `BookSpine` via `StorySpineShelf`. Genre drawers use color-masked glyphs. Weekly prompt uses CSS/SVG door geometry, not a filled illustration.
+**Cinematic Home** maps objects as: face-out covers + shared H3 plank; Up-next / Story shelf spines via the shared kit; reading ritual uses **flat** streak dots (no glow); weekly prompt is a CSS/token band (not a filled illustration); genre / CapStats / hover badges use the r15c `HwPackIcon` pack. Legacy **Evening Desk** (continue night-window, `EmberCore` rail, genre drawers) is not mounted.
 
 Containers that are already geometric stay geometric: Weekly Prompt door SVG, Community CTA lattice.
 
@@ -115,6 +115,8 @@ Cover-facing book object. Reuses `deriveBookPresentation` dye/material; thicknes
 
 Empty-slot chrome: framed ivory panel, grain, geometric motif. Used for dummy hero peeks, no-Continue, no-Latest, zero-streak. Not a dashed fake cover.
 
+While the Room flag is on, the same component is the shared empty and error state. `mark` swaps the motif for a Set 4b partial (`mark-vessel`, `mark-lamp`, `mark-shelf`, `mark-door`, `mark-hearth`, `mark-desk`): 64 px, `aria-hidden`, token colour only. The shelf mark is empty rails. None of the marks draw a book. `tone="error"` is `role="alert"` plus one sentence and one action. Loading is `Skeleton`, and its sheen is static under reduced motion and `data-hw-fx="off"`. Flag off does not show the mark.
+
 ## EmberCore
 
 Layered ember for Reading Streak when `streak_days > 0`. Geometry + irregular glow; heat scales with days. Zero streak uses Vessel.
@@ -137,9 +139,20 @@ No back-panel “container” — the shelf sits on the page canvas. Scroll owne
 - Honor `prefers-reduced-motion` (disable lift transforms)
 - Avoid deep trees and expensive filters on every spine
 
+## Where Home and Explore paint
+
+H3 (`frontend/src/sections/home/h3/` plus `frontend/src/shared/h3/`) and the Explore shelf wall (`frontend/src/sections/explore/shelf/`) do **not** mount `BookSpine` / `ShelfScene`. They draw procedural spine/cover DOM backed by `hw_spine_public` and reader token compositing (`--hw-rp-grad-*`, `--hw-r-*` radii). Shelf vs hero plank CSS is split: `.hw-h3 .shelf .plank` for rails, `.hw-h3 .hero.cin .xfront .plank` for the cinematic featured row.
+
+- A story with a cover uses `hw_spine_public` on Home and the cover image on Explore.
+- A story without a cover uses a cloth face (CSS colour from the slug on Home; title on a cloth block on Explore). That cloth is a fallback for a real story, not a fake book.
+- H3 drops `is_dummy` cards. Empty sections render nothing.
+- Genre stacks on Home are covers and cloth flats. They are not the genre-seal component and they are not drawers.
+
+`BookSpine`, `StoryCover`, `ShelfScene`, `Vessel`, and `EmberCore` stay the shared kit for the other islands and for Storybook. Room-on recolour rules in the catalog still apply when those components mount under `html[data-hw-room="1"]`.
+
 ## Roadmap
 
-Live on Home: `book-spine`, `book-cover`, `shelf`, `vessel`, `ember`, `genre-seal`.
+The shared kit above is what Storybook and the other islands mount. Home’s live shelf is the H3 paint in the previous section, not `ShelfScene`.
 
 | Kind        | Intent                                      |
 |-------------|---------------------------------------------|

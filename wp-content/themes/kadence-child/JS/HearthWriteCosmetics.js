@@ -54,7 +54,10 @@
 
   function activatePanel(id) {
     root.querySelectorAll("[data-hw-cosmetics-nav]").forEach(function (n) {
-      n.classList.toggle("is-active", n.getAttribute("data-hw-cosmetics-nav") === id);
+      var on = n.getAttribute("data-hw-cosmetics-nav") === id;
+      n.classList.toggle("is-active", on);
+      n.classList.toggle("on", on);
+      n.setAttribute("aria-selected", on ? "true" : "false");
     });
     root.querySelectorAll("[data-hw-cosmetics-panel]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-hw-cosmetics-panel") !== id;
@@ -116,104 +119,94 @@
   }
 
   function renderPackPreview(item) {
-    var packId = escapeHtml(item.pack_id || item.asset_key || "");
-    var html = '<div class="hw-cosmetics__pack-preview" aria-hidden="true">';
-    if (item.theme_url) {
-      html +=
-        '<img class="hw-cosmetics__pack-scene" src="' +
-        escapeHtml(item.theme_url) +
-        '" alt="" loading="lazy" decoding="async" />';
+    if (item && item.theme_url && !item.frame_url) {
+      return '<div class="m2c-room-card__media m2c-shop-win" aria-hidden="true"><img src="' + escapeHtml(item.theme_url) + '" alt="" loading="lazy" decoding="async" /></div>';
     }
-    if (item.avatar_url) {
-      html +=
-        '<span class="hw-flair-avatar hw-cosmetics__pack-avatar hw-cosmetic-pack hw-cosmetic-pack--' +
-        packId +
-        '"><img class="hw-profile__avatar" src="' +
-        escapeHtml(item.avatar_url) +
-        '" alt="" width="64" height="64" loading="lazy" decoding="async" />';
-      if (item.frame_url) {
-        html +=
-          '<span class="hw-cosmetic-frame" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="' +
-          escapeHtml(item.frame_url) +
-          '" alt="" /></span>';
-      }
-      html += "</span>";
+    var id = String(item.pack_id || item.asset_key || "");
+    var colors = (cfg.packSwatches && cfg.packSwatches[id]) || [];
+    var style = "";
+    if (colors.length >= 3) {
+      style =
+        ' style="--hw-cp-a:' +
+        escapeHtml(colors[0]) +
+        ";--hw-cp-b:" +
+        escapeHtml(colors[1]) +
+        ";--hw-cp-c:" +
+        escapeHtml(colors[2]) +
+        ';"';
     }
-    html += "</div>";
-    return html;
+    return '<div class="hw-cosmetics__swatch"' + style + ' aria-hidden="true"><i></i><i></i><i></i></div>';
+  }
+
+  var CAT_LABELS = {
+    theme_pack: "Theme packs",
+    pack: "Themes",
+    banner: "Banners",
+    badge: "Badges",
+    username_effect: "Username effects",
+  };
+
+  function priceLabel(item, i18n) {
+    if (!item.price) return "";
+    if (item.currency_type === "site_currency") return item.price + " " + (i18n.wisps || "Wisps");
+    return item.price + " " + (i18n.embers || "Embers");
+  }
+
+  function renderClayCard(item, mode) {
+    var i18n = cfg.i18n || {};
+    var pack = isPack(item);
+    var rarity = escapeHtml(item.rarity || "common");
+    var owned = !!item.owned || mode === "inventory";
+    var price = priceLabel(item, i18n);
+    var action = "";
+    if (mode === "shop") {
+      if (item.kind === "room_theme") {
+        action = '<button type="button" class="cbtn sm m2-block' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip theme") + "</button>";
+      } else if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
+      else if (item.purchasable) action = '<button type="button" class="cbtn pri sm m2-block" data-hw-buy="' + item.id + '">Buy</button>';
+      else action = '<span class="m2c-note">' + escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") + "</span>";
+    } else if (item.equipped) {
+      action = '<button type="button" class="cbtn sm m2-block" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
+    } else if (pack) {
+      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+    } else {
+      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+    }
+    var preview = pack
+      ? renderPackPreview(item)
+      : '<div class="hw-cosmetic-preview--' + escapeHtml(item.asset_key || "") + '" aria-hidden="true"></div>';
+    return (
+      '<article class="' + (pack ? "m2c-pk" : "md-well m2c-it") + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
+      (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") + ">" +
+      (owned ? '<span class="m2c-own-b">Owned</span>' : "") +
+      '<div class="m2c-pv">' + preview + "</div>" +
+      '<div class="m2c-ih"><h3>' + escapeHtml(item.name) + '</h3><span class="md-chip r-' + rarity + '">' + rarity + "</span></div>" +
+      '<div class="m2c-pr">' + (price ? '<span class="m2c-p">' + escapeHtml(price) + "</span>" : "") +
+      (item.acquisition_label ? '<span class="m2c-note">' + escapeHtml(item.acquisition_label) + "</span>" : "") +
+      "</div>" + action + "</article>"
+    );
   }
 
   function renderShopCards(items) {
-    if (!items || !items.length) {
-      return '<p class="hw-cosmetics__empty">Nothing here yet.</p>';
+    if (!items || !items.length) return '<p class="m2c-empty">Nothing here yet.</p>';
+    var packs = [];
+    var cats = {};
+    items.forEach(function (item) {
+      if (isPack(item)) packs.push(item);
+      else {
+        var cat = item.category || "other";
+        (cats[cat] = cats[cat] || []).push(item);
+      }
+    });
+    var html = "";
+    if (packs.length) {
+      html += '<header class="csh"><h2 class="cst">Theme packs</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span></div></header><div class="m2c-packs">' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div>";
     }
-    var i18n = cfg.i18n || {};
-    return items
-      .map(function (item) {
-        var pack = isPack(item);
-        var actions = "";
-        if (item.owned) {
-          actions = '<span class="hw-cosmetics__owned">' + escapeHtml(i18n.owned || "Owned") + "</span>";
-        } else if (item.purchasable) {
-          var label =
-            item.currency_type === "site_currency"
-              ? item.price + " " + (i18n.wisps || "Wisps")
-              : item.price + " " + (i18n.embers || "Embers");
-          actions =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--buy" data-hw-buy="' +
-            item.id +
-            '">' +
-            escapeHtml(label) +
-            "</button>";
-        } else if (item.source_type === "earned" || item.source_type === "author_tied") {
-          actions =
-            '<span class="hw-cosmetics__earn">' +
-            escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") +
-            "</span>";
-        } else if (item.is_seasonal && !item.in_season) {
-          actions = '<span class="hw-cosmetics__season">' + escapeHtml(i18n.returnsLater || "Returns later") + "</span>";
-        } else {
-          actions = '<span class="hw-cosmetics__earn">Unavailable</span>';
-        }
-        var preview = pack
-          ? renderPackPreview(item)
-          : '<div class="hw-cosmetics__card-preview hw-cosmetic-preview--' +
-            escapeHtml(item.asset_key || "") +
-            '" aria-hidden="true"></div>';
-        var blurb = item.blurb
-          ? '<p class="hw-cosmetics__card-blurb">' + escapeHtml(item.blurb) + "</p>"
-          : "";
-        return (
-          '<article class="hw-cosmetics__card rarity-' +
-          escapeHtml(item.rarity) +
-          (pack ? " hw-cosmetics__card--pack" : "") +
-          '" data-item-id="' +
-          item.id +
-          '"' +
-          (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
-          ">" +
-          preview +
-          '<div class="hw-cosmetics__card-body">' +
-          '<h3 class="hw-cosmetics__card-title">' +
-          escapeHtml(item.name) +
-          "</h3>" +
-          blurb +
-          '<p class="hw-cosmetics__card-meta">' +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.rarity) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.acquisition_label) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(pack ? "Theme pack" : item.category) +
-          "</span></p>" +
-          '<div class="hw-cosmetics__card-actions">' +
-          actions +
-          "</div></div></article>"
-        );
-      })
-      .join("");
+    Object.keys(cats).forEach(function (cat) {
+      var label = CAT_LABELS[cat] || cat.replace(/_/g, " ");
+      html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">' + escapeHtml(label) + '</h2><div class="cshr"><span class="clay-pill lib-count">' + cats[cat].length + '</span></div></header><div class="m2c-grid">' + cats[cat].map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+    });
+    return html;
   }
 
   function refreshInventory() {
@@ -229,68 +222,17 @@
   }
 
   function renderInventoryCards(items) {
-    var i18n = cfg.i18n || {};
-    if (!items || !items.length) {
-      return '<p class="hw-cosmetics__empty">Nothing owned yet.</p>';
+    if (!items || !items.length) return '<p class="m2c-empty">Nothing owned yet.</p>';
+    var loadout = root.querySelector("[data-hw-cosmetics-loadout]");
+    if (loadout) {
+      var equipped = items.filter(function (item) { return item.equipped; });
+      loadout.innerHTML = equipped.length
+        ? equipped.map(function (item) {
+            return "<span>" + escapeHtml(CAT_LABELS[item.category] || item.category || "Item") + "<b>" + escapeHtml(item.name) + "</b></span>";
+          }).join("")
+        : "<span>Nothing equipped.</span>";
     }
-    return items
-      .map(function (item) {
-        var pack = isPack(item);
-        var btn;
-        if (item.equipped) {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn" data-hw-unequip="' +
-            escapeHtml(pack ? "pack" : item.category) +
-            '">' +
-            escapeHtml(i18n.unequip || "Unequip") +
-            "</button>";
-        } else if (pack) {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip-pack="' +
-            escapeHtml(item.pack_id) +
-            '">' +
-            escapeHtml(i18n.equip || "Equip") +
-            "</button>";
-        } else {
-          btn =
-            '<button type="button" class="hw-cosmetics__btn hw-cosmetics__btn--ember" data-hw-equip="' +
-            item.id +
-            '">' +
-            escapeHtml(i18n.equip || "Equip") +
-            "</button>";
-        }
-        var preview = pack
-          ? renderPackPreview(item)
-          : '<div class="hw-cosmetics__card-preview hw-cosmetic-preview--' +
-            escapeHtml(item.asset_key || "") +
-            '" aria-hidden="true"></div>';
-        return (
-          '<article class="hw-cosmetics__card rarity-' +
-          escapeHtml(item.rarity) +
-          (pack ? " hw-cosmetics__card--pack" : "") +
-          '" data-item-id="' +
-          item.id +
-          '"' +
-          (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
-          ">" +
-          preview +
-          '<div class="hw-cosmetics__card-body">' +
-          '<h3 class="hw-cosmetics__card-title">' +
-          escapeHtml(item.name) +
-          "</h3>" +
-          '<p class="hw-cosmetics__card-meta">' +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.rarity) +
-          "</span>" +
-          '<span class="hw-cosmetics__pill">' +
-          escapeHtml(item.acquisition_label) +
-          "</span></p>" +
-          '<div class="hw-cosmetics__card-actions">' +
-          btn +
-          "</div></div></article>"
-        );
-      })
-      .join("");
+    return items.map(function (item) { return renderClayCard(item, "inventory"); }).join("");
   }
 
   function bindCardActions(scope) {
@@ -348,6 +290,44 @@
         });
       });
     });
+    (scope || root).querySelectorAll("[data-hw-room-theme-equip]").forEach(function (btn) {
+      if (btn.dataset.hwBoundRoom) return;
+      btn.dataset.hwBoundRoom = "1";
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-hw-room-theme-equip") || "ember";
+        var payload = { theme: key };
+        if (key === "obsidian") {
+          payload.scheme = "dark";
+        }
+        post("hw_ui_theme_save", payload).then(function (res) {
+          if (!res || !res.success) {
+            showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
+            return;
+          }
+          var html = document.documentElement;
+          html.setAttribute("data-hw-theme", key);
+          if (key === "obsidian") {
+            html.setAttribute("data-theme", "dark");
+            html.setAttribute("data-hw-palette", "dark");
+            html.setAttribute("data-hw-scheme", "dark");
+            try { localStorage.setItem("hw:sitePalette", "dark"); } catch (e) {}
+          }
+          root.querySelectorAll("[data-hw-room-theme-equip]").forEach(function (b) {
+            var on = b.getAttribute("data-hw-room-theme-equip") === key;
+            b.disabled = on;
+            b.classList.toggle("pri", !on);
+            b.textContent = on ? (cfg.i18n.equipped || "Equipped") : "Equip theme";
+            var card = b.closest("[data-hw-room-card], .m2c-pk");
+            if (card) {
+              card.classList.toggle("is-equipped", on);
+              card.classList.toggle("eq", on);
+              card.classList.toggle("on", on);
+            }
+          });
+          showMsg(cfg.i18n.equipped || "Equipped.", true);
+        });
+      });
+    });
   }
 
   var filters = root.querySelector("[data-hw-cosmetics-filters]");
@@ -356,6 +336,22 @@
       sel.addEventListener("change", filterShop);
     });
   }
+
+  root.querySelectorAll("[data-hw-theme-part-toggle]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var part = input.getAttribute("data-hw-theme-part-toggle");
+      if (!part) return;
+      var val = input.checked ? "1" : "0";
+      document.documentElement.setAttribute("data-hw-theme-" + part, val);
+      var payload = {};
+      payload[part] = val;
+      post("hw_ui_theme_parts_save", payload).then(function (res) {
+        if (!res || !res.success) {
+          showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
+        }
+      });
+    });
+  });
 
   bindCardActions(root);
 })();

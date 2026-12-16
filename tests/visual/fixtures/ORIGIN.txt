@@ -1,0 +1,3 @@
+Frozen clay source for the visual CI check.
+Copied from the clay handoff easy pages (login, about, 404) and the stylesheets those pages link.
+The check renders this directory. It does not read docs/design and it does not boot WordPress.

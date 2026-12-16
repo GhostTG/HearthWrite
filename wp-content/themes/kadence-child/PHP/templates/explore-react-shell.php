@@ -1,6 +1,7 @@
 <?php
 /**
  * React Explore shell — global nav + #hw-explore-root only.
+ * Batch 2: ExploreShelf clay only (no Room wall SVG stack).
  */
 if (!defined('ABSPATH')) {
     exit;

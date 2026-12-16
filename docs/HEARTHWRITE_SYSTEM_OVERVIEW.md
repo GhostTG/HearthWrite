@@ -205,10 +205,11 @@ Engagement, progression, and profile surfaces share a **hook-first contract** (s
 
 - **One authoritative record per action** — domain modules write SoT tables/meta, then emit hooks.
 - **Separate dimensions** — Commons Trust ≠ dual-track XP ≠ Weekly Prompt applause ≠ Studio Fan Score ≠ Dedication.
-- **Profile is a consumer** — no XP grants or trust recalc in profile PHP.
+- **Profile is a consumer** — no XP grants, badge evaluation (`*_milestones_recalc`) or trust recalc on any render (profile, Studio, nav, Home). Enforced by `GamReadOnlyRenderTest` (v3; current code still recalcs on render — see `gamification.md` §3.3).
+- **Gamification rules** — single source of truth in [`gamification.md`](gamification.md).
 - **Phases 0–7 complete:** discussion hooks, progression SoT repair, Dedication fix, Trust quality policy, composed activity feed, profile Activity tab, expanded quest catalog, HearthCoin touchpoint docs.
 
-Dev tools: `tools/hw-snapshot-progression-state.php` (`--reconcile` for behavior XP backfill); `tools/hw-audit-trust-scores.php` (`--recalc` for trust policy preview).
+Dev tools: `wp hw gam …` (ledger, rebuild, reverse, badges, flags, audit, migrate-v3); `tools/hw-snapshot-progression-state.php` (snapshots; `--reconcile` retired in v3); `tools/hw-audit-trust-scores.php` (`--recalc` for trust policy preview).
 
 ---
 

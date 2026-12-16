@@ -52,6 +52,11 @@ function hwClamp(n, min, max) {
 }
 
 function hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2) {
+  /* Cream ink on dark dyed shells — ThemePacks light --hw-text* must not win. */
+  const ink = hwHslToRgb(36, 0.22, 0.94);
+  const inkStrong = hwHslToRgb(36, 0.18, 0.97);
+  const inkSoft = hwHslToRgb(32, 0.28, 0.86);
+  const inkMuted = hwHslToRgb(28, 0.22, 0.68);
   return {
     "--hw-story-void": hwCoverHex(voidRgb),
     "--hw-bg-deep": hwCoverHex(voidRgb),
@@ -72,7 +77,20 @@ function hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgS
     "--hw-gold-rgb": hwCoverChannel(gold),
     "--hw-accent": hwCoverHex(flame),
     "--hw-accent-light": hwCoverHex(flameLight),
-    "--hw-cta": hwCoverHex(flame)
+    "--hw-cta": hwCoverHex(flame),
+    "--hw-text": hwCoverHex(ink),
+    "--hw-text-strong": hwCoverHex(inkStrong),
+    "--hw-text-soft": hwCoverHex(inkSoft),
+    "--hw-text-muted": hwCoverHex(inkMuted),
+    "--hw-muted": hwCoverHex(inkMuted),
+    "--hw-muted-2": hwCoverHex(hwHslToRgb(28, 0.16, 0.58)),
+    "--hw-text-rgb": hwCoverChannel(ink),
+    "--hw-chrome-canvas": hwCoverHex(voidRgb),
+    "--hw-chrome-ink": hwCoverHex(inkMuted),
+    "--hw-chrome-link": hwCoverHex(inkSoft),
+    "--hw-nav-text": hwCoverHex(ink),
+    "--hw-nav-text-soft": hwCoverHex(inkSoft),
+    "--hw-nav-muted": hwCoverHex(inkMuted)
   };
 }
 
@@ -194,7 +212,19 @@ function hwSampleCoverPalette(img) {
   return hwPackCoverPalette(flame, flameLight, flameDeep, gold, voidRgb, bg, bgSoft, card, card2);
 }
 
+function hwStoryHeroHasMetaPalette(root) {
+  if (!root || !root.getAttribute) return false;
+  if (root.getAttribute("data-hw-palette") === "meta") return true;
+  const page = root.classList && root.classList.contains("hw-story-page")
+    ? root
+    : (root.querySelector ? root.querySelector(".hw-story-page") : null);
+  return !!(page && page.getAttribute("data-hw-palette") === "meta");
+}
+
 function hwApplyCoverDye(root) {
+  /* P1B-02 stamps this when hw_cover_palette is in use. Until then the sampler runs. */
+  if (hwStoryHeroHasMetaPalette(root)) return;
+  if (root.classList && root.classList.contains("hw-story-page--clay")) return;
   const img = root.querySelector("img.hw-cover");
   if (!img) return;
   const src = img.getAttribute("src") || "";
@@ -205,30 +235,70 @@ function hwApplyCoverDye(root) {
     const palette = hwSampleCoverPalette(img);
     if (!palette) return;
     const page = root.classList.contains("hw-story-page") ? root : document.querySelector(".hw-story-page");
+    const bodyKeys = [
+      "--hw-story-void",
+      "--hw-bg",
+      "--hw-bg-deep",
+      "--hw-bg-soft",
+      "--hw-bg-deep-rgb",
+      "--hw-text",
+      "--hw-text-strong",
+      "--hw-text-soft",
+      "--hw-text-muted",
+      "--hw-muted",
+      "--hw-muted-2",
+      "--hw-text-rgb",
+      "--hw-chrome-canvas",
+      "--hw-chrome-ink",
+      "--hw-chrome-link",
+      "--hw-nav-text",
+      "--hw-nav-text-soft",
+      "--hw-nav-muted",
+      "--hw-flame",
+      "--hw-flame-light",
+      "--hw-flame-rgb",
+      "--hw-flame-light-rgb"
+    ];
     if (page) {
       Object.keys(palette).forEach(function (key) {
         page.style.setProperty(key, palette[key]);
       });
     }
-    document.body.style.setProperty("--hw-story-void", palette["--hw-story-void"]);
+    bodyKeys.forEach(function (key) {
+      if (palette[key]) document.body.style.setProperty(key, palette[key]);
+    });
+    document.documentElement.style.setProperty("--hw-story-void", palette["--hw-story-void"]);
   };
 
   if (img.complete) paint();
   else img.addEventListener("load", paint, { once: true });
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+function hwBootStoryCoverDye() {
   const root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
   hwApplyCoverDye(root);
+}
+
+/* Run as soon as possible — waiting only for DOMContentLoaded flashes light packs. */
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", hwBootStoryCoverDye, { once: true });
+} else {
+  hwBootStoryCoverDye();
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  const root = document.querySelector("[data-hw-story-root]");
+  if (!root) return;
   const hasCore = typeof HearthwriteCore !== "undefined";
 
   const storyId = root.dataset.storyId;
   let chapterSortValue = "asc";
   let activeDropdown = null;
+  let modalOpener = null;
 
   const labels = {
-    none: "Set Reader Status",
+    none: "+ Want to Read",
     want_to_read: "Want to Read",
     currently_reading: "Currently Reading",
     on_hold: "On Hold",
@@ -254,7 +324,15 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(res => res.json());
   }
 
-  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox], [data-hw-art-submit-modal]";
+  const STORY_MODAL_SELECTOR = "[data-hw-review-modal], [data-hw-cover-modal], [data-hw-description-modal], [data-hw-rating-modal], [data-hw-art-lightbox], [data-hw-art-submit-modal], [data-hw-boost-modal], [data-hw-tip-modal]";
+
+  function storyModalOpenSelector() {
+    return STORY_MODAL_SELECTOR.split(",").map(part => part.trim() + ".is-open").join(",");
+  }
+
+  function modalFocusables(modal) {
+    return Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length > 0);
+  }
 
   function isInsideStorySystem(el) {
     return (
@@ -265,7 +343,9 @@ document.addEventListener("DOMContentLoaded", function () {
       el.closest("[data-hw-description-modal]") ||
       el.closest("[data-hw-rating-modal]") ||
       el.closest("[data-hw-art-lightbox]") ||
-      el.closest("[data-hw-art-submit-modal]")
+      el.closest("[data-hw-art-submit-modal]") ||
+      el.closest("[data-hw-boost-modal]") ||
+      el.closest("[data-hw-tip-modal]")
     );
   }
 
@@ -290,7 +370,12 @@ document.addEventListener("DOMContentLoaded", function () {
       activeDropdown = null;
     }
 
-    root.querySelectorAll(".is-open").forEach(el => el.classList.remove("is-open"));
+    // Only this file's dropdowns. The inline reader (discussion panel, comment menus) owns its
+    // own is-open state; stripping it here collapsed the discussion on every scroll.
+    root.querySelectorAll(".is-open").forEach(el => {
+      if (el.closest("[data-reader-discussion], [data-hw-reader-embed], .hw-chapter-reader")) return;
+      el.classList.remove("is-open");
+    });
   }
 
   function openDropdown(btn, wrap, menu, homeSelector, minWidth) {
@@ -323,18 +408,41 @@ document.addEventListener("DOMContentLoaded", function () {
     const modal = document.querySelector(selector);
     if (!modal) return;
 
+    if (!document.querySelector(storyModalOpenSelector())) {
+      modalOpener = document.activeElement;
+    }
+
+    document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(other => {
+      if (other === modal) return;
+      other.classList.remove("is-open");
+      other.setAttribute("aria-hidden", "true");
+    });
+
     modal.classList.add("is-open");
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("hw-modal-open");
+
+    const panel = modal.querySelector("[role='dialog']") || modal;
+    const field = panel.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+    const closer = panel.querySelector("[data-hw-action^='close-']");
+    const focus = field || closer;
+    if (focus) focus.focus();
   }
 
   function closeModals() {
+    const opener = modalOpener;
+    let wasOpen = false;
     document.querySelectorAll(STORY_MODAL_SELECTOR).forEach(modal => {
+      if (modal.classList.contains("is-open")) wasOpen = true;
       modal.classList.remove("is-open");
       modal.setAttribute("aria-hidden", "true");
     });
 
     document.body.classList.remove("hw-modal-open");
+    modalOpener = null;
+    if (wasOpen && opener && typeof opener.focus === "function") {
+      opener.focus();
+    }
   }
 
   function setStars(slider, value) {
@@ -554,6 +662,7 @@ document.addEventListener("DOMContentLoaded", function () {
     visibleCards.sort((a, b) => {
       if (reviewSortValue === "recent") return Number(b.dataset.reviewDate || 0) - Number(a.dataset.reviewDate || 0);
       if (reviewSortValue === "rating") return Number(b.dataset.reviewScore || 0) - Number(a.dataset.reviewScore || 0);
+      if (reviewSortValue === "critical") return Number(a.dataset.reviewScore || 0) - Number(b.dataset.reviewScore || 0);
       return Number(b.dataset.reviewHelpful || 0) - Number(a.dataset.reviewHelpful || 0);
     });
     visibleCards.forEach(card => list.appendChild(card));
@@ -718,7 +827,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const label = document.querySelector("[data-hw-status-label]");
         if (label) {
-          label.textContent = labels[status] || "Set Reader Status";
+          label.textContent = (!status || status === "none") ? labels.none : (labels[status] || labels.none);
           label.dataset.status = status || "none";
         }
 
@@ -1001,6 +1110,32 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    if (action === "open-boost-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-boost-modal]");
+      return;
+    }
+
+    if (action === "close-boost-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
+    if (action === "open-tip-modal") {
+      e.preventDefault();
+      closeDropdowns();
+      openModal("[data-hw-tip-modal]");
+      return;
+    }
+
+    if (action === "close-tip-modal") {
+      e.preventDefault();
+      closeModals();
+      return;
+    }
+
     if (action === "art-close-lightbox") {
       e.preventDefault();
       closeModals();
@@ -1048,6 +1183,23 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      const modal = document.querySelector(storyModalOpenSelector());
+      if (!modal) return;
+      const items = modalFocusables(modal);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = modal.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if (e.key === "Escape") {
       closeDropdowns();
       closeModals();
