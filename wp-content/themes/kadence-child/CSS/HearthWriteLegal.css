@@ -151,37 +151,6 @@ body.hw-bare-page :is(.site, #wrapper, .content-bg, .content-area, .entry-conten
   text-underline-offset: 3px;
 }
 
-/* Room flag still prints this footer. Drop the old floor, border, and ink
-   so the clay strip is the only band (flag on or off). */
-html[data-hw-room="1"] #colophon:has(.cfoot),
-html[data-hw-room="1"] #colophon:has(.cfoot) .site-footer {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  color: var(--muted) !important;
-}
-
-html[data-hw-room="1"] #colophon:has(.cfoot)::before,
-html[data-hw-room="1"] #colophon:has(.cfoot)::after,
-html[data-hw-room="1"] #colophon:has(.cfoot) .footer-widget-area-inner::before,
-html[data-hw-room="1"] #colophon:has(.cfoot) .footer-widget-area-inner::after {
-  content: none !important;
-  display: none !important;
-  height: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-}
-
-html[data-hw-room="1"] #colophon .cfoot .flogo {
-  color: var(--text) !important;
-}
-
-html[data-hw-room="1"] #colophon .cfoot nav a {
-  color: var(--clink) !important;
-}
-
 /* Legal documents: room canvas, wrappers stripped so the slab frames the prose. */
 body.hw-legal-page {
   background: var(--room);

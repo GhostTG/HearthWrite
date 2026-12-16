@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ChapterRow, EntityRow, IndexCategory, StoryLink, StoryTree } from "../types";
-import { chronology, clamp, tick, type TimelineEvent } from "./chronology";
+import { beatLabel, chronology, clamp, FALLBACK_BEATS, type TimelineEvent } from "./chronology";
 import { roundAxis, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
 import "./timeline-board.css";
 
@@ -10,7 +10,7 @@ const CARD = 142;
 const pct = (n: number) => `${n}%`;
 const hasId = (marker: MarkerDraft): marker is TimelineEvent => Boolean(marker.id);
 type Mode = "move" | "start" | "end";
-type Drag = { event: TimelineEvent; lane: string; row: number; start: number; end: number };
+type ComposeDraft = { lane: string; axis: number } | null;
 
 export function TimelineBoard({
   chapters, tree, entities, links, categories, onAddCategory, markers, selectedId, onSelect,
@@ -39,10 +39,10 @@ export function TimelineBoard({
   const [factor, setZoom] = useState(1);
   const [filter, setFilter] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const [composer, setComposer] = useState(false);
+  const [composer, setComposer] = useState<ComposeDraft>(null);
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [categoryError, setCategoryError] = useState("");
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, setDrag] = useState<{ event: TimelineEvent; lane: string; row: number; start: number; end: number } | null>(null);
   const [localHead, setLocalHead] = useState<number | null>(null);
   const [viewport, setViewport] = useState({ width: 0, left: 0, span: 100 });
   const cleanup = useRef<(() => void) | null>(null);
@@ -96,7 +96,7 @@ export function TimelineBoard({
       observer.disconnect();
       scroller.removeEventListener("scroll", measure);
     };
-  }, []);
+  }, [placed.length]);
   useEffect(() => () => cleanup.current?.(), []);
 
   function pan(value: number) {
@@ -153,7 +153,7 @@ export function TimelineBoard({
     const originalLane = model.details.get(marker.id)!.lane;
     const originalRow = positions.points.get(marker.id)?.row ?? 0;
     const targets = [...(plot.current?.querySelectorAll<HTMLElement>("[data-lane]") ?? [])];
-    const locate = (ev: PointerEvent): Drag => {
+    const locate = (ev: PointerEvent) => {
       const rect = ruler.getBoundingClientRect();
       const dx = (ev.clientX - rect.left - offset) * 100 / rect.width;
       const target = mode === "move" && targets.find((lane) => {
@@ -220,11 +220,26 @@ export function TimelineBoard({
   const start = drag?.start ?? span?.axis_start ?? 0;
   const end = drag?.end ?? span?.axis_end ?? 0;
   const guideEdges = span ? [{ label: "Start", axis: start }, { label: "End", axis: end }] : [];
+  const hasChapters = model.chapterTicks.length > 0;
+  function axisLabel(value: number) {
+    if (!hasChapters) return beatLabel(value);
+    const active = model.chapterTicks.findLast((ch) => ch.axis <= value + 0.5) ?? model.chapterTicks[0];
+    return active ? `Ch. ${active.number}` : beatLabel(value);
+  }
+  function openComposer(lane: string, at: number) {
+    const snapped = roundAxis(clamp(at, 0, 100));
+    (onPlayhead ?? setLocalHead)(snapped);
+    setComposer({ lane: lane || filter || model.lanes[0]?.key || "character", axis: snapped });
+  }
   function card(marker: TimelineEvent, row: number, first: number, last: number, ghost = false) {
     const info = model.details.get(marker.id)!;
     const isSpan = marker.kind === "span";
     const flip = !isSpan && first * viewport.width / 100 > viewport.width - CARD - 8;
-    const range = isSpan ? `${tick(first)}–${roundAxis(last)}` : tick(first);
+    const startLabel = axisLabel(first);
+    const endLabel = axisLabel(last);
+    const range = isSpan
+      ? (startLabel === endLabel ? startLabel : `${startLabel} → ${endLabel}`)
+      : startLabel;
     const badge = info.character && <i className="hw-sm-tl-initial" title={info.character}>{info.character.trim().split(/\s+/).slice(0, 2).map((n) => [...n][0]).join("").toUpperCase()}</i>;
     return (
       <div
@@ -253,8 +268,7 @@ export function TimelineBoard({
     );
   }
 
-  const visibleWidth = viewport.width * viewport.span / 100;
-  const step = (visibleWidth < 420 ? 10 : 4) / factor;
+  const gridStep = hasChapters ? 100 / model.chapterTicks.length : 25;
   function openChapter(id: number, at: number) {
     (onPlayhead ?? setLocalHead)(at);
     onChapter?.(id);
@@ -273,25 +287,52 @@ export function TimelineBoard({
           <button type="button" className="on" aria-label={`Reset zoom, currently ${factor * 100}%`} onClick={() => changeZoom(1)}>{factor * 100}%</button>
           <button type="button" aria-label="Zoom in" disabled={factor === 4} onClick={() => changeZoom(factor * 2)}>+</button>
         </div>
-        {onSplit && <button type="button" className="cbtn sm hw-sm-tl-split" aria-pressed={split} onClick={onSplit}>Split view</button>}
-        {onCreate && <button type="button" className="cbtn sm pri" aria-expanded={composer} onClick={() => setComposer(!composer)}>+ New event</button>}
+        {onSplit && <button type="button" className="hw-sm-btn hw-sm-tl-split" aria-pressed={split} onClick={onSplit}>Split view</button>}
+        {onCreate && (
+          <button
+            type="button"
+            className="hw-sm-btn hw-sm-btn--primary"
+            aria-expanded={Boolean(composer)}
+            onClick={() => (composer ? setComposer(null) : openComposer(filter || model.lanes[0]?.key || "character", head))}
+          >
+            + New event
+          </button>
+        )}
       </div>
       {composer && (
-        <form className="hw-sm-tl-compose" onSubmit={(ev) => {
-          ev.preventDefault();
-          const data = new FormData(ev.currentTarget);
-          const name = String(data.get("event") ?? "").trim();
-          if (!name) return;
-          const kind: MarkerKind = data.get("kind") === "span" ? "span" : "point";
-          const at = kind === "span" ? Math.min(head, 99) : head;
-          onCreate?.({ name, kind, axis_start: at, axis_end: kind === "span" ? Math.min(100, at + 12) : at, summary: "", label: "", label_end: "", track: 0, side: -1, color: "", sort_order: placed.length, attrs: { lane: String(data.get("lane")) } });
-          setComposer(false);
-        }}>
+        <form
+          key={`${composer.lane}:${composer.axis}`}
+          className="hw-sm-tl-compose"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const data = new FormData(ev.currentTarget);
+            const name = String(data.get("event") ?? "").trim();
+            if (!name) return;
+            const kind: MarkerKind = data.get("kind") === "span" ? "span" : "point";
+            const at = kind === "span" ? Math.min(composer.axis, 99) : composer.axis;
+            onCreate?.({
+              name,
+              kind,
+              axis_start: at,
+              axis_end: kind === "span" ? Math.min(100, at + 12) : at,
+              summary: "",
+              label: "",
+              label_end: "",
+              track: 0,
+              side: -1,
+              color: "",
+              sort_order: placed.length,
+              attrs: { lane: String(data.get("lane")) },
+            });
+            setComposer(null);
+          }}
+        >
+          <span className="hw-sm-tl-compose-slot">{axisLabel(composer.axis)}</span>
           <input name="event" aria-label="Event title" placeholder="Event title" required autoFocus />
           <select name="kind" aria-label="Event type"><option value="point">Point</option><option value="span">Span</option></select>
-          <select name="lane" aria-label="Lane" defaultValue={filter || model.lanes[0]?.key}>{model.lanes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select>
-          <button className="cbtn pri">Add Event</button>
-          <button type="button" className="cbtn" onClick={() => setComposer(false)}>Cancel</button>
+          <select name="lane" aria-label="Lane" defaultValue={composer.lane}>{model.lanes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select>
+          <button className="hw-sm-btn hw-sm-btn--primary">Add Event</button>
+          <button type="button" className="hw-sm-btn" onClick={() => setComposer(null)}>Cancel</button>
         </form>
       )}
       {onAddCategory && (
@@ -312,7 +353,7 @@ export function TimelineBoard({
           }}>
             <input name="name" aria-label="Row name" placeholder="Row name" required maxLength={80} />
             <select name="type" aria-label="Row type"><option value="character">Character</option><option value="location">Place</option><option value="note">Note</option></select>
-            <button className="cbtn" disabled={categoryBusy}>Add Row</button>
+            <button className="hw-sm-btn" disabled={categoryBusy}>Add Row</button>
             {categoryError && <span role="alert">{categoryError}</span>}
           </form>
         </details>
@@ -325,7 +366,7 @@ export function TimelineBoard({
         const edge = control?.dataset.edge;
         if (marker && (edge === "move" || edge === "start" || edge === "end")) begin(ev, marker, edge);
       }}>
-        <div className="hw-sm-tl-grid" style={{ "--zoom": factor, "--step": pct(step) } as React.CSSProperties}>
+        <div className="hw-sm-tl-grid" style={{ "--zoom": factor, "--step": pct(gridStep) } as React.CSSProperties}>
           <div className="hw-sm-tl-ruler">
             <div className="hw-sm-tl-name hw-sm-tl-corner"><strong>Tracks</strong><small>{placed.length} events</small></div>
             <div className="hw-sm-tl-scale" ref={axis}>
@@ -345,14 +386,41 @@ export function TimelineBoard({
                 })}
               </div>
               <div className="hw-sm-tl-axis" onPointerDown={moveHead}>
-                {Array.from({ length: Math.floor(100 / step) + 1 }, (_, i) => <span key={i} className={`hw-sm-tl-tick${i * step === 100 ? " is-end" : ""}`} style={{ left: pct(i * step) }}>{tick(i * step)}</span>)}
-                {guideEdges.map(({ label, axis: at }, i) => <span className={`hw-sm-tl-tag${i === 0 && at > 12 || at > 88 ? " is-before" : ""}`} key={label} style={{ left: pct(at) }}>{label} {tick(at)}</span>)}
-                <button type="button" className="hw-sm-tl-head" style={{ left: pct(head) }} aria-label={`Playhead ${tick(head)}`}
+                {hasChapters ? (
+                  model.chapterTicks.map((ch, idx) => {
+                    const nextAxis = model.chapterTicks[idx + 1]?.axis ?? 100;
+                    const spanPct = Math.max(0, nextAxis - ch.axis);
+                    return (
+                      <span
+                        key={ch.id}
+                        className={`hw-sm-tl-tick is-chapter${idx === model.chapterTicks.length - 1 ? " is-end" : ""}`}
+                        style={{ left: pct(ch.axis), width: pct(spanPct) }}
+                        title={`Chapter ${ch.number}: ${ch.title || "Untitled"}`}
+                      >
+                        <strong>Ch. {ch.number}</strong>
+                        {ch.title ? <em>{ch.title}</em> : null}
+                      </span>
+                    );
+                  })
+                ) : (
+                  FALLBACK_BEATS.map((beat, idx) => (
+                    <span
+                      key={beat.label}
+                      className={`hw-sm-tl-tick is-beat${idx === FALLBACK_BEATS.length - 1 ? " is-end" : ""}`}
+                      style={{ left: pct(beat.axis) }}
+                      title={beat.label}
+                    >
+                      {beat.label}
+                    </span>
+                  ))
+                )}
+                {guideEdges.map(({ label, axis: at }, i) => <span className={`hw-sm-tl-tag${i === 0 && at > 12 || at > 88 ? " is-before" : ""}`} key={label} style={{ left: pct(at) }}>{label} {axisLabel(at)}</span>)}
+                <button type="button" className="hw-sm-tl-head" style={{ left: pct(head) }} aria-label={`Playhead ${axisLabel(head)}`}
                   onKeyDown={(ev) => {
                     if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
                     ev.preventDefault();
                     (onPlayhead ?? setLocalHead)(clamp(head + (ev.key === "ArrowLeft" ? -1 : 1), 0, 100));
-                  }}>{tick(head)}</button>
+                  }}>{axisLabel(head)}</button>
               </div>
             </div>
           </div>
@@ -382,13 +450,46 @@ export function TimelineBoard({
                 </button>
                 {!lane.closed && <small>{lane.items.length} {lane.items.length === 1 ? "event" : "events"}</small>}
               </div>
-              <div className="hw-sm-tl-track" style={{ height: lane.height }}>
+              <div
+                className={`hw-sm-tl-track${onCreate && !lane.closed ? " is-clickable" : ""}`}
+                style={{ height: lane.height }}
+                onClick={(ev) => {
+                  if (!onCreate || lane.closed || drag || !(ev.target instanceof Element)) return;
+                  if (ev.target.closest("[data-event]")) return;
+                  const ruler = axis.current;
+                  if (!ruler) return;
+                  const { left, width } = ruler.getBoundingClientRect();
+                  if (!width) return;
+                  const clickedAxis = roundAxis(clamp((ev.clientX - left) * 100 / width, 0, 100));
+                  openComposer(lane.key, clickedAxis);
+                }}
+              >
                 {!lane.closed && lane.items.map((marker) => card(marker, positions.points.get(marker.id)?.row ?? 0, marker.axis_start, marker.axis_end))}
                 {drag?.lane === lane.key && !lane.closed && card(drag.event, drag.row, drag.start, drag.end, true)}
               </div>
             </div>
           ))}
+          <div className="hw-sm-tl-fill" aria-hidden="true">
+            <div className="hw-sm-tl-name" />
+            <div className="hw-sm-tl-track" />
+          </div>
         </div>
+        {placed.length === 0 ? (
+          <div className="hw-sm-tl-empty">
+            <div className="hw-sm-tl-empty-card">
+              <h3>No timeline events</h3>
+              {onCreate ? (
+                <button
+                  type="button"
+                  className="hw-sm-btn hw-sm-btn--primary"
+                  onClick={() => openComposer(filter || model.lanes[0]?.key || "character", head)}
+                >
+                  + New event
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </div>
       <div className="hw-sm-tl-minimap">
         <strong>Navigator</strong>

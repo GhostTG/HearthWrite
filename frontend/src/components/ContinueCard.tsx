@@ -1,11 +1,8 @@
 import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
 import type { ContinueDTO } from "../types/home";
-import { roomUiEnabled } from "../lib/roomUi";
-import { chapterDisplayName } from "../sections/home/roomFormat";
-import { Vessel } from "../visual";
+import { chapterDisplayName } from "../lib/storyFormat";
 import "./continue-card.css";
-import "./room-cards.css";
 
 type ContinueCardProps = {
   item: ContinueDTO;
@@ -46,13 +43,6 @@ export function ContinueCard({ item, lastReadLabel = "" }: ContinueCardProps) {
   );
 
   if (item.is_dummy) {
-    if (roomUiEnabled()) {
-      return (
-        <div className="hw-card-vessel-slot" role="img" aria-label="Open slot">
-          <Vessel variant="portrait" motif="diamond" decorative />
-        </div>
-      );
-    }
     return (
       <div className={className} aria-hidden="true">
         {body}

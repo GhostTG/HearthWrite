@@ -23,9 +23,17 @@ body.hw-profile-page.hw-global-nav-active {
 }
 
 body.hw-profile-page #inner-wrap,
+body.hw-profile-page #content,
+body.hw-profile-page .site-content,
 body.hw-profile-page .content-wrap,
 body.hw-profile-page .content-container.site-container,
+body.hw-profile-page #primary,
+body.hw-profile-page #primary.content-area,
 body.hw-profile-page #primary.site-main,
+body.hw-profile-page .content-area,
+body.hw-profile-page .site-main,
+body.hw-profile-page .entry-content-wrap,
+body.hw-profile-page .entry-content,
 body.hw-profile-page article.page,
 body.hw-profile-page article.type-page {
   padding-top: 0 !important;

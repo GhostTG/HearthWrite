@@ -90,10 +90,27 @@ export type CollectionsWantToRead = {
   view_all_url: string;
 };
 
+export type PublicRecListDTO = {
+  id: number;
+  list_key: string;
+  title: string;
+  description?: string;
+  is_public: boolean;
+  curator_name: string;
+  curator_url?: string;
+  share_url: string;
+  story_count: number;
+  stories: CardDTO[];
+  notes?: Record<string, string>;
+  updated_at?: string;
+};
+
 export type CollectionsPayload = {
   h3?: CollectionsH3Payload;
   /** H3 path: structured shelf. Legacy carousel used CardDTO[]. */
   want_to_read?: CollectionsWantToRead | CardDTO[] | null;
+  active_rec_list?: PublicRecListDTO | null;
+  public_rec_lists?: PublicRecListDTO[];
   /** Default board (weekly) for backward-compatible consumers. */
   best_story?: CardDTO | null;
   popular?: RankedCardDTO[];

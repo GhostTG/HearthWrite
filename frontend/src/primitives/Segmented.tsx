@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import "./segmented.css";
-import "./room-controls.css";
 
 export type SegmentedOption<T extends string = string> = {
   value: T;

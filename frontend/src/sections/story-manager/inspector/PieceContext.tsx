@@ -71,9 +71,8 @@ export default function PieceContext({ entity, note }: { entity?: EntityRow; not
       <header className="hw-sm-pieces-line"><h2>{entity ? "Context" : "Connections"}</h2><span>{badge}</span></header>
       {entity ? (
         <section>
-          <h3>Chapter appearances</h3>
+          <h3>Mentions</h3>
           <ChapterAppearanceGraph chapters={chapters} links={links} entityId={id} onOpen={openChapter} />
-          {rows(appearances, (_kind, chapterId) => openChapter(chapterId))}
           <LinkPicker label="Link a chapter" options={chapterOptions} onPick={(value) => void desk.linkPair("chapter", Number(value), kind, id, "related").catch(desk.fail)} />
         </section>
       ) : (

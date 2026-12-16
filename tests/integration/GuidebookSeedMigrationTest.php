@@ -2,7 +2,7 @@
 
 final class GuidebookSeedMigrationTest extends HearthwriteTestCase {
     public function test_reviewed_copy_preserves_editorial_changes_and_updates_only_the_shipped_record(): void {
-        require_once hw_tests_php_dir() . '/HearthWriteGuidebook.php';
+        require_once hw_tests_resolve_module('HearthWriteGuidebook.php');
         hw_guidebook_register();
         hw_guidebook_ensure_sections();
         hw_guidebook_load_seed();
@@ -27,7 +27,7 @@ final class GuidebookSeedMigrationTest extends HearthwriteTestCase {
     }
 
     public function test_migration_updates_only_the_published_unedited_v13_article(): void {
-        require_once hw_tests_php_dir() . '/HearthWriteGuidebook.php';
+        require_once hw_tests_resolve_module('HearthWriteGuidebook.php');
         hw_guidebook_register();
         hw_guidebook_ensure_sections();
         hw_guidebook_load_seed();

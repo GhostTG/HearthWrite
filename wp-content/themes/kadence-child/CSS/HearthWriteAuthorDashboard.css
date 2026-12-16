@@ -280,7 +280,7 @@ body.hw-author-dashboard-page main.site-main > header {
 }
 
 .hw-author-dash__btn--primary {
-  color: var(--hw-cta-ink, #1a0f08);
+  color: var(--hw-cta-ink);
   background: linear-gradient(135deg, var(--hw-flame-light), var(--hw-flame) 48%, var(--hw-flame-deep) 100%);
   box-shadow: 0 8px 22px rgba(var(--hw-flame-rgb),  0.28);
 }
@@ -1247,7 +1247,7 @@ body.hw-author-dashboard-page main.site-main > header {
   position: relative;
   padding: 3px;
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(201, 114, 79, 0.55), rgba(var(--hw-flame-rgb),  0.35) 42%, rgba(184, 92, 58, 0.2));
+  background: linear-gradient(145deg, rgba(var(--hw-flame-light-rgb), 0.55), rgba(var(--hw-flame-rgb),  0.35) 42%, rgba(var(--hw-flame-rgb), 0.2));
   box-shadow: 0 0 12px rgba(var(--hw-flame-rgb),  0.12);
 }
 
@@ -1977,7 +1977,7 @@ body.hw-author-dashboard-page main.site-main > header {
   border-radius: 999px;
   border: 1px solid rgba(var(--hw-gold-rgb),  0.45);
   background: linear-gradient(135deg, var(--hw-flame-light), var(--hw-flame) 48%, var(--hw-flame-deep) 100%);
-  color: var(--hw-cta-ink, #1a0f08);
+  color: var(--hw-cta-ink);
   font-weight: 800;
   font-size: 0.88rem;
   text-decoration: none;

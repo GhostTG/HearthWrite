@@ -1,67 +1,502 @@
 /* Story page (clay S5): Report popover and body-level overlays
    (cover modal, Boost and Tip dialogs, review/art modals, lightbox, portaled dropdowns). */
 
-.hw-story-tip__panel {
-  display: grid;
-  gap: 10px;
+/* ---------- Shared Tip & Boost Clay Dialogs ---------- */
+
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-review-modal-panel,
+.hw-story-ember-modal__panel {
+  position: relative;
+  width: min(468px, calc(100vw - 32px));
+  padding: 24px 26px 26px;
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  transition: box-shadow 320ms ease;
 }
 
-.hw-story-tip__lead,
-.hw-story-tip__hint {
+.hw-story-ember-modal__head {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 22%, transparent);
+}
+
+.hw-story-ember-modal__title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hw-story-ember-modal__head h2 {
+  margin: 0;
+  font: 600 32px/1 var(--disp);
+  letter-spacing: 0.005em;
+  color: var(--text);
+}
+
+.hw-story-ember-modal__bal {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--ember);
+  font: 700 12px/1 var(--ui);
+  letter-spacing: 0.01em;
+}
+
+.hw-story-ember-modal__body {
+  display: grid;
+  gap: 16px;
+}
+
+.hw-story-ember-modal__lead {
   margin: 0;
   color: var(--muted);
-  font: 400 14px/1.45 var(--ui);
+  font: 400 14.5px/1.55 var(--ui);
 }
 
-.hw-story-tip__form {
+.hw-story-ember-modal__tray {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
 }
 
-.hw-story-tip__form label {
+.hw-story-ember-modal__stat {
   display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font: 600 13px/1.3 var(--ui);
+  gap: 3px;
+  min-width: 0;
 }
 
-.hw-story-tip__form :is(input, textarea) {
-  width: 100%;
-  padding: 10px 12px;
+.hw-story-ember-modal__stat span {
+  color: var(--faint);
+  font: 600 11px/1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hw-story-ember-modal__stat strong {
+  color: var(--text);
+  font: 700 14.5px/1.3 var(--ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-story-ember-modal__form {
+  display: grid;
+  gap: 14px;
+}
+
+.hw-story-ember-modal__presets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hw-story-ember-modal__preset {
+  appearance: none;
+  min-height: 36px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 700 13px/1 var(--ui);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.hw-story-ember-modal__preset:hover {
+  color: var(--ember);
+}
+
+.hw-story-ember-modal__preset.is-selected,
+.hw-story-ember-modal__preset:active {
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--ember);
+}
+
+.hw-story-ember-modal__field {
+  display: grid;
+  gap: 6px;
+}
+
+.hw-story-ember-modal__field-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font: 600 12.5px/1.2 var(--ui);
+}
+
+.hw-story-ember-modal__usd {
+  color: var(--faint);
+  font: 600 12px/1.2 var(--ui);
+  font-style: normal;
+}
+
+.hw-story-ember-modal__input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.hw-story-ember-modal__input-wrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 56px 10px 14px;
+  border: 0;
+  border-radius: var(--r-well);
   background: var(--well);
   box-shadow: var(--recess);
   color: var(--text);
-  font: 600 14px/1.3 var(--ui);
+  font: 700 16px/1.2 var(--ui);
+  -moz-appearance: textfield;
 }
 
-.hw-story-tip__form .cbtn {
-  justify-self: start;
-  min-height: 36px;
-  padding: 0 16px;
+.hw-story-ember-modal__input-wrap input::-webkit-outer-spin-button,
+.hw-story-ember-modal__input-wrap input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.hw-story-ember-modal__unit {
+  position: absolute;
+  right: 14px;
+  color: var(--faint);
+  font: 700 11.5px/1 var(--ui);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.hw-story-ember-modal__form textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 400 14px/1.45 var(--ui);
+  resize: vertical;
+}
+
+.hw-story-ember-modal__form :is(input, textarea)::placeholder {
+  color: var(--faint);
+}
+
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form input,
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form input:focus,
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form input:focus-visible,
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form textarea,
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form textarea:focus,
+:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-story-ember-modal__form textarea:focus-visible,
+.hw-story-ember-modal__form input:focus,
+.hw-story-ember-modal__form textarea:focus {
+  background: var(--well);
+  color: var(--text);
+  caret-color: var(--ember);
+  box-shadow: var(--recess);
+}
+
+.hw-story-ember-modal__form :is(input, textarea)::selection {
+  background: color-mix(in srgb, var(--ember) 34%, transparent);
+  color: var(--text);
+}
+
+.hw-story-ember-modal__form :is(input, textarea):focus-visible,
+.hw-story-ember-modal__preset:focus-visible,
+.hw-story-ember-modal__submit:focus-visible,
+.hw-story-ember-modal__wallet:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+.hw-story-ember-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.hw-story-ember-modal__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
   border: 0;
   border-radius: var(--radius);
   background: var(--pri-shine);
   color: var(--pri-ink);
-  font: 700 13px/1 var(--ui);
+  font: 700 14px/1 var(--ui);
+  text-decoration: none;
   box-shadow: var(--clay-press);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
 }
 
-.hw-story-tip__hint a {
+.hw-story-ember-modal__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.hw-story-ember-modal__submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: var(--recess);
+}
+
+.hw-story-ember-modal__submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hw-story-ember-modal__wallet {
   color: var(--clink);
-  font-weight: 700;
+  font: 600 13.5px/1.2 var(--ui);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.hw-story-tip__msg {
+.hw-story-ember-modal__wallet:hover {
+  color: var(--ember);
+}
+
+.hw-story-ember-modal__msg {
   margin: 0;
+  padding: 10px 13px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
   font: 600 13px/1.4 var(--ui);
-  color: var(--text);
+  color: var(--bad);
 }
 
-:is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-review-modal-panel {
-  width: min(440px, calc(100vw - 48px));
+.hw-story-ember-modal__msg.is-ok {
+  color: var(--ok);
+}
+
+/* ---------- Transaction Success Celebration (Boost / Tip) ---------- */
+
+@keyframes hw-tx-panel-glow {
+  0% {
+    box-shadow: var(--raised);
+  }
+  28% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ember) 58%, transparent),
+      0 0 38px -4px color-mix(in srgb, var(--ember) 46%, transparent),
+      var(--raised);
+  }
+  100% {
+    box-shadow: var(--raised);
+  }
+}
+
+@keyframes hw-tx-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--tx-dx, 0px) * 0.25), -22px, 0) scale(1.15);
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx-dx, 0px), var(--tx-dy, -150px), 0) scale(0.2);
+  }
+}
+
+@keyframes hw-tx-badge-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hw-tx-ring-pulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes hw-tx-check-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hw-tx-stat-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.09);
+    color: var(--gold);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.hw-story-ember-modal__panel.is-tx-celebrating {
+  animation: hw-tx-panel-glow 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hw-tx-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+
+.hw-tx-spark {
+  position: absolute;
+  left: var(--tx-x, 50%);
+  bottom: var(--tx-y, 58px);
+  width: var(--tx-size, 6px);
+  height: var(--tx-size, 6px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--gold) 0%, var(--ember) 58%, transparent 100%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 72%, transparent);
+  animation: hw-tx-spark-rise var(--tx-dur, 1050ms) var(--tx-delay, 0ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hw-tx-spark.is-gold {
+  background: radial-gradient(circle at 35% 35%, var(--paper) 0%, var(--gold) 55%, transparent 100%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 78%, transparent);
+}
+
+.hw-tx-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-well);
+  background: color-mix(in srgb, var(--ember) 12%, var(--well));
+  border: 1px solid color-mix(in srgb, var(--ember) 38%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold) 20%, transparent),
+    0 8px 20px -8px color-mix(in srgb, var(--ember) 34%, transparent);
+  animation: hw-tx-badge-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hw-tx-banner__emblem {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--pri-bot) 68%, transparent);
+}
+
+.hw-tx-banner__emblem::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ember);
+  animation: hw-tx-ring-pulse 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hw-tx-banner__emblem svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hw-tx-banner__emblem path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: hw-tx-check-draw 420ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hw-tx-banner__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hw-tx-banner__title {
+  color: var(--text);
+  font: 700 13.5px/1.25 var(--ui);
+}
+
+.hw-tx-banner__sub {
+  color: var(--muted);
+  font: 500 12.5px/1.35 var(--ui);
+}
+
+.hw-tx-bumped {
+  animation: hw-tx-stat-bump 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-story-ember-modal__panel.is-tx-celebrating,
+  .hw-tx-spark,
+  .hw-tx-banner,
+  .hw-tx-banner__emblem::after,
+  .hw-tx-banner__emblem path,
+  .hw-tx-bumped {
+    animation: none !important;
+  }
+  .hw-tx-sparks {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  :is([data-hw-boost-modal], [data-hw-tip-modal]) .hw-review-modal-panel,
+  .hw-story-ember-modal__panel {
+    padding: 20px 18px 22px;
+  }
+
+  .hw-story-ember-modal__presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .hw-story-hero__links .hw-trust-report > .hw-trust-report-panel {

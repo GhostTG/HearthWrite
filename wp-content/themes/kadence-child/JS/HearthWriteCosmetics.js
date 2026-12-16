@@ -119,6 +119,9 @@
   }
 
   function renderPackPreview(item) {
+    if (item && item.theme_url && !item.frame_url) {
+      return '<div class="m2c-room-card__media m2c-shop-win" aria-hidden="true"><img src="' + escapeHtml(item.theme_url) + '" alt="" loading="lazy" decoding="async" /></div>';
+    }
     var id = String(item.pack_id || item.asset_key || "");
     var colors = (cfg.packSwatches && cfg.packSwatches[id]) || [];
     var style = "";
@@ -136,6 +139,7 @@
   }
 
   var CAT_LABELS = {
+    theme_pack: "Theme packs",
     pack: "Themes",
     banner: "Banners",
     badge: "Badges",
@@ -156,7 +160,9 @@
     var price = priceLabel(item, i18n);
     var action = "";
     if (mode === "shop") {
-      if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
+      if (item.kind === "room_theme") {
+        action = '<button type="button" class="cbtn sm m2-block' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip theme") + "</button>";
+      } else if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
       else if (item.purchasable) action = '<button type="button" class="cbtn pri sm m2-block" data-hw-buy="' + item.id + '">Buy</button>';
       else action = '<span class="m2c-note">' + escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") + "</span>";
     } else if (item.equipped) {
@@ -284,6 +290,44 @@
         });
       });
     });
+    (scope || root).querySelectorAll("[data-hw-room-theme-equip]").forEach(function (btn) {
+      if (btn.dataset.hwBoundRoom) return;
+      btn.dataset.hwBoundRoom = "1";
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-hw-room-theme-equip") || "ember";
+        var payload = { theme: key };
+        if (key === "obsidian") {
+          payload.scheme = "dark";
+        }
+        post("hw_ui_theme_save", payload).then(function (res) {
+          if (!res || !res.success) {
+            showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
+            return;
+          }
+          var html = document.documentElement;
+          html.setAttribute("data-hw-theme", key);
+          if (key === "obsidian") {
+            html.setAttribute("data-theme", "dark");
+            html.setAttribute("data-hw-palette", "dark");
+            html.setAttribute("data-hw-scheme", "dark");
+            try { localStorage.setItem("hw:sitePalette", "dark"); } catch (e) {}
+          }
+          root.querySelectorAll("[data-hw-room-theme-equip]").forEach(function (b) {
+            var on = b.getAttribute("data-hw-room-theme-equip") === key;
+            b.disabled = on;
+            b.classList.toggle("pri", !on);
+            b.textContent = on ? (cfg.i18n.equipped || "Equipped") : "Equip theme";
+            var card = b.closest("[data-hw-room-card], .m2c-pk");
+            if (card) {
+              card.classList.toggle("is-equipped", on);
+              card.classList.toggle("eq", on);
+              card.classList.toggle("on", on);
+            }
+          });
+          showMsg(cfg.i18n.equipped || "Equipped.", true);
+        });
+      });
+    });
   }
 
   var filters = root.querySelector("[data-hw-cosmetics-filters]");
@@ -292,6 +336,22 @@
       sel.addEventListener("change", filterShop);
     });
   }
+
+  root.querySelectorAll("[data-hw-theme-part-toggle]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var part = input.getAttribute("data-hw-theme-part-toggle");
+      if (!part) return;
+      var val = input.checked ? "1" : "0";
+      document.documentElement.setAttribute("data-hw-theme-" + part, val);
+      var payload = {};
+      payload[part] = val;
+      post("hw_ui_theme_parts_save", payload).then(function (res) {
+        if (!res || !res.success) {
+          showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
+        }
+      });
+    });
+  });
 
   bindCardActions(root);
 })();

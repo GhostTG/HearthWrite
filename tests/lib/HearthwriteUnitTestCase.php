@@ -20,6 +20,26 @@ abstract class HearthwriteUnitTestCase extends TestCase {
     }
 
     /**
+     * Resolve a child-theme PHP module filename through PHP/manifest.php.
+     *
+     * @param string $basename
+     * @return string
+     */
+    protected static function resolve_module($basename) {
+        $php_dir = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP';
+        if (!function_exists('kchw_hw_resolve_php_path')) {
+            $manifest = $php_dir . '/manifest.php';
+            if (is_readable($manifest)) {
+                require_once $manifest;
+            }
+        }
+        if (function_exists('kchw_hw_resolve_php_path')) {
+            return kchw_hw_resolve_php_path((string) $basename);
+        }
+        return $php_dir . '/' . ltrim((string) $basename, '/\\');
+    }
+
+    /**
      * Require a child-theme PHP module for unit testing.
      *
      * Only pass modules that define pure helpers; anything that calls WordPress
@@ -29,7 +49,7 @@ abstract class HearthwriteUnitTestCase extends TestCase {
      * @return void
      */
     protected static function require_module($basename) {
-        $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/' . $basename;
+        $path = self::resolve_module($basename);
         if (!is_readable($path)) {
             self::fail('Module not readable: ' . $basename);
         }

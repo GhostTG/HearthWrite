@@ -49,9 +49,7 @@ export const COMPONENTS = [
   { id: "Cluster", kind: "primitive", path: "frontend/src/primitives/Cluster.tsx" },
   { id: "Icon", kind: "primitive", path: "frontend/src/primitives/Icon.tsx" },
   { id: "Stage", kind: "primitive", path: "frontend/src/primitives/Stage.tsx" },
-  { id: "SectionHead", kind: "primitive", path: "frontend/src/primitives/SectionHead.tsx" },
   { id: "DiscoveryGrid", kind: "primitive", path: "frontend/src/primitives/DiscoveryGrid.tsx" },
-  { id: "Skeleton", kind: "primitive", path: "frontend/src/primitives/Skeleton.tsx" },
   { id: "StoryCard", kind: "composite", path: "frontend/src/components/StoryCard.tsx" },
   { id: "PromoCard", kind: "composite", path: "frontend/src/components/PromoCard.tsx" },
   { id: "Rail", kind: "composite", path: "frontend/src/components/Rail.tsx" },
@@ -65,7 +63,6 @@ export const COMPONENTS = [
   { id: "BookshelfRow", kind: "composite", path: "frontend/src/components/BookshelfRow.tsx" },
   { id: "StoryBook", kind: "composite", path: "frontend/src/components/StoryBook.tsx" },
   { id: "BookSpine", kind: "visual", path: "frontend/src/visual/BookSpine.tsx" },
-  { id: "RoomDefs", kind: "visual", path: "frontend/src/visual/room/RoomDefs.tsx" },
   { id: "ShelfScene", kind: "visual", path: "frontend/src/visual/ShelfScene.tsx" },
   { id: "FeaturedStoryStackCard", kind: "composite", path: "frontend/src/components/FeaturedStoryStackCard.tsx" },
   { id: "RankListRow", kind: "composite", path: "frontend/src/components/RankListRow.tsx" },
@@ -80,13 +77,7 @@ export const COMPONENTS = [
 ] as const;
 
 export const HOME_SECTIONS = [
-  { id: "home.hero", jsonKey: "hero_slides", component: "FeaturedPosterHero" },
-  { id: "home.discovery", jsonKey: "genres", component: "GenrePosterRow" },
-  { id: "home.streak", jsonKey: "reading_ritual", component: "ReadingStreakSection" },
-  { id: "home.continue", jsonKey: "continue_items", component: "ContinueSection" },
-  { id: "home.latest", jsonKey: "latest", component: "LatestUpdates" },
-  { id: "home.prompt", jsonKey: "prompt", component: "WeeklyPromptPanel" },
-  { id: "home.spine_shelf", jsonKey: "spine (GET hw/v1/home/spine)", component: "StorySpineShelf" },
+  { id: "home.h3", jsonKey: "h3 (HomePayload)", component: "HomeH3" },
 ] as const;
 
 /** Shipped hub: H3 9c (`CollectionsH3.tsx`). Legacy carousel sections removed from registry (Phase 1). */

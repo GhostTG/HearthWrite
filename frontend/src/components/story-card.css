@@ -166,7 +166,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--hw-accent, #c45a22);
+  background: var(--hw-accent);
 }
 
 .hw-story-card__blurb {

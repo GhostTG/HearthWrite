@@ -61,15 +61,24 @@ function ClothFace({ s, w }: { s: Coverable; w: number }) {
 }
 
 /** Shared kit cover: real image, or cloth fallback when missing/broken (never a broken-image icon). */
-export function CoverFace({ s, w }: { s: Coverable; w: number }) {
+export function CoverFace({
+  s,
+  w,
+  priority = false,
+}: {
+  s: Coverable;
+  w: number;
+  priority?: boolean;
+}) {
   const [broken, setBroken] = useState(false);
   if (!isRealCover(s.cover) || broken) return <ClothFace s={s} w={w} />;
   return (
     <img
       src={s.cover}
       alt=""
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
       decoding="async"
+      fetchPriority={priority ? "high" : undefined}
       onError={() => setBroken(true)}
     />
   );
@@ -109,6 +118,20 @@ export function CapStats({ card }: { card: CardDTO }) {
   );
 }
 
+export function EmberLayer({ dramatic = false }: { dramatic?: boolean }) {
+  const count = dramatic ? 12 : 4;
+  return (
+    <span
+      className={`hw-fx-embers__layer${dramatic ? " hw-fx-embers__layer--dramatic" : ""}`}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }, (_, idx) => (
+        <i className="hw-fx-embers__mote" key={idx} />
+      ))}
+    </span>
+  );
+}
+
 export function Book({
   card,
   w,
@@ -116,7 +139,10 @@ export function Book({
   lead = false,
   overlay = false,
   rank,
+  dramaticEmbers = false,
+  boosted = false,
   wtrPin = true,
+  priority = false,
 }: {
   card: CardDTO & { cloth?: [string, string] };
   w: number;
@@ -124,13 +150,30 @@ export function Book({
   lead?: boolean;
   overlay?: boolean;
   rank?: number;
+  dramaticEmbers?: boolean;
+  boosted?: boolean;
   wtrPin?: boolean;
+  priority?: boolean;
 }) {
   void overlay;
   const title = decode(card.title);
   const modal = useStoryModal();
+  const isPodium = Boolean(dramaticEmbers || (rank && rank > 0 && rank <= 3));
+  const isBoosted = Boolean(
+    boosted || card.boosted || card.stat_kind === "boost" || (card.supporters ?? 0) > 0,
+  );
+  const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${dramaticEmbers ? " hw-fx-embers--dramatic" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
   return (
-    <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""} ${cls}`.trim()}>
+    <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""}${fxClasses} ${cls}`.trim()}>
+      {isPodium ? <EmberLayer dramatic={dramaticEmbers} /> : null}
+      {isBoosted ? (
+        <span className="hw-fx-sparkles__layer" aria-hidden="true">
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+          <i className="hw-fx-sparkles__glint" />
+        </span>
+      ) : null}
       <div className="cov">
         <a
           className="cvl"
@@ -141,7 +184,7 @@ export function Book({
             e.preventDefault();
           }}
         >
-          <CoverFace s={card} w={w} />
+          <CoverFace s={card} w={w} priority={priority} />
         </a>
         {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
         {wtrPin ? <WantToReadPin card={card} /> : null}

@@ -8,12 +8,12 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
 import type { CardDTO } from "../../../types/card";
 import type { CollectionsH3HeroBoard } from "../../../types/collections";
-import { RoomFollowButton } from "../../home/RoomFollowButton";
+import { FollowButton } from "../../../components/FollowButton";
 import { decode } from "../../home/h3/h3data";
-import { overlayBlurb } from "../../home/roomFormat";
+import { overlayBlurb } from "../../../lib/storyFormat";
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
-import { CoverFace, formatCompact as compact } from "../../../shared/h3/shelf";
+import { CapStats, CoverFace, EmberLayer, formatCompact as compact } from "../../../shared/h3/shelf";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
 
@@ -26,23 +26,6 @@ export type CollectionsHeroCard = CardDTO & {
   supporters?: number;
   fandom_score?: number;
 };
-
-function EyeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-      <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
-      <circle cx="12" cy="12" r="2.8" />
-    </svg>
-  );
-}
-
-function ChaptersIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h16M4 12h16M4 17h12" />
-    </svg>
-  );
-}
 
 function leadBoardStat(card: CollectionsHeroCard, statKind?: string): string {
   const kind = card.stat_kind || statKind || "";
@@ -89,30 +72,13 @@ function MiniTier({
         {items.map((s, i) => {
           const rank = startRank + i;
           const title = decode(s.title);
-          const views = Math.max(0, Math.round(Number(s.views) || 0));
-          const ch = Math.max(0, Math.round(Number(s.chapters) || 0));
           return (
             <div className="ch-mm" key={s.id}>
               <a href={s.url || "#"} title={title} onClick={(e) => onOpen(s, e.currentTarget, e)}>
                 <i className="rk">{rank}</i>
                 {title}
               </a>
-              {views > 0 || ch > 0 ? (
-                <span className="ch-mm-st">
-                  {views > 0 ? (
-                    <span className="ch-mm-bit">
-                      <EyeIcon />
-                      {compact(views)}
-                    </span>
-                  ) : null}
-                  {ch > 0 ? (
-                    <span className="ch-mm-bit">
-                      <ChaptersIcon />
-                      {ch}
-                    </span>
-                  ) : null}
-                </span>
-              ) : null}
+              <CapStats card={s} />
             </div>
           );
         })}
@@ -166,8 +132,6 @@ export function CollectionsTrending({
   const leadAuthor = decode(lead.author);
   const leadGenre = decode(lead.genre || "");
   const leadBlurb = lead.excerpt ? overlayBlurb(lead.excerpt) : "";
-  const leadViews = Math.max(0, Math.round(Number(lead.views) || 0));
-  const leadChapters = Math.max(0, Math.round(Number(lead.chapters) || 0));
   const boardStat = leadBoardStat(lead, current.stat_kind);
 
   const openOrGo = (card: CollectionsHeroCard, el: HTMLElement, e: MouseEvent) => {
@@ -210,8 +174,23 @@ export function CollectionsTrending({
 
         <div className="ch-stage" role="tabpanel" aria-label={current.title}>
           <div className="ch-lead">
-            <div className="ch-lead-cov">
+            <div
+              className={`ch-lead-cov hw-fx-embers hw-fx-embers--dramatic${
+                current.id === "most_boosted" || current.stat_kind === "boost"
+                  ? " hw-fx-sparkles"
+                  : ""
+              }`}
+            >
               <div className="ch-cov-halo" aria-hidden="true" />
+              <EmberLayer dramatic />
+              {current.id === "most_boosted" || current.stat_kind === "boost" ? (
+                <span className="hw-fx-sparkles__layer" aria-hidden="true">
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                  <i className="hw-fx-sparkles__glint" />
+                </span>
+              ) : null}
               <div className="ch-cov-frame">
                 <a
                   className="cvl"
@@ -245,29 +224,16 @@ export function CollectionsTrending({
               </h2>
               {leadAuthor ? <div className="ch-au">{leadAuthor}</div> : null}
               {leadBlurb ? <p className="ch-blurb">{leadBlurb}</p> : null}
-              {leadViews > 0 || leadChapters > 0 || boardStat ? (
-                <div className="ch-stat-pill">
-                  {boardStat ? <span className="ch-stat-hi">{boardStat}</span> : null}
-                  {leadViews > 0 ? (
-                    <span>
-                      <EyeIcon />
-                      {compact(leadViews)}
-                    </span>
-                  ) : null}
-                  {leadChapters > 0 ? (
-                    <span>
-                      <ChaptersIcon />
-                      {leadChapters} {leadChapters === 1 ? "chapter" : "chapters"}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
+              <div className="ch-stat-pill">
+                {boardStat ? <span className="ch-stat-hi">{boardStat}</span> : null}
+                <CapStats card={lead} />
+              </div>
               <div className="ch-acts">
                 <a className="ch-btn pri" href={lead.chapter_url || lead.url || "#"}>
                   <OpenBookIcon />
                   Start reading
                 </a>
-                <RoomFollowButton storyId={lead.id} title={leadTitle} boot={boot} className="ch-btn fol" variant="text" />
+                <FollowButton storyId={lead.id} title={leadTitle} boot={boot} className="ch-btn fol" variant="text" />
               </div>
             </div>
           </div>

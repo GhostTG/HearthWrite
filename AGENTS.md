@@ -46,6 +46,7 @@ Read relevant files before implementing or debugging.
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization (Wallet `/wallet/`, Premium `/premium/`, Stripe, immersive ads) |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
+| [docs/atlas-roadmap.md](docs/atlas-roadmap.md) | Story Manager Atlas 5-phase post-launch cartography roadmap |
 | [docs/future-roadmap.md](docs/future-roadmap.md) | Roadmap (planned only) |
 | [docs/backend-platform.md](docs/backend-platform.md) | Loader contract, infra CLI, performance rules |
 | [docs/engineering-infrastructure-audit.md](docs/engineering-infrastructure-audit.md) | Infra inventory, gaps, unsafe automation |
@@ -68,11 +69,11 @@ Read relevant files before implementing or debugging.
 | [docs/security.md](docs/security.md) | Secrets, rate limits, sanitization, Supabase lockout |
 | [docs/ci-clay-checks.md](docs/ci-clay-checks.md) | Clay CI ratchets (style-lint, bundle budget, visual) |
 | [docs/design/clay-handoff/README.md](docs/design/clay-handoff/README.md) | Active clay theme handoff |
-| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired direction; flag off by default) |
+| [docs/design/room/README.md](docs/design/room/README.md) | Room redesign (retired; code removed 2026-12-14, docs kept as history) |
 
-Also: root `PROJECT_STATE.md`, `ARCHITECTURE.md`, `ACTIVE_SNIPPETS.md`, `KNOWN_ISSUES.md`, `MIGRATION_STATUS.md`.
+Also: root `ARCHITECTURE.md`; archived legacy snapshots in [`docs/archive/`](docs/archive/README.md) (`docs/archive/PROJECT_STATE.md`, `docs/archive/ACTIVE_SNIPPETS.md`, `docs/archive/KNOWN_ISSUES.md`, `docs/archive/MIGRATION_STATUS.md`).
 
-Clay is the live visual system. Room remains in the tree as a retired direction unless a later PR removes it; do not revive Room as the site look.
+Clay is the live visual system. The Room stack (flag, PHP, CSS, assets, React, guards, matrix tests) was removed on 2026-12-14; its docs and `.cursor/rules/Hearthwrite-Room-*` stay as history only. Do not revive Room as the site look.
 
 ## Rules (`.cursor/rules/`)
 
@@ -91,7 +92,7 @@ All 16 rule files. **Always on:**
 - [context-routing.mdc](.cursor/rules/context-routing.mdc) — graph (refresh with `graphify update .` when the CLI exists and the graph is stale) for *where*, Obsidian vault (if connected) for *why*; else `rg` + `docs/`
 - [no-buildup.mdc](.cursor/rules/no-buildup.mdc) — replace don’t layer; CI ratchets; PR **Replaces / deleted** section
 
-**Room (attach by file glob or @-mention):**
+**Room (historical; the code they govern was removed 2026-12-14):**
 
 - [Hearthwrite-Room-Design.mdc](.cursor/rules/Hearthwrite-Room-Design.mdc) — Room design direction (subordinate to Design Precedence; clay supersedes Room as the live look)
 - [Hearthwrite-Room-Rollout.mdc](.cursor/rules/Hearthwrite-Room-Rollout.mdc) — one Room slice: scope, flag-off zero diff, guards, PR evidence
@@ -114,7 +115,20 @@ Supporting reference: [hearthwrite-reference.md](.cursor/skills/debug-wordpress-
 
 **UI precedence:** [`hard/LOCKED.md`](hard/LOCKED.md) and [Hearthwrite-Design-Precedence.mdc](.cursor/rules/Hearthwrite-Design-Precedence.mdc) — brand/CSS locks beat generic frontend skill defaults. Clay tokens beat the Nov-26 Guidelines where they disagree.
 
-## Subagents (`.cursor/agents/`)
+## Antigravity Orchestration (`.agents/`)
+
+Reusable multi-agent configuration for ongoing HearthWrite development (reconciled with global `hearthwrite-orchestrator` rules and 4-tier `resource-routing`):
+
+- **Specialist subagents (`.agents/agents/`):**
+  - `hw-architect` — read-only technical architecture, `graphify`/vault research, contract impact & planning
+  - `hw-frontend` — Vite/React/TypeScript & Clay token CSS builder (`frontend/src/**`)
+  - `hw-backend` — WordPress/Kadence-child PHP, Pods, custom tables & AJAX/REST builder
+  - `hw-security-auditor` — read-only DB query, nonce, capability, escaping & contract-guard auditor
+  - `hw-qa-reviewer` — read-only test/gate runner, diff review & Playwright visual QA reviewer
+- **Project skills (`.agents/skills/`):** `hearthwrite-architecture`, `hearthwrite-wordpress`, `hearthwrite-frontend`, `hearthwrite-testing`, `hearthwrite-git-worktrees`, `hearthwrite-code-review`, `hearthwrite-security-audit` (plus global `hearthwrite-design`, `homepage-design-principles`, `resource-routing`).
+- **Native `run_workflow` scripts (`.agents/workflows/`):** `feature_implement.py`, `bug_diagnose.py`, `release_readiness.py`.
+
+## Subagents (`.cursor/agents/` — legacy reference)
 
 Delegate for focused reviews (Task tool):
 

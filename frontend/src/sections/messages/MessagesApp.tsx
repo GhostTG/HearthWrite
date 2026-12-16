@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { EmberField } from "../../components/EmberField";
 import { SocialSideNav } from "../../components/SocialSideNav";
-import { useToast } from "../../components/Toast";
+import { useToast } from "../../components/useToast";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
 import { fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
@@ -182,7 +182,29 @@ export function MessagesApp({ boot }: MessagesAppProps) {
 
   useEffect(() => {
     if (!loggedIn) return;
-    void load(conversationId, conversationId > 0 ? 0 : withUserId);
+    let cancelled = false;
+    const initialCid = conversationId;
+    const initialUid = initialCid > 0 ? 0 : withUserId;
+    void fetchMessages(boot.restMessages, initialCid, boot.restNonce, initialUid)
+      .then((data) => {
+        if (cancelled) return;
+        setPayload(data);
+        setPending([]);
+        const nextId = data.conversation_id || initialCid;
+        setConversationId(nextId);
+        if (nextId > 0) syncConversationToUrl(nextId);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error(err);
+        showToast("Could not load messages.", "err");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once with boot deep-link
   }, [loggedIn]);
 

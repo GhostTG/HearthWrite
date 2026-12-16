@@ -586,7 +586,7 @@ html.hw-confirm-open {
 
 .hw-confirm__title {
   margin: 0 0 8px;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif);
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif);
   font-size: 1.25rem;
   font-weight: 600;
   color: var(--hw-text, #211b16);

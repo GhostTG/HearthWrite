@@ -1,15 +1,13 @@
-import { useEffect, useEffectEvent, useId, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CoverFace } from "../h3/shelf";
+import { BadgeSeal } from "../h3/BadgeSeal";
+import type { BadgeShape, BadgeSymbolKey, BadgeTier } from "../h3/badgeSymbols";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import { hwPackIconUrl } from "../hw-icons/packAssets";
-import {
-  genrePackIconOrFallback,
-  hwPackBadgeMinPx,
-  type HwPackIconName,
-} from "../hw-icons/packNames";
+import { genrePackIconOrFallback } from "../hw-icons/packNames";
 import { useWantToReadKit } from "../h3/wantToReadKit";
 import { decode } from "../../sections/home/h3/h3data";
+import { exploreUrl } from "../../sections/home/h3/homeH3Urls";
 import type { CardDTO } from "../../types/card";
 import { resolveStoryModalProgress, type StoryModalProgress } from "./storyModalProgress";
 import "../../tokens/hw-clay-modal.css";
@@ -17,17 +15,28 @@ import "../../tokens/hw-clay-modal.css";
 const TAB_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const BADGE_LABELS: Record<string, string> = {
-  "badge-chapter-10": "Chapter 10",
-  "badge-chapter-100": "Chapter 100",
-  "badge-wordsmith": "Wordsmith",
-  "badge-early-ember": "Early Ember",
-  "badge-hearth-keeper": "Hearth Keeper",
-  "badge-first-follow": "First Follow",
-  "badge-streak-7": "7-day streak",
-  "badge-streak-30": "30-day streak",
-  "badge-genre-hopper": "Genre Hopper",
-  "badge-night-owl": "Night Owl",
+type StorySealSpec = {
+  label: string;
+  symbol: BadgeSymbolKey;
+  shape: BadgeShape;
+  tier: BadgeTier;
+};
+
+/**
+ * Map story achievement keys to Gamification v5 Unified Satin-Heirloom 3D Badge Seals.
+ * Mirrors PHP hw_story_clay_badge_seal_spec() in HearthWriteStoryClayTabs.php.
+ */
+const STORY_BADGE_SEALS: Record<string, StorySealSpec> = {
+  "badge-chapter-10": { label: "Chapter 10", symbol: "author_chapters", shape: "circle", tier: 2 },
+  "badge-chapter-100": { label: "Chapter 100", symbol: "author_chapters", shape: "oct", tier: 4 },
+  "badge-wordsmith": { label: "Wordsmith", symbol: "author_prompts", shape: "hex", tier: 3 },
+  "badge-early-ember": { label: "Early Ember", symbol: "reader_streak", shape: "circle", tier: 3 },
+  "badge-hearth-keeper": { label: "Hearth Keeper", symbol: "reader_community", shape: "circle", tier: 3 },
+  "badge-first-follow": { label: "First Follow", symbol: "author_followers", shape: "circle", tier: 1 },
+  "badge-streak-7": { label: "7-Day Streak", symbol: "author_writing_streak", shape: "circle", tier: 2 },
+  "badge-streak-30": { label: "30-Day Streak", symbol: "author_writing_streak", shape: "oct", tier: 4 },
+  "badge-genre-hopper": { label: "Genre Hopper", symbol: "reader_explorer", shape: "circle", tier: 2 },
+  "badge-night-owl": { label: "Night Owl", symbol: "author_readers", shape: "circle", tier: 2 },
 };
 
 function formatCompact(n: number): string {
@@ -41,7 +50,7 @@ function tabbables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(TAB_SELECTOR)].filter((el) => el.tabIndex >= 0);
 }
 
-/** Earned badge-* keys from the card (may include keys with no pack SVG). */
+/** Earned badge-* keys from the card that map to Gamification v5 seals. */
 function earnedBadges(card: CardDTO): string[] {
   const raw = Array.isArray(card.badges) ? card.badges : [];
   const out: string[] = [];
@@ -50,16 +59,6 @@ function earnedBadges(card: CardDTO): string[] {
     if (!name.startsWith("badge-")) continue;
     if (out.includes(name)) continue;
     out.push(name);
-  }
-  return out;
-}
-
-/** Only keys that resolve to a real pack SVG — unknown keys must not take a strip slot. */
-function packBadgesWithIcons(earned: string[]): HwPackIconName[] {
-  const out: HwPackIconName[] = [];
-  for (const name of earned) {
-    if (!hwPackIconUrl(name)) continue;
-    out.push(name as HwPackIconName);
   }
   return out;
 }
@@ -81,24 +80,82 @@ function CloseGlyph() {
   );
 }
 
+function BookmarkGlyph({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" className="hw-sm-btn__icon" aria-hidden="true" focusable="false">
+      <path
+        d="M3.5 2.5h9a.5.5 0 0 1 .5.5v11l-5-3.2L3 14V3a.5.5 0 0 1 .5-.5z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ArrowGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" className="hw-sm-link__arrow" aria-hidden="true" focusable="false">
+      <path d="M3.5 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryModalM1cProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const [closing, setClosing] = useState(false);
   const wtr = useWantToReadKit();
-  const onCloseEvent = useEffectEvent(onClose);
+
+  const requestClose = useCallback(() => {
+    if (closing) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setClosing(false);
+      onClose();
+    }, 170);
+  }, [closing, onClose]);
+
+  const onCloseEvent = useEffectEvent(requestClose);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const title = decode(card.title);
   const author = decode(card.author);
   const blurb = decode(card.excerpt || "");
   const genre = decode(card.genre || "");
+  const genreSlug = genre
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const genreBase = exploreUrl();
+  const genreHref = genreSlug
+    ? `${genreBase}${genreBase.includes("?") ? "&" : "?"}genre=${encodeURIComponent(genreSlug)}`
+    : genreBase;
   const genreIcon = genrePackIconOrFallback(card.genre || card.genres?.[0]);
   const prog = progress || resolveStoryModalProgress(card);
   const { shown, extra } = useMemo(() => {
     const earned = earnedBadges(card);
-    const withIcons = packBadgesWithIcons(earned);
-    const visible = withIcons.slice(0, 4);
-    // +N counts earned badges not shown (including earned keys with no icon).
+    const resolved = earned.filter((name) => Boolean(STORY_BADGE_SEALS[name]));
+    const visible = resolved.slice(0, 4);
     return { shown: visible, extra: Math.max(0, earned.length - visible.length) };
   }, [card]);
   const rating = Number(card.rating) || 0;
@@ -160,18 +217,18 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
       : "dark");
 
   const node: ReactNode = (
-    <div className="hw-sm-root" data-hw-theme={palette}>
+    <div className={`hw-sm-root${closing ? " is-closing" : ""}`} data-hw-theme={palette}>
       {/* div (not button): Kadence/DesignTokens `body button:hover` would clear the scrim tint */}
       <div
         className="hw-sm-scrim"
         role="button"
         tabIndex={-1}
         aria-label="Close story preview"
-        onClick={onClose}
+        onClick={requestClose}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onClose();
+            requestClose();
           }
         }}
       />
@@ -182,13 +239,14 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <button ref={closeRef} type="button" className="hw-sm-x" aria-label="Close" onClick={onClose}>
+        <button ref={closeRef} type="button" className="hw-sm-x" aria-label="Close" onClick={requestClose}>
           <CloseGlyph />
         </button>
         <div className="hw-sm-cover">
-          <div className="hw-sm-well">
-            <div className="hw-sm-well-inner">
-              <CoverFace s={card} w={210} />
+          <div className="hw-sm-cover-stage">
+            <div className="hw-sm-cover-glow" aria-hidden="true" />
+            <div className="hw-sm-book">
+              <CoverFace s={card} w={216} />
             </div>
           </div>
         </div>
@@ -200,46 +258,50 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
             {author ? <p className="hw-sm-a">{author}</p> : null}
             <div className="hw-sm-meta">
               {genre ? (
-                <span className="hw-sm-chip">
-                  {genreIcon ? <HwPackIcon name={genreIcon} size={18} /> : null}
+                <a className="hw-sm-chip" href={genreHref}>
+                  {genreIcon ? <HwPackIcon name={genreIcon} size={16} /> : null}
                   {genre}
-                </span>
+                </a>
               ) : null}
               <div className="hw-sm-stats" aria-label="Story stats">
                 {rating > 0 ? (
                   <span className="cap-stat" title="Rating">
-                    <HwPackIcon name="stat-rating" size={17} className="cap-stat__icon" />
+                    <HwPackIcon name="stat-rating" size={16} className="cap-stat__icon" />
                     <b>{rating.toFixed(1)}</b>
                   </span>
                 ) : null}
                 <span className="cap-stat" title="Views">
-                  <HwPackIcon name="stat-readers" size={17} className="cap-stat__icon" />
+                  <HwPackIcon name="stat-readers" size={16} className="cap-stat__icon" />
                   <b>{formatCompact(views)}</b> views
                 </span>
                 <span className="cap-stat" title="Chapters">
-                  <HwPackIcon name="stat-chapters" size={17} className="cap-stat__icon" />
+                  <HwPackIcon name="stat-chapters" size={16} className="cap-stat__icon" />
                   <b>{chapters}</b> chapters
                 </span>
               </div>
             </div>
             {shown.length > 0 ? (
-              <div className="hw-sm-achs" aria-label="Story badges">
+              <div className="hw-sm-achs" aria-label="Story achievements">
                 {shown.map((name) => {
-                  const label = BADGE_LABELS[name] || name.replace(/^badge-/, "").replace(/-/g, " ");
-                  const tall = name.startsWith("badge-chapter-") || name.startsWith("badge-streak-");
+                  const spec = STORY_BADGE_SEALS[name];
+                  if (!spec) return null;
                   return (
-                    <HwPackIcon
-                      key={name}
-                      name={name}
-                      size={tall ? hwPackBadgeMinPx(name) : 32}
-                      width="auto"
-                      className={`hw-sm-ach${tall ? " is-num" : ""}`}
-                      title={label}
-                    />
+                    <span key={name} className="hw-sm-seal-token" tabIndex={0}>
+                      <BadgeSeal
+                        symbol={spec.symbol}
+                        shape={spec.shape}
+                        tier={spec.tier}
+                        size={38}
+                        label={spec.label}
+                      />
+                      <span className="hw-sm-seal-tip" aria-hidden="true">
+                        {spec.label}
+                      </span>
+                    </span>
                   );
                 })}
                 {extra > 0 ? (
-                  <span className="hw-sm-more" aria-label={`${extra} more badges`}>
+                  <span className="hw-sm-more" aria-label={`${extra} more achievements`}>
                     +{extra}
                   </span>
                 ) : null}
@@ -254,23 +316,25 @@ export function StoryModalM1c({ card, open, onClose, progress, theme }: StoryMod
               </a>
               <button
                 type="button"
-                className="hw-sm-btn pri"
+                className={`hw-sm-btn sec${saved ? " is-saved" : ""}`}
                 disabled={wtrBusy}
+                aria-pressed={saved}
                 onClick={() => {
                   if (wtr) {
                     wtr.toggle(card);
                     return;
                   }
-                  // No kit (legacy Room desk without HubWantToRead) — send guests to login.
                   window.location.href = "/wp-login.php";
                 }}
               >
-                {saved ? "In Want to Read" : "+ Want to Read"}
+                <BookmarkGlyph filled={saved} />
+                <span>{saved ? "In Want to Read" : "Want to Read"}</span>
               </button>
             </div>
             {card.url ? (
               <a className="hw-sm-link" href={card.url}>
-                View story page
+                <span>View story page</span>
+                <ArrowGlyph />
               </a>
             ) : null}
           </div>

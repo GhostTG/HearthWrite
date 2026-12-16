@@ -94,7 +94,7 @@
   align-items: center;
   min-height: 28px;
   padding: 0 10px;
-  border-radius: var(--hw-radius-pill);
+  border-radius: 6px;
   background: var(--control);
   color: var(--text);
   font: 700 12px/1 var(--ui);

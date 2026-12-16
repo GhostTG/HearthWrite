@@ -174,21 +174,18 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   word-wrap: normal !important;
 }
 
-/* Chapter discussion — reader-scoped hearth chrome (not hub ivory kit) */
+/* Chapter discussion — Mockup 39 Architectural Clay */
 .hw-reader-discussion {
   max-width: var(--hw-reader-width, 820px);
   margin: 2.25rem auto 3.25rem;
 }
 
-/* Outer shell owns radius + left accent so the rail follows curvature end-to-end */
 .hw-reader-discussion--hearth {
-  --hw-disc-edge: color-mix(in srgb, var(--hw-disc-accent) 78%, var(--clink));
-  border: 1px solid var(--hw-disc-border);
-  border-left: 3px solid var(--hw-disc-edge);
-  border-radius: 18px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-shelf);
   overflow: hidden;
-  background: var(--hw-disc-surface);
-  box-shadow: var(--hw-disc-shadow);
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
 
 .hw-reader-discussion--hearth .hw-discussion-header {
@@ -198,19 +195,20 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
-  min-height: 60px;
+  min-height: 58px;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(120deg, rgba(184, 92, 58, 0.1) 0%, transparent 42%);
-  padding: 12px 14px 12px 16px;
+  background: transparent;
+  padding: 14px 20px;
   box-shadow: none;
   overflow: visible;
+  transition: background 160ms ease;
 }
 
 .hw-discussion-header:hover,
 .hw-reader-discussion:hover .hw-discussion-header {
   filter: none;
-  background: linear-gradient(120deg, rgba(184, 92, 58, 0.14) 0%, transparent 42%);
+  background: color-mix(in srgb, var(--well) 52%, transparent);
   box-shadow: none;
 }
 
@@ -221,7 +219,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-reader-discussion.is-open .hw-discussion-header {
-  border-bottom: 1px solid var(--hw-disc-border-soft);
+  border-bottom: 1px solid var(--cline);
   box-shadow: none;
 }
 
@@ -232,7 +230,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--hw-disc-ink);
+  color: var(--text);
   padding: 0;
   display: flex;
   align-items: center;
@@ -247,42 +245,44 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-discussion-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
   flex: 0 1 auto;
 }
 
 .hw-discussion-title-wrap strong {
   font-family: var(--disp);
-  font-size: 1.12rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--hw-disc-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
 .hw-discussion-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.55rem;
-  padding: 0.18rem 0.5rem;
-  border-radius: 999px;
-  background: var(--hw-disc-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--hw-disc-accent) 35%, transparent);
-  color: var(--hw-disc-gold);
-  font-size: 0.74rem;
-  font-weight: 750;
+  min-width: 26px;
+  min-height: 24px;
+  padding: 4px 10px;
+  border-radius: var(--jacket);
+  background: var(--well);
+  box-shadow: var(--recess);
+  border: 1px solid var(--cline);
+  color: var(--text);
+  font: 700 11.5px/1 var(--ui);
   font-variant-numeric: tabular-nums;
 }
 
 .hw-discussion-icon {
   display: inline-flex;
-  color: var(--hw-disc-gold);
+  color: var(--muted);
 }
 
 .hw-discussion-icon .hw-icon {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 18px;
+  height: 18px;
 }
 
 .hw-discussion-toggle:hover {
@@ -296,12 +296,13 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   -webkit-appearance: none;
   flex: 0 0 auto;
   margin-left: 4px;
-  border: 1px solid var(--hw-disc-border);
-  background: var(--hw-disc-surface-inset);
-  color: var(--hw-disc-ink-soft);
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 999px;
+  border: 1px solid var(--cline);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
   padding: 0;
   cursor: pointer;
   font: inherit;
@@ -309,13 +310,13 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
 .hw-discussion-chevron-toggle:hover {
-  color: var(--hw-disc-ink);
-  border-color: color-mix(in srgb, var(--hw-disc-accent) 40%, var(--hw-disc-border));
-  background: var(--hw-disc-accent-soft);
+  color: var(--text);
+  border-color: var(--cbtn);
+  background: var(--well);
   filter: none;
 }
 
@@ -333,11 +334,10 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-discussion-panel {
   border: 0;
   border-top: 1px solid transparent;
-  background:
-    radial-gradient(90% 60% at 0% 0%, rgba(184, 92, 58, 0.08), transparent 55%),
-    var(--hw-disc-surface-raised);
+  background: var(--well);
+  box-shadow: var(--recess);
   border-radius: 0;
-  padding: 1.1rem 1rem 1.05rem;
+  padding: 20px;
   overflow: hidden;
   max-height: 0;
   opacity: 0;
@@ -348,7 +348,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border-top-color: transparent;
 }
 
-/* Chat composer — one shell, borderless serif field, circular send (controls-kit) */
+/* Chat composer — sunken Clay input well */
 .hw-discussion-form.hw-discussion-composer,
 .hw-discussion-composer {
   display: flex;
@@ -357,16 +357,17 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   width: 100%;
   margin: 0;
   box-sizing: border-box;
-  border-radius: 16px;
-  border: 1px solid var(--hw-disc-border);
-  background: color-mix(in srgb, var(--hw-disc-surface-raised) 88%, var(--room));
-  padding: 10px 10px 8px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border-radius: var(--r-tray);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--recess);
+  padding: 12px 14px 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .hw-discussion-composer:focus-within {
-  border-color: color-mix(in srgb, var(--hw-disc-accent) 55%, var(--hw-disc-border));
-  box-shadow: 0 0 0 3px var(--hw-disc-ring);
+  border-color: var(--cbtn);
+  box-shadow: var(--recess);
 }
 
 .hw-discussion-composer textarea,
@@ -381,7 +382,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border-radius: 0;
   background: transparent;
   color: var(--hw-disc-ink);
-  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+  font-family: 'Lora', serif;
   font-size: 0.95rem;
   font-weight: 400;
   line-height: 1.5;
@@ -392,7 +393,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 
 .hw-discussion-composer textarea::placeholder {
   color: var(--hw-disc-ink-muted);
-  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'DM Sans', sans-serif;
 }
 
 .hw-discussion-composer textarea:focus {
@@ -421,7 +422,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--hw-disc-ink-muted);
-  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'DM Sans', sans-serif;
 }
 
 .hw-discussion-composer__count.is-near-limit {
@@ -498,19 +499,21 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: 999px;
-  background: var(--hw-disc-accent);
-  color: var(--hw-disc-accent-ink);
+  border-radius: var(--radius);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition: opacity 150ms ease, transform 150ms ease;
 }
 
 .hw-discussion-composer__send:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--hw-disc-accent) 82%, var(--pri-ink));
-  color: var(--hw-disc-accent-ink);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  transform: translateY(-1px);
 }
 
 .hw-discussion-composer__send:disabled {
@@ -551,18 +554,17 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 1rem;
-  padding: 0.15rem 0.1rem 0.35rem;
-  border-bottom: 1px solid var(--hw-disc-border-soft);
+  margin-top: 16px;
+  padding: 4px 2px 10px;
+  border-bottom: 1px solid var(--cline);
 }
 
 .hw-discussion-toolbar__hint {
   margin: 0;
-  font-size: 0.72rem;
+  font: 700 11px/1 var(--ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-weight: 700;
-  color: var(--hw-disc-ink-muted);
+  color: var(--muted);
 }
 
 .hw-discussion-sort {
@@ -570,13 +572,12 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: var(--hw-disc-ink-soft);
+  color: var(--muted);
 }
 
 .hw-discussion-sort-label {
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--hw-disc-ink-muted);
+  font: 600 12px/1 var(--ui);
+  color: var(--muted);
 }
 
 .hw-discussion-sort-shell {
@@ -588,22 +589,20 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-discussion-sort-shell select {
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--hw-disc-border);
-  background: var(--hw-disc-surface-inset);
-  color: var(--hw-disc-ink);
-  border-radius: 999px;
-  padding: 0.45rem 2rem 0.45rem 0.85rem;
-  min-width: 118px;
-  font-weight: 650;
-  font-size: 0.84rem;
+  border: 1px solid var(--cline);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 6px 30px 6px 12px;
+  min-width: 112px;
+  font: 600 13px/1.2 var(--ui);
   cursor: pointer;
-  font-family: inherit;
 }
 
 .hw-discussion-sort-shell select:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--hw-disc-accent) 50%, var(--hw-disc-border));
-  box-shadow: 0 0 0 3px var(--hw-disc-ring);
+  border-color: var(--cbtn);
 }
 
 .hw-discussion-sort-arrow {
@@ -624,7 +623,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-discussion-sort-shell select option {
-  border-color: rgba(180, 83, 9, 0.45);
+  border-color: color-mix(in srgb, var(--hw-flame) 45%, transparent);
 }
 
 .hw-discussion-comments {
@@ -644,7 +643,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   margin-left: 18px;
   margin-top: 10px;
   padding-left: 14px;
-  border-left: 2px solid color-mix(in srgb, var(--hw-disc-accent) 35%, transparent);
+  border-left: 2px solid var(--cline);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1031,7 +1030,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   gap: 0.15rem;
   padding: 0.15rem 0.2rem;
   margin: 0;
-  color: rgba(244, 222, 192, 0.75);
+  color: color-mix(in srgb, var(--hw-text-soft) 75%, transparent);
   border-radius: 0;
   border: 0;
   background: transparent;
@@ -1049,7 +1048,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(244, 222, 192, 0.7);
+  color: color-mix(in srgb, var(--hw-text-soft) 70%, transparent);
   font-size: 0.85rem;
   line-height: 1;
   font-family: inherit;
@@ -1091,7 +1090,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 .hw-emoji-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: color-mix(in srgb, black 55%, transparent);
 }
 
 .hw-emoji-modal-card {
@@ -1101,12 +1100,12 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   max-height: min(88vh, 640px);
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(var(--hw-flame-rgb),  0.28);
-  background: rgba(10, 5, 4, 0.97);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 28%, transparent);
+  background: color-mix(in srgb, var(--hw-bg-deep) 97%, transparent);
   color: var(--text);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 48px color-mix(in srgb, black 45%, transparent);
 }
 
 .hw-emoji-modal-head {
@@ -1117,8 +1116,8 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   flex: 0 0 auto;
   margin: 0;
   padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(67, 28, 10, 0.96), rgba(24, 10, 6, 0.94));
-  border-bottom: 1px solid rgba(180, 83, 9, 0.38);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-card-2) 96%, transparent), color-mix(in srgb, var(--hw-bg) 94%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--hw-flame) 38%, transparent);
 }
 
 .hw-emoji-modal-head h3 {
@@ -1136,7 +1135,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   height: 38px;
   border-radius: 999px;
   border: 1px solid var(--hw-reader-ui-border);
-  background: rgba(12, 6, 4, 0.72);
+  background: color-mix(in srgb, var(--hw-bg-deep) 72%, transparent);
   color: var(--muted);
   font-size: 1.35rem;
   line-height: 1;
@@ -1159,7 +1158,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   margin: 12px 16px 10px;
   box-sizing: border-box;
   border-radius: 10px;
-  border: 1px solid rgba(180, 83, 9, 0.4);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 40%, transparent);
   background: var(--well);
   color: var(--text);
   padding: 10px 12px;
@@ -1168,13 +1167,13 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-search::placeholder {
-  color: rgba(var(--hw-gold-rgb),  0.55);
+  color: color-mix(in srgb, var(--hw-gold) 55%, transparent);
 }
 
 .hw-emoji-search:focus {
   outline: none;
   border-color: var(--hw-reader-ui-border-strong);
-  box-shadow: inset 0 0 0 1px rgba(var(--hw-text-rgb),  0.05);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-text) 5%, transparent);
 }
 
 .hw-emoji-modal-body {
@@ -1194,8 +1193,8 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-choice {
-  border: 1px solid rgba(180, 83, 9, 0.32);
-  background: rgba(28, 12, 7, 0.65);
+  border: 1px solid color-mix(in srgb, var(--hw-flame) 32%, transparent);
+  background: color-mix(in srgb, var(--hw-card) 65%, transparent);
   color: var(--text);
   border-radius: 10px;
   padding: 10px 6px;
@@ -1215,7 +1214,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
 }
 
 .hw-emoji-choice small {
-  color: rgba(255, 237, 213, 0.78);
+  color: color-mix(in srgb, var(--hw-text) 78%, transparent);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -1224,7 +1223,7 @@ body.single-chapter .site-main-header-wrap:not(:has(.wnav)) {
   border-color: var(--hw-reader-ui-border-strong);
   background: var(--hw-reader-ui-surface-strong);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(var(--hw-text-rgb),  0.06);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-text) 6%, transparent);
 }
 
 /* --- Reader polish v2: progress chrome, TOC, ornament, distraction-free, bottom nav --- */
@@ -1244,9 +1243,10 @@ body.hw-distraction-free #masthead {
 }
 
 body.hw-distraction-free .hw-chapter-main {
-  grid-column: 1;
+  grid-column: 1 / -1;
   width: 100%;
-  max-width: min(100%, var(--hw-reader-width));
+  max-width: none;
+  margin-inline: auto;
 }
 
 body.hw-distraction-free .hw-chapter-reader {
@@ -1264,8 +1264,8 @@ body.hw-distraction-free .hw-chapter-reader {
   z-index: 1003;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  background: rgba(12, 7, 5, 0.92);
+  border: 1px solid color-mix(in srgb, var(--hw-flame-light) 40%, transparent);
+  background: color-mix(in srgb, var(--hw-bg-deep) 92%, transparent);
   color: var(--gold);
   font-size: 0.78rem;
   font-weight: 600;
@@ -1297,7 +1297,7 @@ body.hw-distraction-free .hw-chapter-reader {
 }
 
 .hw-chapter-reader .hw-reader-discussion ::selection {
-  background: rgba(212, 165, 116, 0.28);
+  background: color-mix(in srgb, var(--hw-muted) 28%, transparent);
   color: var(--text);
 }
 
@@ -1375,11 +1375,9 @@ body.single-chapter.hw-distraction-free.hw-global-nav-active {
   padding-top: 0 !important;
 }
 
-/* Reader page only: do not paint over the wood plank faces. Keep void under
-   the sticky header so nothing peeks above the plank. */
+/* Reader page: keep global nav opaque so scrolling up never bleeds into the sticky progress strip. */
 html body.single-chapter.hw-global-nav-active .wnav.hw-site-header {
-  background: transparent !important;
-  background-image: none !important;
+  background: var(--surface) !important;
 }
 
 /* r7: discussion chevron points down when closed, up when open. */

@@ -15,6 +15,8 @@
  */
 final class ChapterGateTest extends HearthwriteTestCase {
 
+    private const BROWSER_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
     /** @var int */
     private $story_id;
 
@@ -208,10 +210,14 @@ final class ChapterGateTest extends HearthwriteTestCase {
         rest_get_server();
         $request = new WP_REST_Request('GET', '/hearthwrite/v1/chapter-reader/' . $this->chapter_id);
         $request->set_param('chapter_id', $this->chapter_id);
+        // A real browser request. HearthWriteAntiPiracy deliberately 403s an
+        // empty or scripted user agent before the route runs; this test checks
+        // the paywall inside the route, not that scraper guard.
+        $request->set_header('user_agent', self::BROWSER_UA);
         $response = rest_get_server()->dispatch($request);
 
         // The route's permission_callback is __return_true, so this response is
-        // what an anonymous curl gets.
+        // what an anonymous browser visitor gets.
         $this->assertSame(200, $response->get_status());
         $this->assertStringNotContainsString('paid words', (string) wp_json_encode($response->get_data()));
     }
@@ -220,6 +226,10 @@ final class ChapterGateTest extends HearthwriteTestCase {
         rest_get_server();
         $request = new WP_REST_Request('GET', '/hearthwrite/v1/chapter-reader/' . $this->chapter_id);
         $request->set_param('chapter_id', $this->chapter_id);
+        // A real browser request. HearthWriteAntiPiracy deliberately 403s an
+        // empty or scripted user agent before the route runs; this test checks
+        // the paywall inside the route, not that scraper guard.
+        $request->set_header('user_agent', self::BROWSER_UA);
         $response = rest_get_server()->dispatch($request);
 
         $this->assertSame(200, $response->get_status());

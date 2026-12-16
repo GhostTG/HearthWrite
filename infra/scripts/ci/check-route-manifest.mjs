@@ -29,29 +29,29 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const MODULES = {
-  Auth: "wp-content/themes/kadence-child/PHP/HearthWriteAuth.php",
-  LaunchPages: "wp-content/themes/kadence-child/PHP/HearthWriteLaunchPages.php",
-  Legal: "wp-content/themes/kadence-child/PHP/HearthWriteLegal.php",
-  Library: "wp-content/themes/kadence-child/PHP/HearthWriteLibrary.php",
-  Messages: "wp-content/themes/kadence-child/PHP/HearthWriteMessages.php",
-  Notifications: "wp-content/themes/kadence-child/PHP/HearthWriteNotifications.php",
-  QuestBoard: "wp-content/themes/kadence-child/PHP/HearthWriteQuestBoard.php",
-  StoryManager: "wp-content/themes/kadence-child/PHP/HearthWriteStoryManager.php",
-  Suggestions: "wp-content/themes/kadence-child/PHP/HearthWriteSuggestions.php",
-  Premium: "wp-content/themes/kadence-child/PHP/HearthWritePremium.php",
-  SocialReact: "wp-content/themes/kadence-child/PHP/HearthWriteSocialReact.php",
-  Arena: "wp-content/themes/kadence-child/PHP/HearthWriteArena.php",
-  CreatorOnboarding: "wp-content/themes/kadence-child/PHP/HearthWriteCreatorOnboarding.php",
-  AuthorDashboard: "wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboard.php",
-  Guidebook: "wp-content/themes/kadence-child/PHP/HearthWriteGuidebook.php",
-  Community: "wp-content/themes/kadence-child/PHP/HearthWriteCommunity.php",
-  CosmeticsRender: "wp-content/themes/kadence-child/PHP/HearthWriteCosmeticsRender.php",
-  Settings: "wp-content/themes/kadence-child/PHP/HearthWriteSettings.php",
-  Wallet: "wp-content/themes/kadence-child/PHP/HearthWriteWallet.php",
-  Collections: "wp-content/themes/kadence-child/PHP/HearthWriteCollections.php",
+  Auth: "wp-content/themes/kadence-child/PHP/core/HearthWriteAuth.php",
+  LaunchPages: "wp-content/themes/kadence-child/PHP/content/HearthWriteLaunchPages.php",
+  Legal: "wp-content/themes/kadence-child/PHP/content/HearthWriteLegal.php",
+  Library: "wp-content/themes/kadence-child/PHP/story-reader/HearthWriteLibrary.php",
+  Messages: "wp-content/themes/kadence-child/PHP/social/HearthWriteMessages.php",
+  Notifications: "wp-content/themes/kadence-child/PHP/social/HearthWriteNotifications.php",
+  QuestBoard: "wp-content/themes/kadence-child/PHP/content/HearthWriteQuestBoard.php",
+  StoryManager: "wp-content/themes/kadence-child/PHP/studio/HearthWriteStoryManager.php",
+  Suggestions: "wp-content/themes/kadence-child/PHP/social/HearthWriteSuggestions.php",
+  Premium: "wp-content/themes/kadence-child/PHP/monetization/HearthWritePremium.php",
+  SocialReact: "wp-content/themes/kadence-child/PHP/social/HearthWriteSocialReact.php",
+  Arena: "wp-content/themes/kadence-child/PHP/content/HearthWriteArena.php",
+  CreatorOnboarding: "wp-content/themes/kadence-child/PHP/studio/HearthWriteCreatorOnboarding.php",
+  AuthorDashboard: "wp-content/themes/kadence-child/PHP/studio/HearthWriteAuthorDashboard.php",
+  Guidebook: "wp-content/themes/kadence-child/PHP/content/HearthWriteGuidebook.php",
+  Community: "wp-content/themes/kadence-child/PHP/social/HearthWriteCommunity.php",
+  CosmeticsRender: "wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmeticsRender.php",
+  Settings: "wp-content/themes/kadence-child/PHP/core/HearthWriteSettings.php",
+  Wallet: "wp-content/themes/kadence-child/PHP/monetization/HearthWriteWallet.php",
+  Collections: "wp-content/themes/kadence-child/PHP/discovery/HearthWriteCollections.php",
 };
 
-const POST_TYPES_FILE = "wp-content/themes/kadence-child/PHP/HearthWritePostTypes.php";
+const POST_TYPES_FILE = "wp-content/themes/kadence-child/PHP/core/HearthWritePostTypes.php";
 const FUNCTIONS_FILE = "wp-content/themes/kadence-child/functions.php";
 
 const ROLES = new Set(["guest", "reader", "creator"]);

@@ -1,77 +1,25 @@
-import { useState } from "react";
-import { SocialPost } from "../../components/SocialPost";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
-import { parseCommunityTime } from "../../lib/formatCommunityActivity";
-import { postAjax } from "../../lib/socialAjax";
 import type {
   CommunityDTO,
-  CommunityEventDTO,
-  CommunityPromptDTO,
   CommunityRoomPayload,
   PostCommentDTO,
   PostDTO,
-  SocialUserCard,
 } from "../../types/social";
-import { communityHasStaffAccess } from "./CommunityManagePanel";
+import { communityHasStaffAccess } from "./communityPermissions";
+import {
+  initials,
+  isCoverArt,
+  staffBadge,
+  TAB_LABELS,
+  type ManageSection,
+  type RoomTab,
+} from "./communityRoomHelpers";
+import { RoomDiscussionTab } from "./RoomDiscussionTab";
+import { RoomEventsTab } from "./RoomEventsTab";
+import { RoomPromptsTab } from "./RoomPromptsTab";
+import { RoomRightRail } from "./RoomRightRail";
 import "./communities-browse.css";
 import "./communities-room.css";
-
-type RoomTab = "discussion" | "prompts" | "events";
-type ManageSection = "settings" | "members" | "prompts" | "events";
-
-const TAB_LABELS: Record<RoomTab, string> = {
-  discussion: "Discussion",
-  prompts: "Prompts",
-  events: "Events",
-};
-
-function isCoverArt(url: string) {
-  return url !== "" && !/\/hw-icons\/|\.svg(?:$|\?)/i.test(url);
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const first = parts[0] ?? "";
-  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
-  const second = parts[1] ?? "";
-  return `${first.slice(0, 1)}${second.slice(0, 1)}`.toUpperCase();
-}
-
-function roleWord(role?: string | null): string {
-  if (role === "owner") return "Owner";
-  if (role === "moderator") return "Moderator";
-  if (role === "member") return "Member";
-  return "";
-}
-
-function staffBadge(role?: string | null): string {
-  if (role === "owner" || role === "moderator") return roleWord(role);
-  return "";
-}
-
-function closesIn(iso?: string | null): string {
-  if (!iso) return "";
-  const parsed = parseCommunityTime(iso);
-  if (!parsed) return "";
-  const ahead = -parsed.mins;
-  if (ahead < 0) return "Closed";
-  if (ahead < 60) return `Closes in ${Math.max(1, ahead)}m`;
-  const hours = Math.round(ahead / 60);
-  if (hours < 48) return `Closes in ${hours}h`;
-  return `Closes in ${Math.round(hours / 24)}d`;
-}
-
-function eventWhen(iso: string): { day: string; month: string; when: string } | null {
-  if (!iso) return null;
-  const date = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(date.getTime())) return null;
-  return {
-    day: String(date.getDate()),
-    month: date.toLocaleString(undefined, { month: "short" }),
-    when: date.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }),
-  };
-}
 
 type CommunityRoomViewProps = {
   boot: WpCommunitiesBootstrap;
@@ -202,7 +150,6 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
   });
   const me = room.members.find((member) => member.id === currentUserId);
   const myMark = me ? initials(me.name) : "";
-  const [follows, setFollows] = useState<Record<number, boolean>>({});
 
   const nav = [
     { key: "activity", label: "Activity", href: boot.feedUrl || "/social/", icon: "ico-activity" },
@@ -210,24 +157,6 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
     { key: "messages", label: "Messages", href: boot.messagesUrl || "/messages/", icon: "ico-messages" },
     { key: "profile", label: "Profile", href: boot.profileUrl || "/profile/", icon: "ico-people" },
   ] as const;
-
-  const toggleFollow = (member: SocialUserCard) => {
-    if (!loggedIn) return;
-    void postAjax<{ following?: boolean }>("hw_social_follow_toggle", { user_id: member.id }, boot).then((result) => {
-      if (!result.ok || typeof result.data?.following !== "boolean") {
-        showToast(result.message || "Could not update follow.", "err");
-        return;
-      }
-      const on = result.data.following;
-      setFollows((prev) => ({ ...prev, [member.id]: on }));
-      showToast(on ? `Following ${member.name}.` : `Unfollowed ${member.name}.`);
-    });
-  };
-
-  const writePrompt = (prompt: CommunityPromptDTO) => {
-    onRoomTab("prompts");
-    onPromptRespondId(prompt.id);
-  };
 
   return (
     <div className="hw-co hw-communities-room" data-hw-section="communities.room">
@@ -353,331 +282,71 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
           </div>
 
           {roomTab === "discussion" ? (
-            <>
-              {loggedIn && c.joined ? (
-                isTimedOut ? (
-                  <p className="h-note">You are timed out in this community until {c.muted_until}.</p>
-                ) : (
-                  <div className="md-well m2f-comp">
-                    {myMark ? (
-                      <span className="md-ini" aria-hidden="true">
-                        {myMark}
-                      </span>
-                    ) : (
-                      <span className="md-ini" aria-hidden="true" />
-                    )}
-                    <div>
-                      <label className="hw-communities-app__sr-only" htmlFor="hw-community-composer">
-                        Start a thread
-                      </label>
-                      <textarea
-                        id="hw-community-composer"
-                        className="e-in"
-                        value={composer}
-                        onChange={(e) => onComposerChange(e.target.value)}
-                        rows={2}
-                        placeholder="Start a thread…"
-                      />
-                      <div className="m2-chips">
-                        {composerTags.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            className="md-chip"
-                            aria-label={`Remove tag ${tag}`}
-                            onClick={() => onRemoveTag(tag)}
-                          >
-                            #{tag}
-                          </button>
-                        ))}
-                        <input
-                          className="md-chip h-tagin"
-                          value={tagDraft}
-                          onChange={(e) => onTagDraftChange(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === ",") {
-                              e.preventDefault();
-                              onAddTag(tagDraft);
-                            }
-                          }}
-                          placeholder="Add a tag"
-                          aria-label="Add a tag"
-                        />
-                      </div>
-                    </div>
-                    <button type="button" className="cbtn pri" onClick={onSubmitPost} disabled={!composer.trim()}>
-                      Post
-                    </button>
-                  </div>
-                )
-              ) : !loggedIn ? (
-                <p className="h-note">
-                  <a href={loginUrl || "/wp-login.php"}>Log in</a> to join the discussion.
-                </p>
-              ) : (
-                <p className="h-note">Join this community to post.</p>
-              )}
-
-              {discussion.length === 0 ? (
-                <p className="h-note">No posts yet. Start the conversation.</p>
-              ) : (
-                discussion.map((post) => (
-                  <SocialPost
-                    key={post.id}
-                    post={post}
-                    showReason={false}
-                    className="lib-slab m2f-post h-thread"
-                    onVote={loggedIn ? onVote : undefined}
-                    onVoteComment={loggedIn ? onVoteComment : undefined}
-                    onReply={loggedIn && !isTimedOut ? onReply : undefined}
-                    onDelete={onDelete}
-                    onDeleteComment={onDeleteComment}
-                    currentUserId={currentUserId}
-                    onOpenPost={onOpenPost}
-                    voting={busyId === `post:${post.id}`}
-                    commenting={busyId === `post:${post.id}`}
-                  />
-                ))
-              )}
-            </>
+            <RoomDiscussionTab
+              community={c}
+              discussion={discussion}
+              composer={composer}
+              onComposerChange={onComposerChange}
+              composerTags={composerTags}
+              tagDraft={tagDraft}
+              onTagDraftChange={onTagDraftChange}
+              onAddTag={onAddTag}
+              onRemoveTag={onRemoveTag}
+              onSubmitPost={onSubmitPost}
+              myMark={myMark}
+              isTimedOut={isTimedOut}
+              loggedIn={loggedIn}
+              loginUrl={loginUrl}
+              currentUserId={currentUserId}
+              busyId={busyId}
+              onVote={onVote}
+              onVoteComment={onVoteComment}
+              onReply={onReply}
+              onDelete={onDelete}
+              onDeleteComment={onDeleteComment}
+              onOpenPost={onOpenPost}
+            />
           ) : null}
 
           {roomTab === "prompts" ? (
-            <>
-              {canManage && room.permissions?.manage_prompts ? (
-                <button type="button" className="cbtn" onClick={() => onManage("prompts")}>
-                  Create prompt
-                </button>
-              ) : null}
-              {prompts.length === 0 ? <p className="h-note">No prompts yet.</p> : null}
-              {prompts.map((prompt) => (
-                <article key={prompt.id} className="lib-slab h-card">
-                  <h3>{prompt.title}</h3>
-                  <p className="m2f-prsrc">
-                    {prompt.status}
-                    {prompt.response_count > 0
-                      ? ` · ${prompt.response_count} response${prompt.response_count === 1 ? "" : "s"}`
-                      : ""}
-                  </p>
-                  <p>{prompt.body}</p>
-                  {prompt.status === "open" && canRespond ? (
-                    promptRespondId === prompt.id ? (
-                      <>
-                        <textarea
-                          className="e-in"
-                          value={promptRespondBody}
-                          onChange={(e) => onPromptRespondBody(e.target.value)}
-                          rows={3}
-                          placeholder="Your response…"
-                        />
-                        <div className="lib-top-r">
-                          <button
-                            type="button"
-                            className="cbtn pri sm"
-                            disabled={!promptRespondBody.trim() || busyId === `prompt:${prompt.id}`}
-                            onClick={onSubmitPromptResponse}
-                          >
-                            Submit response
-                          </button>
-                          <button
-                            type="button"
-                            className="cbtn sm"
-                            onClick={() => {
-                              onPromptRespondId(null);
-                              onPromptRespondBody("");
-                            }}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <button type="button" className="cbtn sm" onClick={() => onPromptRespondId(prompt.id)}>
-                        Respond
-                      </button>
-                    )
-                  ) : null}
-                </article>
-              ))}
-            </>
+            <RoomPromptsTab
+              room={room}
+              prompts={prompts}
+              canManage={canManage}
+              canRespond={canRespond}
+              onManage={onManage}
+              promptRespondId={promptRespondId}
+              promptRespondBody={promptRespondBody}
+              onPromptRespondId={onPromptRespondId}
+              onPromptRespondBody={onPromptRespondBody}
+              onSubmitPromptResponse={onSubmitPromptResponse}
+              busyId={busyId}
+            />
           ) : null}
 
           {roomTab === "events" ? (
-            <>
-              {canManage && room.permissions?.manage_events ? (
-                <button type="button" className="cbtn" onClick={() => onManage("events")}>
-                  Create event
-                </button>
-              ) : null}
-              {events.length === 0 ? <p className="h-note">No events yet.</p> : null}
-              {events.map((event: CommunityEventDTO) => {
-                const when = eventWhen(event.starts_at);
-                return (
-                  <article key={event.id} className="lib-slab h-card">
-                    <h3>{event.title}</h3>
-                    <p className="m2f-prsrc">
-                      {event.status}
-                      {when ? ` · ${when.when}` : event.starts_at ? ` · ${event.starts_at}` : ""}
-                      {event.ends_at ? ` → ${event.ends_at}` : ""}
-                    </p>
-                    {event.description ? <p>{event.description}</p> : null}
-                    {event.location_url ? (
-                      <a href={event.location_url} target="_blank" rel="noreferrer">
-                        Event link
-                      </a>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </>
+            <RoomEventsTab room={room} events={events} canManage={canManage} onManage={onManage} />
           ) : null}
         </div>
 
-        <aside className="m2-rail h-right">
-          <section className="lib-slab">
-            <header className="csh">
-              <h2 className="cst">Prompts</h2>
-              <div className="cshr">
-                <span className="clay-pill lib-count">{promptCount.toLocaleString()}</span>
-                {tabs.includes("prompts") ? (
-                  <button type="button" className="clay-pill section-link" onClick={() => onRoomTab("prompts")}>
-                    All
-                  </button>
-                ) : null}
-              </div>
-            </header>
-            <div className="md-well m2f-prs">
-              {openPrompts.length === 0 ? <p className="h-note">No open prompts.</p> : null}
-              {openPrompts.map((prompt) => {
-                const due = closesIn(prompt.closes_at);
-                return (
-                  <div key={prompt.id} className="m2f-pr">
-                    <div>
-                      {prompt.author?.name ? <span className="m2f-prsrc">Set by {prompt.author.name}</span> : null}
-                      <h3>{prompt.title}</h3>
-                      <div className="md-meta">
-                        {due ? <span>{due}</span> : null}
-                        <span>
-                          {prompt.response_count.toLocaleString()} response{prompt.response_count === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    </div>
-                    {prompt.status === "open" ? (
-                      <button type="button" className="cbtn sm" onClick={() => writePrompt(prompt)}>
-                        <i className="ico ico-prompts" aria-hidden="true" />
-                        Write
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lib-slab">
-            <header className="csh">
-              <h2 className="cst">Events</h2>
-              <div className="cshr">
-                <span className="clay-pill lib-count">{eventCount.toLocaleString()}</span>
-              </div>
-            </header>
-            <div className="md-well h-evs">
-              {scheduled.length === 0 ? <p className="h-note">No scheduled events.</p> : null}
-              {scheduled.map((event) => {
-                const when = eventWhen(event.starts_at);
-                return (
-                  <div key={event.id} className="h-ev">
-                    {when ? (
-                      <span className="h-evd">
-                        <b>{when.day}</b>
-                        <span>{when.month}</span>
-                      </span>
-                    ) : null}
-                    <div>
-                      <b>{event.title}</b>
-                      {when ? (
-                        <div className="md-meta">
-                          <span>{when.when}</span>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lib-slab">
-            <header className="csh">
-              <h2 className="cst">Members</h2>
-              <div className="cshr">
-                <span className="clay-pill lib-count">{c.member_count.toLocaleString()}</span>
-              </div>
-            </header>
-            <div className="md-well m2f-sg">
-              {room.members.length === 0 ? <p className="h-note">No members yet.</p> : null}
-              {room.members.map((member) => {
-                const you = member.id === currentUserId;
-                const role = roleWord(member.role);
-                const subtitle = [role, you ? "you" : ""].filter(Boolean).join(" · ");
-                const following = follows[member.id] ?? !!member.following;
-                return (
-                  <div key={member.id} className="m2f-s">
-                    {member.avatar ? (
-                      <img className="md-ini sm" src={member.avatar} alt="" />
-                    ) : (
-                      <span className="md-ini sm" aria-hidden="true">
-                        {initials(member.name)}
-                      </span>
-                    )}
-                    <div>
-                      <b>
-                        <a href={member.url || "#"}>{member.name}</a>
-                      </b>
-                      {subtitle ? <span>{subtitle}</span> : null}
-                    </div>
-                    {you ? null : loggedIn ? (
-                      <button
-                        type="button"
-                        className={following ? "cbtn sm on" : "cbtn sm"}
-                        aria-pressed={following}
-                        disabled={busyId === `follow:${member.id}`}
-                        onClick={() => toggleFollow(member)}
-                      >
-                        {following ? "Following" : "Follow"}
-                      </button>
-                    ) : (
-                      <a className="cbtn sm" href={loginUrl || "/wp-login.php"}>
-                        Follow
-                      </a>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lib-slab">
-            <header className="csh">
-              <h2 className="cst">Rules</h2>
-              <div className="cshr">
-                <span className="clay-pill lib-count">{rules.length.toLocaleString()}</span>
-              </div>
-            </header>
-            {rules.length === 0 ? (
-              <p className="h-note">No rules yet.</p>
-            ) : (
-              <ol className="md-well h-rules">
-                {rules.map((rule, index) => (
-                  <li key={`${index}-${rule}`}>
-                    <span>{index + 1}</span>
-                    {rule}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </aside>
+        <RoomRightRail
+          boot={boot}
+          room={room}
+          community={c}
+          tabs={tabs}
+          rules={rules}
+          openPrompts={openPrompts}
+          scheduled={scheduled}
+          promptCount={promptCount}
+          eventCount={eventCount}
+          currentUserId={currentUserId}
+          loggedIn={loggedIn}
+          loginUrl={loginUrl}
+          busyId={busyId}
+          onRoomTab={onRoomTab}
+          onPromptRespondId={onPromptRespondId}
+          showToast={showToast}
+        />
       </div>
     </div>
   );

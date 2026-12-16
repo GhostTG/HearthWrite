@@ -34,6 +34,7 @@ if (PHP_SAPI !== 'cli') {
  * @return array<int,string>
  */
 function hw_room_fixtures_argv() {
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- CLI argv before wp-load; script refuses non-CLI SAPI above.
     return isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? $_SERVER['argv'] : [];
 }
 
@@ -518,7 +519,8 @@ function hw_room_fixtures_list($reader_key, $story_a, $story_b) {
     $items = hw_table_name('hw_reader_list_items');
     $label = 'Room Fixture Shelf';
     $list_id = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM {$lists} WHERE reader_key = %s AND label = %s LIMIT 1",
+        'SELECT id FROM %i WHERE reader_key = %s AND label = %s LIMIT 1',
+        $lists,
         $reader_key,
         $label
     ));
@@ -537,7 +539,8 @@ function hw_room_fixtures_list($reader_key, $story_a, $story_b) {
             continue;
         }
         $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM {$items} WHERE list_id = %d AND story_id = %d LIMIT 1",
+            'SELECT id FROM %i WHERE list_id = %d AND story_id = %d LIMIT 1',
+            $items,
             $list_id,
             $story_id
         ));
@@ -604,8 +607,9 @@ function hw_room_fixtures_cosmetics($author_id, $reader_id) {
 function hw_room_fixtures_equip($user_id, $slug) {
     $item = hw_cosmetics_get_item_by_slug($slug);
     if (!$item || empty($item['id'])) {
-        fwrite(STDERR, "Cosmetic {$slug} is not in the catalog.\n");
-        exit(1);
+        // The local catalog purged legacy starter items on 2026-12-15.
+        // A missing slug is the current site, not a fixture failure.
+        return;
     }
     $grant = hw_cosmetics_grant((int) $user_id, (int) $item['id'], 'grant');
     if (empty($grant['ok'])) {

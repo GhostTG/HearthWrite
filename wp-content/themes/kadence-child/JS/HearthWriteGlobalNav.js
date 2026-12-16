@@ -1,9 +1,10 @@
 (function () {
   "use strict";
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function initGlobalNav() {
     var root = document.querySelector("[data-hw-global-nav]");
-    if (!root) return;
+    if (!root || root.hasAttribute("data-hw-global-nav-initialized")) return;
+    root.setAttribute("data-hw-global-nav-initialized", "");
     /* Batch D: soft scroll-tracking header vignette (all resolutions) */
     (function setupHeaderVignette() {
       var header = root.closest(".hw-site-header") || root;
@@ -208,8 +209,8 @@
     }
     var mobilePanel = root.querySelector(".wnav-sheet");
     var menuToggle = root.querySelector(".wnav-menu-btn");
-    var phoneMore = root.querySelector("[data-hw-phone-more]");
-    var phoneMoreToggle = root.querySelector("[data-hw-phone-more-toggle]");
+    var phoneMore = document.querySelector("[data-hw-phone-more]");
+    var phoneMoreToggle = document.querySelector("[data-hw-phone-more-toggle]");
 
     function isPhone() {
       return window.matchMedia("(max-width: 720px)").matches;
@@ -334,6 +335,7 @@
       if (!item) return;
       clearNavMenuCloseTimer();
       closeAccount();
+      closeNotif();
       closeSearch(true);
       closeNavMenus(item);
       var trigger = item.querySelector("[data-hw-nav-menu-trigger]");
@@ -652,7 +654,8 @@
 
     function closeAll() {
       closeAccount();
-      dismissSearch(false);
+      closeNotif();
+      if (isSearchOpen()) dismissSearch(false);
       closeMobile();
       closeNavMenus();
       closePhoneMore();
@@ -794,9 +797,14 @@
               });
               var unreadLabel = notifMenu.querySelector("[data-hw-nav-notif-unread]");
               if (unreadLabel) unreadLabel.remove();
-              notifMarkAll.disabled = true;
+              notifMarkAll.hidden = true;
+              notifMarkAll.disabled = false;
               notifMarkAll.removeAttribute("aria-busy");
               notifMarkAll.textContent = originalLabel || "Mark all read";
+              notifBtn.classList.remove("has-unread");
+              if (!notifMenu.hidden && document.activeElement === document.body) {
+                notifMenu.focus({ preventScroll: true });
+              }
               var badge = notifBtn.querySelector(".hw-global-nav__badge");
               if (badge) badge.remove();
               var sr = notifBtn.querySelector(".screen-reader-text");
@@ -953,13 +961,15 @@
       });
     }
 
-    root.querySelectorAll("[data-hw-phone-more-close]").forEach(function (el) {
-      el.addEventListener("click", function (e) {
-        e.preventDefault();
-        closePhoneMore();
-        if (phoneMoreToggle) phoneMoreToggle.focus();
+    if (phoneMore) {
+      phoneMore.querySelectorAll("[data-hw-phone-more-close]").forEach(function (el) {
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          closePhoneMore();
+          if (phoneMoreToggle) phoneMoreToggle.focus();
+        });
       });
-    });
+    }
 
     root.querySelectorAll(".wnav-sheet-close, .wnav-sheet-backdrop").forEach(function (el) {
       el.addEventListener("click", function (e) {
@@ -970,6 +980,11 @@
     });
 
     document.addEventListener("click", function (e) {
+      if (!root.contains(e.target) && !(phoneMore && phoneMore.contains(e.target))) {
+        closeAll();
+        return;
+      }
+
       if (isSearchOpen() && !isInsideSearch(e.target)) {
         dismissSearch(false);
       }
@@ -987,14 +1002,6 @@
       }
 
       if (phoneMore && !phoneMore.hidden && phoneMoreToggle && !phoneMore.contains(e.target) && e.target !== phoneMoreToggle && !phoneMoreToggle.contains(e.target)) {
-        closePhoneMore();
-      }
-
-      if (!root.contains(e.target)) {
-        closeAccount();
-        closeNotif();
-        closeMobile();
-        closeNavMenus();
         closePhoneMore();
       }
     });
@@ -1017,11 +1024,7 @@
           if (phoneMoreToggle) phoneMoreToggle.focus();
           return;
         }
-        closeNavMenus();
-        closeAccount();
-        closeNotif();
-        closeMobile();
-        closePhoneMore();
+        closeAll();
         return;
       }
       var trapMenu = null;
@@ -1034,7 +1037,7 @@
         trapBtn = notifBtn;
       }
       if (e.key !== "Tab" || !trapMenu) return;
-      var focusable = trapMenu.querySelectorAll('a[href], button:not([disabled])');
+      var focusable = trapMenu.querySelectorAll('a[href], button:not([disabled]):not([hidden])');
       if (!focusable.length) return;
       var first = focusable[0];
       var last = focusable[focusable.length - 1];
@@ -1046,5 +1049,11 @@
         first.focus();
       }
     });
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGlobalNav, { once: true });
+  } else {
+    initGlobalNav();
+  }
 })();

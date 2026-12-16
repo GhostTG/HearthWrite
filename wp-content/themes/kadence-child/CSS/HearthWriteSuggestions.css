@@ -190,7 +190,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   min-height: 42px;
   padding: 10px 16px;
   border: 0 !important;
-  border-radius: 22px;
+  border-radius: var(--hw-radius-pill);
   background: var(--well) !important;
   box-shadow: var(--recess);
   color: var(--text) !important;
@@ -200,6 +200,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 
 .hw-suggestions .hw-suggestions__composer textarea {
   min-height: 112px;
+  border-radius: var(--r-well);
   resize: none;
   line-height: 1.5;
 }
@@ -216,28 +217,22 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   margin-top: 10px;
 }
 
-.hw-suggestions .hw-suggestions__cat-pills {
+.hw-suggestions :is(.hw-suggestions__cat-pills, .hw-suggestions__tag-filters) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.hw-suggestions .hw-suggestions__cat-pill {
+.hw-community.hw-suggestions .hw-suggestions__cat-pill {
   min-height: 28px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 99px;
-  background: var(--well);
+  border: 0 !important;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well) !important;
   box-shadow: var(--recess);
-  color: var(--muted);
+  color: var(--muted) !important;
   font: 700 11.5px/1 var(--ui);
   cursor: pointer;
-}
-
-.hw-suggestions .hw-suggestions__cat-pill.is-active {
-  background: var(--control);
-  box-shadow: var(--clay-press);
-  color: var(--text);
 }
 
 .hw-suggestions .hw-suggestions__submit {
@@ -272,7 +267,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   font: 500 12.5px/1.45 var(--ui);
 }
 
-/* ---------- Toolbar: status pills, search, Top / Recent ---------- */
+/* ---------- Toolbar: status, search, sort, category ---------- */
 .hw-suggestions .hw-suggestions__toolbar {
   display: flex !important;
   flex-wrap: wrap;
@@ -296,24 +291,59 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   min-height: 34px;
   padding: 0 16px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--hw-radius-pill);
   background: var(--control);
   box-shadow: var(--clay-press);
   color: var(--muted);
   font: 700 12.5px/1 var(--ui);
   white-space: nowrap;
   cursor: pointer;
-  transition: filter 140ms ease, color 140ms ease;
 }
 
-.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn):hover {
-  color: var(--text);
-  filter: brightness(1.1);
+.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background-color 180ms ease, color 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
 }
 
-.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn).is-active {
-  background: var(--pri-shine);
-  color: var(--pri-ink);
+.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge]):is(.is-active, [aria-pressed="true"]) {
+  background: var(--pri-shine) !important;
+  color: var(--pri-ink) !important;
+  box-shadow: var(--clay-press) !important;
+}
+
+.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge])::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 9px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+  visibility: hidden;
+}
+
+.hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge]):is(.is-active, [aria-pressed="true"])::before {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge]):hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  .hw-suggestions :is(.hw-suggestions__status-tab, .hw-suggestions__sort-btn, .hw-suggestions__cat-pill, [data-hw-suggestions-tag-badge]):active {
+    transform: scale(0.97);
+  }
+}
+
+.hw-suggestions .hw-suggestions__tag-filters {
+  flex-basis: 100%;
+  order: 4;
 }
 
 .hw-suggestions .hw-suggestions__sort {
@@ -334,7 +364,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   min-height: 34px;
   padding: 0 12px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--hw-radius-pill);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -415,6 +445,22 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   display: none !important;
 }
 
+.hw-suggestions .hw-suggestions__list.is-animating .hw-suggestions__card:not([hidden]) {
+  animation: hw-suggestions-card-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--hw-sug-i, 0), 8) * 26ms);
+}
+
+@keyframes hw-suggestions-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .hw-suggestions .hw-suggestions__card-main {
   display: grid;
   gap: 6px;
@@ -483,7 +529,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   align-items: center;
   min-height: 28px;
   padding: 0 14px;
-  border-radius: 99px;
+  border-radius: var(--hw-radius-pill);
   background: var(--control);
   box-shadow: var(--recess);
   color: var(--text);
@@ -527,7 +573,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   align-items: center;
   min-height: 22px;
   padding: 0 10px;
-  border-radius: 99px;
+  border-radius: var(--hw-radius-pill);
   background: var(--well);
   color: var(--muted);
   font: 700 10.5px/1 var(--ui);
@@ -538,6 +584,11 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 .hw-suggestions p.hw-suggestions__cat-label {
   margin: 0 0 6px;
   width: fit-content;
+}
+
+.hw-suggestions [data-hw-suggestions-tag-badge] {
+  border: 0;
+  cursor: pointer;
 }
 
 .hw-suggestions .hw-suggestions__cat-label--bug {
@@ -569,7 +620,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   gap: 2px;
   min-width: 44px;
   padding: 8px 6px;
-  border-radius: 18px;
+  border-radius: var(--r-well);
   background: var(--well);
   box-shadow: var(--recess);
 }
@@ -581,7 +632,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--hw-radius-pill);
   background: transparent;
   color: var(--ember) !important;
   cursor: pointer;
@@ -741,7 +792,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 .hw-suggestions.hw-community--thread .hw-community__replies > li:not(.hw-community__replies-empty),
 .hw-suggestions.hw-community--thread .hw-community__reply {
   border: 0 !important;
-  border-radius: calc(var(--radius) - 4px) !important;
+  border-radius: var(--jacket) !important;
   background: var(--surface) !important;
   box-shadow: var(--raised) !important;
   color: var(--text) !important;
@@ -773,7 +824,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 .hw-suggestions.hw-community--thread :is(.hw-community__reply-form, .hw-community__composer--reply) textarea {
   padding: 12px 16px;
   border: 0 !important;
-  border-radius: 22px !important;
+  border-radius: var(--r-well) !important;
   background: var(--well) !important;
   box-shadow: var(--recess);
   color: var(--text) !important;
@@ -794,23 +845,6 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   box-shadow: var(--clay-press) !important;
   color: var(--pri-ink) !important;
   font: 700 13px/1 var(--ui) !important;
-}
-
-.hw-suggestions.hw-community--thread .hw-community-react__btn {
-  border: 0 !important;
-  background: var(--well) !important;
-  box-shadow: var(--recess);
-  color: var(--muted) !important;
-}
-
-.hw-suggestions.hw-community--thread .hw-community-react__btn:is(.is-active, :hover) {
-  background: color-mix(in srgb, var(--cbtn) 22%, var(--well)) !important;
-  color: var(--ember) !important;
-}
-
-.hw-suggestions.hw-community--thread .hw-community-react__btn em {
-  color: inherit;
-  font-style: normal;
 }
 
 .hw-suggestions.hw-community--thread :is(.hw-community__mod a, .hw-community__mod button, .hw-community__mod-actions a, .hw-community__mod-actions button) {

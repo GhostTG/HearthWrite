@@ -100,7 +100,7 @@ export function real<T extends { id?: number; is_dummy?: boolean }>(list?: T[] |
 export function isRealCover(url?: string | null): boolean {
   const u = (url || "").trim().toLowerCase();
   if (!u) return false;
-  // Keep in sync with roomFormat.isRealCover + Room procedural shelf SVGs.
+  // hw-room-covers / hw_room_cover: legacy procedural cover URLs (Room retired).
   const needles = [
     "placeholder",
     "nocover",

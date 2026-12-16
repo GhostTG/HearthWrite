@@ -31,7 +31,15 @@ export async function fetchCollectionsPayload(
   if (restNonce) {
     headers["X-WP-Nonce"] = restNonce;
   }
-  const res = await fetch(url, {
+  let targetUrl = url;
+  if (typeof window !== "undefined" && window.location.search) {
+    const recParam = new URLSearchParams(window.location.search).get("rec_list");
+    if (recParam && /^\d+$/.test(recParam)) {
+      const sep = targetUrl.includes("?") ? "&" : "?";
+      targetUrl = `${targetUrl}${sep}rec_list=${encodeURIComponent(recParam)}`;
+    }
+  }
+  const res = await fetch(targetUrl, {
     credentials: "include",
     headers,
   });

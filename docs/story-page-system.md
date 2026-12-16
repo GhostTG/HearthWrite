@@ -73,6 +73,8 @@ Chapter-grid, review-card, and quiet glass polish lives in **`HearthWriteStoryPa
 
 `hw_story_hero_safe_icon()` calls **`hw_icon()`** when the Icons Pack loads first; otherwise logs once and returns empty string. **`functions.php`** documents load order: Core → Icons → Story Hero when using child PHP; WPCode deployments must preserve that order.
 
+Genre links (`hw_pack_icon_html()` in `HearthWriteIconsPack.php`) and cover/related `CapStats` (`hw_story_clay_icon()` / `hw_story_clay_capstats_html()` in `HearthWriteStoryRelated.php`) share the unified **Editorial Nib & Wash** SVG family (`assets/hw-icons/` + `frontend/src/shared/hw-icons/svg/`, inline `currentColor`, crescent moon for Horror) and the sitewide **Rating · Views · Chapters** order.
+
 ---
 
 ## Tab system

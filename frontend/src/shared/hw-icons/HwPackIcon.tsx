@@ -1,10 +1,11 @@
 /**
- * Hand-drawn r15c icon pack (genre / stat / achievement). Ship as-is — no recolour or effects.
- * Shared so Home, Explore, and Collections can reuse the same marks.
+ * Unified HearthWrite Editorial Nib & Wash icon pack (genre / stat) + achievement badges.
+ * Genre and stat marks render as inline <svg> so currentColor inherits Clay tokens
+ * across Dark, Light, and active pill states.
  */
 import type { CSSProperties } from "react";
 import { hwPackBadgeMinPx, hwPackBadgeWidthForHeight, type HwPackIconName } from "./packNames";
-import { hwPackIconUrl } from "./packAssets";
+import { hwPackIconSvg, hwPackIconUrl } from "./packAssets";
 
 export function HwPackIcon({
   name,
@@ -21,12 +22,36 @@ export function HwPackIcon({
   className?: string;
   title?: string;
 }) {
-  const src = hwPackIconUrl(name);
-  if (!src) return null;
   const px = size ?? hwPackBadgeMinPx(name);
   const natural = width === "auto";
-  // Explicit width from cropped viewBox aspect — SVG root width/height are often square.
   const boxW = natural ? hwPackBadgeWidthForHeight(name, px) : px;
+
+  if (!name.startsWith("badge-")) {
+    const svg = hwPackIconSvg(name);
+    if (!svg) return null;
+    const style: CSSProperties = {
+      width: boxW,
+      height: px,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flex: "none",
+    };
+    return (
+      <span
+        className={`hw-pack-icon hw-pack-icon--svg hw-pack-icon--${name} ${className}`.trim()}
+        style={style}
+        role={title ? "img" : undefined}
+        aria-label={title || undefined}
+        aria-hidden={title ? undefined : true}
+        title={title}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+    );
+  }
+
+  const src = hwPackIconUrl(name);
+  if (!src) return null;
   const style: CSSProperties = { width: boxW, height: px };
   return (
     <img

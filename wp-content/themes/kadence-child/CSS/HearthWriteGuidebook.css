@@ -94,11 +94,11 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
   height: 42px;
   min-height: 42px;
   padding: 0 14px 0 40px;
-  border: 1px solid var(--cline);
+  border: 1px solid var(--cline) !important;
   border-radius: var(--radius);
-  background: var(--well);
+  background: var(--well) !important;
   box-shadow: var(--recess);
-  color: var(--text);
+  color: var(--text) !important;
   font: 500 15px/1 var(--ui);
 }
 .hw-gb-search input[type="search"]::placeholder {

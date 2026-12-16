@@ -278,21 +278,49 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
 }
 
 .wp2 .hw-arena-podium__item {
+  position: relative;
   display: grid;
   gap: 8px;
   justify-items: start;
   align-content: start;
   min-width: 0;
   padding: 16px 16px 18px;
-  border-radius: calc(var(--radius) - 4px);
+  border-radius: var(--r-tray, 10px);
   background: var(--well);
   box-shadow: var(--recess);
+  overflow: visible;
+  transition: transform var(--hw-duration-fast, 180ms) var(--hw-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
+.wp2 .hw-arena-podium__item:hover {
+  transform: translateY(-3px);
+}
+.wp2 .hw-arena-podium__item::before,
+.wp2 .hw-arena-podium__item::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--flame) 80%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: hw-ember-rise 3.4s var(--hw-ease-out, ease-out) infinite;
+}
+.wp2 .hw-arena-podium__item::before { left: 26%; --ember-drift: -6px; animation-delay: 0.2s; }
+.wp2 .hw-arena-podium__item::after { right: 24%; --ember-drift: 6px; animation-delay: 1.6s; background: var(--flame); }
 
 .wp2 .hw-arena-podium__item--1 {
   min-height: 210px;
   background: var(--control);
-  box-shadow: var(--clay-press);
+  box-shadow: var(--clay-press), 0 0 22px -8px color-mix(in srgb, var(--flame) 42%, transparent);
+}
+.wp2 .hw-arena-podium__item--1::before,
+.wp2 .hw-arena-podium__item--1::after {
+  width: 4.5px;
+  height: 4.5px;
+  animation-duration: 2.9s;
 }
 
 .wp2 .hw-arena-podium__item--2 {

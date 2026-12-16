@@ -75,12 +75,61 @@
   }
 
   /* ---- Appearance ---- */
+  var cursorOptions = root.querySelectorAll('[data-hw-settings-cursor-fx]');
+  var cursorScope = document.documentElement.getAttribute('data-hw-cursor-fx') || 'activities';
+  var savedCursorScope = cursorScope;
+  var savingCursor = false;
+
+  function paintCursor(scope) {
+    document.documentElement.setAttribute('data-hw-cursor-fx', scope);
+    try {
+      window.localStorage.setItem('hw:cursorFx', scope);
+    } catch (err) {
+      // User meta still persists the preference when storage is unavailable.
+    }
+    window.dispatchEvent(new CustomEvent('hw:cursor-fx-change', { detail: { scope: scope } }));
+  }
+
+  function finishCursorSave(scope, json) {
+    savingCursor = false;
+    var ok = json && json.success && json.data && json.data.scope === scope;
+    if (ok) savedCursorScope = scope;
+    if (cursorScope !== scope) {
+      saveCursor();
+      return;
+    }
+    if (!ok) {
+      cursorScope = savedCursorScope;
+      cursorOptions.forEach(function (radio) { radio.checked = radio.value === cursorScope; });
+      paintCursor(cursorScope);
+    }
+    setMsg('cursor-fx', ok ? 'Saved' : (json && json.data && json.data.message) || i18n.error || 'Could not save.', ok);
+  }
+
+  function saveCursor() {
+    if (savingCursor) return;
+    savingCursor = true;
+    var scope = cursorScope;
+    setMsg('cursor-fx', 'Saving…', true);
+    post('hw_cursor_fx_save', { scope: scope }).then(function (json) {
+      finishCursorSave(scope, json);
+    }, function () {
+      finishCursorSave(scope, null);
+    });
+  }
+
+  cursorOptions.forEach(function (radio) {
+    radio.checked = radio.value === cursorScope;
+    radio.addEventListener('change', function () {
+      if (!radio.checked) return;
+      cursorScope = radio.value;
+      paintCursor(cursorScope);
+      saveCursor();
+    });
+  });
+
   var appearanceForm = root.querySelector('[data-hw-settings-appearance]');
   if (appearanceForm) {
-    function roomOn() {
-      return document.documentElement.getAttribute('data-hw-room') === '1';
-    }
-
     function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
       return {
@@ -91,7 +140,7 @@
 
     function paintSite(pack, scheme) {
       var html = document.documentElement;
-      html.setAttribute('data-hw-theme', pack === 'cinder' && !roomOn() ? 'ember' : pack);
+      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
       if (scheme !== 'dark' && scheme !== 'light') return;
       html.setAttribute('data-hw-scheme', scheme);
       html.setAttribute('data-hw-palette', scheme);
@@ -123,11 +172,7 @@
       var fields = { theme: choice.pack };
       var saveUrl = ajax;
       if (choice.scheme) fields.scheme = choice.scheme;
-      if (roomOn()) {
-        saveUrl += (saveUrl.indexOf('?') === -1 ? '?' : '&') + 'hw_room=1';
-      }
       var navBtn = document.querySelector('[data-hw-theme-mode]');
-      if (roomOn() && navBtn) navBtn.disabled = true;
       setMsg('appearance', 'Saving…', true);
       post('hw_ui_theme_save', fields, saveUrl)
         .then(function (json) {
@@ -169,6 +214,74 @@
     appearanceForm.addEventListener('submit', function (e) {
       e.preventDefault();
       saveAppearance();
+    });
+
+    /* Owned themes + active theme parts */
+    root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-hw-settings-equip-theme') || 'ember';
+        var payload = { theme: key };
+        if (key === 'obsidian') {
+          payload.scheme = 'dark';
+        }
+        btn.disabled = true;
+        setMsg('appearance', 'Saving…', true);
+        post('hw_ui_theme_save', payload)
+          .then(function (json) {
+            if (!json || !json.success) {
+              btn.disabled = false;
+              setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
+              return;
+            }
+            var savedTheme = (json.data && json.data.theme) || key;
+            var nextScheme = key === 'obsidian' ? 'dark' : ((json.data && json.data.scheme) || '');
+            paintSite(savedTheme, nextScheme);
+
+            /* Keep Dark/Light color-mode tiles paired with the newly equipped theme pack */
+            appearanceForm.querySelectorAll('[data-hw-settings-theme]').forEach(function (radio) {
+              if (radio.value === 'dark' || radio.value === 'light') {
+                radio.setAttribute('data-pack', savedTheme);
+              }
+              if (nextScheme === 'dark' && radio.value === 'dark') {
+                radio.checked = true;
+              }
+            });
+
+            root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (b) {
+              var on = b.getAttribute('data-hw-settings-equip-theme') === savedTheme;
+              b.disabled = on;
+              b.classList.toggle('is-equipped', on);
+              b.textContent = on ? 'Equipped' : 'Equip theme';
+              var card = b.closest('[data-hw-settings-theme-card]');
+              if (card) {
+                card.classList.toggle('is-equipped', on);
+                var badge = card.querySelector('[data-hw-settings-theme-badge]');
+                if (badge) badge.textContent = on ? 'Active' : 'Owned';
+              }
+            });
+            setMsg('appearance', 'Saved', true);
+          })
+          .catch(function () {
+            btn.disabled = false;
+            setMsg('appearance', i18n.error || 'Could not save.', false);
+          });
+      });
+    });
+
+    root.querySelectorAll('[data-hw-settings-part-toggle]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var part = input.getAttribute('data-hw-settings-part-toggle');
+        if (!part) return;
+        var val = input.checked ? '1' : '0';
+        document.documentElement.setAttribute('data-hw-theme-' + part, val);
+        var payload = {};
+        payload[part] = val;
+        post('hw_ui_theme_parts_save', payload).then(function (res) {
+          if (!res || !res.success) {
+            setMsg('appearance', (res && res.data && res.data.message) || i18n.error || 'Could not save.', false);
+          }
+        });
+      });
     });
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
 import { PhoneSheet, usePhone } from "../../phone";
+import { useCinematicViewport } from "../../shared/h3/cinematicViewport";
 import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import type { CardDTO } from "../../types/card";
@@ -11,7 +12,11 @@ import { LibraryProgressCard } from "./LibraryProgressCard";
 import { LibraryReadingSlab } from "./LibraryReadingSlab";
 import { LibraryShelfMark } from "./LibraryShelfMark";
 import { LibraryShelfSlab } from "./LibraryShelfSlab";
-import { removeStoryFromShelf } from "./libraryActions";
+import {
+  removeStoryFromShelf,
+  updateLibraryList,
+  type UpdateLibraryListPatch,
+} from "./libraryActions";
 import {
   PHONE_BLURBS,
   PHONE_LABELS,
@@ -47,7 +52,14 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shelfRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useCinematicViewport(stageRef);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
+  const [prevPayloadLists, setPrevPayloadLists] = useState(payload.lists);
+  if (payload.lists !== prevPayloadLists) {
+    setPrevPayloadLists(payload.lists);
+    setLists(payload.lists ?? []);
+  }
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [menuStoryId, setMenuStoryId] = useState<number | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
@@ -93,10 +105,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
     [sortedStories],
   );
-
-  useEffect(() => {
-    setLists(payload.lists ?? []);
-  }, [payload.lists]);
 
   useEffect(() => {
     return () => {
@@ -156,6 +164,56 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     showToast("Could not update that shelf. Try again.", "err");
   };
 
+  const handleUpdateList = async (listId: string, patch: UpdateLibraryListPatch) => {
+    setLists((prev) =>
+      prev.map((l) => {
+        if (l.id !== listId) return l;
+        const nextNotes = { ...(l.notes ?? {}) };
+        if (typeof patch.story_id === "number" && typeof patch.note === "string") {
+          if (patch.note) nextNotes[String(patch.story_id)] = patch.note;
+          else delete nextNotes[String(patch.story_id)];
+        }
+        return {
+          ...l,
+          ...(patch.is_public !== undefined ? { is_public: patch.is_public } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.title !== undefined ? { title: patch.title } : {}),
+          notes: nextNotes,
+        };
+      }),
+    );
+    const res = await updateLibraryList(listId, patch, boot);
+    if (!res.ok) {
+      showToast("Could not update list settings. Try again.", "err");
+      return;
+    }
+    if (res.share_url) {
+      setLists((prev) =>
+        prev.map((l) => (l.id === listId ? { ...l, share_url: res.share_url } : l)),
+      );
+    }
+    if (patch.is_public === true) {
+      showToast("Rec List is now public and shareable");
+    } else if (patch.is_public === false) {
+      showToast("List set back to private");
+    } else {
+      showToast("Rec List saved");
+    }
+  };
+
+  const copyListShareUrl = (shareUrl: string) => {
+    const abs = shareUrl.startsWith("http")
+      ? shareUrl
+      : `${window.location.origin}${shareUrl.startsWith("/") ? "" : "/"}${shareUrl}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(abs).then(() => {
+        showToast("Rec List share link copied");
+      });
+    } else {
+      showToast(abs);
+    }
+  };
+
   const phoneSectionTitle = PHONE_LABELS[tab] || activeMeta.label;
   const phoneCount = phoneStories.length;
   const phoneBlurb = PHONE_BLURBS[tab] || "";
@@ -166,7 +224,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
       data-opt="l1"
       data-hw-library="react"
     >
-      <div className="hw-library-app__stage">
+      <div className="hw-library-app__stage" ref={stageRef}>
         <header className="hw-library-app__hero lib-top">
           <h1 className="lib-h1">Library</h1>
           <span className="clay-pill lib-total">
@@ -187,6 +245,8 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
             sort={sort}
             onSort={setSort}
             onRemove={(story) => void removeStory(story)}
+            onUpdateList={(listId, patch) => void handleUpdateList(listId, patch)}
+            onCopyShareUrl={copyListShareUrl}
             loggedIn={loggedIn}
             exploreUrl={exploreUrl}
           />

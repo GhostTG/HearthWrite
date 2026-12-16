@@ -121,6 +121,7 @@ export function LibraryListsSlab({
                   <b className="ln">{decode(list.title || "Untitled list")}</b>
                   <span className="lc">
                     {total} {total === 1 ? "story" : "stories"}
+                    {list.is_public ? " · Public Rec List" : ""}
                   </span>
                 </span>
                 <span className="lgo" aria-hidden="true">

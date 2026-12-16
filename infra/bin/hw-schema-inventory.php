@@ -27,22 +27,16 @@ if (!function_exists('hw_schema_installers')) {
 }
 
 $php_dir = HwInfra_Bootstrap::themeDir() . DIRECTORY_SEPARATOR . 'PHP';
+$fn_index = HwInfra_PhpFunctions::indexDirectory($php_dir);
 $rows = [];
 
 foreach (hw_schema_installers() as $fn => $spec) {
     $tables = [];
     $file = '';
-    foreach (glob($php_dir . '/*.php') ?: [] as $path) {
-        if (str_contains(basename($path), '.wpcode-snippet.')) {
-            continue;
-        }
-        $src = (string) file_get_contents($path);
-        $bodies = HwInfra_PhpFunctions::extract($src);
-        if (!isset($bodies[$fn])) {
-            continue;
-        }
-        $file = basename($path);
-        if (preg_match_all('/(?:hw_table_name\s*\(\s*[\'"]([^\'"]+)[\'"]\s*\)|[\'"`](hw_[a-z0-9_]+)[\'"`]\s*(?:;|\s))/', $bodies[$fn], $tm)) {
+    if (isset($fn_index[$fn])) {
+        $file = $fn_index[$fn]['file'];
+        $body = $fn_index[$fn]['body'];
+        if (preg_match_all('/(?:hw_table_name\s*\(\s*[\'"]([^\'"]+)[\'"]\s*\)|[\'"`](hw_[a-z0-9_]+)[\'"`]\s*(?:;|\s))/', $body, $tm)) {
             $candidates = array_merge($tm[1] ?? [], $tm[2] ?? []);
             foreach ($candidates as $t) {
                 $t = trim((string) $t);
@@ -52,12 +46,11 @@ foreach (hw_schema_installers() as $fn => $spec) {
             }
         }
         // Prefer CREATE TABLE literals when present.
-        if (preg_match_all('/CREATE TABLE[^\n]*?\{?\$wpdb->prefix\}?([a-z0-9_]+)/i', $bodies[$fn], $cm)) {
+        if (preg_match_all('/CREATE TABLE[^\n]*?\{?\$wpdb->prefix\}?([a-z0-9_]+)/i', $body, $cm)) {
             foreach ($cm[1] as $t) {
                 $tables[$t] = true;
             }
         }
-        break;
     }
 
     $table_list = array_keys($tables);

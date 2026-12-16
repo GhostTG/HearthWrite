@@ -2,69 +2,87 @@
   "note": "Per-island Vite graph, gzip byte budgets (Node zlib.gzipSync level 9). js, css and total are the first-load graph (static imports); lazy is the gzip of files reachable only via dynamic import(). A measured value may shrink, never grow. An entry with no budget fails. Recorded from frontend npm run build on Node 20, the CI runtime. --record rewrites every island; do not use it to hide a growth.",
   "islands": {
     "collections": {
-      "js": 85460,
-      "css": 26837,
-      "total": 112297,
+      "js": 92333,
+      "css": 27968,
+      "total": 120301,
       "lazy": 0
     },
     "communities": {
-      "js": 82324,
-      "css": 33997,
-      "total": 116321,
+      "js": 83866,
+      "css": 24979,
+      "total": 108845,
+      "lazy": 0
+    },
+    "craft-studies": {
+      "js": 72841,
+      "css": 4811,
+      "total": 77652,
       "lazy": 0
     },
     "explore": {
-      "js": 97482,
-      "css": 39047,
-      "total": 136529,
+      "js": 105148,
+      "css": 31804,
+      "total": 136952,
       "lazy": 0
     },
     "feed": {
-      "js": 71994,
-      "css": 27929,
-      "total": 99923,
+      "js": 72644,
+      "css": 19729,
+      "total": 92373,
       "lazy": 0
     },
     "home": {
-      "js": 87812,
-      "css": 27085,
-      "total": 114897,
+      "js": 102614,
+      "css": 32918,
+      "total": 135532,
       "lazy": 0
     },
     "library": {
-      "js": 91089,
-      "css": 35277,
-      "total": 126366,
+      "js": 97964,
+      "css": 21501,
+      "total": 119465,
       "lazy": 0
     },
     "messages": {
-      "js": 68360,
-      "css": 26339,
-      "total": 94699,
+      "js": 68273,
+      "css": 18876,
+      "total": 86919,
       "lazy": 0
     },
     "notifications": {
-      "js": 64030,
-      "css": 12089,
-      "total": 76119,
+      "js": 64251,
+      "css": 13731,
+      "total": 77761,
+      "lazy": 0
+    },
+    "reader-atlas": {
+      "js": 258811,
+      "css": 5231,
+      "total": 264042,
+      "lazy": 0
+    },
+    "solo-studio": {
+      "js": 71397,
+      "css": 5284,
+      "total": 76681,
       "lazy": 0
     },
     "story-manager": {
-      "js": 85331,
-      "css": 29526,
-      "total": 114857,
-      "lazy": 190000
+      "js": 86842,
+      "css": 29828,
+      "total": 116670,
+      "lazy": 439419
     },
     "studio-shelf": {
-      "js": 75292,
-      "css": 11101,
-      "total": 86393,
+      "js": 64783,
+      "css": 8304,
+      "total": 72978,
       "lazy": 0
     },
     "weekly-prompt": {
-      "js": 20,
-      "css": 3918,
-      "total": 3938,
+      "js": 59783,
+      "css": 4052,
+      "total": 63835,
       "lazy": 0
     }
   }

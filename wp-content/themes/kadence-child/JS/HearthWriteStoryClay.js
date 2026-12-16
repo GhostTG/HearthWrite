@@ -4,6 +4,25 @@
   var root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
 
+  /* Viewport-proportional cinematic zoom (matches shared cinematicViewport.ts). */
+  function applyCinematicZoom() {
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    if (vw >= 1560) {
+      var byWidth = (vw - 112) / 1600;
+      var byHeight = Math.max(0.95, (vh - 64) / 985);
+      var z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
+      root.style.setProperty("--cin-zoom", z.toFixed(4));
+    } else if (vw > 1180 && vh < 960) {
+      var z2 = Math.max(0.9, Math.min(1, (vh - 64) / 915));
+      root.style.setProperty("--cin-zoom", z2.toFixed(4));
+    } else {
+      root.style.removeProperty("--cin-zoom");
+    }
+  }
+  applyCinematicZoom();
+  window.addEventListener("resize", applyCinematicZoom, { passive: true });
+
   /* Contents pager: shows PAGE_SIZE visible chapter rows at a time. The story
      script owns search/sort/volume visibility through the `hidden` attribute;
      this only toggles .is-paged-out, so the two never fight. */
@@ -144,32 +163,176 @@
     });
   }
 
-  var tipForm = root.querySelector("[data-hw-story-tip-form]");
+  function wireEmberPresets(form) {
+    var input = form.querySelector('[name="amount"]');
+    var usd = form.querySelector("[data-hw-ember-usd]");
+    var buttons = form.querySelectorAll("[data-hw-ember-preset]");
+    if (!input) return;
+    function sync() {
+      var val = Math.max(0, Number(input.value || 0));
+      if (usd) usd.textContent = "≈ $" + (val / 100).toFixed(2);
+      buttons.forEach(function (btn) {
+        var match = Number(btn.getAttribute("data-hw-ember-preset") || 0) === val;
+        btn.classList.toggle("is-selected", match);
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        input.value = btn.getAttribute("data-hw-ember-preset") || "50";
+        sync();
+      });
+    });
+    input.addEventListener("input", sync);
+    sync();
+  }
+
+  /**
+   * Shared Ember transaction celebration (Boost / Tip / future purchases).
+   * Spawns rising GPU-accelerated ember sparks, a hearth-glow rim pulse,
+   * an animated confirmation banner, and bumps updated stat counters.
+   */
+  function celebrateEmberTx(panelEl, opts) {
+    if (!panelEl) return;
+    opts = opts || {};
+    var reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    panelEl.classList.remove("is-tx-celebrating");
+    void panelEl.offsetWidth;
+    panelEl.classList.add("is-tx-celebrating");
+    window.setTimeout(function () {
+      panelEl.classList.remove("is-tx-celebrating");
+    }, 1250);
+
+    // Bump any updated balance/stat pills
+    if (Array.isArray(opts.bumpEls)) {
+      opts.bumpEls.forEach(function (el) {
+        if (!el) return;
+        el.classList.remove("hw-tx-bumped");
+        void el.offsetWidth;
+        el.classList.add("hw-tx-bumped");
+        window.setTimeout(function () {
+          el.classList.remove("hw-tx-bumped");
+        }, 600);
+      });
+    }
+
+    // Animated confirmation banner in place of plain text msg
+    var msgEl = opts.msgEl || null;
+    if (msgEl) {
+      var prev = msgEl.parentNode && msgEl.parentNode.querySelector(".hw-tx-banner");
+      if (prev) prev.remove();
+      msgEl.hidden = true;
+      var banner = document.createElement("div");
+      banner.className = "hw-tx-banner";
+      banner.setAttribute("role", "status");
+      var amountNum = Number(opts.amount || 0);
+      var titleText = opts.title || (opts.kind === "boost"
+        ? (amountNum > 0 ? "Boosted +" + amountNum.toLocaleString() + " Embers" : "Story Boosted")
+        : (amountNum > 0 ? "Sent " + amountNum.toLocaleString() + " Embers" : "Tip Sent"));
+      var subText = opts.message || "";
+      banner.innerHTML =
+        '<span class="hw-tx-banner__emblem" aria-hidden="true">' +
+          '<svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.6 3.6L15.5 6.5"/></svg>' +
+        '</span>' +
+        '<span class="hw-tx-banner__copy">' +
+          '<span class="hw-tx-banner__title"></span>' +
+          (subText ? '<span class="hw-tx-banner__sub"></span>' : '') +
+        '</span>';
+      banner.querySelector(".hw-tx-banner__title").textContent = titleText;
+      var subNode = banner.querySelector(".hw-tx-banner__sub");
+      if (subNode) subNode.textContent = subText;
+      msgEl.insertAdjacentElement("afterend", banner);
+    }
+
+    // Rising ember spark burst
+    if (reduced) return;
+    var oldLayer = panelEl.querySelector(".hw-tx-sparks");
+    if (oldLayer) oldLayer.remove();
+    var layer = document.createElement("div");
+    layer.className = "hw-tx-sparks";
+    layer.setAttribute("aria-hidden", "true");
+    var count = 18;
+    for (var i = 0; i < count; i++) {
+      var sp = document.createElement("span");
+      sp.className = "hw-tx-spark" + (i % 3 === 0 ? " is-gold" : "");
+      var x = 14 + Math.random() * 72;
+      var y = 44 + Math.random() * 34;
+      var dx = (Math.random() - 0.5) * 110;
+      var dy = -(115 + Math.random() * 110);
+      var size = 4 + Math.random() * 5;
+      var delay = Math.round(Math.random() * 240);
+      var dur = 820 + Math.round(Math.random() * 520);
+      sp.style.setProperty("--tx-x", x.toFixed(1) + "%");
+      sp.style.setProperty("--tx-y", y.toFixed(0) + "px");
+      sp.style.setProperty("--tx-dx", dx.toFixed(0) + "px");
+      sp.style.setProperty("--tx-dy", dy.toFixed(0) + "px");
+      sp.style.setProperty("--tx-size", size.toFixed(1) + "px");
+      sp.style.setProperty("--tx-delay", delay + "ms");
+      sp.style.setProperty("--tx-dur", dur + "ms");
+      layer.appendChild(sp);
+    }
+    panelEl.appendChild(layer);
+    window.setTimeout(function () {
+      if (layer.parentNode) layer.remove();
+    }, 1700);
+  }
+  window.hwCelebrateTransaction = celebrateEmberTx;
+
+  var tipForm = document.querySelector("[data-hw-story-tip-form]");
   if (tipForm) {
+    wireEmberPresets(tipForm);
     tipForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
+      var amountVal = (tipForm.querySelector('[name="amount"]') || {}).value || "0";
       var body = new FormData();
       body.append("action", "hw_create_tip_checkout");
       body.append("nonce", tipForm.getAttribute("data-nonce") || "");
       body.append("story_id", tipForm.getAttribute("data-story-id") || "0");
-      body.append("amount", (tipForm.querySelector('[name="amount"]') || {}).value || "0");
+      body.append("amount", amountVal);
       body.append("note", (tipForm.querySelector('[name="note"]') || {}).value || "");
       var msg = tipForm.querySelector("[data-hw-story-tip-msg]");
       var submit = tipForm.querySelector("[type=submit]");
+      var balEl = document.querySelector("[data-hw-tip-balance]");
+      var panelEl = tipForm.closest(".hw-story-ember-modal__panel");
       if (submit) submit.disabled = true;
+      var prevBanner = tipForm.querySelector(".hw-tx-banner");
+      if (prevBanner) prevBanner.remove();
+      if (msg) {
+        msg.hidden = true;
+        msg.textContent = "";
+        msg.classList.remove("is-ok");
+      }
       fetch(tipForm.getAttribute("data-ajax") || "/wp-admin/admin-ajax.php", {
         method: "POST",
         credentials: "same-origin",
         body: body
       }).then(function (res) { return res.json(); }).then(function (json) {
         var data = (json && json.data) || {};
-        if (msg) {
+        var ok = !!(json && json.success);
+        if (ok) {
+          if (balEl && typeof data.balance !== "undefined") {
+            balEl.textContent = Number(data.balance || 0).toLocaleString() + " Embers";
+          }
+          celebrateEmberTx(panelEl, {
+            kind: "tip",
+            amount: amountVal,
+            message: data.message || "Your Embers have been sent to the author.",
+            msgEl: msg,
+            bumpEls: [balEl]
+          });
+          var noteInput = tipForm.querySelector('[name="note"]');
+          if (noteInput) noteInput.value = "";
+        } else if (msg) {
           msg.hidden = false;
-          msg.textContent = data.message || (json && json.success ? "Tip sent." : "Could not send the tip.");
+          msg.classList.remove("is-ok");
+          msg.textContent = data.message || "Could not send the tip.";
         }
       }).catch(function () {
         if (msg) {
           msg.hidden = false;
+          msg.classList.remove("is-ok");
           msg.textContent = "Could not send the tip.";
         }
       }).finally(function () {
@@ -203,5 +366,155 @@
         });
       });
     }
+
+    var spoilerGuardBtn = community.querySelector("[data-hw-spoiler-filter]");
+    if (spoilerGuardBtn && list) {
+      spoilerGuardBtn.addEventListener("click", function () {
+        var nextOn = !spoilerGuardBtn.classList.contains("is-active");
+        spoilerGuardBtn.classList.toggle("is-active", nextOn);
+        spoilerGuardBtn.setAttribute("aria-pressed", nextOn ? "true" : "false");
+        community.setAttribute("data-spoiler-guard", nextOn ? "1" : "0");
+        var readerCh = parseInt(community.getAttribute("data-reader-chapter") || "0", 10) || 0;
+        list.querySelectorAll(".hw-story-community__row").forEach(function (row) {
+          if (row.getAttribute("data-user-unmasked") === "1") return;
+          var spCh = parseInt(row.getAttribute("data-spoiler-chapter") || "0", 10) || 0;
+          var spTag = row.getAttribute("data-spoiler-tag") === "1";
+          var beyond = (spCh > 0 && spCh > readerCh) || (spCh === 0 && spTag);
+          row.classList.toggle("is-spoiler-masked", nextOn && beyond);
+        });
+      });
+    }
+
+    community.addEventListener("click", function (ev) {
+      var unmask = ev.target.closest("[data-hw-unmask-thread]");
+      if (!unmask) return;
+      ev.preventDefault();
+      var row = unmask.closest(".hw-story-community__row");
+      if (row) {
+        row.setAttribute("data-user-unmasked", "1");
+        row.classList.remove("is-spoiler-masked");
+      }
+      unmask.hidden = true;
+    });
+  }
+
+  /* Inline click-to-reveal spoilers + ||spoiler|| composer wrap on Story Page. */
+  function toggleInlineSpoiler(sp) {
+    var rev = sp.classList.toggle("is-revealed");
+    sp.setAttribute("aria-expanded", rev ? "true" : "false");
+  }
+  root.addEventListener("click", function (ev) {
+    var sp = ev.target.closest("[data-hw-spoiler]");
+    if (sp) {
+      ev.preventDefault();
+      toggleInlineSpoiler(sp);
+      return;
+    }
+    var ins = ev.target.closest("[data-hw-insert-spoiler]");
+    if (ins) {
+      ev.preventDefault();
+      var form = ins.closest("form");
+      var ta = form ? form.querySelector("textarea") : null;
+      if (!ta) return;
+      var s = ta.selectionStart || 0;
+      var e = ta.selectionEnd || 0;
+      var val = ta.value || "";
+      var sel = val.slice(s, e) || "spoiler";
+      ta.value = val.slice(0, s) + "||" + sel + "||" + val.slice(e);
+      ta.focus();
+      ta.setSelectionRange(s + 2, s + 2 + sel.length);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  root.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var sp = ev.target.closest("[data-hw-spoiler]");
+    if (!sp) return;
+    ev.preventDefault();
+    toggleInlineSpoiler(sp);
+  });
+
+  /* Per-story notification cadence dropdown + Follow visibility sync. */
+  var notifyWrap = root.querySelector("[data-hw-story-notify-wrap]");
+  if (notifyWrap) {
+    var notifySummary = notifyWrap.querySelector("[data-hw-story-notify-summary]");
+    function syncNotifyFollowVisibility() {
+      var followBtn = root.querySelector(".hw-story-follow");
+      if (!followBtn) return;
+      var active = followBtn.classList.contains("is-active") || followBtn.getAttribute("aria-pressed") === "true";
+      notifyWrap.hidden = !active;
+      if (!active) notifyWrap.open = false;
+    }
+    if ("MutationObserver" in window) {
+      root.querySelectorAll(".hw-story-follow").forEach(function (fb) {
+        new MutationObserver(syncNotifyFollowVisibility).observe(fb, {
+          attributes: true,
+          attributeFilter: ["class", "aria-pressed"]
+        });
+      });
+    }
+    notifyWrap.addEventListener("click", function (ev) {
+      var modeBtn = ev.target.closest("[data-hw-story-notify-mode]");
+      if (!modeBtn) return;
+      ev.preventDefault();
+      var mode = modeBtn.getAttribute("data-hw-story-notify-mode") || "instant";
+      var restUrl = notifyWrap.getAttribute("data-rest-url") || "";
+      var nonce = notifyWrap.getAttribute("data-nonce") || "";
+      var restNonce = notifyWrap.getAttribute("data-rest-nonce") || "";
+      var storyId = notifyWrap.getAttribute("data-story-id") || "0";
+      if (!restUrl) return;
+      notifyWrap.querySelectorAll("[data-hw-story-notify-mode]").forEach(function (b) {
+        var on = b === modeBtn;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+      if (notifySummary) {
+        notifySummary.textContent =
+          mode === "digest" ? "Alerts \u00b7 Weekly" : mode === "mute" ? "Alerts \u00b7 Muted" : "Alerts \u00b7 Instant";
+      }
+      notifyWrap.open = false;
+      var headers = { "Content-Type": "application/json" };
+      if (nonce) headers["X-HW-Nonce"] = nonce;
+      if (restNonce) headers["X-WP-Nonce"] = restNonce;
+      fetch(restUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: headers,
+        body: JSON.stringify({ story_id: Number(storyId), mode: mode })
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data && data.label && notifySummary) {
+          notifySummary.textContent = data.label;
+        }
+      }).catch(function () {});
+    });
+    document.addEventListener("click", function (ev) {
+      if (notifyWrap.open && !notifyWrap.contains(ev.target)) {
+        notifyWrap.open = false;
+      }
+    });
+  }
+
+  /* Live scheduled chapter countdown refresh. */
+  function refreshScheduledReleasePills() {
+    var pills = root.querySelectorAll("[data-hw-release-ts]");
+    if (!pills.length) return;
+    var nowSec = Math.floor(Date.now() / 1000);
+    pills.forEach(function (pill) {
+      var ts = parseInt(pill.getAttribute("data-hw-release-ts") || "0", 10);
+      if (!ts) return;
+      var diff = ts - nowSec;
+      if (diff <= 0) {
+        pill.textContent = "Next chapter releasing shortly";
+        return;
+      }
+      var d = Math.floor(diff / 86400);
+      var h = Math.floor((diff % 86400) / 3600);
+      var m = Math.max(1, Math.floor((diff % 3600) / 60));
+      var cd = d > 0 ? (h > 0 ? d + "d " + h + "h" : d + "d") : h > 0 ? h + "h " + m + "m" : m + "m";
+      pill.textContent = (pill.textContent || "").replace(/\(in [^)]+\)/, "(in " + cd + ")");
+    });
+  }
+  if (root.querySelector("[data-hw-release-ts]")) {
+    window.setInterval(refreshScheduledReleasePills, 30000);
   }
 })();

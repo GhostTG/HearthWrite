@@ -26,16 +26,199 @@ if (!defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP')) {
 }
 
 /**
- * Require a PHP module from kadence-child/PHP/ once.
+ * Load the declarative PHP module manifest (maps HearthWrite*.php => relative path under PHP/).
+ */
+if (!function_exists('kchw_hw_resolve_php_path')) {
+    $kchw_hw_manifest = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . 'manifest.php';
+    if (is_readable($kchw_hw_manifest)) {
+        require_once $kchw_hw_manifest;
+    }
+}
+
+/**
+ * Require a PHP module from kadence-child/PHP/ once, resolving through manifest.php.
  */
 function kchw_hw_require_child_php(string $basename): bool {
-    $basename = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $basename), DIRECTORY_SEPARATOR);
-    $path = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . $basename;
+    if (function_exists('kchw_hw_resolve_php_path')) {
+        $path = kchw_hw_resolve_php_path($basename);
+    } else {
+        $basename = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $basename), DIRECTORY_SEPARATOR);
+        $path = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR . $basename;
+    }
     if (!is_readable($path)) {
         return false;
     }
     require_once $path;
     return true;
+}
+
+if (!function_exists('kchw_hw_request_relative_path')) {
+    /**
+     * Normalized request path relative to WordPress home_url('/'), with leading and trailing slash.
+     * Returns '' when REQUEST_URI is unavailable.
+     */
+    function kchw_hw_request_relative_path(): string {
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        if ($uri === '') {
+            return '';
+        }
+        $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
+        if ($path === '') {
+            return '';
+        }
+        $home_path = function_exists('home_url')
+            ? (string) (wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/')
+            : '/';
+        $home_path = '/' . trim($home_path, '/');
+        if ($home_path !== '/' && str_starts_with(strtolower($path), strtolower($home_path))) {
+            $rest = substr($path, strlen($home_path));
+            if ($rest === '' || $rest[0] === '/') {
+                $path = $rest === '' ? '/' : $rest;
+            }
+        }
+        $trimmed = trim($path, '/');
+        return $trimmed === '' ? '/' : '/' . $trimmed . '/';
+    }
+}
+
+if (!function_exists('kchw_hw_can_lazy_skip_frontend_modules')) {
+    /**
+     * True only on normal front-end GET/HEAD HTML page requests where schema is current
+     * and the request cannot be admin, AJAX, REST, cron, CLI, search, preview, or raw ID query.
+     */
+    function kchw_hw_can_lazy_skip_frontend_modules(): bool {
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            return false;
+        }
+        if (defined('WP_CLI') && WP_CLI) {
+            return false;
+        }
+        if (function_exists('is_admin') && is_admin()) {
+            return false;
+        }
+        if ((function_exists('wp_doing_ajax') && wp_doing_ajax()) || (defined('DOING_AJAX') && DOING_AJAX)) {
+            return false;
+        }
+        if ((function_exists('wp_doing_cron') && wp_doing_cron()) || (defined('DOING_CRON') && constant('DOING_CRON'))) {
+            return false;
+        }
+        if (defined('REST_REQUEST') && REST_REQUEST) {
+            return false;
+        }
+        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+            return false;
+        }
+        // During an unmigrated DB or schema version bump, load eagerly so every installer runs.
+        if (!function_exists('hw_schema_is_current') || !hw_schema_is_current()) {
+            return false;
+        }
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : '';
+        if ($method !== 'GET' && $method !== 'HEAD') {
+            return false;
+        }
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        if ($uri === '') {
+            return false;
+        }
+        $lower_uri = strtolower($uri);
+        foreach (['admin-ajax.php', 'admin-post.php', 'wp-admin', 'wp-json', 'wp-cron.php', 'wp-login.php', 'xmlrpc.php', 'rest_route='] as $special) {
+            if (str_contains($lower_uri, $special)) {
+                return false;
+            }
+        }
+        $query = (string) (wp_parse_url($uri, PHP_URL_QUERY) ?: '');
+        if ($query !== '') {
+            $params = [];
+            parse_str($query, $params);
+            foreach (['p', 'page_id', 'post_type', 'preview', 's', 'rest_route', 'hw_ads_mock', 'hw_guide', 'hw_weekly_prompt'] as $eager_param) {
+                if (array_key_exists($eager_param, $params)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+}
+
+if (!function_exists('kchw_hw_frontend_route_key')) {
+    /**
+     * Conservative allowlist of known HearthWrite front-end HTML routes.
+     * Returns '' for any unknown/custom path so callers fall back to eager loading.
+     */
+    function kchw_hw_frontend_route_key(): string {
+        if (!kchw_hw_can_lazy_skip_frontend_modules()) {
+            return '';
+        }
+        $path = strtolower(kchw_hw_request_relative_path());
+        if ($path === '') {
+            return '';
+        }
+        if ($path === '/') {
+            return 'home';
+        }
+        $prefix_map = [
+            '/explore/' => 'explore',
+            '/collections/' => 'collections',
+            '/rankings/' => 'rankings',
+            '/story/' => 'story',
+            '/chapter/' => 'chapter',
+            '/library/' => 'library',
+            '/communities/' => 'communities',
+            '/social/' => 'communities',
+            '/messages/' => 'messages',
+            '/notifications/' => 'notifications',
+            '/profile/' => 'profile',
+            '/settings/' => 'settings',
+            '/cosmetics/' => 'cosmetics',
+            '/wallet/' => 'wallet',
+            '/premium/' => 'premium',
+            '/studio/' => 'studio',
+            '/write/' => 'studio',
+            '/guidebook/' => 'guidebook',
+            '/help/' => 'guidebook',
+            '/writing-arena/' => 'arena',
+            '/job-board/' => 'quest-board',
+            '/quest-board/' => 'quest-board',
+            '/suggestions/' => 'suggestions',
+            '/creator-onboarding/' => 'creator-onboarding',
+            '/about/' => 'launch',
+            '/guidelines/' => 'launch',
+            '/originality/' => 'launch',
+            '/contests/' => 'launch',
+            '/for-authors/' => 'launch',
+            '/creators/' => 'launch',
+            '/how-rankings-work/' => 'launch',
+            '/migrate-from-royal-road/' => 'launch',
+            '/privacy/' => 'legal',
+            '/terms/' => 'legal',
+            '/login/' => 'auth',
+            '/register/' => 'auth',
+        ];
+        foreach ($prefix_map as $prefix => $key) {
+            if ($path === $prefix || str_starts_with($path, $prefix)) {
+                return $key;
+            }
+        }
+        return '';
+    }
+}
+
+if (!function_exists('kchw_hw_should_load_frontend_module')) {
+    /**
+     * Decide whether a domain-scoped module should load on the current request.
+     *
+     * Always returns true on admin/AJAX/REST/cron/CLI/POST/unmigrated-schema/unknown routes,
+     * and on any known front-end route present in $allowed_routes.
+     *
+     * @param list<string> $allowed_routes
+     */
+    function kchw_hw_should_load_frontend_module(array $allowed_routes): bool {
+        $route = kchw_hw_frontend_route_key();
+        if ($route === '') {
+            return true;
+        }
+        return in_array($route, $allowed_routes, true);
+    }
 }
 
 // Head/footer watermarks (generator, oEmbed chrome, Kadence {theme-credit}).
@@ -108,14 +291,10 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_hero_php')) {
         if (function_exists('hw_story_hero_shortcode') && function_exists('hw_chapter_word_count')) {
             return;
         }
-        $hero_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryHeroShortcode.php';
-        $structure_php = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteStoryStructure.php';
-        if (!function_exists('hw_story_get_volumes') && is_readable($structure_php)) {
-            require_once $structure_php;
+        if (!function_exists('hw_story_get_volumes')) {
+            kchw_hw_require_child_php('HearthWriteStoryStructure.php');
         }
-        if (is_readable($hero_php)) {
-            require_once $hero_php;
-        }
+        kchw_hw_require_child_php('HearthWriteStoryHeroShortcode.php');
     }
 }
 add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_hero_php', 6);
@@ -126,16 +305,11 @@ add_action('after_setup_theme', 'kchw_hw_bootstrap_hearthwrite_hero_php', 1);
  */
 if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
     function kchw_hw_bootstrap_hearthwrite_core_php() {
-        $dir = trailingslashit(get_stylesheet_directory()) . 'PHP' . DIRECTORY_SEPARATOR;
-
         // Ahead of both early returns. WPCode may define hw_table_name, which
         // skips CoreSystems entirely, but the child's Tracking1 and
         // monetization modules still load and still call hw_log().
         if (!function_exists('hw_log')) {
-            $observability = $dir . 'HearthWriteObservability.php';
-            if (is_readable($observability)) {
-                require_once $observability;
-            }
+            kchw_hw_require_child_php('HearthWriteObservability.php');
         }
 
         if (defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP') && KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP) {
@@ -144,17 +318,14 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
         if (function_exists('hw_table_name')) {
             return;
         }
-        $icons = $dir . 'HearthWriteIconsPack.php';
-        $core = $dir . 'HearthWriteCoreSystems.php';
-        if (!function_exists('hw_icon') && is_readable($icons)) {
-            require_once $icons;
+        if (!function_exists('hw_icon')) {
+            kchw_hw_require_child_php('HearthWriteIconsPack.php');
         }
-        if (!function_exists('hw_table_name') && is_readable($core)) {
-            require_once $core;
+        if (!function_exists('hw_table_name')) {
+            kchw_hw_require_child_php('HearthWriteCoreSystems.php');
         }
-        $ratings = $dir . 'HearthWriteRatings.php';
-        if (!function_exists('hw_recalculate_story_ratings') && is_readable($ratings)) {
-            require_once $ratings;
+        if (!function_exists('hw_recalculate_story_ratings')) {
+            kchw_hw_require_child_php('HearthWriteRatings.php');
         }
     }
 }
@@ -169,10 +340,7 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_tracking_php')) {
         if (function_exists('hw_ajax_track_chapter_open')) {
             return;
         }
-        $tracking = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteTracking1.php';
-        if (is_readable($tracking)) {
-            require_once $tracking;
-        }
+        kchw_hw_require_child_php('HearthWriteTracking1.php');
     }
 }
 add_action('plugins_loaded', 'kchw_hw_bootstrap_hearthwrite_tracking_php', 7);
@@ -214,21 +382,28 @@ if (!function_exists('hw_monetization_install_tables')) {
 if (!function_exists('hw_monetization_fee_bps_ads')) {
     kchw_hw_require_child_php('HearthWriteMonetizationFees.php');
 }
-// After the ledger: the receiver uses hw_monetization_table().
-if (!function_exists('hw_payment_webhook_verify')) {
+// After the ledger: the receiver uses hw_monetization_table(). REST webhook / schema only.
+if (!function_exists('hw_payment_webhook_verify') && kchw_hw_should_load_frontend_module([])) {
     kchw_hw_require_child_php('HearthWritePaymentWebhooks.php');
 }
-// Stripe Checkout / Connect / webhook fulfillment (always loaded with monetization).
-if (!function_exists('hw_stripe_api_request')) {
+// Stripe Checkout / Connect / webhook fulfillment (route-scoped on front-end GET; always on AJAX/REST/admin).
+if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_module(['wallet', 'premium', 'studio'])) {
     kchw_hw_require_child_php('HearthWriteStripeCheckout.php');
+}
+// On-site Payment Element checkout (needs the Stripe helpers above).
+if (function_exists('hw_stripe_api_request') && !function_exists('hw_checkout_ember_quote')) {
+    kchw_hw_require_child_php('HearthWriteStripeElements.php');
 }
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
 }
-if (!function_exists('hw_story_ads_mock_allowed')) {
+if (!function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteStoryAdsMock.php');
 }
-if (!function_exists('hw_reader_ads_mock_allowed')) {
+if (!function_exists('hw_story_has_reader_atlas') && kchw_hw_should_load_frontend_module(['story'])) {
+    kchw_hw_require_child_php('HearthWriteReaderAtlas.php');
+}
+if (!function_exists('hw_reader_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['chapter'])) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }
 if (!function_exists('hw_progress_pct')) {
@@ -240,13 +415,10 @@ if (!function_exists('hw_reader_prefs_get')) {
 if (!function_exists('hw_reader_dock_html')) {
     kchw_hw_require_child_php('HearthWriteReaderChrome.php');
 }
-if (!function_exists('hw_room_story_enabled')) {
-    kchw_hw_require_child_php('HearthWriteRoomStory.php');
-}
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
 }
-if (!function_exists('hw_launch_pages_ensure')) {
+if (!function_exists('hw_launch_pages_ensure') && kchw_hw_should_load_frontend_module(['launch'])) {
     kchw_hw_require_child_php('HearthWriteLaunchPages.php');
 }
 if (!function_exists('hw_legal_ensure_pages')) {
@@ -257,7 +429,9 @@ if (!function_exists('hw_legal_ensure_pages')) {
 if (!function_exists('hw_community_install')) {
     kchw_hw_require_child_php('HearthWriteCommunity.php');
     kchw_hw_require_child_php('HearthWriteCommunityReputation.php');
-    kchw_hw_require_child_php('HearthWriteCommunityAjax.php');
+    if (kchw_hw_should_load_frontend_module([])) {
+        kchw_hw_require_child_php('HearthWriteCommunityAjax.php');
+    }
 }
 
 if (!function_exists('hw_story_art_install')) {
@@ -273,19 +447,28 @@ if (!function_exists('hw_communities_react_enabled')) {
     kchw_hw_require_child_php('HearthWriteSocialReact.php');
 }
 
-// Platform suggestions board (/suggestions/).
-if (!function_exists('hw_suggestions_shortcode')) {
+// Platform suggestions board (/suggestions/) — route-scoped on front-end GET.
+if (!function_exists('hw_suggestions_shortcode') && kchw_hw_should_load_frontend_module(['suggestions', 'communities'])) {
     kchw_hw_require_child_php('HearthWriteSuggestions.php');
 }
 
-// Creator onboarding (/creator-onboarding/) — ensure page + become-a-creator flow.
-if (!function_exists('hw_creator_onboarding_shortcode')) {
+// Creator onboarding (/creator-onboarding/) — route-scoped on front-end GET.
+if (!function_exists('hw_creator_onboarding_shortcode') && kchw_hw_should_load_frontend_module(['creator-onboarding'])) {
     kchw_hw_require_child_php('HearthWriteCreatorOnboarding.php');
 }
 
 // Dual-track RPG progression + profile (after Community so shortcode can take over).
 if (!function_exists('hw_progression_install')) {
     kchw_hw_require_child_php('HearthWriteProgression.php');
+}
+if (!function_exists('hw_streak_touch')) {
+    kchw_hw_require_child_php('HearthWriteStreaks.php');
+}
+if (!function_exists('hw_lds_install')) {
+    kchw_hw_require_child_php('HearthWriteLdsStudies.php');
+}
+if (!function_exists('hw_studio_activities_install')) {
+    kchw_hw_require_child_php('HearthWriteStudioActivities.php');
 }
 if (!function_exists('hw_reader_tier_from_xp')) {
     kchw_hw_require_child_php('HearthWriteReaderMilestones.php');
@@ -298,17 +481,6 @@ if (!function_exists('hw_progression_render_icon')) {
 }
 if (!function_exists('hw_ui_theme_catalog')) {
     kchw_hw_require_child_php('HearthWriteUiTheme.php');
-}
-// Room flag. Loaded on every request, not only when the child-PHP loader flag
-// is on, so the stamps exist even if WPCode never defined them. The guard
-// keeps a later duplicate from fataling. Flag off is a no-op inside the module.
-if (!function_exists('hw_room_ui_enabled')) {
-    kchw_hw_require_child_php('HearthWriteRoom.php');
-}
-// Procedural covers. Loaded with the flag module so the cache stream is
-// registered before template_redirect. Flag off returns the legacy URL.
-if (!function_exists('hw_room_cover_svg')) {
-    kchw_hw_require_child_php('HearthWriteRoomCovers.php');
 }
 if (!function_exists('hw_cosmetic_packs_catalog')) {
     kchw_hw_require_child_php('HearthWriteCosmeticPacks.php');
@@ -340,31 +512,36 @@ if (!function_exists('hw_cosmetics_install')) {
 if (!function_exists('hw_cosmetics_earn_evaluate')) {
     kchw_hw_require_child_php('HearthWriteCosmeticsEarn.php');
 }
-if (!function_exists('hw_cosmetics_shortcode')) {
+if (!function_exists('hw_cosmetics_shortcode') && kchw_hw_should_load_frontend_module(['cosmetics'])) {
     kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
 }
-if (!function_exists('hw_cosmetics_ajax_require')) {
+if (!function_exists('hw_cosmetics_ajax_require') && kchw_hw_should_load_frontend_module([])) {
     kchw_hw_require_child_php('HearthWriteCosmeticsAjax.php');
 }
 if (!function_exists('hw_ad_campaign_placements')) {
     kchw_hw_require_child_php('HearthWriteAdCampaigns.php');
 }
-if (!function_exists('hw_calling_standing_get')) {
-    kchw_hw_require_child_php('HearthWriteCallingStanding.php');
-}
-if (!function_exists('hw_calling_store_install_tables')) {
-    kchw_hw_require_child_php('HearthWriteCallingStore.php');
-}
+if (kchw_hw_should_load_frontend_module(['quest-board'])) {
+    if (!function_exists('hw_calling_standing_get')) {
+        kchw_hw_require_child_php('HearthWriteCallingStanding.php');
+    }
+    if (!function_exists('hw_calling_store_install_tables')) {
+        kchw_hw_require_child_php('HearthWriteCallingStore.php');
+    }
 
-// Quest Board / Callings (Phase 1 platform callings — after Progression for XP).
-// Hub UI is lazy inside HearthWriteQuestBoard.php; quarantine + settle hooks stay always-loaded.
-if (!function_exists('hw_quest_board_url')) {
-    kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    // Quest Board / Callings (Phase 1 platform callings — after Progression for XP).
+    // Hub UI is lazy inside HearthWriteQuestBoard.php; quarantine + settle hooks stay loaded on AJAX/admin/REST/cron/CLI.
+    if (!function_exists('hw_quest_board_url')) {
+        kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    }
 }
 
 // Weekly Prompts (after Progression for XP/badge grants).
-// Hub UI / AJAX / admin are lazy inside HearthWriteArena.php; Data + Progress stay always-loaded.
-if (!function_exists('hw_arena_install_tables')) {
+// Hub UI / AJAX / admin are lazy inside HearthWriteArena.php; skipped on known non-prompt reading/discovery routes.
+if (
+    !function_exists('hw_arena_install_tables')
+    && kchw_hw_should_load_frontend_module(['arena', 'home', 'communities', 'profile', 'quest-board', 'guidebook', 'wallet', 'premium', 'cosmetics', 'launch', 'legal', 'rankings'])
+) {
     kchw_hw_require_child_php('HearthWriteArena.php');
 }
 
@@ -387,11 +564,13 @@ if (!function_exists('hw_feature_promo_render_strip')) {
  * Sitewide global navigation (always from child theme — independent of WPCode Core toggle).
  */
 if (!function_exists('hw_render_global_nav')) {
-    $kchw_global_nav = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteGlobalNav.php';
-    if (is_readable($kchw_global_nav)) {
-        require_once $kchw_global_nav;
-    }
+    kchw_hw_require_child_php('HearthWriteGlobalNav.php');
 }
+
+add_action('wp_enqueue_scripts', static function () {
+    $script = 'JS/HearthWriteCursorFx.js';
+    wp_enqueue_script('hw-cursor-fx', kchw_hw_child_asset_uri($script), [], kchw_hw_child_asset_ver($script), true);
+}, 99);
 
 if (!function_exists('hw_frontend_enqueue_island')) {
     kchw_hw_require_child_php('HearthWriteFrontendAssets.php');
@@ -418,10 +597,7 @@ if (!function_exists('kchw_hw_load_author_dashboard')) {
             $loaded = true;
             return;
         }
-        $path = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteAuthorDashboard.php';
-        if (is_readable($path)) {
-            require_once $path;
-        }
+        kchw_hw_require_child_php('HearthWriteAuthorDashboard.php');
         if (function_exists('hw_progression_load_render')) {
             hw_progression_load_render();
         }
@@ -446,7 +622,7 @@ if (!function_exists('kchw_hw_author_dashboard_ajax_should_load')) {
 
 if (!function_exists('kchw_hw_author_dashboard_request_is_studio')) {
     function kchw_hw_author_dashboard_request_is_studio() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         if ($path === '') {
             return false;
@@ -456,13 +632,15 @@ if (!function_exists('kchw_hw_author_dashboard_request_is_studio')) {
     }
 }
 
-$kchw_ad_action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+$kchw_ad_action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
 if ($kchw_ad_action === '') {
-    $kchw_ad_action = isset($_POST['action']) ? (string) $_POST['action'] : (isset($_GET['action']) ? (string) $_GET['action'] : '');
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $kchw_ad_action = isset($_POST['action']) ? sanitize_text_field(wp_unslash($_POST['action'])) : (isset($_GET['action']) ? sanitize_text_field(wp_unslash($_GET['action'])) : '');
 }
 $kchw_ad_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
     || (defined('DOING_AJAX') && DOING_AJAX)
-    || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+    || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
 if (
     ($kchw_ad_ajax && kchw_hw_author_dashboard_ajax_should_load($kchw_ad_action))
     || kchw_hw_author_dashboard_request_is_studio()
@@ -474,10 +652,11 @@ add_action('init', static function () {
     if (function_exists('hw_author_dashboard_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_author_dashboard_ajax_should_load($action)) {
         kchw_hw_load_author_dashboard();
     }
@@ -489,7 +668,7 @@ add_action('rest_api_init', static function () {
         $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
     }
     if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
-        $route = (string) wp_unslash($_SERVER['REQUEST_URI']);
+        $route = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
     }
     if ($route !== '' && str_contains($route, '/hearthwrite/v1/analytics')) {
         kchw_hw_load_author_dashboard();
@@ -524,7 +703,7 @@ add_action('wp', static function () {
 
 if (!function_exists('kchw_hw_request_path_has_segment')) {
     function kchw_hw_request_path_has_segment($segment) {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         if ($path === '') {
             return false;
@@ -578,11 +757,13 @@ if (!function_exists('kchw_hw_social_v2_ajax_should_load')) {
 
 if (!function_exists('kchw_hw_social_v2_request_needs_load')) {
     function kchw_hw_social_v2_request_needs_load() {
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         if ($uri !== '' && str_contains($uri, '/hw/v1/social')) {
             return true;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
         $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
         $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
         if (in_array($space, ['story', 'genre'], true) && $space_id > 0) {
             return false;
@@ -603,10 +784,11 @@ add_action('init', static function () {
     if (function_exists('hw_social_ajax_require_login')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_social_v2_ajax_should_load($action)) {
         kchw_hw_load_social_v2();
     }
@@ -621,7 +803,7 @@ add_action('rest_api_init', static function () {
         $route = (string) $GLOBALS['wp']->query_vars['rest_route'];
     }
     if ($route === '' && isset($_SERVER['REQUEST_URI'])) {
-        $route = (string) wp_unslash($_SERVER['REQUEST_URI']);
+        $route = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI']));
     }
     if ($route !== '' && str_contains($route, '/hw/v1/social')) {
         kchw_hw_load_social_v2();
@@ -642,7 +824,9 @@ add_action('wp', static function () {
     if (!($post instanceof WP_Post)) {
         return;
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
     $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param for lazy module routing.
     $space_id = isset($_GET['hw_space_id']) ? absint($_GET['hw_space_id']) : 0;
     if (in_array($space, ['story', 'genre'], true) && $space_id > 0) {
         return;
@@ -692,10 +876,11 @@ add_action('init', static function () {
     if (function_exists('hw_settings_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_settings_ajax_should_load($action)) {
         kchw_hw_load_settings();
     }
@@ -786,10 +971,11 @@ add_action('init', static function () {
     if (function_exists('hw_wallet_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
         || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_wallet_ajax_should_load($action)) {
         kchw_hw_load_wallet();
     }
@@ -902,10 +1088,11 @@ add_action('init', static function () {
     if (function_exists('hw_profile_rpg_shortcode')) {
         return;
     }
-    $action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
+    $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
-        || (defined('DOING_AJAX') && DOING_AJAX)
-        || (isset($_SERVER['REQUEST_URI']) && str_contains((string) $_SERVER['REQUEST_URI'], 'admin-ajax.php'));
+        || (defined('DOING_AJAX') && constant('DOING_AJAX'))
+        || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_profile_ajax_should_load($action)) {
         kchw_hw_load_profile();
     }
@@ -931,21 +1118,98 @@ add_action('wp', static function () {
 }, 1);
 
 /**
- * Guidebook — CPT + URLs always; hub UI lazy via hw_guidebook_load_render().
+ * Guidebook — CPT + URLs on guidebook/almanac/help routes; hub UI lazy via hw_guidebook_load_render().
  */
-if (!function_exists('hw_guidebook_home_url')) {
-    $kchw_guidebook = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteGuidebook.php';
-    if (is_readable($kchw_guidebook)) {
-        require_once $kchw_guidebook;
-    }
+if (
+    !function_exists('hw_guidebook_home_url')
+    && kchw_hw_should_load_frontend_module(['guidebook', 'studio', 'settings', 'launch', 'arena', 'communities', 'premium'])
+) {
+    kchw_hw_require_child_php('HearthWriteGuidebook.php');
 }
+
+/**
+ * Safety-net fallback on `wp` (priority 0) for route-scoped front-end modules.
+ * Covers 404s under known route prefixes and any singular page carrying a domain shortcode.
+ */
+add_action('wp', static function () {
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
+    }
+    if (is_404() && !function_exists('hw_launch_pages_ensure')) {
+        kchw_hw_require_child_php('HearthWriteLaunchPages.php');
+    }
+    if (!is_singular()) {
+        return;
+    }
+    $post = get_queried_object();
+    if (!($post instanceof WP_Post)) {
+        return;
+    }
+    $slug = (string) $post->post_name;
+    $content = (string) $post->post_content;
+
+    if (
+        !function_exists('hw_creator_onboarding_shortcode')
+        && ($slug === 'creator-onboarding' || has_shortcode($content, 'hearthwrite_creator_onboarding'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteCreatorOnboarding.php');
+    }
+    if (
+        !function_exists('hw_suggestions_shortcode')
+        && ($slug === 'suggestions' || has_shortcode($content, 'hearthwrite_suggestions'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteSuggestions.php');
+    }
+    if (
+        !function_exists('hw_cosmetics_shortcode')
+        && ($slug === 'cosmetics' || has_shortcode($content, 'hearthwrite_cosmetics'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
+    }
+    if (
+        !function_exists('hw_launch_pages_ensure')
+        && (in_array($slug, ['about', 'guidelines', 'originality'], true) || has_shortcode($content, 'hearthwrite_originality'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteLaunchPages.php');
+    }
+    if (
+        !function_exists('hw_quest_board_url')
+        && (
+            in_array($slug, ['job-board', 'quest-board'], true)
+            || has_shortcode($content, 'hearthwrite_job_board')
+            || has_shortcode($content, 'hearthwrite_quest_board')
+            || has_shortcode($content, 'hearthwrite_callings')
+        )
+    ) {
+        if (!function_exists('hw_calling_standing_get')) {
+            kchw_hw_require_child_php('HearthWriteCallingStanding.php');
+        }
+        if (!function_exists('hw_calling_store_install_tables')) {
+            kchw_hw_require_child_php('HearthWriteCallingStore.php');
+        }
+        kchw_hw_require_child_php('HearthWriteQuestBoard.php');
+    }
+    if (
+        !function_exists('hw_arena_install_tables')
+        && (
+            $slug === 'writing-arena'
+            || has_shortcode($content, 'hearthwrite_writing_arena')
+            || has_shortcode($content, 'hearthwrite_weekly_prompt')
+        )
+    ) {
+        kchw_hw_require_child_php('HearthWriteArena.php');
+    }
+    if (
+        !function_exists('hw_guidebook_home_url')
+        && ($slug === 'guidebook' || has_shortcode($content, 'hearthwrite_guidebook'))
+    ) {
+        kchw_hw_require_child_php('HearthWriteGuidebook.php');
+    }
+}, 0);
 
 // WP-CLI platform commands (no-op when WP_CLI is absent).
 if (defined('WP_CLI') && WP_CLI) {
-    $kchw_infra_wpcli = trailingslashit(get_stylesheet_directory()) . 'PHP/HearthWriteInfraWpCli.php';
-    if (is_readable($kchw_infra_wpcli)) {
-        require_once $kchw_infra_wpcli;
-    }
+    kchw_hw_require_child_php('HearthWriteInfraWpCli.php');
 }
 
 /**
@@ -1082,609 +1346,5 @@ add_action('wp_loaded', static function () {
     add_filter('the_content', 'hw_auto_render_story_hero', 20);
 }, 1);
 
-add_action('wp_enqueue_scripts', function () {
-    wp_enqueue_style(
-        'kadence-parent-style',
-        get_template_directory_uri() . '/style.css',
-        [],
-        wp_get_theme('kadence')->get('Version')
-    );
-}, 5);
-
-/**
- * Child-theme filesystem path for a file under kadence-child (JS/, CSS/).
- */
-function kchw_hw_child_asset_path($relative_with_forward_slashes) {
-    $rel = ltrim(str_replace('\\', '/', (string) $relative_with_forward_slashes), '/');
-    return trailingslashit(get_stylesheet_directory()) . str_replace('/', DIRECTORY_SEPARATOR, $rel);
-}
-
-/**
- * Cache-busting version from filemtime (no __FILE__-based URLs).
- */
-function kchw_hw_child_asset_ver($relative_with_forward_slashes) {
-    $path = kchw_hw_child_asset_path($relative_with_forward_slashes);
-    // When SCRIPT_DEBUG is off, the browser is served the `.min` sibling — bust
-    // cache from that file's mtime so stale min builds cannot hide source edits.
-    if (!(defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) && is_string($path) && $path !== '') {
-        $min = preg_replace('/\.(css|js)$/i', '.min.$1', $path);
-        if (is_string($min) && is_readable($min)) {
-            return (string) filemtime($min);
-        }
-    }
-    if (is_readable($path)) {
-        return (string) filemtime($path);
-    }
-    $theme = wp_get_theme();
-    return (string) ($theme->get('Version') ?: '1.0.0');
-}
-
-/**
- * Public URI under the active child stylesheet directory.
- */
-function kchw_hw_child_asset_uri($relative_with_forward_slashes) {
-    $rel = ltrim(str_replace('\\', '/', (string) $relative_with_forward_slashes), '/');
-    return trailingslashit(get_stylesheet_directory_uri()) . $rel;
-}
-
-/**
- * Serve minified child-theme CSS/JS in production (SCRIPT_DEBUG off).
- *
- * `.min.css` / `.min.js` siblings are generated by
- * `frontend/scripts/minify-theme.mjs`. This rewrites the final src URL of any
- * enqueued child-theme asset to its minified variant when one exists on disk,
- * regardless of how the asset was enqueued. Falls back to source when no
- * minified file is present, so it is safe even before the build has run.
- */
-function kchw_hw_serve_minified_asset(string|false $src): string|false {
-    if ((defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) || !is_string($src) || $src === '') {
-        return $src;
-    }
-    $base_uri = trailingslashit(get_stylesheet_directory_uri());
-    if (strpos($src, $base_uri) !== 0) {
-        return $src;
-    }
-    // Keep the version query for cache-busting; rewrite only the path.
-    $qpos = strpos($src, '?');
-    $query = $qpos === false ? '' : substr($src, $qpos);
-    $path_uri = $qpos === false ? $src : substr($src, 0, $qpos);
-    if (!preg_match('/\.(css|js)$/i', $path_uri)) {
-        return $src;
-    }
-    $min_path_uri = preg_replace('/\.(css|js)$/i', '.min.$1', $path_uri);
-    $rel = ltrim(substr($min_path_uri, strlen($base_uri)), '/');
-    if (!is_readable(kchw_hw_child_asset_path($rel))) {
-        return $src;
-    }
-    return $min_path_uri . $query;
-}
-add_filter('style_loader_src', 'kchw_hw_serve_minified_asset', 20);
-add_filter('script_loader_src', 'kchw_hw_serve_minified_asset', 20);
-
-/**
- * True when the main queried singular post content contains a shortcode.
- */
-function kchw_hw_queried_post_has_shortcode($shortcode_tag) {
-    if (!is_singular()) {
-        return false;
-    }
-    $obj = get_queried_object();
-    if (!($obj instanceof WP_Post)) {
-        return false;
-    }
-    return has_shortcode((string) $obj->post_content, $shortcode_tag);
-}
-
-/**
- * Collection archive pretty URLs (query var registered by Hearthwrite PHP elsewhere).
- */
-function kchw_hw_is_hearthwrite_collection_archive_route() {
-    $slug = get_query_var('hw_collection_slug');
-    return is_string($slug) && $slug !== '';
-}
-
-/**
- * Homepage / Explore / Collections surfaces that use bleed chrome + homepage CSS.
- * (Name is historical — the "side panels" are now the D2 Quiet hearth flanks.)
- */
-function kchw_hw_side_panels_active() {
-    if (is_admin()) {
-        return false;
-    }
-    if (kchw_hw_is_hearthwrite_collection_archive_route()) {
-        return true;
-    }
-    if (function_exists('hw_homepage_is_bleed_page') && hw_homepage_is_bleed_page()) {
-        if (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled()) {
-            return false;
-        }
-        return true;
-    }
-
-    $explore = kchw_hw_queried_post_has_shortcode('hearthwrite_explore');
-    $collections = kchw_hw_queried_post_has_shortcode('hearthwrite_collections');
-    $archive = kchw_hw_queried_post_has_shortcode('hearthwrite_collection_archive');
-    $home = kchw_hw_queried_post_has_shortcode('hearthwrite_homepage');
-
-    if ($explore && function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()) {
-        $explore = false;
-    }
-    if ($collections && function_exists('hw_collections_react_enabled') && hw_collections_react_enabled()) {
-        $collections = false;
-    }
-    if ($home && function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled()) {
-        $home = false;
-    }
-
-    return $explore || $collections || $archive || $home;
-}
-
-/**
- * Homepage D2 Quiet atmosphere — single full-bleed plate from chosen mockup.
- * Body-level fixed; must not live inside .hw-homepage-outer.
- */
-function kchw_hw_render_hearth_flanks_markup() {
-    static $rendered = false;
-    if ($rendered || is_admin()) {
-        return;
-    }
-    if (
-        function_exists('hw_homepage_react_enabled')
-        && hw_homepage_react_enabled()
-        && function_exists('hw_homepage_is_bleed_page')
-        && hw_homepage_is_bleed_page()
-    ) {
-        return;
-    }
-    if (
-        !function_exists('hw_homepage_hearth_flanks_enabled')
-        || !hw_homepage_hearth_flanks_enabled()
-        || !function_exists('hw_homepage_is_bleed_page')
-        || !hw_homepage_is_bleed_page()
-        || !function_exists('hw_homepage_hearth_flanks_urls')
-    ) {
-        return;
-    }
-    $urls = hw_homepage_hearth_flanks_urls();
-    if (empty($urls['atmosphere'])) {
-        return;
-    }
-    $rendered = true;
-    $atm = esc_url($urls['atmosphere']);
-
-    echo '<div class="hw-hearth-flanks" aria-hidden="true">';
-    echo '<img class="hw-hearth-flanks__plate" src="' . $atm . '" alt="" decoding="async" loading="eager" />';
-    echo '<div class="hw-hearth-flanks__veil"></div>';
-    echo '<div class="hw-hearth-flanks__ember"></div>';
-    echo '</div>';
-}
-
-add_action('wp_body_open', 'kchw_hw_render_hearth_flanks_markup', 2);
-add_action('wp_footer', 'kchw_hw_render_hearth_flanks_markup', 9998);
-
-add_action('template_redirect', static function () {
-    if (!kchw_hw_side_panels_active() || headers_sent()) {
-        return;
-    }
-    nocache_headers();
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-}, 1);
-
-/**
- * Kadence Customizer ships a blue accent (#2B6CB0). Remap highlight / button
- * palette vars to Hearthwrite flame AFTER kadence-global inline CSS prints.
- */
-add_action('wp_enqueue_scripts', static function () {
-    if (is_admin()) {
-        return;
-    }
-
-    $ember_palette = <<<'CSS'
-:root{
-  --global-palette1:var(--hw-flame,#f97316);
-  --global-palette2:color-mix(in srgb,var(--hw-flame,#f97316) 72%,#000);
-  --global-palette12:color-mix(in srgb,var(--hw-flame,#f97316) 82%,#000);
-  --global-palette-highlight:var(--hw-gold,#fdba74);
-  --global-palette-highlight-alt:var(--hw-text-soft,#ead6c2);
-  --global-palette-btn-bg:var(--global-palette1);
-  --global-palette-btn-bg-hover:var(--global-palette2);
-  --global-palette-btn:var(--hw-text,#fff4e8);
-  --global-palette-btn-hover:var(--hw-text-strong,#fff8ef);
-  accent-color:var(--hw-gold,#fdba74);
-}
-CSS;
-
-    foreach (['kadence-global', 'kadence-global-css', 'kchw-hw-design-tokens'] as $handle) {
-        if (wp_style_is($handle, 'enqueued') || wp_style_is($handle, 'registered')) {
-            wp_add_inline_style($handle, $ember_palette);
-        }
-    }
-}, 100);
-
-add_action('wp_enqueue_scripts', static function () {
-    if (is_admin()) {
-        return;
-    }
-
-    // Shared design tokens alias classic ember/parchment (surface sheets own most paint).
-    wp_enqueue_style(
-        'kchw-hw-design-tokens',
-        kchw_hw_child_asset_uri('CSS/HearthWriteDesignTokens.css'),
-        [],
-        kchw_hw_child_asset_ver('CSS/HearthWriteDesignTokens.css')
-    );
-    wp_enqueue_style(
-        'kchw-hw-frontend-tokens',
-        kchw_hw_child_asset_uri('CSS/HearthWriteFrontendTokens.css'),
-        ['kchw-hw-design-tokens'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteFrontendTokens.css')
-    );
-    wp_enqueue_style(
-        'kchw-hw-theme-packs',
-        kchw_hw_child_asset_uri('CSS/HearthWriteThemePacks.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteThemePacks.css')
-    );
-    // Shared interactive chrome (buttons, chips, tabs, inputs) — after packs so remaps apply.
-    wp_enqueue_style(
-        'kchw-hw-controls',
-        kchw_hw_child_asset_uri('CSS/HearthWriteControls.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteControls.css')
-    );
-    // Shared toast + confirm sheet (window.hwToast / window.hwConfirm).
-    wp_enqueue_script(
-        'kchw-hw-toast',
-        kchw_hw_child_asset_uri('JS/HearthWriteToast.js'),
-        [],
-        kchw_hw_child_asset_ver('JS/HearthWriteToast.js'),
-        true
-    );
-
-    $need_homepage_css = kchw_hw_side_panels_active();
-    $explore = kchw_hw_queried_post_has_shortcode('hearthwrite_explore');
-    $collections_hub = kchw_hw_queried_post_has_shortcode('hearthwrite_collections');
-    $collection_archive_shortcode = kchw_hw_queried_post_has_shortcode('hearthwrite_collection_archive');
-    $collection_route = kchw_hw_is_hearthwrite_collection_archive_route();
-    $react_home = function_exists('hw_homepage_react_enabled')
-        && hw_homepage_react_enabled()
-        && kchw_hw_queried_post_has_shortcode('hearthwrite_homepage');
-    $react_explore = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
-    $react_collections = function_exists('hw_collections_react_enabled') && hw_collections_react_enabled();
-
-    if (
-        $need_homepage_css
-        && !$react_home
-        && !($explore && $react_explore)
-        && !($collections_hub && $react_collections)
-    ) {
-        wp_enqueue_style(
-            'kchw-hw-homepage',
-            kchw_hw_child_asset_uri('CSS/HearthWriteHomepage.css'),
-            ['kchw-hw-design-tokens'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteHomepage.css')
-        );
-        $need_side_panels_css = (
-            function_exists('hw_homepage_hearth_flanks_enabled')
-            && hw_homepage_hearth_flanks_enabled()
-            && function_exists('hw_homepage_is_bleed_page')
-            && hw_homepage_is_bleed_page()
-        );
-        if ($need_side_panels_css) {
-            wp_enqueue_style(
-                'kchw-hw-side-panels',
-                kchw_hw_child_asset_uri('CSS/HearthWriteSidePanels.css'),
-                ['kchw-hw-homepage'],
-                kchw_hw_child_asset_ver('CSS/HearthWriteSidePanels.css')
-            );
-        }
-    }
-
-    if ($explore) {
-        if (!$react_explore) {
-        if (!wp_style_is('kchw-hw-homepage', 'enqueued')) {
-            wp_enqueue_style(
-                'kchw-hw-homepage',
-                kchw_hw_child_asset_uri('CSS/HearthWriteHomepage.css'),
-                ['kchw-hw-design-tokens'],
-                kchw_hw_child_asset_ver('CSS/HearthWriteHomepage.css')
-            );
-        }
-        wp_enqueue_style(
-            'kchw-hw-explore',
-            kchw_hw_child_asset_uri('CSS/HearthWriteExplore.css'),
-            ['kchw-hw-homepage'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteExplore.css')
-        );
-        wp_enqueue_script(
-            'kchw-hw-explore',
-            kchw_hw_child_asset_uri('JS/HearthWriteExplore.js'),
-            ['wp-api-request'],
-            kchw_hw_child_asset_ver('JS/HearthWriteExplore.js'),
-            true
-        );
-        $visual_dummy = (defined('HW_EXPLORE_VISUAL_DUMMY') && HW_EXPLORE_VISUAL_DUMMY)
-            || (isset($_GET['hw_explore_dummy']) && (string) $_GET['hw_explore_dummy'] === '1');
-        $pad_empty = $visual_dummy
-            || (defined('HW_EXPLORE_PAD_EMPTY') && HW_EXPLORE_PAD_EMPTY)
-            || (isset($_GET['hw_explore_pad']) && (string) $_GET['hw_explore_pad'] === '1');
-        $polish = function_exists('hw_explore_polish_enabled') ? hw_explore_polish_enabled() : true;
-        wp_localize_script('kchw-hw-explore', 'HearthwriteExplore', [
-            'storiesEndpoint' => esc_url_raw(rest_url('hw/v1/explore/stories')),
-            'filtersEndpoint' => esc_url_raw(rest_url('hw/v1/explore/filters')),
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('hw_story_nonce'),
-            'restNonce' => wp_create_nonce('wp_rest'),
-            'loggedIn' => is_user_logged_in() ? 1 : 0,
-            'visualDummyMode' => $visual_dummy ? 1 : 0,
-            'padEmptyGrid' => $pad_empty ? 1 : 0,
-            'polishEnabled' => $polish ? 1 : 0,
-            'defaultSort' => $polish ? 'momentum' : 'most_readers',
-            'debug' => (defined('WP_DEBUG') && WP_DEBUG) ? 1 : 0,
-        ]);
-        }
-    }
-
-    if ($collections_hub && !$react_collections) {
-        wp_enqueue_style(
-            'kchw-hw-collections',
-            kchw_hw_child_asset_uri('CSS/HearthWriteCollections.css'),
-            ['kchw-hw-homepage'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteCollections.css')
-        );
-        wp_enqueue_script(
-            'kchw-hw-collections',
-            kchw_hw_child_asset_uri('JS/HearthWriteCollections.js'),
-            [],
-            kchw_hw_child_asset_ver('JS/HearthWriteCollections.js'),
-            true
-        );
-    }
-
-    if ($collection_route || $collection_archive_shortcode) {
-        wp_enqueue_style(
-            'kchw-hw-collection-archive',
-            kchw_hw_child_asset_uri('CSS/HearthWriteCollectionArchive.css'),
-            ['kchw-hw-design-tokens'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteCollectionArchive.css')
-        );
-        wp_enqueue_script(
-            'kchw-hw-collection-archive',
-            kchw_hw_child_asset_uri('JS/HearthWriteCollectionArchive.js'),
-            [],
-            kchw_hw_child_asset_ver('JS/HearthWriteCollectionArchive.js'),
-            true
-        );
-    }
-
-    if (is_singular('story')) {
-        wp_enqueue_style(
-            'kchw-hw-story-page',
-            kchw_hw_child_asset_uri('CSS/HearthWriteStoryPageCSS.css'),
-            ['kchw-hw-design-tokens', 'kchw-hw-fonts'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteStoryPageCSS.css')
-        );
-        /* Head + defer: cover-dye can run right after parse (less light-pack FOUC). */
-        wp_enqueue_script(
-            'kchw-hw-story-frontend',
-            kchw_hw_child_asset_uri('JS/HearthWriteStoryFrontendJS.js'),
-            [],
-            kchw_hw_child_asset_ver('JS/HearthWriteStoryFrontendJS.js'),
-            false
-        );
-        wp_script_add_data('kchw-hw-story-frontend', 'strategy', 'defer');
-        // Story tabs/JS expect HearthwriteCore; CoreSystems.php may not load when WPCode owns Core — merge here.
-        $hw_story_core_json = wp_json_encode([
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('hw_story_nonce'),
-        ]);
-        wp_add_inline_script(
-            'kchw-hw-story-frontend',
-            'window.HearthwriteCore = Object.assign(window.HearthwriteCore || {}, ' . $hw_story_core_json . ');',
-            'before'
-        );
-    }
-
-    if (is_singular('chapter')) {
-        wp_enqueue_style(
-            'kchw-hw-chapter-reader',
-            kchw_hw_child_asset_uri('CSS/HearthWriteChapterReader.css'),
-            ['kchw-hw-design-tokens', 'kchw-hw-fonts'],
-            kchw_hw_child_asset_ver('CSS/HearthWriteChapterReader.css')
-        );
-        // WPCode #433 may enqueue hw-chapter-reader first; child theme always owns reader JS.
-        wp_dequeue_script('hw-chapter-reader');
-        wp_deregister_script('hw-chapter-reader');
-        wp_enqueue_script(
-            'kchw-hw-chapter-reader',
-            kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-            [hw_progress_register_script()],
-            kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
-            true
-        );
-        wp_enqueue_script(
-            'kchw-hw-chapter-discussion',
-            kchw_hw_child_asset_uri('JS/HearthWriteChapterDiscussionReader.js'),
-            ['kchw-hw-chapter-reader'],
-            kchw_hw_child_asset_ver('JS/HearthWriteChapterDiscussionReader.js'),
-            true
-        );
-        wp_localize_script('kchw-hw-chapter-reader', 'HearthWriteChapterReader', [
-                'assetVersion' => kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
-                'scriptHandle' => 'kchw-hw-chapter-reader',
-                'scriptSrc' => kchw_hw_child_asset_uri('JS/HearthWriteChapterReader.js'),
-                'ajaxUrl' => admin_url('admin-ajax.php'),
-                'likeNonce' => wp_create_nonce('hw_story_nonce'),
-                'discussionNonce' => wp_create_nonce('hw_story_nonce'),
-                'afterNumber' => __('through chapter', 'default'),
-                'restBase' => esc_url_raw(rest_url('hearthwrite/v1/chapter-reader/')),
-                'nextLabel' => __('Continue to Next Chapter', 'default'),
-                'discussionLabel' => __('Discussion', 'default'),
-                'discussionActions' => [
-                    'getComments' => 'hw_get_chapter_comments',
-                    'submitComment' => 'hw_submit_chapter_comment',
-                    'voteComment' => 'hw_vote_chapter_comment',
-                    'deleteComment' => 'hw_delete_chapter_comment',
-                    'reportComment' => 'hw_moderation_report',
-                    'getEmoji' => 'hw_get_chapter_emoji_reactions',
-                    'setEmoji' => 'hw_set_chapter_emoji_reaction',
-                ],
-                'icons' => [
-                    'clock' => function_exists('hw_icon') ? hw_icon('clock', 'hw-chapter-main__meta-icon') : '◷',
-                    'calendar' => function_exists('hw_icon') ? hw_icon('calendar', 'hw-chapter-main__meta-icon') : '◉',
-                    'heart' => function_exists('hw_icon') ? hw_icon('heart', 'hw-chapter-main__meta-icon') : '♡',
-                    'comment' => function_exists('hw_icon') ? hw_icon('comment', 'hw-chapter-main__meta-icon') : '💬',
-                    'bookmark' => function_exists('hw_icon') ? hw_icon('bookmark', 'hw-chapter-main__meta-icon') : '⟡',
-                ],
-                'bookmarkSavedLabel' => __('Bookmark saved', 'default'),
-                'bookmarkPlaceLabel' => __('Place bookmark here', 'default'),
-                'bookmarkResumePrompt' => __('Resume from bookmarked location?', 'default'),
-                'bookmarkResumeYes' => __('Resume', 'default'),
-                'bookmarkResumeDismiss' => __('Dismiss', 'default'),
-                'libraryInLabel' => __('In Library', 'default'),
-                'libraryAddLabel' => __('Add to Library', 'default'),
-            ]);
-    }
-}, 100);
-
-/**
- * After shortcodes enqueue inline HW assets, drop Core handles when this theme
- * serves the same behavior via external child-theme files (avoids double JS/CSS).
- */
-add_action('wp_print_styles', static function () {
-    if (is_admin()) {
-        return;
-    }
-    if (!class_exists('WooCommerce')) {
-        wp_dequeue_style('kadence-woocommerce');
-        wp_deregister_style('kadence-woocommerce');
-    }
-    if (wp_style_is('kchw-hw-homepage', 'enqueued')) {
-        wp_dequeue_style('hw-homepage-style');
-        wp_deregister_style('hw-homepage-style');
-    }
-    if (wp_style_is('kchw-hw-explore', 'enqueued')) {
-        wp_dequeue_style('hw-explore-style');
-        wp_deregister_style('hw-explore-style');
-    }
-
-    $react_explore = function_exists('hw_explore_react_enabled')
-        && hw_explore_react_enabled()
-        && kchw_hw_queried_post_has_shortcode('hearthwrite_explore');
-    $react_collections = function_exists('hw_collections_react_enabled')
-        && hw_collections_react_enabled()
-        && kchw_hw_queried_post_has_shortcode('hearthwrite_collections')
-        && !kchw_hw_is_hearthwrite_collection_archive_route();
-    if ($react_explore || $react_collections) {
-        wp_dequeue_style('kchw-hw-homepage');
-        wp_dequeue_style('hw-homepage-style');
-        wp_dequeue_style('kchw-hw-side-panels');
-    }
-
-    $space = isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '';
-    if (
-        $space === ''
-        && function_exists('hw_communities_react_enabled')
-        && hw_communities_react_enabled()
-        && (
-            is_page('communities')
-            || kchw_hw_queried_post_has_shortcode('hearthwrite_communities')
-        )
-    ) {
-        wp_dequeue_style('hw-community');
-    }
-    if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()
-        && function_exists('hw_messages_is_page') && hw_messages_is_page()
-    ) {
-        wp_dequeue_style('hearthwrite-messages');
-    }
-    if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()
-        && function_exists('hw_notifications_is_page') && hw_notifications_is_page()
-    ) {
-        wp_dequeue_style('hw-notifications');
-    }
-    if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-        && function_exists('hw_library_is_page') && hw_library_is_page()
-    ) {
-        wp_dequeue_style('hw-library');
-    }
-}, 0);
-
-add_action('wp_print_scripts', static function () {
-    if (is_admin()) {
-        return;
-    }
-    if (wp_script_is('kchw-hw-explore', 'enqueued')) {
-        wp_dequeue_script('hw-explore');
-        wp_deregister_script('hw-explore');
-    }
-    if (wp_script_is('kchw-hw-collections', 'enqueued')) {
-        wp_dequeue_script('hw-collections');
-        wp_deregister_script('hw-collections');
-    }
-    if (wp_script_is('kchw-hw-collection-archive', 'enqueued')) {
-        wp_dequeue_script('hw-collection-archive');
-        wp_deregister_script('hw-collection-archive');
-    }
-    if (
-        function_exists('hw_communities_react_enabled')
-        && hw_communities_react_enabled()
-        && (isset($_GET['hw_space']) ? sanitize_key((string) $_GET['hw_space']) : '') === ''
-        && (
-            is_page('communities')
-            || kchw_hw_queried_post_has_shortcode('hearthwrite_communities')
-        )
-    ) {
-        wp_dequeue_script('hw-communities-explore');
-        wp_deregister_script('hw-communities-explore');
-    }
-    if (function_exists('hw_messages_react_enabled') && hw_messages_react_enabled()
-        && function_exists('hw_messages_is_page') && hw_messages_is_page()
-    ) {
-        wp_dequeue_script('hearthwrite-messages');
-        wp_deregister_script('hearthwrite-messages');
-    }
-    if (function_exists('hw_notifications_react_enabled') && hw_notifications_react_enabled()
-        && function_exists('hw_notifications_is_page') && hw_notifications_is_page()
-    ) {
-        wp_dequeue_script('hw-notifications');
-        wp_deregister_script('hw-notifications');
-    }
-    if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-        && function_exists('hw_library_is_page') && hw_library_is_page()
-    ) {
-        wp_dequeue_script('hw-library');
-        wp_deregister_script('hw-library');
-    }
-    if (is_singular('chapter')) {
-        wp_dequeue_script('hw-chapter-reader');
-        wp_deregister_script('hw-chapter-reader');
-    } elseif (wp_script_is('hw-chapter-reader', 'enqueued') && wp_script_is('kchw-hw-chapter-reader', 'enqueued')) {
-        wp_dequeue_script('hw-chapter-reader');
-        wp_deregister_script('hw-chapter-reader');
-    }
-}, 0);
-
-/**
- * Child theme owns story frontend JS on singular story; skip WPCode #434 duplicate (site_wide_header).
- */
-add_filter('hw_chapter_reader_theme_asset_path', static function ($path, $relative_file) {
-    $rel = strtolower(str_replace('\\', '/', (string) $relative_file));
-    if ($rel === 'css/hearthwritechapterreader.css') {
-        $upper = trailingslashit(get_stylesheet_directory()) . 'CSS/HearthWriteChapterReader.css';
-        if (is_readable($upper)) {
-            return $upper;
-        }
-    }
-    return $path;
-}, 10, 2);
-
-add_filter('wpcode_snippet_output', static function ($output, $snippet) {
-    if (!is_singular('story') || !is_object($snippet) || !method_exists($snippet, 'get_id')) {
-        return $output;
-    }
-    if ((int) $snippet->get_id() === 434) {
-        return '';
-    }
-    return $output;
-}, 10, 2);
+// Front-end CSS/JS enqueue registry, child asset helpers, and legacy handle dequeues.
+kchw_hw_require_child_php('HearthWriteEnqueue.php');

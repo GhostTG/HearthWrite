@@ -10,7 +10,7 @@ return [
     'label' => 'Trust report reasons column',
     'up' => static function () {
         if (!function_exists('hw_story_trust_ensure_reports_table')) {
-            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteStoryTrust.php';
+            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/story-reader/HearthWriteStoryTrust.php';
             if (is_readable($path)) {
                 require_once $path;
             }

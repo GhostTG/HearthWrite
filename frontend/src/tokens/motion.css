@@ -1,6 +1,209 @@
 :root {
+  --hw-duration-press: 90ms;
   --hw-duration-fast: 0.18s;
   --hw-duration-med: 0.28s;
   --hw-duration-slow: 0.55s;
   --hw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --hw-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --hw-ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hw-lift-sm: -3px;
+  --hw-lift-card: -6px;
+  --hw-lift-spine: -9px;
+}
+
+/* ---------- Shared ambient & reward keyframes (GPU-composited only) ---------- */
+@keyframes hw-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.75);
+  }
+  20% {
+    opacity: 0.92;
+  }
+  72% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ember-drift, 6px), -26px, 0) scale(0.35);
+  }
+}
+
+@keyframes hw-ember-rise-dramatic {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+  14% {
+    opacity: 0.95;
+  }
+  72% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ember-drift, 14px), var(--ember-rise, -340px), 0) scale(0.28);
+  }
+}
+
+@keyframes hw-sparkle-twinkle {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.55);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes hw-streak-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 1px color-mix(in srgb, var(--paper) 42%, transparent),
+      0 0 0 1.5px color-mix(in srgb, var(--gold) 52%, transparent),
+      0 4px 10px -2px color-mix(in srgb, var(--cbtn) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 1px color-mix(in srgb, var(--paper) 48%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--gold) 72%, transparent),
+      0 4px 16px -1px color-mix(in srgb, var(--flame) 65%, transparent);
+  }
+}
+
+@keyframes hw-pop-spring {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@keyframes hw-card-settle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hw-dropdown-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---------- Floating embers overlay (podium placements, #1 ranks) ---------- */
+.hw-fx-embers {
+  position: relative;
+  overflow: visible;
+}
+.hw-fx-embers__layer {
+  position: absolute;
+  inset: -14px -4px auto -4px;
+  height: 36px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+.hw-fx-embers__mote {
+  position: absolute;
+  bottom: 4px;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--flame) 75%, transparent);
+  opacity: 0;
+  animation: hw-ember-rise 3.4s var(--hw-ease-out) infinite;
+}
+.hw-fx-embers__mote:nth-child(1) { left: 16%; --ember-drift: -5px; animation-delay: 0s; animation-duration: 3.2s; }
+.hw-fx-embers__mote:nth-child(2) { left: 38%; --ember-drift: 7px; animation-delay: 0.9s; animation-duration: 3.8s; width: 4px; height: 4px; background: var(--flame); }
+.hw-fx-embers__mote:nth-child(3) { left: 62%; --ember-drift: -4px; animation-delay: 1.7s; animation-duration: 3.1s; }
+.hw-fx-embers__mote:nth-child(4) { left: 82%; --ember-drift: 6px; animation-delay: 2.3s; animation-duration: 3.6s; width: 3px; height: 3px; }
+
+/* Dramatic full-height rising embers for large No. 1 spotlight covers (Collections & Trending) */
+.hw-fx-embers__layer--dramatic {
+  inset: -38px -22px -6px -22px;
+  height: auto;
+  z-index: 6;
+}
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote {
+  top: auto;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  background: var(--paper);
+  box-shadow:
+    0 0 4px 1.5px var(--gold),
+    0 0 12px 3px color-mix(in srgb, var(--flame) 86%, transparent);
+  animation-name: hw-ember-rise-dramatic;
+  animation-timing-function: linear;
+}
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(1)  { left: 5%;  bottom: 4px;  --ember-drift: -16px; --ember-rise: -350px; animation-delay: 0s;    animation-duration: 5.6s; width: 5.5px; height: 5.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(2)  { left: 17%; bottom: 8px;  --ember-drift: 14px;  --ember-rise: -385px; animation-delay: 0.9s;  animation-duration: 6.4s; width: 6px;   height: 6px; background: var(--gold); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(3)  { left: 29%; bottom: 2px;  --ember-drift: -12px; --ember-rise: -330px; animation-delay: 2.1s;  animation-duration: 5.2s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(4)  { left: 44%; bottom: 6px;  --ember-drift: 16px;  --ember-rise: -395px; animation-delay: 0.4s;  animation-duration: 6.8s; width: 6px;   height: 6px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(5)  { left: 58%; bottom: 4px;  --ember-drift: -14px; --ember-rise: -365px; animation-delay: 3.0s;  animation-duration: 5.8s; width: 5px;   height: 5px; background: var(--gold); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(6)  { left: 73%; bottom: 10px; --ember-drift: 14px;  --ember-rise: -355px; animation-delay: 1.5s;  animation-duration: 6.1s; width: 5.5px; height: 5.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(7)  { left: 87%; bottom: 6px;  --ember-drift: 16px;  --ember-rise: -340px; animation-delay: 3.7s;  animation-duration: 5.5s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(8)  { left: 95%; bottom: 14px; --ember-drift: 15px;  --ember-rise: -360px; animation-delay: 2.5s;  animation-duration: 6.2s; width: 4.5px; height: 4.5px; background: var(--flame); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(9)  { left: 10%; bottom: 18px; --ember-drift: -14px; --ember-rise: -370px; animation-delay: 4.3s;  animation-duration: 5.9s; width: 4px;   height: 4px; background: var(--flame); }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(10) { left: 35%; bottom: 12px; --ember-drift: 12px;  --ember-rise: -320px; animation-delay: 4.9s;  animation-duration: 5.3s; width: 4px;   height: 4px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(11) { left: 66%; bottom: 8px;  --ember-drift: -11px; --ember-rise: -345px; animation-delay: 3.3s;  animation-duration: 5.7s; width: 4.5px; height: 4.5px; }
+.hw-fx-embers__layer--dramatic .hw-fx-embers__mote:nth-child(12) { left: 50%; bottom: 14px; --ember-drift: -15px; --ember-rise: -380px; animation-delay: 5.4s;  animation-duration: 6.5s; width: 5.5px; height: 5.5px; background: var(--gold); }
+
+/* ---------- Boosted-story sparkles overlay (unclipped perimeter glints) ---------- */
+.hw-fx-sparkles {
+  position: relative;
+}
+.hw-fx-sparkles__layer {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+.hw-fx-sparkles__glint {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 72%, transparent));
+  opacity: 0;
+  animation: hw-sparkle-twinkle 2.8s ease-in-out infinite;
+}
+.hw-fx-sparkles__glint:nth-child(1) { top: -2px; right: 6px; animation-delay: 0s; }
+.hw-fx-sparkles__glint:nth-child(2) { top: 24%; left: -3px; width: 8px; height: 8px; animation-delay: 0.95s; animation-duration: 3.2s; }
+.hw-fx-sparkles__glint:nth-child(3) { bottom: 18%; right: -3px; width: 7px; height: 7px; background: var(--flame); animation-delay: 1.85s; animation-duration: 2.5s; }
+.hw-fx-sparkles__glint:nth-child(4) { top: -3px; left: 16%; width: 7px; height: 7px; animation-delay: 1.4s; animation-duration: 3.5s; }
+
+/* ---------- Utility micro-animations ---------- */
+.hw-fx-pop {
+  animation: hw-pop-spring 240ms var(--hw-ease-spring);
+}
+
+.hw-fx-settle {
+  animation: hw-card-settle 180ms var(--hw-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-fx-embers__mote,
+  .hw-fx-sparkles__glint,
+  .hw-fx-pop,
+  .hw-fx-settle {
+    animation: none !important;
+  }
+  .hw-fx-embers__mote,
+  .hw-fx-sparkles__glint {
+    opacity: 0.45;
+  }
 }

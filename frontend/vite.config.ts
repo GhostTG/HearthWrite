@@ -1,12 +1,34 @@
 /// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import fs from "node:fs";
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 
 const dirname = import.meta.dirname;
 const themeAppDir = path.resolve(dirname, "../wp-content/themes/kadence-child/app");
+
+function minifyPackSvg(svg: string): string {
+  let out = svg.replace(/\r?\n\s*/g, "").replace(/>\s+</g, "><").trim();
+  const bySignature = new Map<string, string>();
+  const re = /<radialGradient\s+id="([^"]+)"([^>]*)>([\s\S]*?)<\/radialGradient>/g;
+  const dupes: Array<[string, string, string]> = [];
+  for (const match of out.matchAll(re)) {
+    const [full, id, attrs, body] = match;
+    const sig = `${attrs}|${body}`;
+    const canon = bySignature.get(sig);
+    if (!canon) {
+      bySignature.set(sig, id);
+    } else {
+      dupes.push([full, id, canon]);
+    }
+  }
+  for (const [full, id, canon] of dupes) {
+    out = out.replace(full, "").replaceAll(`url(#${id})`, `url(#${canon})`);
+  }
+  return out;
+}
 
 export default defineConfig({
   plugins: [
@@ -34,11 +56,28 @@ export default defineConfig({
           const stub = path.resolve(dirname, "src/islands/studio-shelf/storyModalStub.ts");
           return `${stub}?${mark}`;
         }
+        if (source === "./packAssets" || source.endsWith("/hw-icons/packAssets")) {
+          const studioPack = path.resolve(dirname, "src/shared/hw-icons/packAssetsStudio.ts");
+          return `${studioPack}?${mark}`;
+        }
         const resolved = await this.resolve(source, importer.split("?")[0], { ...options, skipSelf: true });
         if (!resolved || resolved.external) return null;
         const id = resolved.id;
         if (id.includes("node_modules") || id.includes("/islands/studio-shelf/") || id.includes(mark)) return null;
         return id.includes("?") ? `${id}&${mark}` : `${id}?${mark}`;
+      },
+    },
+    {
+      // Minify inlined hw-icons SVGs at build time (collapse inter-tag whitespace and
+      // deduplicate identical radialGradient defs) without mutating source art files.
+      name: "hw-minify-raw-svg",
+      apply: "build",
+      enforce: "pre",
+      load(id) {
+        if (!/\/shared\/hw-icons\/svg\/[^/]+\.svg\?(?:.*&)?raw(?:&|$)/.test(id)) return null;
+        const filePath = id.split("?")[0];
+        const raw = fs.readFileSync(filePath, "utf8");
+        return `export default ${JSON.stringify(minifyPackSvg(raw))};`;
       },
     },
     react(),
@@ -62,7 +101,7 @@ export default defineConfig({
   },
   base: "./",
   server: {
-    // RoomDefs imports hw-defs.svg?raw from the theme dist, outside this Vite root (A-04).
+    // Theme CSS/assets are imported from outside this Vite root.
     fs: {
       allow: [dirname, path.resolve(dirname, "..")],
     },
@@ -93,6 +132,9 @@ export default defineConfig({
         library: path.resolve(dirname, "src/islands/library/main.tsx"),
         "story-manager": path.resolve(dirname, "src/islands/story-manager/main.tsx"),
         "studio-shelf": path.resolve(dirname, "src/islands/studio-shelf/main.tsx"),
+        "craft-studies": path.resolve(dirname, "src/islands/craft-studies/main.tsx"),
+        "solo-studio": path.resolve(dirname, "src/islands/solo-studio/main.tsx"),
+        "reader-atlas": path.resolve(dirname, "src/islands/reader-atlas/main.tsx"),
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {

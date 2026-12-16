@@ -10,12 +10,15 @@ import type {
   CollectionsH3Payload,
   CollectionsH3Section,
   CollectionsWantToRead,
+  PublicRecListDTO,
 } from "../../../types/collections";
 import { decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
   Cap,
+  CapStats,
   CoverFace,
+  EmberLayer,
   formatCompact as compactNum,
   H3ShelfProvider,
   Lnk,
@@ -23,23 +26,20 @@ import {
   SHELF_VARS,
   ShelfRail,
 } from "../../../shared/h3/shelf";
-import { Arrow, Plank } from "../../../shared/h3/icons";
+import { Plank } from "../../../shared/h3/icons";
+import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { currentTheme } from "../../../shared/h3/reader-theme";
-import { overlayBlurb } from "../../home/roomFormat";
+import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
+import { overlayBlurb } from "../../../lib/storyFormat";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import { CollectionsTrending, type CollectionsHeroCard } from "./CollectionsTrending";
 import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "./collections-h3.css";
 
-/** Same face-out size as cinematic Home rails (brief D2). */
-const COVER_W = 156;
-const CIN_SHELF_VARS = {
-  ...SHELF_VARS,
-  ["--cw" as string]: `${COVER_W}px`,
-  ["--sg" as string]: "24px",
-} as typeof SHELF_VARS;
+/** Dense cinematic rail covers — sized by CSS container query to match Home rails. */
+const COVER_W = 180;
 
 function collectionsStoryVisible(card: CollectionsHeroCard): boolean {
   const t = decode(card.title);
@@ -49,7 +49,114 @@ function collectionsStoryVisible(card: CollectionsHeroCard): boolean {
   return true;
 }
 
-type Props = { h3: CollectionsH3Payload; wantToRead?: CollectionsWantToRead | null };
+type Props = {
+  h3: CollectionsH3Payload;
+  wantToRead?: CollectionsWantToRead | null;
+  activeRecList?: PublicRecListDTO | null;
+  publicRecLists?: PublicRecListDTO[];
+};
+
+function ActiveRecListSection({ list }: { list: PublicRecListDTO }) {
+  const [copied, setCopied] = useState(false);
+  const stories = ((list.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
+  const notes = list.notes ?? {};
+
+  const copyLink = () => {
+    const abs = list.share_url.startsWith("http")
+      ? list.share_url
+      : `${window.location.origin}${list.share_url.startsWith("/") ? "" : "/"}${list.share_url}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(abs).then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      });
+    }
+  };
+
+  return (
+    <section className="block rail-sec hw-rec-spotlight" aria-label={decode(list.title)}>
+      <div className="hw-rec-spotlight__head">
+        <div className="hw-rec-spotlight__copy">
+          <div className="hw-rec-spotlight__byline">
+            <span>Curated by </span>
+            {list.curator_url ? (
+              <a href={list.curator_url}>{decode(list.curator_name)}</a>
+            ) : (
+              <b>{decode(list.curator_name)}</b>
+            )}
+            <span> · {stories.length} {stories.length === 1 ? "story" : "stories"}</span>
+          </div>
+          <h2 className="st">{decode(list.title)}</h2>
+          {list.description ? <p className="hw-rec-spotlight__desc">{decode(list.description)}</p> : null}
+        </div>
+        <div className="hw-rec-spotlight__actions">
+          <button type="button" className="cbtn pri" onClick={copyLink}>
+            {copied ? "Link copied" : "Copy share link"}
+          </button>
+          <a className="cbtn" href="/collections/">
+            All Collections
+          </a>
+        </div>
+      </div>
+      {stories.length ? (
+        <div className="shelf clay-rail" style={SHELF_VARS}>
+          <ShelfRail label={decode(list.title)}>
+            <div className="rail-track">
+              <div className="books books--cin">
+                {stories.map((s) => {
+                  const recNote = notes[String(s.id)] || "";
+                  return (
+                    <div className="bk-col" key={s.id}>
+                      <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                      <Cap card={s} stats>
+                        {recNote ? <p className="hw-rec-note">“{decode(recNote)}”</p> : null}
+                      </Cap>
+                    </div>
+                  );
+                })}
+              </div>
+              <Plank l={1} lx="30%" className="cplank" />
+            </div>
+          </ShelfRail>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function CommunityRecListsSection({ lists }: { lists: PublicRecListDTO[] }) {
+  const visible = lists.filter((l) => (l.stories ?? []).some((s) => collectionsStoryVisible(s as CollectionsHeroCard)));
+  if (!visible.length) return null;
+
+  return (
+    <section className="block hw-rec-grid-sec" aria-label="Community reading lists">
+      <Sh title="Community reading lists" />
+      <div className="hw-rec-grid">
+        {visible.map((list) => {
+          const items = (list.stories as CollectionsHeroCard[]).filter(collectionsStoryVisible);
+          return (
+            <a key={list.id} className="hw-rec-card" href={list.share_url}>
+              <span className="hw-rec-stack" aria-hidden="true">
+                {items.slice(0, 4).map((story) => (
+                  <span key={story.id} className="hw-rec-thumb">
+                    <CoverFace s={story} w={56} />
+                  </span>
+                ))}
+              </span>
+              <span className="hw-rec-meta">
+                <b className="hw-rec-title">{decode(list.title)}</b>
+                <span className="hw-rec-sub">
+                  Curated by {decode(list.curator_name)} · {items.length} {items.length === 1 ? "story" : "stories"}
+                </span>
+                {list.description ? <span className="hw-rec-blurb">{decode(list.description)}</span> : null}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
@@ -59,7 +166,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
   return (
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
-      <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
+      <div className="shelf clay-rail" style={SHELF_VARS}>
         <ShelfRail label={sec.title}>
           <div className="rail-track">
             <div className="books books--cin">
@@ -157,9 +264,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
   const featTitle = decode(feat.title);
   const featAuthor = decode(feat.author);
   const featBlurb = feat.excerpt ? overlayBlurb(feat.excerpt) : "";
-  const featRating = Number(feat.rating) || 0;
-  const featViews = Math.max(0, Math.round(Number(feat.views) || 0));
-  const featCh = Math.max(0, Math.round(Number(feat.chapters) || 0));
   const growth7d = Math.max(0, Math.round(Number(panel.stats?.growth_7d) || 0));
 
   return (
@@ -199,45 +303,48 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
         aria-labelledby={`gt-${panel.slug}`}
       >
         <div className="gs-stage">
-          <a className="gs-lead" href={feat.url || "#"}>
-            <span className="gs-lead-cov">
-              <CoverFace s={feat} w={204} />
-            </span>
-            <span className="gs-lead-copy">
-              <span className="gs-lead-k">
-                <span className="gs-pill-tag">Spotlight</span>
+          <div className="gs-lead">
+            <div className="gs-lead-cov-wrap hw-fx-embers hw-fx-embers--dramatic">
+              <EmberLayer dramatic />
+              <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
+                <CoverFace s={feat} w={218} />
+              </a>
+            </div>
+            <div className="gs-lead-copy">
+              <div className="crown-open">
+                <span className="cr-ico">
+                  <CrownIcon />
+                </span>
+                <b className="cr-no">No. 1</b>
+                <span className="cr-dot" aria-hidden="true">·</span>
+                <span className="cr-gn">{panel.label}</span>
                 {growth7d > 0 ? (
-                  <span className="gs-lead-growth">+{compactNum(growth7d)} this week</span>
+                  <>
+                    <span className="cr-dot" aria-hidden="true">·</span>
+                    <span className="gs-lead-growth">+{compactNum(growth7d)} this week</span>
+                  </>
                 ) : null}
-              </span>
-              <h3>{featTitle}</h3>
-              {featAuthor ? <span className="gs-lead-au">{featAuthor}</span> : null}
-              {featBlurb ? <span className="gs-lead-blurb">{featBlurb}</span> : null}
-              <span className="gs-stat-row">
-                <span className="gs-lead-st">
-                  {featRating > 0 ? (
-                    <>
-                      <i className="star" aria-hidden="true">★</i> {featRating.toFixed(1)}
-                    </>
-                  ) : null}
-                  {featRating > 0 && featViews > 0 ? " · " : ""}
-                  {featViews > 0 ? compactNum(featViews) : ""}
-                  {(featRating > 0 || featViews > 0) && featCh > 0 ? " · " : ""}
-                  {featCh > 0 ? `${featCh} ch` : ""}
-                </span>
-                <span className="gs-open-link">
-                  Open story
-                  <Arrow />
-                </span>
-              </span>
-            </span>
-          </a>
+              </div>
+              <h3>
+                <a href={feat.url || "#"}>{featTitle}</a>
+              </h3>
+              {featAuthor ? <div className="gs-lead-au">{featAuthor}</div> : null}
+              {featBlurb ? <p className="gs-lead-blurb">{featBlurb}</p> : null}
+              <CapStats card={feat} />
+              <div className="tr1-lead-act">
+                <a className="tr1-lead-btn" href={feat.chapter_url || feat.url || "#"}>
+                  <OpenBookIcon />
+                  Start reading
+                </a>
+              </div>
+            </div>
+          </div>
 
           {companions.length ? (
             <div className="gs-rest">
               {companions.map((s) => (
                 <a className="gs-cov" href={s.url || "#"} key={s.id} aria-label={decode(s.title)}>
-                  <CoverFace s={s} w={173} />
+                  <CoverFace s={s} w={168} />
                 </a>
               ))}
             </div>
@@ -250,27 +357,14 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
           <div className="gs-under">
             <div className="gs-under-spacer" aria-hidden="true" />
             <div className="gs-a-meta">
-              {companions.map((s) => {
-                const rRating = Number(s.rating) || 0;
-                const rViews = Math.max(0, Math.round(Number(s.views) || 0));
-                const rCh = Math.max(0, Math.round(Number(s.chapters) || 0));
-                return (
-                  <a className="gs-cm" href={s.url || "#"} key={s.id}>
+              {companions.map((s) => (
+                <div className="gs-cm" key={s.id}>
+                  <a className="gs-cm-link" href={s.url || "#"}>
                     <b>{decode(s.title)}</b>
-                    <span>
-                      {rRating > 0 ? (
-                        <>
-                          <i className="star" aria-hidden="true">★</i> {rRating.toFixed(1)}
-                        </>
-                      ) : null}
-                      {rRating > 0 && (rViews > 0 || rCh > 0) ? " · " : ""}
-                      {rViews > 0 ? compactNum(rViews) : ""}
-                      {rViews > 0 && rCh > 0 ? " · " : ""}
-                      {rCh > 0 ? `${rCh} ch` : ""}
-                    </span>
                   </a>
-                );
-              })}
+                  <CapStats card={s} />
+                </div>
+              ))}
             </div>
           </div>
         ) : null}
@@ -279,8 +373,15 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
   );
 }
 
-export function CollectionsH3({ h3, wantToRead = null }: Props) {
+export function CollectionsH3({
+  h3,
+  wantToRead = null,
+  activeRecList = null,
+  publicRecLists = [],
+}: Props) {
   const boot = getWpCollectionsBootstrap();
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useCinematicViewport(pageRef);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -317,8 +418,9 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
       >
         <StoryModalProvider>
           <div className="hw-h3" data-hw-collections="h3-9c">
-            <div className="page">
+            <div className="page" ref={pageRef}>
               <div className="W">
+                {activeRecList ? <ActiveRecListSection list={activeRecList} /> : null}
                 <CollectionsTrending
                   boards={h3.hero_boards}
                   items={h3.trending as CollectionsHeroCard[]}
@@ -331,6 +433,7 @@ export function CollectionsH3({ h3, wantToRead = null }: Props) {
                   }
                   return null;
                 })}
+                {publicRecLists.length ? <CommunityRecListsSection lists={publicRecLists} /> : null}
               </div>
             </div>
           </div>

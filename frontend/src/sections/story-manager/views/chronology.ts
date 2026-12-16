@@ -5,6 +5,23 @@ export const tick = (value: number) => `T${roundAxis(value)}`;
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 export type TimelineEvent = MarkerDraft & { id: number };
 
+export const FALLBACK_BEATS = [
+  { axis: 0, label: "Start" },
+  { axis: 25, label: "Early" },
+  { axis: 50, label: "Mid" },
+  { axis: 75, label: "Climax" },
+  { axis: 100, label: "End" },
+] as const;
+
+export function beatLabel(value: number): string {
+  const clamped = clamp(value, 0, 100);
+  if (clamped < 12.5) return "Start";
+  if (clamped < 37.5) return "Early";
+  if (clamped < 62.5) return "Mid";
+  if (clamped < 87.5) return "Climax";
+  return "End";
+}
+
 export function causalDirection({ from_kind, from_id, to_kind, to_id, link_role }: StoryLink) {
   if (from_kind !== "entity" || to_kind !== "entity") return;
   if (!["triggers", "follows", "flow", "timeline_flow"].includes(link_role)) return;

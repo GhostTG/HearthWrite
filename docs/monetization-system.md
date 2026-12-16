@@ -51,7 +51,7 @@ The platform should avoid:
 
 # Revenue Sources
 
-**Shipped / scaffolded today:** Embers purchases (hard), Wisps earn/spend (soft overlays + cosmetics), Studio ad marketplace v1, Premium hub shell, Jobs Board escrow fees, tips/ledger primitives — see Locked contract below.
+**Shipped / scaffolded today:** Embers purchases (hard — 4 single-row `/wallet/` packs priced at `.99`: Spark `500` Embers / `$4.99`, Kindling `1,000` Embers / `$9.99`, Hearthfire `2,500` Embers / `$24.99`, Bonfire `5,000` Embers / `$49.99`), Wisps earn/spend (soft overlays + cosmetics), Studio ad marketplace v1, Premium hub shell (`/premium/` currently veiled under a blurred `Coming soon` overlay until launch enablement), Jobs Board escrow fees, tips/ledger primitives — see Locked contract below.
 
 **Still expanding (not fully live):** Stripe-live Premium checkout, paid chapters (`hw_paid_chapters_enabled` default false), artist marketplace revival, broader internal promotions.
 
@@ -78,19 +78,22 @@ Product decisions for the dual-currency economy and revenue streams. Philosophy 
 
 **Cosmetic purchases:** Catalog prices only (`hw_cosmetics_purchase`). If the ledger debit succeeds and inventory insert fails, `hw_cosmetics_refund_spend()` credits the same currency (`reason` `cosmetic_refund`) so the spend cannot vanish. Paid chapters and live Stripe keys are out of scope for this path — Embers stay pack-funded.
 
-## Fee matrix (platform share)
+## Fee matrix (platform share — locked v3.4)
 
-| Stream | Creator / provider | Platform | Currency |
-|--------|-------------------|----------|----------|
-| Story ad marketplace | 70% | 30% | Embers only |
+| Stream | Creator / provider | Platform | Currency / notes |
+|--------|-------------------|----------|------------------|
+| Chapter-page ad revenue share (`chapter_top` + `chapter_bottom`) | 70% | 30% | Net ad revenue (zero mid-text ads) |
+| Author memberships (Phase 1) | 90% | 10% | Card or Embers; buyer pays Stripe fee by default (optional author "absorb fee" toggle) |
+| Tips (reader → author) | 90% | 10% | Card or Embers (`hw_monetization_fee_bps_tips` = `1000`) |
+| Advance / early-access chapters | 80% | 20% | Card or Embers; optional author "absorb fee" toggle |
+| Completed-arc / book downloads (Phase 2) | 90% | 10% | DRM-free EPUB/PDF; optional author "absorb fee" toggle |
+| Author-tied cosmetics (Ember sales) | 70% | 30% | Embers only |
 | Artist marketplace — sales | 80% | 20% | Embers only (**archived**) |
-| Artist / ad featured placement | 70% | 30% | Embers only |
 | Jobs Board payout | 85% | 15% | Embers only |
-| Tips (reader → author) | 80% | 20% | Embers only |
-| Creator Stripe cash-out | 95% | 5% | Embers → USD |
+| Creator Stripe cash-out (`ember_payable`) | 100% | **0%** | Free monthly payout at $50+ (`5,000` Embers); early $20–$49.99 (`2,000` Embers) withdrawal pays flat $2.50 Stripe pass-through fee (`hw_monetization_fee_bps_payout` = `0`) |
 | Peer Ember gifts | 95% | 5% | Embers only |
 
-Helpers: `hw_monetization_fee_bps_*` filters in `HearthWriteMonetizationFees.php`. Cash-out minimum: `hw_stripe_payout_min_embers()` default **2,500 Embers** (~$25).
+Helpers: `hw_monetization_fee_bps_*` filters in `HearthWriteMonetizationFees.php`. Payout policy (v3.4): free automatic monthly payout at **\$50+** (`5,000` Embers); early/on-demand withdrawal from **\$20–\$49.99** (`2,000` Embers) carries a flat **\$2.50** Stripe pass-through fee across all Stripe Connect Express supported countries (USD billing).
 
 ## Revenue streams (inventory)
 
@@ -143,7 +146,7 @@ Earned from **milestones**, not from raw activity volume. Restricted so soft cur
 
 | Plan slug | Audience | Candidate perks (flexible JSON; not hard-coded forever) |
 |-----------|----------|--------------------------------------------------------|
-| `reader_premium` | Readers | Ad-free reading, early access to sponsor-boosted chapters, monthly Embers stipend (cash-accounted), seasonal cosmetics, offline/download, priority support, capped sponsor-pool discount |
+| `reader_premium` | Readers | Removes all **external / third-party ads** (internal promotions / boosted stories remain in discovery grids), monthly Embers stipend (cash-accounted, spendable on authors/tips/chapters/books), seasonal cosmetics, offline/download, priority support, capped sponsor-pool discount. **Decoupled from author early-access chapters** (advance chapters belong to Author Memberships, Season Passes, and one-off unlocks). |
 | `author_premium` | Authors | Advanced analytics, capped ad-bid discount, priority Jobs Board placement, expanded customization, lower Jobs platform fee, early features, verified badge |
 
 **Hard rule:** subscription perks must never change organic ranking or discovery placement.
@@ -327,9 +330,13 @@ Config: `hw_external_ad_units()` / option `hw_external_ad_units` / filter same n
 
 # Subscription and Ads Relationship
 
-Premium subscriptions remove most or all third-party external ads.
+Premium subscriptions remove **all external / third-party ads** (zero external chapter-page or discovery-grid ads).
 
-Internal discovery promotions may remain because they are ecosystem features rather than immersion-breaking advertisements.
+**Internal discovery promotions and boosted stories remain in their places** for Reader Premium users because they are ecosystem-native discovery features rather than immersion-breaking third-party advertisements.
+
+# Map Skins & Atlas Asset Packs (Planned Cosmetics)
+
+Within the cosmetics catalog (Wisps or Embers, fixed visible prices, zero pay-to-win), users will be able to purchase thematic **Map Skins & Atlas Asset Packs** (e.g., *Sci-Fi / Future*, *High Fantasy*, custom terrain textures, pins/markers, compass roses, and border ornaments) to further customize their Story Manager Atlas maps. Core Atlas functionality stays free; packs are strictly visual worldbuilding customization.
 
 ---
 
@@ -363,12 +370,13 @@ Long-term success depends more on retention and ecosystem quality than aggressiv
 | Profile cosmetic packs | [`HearthWriteCosmeticPacks.php`](../wp-content/themes/kadence-child/PHP/HearthWriteCosmeticPacks.php) — desk/editorial starter packs + **First Flame** early-supporter exclusive; equip from `/cosmetics/` Inventory or Customize Hearth → Look; grant with `hw_cosmetic_pack_grant_early_supporter()` / meta `hw_early_supporter`; assets under `assets/profile/cosmetics/`. Equipped pack is the look unit (frame + username + badge + profile atmosphere) and is shown on comments, reviews, community posts, and social. |
 | Webhooks | [`HearthWritePaymentWebhooks.php`](../wp-content/themes/kadence-child/PHP/HearthWritePaymentWebhooks.php) |
 | Stripe Checkout / Connect | [`HearthWriteStripeCheckout.php`](../wp-content/themes/kadence-child/PHP/HearthWriteStripeCheckout.php) — packs, Premium, portal, Connect payouts, `hw_payment_webhook_event_stripe` fulfillment |
+| On-site checkout (Payment Element) | [`HearthWriteStripeElements.php`](../wp-content/themes/kadence-child/PHP/monetization/HearthWriteStripeElements.php) + [`JS/HearthWriteCheckout.js`](../wp-content/themes/kadence-child/JS/HearthWriteCheckout.js) + [`CSS/HearthWriteCheckout.css`](../wp-content/themes/kadence-child/CSS/HearthWriteCheckout.css). Wallet **Purchase** and Premium **Subscribe** open a Clay window on the same page (no redirect to stripe.com). The browser validates the Payment Element, then `hw_checkout_create` re-prices server-side and creates a PaymentIntent (Ember pack: listed price + buyer fee) or an incomplete Subscription (Premium; Price found or created by lookup key `hw_{plan}_monthly_{cents}`). Stripe.js confirms in the window; `hw_checkout_confirm` re-reads the object from Stripe, checks `metadata.user_id`, and fulfills. Webhooks `payment_intent.succeeded` and `invoice.paid` fulfill the same objects as a backstop with the same ledger keys (`stripe:pi:{id}`, `stripe:stipend:{invoice}`), so nothing credits twice. Ember buyers tick the refund terms; Premium buyers tick the monthly-renewal terms (both stored in metadata). Payment methods come from Stripe Dashboard settings. Card fields are themed from Clay tokens resolved in JS. |
 | Wallet hub | `/wallet/` — [`HearthWriteWallet.php`](../wp-content/themes/kadence-child/PHP/HearthWriteWallet.php) (balances, buy Embers, ledger, Wisps **and** Embers send); the page uses the shared clay tokens and keeps all sections visible with in-page navigation. Balances include a third tray, **Held in escrow**, from `hw_embers_wallet_summary()`. `escrow_held` / `escrow_jobs` are hard Embers still on open peer-job stakes (`hw_hearthcoin_escrows` rows whose ledger hold is `EMB` / `embers`). `escrow_wisps_held` / `escrow_wisps_jobs` are the same rows whose hold is `WSP` / `wisps`. Listing fees and holds with no matching ledger row are excluded. The tray always shows the Embers figure (`0` when none). The Wisps figure is omitted entirely when held Wisps are `0`. The job caption counts both currencies. The send heading is **Send to a member**. The buy button label is **Purchase** whenever checkout is available, including `HW_EMBERS_TEST_CHECKOUT`. The page does not say "Purchase (test)" and does not print the local-test or missing-Stripe-key hints. Test checkout still credits the ledger with no card charge. |
 | Premium hub | `/premium/` — [`HearthWritePremium.php`](../wp-content/themes/kadence-child/PHP/HearthWritePremium.php) (marketing + subscribe; shared clay tokens; main nav unchanged) |
 | Studio Monetization | Studio → Monetization — [`HearthWriteAuthorDashboardMonetization.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetization.php) and [`HearthWriteAuthorDashboardMonetizationRender.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAuthorDashboardMonetizationRender.php) (in-page tabs: overview KPIs, earnings breakdown + monthly chart, Stripe Connect payouts + history, tips, paid-chapters gate, **live ad campaigns**). Campaign engine: [`HearthWriteAdCampaigns.php`](../wp-content/themes/kadence-child/PHP/HearthWriteAdCampaigns.php). |
 | Immersive ads | [`HearthWriteExternalAds.php`](../wp-content/themes/kadence-child/PHP/HearthWriteExternalAds.php) — Explore + Collections PromoCards |
 
-**Nav:** Main nav **Premium** → `/premium/`. Profile dropdown + Embers chip → `/wallet/`. Creator payouts → **Studio → Monetization** (not Wallet).
+**Nav:** Main nav **Shop** → `/cosmetics/`, **More → Premium** → `/premium/`. Profile dropdown + Embers chip → `/wallet/`. Creator payouts → **Studio → Monetization** (not Wallet).
 
 **Stripe secrets (wp-config / env — never options):** `HW_STRIPE_PUBLISHABLE_KEY`, `HW_STRIPE_SECRET_KEY`, `HW_STRIPE_WEBHOOK_SECRET`. Price maps: options `hw_stripe_subscription_price_ids`, `hw_stripe_ember_price_ids` / `hw_ember_packs`. Local QA without keys: `HW_EMBERS_TEST_CHECKOUT` (instant ledger credit; disabled automatically when Stripe keys are present).
 

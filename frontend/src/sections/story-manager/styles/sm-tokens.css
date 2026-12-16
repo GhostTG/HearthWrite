@@ -1,0 +1,23 @@
+﻿.hw-sm {
+  /* Site theme only. Clay already points --hw-rp-bg/text/muted/accent at the active theme. */
+  --hw-bg: var(--hw-rp-bg);
+  --hw-elevated: var(--surface);
+  --hw-text: var(--hw-rp-text);
+  --hw-text-muted: var(--hw-rp-muted);
+  --hw-accent: var(--hw-rp-accent);
+  --hw-fe-elevated: var(--surface);
+  --hw-sm-ink: var(--hw-rp-text);
+  --hw-sm-muted: var(--hw-rp-muted);
+  --hw-sm-line: var(--cline);
+  --hw-sm-ember: var(--hw-rp-accent);
+  --hw-sm-ember-deep: var(--hw-rp-accent);
+  --hw-sm-press: var(--hw-rp-accent);
+  --hw-sm-control: var(--well);
+  --hw-sm-paper: var(--surface);
+  --hw-sm-bar-bg: var(--well);
+  color: var(--hw-rp-text);
+  background: var(--hw-rp-bg);
+  min-height: 70vh;
+  padding: 1.25rem 1.4rem 2rem;
+  font-family: var(--hw-font-ui, "DM Sans", sans-serif);
+}

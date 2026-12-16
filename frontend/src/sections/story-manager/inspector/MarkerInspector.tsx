@@ -35,7 +35,7 @@ function parseAxis(value: string, fallback: number) {
 }
 
 function snap(marker: MarkerDraft) {
-  return JSON.stringify([marker.name, marker.kind, marker.axis_start, marker.axis_end, marker.label, marker.label_end, marker.summary, marker.attrs?.show_on_map]);
+  return JSON.stringify([marker.name, marker.kind, marker.axis_start, marker.axis_end, marker.label, marker.label_end, marker.summary, marker.attrs?.show_on_map, marker.attrs?.era]);
 }
 
 export function MarkerInspector({
@@ -170,6 +170,34 @@ export function MarkerInspector({
               <TextField label="End" value={endText} onChange={(end) => change(draft, startText, end)} />
             ) : null}
           </div>
+          <TextField
+            label="Era / Act"
+            value={draft.attrs?.era || ""}
+            onChange={(era) => change({ ...draft, attrs: { ...draft.attrs, era } })}
+          />
+          {chapters.length > 0 ? (
+            <label className="field">
+              <span>Snap to chapter</span>
+              <select
+                aria-label="Snap to chapter"
+                value=""
+                onChange={(event) => {
+                  const idx = chapters.findIndex((c) => c.id === Number(event.target.value));
+                  if (idx < 0) return;
+                  const step = 100 / Math.max(chapters.length, 1);
+                  const nextStart = roundAxis(idx * step);
+                  const dur = Math.max(1, draft.axis_end - draft.axis_start);
+                  const nextEnd = draft.kind === "span" ? roundAxis(Math.min(100, nextStart + dur)) : nextStart;
+                  change({ ...draft, axis_start: nextStart, axis_end: nextEnd }, String(nextStart), String(nextEnd));
+                }}
+              >
+                <option value="">Align to chapter…</option>
+                {chapters.map((c, i) => (
+                  <option key={c.id} value={c.id}>Ch. {c.chapter_number || i + 1} · {c.title || "Untitled"}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {chapter ? (
             <button type="button" className="hw-sm-textbtn" onClick={onShowChapter}>
               Notes on {chapter.title || "this chapter"}

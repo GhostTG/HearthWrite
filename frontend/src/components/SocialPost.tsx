@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import { Button } from "../primitives/Button";
-import { Icon } from "../primitives/Icon";
 import { Text } from "../primitives/Text";
-import type { PostCommentDTO, PostDTO, SocialUserCard } from "../types/social";
+import type { PostCommentDTO, PostDTO } from "../types/social";
+import { CosmeticBadge, FlairAvatar, VoteControls } from "./social-post/atoms";
+import { CommentThread } from "./social-post/CommentThread";
+import { ConfirmDialog } from "./social-post/ConfirmDialog";
+import { PostMenu } from "./social-post/PostMenu";
+import { ReplyComposer } from "./social-post/ReplyComposer";
+import { SpoilerText } from "./social-post/SpoilerText";
+import {
+  FEED_TYPE_LABEL,
+  buildCommentTree,
+  formatWhen,
+  netScore,
+  type VoteValue,
+} from "./social-post/shared";
 import "./social-post.css";
-import "./room-cards.css";
-
-type VoteValue = 1 | -1;
-
-const FEED_TYPE_LABEL: Record<string, string> = {
-  writing_update: "Writing update",
-  reading_update: "Reading update",
-  discussion: "Discussion",
-  poll: "Poll",
-};
 
 type SocialPostProps = {
   post: PostDTO;
@@ -48,235 +49,6 @@ type SocialPostProps = {
   fetchComments?: (post: PostDTO) => Promise<PostCommentDTO[]>;
   className?: string;
 };
-
-function formatWhen(iso: string): string {
-  if (!iso) return "";
-  const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function CosmeticBadge({ author }: { author?: SocialUserCard | null }) {
-  if (author?.cosmetic_badge_url) {
-    return (
-      <span className="hw-cosmetic-badge" aria-hidden="true">
-        <img className="hw-cosmetic-badge__img" src={author.cosmetic_badge_url} alt="" />
-      </span>
-    );
-  }
-  if (author?.cosmetic_badge_key) {
-    return (
-      <span
-        className={`hw-cosmetic-badge hw-cosmetic-badge--glyph hw-cosmetic-badge--${author.cosmetic_badge_key}`}
-        aria-hidden="true"
-      />
-    );
-  }
-  return null;
-}
-
-function FlairAvatar({
-  author,
-  name,
-  className,
-}: {
-  author?: SocialUserCard | null;
-  name: string;
-  className?: string;
-}) {
-  const pack = author?.cosmetic_pack ? ` hw-cosmetic-pack hw-cosmetic-pack--${author.cosmetic_pack}` : "";
-  if (!author?.avatar) {
-    return (
-      <span
-        className={`hw-flair-avatar ${className || ""} hw-social-post__avatar--fallback`}
-        aria-hidden="true"
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </span>
-    );
-  }
-  return (
-    <span className={`hw-flair-avatar${pack} ${className || ""}`}>
-      <img className="hw-profile__avatar" src={author.avatar} alt="" />
-      {author.frame_url ? (
-        <span className="hw-cosmetic-frame" aria-hidden="true">
-          <img className="hw-cosmetic-frame__img" src={author.frame_url} alt="" />
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function netScore(score: number | undefined, up: number | undefined, down: number | undefined): number {
-  if (typeof score === "number") return score;
-  return (up || 0) - (down || 0);
-}
-
-type CommentTreeNode = PostCommentDTO & { children: CommentTreeNode[] };
-
-function buildCommentTree(comments: PostCommentDTO[]): CommentTreeNode[] {
-  const nodes = new Map<number, CommentTreeNode>();
-  comments.forEach((c) => nodes.set(c.id, { ...c, children: [] }));
-  const roots: CommentTreeNode[] = [];
-  nodes.forEach((node) => {
-    const parent = node.parent_id ? nodes.get(node.parent_id) : undefined;
-    if (parent) parent.children.push(node);
-    else roots.push(node);
-  });
-  return roots;
-}
-
-type VoteControlsProps = {
-  score: number;
-  myVote: -1 | 0 | 1;
-  disabled?: boolean;
-  onVote?: (vote: VoteValue) => void;
-  size?: "sm" | "md";
-  label: string;
-};
-
-function VoteControls({ score, myVote, disabled, onVote, size = "md", label }: VoteControlsProps) {
-  return (
-    <div
-      className={`hw-social-vote hw-social-vote--${size}`}
-      role="group"
-      aria-label={label}
-    >
-      <button
-        type="button"
-        className={`hw-social-vote__btn hw-social-vote__btn--up${myVote === 1 ? " is-active" : ""}`}
-        disabled={!onVote || disabled}
-        aria-pressed={myVote === 1}
-        aria-label="Upvote"
-        onClick={() => onVote?.(1)}
-      >
-        <Icon name="chevron-up" size="sm" />
-      </button>
-      <span className="hw-social-vote__score" aria-live="polite">
-        {score}
-      </span>
-      <button
-        type="button"
-        className={`hw-social-vote__btn hw-social-vote__btn--down${myVote === -1 ? " is-active" : ""}`}
-        disabled={!onVote || disabled}
-        aria-pressed={myVote === -1}
-        aria-label="Downvote"
-        onClick={() => onVote?.(-1)}
-      >
-        <Icon name="chevron-down" size="sm" />
-      </button>
-    </div>
-  );
-}
-
-type CommentThreadProps = {
-  node: CommentTreeNode;
-  depth: number;
-  activeReplyId: number | null;
-  onVote?: (comment: PostCommentDTO, vote: VoteValue) => void;
-  onReplyClick?: (comment: PostCommentDTO) => void;
-  onDelete?: (comment: PostCommentDTO) => void;
-  currentUserId?: number;
-  voting?: boolean;
-};
-
-function CommentThread({
-  node,
-  depth,
-  activeReplyId,
-  onVote,
-  onReplyClick,
-  onDelete,
-  currentUserId,
-  voting,
-}: CommentThreadProps) {
-  const authorName = node.author?.name || "Member";
-  const authorUrl = node.author?.url || "#";
-  const isReplyTarget = activeReplyId === node.id;
-  const canDelete =
-    !!onDelete &&
-    (!!node.can_moderate || (!!currentUserId && node.author?.id === currentUserId));
-  return (
-    <div
-      className={`hw-social-comment${isReplyTarget ? " is-reply-target" : ""}`}
-      data-hw-comment-id={node.id}
-      data-hw-depth={depth}
-    >
-      <div className="hw-social-comment__row">
-        <VoteControls
-          size="sm"
-          label="Comment vote"
-          score={netScore(node.score, node.up_count, node.down_count)}
-          myVote={node.my_vote ?? 0}
-          disabled={voting}
-          onVote={onVote ? (vote) => onVote(node, vote) : undefined}
-        />
-        <div className="hw-social-comment__body">
-          <div className="hw-social-comment__head">
-            <FlairAvatar author={node.author} name={authorName} className="hw-social-comment__avatar" />
-            <a
-              className={`hw-social-comment__author${
-                node.author?.username_effect ? ` hw-uname--${node.author.username_effect}` : ""
-              }`}
-              href={authorUrl}
-            >
-              {authorName}
-            </a>
-            <CosmeticBadge author={node.author} />
-            <Text variant="meta" as="span" className="hw-social-comment__when">
-              {formatWhen(node.created_at)}
-            </Text>
-            {canDelete ? (
-              <button
-                type="button"
-                className="hw-social-comment__delete"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onDelete?.(node);
-                }}
-              >
-                Delete
-              </button>
-            ) : null}
-          </div>
-          <p className="hw-social-comment__text">{node.body}</p>
-          {onReplyClick ? (
-            <button
-              type="button"
-              className="hw-social-comment__reply"
-              onClick={() => onReplyClick(node)}
-            >
-              Reply
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {node.children.length ? (
-        <div className="hw-social-comment__children">
-          {node.children.map((child) => (
-            <CommentThread
-              key={child.id}
-              node={child}
-              depth={depth + 1}
-              activeReplyId={activeReplyId}
-              onVote={onVote}
-              onReplyClick={onReplyClick}
-              onDelete={onDelete}
-              currentUserId={currentUserId}
-              voting={voting}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 export function SocialPost({
   post,
@@ -317,12 +89,14 @@ export function SocialPost({
   const [threadOpen, setThreadOpen] = useState(!collapseThread);
   const [fetchedComments, setFetchedComments] = useState<PostCommentDTO[] | null>(null);
   const [threadLoading, setThreadLoading] = useState(false);
+  const [prevThreadKey, setPrevThreadKey] = useState({ postId: post.id, collapseThread });
 
-  useEffect(() => {
+  if (prevThreadKey.postId !== post.id || prevThreadKey.collapseThread !== collapseThread) {
+    setPrevThreadKey({ postId: post.id, collapseThread });
     setFetchedComments(null);
     setThreadOpen(!collapseThread);
     setThreadLoading(false);
-  }, [post.id, collapseThread]);
+  }
 
   const comments = fetchedComments ?? post.comments ?? [];
   const tree = useMemo(() => buildCommentTree(comments), [comments]);
@@ -442,48 +216,7 @@ export function SocialPost({
             </div>
 
             {canModerate ? (
-              <div className="hw-social-post__menu">
-                <button
-                  type="button"
-                  className="hw-social-post__menu-btn"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  aria-label="Post actions"
-                  onClick={() => setMenuOpen((v) => !v)}
-                >
-                  <span aria-hidden="true">⋯</span>
-                </button>
-                {menuOpen ? (
-                  <div className="hw-social-post__menu-list" role="menu">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="hw-social-post__menu-item"
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setMenuOpen(false);
-                        askDelete("archive");
-                      }}
-                    >
-                      Archive
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="hw-social-post__menu-item hw-social-post__menu-item--danger"
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setMenuOpen(false);
-                        askDelete("delete");
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                ) : null}
-              </div>
+              <PostMenu open={menuOpen} setOpen={setMenuOpen} askDelete={askDelete} />
             ) : null}
           </header>
 
@@ -494,12 +227,12 @@ export function SocialPost({
               onClick={(e) => openPost(e)}
             >
               <Text variant="body" as="span" className="hw-social-post__body">
-                {post.body}
+                <SpoilerText text={post.body} />
               </Text>
             </a>
           ) : (
             <Text variant="body" as="p" className="hw-social-post__body">
-              {post.body}
+              <SpoilerText text={post.body} />
             </Text>
           )}
 
@@ -596,43 +329,14 @@ export function SocialPost({
           </footer>
 
           {showThread && composerOpen && onReply ? (
-            <div className="hw-social-post__composer">
-              {replyTarget ? (
-                <Text variant="meta" as="p" className="hw-social-post__composer-target">
-                  Replying to {replyTarget.author?.name || "Member"}
-                  <Button
-                    variant="quiet"
-                    size="small"
-                    className="hw-social-post__composer-cancel"
-                    onClick={closeReply}
-                  >
-                    Cancel
-                  </Button>
-                </Text>
-              ) : null}
-              <textarea
-                className="hw-social-post__composer-input hw-input"
-                value={replyBody}
-                onChange={(e) => setReplyBody(e.target.value)}
-                rows={2}
-                placeholder={replyTarget ? "Write a reply…" : "Add a comment…"}
-              />
-              <div className="hw-social-post__composer-actions">
-                <Button
-                  variant="primary"
-                  size="small"
-                  onClick={submitReply}
-                  disabled={!replyBody.trim() || commenting}
-                >
-                  {commenting ? "Posting…" : "Reply"}
-                </Button>
-                {!replyTarget ? (
-                  <Button variant="secondary" size="small" onClick={closeReply}>
-                    Cancel
-                  </Button>
-                ) : null}
-              </div>
-            </div>
+            <ReplyComposer
+              replyTarget={replyTarget}
+              replyBody={replyBody}
+              commenting={commenting}
+              onChangeBody={setReplyBody}
+              onSubmit={submitReply}
+              onClose={closeReply}
+            />
           ) : null}
 
           {showThread && tree.length ? (
@@ -664,58 +368,16 @@ export function SocialPost({
           ) : null}
         </div>
       </div>
-      {(pendingDelete || pendingComment) && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className="hw-social-post__confirm"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`hw-post-confirm-${post.id}`}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                  setPendingDelete(null);
-                  setPendingComment(null);
-                }
-              }}
-            >
-              <div className="hw-social-post__confirm-panel">
-                <Text variant="title" as="h2" id={`hw-post-confirm-${post.id}`}>
-                  {pendingComment
-                    ? "Delete this reply?"
-                    : pendingDelete === "archive"
-                      ? "Archive this post?"
-                      : "Delete this post?"}
-                </Text>
-                <Text variant="body" as="p">
-                  {pendingComment
-                    ? "This removes the reply from the thread. This cannot be undone."
-                    : pendingDelete === "archive"
-                      ? "It will be hidden from the room. You can still reach it from moderation later."
-                      : "This removes the post and its replies from the room. This cannot be undone."}
-                </Text>
-                <div className="hw-social-post__confirm-actions">
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setPendingDelete(null);
-                      setPendingComment(null);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    className="hw-social-post__confirm-danger"
-                    onClick={pendingComment ? confirmCommentDelete : confirmDelete}
-                  >
-                    {pendingDelete === "archive" && !pendingComment ? "Archive" : "Delete"}
-                  </Button>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      <ConfirmDialog
+        postId={post.id}
+        pendingDelete={pendingDelete}
+        pendingComment={pendingComment}
+        onDismiss={() => {
+          setPendingDelete(null);
+          setPendingComment(null);
+        }}
+        onConfirm={pendingComment ? confirmCommentDelete : confirmDelete}
+      />
     </article>
   );
 }

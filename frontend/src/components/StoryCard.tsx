@@ -1,9 +1,6 @@
 import { Text } from "../primitives/Text";
 import type { CardDTO } from "../types/card";
-import { roomUiEnabled } from "../lib/roomUi";
-import { Vessel } from "../visual";
 import "./story-card.css";
-import "./room-cards.css";
 
 export type StoryCardDensity = "default" | "compact" | "ranked";
 export type StoryCardLayout = "rail" | "grid";
@@ -26,6 +23,8 @@ type StoryCardProps = {
   hoverReveal?: boolean;
   /** 0–100. When set, a read-progress bar sits on the cover (Continue). */
   progress?: number;
+  /** Set true for above-the-fold hero covers to load eagerly with high fetch priority. */
+  priority?: boolean;
 };
 
 function formatRating(rating: number): string {
@@ -65,6 +64,7 @@ export function StoryCard({
   onActivate,
   hoverReveal,
   progress,
+  priority = false,
 }: StoryCardProps) {
   const ratingLabel = formatRating(story.rating);
   const excerpt = (story.excerpt || "").trim();
@@ -78,29 +78,7 @@ export function StoryCard({
       : null;
   const canBookmark =
     Boolean(onToggleWantToRead) && story.id > 0 && !story.is_dummy;
-  const room = roomUiEnabled();
-
-  if (room && story.is_dummy) {
-    const slot = (
-      <div
-        className={`hw-card-vessel-slot hw-story-card--layout-${layout}`}
-        role="img"
-        aria-label="Open slot"
-      >
-        <Vessel variant="portrait" motif="diamond" decorative />
-      </div>
-    );
-    if (layout === "grid") {
-      return (
-        <div className="hw-story-card-slot" role="listitem">
-          {slot}
-        </div>
-      );
-    }
-    return slot;
-  }
-
-  const coverLabel = room ? `Cover of ${story.title}` : story.title;
+  const coverLabel = story.title;
 
   const card = (
     <a
@@ -116,14 +94,18 @@ export function StoryCard({
       <div className="hw-story-card__media">
         <div
           className="hw-story-card__cover"
-          style={{ backgroundImage: story.cover ? `url("${story.cover}")` : undefined }}
-          role="img"
-          aria-label={coverLabel}
+          role={story.cover ? undefined : "img"}
+          aria-label={story.cover ? undefined : coverLabel}
         >
-          {room && !story.cover ? (
-            <span className="hw-story-card__imprint" aria-hidden="true">
-              {story.title}
-            </span>
+          {story.cover ? (
+            <img
+              src={story.cover}
+              alt={coverLabel}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={priority ? "high" : undefined}
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
           ) : null}
         </div>
         {pct != null ? (

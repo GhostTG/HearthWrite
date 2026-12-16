@@ -9,8 +9,6 @@ export type WpExploreBootstrap = {
   loggedIn?: number;
   defaultSort?: string;
   homeUrl?: string;
-  /** Room only: the reader's content settings (ratings hidden for them + where to change it). */
-  content?: { blocked: string[]; settingsUrl: string };
 };
 
 declare global {
@@ -43,11 +41,5 @@ export function getWpExploreBootstrap(): WpExploreBootstrap {
     loggedIn: boot.loggedIn ? Number(boot.loggedIn) : 0,
     defaultSort: boot.defaultSort ? String(boot.defaultSort) : "momentum",
     homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
-    content: boot.content
-      ? {
-          blocked: Array.isArray(boot.content.blocked) ? boot.content.blocked.map(String) : [],
-          settingsUrl: String(boot.content.settingsUrl || ""),
-        }
-      : undefined,
   };
 }

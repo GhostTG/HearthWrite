@@ -4,11 +4,11 @@
 @import url("tokens/hw-theme-ember.css");
 @import url("tokens/hw-theme-light.css");
 @import url("tokens/hw-theme-sepia.css");
-@import url("tokens/hw-buttons.css");
+@import url("tokens/hw-buttons.css?v=39");
 @import url("tokens/hw-scale.css");
 /* Clay system (Batch 1) — dark/light token sets + shared components + Studio shell. */
-@import url("tokens/hw-clay.css");
-@import url("tokens/hw-clay-components.css");
-@import url("tokens/hw-studio-shell.css");
+@import url("tokens/hw-clay.css?v=39");
+@import url("tokens/hw-clay-components.css?v=41");
+@import url("tokens/hw-studio-shell.css?v=39");
 /* Chapter reader themes (Ember default, true Dark, Light, Sepia). */
 @import url("tokens/hw-reader-clay.css");

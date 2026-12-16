@@ -5,7 +5,7 @@ final class GlobalNavRoutingTest extends HearthwriteTestCase {
     public function set_up() {
         parent::set_up();
         if (!function_exists('hw_global_nav_write_url')) {
-            require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteGlobalNav.php';
+            require_once hw_tests_resolve_module('HearthWriteGlobalNav.php');
         }
     }
 

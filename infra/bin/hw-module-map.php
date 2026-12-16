@@ -19,7 +19,17 @@ if ($name === '') {
     exit(2);
 }
 
-$path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/' . $name;
+$php_dir = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP';
+$path = $php_dir . '/' . $name;
+if (!is_readable($path) && is_readable($php_dir . '/manifest.php')) {
+    if (!defined('ABSPATH')) {
+        define('ABSPATH', dirname(__DIR__, 2) . '/');
+    }
+    $manifest = require $php_dir . '/manifest.php';
+    if (is_array($manifest) && isset($manifest[$name])) {
+        $path = $php_dir . '/' . $manifest[$name];
+    }
+}
 if (!is_readable($path)) {
     fwrite(STDERR, "not readable: {$path}\n");
     exit(1);

@@ -4,15 +4,15 @@
 .hw-tab-panel[data-panel="community"] .hw-community-host,
 .hw-communities-hub,
 .hw-community {
-  --hw-c-text: var(--hw-text, #fff4e8);
-  --hw-c-muted: var(--hw-text-soft, #ead6c2);
-  --hw-c-soft: var(--hw-text-soft, #ead6c2);
+  --hw-c-text: var(--hw-text);
+  --hw-c-muted: var(--hw-text-soft);
+  --hw-c-soft: var(--hw-text-soft);
   --hw-c-line: var(--hw-border, rgba(var(--hw-gold-rgb),  0.14));
-  --hw-c-panel: var(--hw-panel, rgba(24, 16, 12, 0.88));
+  --hw-c-panel: var(--hw-panel);
   --hw-c-panel-soft: var(--hw-panel-soft, rgba(35, 21, 15, 0.82));
-  --hw-c-accent: var(--hw-flame, #b85c3a);
-  --hw-c-accent-soft: var(--hw-gold, #e0c09a);
-  --hw-c-ember: var(--hw-flame, #b85c3a);
+  --hw-c-accent: var(--hw-flame);
+  --hw-c-accent-soft: var(--hw-gold);
+  --hw-c-ember: var(--hw-flame);
   --hw-c-radius: 14px;
 }
 
@@ -125,7 +125,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 750;
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
 }
 
 .hw-community__trustbar {
@@ -151,7 +151,7 @@
 
 .hw-community__trust-link {
   order: 1;
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
   font-size: 0.82rem !important;
   font-weight: 700 !important;
   text-decoration: none !important;
@@ -176,7 +176,7 @@
   margin: 0 !important;
   line-height: 1.2 !important;
   color: #fff8ec !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.45rem !important;
   transform: none !important;
 }
@@ -222,7 +222,7 @@
 .hw-community__links a,
 .hw-community__topic-main a,
 .hw-communities-hub a {
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
   text-decoration: none;
 }
 
@@ -272,7 +272,7 @@
 .hw-community__topic-row.is-hot {
   border-color: rgba(196, 120, 58, 0.45) !important;
   box-shadow:
-    inset 3px 0 0 var(--hw-flame, #b85c3a),
+    inset 3px 0 0 var(--hw-flame),
     0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
@@ -309,7 +309,7 @@
   border-radius: 999px;
   border: 1px solid rgba(196, 120, 58, 0.28);
   background: rgba(196, 120, 58, 0.12);
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -345,7 +345,7 @@
   font-size: 0.72rem !important;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
   font-weight: 750 !important;
 }
 
@@ -375,7 +375,7 @@
 
 .hw-community-votes__btn.is-active,
 .hw-community-votes__btn:hover {
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
 }
 
 .hw-community-votes__score {
@@ -408,7 +408,7 @@
 
 a.hw-community__author-link:hover,
 a.hw-community__author-link:focus-visible {
-  color: var(--hw-flame, #b85c3a);
+  color: var(--hw-flame);
   border-bottom-color: rgba(var(--hw-flame-rgb),  0.55);
   outline: none;
 }
@@ -478,7 +478,7 @@ a.hw-community__author-link:focus-visible {
   align-self: start;
   border: 0;
   background: transparent;
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
   cursor: pointer;
   padding: 0;
   font-size: 0.82rem;
@@ -487,7 +487,7 @@ a.hw-community__author-link:focus-visible {
 
 .hw-community__reply-to.hw-btn {
   align-self: start;
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a));
+  color: var(--hw-c-accent, var(--hw-gold));
 }
 
 .hw-community__new-topic,
@@ -588,7 +588,7 @@ a.hw-community__author-link:focus-visible {
 }
 
 .hw-community__mod:not(.hw-btn) {
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
 }
 
 .hw-profile__head {
@@ -633,7 +633,7 @@ a.hw-community__author-link:focus-visible {
 }
 
 .hw-profile__rep-list strong {
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
 }
 
 .hw-community__tag-filters {
@@ -664,7 +664,7 @@ a.hw-community__author-link:focus-visible {
 
 .hw-community__tag {
   display: inline-block;
-  color: var(--hw-c-accent, var(--hw-gold, #e0c09a)) !important;
+  color: var(--hw-c-accent, var(--hw-gold)) !important;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -730,8 +730,8 @@ a.hw-community__author-link:focus-visible {
 /* -- Communities Explore (polished browse hub) -- */
 .hw-communities-explore {
   --hw-cex-rail: 220px;
-  --hw-cex-ember: var(--hw-flame, #b85c3a);
-  font-family: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-cex-ember: var(--hw-flame);
+  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
 }
 
 .hw-cex__hero {
@@ -786,12 +786,12 @@ a.hw-community__author-link:focus-visible {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 750;
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
 }
 
 .hw-communities-explore h1 {
   margin: 0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: clamp(2rem, 4vw, 2.75rem) !important;
   color: #fff8ec !important;
   line-height: 1.1 !important;
@@ -905,11 +905,11 @@ a.hw-community__author-link:focus-visible {
   background: rgba(196, 120, 58, 0.16);
   border-color: rgba(196, 120, 58, 0.38);
   color: #fff8ec;
-  box-shadow: inset 2px 0 0 var(--hw-flame, #b85c3a);
+  box-shadow: inset 2px 0 0 var(--hw-flame);
 }
 
 .hw-cex__filter.is-active em {
-  color: var(--hw-gold, #e0c09a);
+  color: var(--hw-gold);
 }
 
 .hw-cex__toolbar {
@@ -1022,7 +1022,7 @@ a.hw-community__author-link:focus-visible {
   border-radius: 16px;
   border: 1px solid rgba(var(--hw-gold-rgb),  0.32);
   background: rgba(8, 5, 4, 0.55);
-  color: var(--hw-gold, #e0c09a);
+  color: var(--hw-gold);
   backdrop-filter: blur(4px);
 }
 
@@ -1034,7 +1034,7 @@ a.hw-community__author-link:focus-visible {
 }
 
 .hw-cex__card-icon--fallback {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -1056,7 +1056,7 @@ a.hw-community__author-link:focus-visible {
 
 .hw-cex__card-title {
   margin: 0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.1rem !important;
   line-height: 1.25 !important;
   color: #fff8ec !important;
@@ -1071,7 +1071,7 @@ a.hw-community__author-link:focus-visible {
   border-radius: 999px;
   border: 1px solid rgba(196, 120, 58, 0.28);
   background: rgba(196, 120, 58, 0.12);
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
   font-size: 0.62rem;
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -1082,13 +1082,13 @@ a.hw-community__author-link:focus-visible {
 .hw-cex__badge--story {
   border-color: rgba(196, 120, 58, 0.28);
   background: rgba(196, 120, 58, 0.1);
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
 }
 
 .hw-cex__card-genres {
   margin: 0 !important;
   font-size: 0.78rem !important;
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
   font-weight: 650;
 }
 
@@ -1140,11 +1140,11 @@ a.hw-community__author-link:focus-visible {
   background: rgba(40, 28, 18, 0.85);
   box-shadow: none;
   border: 1px solid rgba(196, 120, 58, 0.4);
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
 }
 
 .hw-cex__card-link {
-  color: var(--hw-gold, #e0c09a) !important;
+  color: var(--hw-gold) !important;
   font-size: 0.78rem;
   font-weight: 700;
   text-decoration: none !important;
@@ -1312,7 +1312,7 @@ a.hw-community__author-link:focus-visible {
 .hw-cex__joined-head h2 {
   margin: 0 0 0.2rem !important;
   font-size: 1.2rem !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   color: #fff4e6 !important;
 }
 
@@ -1364,7 +1364,7 @@ a.hw-community__author-link:focus-visible {
 .hw-cex__joined-avatar--fallback {
   display: grid;
   place-items: center;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1rem;
   font-weight: 700;
   color: #ffd9a0;
@@ -1442,7 +1442,7 @@ body.hw-communities-page {
   background: var(--hw-canvas-bg) !important;
   background-color: var(--hw-canvas-surface, #0a0a0a) !important;
   background-attachment: fixed !important;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 /* Cinema hero flush (legacy). Commons also sits under transparent nav. */
@@ -1586,7 +1586,7 @@ body.hw-communities-page article.page > header.entry-header {
   text-align: center;
   box-shadow: none;
   overflow: hidden;
-  --hw-cex-fade: var(--hw-bg-soft, #140a05);
+  --hw-cex-fade: var(--hw-bg-soft);
 }
 
 body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--cinema {
@@ -1801,7 +1801,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-cex__browse-title {
   margin: 0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.35rem !important;
   color: #fff4e6 !important;
   grid-column: 1;
@@ -1934,7 +1934,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 }
 
 .hw-community--polished .hw-community__topic-title strong {
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.08rem !important;
 }
 
@@ -2120,7 +2120,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 }
 
 .hw-community--compact.hw-community--polished .hw-community__pulse-chip strong {
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.28rem !important;
   color: #fff4e4 !important;
   line-height: 1.15 !important;
@@ -2140,7 +2140,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-community--compact.hw-community--polished .hw-community__pulse-hot a {
   color: #ffd4a0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 0.98rem !important;
   line-height: 1.25 !important;
 }
@@ -2188,7 +2188,7 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 
 .hw-community--compact.hw-community--polished .hw-community__section-title {
   margin: 0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.18rem !important;
   color: #fff4e4 !important;
 }
@@ -2271,12 +2271,12 @@ body.admin-bar.hw-communities-page .hw-communities-explore--v3 .hw-cex__hero--ci
 .hw-community--compact.hw-community--polished .hw-community__empty,
 .hw-community--compact.hw-community--polished .hw-community__empty-kicker {
   font-style: normal !important;
-  font-family: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif) !important;
+  font-family: var(--hw-font-ui, "DM Sans", system-ui, sans-serif) !important;
 }
 
 .hw-community--compact.hw-community--polished .hw-community__empty-kicker {
   color: rgba(var(--hw-flame-rgb, 184, 92, 58), 0.95) !important;
-  font-family: var(--hw-font-display, "Playfair Display", Georgia, serif) !important;
+  font-family: var(--hw-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.05rem !important;
   letter-spacing: 0.04em !important;
   text-transform: none !important;
@@ -2404,7 +2404,7 @@ body.admin-bar .hw-community__rail {
   font-weight: 750 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--hw-flame, #b85c3a) !important;
+  color: var(--hw-flame) !important;
 }
 
 .hw-community__rail-count {
@@ -2475,7 +2475,7 @@ body.admin-bar .hw-community__rail {
   justify-content: center;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--hw-gold, #e0c09a);
+  color: var(--hw-gold);
 }
 
 .hw-community__member-meta {
@@ -2488,7 +2488,7 @@ body.admin-bar .hw-community__rail {
 .hw-community__member-name {
   font-size: 0.9rem;
   font-weight: 650;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2511,7 +2511,7 @@ body.admin-bar .hw-community__rail {
   border-radius: 999px;
   border: 1px solid rgba(var(--hw-gold-rgb),  0.22);
   background: rgba(var(--hw-flame-rgb),  0.1);
-  color: var(--hw-gold, #e0c09a);
+  color: var(--hw-gold);
   font-size: 0.82rem;
   font-weight: 650;
   cursor: pointer;
@@ -2524,7 +2524,7 @@ body.admin-bar .hw-community__rail {
 .hw-community__members-more:focus-visible {
   background: rgba(var(--hw-flame-rgb),  0.18);
   border-color: rgba(var(--hw-flame-rgb),  0.45);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   outline: none;
 }
 
@@ -2545,7 +2545,7 @@ body.admin-bar .hw-community__rail {
 }
 
 .hw-community__rules-list li::marker {
-  color: var(--hw-flame, #b85c3a);
+  color: var(--hw-flame);
 }
 
 .hw-community__members-modal {
@@ -2596,7 +2596,7 @@ body.admin-bar .hw-community__rail {
   margin: 0 !important;
   font-size: 1.05rem !important;
   font-weight: 650 !important;
-  color: var(--hw-text, #fff4e8) !important;
+  color: var(--hw-text) !important;
 }
 
 .hw-community__members-modal__close {
@@ -2614,7 +2614,7 @@ body.admin-bar .hw-community__rail {
 .hw-community__members-modal__close:hover,
 .hw-community__members-modal__close:focus-visible {
   background: rgba(var(--hw-flame-rgb),  0.18);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   outline: none;
 }
 
@@ -2681,7 +2681,7 @@ html.hw-community-members-open {
   padding: 1.35rem 1.4rem 1.45rem !important;
   border-radius: 16px !important;
   border: 1px solid rgba(196, 120, 58, 0.34) !important;
-  border-top: 3px solid var(--hw-flame, #b85c3a) !important;
+  border-top: 3px solid var(--hw-flame) !important;
   background:
     radial-gradient(ellipse at 8% 0%, rgba(196, 120, 58, 0.16), transparent 50%),
     linear-gradient(180deg, rgba(30, 20, 14, 0.96), rgba(10, 7, 5, 0.98)) !important;
@@ -2690,7 +2690,7 @@ html.hw-community-members-open {
 
 .hw-community--space .hw-community__section-title {
   margin: 0 !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.25rem !important;
   color: #fff4e6 !important;
   font-weight: 650 !important;
@@ -2734,7 +2734,7 @@ html.hw-community-members-open {
 
 .hw-community--space .hw-community__empty-kicker {
   margin: 0 0 0.35rem !important;
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Cormorant Garamond", serif !important;
   font-size: 1.15rem !important;
   color: #e8c49a !important;
 }
@@ -2757,7 +2757,7 @@ html.hw-community-members-open {
   padding: 1.35rem 1.4rem !important;
   border-radius: 16px !important;
   border: 1px solid rgba(232, 196, 150, 0.14) !important;
-  border-left: 4px solid var(--hw-flame, #b85c3a) !important;
+  border-left: 4px solid var(--hw-flame) !important;
   background: linear-gradient(180deg, rgba(36, 24, 16, 0.96), rgba(14, 10, 8, 0.98)) !important;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
   margin-bottom: 0 !important;
@@ -2893,14 +2893,14 @@ html.hw-community-members-open {
 ============================================================ */
 
 .hw-communities-explore--cinema {
-  --hw-cex-deep: var(--hw-bg-deep, #080504);
-  --hw-cex-ink: var(--hw-text-strong, #fff8ef);
-  --hw-cex-muted: var(--hw-muted, #b89c84);
-  --hw-cex-accent: var(--hw-flame, #b85c3a);
-  --hw-cex-glass: var(--hw-panel, rgba(24, 16, 12, 0.88));
+  --hw-cex-deep: var(--hw-bg-deep);
+  --hw-cex-ink: var(--hw-text-strong);
+  --hw-cex-muted: var(--hw-muted);
+  --hw-cex-accent: var(--hw-flame);
+  --hw-cex-glass: var(--hw-panel);
   --hw-cex-border: var(--hw-border, rgba(var(--hw-gold-rgb),  0.14));
-  --hw-cex-serif: var(--hw-font-display, "Playfair Display", Georgia, "Times New Roman", serif);
-  --hw-cex-ui: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-cex-serif: var(--hw-font-display, "Cormorant Garamond", Georgia, "Times New Roman", serif);
+  --hw-cex-ui: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   color: var(--hw-cex-ink);
   font-family: var(--hw-cex-ui);
   background: var(--hw-cex-deep);
@@ -3103,7 +3103,7 @@ html.hw-community-members-open {
   border-radius: 999px;
   border: 1px solid rgba(var(--hw-flame-rgb),  0.55);
   background: linear-gradient(180deg, rgba(var(--hw-flame-rgb),  0.82), rgba(196, 88, 28, 0.72));
-  color: var(--hw-text-strong, #fff8ef) !important;
+  color: var(--hw-text-strong) !important;
   box-shadow:
     0 0 0 1px rgba(var(--hw-flame-rgb),  0.2),
     0 8px 18px rgba(var(--hw-flame-rgb),  0.22);
@@ -3137,7 +3137,7 @@ html.hw-community-members-open {
 }
 
 .hw-community--polished .hw-community__kicker {
-  color: var(--hw-flame, #b85c3a) !important;
+  color: var(--hw-flame) !important;
 }
 
 .hw-community--polished .hw-community__pulse-chip {
@@ -3174,15 +3174,15 @@ body.hw-space-board .hw-community--space :is(.hw-community__cta-ghost,.hw-btn--s
 body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:var(--faint)!important}
 
 .hw-communities-hub.hw-communities-explore--commons {
-  --hw-cex-deep: var(--hw-bg-deep, #080504);
-  --hw-cex-ink: var(--hw-text-strong, #fff8ef);
-  --hw-cex-soft: var(--hw-text-soft, #ead6c2);
-  --hw-cex-muted: var(--hw-muted, #b89c84);
-  --hw-cex-accent: var(--hw-flame, #b85c3a);
-  --hw-cex-accent-2: var(--hw-gold, #e0c09a);
+  --hw-cex-deep: var(--hw-bg-deep);
+  --hw-cex-ink: var(--hw-text-strong);
+  --hw-cex-soft: var(--hw-text-soft);
+  --hw-cex-muted: var(--hw-muted);
+  --hw-cex-accent: var(--hw-flame);
+  --hw-cex-accent-2: var(--hw-gold);
   --hw-cex-line: var(--hw-border, rgba(var(--hw-gold-rgb),  0.14));
-  --hw-cex-serif: var(--hw-font-display, "Playfair Display", Georgia, "Times New Roman", serif);
-  --hw-cex-ui: var(--hw-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  --hw-cex-serif: var(--hw-font-display, "Cormorant Garamond", Georgia, "Times New Roman", serif);
+  --hw-cex-ui: var(--hw-font-ui, "DM Sans", system-ui, sans-serif);
   --hw-cex-stage-max: min(var(--hw-stage-max, 1920px), 100%);
   --hw-cex-stage-pad: var(--hw-stage-pad, clamp(1.25rem, 3.5vw, 3.5rem));
   position: relative;
@@ -3454,7 +3454,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--hw-flame, #b85c3a);
+  background: var(--hw-flame);
   box-shadow: 0 0 0 4px rgba(var(--hw-flame-rgb),  0.18), 0 0 14px rgba(var(--hw-flame-rgb),  0.55);
   animation: hw-cex-spark 2.4s ease-in-out infinite;
 }
@@ -3494,7 +3494,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   border-radius: 999px;
   border: 1px solid rgba(var(--hw-flame-rgb),  0.55);
   background: linear-gradient(180deg, rgba(var(--hw-flame-rgb),  0.82), rgba(196, 88, 28, 0.72));
-  color: var(--hw-text-strong, #fff8ef) !important;
+  color: var(--hw-text-strong) !important;
   font-weight: 700;
   text-decoration: none !important;
   box-shadow: 0 8px 18px rgba(var(--hw-flame-rgb),  0.22);
@@ -3718,7 +3718,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--hw-gold, #e0c09a);
+  color: var(--hw-gold);
 }
 
 .hw-communities-explore--commons .hw-cex__door-badge--story {
@@ -3782,7 +3782,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   border-radius: 999px;
   border: 1px solid rgba(var(--hw-flame-rgb),  0.55);
   background: linear-gradient(180deg, rgba(var(--hw-flame-rgb),  0.82), rgba(196, 88, 28, 0.7));
-  color: var(--hw-text-strong, #fff8ef) !important;
+  color: var(--hw-text-strong) !important;
   font-size: 0.78rem;
   font-weight: 750;
   text-decoration: none !important;
@@ -3891,33 +3891,33 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
 ============================================================ */
 
 .hw-community.hw-community--story {
-  --hw-c-text: var(--hw-fe-text, #211b16);
-  --hw-c-muted: var(--hw-fe-muted, #8a8379);
-  --hw-c-soft: var(--hw-fe-text-soft, #5c564e);
-  --hw-c-line: var(--hw-fe-border, #e4ded4);
-  --hw-c-panel: var(--hw-fe-panel-solid, #fcfaf7);
-  --hw-c-panel-soft: var(--hw-fe-elevated, #fcfaf7);
-  --hw-c-accent: var(--hw-fe-accent, #b85c3a);
-  --hw-c-accent-soft: var(--hw-fe-accent-light, #c9724f);
-  --hw-c-ember: var(--hw-fe-accent, #b85c3a);
-  --hw-story-surface: var(--hw-fe-elevated, #fcfaf7);
-  --hw-story-bg-soft: var(--hw-fe-bg-soft, #f1ebe2);
-  --hw-story-ink: var(--hw-fe-text, #211b16);
-  --hw-story-muted: var(--hw-fe-muted, #8a8379);
-  --hw-story-soft: var(--hw-fe-text-soft, #5c564e);
-  --hw-story-accent: var(--hw-fe-accent, #b85c3a);
+  --hw-c-text: var(--hw-fe-text);
+  --hw-c-muted: var(--hw-fe-muted);
+  --hw-c-soft: var(--hw-fe-text-soft);
+  --hw-c-line: var(--hw-fe-border);
+  --hw-c-panel: var(--hw-fe-panel-solid);
+  --hw-c-panel-soft: var(--hw-fe-elevated);
+  --hw-c-accent: var(--hw-fe-accent);
+  --hw-c-accent-soft: var(--hw-fe-accent-light);
+  --hw-c-ember: var(--hw-fe-accent);
+  --hw-story-surface: var(--hw-fe-elevated);
+  --hw-story-bg-soft: var(--hw-fe-bg-soft);
+  --hw-story-ink: var(--hw-fe-text);
+  --hw-story-muted: var(--hw-fe-muted);
+  --hw-story-soft: var(--hw-fe-text-soft);
+  --hw-story-accent: var(--hw-fe-accent);
   --hw-story-accent-rgb: var(--hw-fe-accent-rgb, 184, 92, 58);
-  --hw-story-border: var(--hw-fe-border, #e4ded4);
+  --hw-story-border: var(--hw-fe-border);
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-ui, "DM Sans", "Segoe UI", system-ui, sans-serif);
+  font-family: var(--hw-fe-font-ui, "DM Sans", system-ui, sans-serif);
   max-width: none;
 }
 
 body.hw-community-story-space {
   overflow-x: clip;
-  background: var(--hw-fe-bg, #f7f3ed);
-  background-color: var(--hw-fe-bg, #f7f3ed);
-  color: var(--hw-fe-text, #211b16);
+  background: var(--hw-fe-bg);
+  background-color: var(--hw-fe-bg);
+  color: var(--hw-fe-text);
 }
 
 body.hw-community-story-space .site,
@@ -4013,7 +4013,7 @@ body.hw-community-story-space .entry-content {
 
 .hw-community--story .hw-community__title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: clamp(1.65rem, 3.2vw, 2.35rem) !important;
   font-weight: 600 !important;
   line-height: 1.15 !important;
@@ -4053,11 +4053,11 @@ body.hw-community-story-space .entry-content {
   padding: 0 1.1rem !important;
   border-radius: 11px !important;
   border: 0 !important;
-  background: linear-gradient(180deg, var(--hw-fe-accent-light, #c9724f), var(--hw-fe-accent, #b85c3a)) !important;
+  background: linear-gradient(180deg, var(--hw-fe-accent-light), var(--hw-fe-accent)) !important;
   color: #fcfaf7 !important;
   font-weight: 700 !important;
   text-decoration: none !important;
-  box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(184, 92, 58, 0.18));
+  box-shadow: var(--hw-fe-shadow-fire, 0 8px 24px rgba(var(--hw-flame-rgb), 0.18));
 }
 
 .hw-community--story .hw-community__cta-primary:hover,
@@ -4142,7 +4142,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story .hw-community__section-title,
 .hw-community--story.hw-community--space .hw-community__section-title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.2rem !important;
   font-weight: 650 !important;
 }
@@ -4207,7 +4207,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story.hw-community--space .hw-community__empty-kicker,
 .hw-community.hw-community--story .hw-community__empty-kicker {
   color: var(--hw-story-accent) !important;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
   font-size: 1.15rem !important;
   letter-spacing: 0.02em !important;
   text-transform: none !important;
@@ -4256,7 +4256,7 @@ body.hw-community-story-space .entry-content {
 .hw-community--story.hw-community--space .hw-community__composer--new .hw-community__form-title,
 .hw-community--story.hw-community--compact.hw-community--polished .hw-community__form-title {
   color: var(--hw-story-ink) !important;
-  font-family: var(--hw-fe-font-display, "Playfair Display", Georgia, serif) !important;
+  font-family: var(--hw-fe-font-display, "Cormorant Garamond", serif) !important;
 }
 
 .hw-community--story .hw-community__new-topic label,
@@ -4303,7 +4303,7 @@ body.hw-community-story-space .entry-content {
 
 .hw-community--story .hw-community__new-topic button:not(.hw-btn),
 .hw-community--story .hw-community__composer button[type="submit"]:not(.hw-btn) {
-  background: linear-gradient(180deg, var(--hw-fe-accent-light, #c9724f), var(--hw-fe-accent, #b85c3a)) !important;
+  background: linear-gradient(180deg, var(--hw-fe-accent-light), var(--hw-fe-accent)) !important;
   color: #fcfaf7 !important;
   border: 0 !important;
   border-radius: 11px !important;
@@ -4422,4 +4422,40 @@ body.hw-community-story-space .entry-content {
   .hw-community--story .hw-community__rail {
     position: static;
   }
+}
+
+.hw-community .hw-spoiler-inline {
+  display: inline;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border: 0;
+  border-radius: var(--r-xs, 6px);
+  background: color-mix(in srgb, var(--text, currentColor) 14%, var(--well, transparent));
+  color: transparent;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.hw-community .hw-spoiler-inline__text {
+  filter: blur(5px);
+  opacity: 0.18;
+  user-select: none;
+  transition: filter 160ms ease, opacity 160ms ease;
+}
+
+.hw-community .hw-spoiler-inline.is-revealed {
+  background: color-mix(in srgb, var(--cbtn, currentColor) 12%, var(--well, transparent));
+  color: inherit;
+}
+
+.hw-community .hw-spoiler-inline.is-revealed .hw-spoiler-inline__text {
+  filter: none;
+  opacity: 1;
+  user-select: text;
+}
+
+.hw-community__tag--spoiler {
+  background: color-mix(in srgb, var(--cbtn, currentColor) 16%, var(--well, transparent));
+  color: var(--clink, inherit);
 }

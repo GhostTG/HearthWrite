@@ -1,4 +1,5 @@
-import type { Layer, Layers } from "./presets";
+import type { GeneratedFeatures, Layer, Layers, WorldClimate, WorldSeaLevel, WorldTheme } from "./presets";
+import type { SculptOp } from "./worldSculpt";
 
 export const W = 960;
 export const H = 600;
@@ -65,9 +66,17 @@ export type Scene = {
   ctx: CanvasRenderingContext2D;
   palette: Palette;
   layers: Layers;
+  features: GeneratedFeatures;
   seed: string;
+  style?: string;
+  theme?: WorldTheme;
+  climate?: WorldClimate;
+  seaLevel?: WorldSeaLevel;
   floor: number;
   preview: boolean;
+  interactive?: boolean;
+  albedo3D?: boolean;
+  sculptOps?: SculptOp[];
 };
 
 export function layer(scene: Scene, id: Layer, draw: () => void) {

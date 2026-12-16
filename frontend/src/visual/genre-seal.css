@@ -9,7 +9,7 @@
   width: clamp(4.4rem, 7vw, 6.2rem);
   height: clamp(4.4rem, 7vw, 6.2rem);
   pointer-events: none;
-  --hw-seal-dye: var(--hw-genre-default, #6b5344);
+  --hw-seal-dye: var(--hw-genre-default);
 }
 
 .hw-genre-seal__shadow {

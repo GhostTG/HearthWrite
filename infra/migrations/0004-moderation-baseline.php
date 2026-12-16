@@ -11,7 +11,7 @@ return [
     'label' => 'Moderation baseline queue + audit',
     'up' => static function () {
         if (!function_exists('hw_moderation_install')) {
-            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/HearthWriteModeration.php';
+            $path = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/core/HearthWriteModeration.php';
             if (is_readable($path)) {
                 require_once $path;
             }

@@ -68,7 +68,7 @@
 .hw-prog-track-tab.is-active {
   border-color: rgba(196, 120, 58, 0.5);
   background: rgba(196, 120, 58, 0.2);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 /* Seal cards */
@@ -149,7 +149,7 @@
 
 .hw-prog-seal--reader .hw-prog-seal__ring {
   background: conic-gradient(
-    var(--hw-gold, #fdba74) calc(var(--hw-prog-pct) * 1%),
+    var(--hw-gold) calc(var(--hw-prog-pct) * 1%),
     rgba(var(--hw-text-rgb),  0.08) 0
   );
 }
@@ -205,10 +205,10 @@
 
 .hw-prog-seal__name {
   margin: 0 0 0.25rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.2rem;
   font-weight: 600;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-seal__xp,
@@ -229,7 +229,7 @@
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.04em;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-paths-hint {
@@ -242,10 +242,10 @@
 /* Badge wall — circular seals + progressive metal effects */
 .hw-prog-wall-caption {
   margin: 0 0 0.75rem;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-wall {
@@ -496,7 +496,7 @@
   width: 14px;
   height: 22px;
   border-radius: 50% 50% 40% 40%;
-  background: linear-gradient(180deg, #ffd090 0%, var(--hw-flame, #f97316) 45%, rgba(180, 40, 10, 0) 100%);
+  background: linear-gradient(180deg, #ffd090 0%, var(--hw-flame) 45%, rgba(180, 40, 10, 0) 100%);
   filter: blur(0.4px);
   opacity: 0.55;
   transform-origin: 50% 100%;
@@ -667,7 +667,7 @@
   place-items: center;
   vertical-align: -0.15em;
   margin-right: 0.2rem;
-  color: var(--hw-flame, #f97316);
+  color: var(--hw-flame);
 }
 
 .hw-prog-seal__streak-flame svg {
@@ -680,7 +680,7 @@
   font-size: 0.82rem;
   line-height: 1.25;
   font-weight: 650;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 .hw-prog-medal__metal {
@@ -813,7 +813,7 @@
   margin: 0;
   font-size: 0.92rem;
   font-weight: 650;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   flex: 1;
 }
 
@@ -827,7 +827,7 @@
 
 .hw-prog-trust__score {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 2rem;
   color: #e8a05a;
 }
@@ -868,8 +868,8 @@
 
 .hw-prog-locked h2 {
   margin: 0 0 0.5rem;
-  font-family: "Playfair Display", Georgia, serif;
-  color: var(--hw-gold-hover, #fde68a);
+  font-family: "Cormorant Garamond", serif;
+  color: var(--hw-gold-hover);
 }
 
 .hw-prog-locked p {
@@ -986,17 +986,17 @@
 
 .hw-profile__toast-copy {
   font-size: 0.88rem;
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
 }
 
 /* Path control modal */
 .hw-prog-path-modal {
   position: fixed;
   inset: 0;
-  z-index: 10050;
+  z-index: 2147483000;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: calc(var(--hw-global-nav-h, 68px) + 28px) 1.25rem 1.5rem;
 }
 
 .hw-prog-path-modal[hidden] {
@@ -1014,10 +1014,10 @@
   position: relative;
   z-index: 1;
   width: min(920px, 100%);
-  max-height: min(88vh, 900px);
+  max-height: calc(100vh - var(--hw-global-nav-h, 68px) - 64px);
   overflow: auto;
   padding: 1.15rem 1.2rem 1.25rem;
-  border-radius: 18px;
+  border-radius: var(--r-tray, 10px);
   border: 1px solid rgba(232, 196, 150, 0.22);
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(var(--hw-flame-rgb),  0.12), transparent 50%),
@@ -1038,14 +1038,14 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__title {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-path-modal__meta {
@@ -1062,7 +1062,7 @@
   border-radius: 999px;
   border: 1px solid rgba(232, 196, 150, 0.28);
   background: rgba(0, 0, 0, 0.35);
-  color: var(--hw-text, #fff4e8);
+  color: var(--hw-text);
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
@@ -1070,7 +1070,7 @@
 
 .hw-prog-path-modal__close:hover {
   border-color: rgba(var(--hw-flame-rgb),  0.5);
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__xp {
@@ -1085,7 +1085,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--hw-flame, #f97316), var(--hw-gold, #fdba74));
+  background: linear-gradient(90deg, var(--hw-flame), var(--hw-gold));
 }
 
 .hw-prog-path-modal__ranks {
@@ -1120,20 +1120,20 @@
 .hw-prog-path-modal__rank-btn:hover,
 .hw-prog-path-modal__rank-btn:focus-visible {
   border-color: rgba(var(--hw-gold-rgb),  0.45);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
   outline: none;
 }
 
 .hw-prog-path-modal__rank.is-earned .hw-prog-path-modal__rank-btn {
   border-color: rgba(var(--hw-gold-rgb),  0.28);
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__rank.is-current .hw-prog-path-modal__rank-btn,
 .hw-prog-path-modal__rank-btn.is-previewing {
   border-color: rgba(var(--hw-text-rgb),  0.32);
   background: rgba(var(--hw-text-rgb),  0.1);
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
   font-weight: 650;
 }
 
@@ -1169,14 +1169,14 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--hw-gold, #fdba74);
+  color: var(--hw-gold);
 }
 
 .hw-prog-path-modal__rank-preview-name {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 1.15rem;
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-path-modal__rank-preview-xp {
@@ -1232,9 +1232,9 @@
 
 .hw-prog-lane__title {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 0.98rem;
-  color: var(--hw-text-strong, #fff8ef);
+  color: var(--hw-text-strong);
 }
 
 .hw-prog-lane__desc {
@@ -1352,3 +1352,96 @@ button.hw-prog-seal.is-active {
   transform: none;
 }
 
+
+/* Gamification v5 — Unified Satin-Heirloom 3D SVG Seals (tokens only) */
+.hw-satin-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+  will-change: transform;
+}
+
+.hw-satin-seal__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base, var(--well))) 56%, transparent));
+}
+
+.hw-satin-seal.is-locked .hw-satin-seal__svg {
+  opacity: 0.76;
+}
+
+.hw-prog-medal--a1:not(.is-locked):hover .hw-satin-seal,
+.hw-satin-seal:not(.is-locked):hover {
+  transform: translateY(-2px) scale(1.045);
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-satin-seal {
+    transition: none;
+  }
+}
+
+/* Gamification v4 Phase 2 — Streak Freeze Bank Card (tokens only) */
+.hw-prog-freezes__count {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--hw-text-strong, var(--ink-1));
+}
+
+.hw-prog-freezes__meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--hw-text-muted, var(--ink-3));
+}
+
+.hw-prog-freezes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.hw-prog-freezes__btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle, var(--hw-border));
+  background: var(--surface-raised, var(--bg-raised));
+  color: var(--hw-text-strong, var(--ink-1));
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.38rem 0.72rem;
+  border-radius: var(--radius-pill, var(--hw-radius-pill));
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.hw-prog-freezes__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent, var(--hw-accent));
+}
+
+.hw-prog-freezes__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hw-prog-freezes__btn--embers {
+  border-color: var(--accent, var(--hw-accent));
+  color: var(--accent-soft, var(--hw-accent));
+}
+
+.hw-prog-freezes__msg {
+  margin: 0.4rem 0 0;
+  font-size: 0.74rem;
+  color: var(--accent-soft, var(--hw-accent));
+  min-height: 1em;
+}

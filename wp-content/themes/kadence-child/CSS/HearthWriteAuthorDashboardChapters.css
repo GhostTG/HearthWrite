@@ -2,7 +2,7 @@
 
 .hw-ad-chapters {
   --hw-ch-font: "DM Sans", "Segoe UI", system-ui, sans-serif;
-  --hw-ch-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --hw-ch-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --hw-ch-panel: var(--hw-fe-elevated, #fcfaf7);
   --hw-ch-panel-2: var(--hw-fe-surface, #efe8dc);
   --hw-ch-border: var(--hw-fe-border, #e4ded4);

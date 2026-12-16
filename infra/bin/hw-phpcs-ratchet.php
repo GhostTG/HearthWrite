@@ -42,9 +42,12 @@ if (!is_string($raw) || $raw === '') {
     exit(2);
 }
 
-// PHPCS prints the JSON document last; strip anything before the first brace.
+// PHPCS prints the JSON document between the first '{' and last '}'; strip progress/timing lines around it.
 $brace = strpos($raw, '{');
-$decoded = $brace === false ? null : json_decode(substr($raw, $brace), true);
+$end_brace = strrpos($raw, '}');
+$decoded = ($brace === false || $end_brace === false || $end_brace < $brace)
+    ? null
+    : json_decode(substr($raw, $brace, $end_brace - $brace + 1), true);
 if (!is_array($decoded) || !isset($decoded['files'])) {
     fwrite(STDERR, "Could not parse PHPCS JSON report.\n");
     exit(2);

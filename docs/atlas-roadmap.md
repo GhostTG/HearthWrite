@@ -1,0 +1,84 @@
+# HearthWrite Atlas — Master Development Roadmap
+
+**Status:** Launch Atlas + Story Manager Master Plan + Full Sequential Atlas Upgrades (A → B → C) shipped on `develop`:
+- **Upgrade A (Cartographic Realism & Worker Engine):** Off-main-thread 50k-droplet Web Worker erosion (`worldWorker.ts`, `worldWorkerClient.ts`), organic domain-warped biome transitions, hand-inked vector stamp library (`worldStamps.ts`: peaks, volcanoes, mesas, pine/broadleaf/palm/deadwood, swamps, citadels, ruins, ports, lighthouses), and curved cartography typography (`worldTypography.ts` + SVG `<textPath>` arc-curve slider on map labels).
+- **Upgrade B (Author Brushes & Border Snap):** Interactive drag-scatter Stamp Brush (`worldSculpt.ts`, `AtlasSurface.tsx`), Terrain Eyedropper, Biome Airbrush, Coastline/River/Ridge Smart Political Border Snap (`snapVertexToGeography`), and full Undo/Redo stack.
+- **Upgrade C (Manuscript Intelligence & Reader Integration):** 1-Click `Promote to Story Bible` in `PinInspector.tsx`, multi-scale Child Map drill-down, Live Spoiler-Safe Reader Atlas on Story Page, and inline chapter-gated `Atlas` sheet directly inside the Chapter Reader dock (`HearthWriteReaderChrome.php`).
+**North Star:** Build the single best map creation and spatial storytelling suite for fiction authors — surpassing Azgaar's (simulation), Watabou's (organic cities), and Wonderdraft (illustrated craft), while leveraging HearthWrite's unique unfair advantage: **native bidirectional integration with the manuscript, Story Bible, timeline, and live reader experience.**
+
+---
+
+## Launch Baseline (Shipped on `develop`)
+
+HearthWrite owns 100% of its pure-TypeScript procedural cartography & authoring stack with zero third-party map library or iframe dependencies:
+- **Regional World engine:** `frontend/src/sections/story-manager/views/atlas/worldSim.ts`, `worldErosion.ts`, `worldSculpt.ts`, `renderWorld.ts`, `worldSim.test.ts` (recursive domain-warped tectonic fractals, 12k-droplet hydraulic erosion, priority-flood inland lakes, 4 themes, 60fps fractal sculpting with Terrain Eyedropper & fine river brush, guarded by 48-map automated geometry invariants).
+- **City engine:** `frontend/src/sections/story-manager/views/atlas/voronoi.ts` + `renderCity.ts` (4 regional palettes, wide scale/density variance, rotated asymmetric urban footprints, `River Port`, `Walled Old Town`, `Coastal Bay`, `Crossroads Town`, `Canal City`).
+- **Cave & Solar System engines:** `frontend/src/sections/story-manager/views/atlas/renderGenres.ts` (native 960×600 karst/flagstone caverns with MST + loop tunnels & optional subterranean rivers; multi-class single/binary star systems with 3–9 planets, rings, moons, and belts). Retired legacy `Floorplan`, `Battlefield`, `Star Sector`, and standalone `Metro & Transit` presets.
+- **Cartography Authoring Toolkit:** `mapMarkers.ts`, `AtlasMarks.tsx`, `PinInspector.tsx`, `useAtlasGestures.ts` (8 SVG pin glyphs, custom color wheel, curved Catmull-Rom routes with inline midpoint distance/travel badges, styled/rotatable draggable labels, `Image Upload` full parity).
+- **Live Spoiler-Safe Reader Atlas:** `wp-content/themes/kadence-child/PHP/story-reader/HearthWriteReaderAtlas.php` + `frontend/src/islands/reader-atlas/` (`hw_reader_atlas_payload` AJAX endpoint with server-side chapter-gated spoiler stripping, mounted conditionally on `/story/<slug>/` whenever a map has `reader_visible === '1'`).
+
+---
+
+## Phase 1 — Cartographic Realism, WebGL Acceleration & Map Typography
+**Goal:** Make every 1-click generated world map look like a commissioned book-frontispiece plate, rendering at 60fps even at 2K/4K zoom.
+
+- **Droplet Hydraulic Erosion:** Run 25,000–60,000 raindrop particles across the heightfield inside a **Web Worker** (`atlasWorker.ts`) to carve realistic river canyons, alluvial fans, scree slopes, and glacial valleys with zero UI jank.
+- **Priority-Flood Watersheds & True Inland Lakes:** Replace heuristic gradient tracing with priority-flood depression filling + flow accumulation so rivers naturally pool into lakes, spill over basins, merge into multi-order dendritic watersheds, and fan into coastal deltas.
+- **4 Distinct Cartographic Themes:** `Painted Biomes`, `Parchment & Ink` (upgraded with cross-hatched sea coasts & compass ornaments), `Political Atlas` (muted relief + watercolor kingdom fills & frontier borders), and `Night / Starlit Vellum` (deep walnut-indigo sea + warm copper/gold ink).
+- **Curved Procedural Typography Engine:** Collision-avoidant curved italic serif labels along mountain ranges, oceans, bays, and winding rivers (toggleable and editable).
+- **Rich Vector Stamp Library:** Hand-inked vector stamps for peaks, volcanoes, mesas, pine/broadleaf/palm/dead-wood forests, swamps, ruins, lighthouses, ports, and citadels — tint-harmonized automatically to the active theme.
+- **High-DPI Tile-Cached / WebGL2 Viewport:** Progressive draft (`<150ms`) → crisp 2K render (`<600ms`), staying razor-sharp at 400% zoom.
+
+---
+
+## Phase 2 — Interactive Sculpting & Non-Destructive Author Brushes
+**Goal:** Give authors Wonderdraft-level creative control over any generated (or blank) map without forcing them to learn Photoshop.
+
+- **Landmass Brush (`Raise / Lower / Smooth / Roughen`):** Paint new islands, widen straits, or sculpt peninsulas directly on the procedural heightfield with live coastline, shelf, and coastal-ring recomputation.
+- **River & Lake Carver:** Click-drag from mountain to sea to carve custom meandering rivers (with automatic riparian valleys) or click-hold to pool inland lakes.
+- **Biome & Climate Painter:** Soft airbrush to paint desert, tundra, jungle, or blighted wasteland directly onto any region.
+- **Mountain / Forest / Settlement Stamp Brush:** Drag to scatter organically scaled, Y-sorted mountain ranges or woodland groves with automatic collision spacing.
+- **Smart Political Border Snap:** Optionally snap Region polygon vertices cleanly to nearby coastlines, rivers, or mountain ridges so kingdom borders follow natural geography.
+- **Lean Delta Persistence:** Store author sculpting edits as a compact quantized delta layered over the deterministic `seed` (`<30 KB` per map), supporting full **Undo / Redo** plus "Reset to Seed."
+
+---
+
+## Phase 3 — Next-Gen Cities, Multi-Floor Buildings & New Genre Generators
+**Goal:** Ensure every scale and every fiction genre (fantasy, historical, sci-fi, urban, mystery) has a flagship-grade generator.
+
+- **Voronoi City Engine v3:** Add `Hilltop Citadel` (concentric elevation terraces + switchback roads), `Canal City` (interlocking waterways + footbridges), `Ruined / Besieged City`, distinct procedural landmarks (cathedrals, amphitheaters, aqueducts, harbor breakwaters, star-fort bastions, inner keeps), arterial vs. alley street hierarchy, and auto-named wards.
+- **Multi-Floor Architecture Engine v3:** Vertically aligned exterior footprints, load-bearing walls, and spiral staircases across `Floor -1 → Floor 0 → Floor 1 → Floor 2`, plus architectural archetypes (`Keep / Castle`, `Manor House`, `Tavern / Inn`, `Temple / Cathedral`, `Starship Deck`, `Modern Floorplan`).
+- **New Genre-Specific Generators:**
+  - **Cavern & Dungeon:** Cellular automata caves + carved stone chambers + subterranean rivers + elevation chasms.
+  - **Metro & Transit Map:** Octilinear (45°/90°) force-directed transit lines, interchange hubs, river crossings, and zone rings.
+  - **Solar System & Orbital:** Logarithmic orbital rings, moons, asteroid belts, Lagrange stations, and transfer-orbit arcs.
+  - **Battlefield & Tactical:** Elevation contour hills, treelines, bridges, formation arrows, and sightline overlays.
+
+---
+
+## Phase 4 — Manuscript Intelligence (HearthWrite's Unfair Advantage)
+**Goal:** Turn the Atlas from a static image into an active spatial co-pilot wired to the manuscript, Story Bible, and Timeline.
+
+- **Seamless Multi-Scale Drill-Down:** World → Region → City → Floorplan hierarchy where child Voronoi cities automatically inherit coastline/river orientation from their parent World map.
+- **1-Click Promote to Story Bible:** Click any generated landform, kingdom, river, or city district to mint a linked Story Piece with auto-populated geography notes.
+- **Terrain-Aware Travel-Time Calculator:** Compute realistic travel duration between pins by mode (`On Foot`, `Horseback`, `Wagon`, `Sailing Ship`, `Airship`, `FTL Jump`) weighted by elevation slope, mountain passes, roads, and rivers.
+- **Automated Timeline Continuity Warnings:** Cross-reference character pin locations across chapters with Timeline timestamps to flag impossible travel in the Continuity Radar.
+- **Animated Temporal Worldbuilding:** Keyframe Region polygons across chapters so scrubbing the Temporal bar morphs borders, frontlines, or blights live alongside chapter-synced character trails.
+
+---
+
+## Phase 5 — Reader-Facing Interactive Atlas & Print-Ready Publishing
+**Goal:** Turn author maps into a signature HearthWrite reader feature and print-ready publishing asset.
+
+- **Spoiler-Safe Reader Maps:** Optional "Share Atlas with Readers" toggle on Story Page & Chapter Reader that automatically reveals only pins, routes, regions, and temporal state up to the reader's current chapter.
+- **Inline Chapter Map Popover:** Clicking a linked place name inside a chapter opens a lightweight Clay popover pinpointing that location on the story's Atlas.
+- **300 DPI Print & KDP Spread Export:** High-resolution PNG and vector SVG export with optional title cartouche, scale bar, compass rose, 1-click grayscale ink-engraving preset for paperback interiors, and automatic two-page book-gutter safe-zone preview.
+
+---
+
+## Engineering Guardrails (Every Phase)
+
+1. **Visual Regression Suite:** Deterministic seed fixtures verified in headless Chromium (`960×600` + `1440×900` dark/light) before every `develop` merge.
+2. **Performance Budgets:** World preview `<150ms`; full high-DPI World render `<600ms` (off-main-thread Worker); Voronoi City & BSP Floorplan `<25ms`; 60fps pan/zoom at 400%.
+3. **Zero-Bloat UI:** Keep the default Map canvas serene and sunken-clay minimalist; tuck advanced sculpting/simulation controls into contextual Studio drawers.
+4. **Backward Compatibility:** Persist all new generator parameters in `map.attrs` with safe fallbacks so existing author maps never shift or break.

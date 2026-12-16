@@ -106,7 +106,7 @@
   align-items: center;
   min-height: 18px;
   padding: 0 6px;
-  border-radius: var(--hw-radius-pill);
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bad) 18%, var(--well));
   color: var(--bad);
   font: 700 10px/1 var(--ui);

@@ -1,14 +1,18 @@
 /**
- * Cinematic S hero: shelf-free sculpted clay tray with featured cover + editorial column on the left
- * and sunken clay spine pocket (with integrated top-right pager) on the right.
+ * Cinematic Home Hero (Locked Mockup 44 / 41 soft-modern):
+ * Two matched-height sculpted cards — Left soft-ambient Story Card (cover, title, translucent
+ * tonal pills, synopsis, whisper-thin inline progress, pill CTAs) + Right recessed Sunken Clay
+ * Alcove (top-left pill pager, standing book spines, right-flush rainy-night arched window &
+ * stoneware incense censer resting on a pronounced 3D brass-rimmed shelf).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ReadingRitualDTO } from "../../../types/home";
-import { Arrow } from "../../../shared/h3/icons";
+import { Arrow, FollowGlyph, FollowingGlyph } from "../../../shared/h3/icons";
 import { OpenBookIcon as BookIcon } from "../../../shared/h3/discoveryIcons";
 import { CoverFace } from "../../../shared/h3/shelf";
 import { Spine } from "../../../shared/h3/spine";
 import { useWantToReadKit } from "../../../shared/h3/wantToReadKit";
+import { HeroWindowAlcove } from "./HeroWindowAlcove";
 import {
   decode,
   randInt,
@@ -31,8 +35,8 @@ const LIBRARY_STATUSES = new Set(["want_to_read", "currently_reading", "on_hold"
 function titleStyle(t: string): CSSProperties {
   const n = t.length;
   if (n <= 22) return {};
-  if (n <= 36) return { fontSize: 46 };
-  return { fontSize: 40, lineHeight: 1.02 };
+  if (n <= 36) return { fontSize: 42 };
+  return { fontSize: 36, lineHeight: 1.02 };
 }
 
 function stripExcerpt(raw?: string | null): string {
@@ -60,7 +64,7 @@ function LibIcon({ on }: { on: boolean }) {
 
 function spineSize(id: number): { w: number; h: number } {
   const r = rng(id * 31 + 7);
-  return { w: [42, 44, 46, 48, 50][randInt(r, 0, 4)], h: randInt(r, 240, 280) };
+  return { w: [46, 48, 48, 50, 50][randInt(r, 0, 4)], h: randInt(r, 248, 290) };
 }
 
 function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
@@ -95,7 +99,7 @@ function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
   );
 }
 
-const HERO_SPINE_SLOT = 48;
+const HERO_SPINE_SLOT = 53;
 
 export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props) {
   const [index, setIndex] = useState(0);
@@ -113,7 +117,7 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
     const apply = () => {
       const inner = Math.max(0, root.querySelector<HTMLElement>(".row7")?.clientWidth || 0);
       const limit = Math.min(10, stories.length);
-      const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 4) / HERO_SPINE_SLOT)) : Math.min(7, limit));
+      const next = Math.max(1, inner > 0 ? Math.min(limit, Math.floor((inner + 5) / HERO_SPINE_SLOT)) : Math.min(7, limit));
       setSpineCap((prev) => (prev === next ? prev : next));
       setIndex((i) => {
         const nCap = Math.min(stories.length, next);
@@ -137,14 +141,15 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
   const opened = Boolean(m?.opened);
   const title = story ? decode(story.title) : "";
   const excerpt = story ? stripExcerpt(story.excerpt) : "";
-  const genre = story?.genres?.slice(0, 2).map((g) => g.name).filter(Boolean).join(", ") || story?.genre || "";
-  const chapters = Math.max(0, Math.round(Number(m?.chapter_count) || 0));
+  const genre = story?.genres?.slice(0, 1).map((g) => g.name).filter(Boolean).join(", ") || story?.genre || "";
+  const chapters = Math.max(0, Math.round(Number(m?.chapter_count || story?.chapters) || 0));
   const published = story ? publishedLabel(story.published_ts) : "";
+  const ratingVal = Number(story?.rating || 0);
+  const ratingLabel = ratingVal > 0 ? ratingVal.toFixed(1) : "";
   const readUrl = m?.read_url || story?.url || "#";
   const inLibrary = Boolean(story && (LIBRARY_STATUSES.has(m?.status ?? "none") || kit?.isSaved(story.id)));
   const saving = Boolean(story && kit?.isBusy(story.id));
 
-  // Featured is also the active spine in the sunken pocket.
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
     return stories.slice(0, n).map((s, i) => ({ s, i, ...spineSize(s.id) }));
@@ -178,8 +183,8 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
     return () => el.removeEventListener("keydown", onKey);
   }, [step]);
 
-  const addToLibrary = () => {
-    if (!story || saving || inLibrary || !kit) return;
+  const toggleLibrary = () => {
+    if (!story || saving || !kit) return;
     kit.toggle({ ...story, rating: story.rating ?? 0, chapters: story.chapters ?? 0, genres: undefined });
   };
 
@@ -195,67 +200,59 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
       aria-roledescription="carousel"
       tabIndex={0}
     >
-      <div className="xscene" aria-hidden="true" />
+      {/* Left Card: Soft Ambient Story Spotlight (Locked Mockup 44 / 39) */}
       <div className="reading">
-        <div className="fcv chcv" aria-hidden={false}>
+        <div className="fcv chcv" key={`cov-${story.id}`} aria-hidden={false}>
           <div className="cov">
-            <CoverFace s={story} w={236} />
+            <CoverFace s={story} w={214} />
             {opened ? <span className="drib" /> : null}
           </div>
         </div>
 
-        <div className="fcol">
+        <div className="fcol" key={`col-${story.id}`}>
           <div className="ftop">
             <h1 className="chtl" style={titleStyle(title)}>
               {title}
             </h1>
             {story.author ? <div className="chau">{decode(story.author)}</div> : null}
 
-            {excerpt ? <p className="hdesc">{excerpt}</p> : null}
-
-            {opened ? (
-              <div className="cprog-block">
-                {m?.chapter ? <div className="chap">{tidyCaps(decode(m.chapter))}</div> : null}
-                {m && (m.pct > 0 || m.left) ? (
-                  <div className="cprog">
-                    {m.pct > 0 ? (
-                      <div className="bar" aria-hidden="true">
-                        <i style={{ width: `${pct}%` }} />
-                      </div>
-                    ) : null}
-                    {m.pct > 0 ? <b>{pct}%</b> : null}
-                    {m.left ? <span>{m.left}</span> : null}
-                  </div>
+            {genre || chapters > 0 || published || ratingLabel ? (
+              <div className="hpills">
+                {genre ? <span className="hpill">{genre}</span> : null}
+                {chapters > 0 ? (
+                  <span className="hpill">
+                    {chapters} {chapters === 1 ? "chapter" : "chapters"}
+                  </span>
                 ) : null}
+                {published ? <span className="hpill">{published}</span> : null}
+                {ratingLabel ? <span className="hpill gold">★ {ratingLabel}</span> : null}
               </div>
             ) : null}
+
+            {excerpt ? <p className="hdesc">{excerpt}</p> : null}
           </div>
 
           <div className="fbot">
-            {!opened ? (
-              <div className="facts">
-                {genre ? (
-                  <div>
-                    <span className="k">Genre</span>
-                    <span className="v">{genre}</span>
-                  </div>
-                ) : null}
-                {chapters > 0 ? (
-                  <div>
-                    <span className="k">Length</span>
-                    <span className="v">
-                      {chapters} {chapters === 1 ? "chapter" : "chapters"}
+            {opened && (m?.chapter || pct > 0 || m?.left) ? (
+              <div className="cprog-block">
+                <div className="cprog-head">
+                  {m?.chapter ? <span className="chap">{tidyCaps(decode(m.chapter))}</span> : <span className="chap" />}
+                  {pct > 0 || m?.left ? (
+                    <span className="cprog-meta">
+                      {pct > 0 ? <b>{pct}%</b> : null}
+                      {pct > 0 && m?.left ? " · " : null}
+                      {m?.left ? <span>{m.left}</span> : null}
                     </span>
-                  </div>
-                ) : null}
-                {published ? (
-                  <div>
-                    <span className="k">Published</span>
-                    <span className="v">{published}</span>
+                  ) : null}
+                </div>
+                {pct > 0 ? (
+                  <div className="bar" aria-hidden="true">
+                    <i style={{ width: `${pct}%` }} />
                   </div>
                 ) : null}
               </div>
             ) : null}
+
             {/* Streak is reader-scoped, not story-scoped — always show when logged in. */}
             {loggedIn ? <StreakRow ritual={ritual} /> : null}
 
@@ -274,17 +271,28 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
                   className="cbtn"
                   aria-pressed={inLibrary}
                   disabled={saving}
-                  onClick={() => void addToLibrary()}
+                  onClick={() => void toggleLibrary()}
                 >
                   <LibIcon on={inLibrary} />
-                  {inLibrary ? "In Library" : "Add to Library"}
+                  {inLibrary ? "In Library" : "Library"}
                 </button>
               )}
+              <button
+                type="button"
+                className={`cbtn ico${inLibrary ? " on" : ""}`}
+                aria-label={inLibrary ? `In Library: ${title}` : `Save ${title} to Library`}
+                aria-pressed={inLibrary}
+                disabled={saving}
+                onClick={() => void toggleLibrary()}
+              >
+                {inLibrary ? <FollowingGlyph /> : <FollowGlyph />}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
+      {/* Right Card: Recessed Spine & Window Alcove on Pronounced 3D Shelf */}
       {n > 1 ? (
         <div className="s5">
           <div className="u7">
@@ -303,25 +311,35 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
                 </span>
               </button>
             </div>
-            <div className="row7" role="list">
-              {spineStories.map(({ s, i, w, h }) => {
-                const active = i === cur;
-                const rib = Boolean(meta[String(s.id)]?.opened);
-                const label = `${decode(s.title)}${s.author ? ` by ${decode(s.author)}` : ""}`;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`s7${active ? " on" : ""}`}
-                    role="listitem"
-                    aria-label={label}
-                    aria-pressed={active}
-                    onClick={() => go(i)}
-                  >
-                    <Spine s={s} w={w} h={h} rib={rib} />
-                  </button>
-                );
-              })}
+
+            <div className="alcove-stage">
+              <div className="row7" role="list">
+                {spineStories.map(({ s, i, w, h }) => {
+                  const active = i === cur;
+                  const rib = Boolean(meta[String(s.id)]?.opened);
+                  const label = `${decode(s.title)}${s.author ? ` by ${decode(s.author)}` : ""}`;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`s7${active ? " on" : ""}`}
+                      role="listitem"
+                      aria-label={label}
+                      aria-pressed={active}
+                      onClick={() => go(i)}
+                    >
+                      <Spine s={s} w={w} h={h} rib={rib} />
+                    </button>
+                  );
+                })}
+              </div>
+              <HeroWindowAlcove />
+            </div>
+
+            <div className="alcove-shelf" aria-hidden="true">
+              <div className="deck" />
+              <div className="fascia" />
+              <div className="drop" />
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ChapterRow, StoryLink } from "../types";
 
 export function ChapterAppearanceGraph({ chapters, links, entityId, onOpen }: {
@@ -6,7 +7,9 @@ export function ChapterAppearanceGraph({ chapters, links, entityId, onOpen }: {
   entityId: number;
   onOpen: (id: number) => void;
 }) {
+  const [open, setOpen] = useState(false);
   if (!chapters.length) return null;
+
   const counts = new Map<number, number>();
   for (const link of links) {
     const id = link.from_kind === "entity" && link.from_id === entityId && link.to_kind === "chapter" ? link.to_id
@@ -14,34 +17,62 @@ export function ChapterAppearanceGraph({ chapters, links, entityId, onOpen }: {
         : null;
     if (id !== null) counts.set(id, (counts.get(id) || 0) + 1);
   }
-  const peak = chapters.reduce((max, chapter) => Math.max(max, counts.get(chapter.id) || 0), 1);
-  const step = Math.max(12, Math.floor(224 / chapters.length));
-  const width = chapters.length * step;
+
+  const items = chapters
+    .map((chapter, index) => ({
+      chapter,
+      index: index + 1,
+      count: counts.get(chapter.id) || 0,
+    }))
+    .filter((row) => row.count > 0);
+
+  const totalMentions = items.reduce((sum, row) => sum + row.count, 0);
+  const countLabel = `${totalMentions} ${totalMentions === 1 ? "mention" : "mentions"}`;
+
   return (
-    <div className="hw-sm-appearance-scroll">
-      <svg className="hw-sm-appearance-graph" role="group" aria-label="Chapter appearances chart" width={width} height={72} viewBox={`0 0 ${width} 72`}>
-        <path className="hw-sm-appearance-axis" d={`M0 56H${width}`} />
-        {chapters.map((chapter, i) => {
-          const count = counts.get(chapter.id) || 0;
-          const height = count / peak * 48;
-          const label = `${chapter.title || `Chapter ${i + 1}`}: ${count} ${count === 1 ? "link" : "links"}`;
-          const x = step * i;
-          const bar = Math.min(step - 4, 18);
-          return (
-            <g key={chapter.id} role="button" tabIndex={0} aria-label={label} onClick={() => onOpen(chapter.id)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onOpen(chapter.id);
-              }}>
-              <title>{label}</title>
-              <rect className="hw-sm-appearance-hit" x={x} width={step} height={72} />
-              <rect className="hw-sm-appearance-bar" x={x + (step - bar) / 2} y={56 - height} width={bar} height={height} />
-              <text x={x + step / 2} y={69} textAnchor="middle">{step > 16 || i === 0 || (i + 1) % 5 === 0 ? i + 1 : ""}</text>
-            </g>
-          );
-        })}
-      </svg>
+    <div className={`hw-sm-mentions${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="hw-sm-mentions-toggle"
+        aria-expanded={open}
+        aria-label={`Mentions: ${countLabel}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="hw-sm-mentions-label">
+          <strong>{countLabel}</strong>
+          {items.length > 0 && (
+            <small>across {items.length} {items.length === 1 ? "chapter" : "chapters"}</small>
+          )}
+        </span>
+        <svg className="hw-sm-mentions-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && (
+        <div className="hw-sm-mentions-drop" role="region" aria-label="Chapter mentions">
+          {items.length === 0 ? (
+            <p className="hw-sm-mentions-empty">No chapter mentions yet.</p>
+          ) : (
+            <ul className="hw-sm-mentions-list">
+              {items.map(({ chapter, index, count }) => (
+                <li key={chapter.id}>
+                  <button
+                    type="button"
+                    className="hw-sm-mentions-row"
+                    onClick={() => onOpen(chapter.id)}
+                  >
+                    <span className="hw-sm-mentions-ch">
+                      <small>Ch. {index}</small>
+                      <span>{chapter.title || `Chapter ${index}`}</span>
+                    </span>
+                    <span className="hw-sm-mentions-count">{count}×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

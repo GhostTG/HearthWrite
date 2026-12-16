@@ -5,12 +5,11 @@ export type ThemeScheme = "light" | "dark";
 
 /**
  * Storybook (and only Storybook) writes the pack onto <html>.
- * With the Room off, cinder still folds to ember dark (D1). With the Room on,
- * cinder is stored and read as its own pack.
+ * Cinder folds to ember dark (D1).
  */
-export function applyThemePack(pack: ThemePack, scheme?: ThemeScheme, room = false) {
+export function applyThemePack(pack: ThemePack, scheme?: ThemeScheme) {
   const root = document.documentElement;
-  const folded = pack === "cinder" && !room;
+  const folded = pack === "cinder";
   root.setAttribute("data-hw-theme", folded ? "ember" : pack);
   if (folded) {
     root.setAttribute("data-hw-scheme", "dark");

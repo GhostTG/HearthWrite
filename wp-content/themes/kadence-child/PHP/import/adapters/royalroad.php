@@ -78,6 +78,45 @@ if (!function_exists('hw_import_url_rr_parse_fiction')) {
         $seen = [];
         $order = 0;
         $max = hw_import_url_max_chapters();
+
+        // Modern Royal Road paginates the HTML TOC table (40/page) but embeds the
+        // full ordered chapter index in `window.chapters = [...]`. Parse it first
+        // for complete multi-page accuracy.
+        if (preg_match('/window\.chapters\s*=\s*(\[\s*\{.*?\}\s*\])\s*;/s', $html, $jm)) {
+            $decoded = json_decode($jm[1], true);
+            if (is_array($decoded) && !empty($decoded)) {
+                foreach ($decoded as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $href = hw_import_url_absolute($source_url, (string) ($item['url'] ?? ''));
+                    $ch_title = trim(preg_replace('/\s+/u', ' ', (string) ($item['title'] ?? '')));
+                    if ($href === '' || $ch_title === '' || isset($seen[$href])) {
+                        continue;
+                    }
+                    if (!preg_match('#/fiction/\d+(?:/[^/]+)?/chapter/\d+#i', $href)) {
+                        continue;
+                    }
+                    $seen[$href] = true;
+                    $order++;
+                    $sid = isset($item['id']) ? (string) absint($item['id']) : '';
+                    if ($sid === '' && preg_match('#/chapter/(\d+)#i', $href, $cm)) {
+                        $sid = $cm[1];
+                    }
+                    $result['chapters'][] = hw_import_make_chapter($ch_title, '', $order, false, '', [
+                        'source_url' => $href,
+                        'source_id' => $sid,
+                        'body_fetched' => false,
+                    ]);
+                    if ($order >= $max) {
+                        $result['warnings'][] = sprintf(__('Chapter list capped at %d chapters.', 'default'), $max);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($order === 0) {
         $toc_queries = [
             '//*[@id="chapters"]//a[contains(@href,"/chapter/")]',
             '//table[contains(@class,"chapter-table")]//a[contains(@href,"/chapter/")]',
@@ -156,6 +195,7 @@ if (!function_exists('hw_import_url_rr_parse_fiction')) {
                 break;
             }
         }
+        }
 
         $result['bodies_pending'] = count($result['chapters']);
         return $result;
@@ -175,6 +215,9 @@ if (!function_exists('hw_import_url_rr_parse_chapter')) {
             $node = $xp->query('//*[@id="chapter-content" or @id="chapterContent"]')->item(0);
         }
         $content = $node ? hw_import_url_inner_html($node) : '';
+        if (function_exists('hw_import_url_clean_chapter_html')) {
+            $content = hw_import_url_clean_chapter_html($content, $html);
+        }
         return ['title' => $title, 'content' => $content];
     }
 }

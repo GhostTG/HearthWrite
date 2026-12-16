@@ -34,7 +34,18 @@ if (count($args) < 4) {
 
 $php_dir = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP';
 $source = $php_dir . '/' . $source_name;
-$target = $php_dir . '/' . $target_name;
+if (!is_readable($source) && is_readable($php_dir . '/manifest.php')) {
+    if (!defined('ABSPATH')) {
+        define('ABSPATH', dirname(__DIR__, 2) . '/');
+    }
+    $manifest = require $php_dir . '/manifest.php';
+    if (is_array($manifest) && isset($manifest[$source_name])) {
+        $source = $php_dir . '/' . $manifest[$source_name];
+    }
+}
+$target = str_contains($target_name, '/')
+    ? $php_dir . '/' . $target_name
+    : dirname($source) . '/' . $target_name;
 
 if (!is_readable($source)) {
     fwrite(STDERR, "source not readable: {$source}\n");
