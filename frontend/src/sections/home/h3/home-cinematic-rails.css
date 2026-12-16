@@ -786,11 +786,33 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .sh .lnk,
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W #upd .lnk { height: auto; min-height: 44px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .ut {
-    display: flex;
-    align-items: center;
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cap .t a,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .ut,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .uc.c,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .uth {
     min-width: 44px;
     min-height: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cap .t a {
+    display: block;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 {
+    display: block;
+    overflow: visible;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .pcol .pbtn { min-height: 44px; }

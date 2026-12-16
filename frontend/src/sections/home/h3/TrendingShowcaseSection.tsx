@@ -50,7 +50,7 @@ export function TrendingShowcase({
               </div>
               <h3>
                 <a href={lead.url || "#"} onClick={(e) => { if (openStoryPreview(modal, lead, e.currentTarget)) e.preventDefault(); }}>
-                  {decode(lead.title)}
+                  <span>{decode(lead.title)}</span>
                 </a>
               </h3>
               {lead.author ? <div className="tr1-lead-au">{decode(lead.author)}</div> : null}
