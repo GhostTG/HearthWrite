@@ -657,3 +657,4 @@ add_action('wp', static function () {
         hw_guidebook_load_render();
     }
 }, 1);
+require_once __DIR__ . '/HearthWriteGuidebookFounderCopy.php';
