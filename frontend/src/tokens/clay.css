@@ -32,7 +32,7 @@ html[data-hw-scheme="dark"] {
   --r-shelf: 10px;
   --r-plank: 2px;
   --r-lip: 10px;
-  --clay-highlight: inset 0 1px 0 rgba(255, 240, 225, 0.06);
+  --clay-highlight: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
   --r-bar: 4px;
   --hero-gap: 30px;
   --hero-title: 61px;
@@ -53,7 +53,7 @@ html[data-hw-scheme="dark"] {
   --muted: #e3c7b0;
   --faint: #caa78d;
   --clink: #f29d6e;
-  --cline: #e9be634d;
+  --cline: color-mix(in srgb, var(--text) 10%, transparent);
   --surface: #2b1a14;
   --well: #21120d;
   --control: #3e261d;
@@ -67,10 +67,10 @@ html[data-hw-scheme="dark"] {
   --paper: #ffefdc;
   --lit-clay: #9c6a4e52;
   --shade-clay: #190d09b3;
-  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 24%, transparent), var(--clay-highlight), 0 14px 32px -6px color-mix(in srgb, var(--shade-clay) 60%, transparent);
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), var(--clay-highlight), 0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
   --raised: var(--clay-shadow);
-  --recess: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 18%, transparent), inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent), 0 12px 24px -12px color-mix(in srgb, var(--shade-clay) 52%, transparent);
-  --clay-press: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 26%, transparent), var(--clay-highlight), 0 2px 6px -2px color-mix(in srgb, var(--shade-clay) 55%, transparent);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
   --clay-recess: var(--recess);
   --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
@@ -136,7 +136,7 @@ html[data-hw-scheme="light"] {
   --muted: #644635;
   --faint: #775645;
   --clink: #9a4a2c;
-  --cline: #693e2a41;
+  --cline: color-mix(in srgb, var(--text) 12%, transparent);
   --surface: #efdbc5;
   --well: #e9d2b9;
   --control: #f3dfc9;
@@ -150,10 +150,11 @@ html[data-hw-scheme="light"] {
   --paper: #ffefdc;
   --lit-clay: #fff9ebd9;
   --shade-clay: #83583c42;
-  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 36%, transparent), var(--clay-highlight), 0 12px 28px -8px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --clay-highlight: inset 0 1px 0 color-mix(in srgb, var(--paper) 75%, transparent);
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), var(--clay-highlight), 0 14px 30px -8px color-mix(in srgb, var(--shade-clay) 48%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 26%, transparent);
   --raised: var(--clay-shadow);
-  --recess: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 30%, transparent), inset 0 3px 12px color-mix(in srgb, var(--shade-clay) 55%, transparent), 0 10px 22px -12px color-mix(in srgb, var(--shade-clay) 36%, transparent);
-  --clay-press: 0 0 0 1px color-mix(in srgb, var(--ledge-drop) 38%, transparent), var(--clay-highlight), 0 2px 6px -2px color-mix(in srgb, var(--shade-clay) 40%, transparent);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), inset 0 3px 12px color-mix(in srgb, var(--shade-clay) 55%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paper) 55%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 80%, transparent), 0 3px 8px -2px color-mix(in srgb, var(--shade-clay) 42%, transparent);
   --clay-recess: var(--recess);
   --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
   --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);

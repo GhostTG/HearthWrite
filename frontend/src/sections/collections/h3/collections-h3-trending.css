@@ -169,12 +169,13 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 14px;
-  padding: 7px 14px;
-  border-radius: var(--hw-radius-pill, 999px);
-  background: var(--rank-rest);
-  box-shadow: var(--clay-recess);
-  font: 600 12px / 1 var(--ui);
+  gap: 12px 16px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: 600 12.5px / 1 var(--ui);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

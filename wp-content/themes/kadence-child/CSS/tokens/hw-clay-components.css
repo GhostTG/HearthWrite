@@ -415,6 +415,25 @@ a.clink:hover {
 }
 
 /* ==========================================================================
+   Sitewide Modern Polish: Frosted Glass Navbar + Specular Primary CTA Shine
+   Applied globally across every WordPress & React page (zero page left out).
+   ========================================================================== */
+.wnav,
+.wnav-bar {
+  background: color-mix(in srgb, var(--room) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
+}
+
+:is(.cbtn.pri, .h3-btn-pri, .ch-btn.pri, .hw-btn--primary, .hw-messages-app__action--primary, .hw-qb__btn--pri, .hw-studio-btn--pri) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--pri-ink) 28%, transparent),
+    0 6px 18px color-mix(in srgb, var(--cbtn) 36%, transparent);
+}
+
+/* ==========================================================================
    Sitewide Motion, Tactile Press Physics & Ambient Effects (Phases 1–5)
    GPU-composited only; zero card tilting; prefers-reduced-motion compliant.
    ========================================================================== */

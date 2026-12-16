@@ -5,10 +5,11 @@
   flex-direction: column;
   gap: var(--hw-space-sm);
   padding: var(--hw-space-md) var(--hw-space-lg);
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-lg);
-  background: var(--hw-elevated);
-  color: var(--hw-text);
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--raised);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
