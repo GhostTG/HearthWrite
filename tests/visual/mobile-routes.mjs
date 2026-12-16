@@ -72,6 +72,7 @@ try {
         try {
           const response = await page.goto(site + route.path, { waitUntil: "domcontentloaded", timeout: 25000 });
           if (!response || response.status() >= 400) fail(`HTTP ${response?.status() ?? "no response"}`);
+          await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
           const landed = new URL(page.url()).pathname;
           if (/^\/(?:login|register|wp-login\.php)\/?$/.test(landed) && !(role === "guest" && route.id === "library")) fail(`unexpected redirect to ${landed}`);
           await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 2000))]));

@@ -57,7 +57,7 @@ export function auditMobile({ scheme, bottom = false }) {
     return { failures, warnings };
   }
 
-  if (document.documentElement.scrollWidth > vw + 1) add("scrollWidth", document.documentElement, `${document.documentElement.scrollWidth} > ${vw}`);
+  if (document.documentElement.scrollWidth > vw) add("scrollWidth", document.documentElement, `${document.documentElement.scrollWidth} > ${vw}`);
   const actualScheme = document.documentElement.getAttribute("data-hw-scheme");
   if (actualScheme !== scheme) add("scheme", document.documentElement, `expected ${scheme}, got ${actualScheme || "missing"}`);
   const header = document.querySelector("[data-hw-global-nav]");
@@ -109,7 +109,7 @@ export function auditMobile({ scheme, bottom = false }) {
     if (r.right > vw + 1 || r.left < -1) add("viewport-edge", el, `left=${r.left.toFixed(1)} right=${r.right.toFixed(1)} viewport=${vw}`);
     const style = getComputedStyle(el);
     const directText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
-    if (directText && style.overflowX === "hidden" && style.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth + 1) add("text-clipping", el, `scrollWidth=${el.scrollWidth} clientWidth=${el.clientWidth}`);
+    if (directText && style.overflowX === "hidden" && style.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth) add("text-clipping", el, `scrollWidth=${el.scrollWidth} clientWidth=${el.clientWidth}`);
     if (!el.matches("a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab]")) continue;
     if (el.matches("a") && style.display === "inline") continue;
     if (r.width < 44 || r.height < 44) add("tap-target", el, `${r.width.toFixed(1)}x${r.height.toFixed(1)} < 44x44`, r.width >= 24 && r.height >= 24);
