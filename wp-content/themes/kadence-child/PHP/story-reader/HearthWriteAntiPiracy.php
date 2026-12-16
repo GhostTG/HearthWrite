@@ -224,7 +224,80 @@ if (!function_exists('hw_anti_piracy_lock_wp_rest_chapter')) {
 }
 add_filter('rest_prepare_chapter', 'hw_anti_piracy_lock_wp_rest_chapter', 99, 3);
 
-/* ─── 4. Burst-Scraping Velocity Guard & No-Archive Headers ──────── */
+/* ─── 4. Burst-Scraping Velocity Guard, Honeypot Trap & REST Guard ─ */
+
+if (!function_exists('hw_anti_piracy_ip_hash')) {
+    function hw_anti_piracy_ip_hash($ip = null) {
+        $ip = $ip !== null ? (string) $ip : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0');
+        $salt = defined('NONCE_SALT') ? NONCE_SALT : 'hw-ap';
+        return substr(hash('sha256', $ip . '|' . $salt), 0, 16);
+    }
+}
+
+if (!function_exists('hw_anti_piracy_mark_trapped')) {
+    function hw_anti_piracy_mark_trapped($ip = null) {
+        $key = 'hw_ap_trap_' . hw_anti_piracy_ip_hash($ip);
+        set_transient($key, time(), DAY_IN_SECONDS);
+    }
+}
+
+if (!function_exists('hw_anti_piracy_is_trapped')) {
+    function hw_anti_piracy_is_trapped($ip = null) {
+        if (current_user_can('manage_options')) {
+            return false;
+        }
+        $key = 'hw_ap_trap_' . hw_anti_piracy_ip_hash($ip);
+        return (bool) get_transient($key);
+    }
+}
+
+if (!function_exists('hw_anti_piracy_is_scraper_ua')) {
+    function hw_anti_piracy_is_scraper_ua($ua) {
+        $ua = strtolower(trim((string) $ua));
+        if ($ua === '') {
+            return true;
+        }
+        return (bool) preg_match('/\b(python-requests|python-urllib|scrapy|curl\/|wget\/|go-http-client|libwww-perl|httpx|aiohttp|httpie|node-fetch|undici|mechanize|phantomjs|headlesschrome)\b/i', $ua);
+    }
+}
+
+add_filter('rest_pre_dispatch', static function ($result, $server, $request) {
+    unset($server);
+    if (!($request instanceof WP_REST_Request)) {
+        return $result;
+    }
+    $route = (string) $request->get_route();
+    if (strpos($route, '/hearthwrite/v1/chapter-reader') !== 0) {
+        return $result;
+    }
+    if (current_user_can('manage_options')) {
+        return $result;
+    }
+    if (hw_anti_piracy_is_trapped()) {
+        return new WP_Error(
+            'scraper_throttled',
+            __('Automated scraping is not permitted on HearthWrite.', 'default'),
+            ['status' => 429, 'retry_after' => 3600]
+        );
+    }
+    $sec_fetch = strtolower((string) $request->get_header('sec_fetch_site'));
+    if ($sec_fetch === 'cross-site') {
+        return new WP_Error(
+            'cross_site_blocked',
+            __('Direct cross-site chapter scraping is not permitted.', 'default'),
+            ['status' => 403]
+        );
+    }
+    $ua = (string) $request->get_header('user_agent');
+    if (hw_anti_piracy_is_scraper_ua($ua)) {
+        return new WP_Error(
+            'scraper_ua_blocked',
+            __('Automated chapter scraping is not permitted.', 'default'),
+            ['status' => 403]
+        );
+    }
+    return $result;
+}, 5, 3);
 
 if (!function_exists('hw_anti_piracy_check_velocity')) {
     /**
@@ -256,13 +329,25 @@ if (!function_exists('hw_anti_piracy_check_velocity')) {
 }
 
 add_action('template_redirect', static function () {
-    if (is_admin() || !is_singular('chapter')) {
+    if (is_admin()) {
+        return;
+    }
+    // Invisible scraper canary trap: real humans/screen readers never follow this link.
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    if (isset($_GET['hw_ap_canary']) && (string) $_GET['hw_ap_canary'] === '1') {
+        if (!current_user_can('manage_options')) {
+            hw_anti_piracy_mark_trapped();
+        }
+        status_header(404);
+        exit;
+    }
+    if (!is_singular('chapter')) {
         return;
     }
     if (!headers_sent()) {
         header('X-Robots-Tag: noarchive, max-snippet:160');
     }
-    if (!hw_anti_piracy_check_velocity()) {
+    if (hw_anti_piracy_is_trapped() || !hw_anti_piracy_check_velocity()) {
         status_header(429);
         if (!headers_sent()) {
             header('Retry-After: 60');
@@ -274,6 +359,14 @@ add_action('template_redirect', static function () {
         );
     }
 }, 5);
+
+add_action('wp_footer', static function () {
+    if (is_admin() || !is_singular(['story', 'chapter'])) {
+        return;
+    }
+    $trap_url = add_query_arg('hw_ap_canary', '1', home_url('/'));
+    echo '<a href="' . esc_url($trap_url) . '" rel="nofollow noindex" aria-hidden="true" tabindex="-1" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">Archive index</a>' . "\n";
+}, 99);
 
 add_filter('wp_robots', static function ($robots) {
     if (is_admin() || !is_singular('chapter') || !is_array($robots)) {

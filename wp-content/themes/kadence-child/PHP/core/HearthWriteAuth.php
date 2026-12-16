@@ -338,6 +338,16 @@ if (!function_exists('hw_auth_register_shortcode')) {
                     <input type="hidden" name="redirect_to" value="<?php echo esc_url($redirect); ?>">
                 <?php endif; ?>
                 <?php wp_nonce_field('hw_register', 'hw_register_nonce'); ?>
+                <?php
+                $hw_reg_ts = (string) time();
+                $hw_reg_sig = hash_hmac('sha256', 'hw_reg|' . $hw_reg_ts, defined('NONCE_SALT') ? NONCE_SALT : 'hw-reg');
+                ?>
+                <input type="hidden" name="hw_form_ts" value="<?php echo esc_attr($hw_reg_ts); ?>">
+                <input type="hidden" name="hw_form_sig" value="<?php echo esc_attr($hw_reg_sig); ?>">
+                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">
+                    <label for="hw-reg-website"><?php esc_html_e('Website', 'default'); ?></label>
+                    <input type="text" name="hw_website_hp" id="hw-reg-website" value="" tabindex="-1" autocomplete="off">
+                </div>
 
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-user"><?php esc_html_e('Username', 'default'); ?></label>
@@ -982,6 +992,35 @@ if (!function_exists('hw_auth_handle_lostpassword')) {
 add_action('admin_post_nopriv_hw_lostpassword', 'hw_auth_handle_lostpassword');
 add_action('admin_post_hw_lostpassword', 'hw_auth_handle_lostpassword');
 
+if (!function_exists('hw_auth_signup_bot_check')) {
+    /**
+     * Validate invisible signup honeypot and signed render timestamp (>= 1.2s, <= 2h).
+     *
+     * @param array<string,mixed> $post
+     */
+    function hw_auth_signup_bot_check(array $post, ?float $now = null): bool {
+        $hp = isset($post['hw_website_hp']) ? trim((string) wp_unslash($post['hw_website_hp'])) : '';
+        if ($hp !== '') {
+            return false;
+        }
+        $ts_raw = isset($post['hw_form_ts']) ? trim((string) wp_unslash($post['hw_form_ts'])) : '';
+        $sig = isset($post['hw_form_sig']) ? trim((string) wp_unslash($post['hw_form_sig'])) : '';
+        if ($ts_raw === '' || !ctype_digit($ts_raw) || $sig === '') {
+            return false;
+        }
+        $expected = hash_hmac('sha256', 'hw_reg|' . $ts_raw, defined('NONCE_SALT') ? NONCE_SALT : 'hw-reg');
+        if (!hash_equals($expected, $sig)) {
+            return false;
+        }
+        $now_f = $now !== null ? $now : microtime(true);
+        $elapsed = $now_f - (float) ((int) $ts_raw);
+        if ($elapsed < 1.2 || $elapsed > (2 * HOUR_IN_SECONDS)) {
+            return false;
+        }
+        return true;
+    }
+}
+
 if (!function_exists('hw_auth_handle_register')) {
     function hw_auth_handle_register(): void {
         if (is_user_logged_in() || !get_option('users_can_register')) {
@@ -995,6 +1034,11 @@ if (!function_exists('hw_auth_handle_register')) {
         };
 
         if (!isset($_POST['hw_register_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_register_nonce'])), 'hw_register')) {
+            $fail('failed');
+        }
+
+        // Zero-CAPTCHA bot defense: invisible honeypot + minimum human fill time (1.2s).
+        if (!hw_auth_signup_bot_check($_POST)) {
             $fail('failed');
         }
 

@@ -261,6 +261,8 @@ if (!function_exists('hw_security_rest_pre_dispatch')) {
         $window = 60;
         if (strpos($route, '/explore/diagnostic') !== false) {
             $limit = 30;
+        } elseif (strpos($route, '/hearthwrite/v1/chapter-reader') === 0) {
+            $limit = 40;
         } elseif (strpos($route, '/social/messages') !== false || strpos($route, '/social/notifications') !== false) {
             $limit = 240;
         } elseif (
@@ -268,7 +270,6 @@ if (!function_exists('hw_security_rest_pre_dispatch')) {
             || strpos($route, '/hw/v1/explore') === 0
             || strpos($route, '/hw/v1/library') === 0
             || strpos($route, '/hw/v1/collections') === 0
-            || strpos($route, '/hearthwrite/v1/chapter-reader') === 0
             || strpos($route, '/hearthwrite/v1/library') === 0
         ) {
             $limit = 600;
@@ -361,7 +362,7 @@ if (!function_exists('hw_security_lock_user_rest')) {
      * @return array<string,mixed>
      */
     function hw_security_lock_user_rest($endpoints) {
-        if (!is_array($endpoints) || is_user_logged_in()) {
+        if (!is_array($endpoints) || current_user_can('list_users')) {
             return $endpoints;
         }
         unset($endpoints['/wp/v2/users']);
@@ -390,6 +391,29 @@ if (!function_exists('hw_security_block_author_enum')) {
 add_action('template_redirect', 'hw_security_block_author_enum', 0);
 
 add_filter('xmlrpc_enabled', '__return_false');
+add_filter('xmlrpc_methods', '__return_empty_array');
+add_filter('wp_headers', static function ($headers) {
+    if (is_array($headers)) {
+        unset($headers['X-Pingback'], $headers['x-pingback']);
+    }
+    return $headers;
+});
+
+if (!function_exists('hw_security_send_headers')) {
+    function hw_security_send_headers() {
+        if (headers_sent()) {
+            return;
+        }
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self)');
+        if (is_ssl()) {
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        }
+    }
+}
+add_action('send_headers', 'hw_security_send_headers', 10);
 
 if (!function_exists('hw_security_disable_supabase_assets')) {
     function hw_security_disable_supabase_assets() {
