@@ -517,6 +517,7 @@ add_filter('term_link', 'hw_explore_filter_genre_term_link', 10, 3);
 if (!function_exists('hw_explore_redirect_genre_archive')) {
     /**
      * Redirect direct /genre/<slug>/ archive visits to Explore with ?genre=<slug>.
+     * @return void
      */
     function hw_explore_redirect_genre_archive() {
         if (is_admin() || !is_tax(['genre', 'story_genre'])) {

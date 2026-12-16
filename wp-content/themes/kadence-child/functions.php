@@ -99,7 +99,7 @@ if (!function_exists('kchw_hw_can_lazy_skip_frontend_modules')) {
         if ((function_exists('wp_doing_ajax') && wp_doing_ajax()) || (defined('DOING_AJAX') && DOING_AJAX)) {
             return false;
         }
-        if ((function_exists('wp_doing_cron') && wp_doing_cron()) || (defined('DOING_CRON') && DOING_CRON)) {
+        if ((function_exists('wp_doing_cron') && wp_doing_cron()) || (defined('DOING_CRON') && constant('DOING_CRON'))) {
             return false;
         }
         if (defined('REST_REQUEST') && REST_REQUEST) {
@@ -1091,7 +1091,7 @@ add_action('init', static function () {
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only AJAX action dispatch for lazy module loading; handler verifies nonce.
     $action = isset($_REQUEST['action']) ? sanitize_text_field(wp_unslash($_REQUEST['action'])) : '';
     $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
-        || (defined('DOING_AJAX') && DOING_AJAX)
+        || (defined('DOING_AJAX') && constant('DOING_AJAX'))
         || (isset($_SERVER['REQUEST_URI']) && str_contains(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), 'admin-ajax.php'));
     if ($is_ajax && kchw_hw_profile_ajax_should_load($action)) {
         kchw_hw_load_profile();

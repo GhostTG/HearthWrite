@@ -324,6 +324,9 @@ if (!function_exists('hw_import_text_to_html')) {
      * - Wraps blank-line-separated paragraphs in <p>...</p>
      * - Turns standalone scene breaks (***, * * *, ---, ___) into <hr>
      * - Converts inline Markdown (**bold**, *italic*, ~~strike~~) safely after escaping
+     * @param mixed $body
+     * @param mixed $is_markdown
+     * @return mixed
      */
     function hw_import_text_to_html($body, $is_markdown = true) {
         $body = str_replace(["\r\n", "\r"], "\n", trim((string) $body));
@@ -363,6 +366,7 @@ if (!function_exists('hw_import_split_body_on_end_markers')) {
      * literal "END OF CHAPTER" markers so fiction scene breaks (*** / ---) stay intact.
      *
      * @return list<string>
+     * @param mixed $explicit_only
      */
     function hw_import_split_body_on_end_markers($body, $explicit_only = false) {
         $body = (string) $body;
@@ -1082,6 +1086,8 @@ if (!function_exists('hw_import_parse_html')) {
      * Parse standalone .html / .htm manuscripts (Google Docs "Download as Web Page",
      * Scrivener HTML export, etc.), preserving CSS-class bold/italic spans and
      * splitting chapters cleanly on h1–h3 headings or chapter text markers.
+     * @param mixed $filepath
+     * @return mixed
      */
     function hw_import_parse_html($filepath) {
         $result = hw_import_empty_result('html');
@@ -1317,7 +1323,7 @@ if (!function_exists('hw_import_parse_epub')) {
             $item_id = $item->getAttribute('id');
             $item_href = $item->getAttribute('href');
             $item_mime = $item->getAttribute('media-type');
-            $item_props = $item->getAttribute('properties');
+            $item_props = $item instanceof DOMElement ? $item->getAttribute('properties') : '';
             $manifest_items[$item_id] = [
                 'href'       => $item_href,
                 'media-type' => $item_mime,
@@ -1507,6 +1513,8 @@ if (!function_exists('hw_import_parse_epub')) {
 if (!function_exists('hw_import_parse_odt')) {
     /**
      * Parse OpenDocument Text (.odt) manuscripts (LibreOffice Writer, Google Docs ODT).
+     * @param mixed $filepath
+     * @return mixed
      */
     function hw_import_parse_odt($filepath) {
         $result = hw_import_empty_result('odt');
@@ -1694,6 +1702,8 @@ if (!function_exists('hw_import_rtf_to_plain')) {
     /**
      * Convert RTF bytes into clean UTF-8 plain text (preserving paragraphs,
      * Unicode \uN characters, and Windows-1252 \'hh punctuation).
+     * @param mixed $rtf
+     * @return mixed
      */
     function hw_import_rtf_to_plain($rtf) {
         $rtf = str_replace(["\r\n", "\r"], "\n", (string) $rtf);
@@ -1799,6 +1809,8 @@ if (!function_exists('hw_import_rtf_to_plain')) {
 if (!function_exists('hw_import_parse_rtf')) {
     /**
      * Parse Rich Text Format (.rtf) manuscripts (Scrivener default export, WordPad, Pages).
+     * @param mixed $filepath
+     * @return mixed
      */
     function hw_import_parse_rtf($filepath) {
         $raw = @file_get_contents($filepath);

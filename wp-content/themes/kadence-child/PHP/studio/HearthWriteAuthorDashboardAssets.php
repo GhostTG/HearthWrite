@@ -10,6 +10,9 @@ if (!defined('ABSPATH')) {
    ASSETS
 ============================================================ */
 
+/**
+ * @return void
+ */
 function hw_author_dashboard_enqueue_assets() {
     if (!hw_author_dashboard_is_studio_page()) {
         return;

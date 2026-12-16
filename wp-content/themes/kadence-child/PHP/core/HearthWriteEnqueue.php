@@ -21,6 +21,8 @@ add_action('wp_enqueue_scripts', function () {
 
 /**
  * Child-theme filesystem path for a file under kadence-child (JS/, CSS/).
+ * @param mixed $relative_with_forward_slashes
+ * @return mixed
  */
 function kchw_hw_child_asset_path($relative_with_forward_slashes) {
     $rel = ltrim(str_replace('\\', '/', (string) $relative_with_forward_slashes), '/');
@@ -29,6 +31,8 @@ function kchw_hw_child_asset_path($relative_with_forward_slashes) {
 
 /**
  * Cache-busting version from filemtime (no __FILE__-based URLs).
+ * @param mixed $relative_with_forward_slashes
+ * @return mixed
  */
 function kchw_hw_child_asset_ver($relative_with_forward_slashes) {
     $path = kchw_hw_child_asset_path($relative_with_forward_slashes);
@@ -49,6 +53,8 @@ function kchw_hw_child_asset_ver($relative_with_forward_slashes) {
 
 /**
  * Public URI under the active child stylesheet directory.
+ * @param mixed $relative_with_forward_slashes
+ * @return mixed
  */
 function kchw_hw_child_asset_uri($relative_with_forward_slashes) {
     $rel = ltrim(str_replace('\\', '/', (string) $relative_with_forward_slashes), '/');
@@ -58,6 +64,7 @@ function kchw_hw_child_asset_uri($relative_with_forward_slashes) {
 /**
  * Preload the two primary self-hosted UI fonts (DM Sans 400 Latin +
  * Cormorant Garamond 600 Latin) so above-the-fold text paints immediately.
+ * @return void
  */
 function kchw_hw_preload_critical_fonts() {
     if (is_admin()) {
@@ -114,6 +121,8 @@ add_filter('script_loader_src', 'kchw_hw_serve_minified_asset', 20);
 
 /**
  * True when the main queried singular post content contains a shortcode.
+ * @param mixed $shortcode_tag
+ * @return mixed
  */
 function kchw_hw_queried_post_has_shortcode($shortcode_tag) {
     if (!is_singular()) {
@@ -128,6 +137,7 @@ function kchw_hw_queried_post_has_shortcode($shortcode_tag) {
 
 /**
  * Collection archive pretty URLs (query var registered by Hearthwrite PHP elsewhere).
+ * @return mixed
  */
 function kchw_hw_is_hearthwrite_collection_archive_route() {
     $slug = get_query_var('hw_collection_slug');
@@ -137,6 +147,7 @@ function kchw_hw_is_hearthwrite_collection_archive_route() {
 /**
  * Homepage / Explore / Collections surfaces that use bleed chrome + homepage CSS.
  * (Name is historical — the "side panels" are now the D2 Quiet hearth flanks.)
+ * @return mixed
  */
 function kchw_hw_side_panels_active() {
     if (is_admin()) {
@@ -173,6 +184,7 @@ function kchw_hw_side_panels_active() {
 /**
  * Homepage D2 Quiet atmosphere — single full-bleed plate from chosen mockup.
  * Body-level fixed; must not live inside .hw-homepage-outer.
+ * @return void
  */
 function kchw_hw_render_hearth_flanks_markup() {
     static $rendered = false;
@@ -212,6 +224,7 @@ function kchw_hw_render_hearth_flanks_markup() {
  * Custom HearthWrite page-transition loading screen markup (top ember progress
  * ribbon + large growing hearth flame that starts as a small ember and builds
  * into a wild flame as the page finishes loading).
+ * @return void
  */
 function kchw_hw_render_page_loader_markup() {
     static $rendered = false;

@@ -7,7 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_profile_library_snapshot')) {
-    /** @return array{continue:int,shelves:array<string,int>,library_url:string} */
+    /**
+     * @return array{continue:int,shelves:array<string,int>,library_url:string}
+     * @param mixed $user_id
+     */
     function hw_profile_library_snapshot($user_id) {
         $rk = 'user_' . absint($user_id);
         $shelves = [
@@ -43,6 +46,8 @@ if (!function_exists('hw_profile_library_snapshot')) {
 if (!function_exists('hw_profile_author_stories')) {
     /**
      * @return list<array{id:int,title:string,url:string,thumb:string,chapters:int,status:string}>
+     * @param mixed $limit
+     * @param mixed $user_id
      */
     function hw_profile_author_stories($user_id, $limit = 8) {
         $posts = get_posts([
@@ -82,6 +87,7 @@ if (!function_exists('hw_profile_author_stories')) {
 if (!function_exists('hw_profile_public_stats')) {
     /**
      * @return array{stories:int,reads:int,followers:int,following:int,rating:float,rating_count:int}
+     * @param mixed $user_id
      */
     function hw_profile_public_stats($user_id) {
         $user_id = absint($user_id);
@@ -137,7 +143,11 @@ if (!function_exists('hw_profile_public_stats')) {
 }
 
 if (!function_exists('hw_profile_author_genres')) {
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @param mixed $limit
+     * @param mixed $user_id
+     */
     function hw_profile_author_genres($user_id, $limit = 8) {
         $user_id = absint($user_id);
         $names = [];
@@ -183,6 +193,11 @@ if (!function_exists('hw_profile_author_genres')) {
 }
 
 if (!function_exists('hw_profile_display_mode_set')) {
+    /**
+     * @param mixed $mode
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_profile_display_mode_set($user_id, $mode) {
         $user_id = absint($user_id);
         $mode = sanitize_key((string) $mode);
@@ -279,6 +294,7 @@ if (!function_exists('hw_profile_default_banner_url')) {
 if (!function_exists('hw_profile_reader_stats')) {
     /**
      * @return array{chapters:int,finished:int,streak:int,trust:int,following:int,ratings:int}
+     * @param mixed $user_id
      */
     function hw_profile_reader_stats($user_id) {
         $user_id = absint($user_id);
@@ -311,12 +327,19 @@ if (!function_exists('hw_profile_reader_stats')) {
 }
 
 if (!function_exists('hw_profile_default_footer_quote')) {
+    /**
+     * @return mixed
+     */
     function hw_profile_default_footer_quote() {
         return __('“A reader lives a thousand lives before they die.”', 'default');
     }
 }
 
 if (!function_exists('hw_profile_footer_quote_get')) {
+    /**
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_profile_footer_quote_get($user_id) {
         $user_id = absint($user_id);
         $custom = sanitize_text_field((string) get_user_meta($user_id, 'hw_profile_footer_quote', true));
@@ -330,6 +353,9 @@ if (!function_exists('hw_profile_reading_card_from_story')) {
      * Build a continue-style card for a specific story (recommend override).
      *
      * @return array{story_id:int,title:string,url:string,thumb:string,progress:int,author:string}|null
+     * @param mixed $allow_private
+     * @param mixed $story_id
+     * @param mixed $user_id
      */
     function hw_profile_reading_card_from_story($user_id, $story_id, $allow_private = false) {
         $user_id = absint($user_id);
@@ -381,6 +407,7 @@ if (!function_exists('hw_profile_reading_picker_options')) {
      * Deduped continue + currently-reading shelf options for Customize.
      *
      * @return list<array{story_id:int,title:string,thumb:string}>
+     * @param mixed $user_id
      */
     function hw_profile_reading_picker_options($user_id) {
         $user_id = absint($user_id);
@@ -419,6 +446,8 @@ if (!function_exists('hw_profile_reading_picker_options')) {
 if (!function_exists('hw_profile_continue_cards')) {
     /**
      * @return list<array{story_id:int,title:string,url:string,thumb:string,progress:int,author:string}>
+     * @param mixed $limit
+     * @param mixed $user_id
      */
     function hw_profile_continue_cards($user_id, $limit = 4) {
         $user_id = absint($user_id);
@@ -471,7 +500,11 @@ if (!function_exists('hw_profile_continue_cards')) {
 }
 
 if (!function_exists('hw_profile_favorite_genres')) {
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @param mixed $limit
+     * @param mixed $user_id
+     */
     function hw_profile_favorite_genres($user_id, $limit = 6) {
         $user_id = absint($user_id);
         $limit = max(1, min(12, (int) $limit));
@@ -514,7 +547,10 @@ if (!function_exists('hw_profile_favorite_genres')) {
 }
 
 if (!function_exists('hw_profile_customize_get')) {
-    /** @return array<string,mixed> */
+    /**
+     * @return array<string,mixed>
+     * @param mixed $user_id
+     */
     function hw_profile_customize_get($user_id) {
         $user_id = absint($user_id);
         $social = get_user_meta($user_id, 'hw_profile_social_json', true);
@@ -560,6 +596,10 @@ if (!function_exists('hw_profile_customize_get')) {
 }
 
 if (!function_exists('hw_profile_format_count')) {
+    /**
+     * @param mixed $n
+     * @return mixed
+     */
     function hw_profile_format_count($n) {
         $n = (int) $n;
         if ($n >= 1000000) {

@@ -80,6 +80,9 @@ if (!function_exists('hw_ui_theme_catalog')) {
 if (!function_exists('hw_ui_theme_user_owns')) {
     /**
      * Whether a user owns a site-wide UI theme from hw_ui_theme_catalog().
+     * @param mixed $key
+     * @param mixed $user_id
+     * @return mixed
      */
     function hw_ui_theme_user_owns($user_id, $key) {
         $key = sanitize_key((string) $key);
@@ -104,6 +107,7 @@ if (!function_exists('hw_ui_theme_owned_catalog')) {
      * Subset of hw_ui_theme_catalog() owned by $user_id.
      *
      * @return array<string,array<string,mixed>>
+     * @param mixed $user_id
      */
     function hw_ui_theme_owned_catalog($user_id = 0) {
         $out = [];
@@ -305,6 +309,7 @@ if (!function_exists('hw_ui_theme_part_keys')) {
 if (!function_exists('hw_ui_theme_parts_get')) {
     /**
      * @return array<string,bool>
+     * @param mixed $user_id
      */
     function hw_ui_theme_parts_get($user_id = 0) {
         $defaults = [];
@@ -332,6 +337,7 @@ if (!function_exists('hw_ui_theme_parts_set')) {
     /**
      * @param array<string,mixed> $parts
      * @return array<string,bool>
+     * @param mixed $user_id
      */
     function hw_ui_theme_parts_set($user_id, array $parts) {
         $user_id = absint($user_id);
@@ -350,6 +356,9 @@ if (!function_exists('hw_ui_theme_parts_set')) {
     }
 }
 
+/**
+ * @return mixed
+ */
 function hw_cursor_fx_scopes() {
     return [
         'off' => __('Off', 'default'),
@@ -359,10 +368,20 @@ function hw_cursor_fx_scopes() {
     ];
 }
 
+/**
+ * @param mixed $fallback
+ * @param mixed $raw
+ * @return mixed
+ */
 function hw_cursor_fx_sanitize($raw, $fallback = 'activities') {
     return is_string($raw) && isset(hw_cursor_fx_scopes()[$raw]) ? $raw : $fallback;
 }
 
+/**
+ * @param mixed $fallback
+ * @param mixed $user_id
+ * @return mixed
+ */
 function hw_cursor_fx_get($user_id = 0, $fallback = 'activities') {
     $user_id = absint($user_id) ?: get_current_user_id();
     return hw_cursor_fx_sanitize($user_id ? get_user_meta($user_id, 'hw_cursor_fx_scope', true) : '', $fallback);

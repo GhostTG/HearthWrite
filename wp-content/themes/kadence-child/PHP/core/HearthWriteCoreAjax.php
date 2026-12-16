@@ -11,6 +11,11 @@ if (!defined('ABSPATH')) {
    FOLLOW / FAVORITE AJAX
 ============================================================ */
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_reader_follows_story($story_id, $reader_key = '') {
     $story_id = (int) $story_id;
     if ($story_id <= 0) {
@@ -30,6 +35,10 @@ function hw_reader_follows_story($story_id, $reader_key = '') {
     return (bool) hw_find_interaction($story_id, 'favorite', $reader_key);
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_story_public_follow_count($story_id) {
     $story_id = (int) $story_id;
     if ($story_id <= 0) {
@@ -40,6 +49,9 @@ function hw_story_public_follow_count($story_id) {
     return $follow + $legacy_favorite;
 }
 
+/**
+ * @return void
+ */
 function hw_ajax_toggle_interaction() {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (function_exists('hw_rate_limit_fail_json')) {
@@ -104,6 +116,9 @@ add_action('wp_ajax_nopriv_hw_toggle_interaction', 'hw_ajax_toggle_interaction')
    STORY VIEW TRACKING AJAX
 ============================================================ */
 
+/**
+ * @return void
+ */
 function hw_ajax_track_story_view() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -125,7 +140,7 @@ function hw_ajax_track_story_view() {
     $already_viewed = isset($_COOKIE[$unique_key]);
 
     if (!$already_viewed) {
-        setcookie($unique_key, '1', time() + MONTH_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
+        setcookie($unique_key, '1', time() + MONTH_IN_SECONDS, defined('COOKIEPATH') ? COOKIEPATH : '/', COOKIE_DOMAIN);
 
         if ($scored) {
             hw_set_int_meta($story_id, 'unique_views', hw_get_int_meta($story_id, 'unique_views') + 1);
@@ -148,6 +163,10 @@ add_action('wp_ajax_nopriv_hw_track_story_view', 'hw_ajax_track_story_view');
    RATING / REVIEW AJAX
 ============================================================ */
 
+/**
+ * @param mixed $value
+ * @return mixed
+ */
 function hw_clean_rating($value) {
     $value = (float) $value;
     if ($value < 0) $value = 0;
@@ -155,6 +174,9 @@ function hw_clean_rating($value) {
     return round($value, 2);
 }
 
+/**
+ * @return void
+ */
 function hw_ajax_submit_review() {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (function_exists('hw_rate_limit_fail_json')) {
@@ -297,6 +319,7 @@ if (!function_exists('hw_react_flag_enabled')) {
      *
      * @param string $constant_name e.g. HW_HOMEPAGE_REACT
      * @param string $filter_name   e.g. hw_homepage_react_enabled
+     * @return mixed
      */
     function hw_react_flag_enabled($constant_name, $filter_name) {
         $qa = hw_react_ui_qa_mode();
@@ -317,6 +340,7 @@ if (!function_exists('hw_core_frontend_data_needed')) {
     /**
      * HearthwriteCore is for PHP story/chapter/library/profile/social rooms.
      * React hubs localize their own nonce â€” skip the extra script there.
+     * @return mixed
      */
     function hw_core_frontend_data_needed() {
         if (is_admin()) {
@@ -360,12 +384,15 @@ if (!function_exists('hw_core_frontend_data_needed')) {
     }
 }
 
+/**
+ * @return void
+ */
 function hw_enqueue_core_frontend_data() {
     if (!hw_core_frontend_data_needed()) {
         return;
     }
 
-    wp_register_script('hw-core-data', '', [], HW_CORE_VERSION, true);
+    wp_register_script('hw-core-data', false, [], HW_CORE_VERSION, true);
     wp_enqueue_script('hw-core-data');
 
     wp_localize_script('hw-core-data', 'HearthwriteCore', [
@@ -379,12 +406,19 @@ add_action('wp_enqueue_scripts', 'hw_enqueue_core_frontend_data');
    CHAPTER LIKE SYSTEM
 ============================================================ */
 
+/**
+ * @param mixed $chapter_id
+ * @return mixed
+ */
 function hw_find_chapter_like($chapter_id) {
     $reader_key = function_exists('hw_current_user_or_guest_key') ? hw_current_user_or_guest_key() : '';
     $row = hw_db_get_chapter_like((int) $chapter_id, $reader_key);
     return !empty($row['id']) ? (int) $row['id'] : 0;
 }
 
+/**
+ * @return void
+ */
 function hw_ajax_toggle_chapter_like() {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (function_exists('hw_rate_limit_fail_json')) {
@@ -441,18 +475,29 @@ add_action('wp_ajax_nopriv_hw_toggle_chapter_like', 'hw_ajax_toggle_chapter_like
    REVIEW VOTE SYSTEM: UPVOTE / DOWNVOTE / NET SCORE
 ============================================================ */
 
+/**
+ * @param mixed $review_id
+ * @return mixed
+ */
 function hw_find_review_vote($review_id) {
     $reader_key = function_exists('hw_current_user_or_guest_key') ? hw_current_user_or_guest_key() : '';
     $row = hw_db_get_review_vote((int) $review_id, $reader_key);
     return !empty($row) ? (int) $row['vote_value'] : 0;
 }
 
+/**
+ * @param mixed $review_id
+ * @return mixed
+ */
 function hw_recalculate_review_vote_score($review_id) {
     $up = (int) hw_review_field($review_id, 'hw_review_upvote_count');
     $down = (int) hw_review_field($review_id, 'hw_review_downvote_count');
     return ['up' => $up, 'down' => $down, 'net' => $up - $down];
 }
 
+/**
+ * @return void
+ */
 function hw_ajax_vote_review() {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (function_exists('hw_rate_limit_fail_json')) {

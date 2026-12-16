@@ -100,6 +100,7 @@ function hw_explore_get_grid_promos() {
 
 /**
  * @param array<string,mixed> $promo
+ * @return mixed
  */
 function hw_explore_render_promo_card_html(array $promo) {
     $variant = sanitize_key((string) ($promo['variant'] ?? 'internal'));
@@ -247,6 +248,9 @@ if (!function_exists('hw_explore_is_cacheable_guest_rest_request')) {
     }
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
         return hw_explore_rest_count_only_response($request);
@@ -478,6 +482,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     return $rest_response;
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
     $cache_key = 'hw_explore_filter_schema_v2';
     $cached = get_transient($cache_key);

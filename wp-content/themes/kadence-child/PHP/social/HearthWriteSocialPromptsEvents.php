@@ -58,7 +58,11 @@ if (!function_exists('hw_social_community_event_dto')) {
 }
 
 if (!function_exists('hw_social_community_prompts_list')) {
-    /** @return array<int, array<string,mixed>> */
+    /**
+     * @return array<int, array<string,mixed>>
+     * @param mixed $community_id
+     * @param mixed $limit
+     */
     function hw_social_community_prompts_list($community_id, $limit = 30) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -86,7 +90,11 @@ if (!function_exists('hw_social_community_prompts_list')) {
 }
 
 if (!function_exists('hw_social_community_events_list')) {
-    /** @return array<int, array<string,mixed>> */
+    /**
+     * @return array<int, array<string,mixed>>
+     * @param mixed $community_id
+     * @param mixed $limit
+     */
     function hw_social_community_events_list($community_id, $limit = 30) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -117,6 +125,8 @@ if (!function_exists('hw_social_community_prompt_save')) {
     /**
      * @param array{id?:int,title:string,body:string,opens_at?:string,closes_at?:string,status?:string} $args
      * @return int|WP_Error prompt id
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_prompt_save($community_id, $user_id, array $args) {
         global $wpdb;
@@ -190,7 +200,13 @@ if (!function_exists('hw_social_community_prompt_save')) {
 }
 
 if (!function_exists('hw_social_community_prompt_set_status')) {
-    /** @return true|WP_Error */
+    /**
+     * @return true|WP_Error
+     * @param mixed $community_id
+     * @param mixed $prompt_id
+     * @param mixed $status
+     * @param mixed $user_id
+     */
     function hw_social_community_prompt_set_status($community_id, $user_id, $prompt_id, $status) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -225,6 +241,8 @@ if (!function_exists('hw_social_community_event_save')) {
     /**
      * @param array{id?:int,title:string,description?:string,location_url?:string,starts_at:string,ends_at?:string,status?:string} $args
      * @return int|WP_Error
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_event_save($community_id, $user_id, array $args) {
         global $wpdb;
@@ -293,7 +311,13 @@ if (!function_exists('hw_social_community_event_save')) {
 }
 
 if (!function_exists('hw_social_community_event_set_status')) {
-    /** @return true|WP_Error */
+    /**
+     * @return true|WP_Error
+     * @param mixed $community_id
+     * @param mixed $event_id
+     * @param mixed $status
+     * @param mixed $user_id
+     */
     function hw_social_community_event_set_status($community_id, $user_id, $event_id, $status) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -329,6 +353,10 @@ if (!function_exists('hw_social_community_prompt_respond')) {
      * Member response → community post linked to prompt.
      *
      * @return int|WP_Error post id
+     * @param mixed $body
+     * @param mixed $community_id
+     * @param mixed $prompt_id
+     * @param mixed $user_id
      */
     function hw_social_community_prompt_respond($community_id, $user_id, $prompt_id, $body) {
         global $wpdb;

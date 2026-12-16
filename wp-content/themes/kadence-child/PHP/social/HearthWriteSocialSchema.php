@@ -10,6 +10,10 @@ if (!defined('ABSPATH')) {
 define('HW_SOCIAL_V2_DB_VERSION', '1.3.0');
 
 if (!function_exists('hw_social_v2_table')) {
+    /**
+     * @param mixed $suffix
+     * @return mixed
+     */
     function hw_social_v2_table($suffix) {
         global $wpdb;
         return $wpdb->prefix . $suffix;
@@ -17,6 +21,9 @@ if (!function_exists('hw_social_v2_table')) {
 }
 
 if (!function_exists('hw_social_v2_install')) {
+    /**
+     * @return void
+     */
     function hw_social_v2_install() {
         global $wpdb;
         $v = (string) get_option('hw_social_v2_db_v', '');
@@ -251,6 +258,9 @@ if (!function_exists('hw_social_v2_seed_catalog')) {
 }
 
 if (!function_exists('hw_social_v2_seed_starter_communities')) {
+    /**
+     * @return void
+     */
     function hw_social_v2_seed_starter_communities() {
         global $wpdb;
         $table = hw_social_v2_table('hw_communities');
@@ -305,7 +315,10 @@ if (!function_exists('hw_social_v2_seed_starter_communities')) {
 }
 
 if (!function_exists('hw_social_v2_migrate_genre_communities')) {
-    /** Idempotent: map legacy genre memberships into first-class communities. */
+    /**
+     * Idempotent: map legacy genre memberships into first-class communities.
+     * @return void
+     */
     function hw_social_v2_migrate_genre_communities() {
         global $wpdb;
         if (get_option('hw_social_v2_genre_mig_1') === '1') {

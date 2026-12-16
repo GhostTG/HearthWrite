@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
 if (!function_exists('hw_ad_analytics_sparkline_from_series')) {
     /**
      * @param array<int, array<string, mixed>> $series
+     * @param mixed $metric_key
+     * @return mixed
      */
     function hw_ad_analytics_sparkline_from_series(array $series, $metric_key) {
         if (count($series) < 2) {
@@ -34,6 +36,7 @@ if (!function_exists('hw_ad_analytics_chart_events_for_range')) {
      *
      * @param array<string, mixed> $range
      * @return list<array{ts:int,type:string,label:string}>
+     * @param mixed $story_id
      */
     function hw_ad_analytics_chart_events_for_range($story_id, array $range) {
         $story_id = absint($story_id);
@@ -148,6 +151,11 @@ if (!function_exists('hw_ad_analytics_chart_events_for_range')) {
 }
 
 if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_build_unique_readers_chart_data($story_id, array $range) {
         global $wpdb;
         $story_id = absint($story_id);
@@ -233,6 +241,7 @@ if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
             ];
         }
 
+        /** @var list<array<string, mixed>> $series Events below mutate rows in place. */
         if (count($series) >= 2) {
             foreach (hw_ad_analytics_chart_events_for_range($story_id, $range) as $event) {
                 $idx = 0;

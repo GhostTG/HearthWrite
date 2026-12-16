@@ -8,6 +8,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_social_community_recount_members')) {
+    /**
+     * @param mixed $community_id
+     * @return void
+     */
     function hw_social_community_recount_members($community_id) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -28,7 +32,10 @@ if (!function_exists('hw_social_community_recount_members')) {
 }
 
 if (!function_exists('hw_social_community_get')) {
-    /** @return array<string,mixed>|null */
+    /**
+     * @return array<string,mixed>|null
+     * @param mixed $id_or_slug
+     */
     function hw_social_community_get($id_or_slug) {
         global $wpdb;
         $table = hw_social_v2_table('hw_communities');
@@ -50,6 +57,7 @@ if (!function_exists('hw_social_community_seed_assets')) {
      * Owner attachment IDs still win in hw_social_community_dto().
      *
      * @return array{cover?:string,icon?:string}
+     * @param mixed $slug
      */
     function hw_social_community_seed_assets($slug) {
         unset($slug);
@@ -137,6 +145,7 @@ if (!function_exists('hw_social_community_dto')) {
     /**
      * @param array<string,mixed> $row
      * @return array<string,mixed>
+     * @param mixed $viewer_id
      */
     function hw_social_community_dto(array $row, $viewer_id = 0) {
         $id = (int) ($row['id'] ?? 0);
@@ -230,7 +239,11 @@ if (!function_exists('hw_social_community_dto')) {
 }
 
 if (!function_exists('hw_social_membership_get')) {
-    /** @return array<string,mixed>|null */
+    /**
+     * @return array<string,mixed>|null
+     * @param mixed $community_id
+     * @param mixed $user_id
+     */
     function hw_social_membership_get($community_id, $user_id) {
         global $wpdb;
         $table = hw_social_v2_table('hw_community_memberships');
@@ -249,6 +262,11 @@ if (!function_exists('hw_social_membership_get')) {
 }
 
 if (!function_exists('hw_social_community_join')) {
+    /**
+     * @param mixed $community_id
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_social_community_join($community_id, $user_id) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -298,6 +316,11 @@ if (!function_exists('hw_social_community_join')) {
 }
 
 if (!function_exists('hw_social_community_leave')) {
+    /**
+     * @param mixed $community_id
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_social_community_leave($community_id, $user_id) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -321,6 +344,7 @@ if (!function_exists('hw_social_community_create')) {
     /**
      * @param array{name:string,description?:string,category_key?:string,rules?:array<int,string>,cover_id?:int,icon_id?:int,story_id?:int} $args
      * @return int|WP_Error
+     * @param mixed $user_id
      */
     function hw_social_community_create($user_id, array $args) {
         global $wpdb;
@@ -420,6 +444,8 @@ if (!function_exists('hw_social_community_create')) {
 if (!function_exists('hw_social_story_community_id')) {
     /**
      * Linked first-class community for a story (post meta), if still active.
+     * @param mixed $story_id
+     * @return mixed
      */
     function hw_social_story_community_id($story_id) {
         $story_id = absint($story_id);
@@ -443,6 +469,8 @@ if (!function_exists('hw_social_ensure_story_community')) {
      * Find or create the React Communities room for a story.
      *
      * @return array{ok:bool,community_id?:int,url?:string,slug?:string,message?:string}
+     * @param mixed $story_id
+     * @param mixed $user_id
      */
     function hw_social_ensure_story_community($story_id, $user_id = 0) {
         $story_id = absint($story_id);

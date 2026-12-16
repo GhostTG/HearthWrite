@@ -147,7 +147,7 @@ if (!function_exists('hw_collections_react_board_from_ids')) {
 
         return [
             'best_story' => $best,
-            'popular' => array_values($ranked_out),
+            'popular' => $ranked_out,
         ];
     }
 }

@@ -11,6 +11,12 @@ if (!defined('ABSPATH')) {
    STORY INTERACTION RECORDS
 ============================================================ */
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_find_interaction($story_id, $type = '', $reader_key = '') {
     $story_id = (int) $story_id;
     $reader_key = $reader_key ?: hw_current_user_or_guest_key();
@@ -57,6 +63,12 @@ function hw_find_interaction($story_id, $type = '', $reader_key = '') {
     return $found;
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_create_interaction($story_id, $type, $reader_key = '') {
     $reader_key = $reader_key ?: hw_current_user_or_guest_key();
     $existing_row = hw_db_get_interaction((int) $story_id, sanitize_text_field($type), sanitize_text_field($reader_key));
@@ -104,6 +116,8 @@ function hw_create_interaction($story_id, $type, $reader_key = '') {
 
 /**
  * Generic interaction lifecycle event (remove).
+ * @param mixed $post_id
+ * @return void
  */
 function hw_emit_interaction_removed_event($post_id) {
     $post_id = absint($post_id);
@@ -132,6 +146,11 @@ function hw_emit_interaction_removed_event($post_id) {
 }
 add_action('before_delete_post', 'hw_emit_interaction_removed_event');
 
+/**
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_get_or_create_interaction($story_id, $type) {
     $reader_key = hw_current_user_or_guest_key();
     $existing = hw_find_interaction($story_id, $type, $reader_key);
@@ -143,10 +162,19 @@ function hw_get_or_create_interaction($story_id, $type) {
    AGGREGATE RECALCULATION
 ============================================================ */
 
+/**
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_count_story_interactions($story_id, $type) {
     return hw_db_count_interactions((int) $story_id, $type);
 }
 
+/**
+ * @param mixed $story_id
+ * @return void
+ */
 function hw_recalculate_basic_aggregates($story_id) {
     if (!hw_is_story($story_id)) return;
 
@@ -154,6 +182,10 @@ function hw_recalculate_basic_aggregates($story_id) {
     hw_set_int_meta($story_id, 'favorite_count', hw_count_story_interactions($story_id, 'favorite'));
 }
 
+/**
+ * @param mixed $story_id
+ * @return void
+ */
 function hw_recalculate_reader_status_counts($story_id) {
     if (!hw_is_story($story_id)) return;
 
@@ -170,6 +202,10 @@ function hw_recalculate_reader_status_counts($story_id) {
     }
 }
 
+/**
+ * @param mixed $story_id
+ * @return void
+ */
 function hw_recalculate_rating_aggregates($story_id) {
     if (!hw_is_story($story_id)) {
         return;
@@ -245,6 +281,10 @@ function hw_recalculate_rating_aggregates($story_id) {
     }
 }
 
+/**
+ * @param mixed $story_id
+ * @return void
+ */
 function hw_recalculate_all_story_aggregates($story_id) {
     hw_recalculate_basic_aggregates($story_id);
     hw_recalculate_reader_status_counts($story_id);

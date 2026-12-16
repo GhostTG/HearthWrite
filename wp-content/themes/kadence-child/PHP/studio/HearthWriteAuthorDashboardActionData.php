@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
 if (!function_exists('hw_author_dashboard_get_action_items')) {
     /**
      * @return array<int, array<string, string>>
+     * @param array<mixed> $story_rows
+     * @param mixed $user_id
      */
     function hw_author_dashboard_get_action_items($user_id, array $story_rows) {
         $user_id = absint($user_id);
@@ -147,6 +149,11 @@ if (!function_exists('hw_author_dashboard_get_action_items')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_continue_draft_url')) {
+    /**
+     * @param array<mixed> $story_rows
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_get_continue_draft_url($user_id, array $story_rows) {
         foreach ($story_rows as $row) {
             if (($row['status'] ?? '') === 'draft' && !empty($row['edit_url'])) {
@@ -164,12 +171,20 @@ if (!function_exists('hw_author_dashboard_get_continue_draft_url')) {
 
 /** @deprecated Use hw_author_dashboard_get_kpis() */
 if (!function_exists('hw_author_dashboard_metric_cards')) {
+    /**
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_metric_cards($user_id) {
         return hw_author_dashboard_get_kpis($user_id);
     }
 }
 
 if (!function_exists('hw_author_dashboard_format_compact')) {
+    /**
+     * @param mixed $value
+     * @return mixed
+     */
     function hw_author_dashboard_format_compact($value) {
         $value = max(0, (float) $value);
         if ($value >= 1000000) {
@@ -183,6 +198,10 @@ if (!function_exists('hw_author_dashboard_format_compact')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_momentum_score')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_momentum_score($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -212,6 +231,9 @@ if (!function_exists('hw_author_dashboard_story_momentum_score')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_overview_mock')) {
+    /**
+     * @return mixed
+     */
     function hw_author_dashboard_get_overview_mock() {
         return [
             'date_range' => 'May 20 – Jun 20, 2026',
@@ -346,7 +368,12 @@ if (!function_exists('hw_author_dashboard_get_overview_mock')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_top_stories_glance')) {
-    /** @deprecated Use hw_ad_build_top_stories_glance() */
+    /**
+     * @deprecated Use hw_ad_build_top_stories_glance()
+     * @param array<mixed> $story_rows
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_get_top_stories_glance($user_id, array $story_rows) {
         return hw_ad_build_top_stories_glance($user_id, $story_rows);
     }

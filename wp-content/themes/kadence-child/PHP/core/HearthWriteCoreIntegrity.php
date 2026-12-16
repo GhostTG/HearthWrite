@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_dedupe_follow_interactions($story_id = 0) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
@@ -144,30 +148,42 @@ function hw_dedupe_follow_interactions($story_id = 0) {
     ];
 }
 
+/**
+ * @return void
+ */
 function hw_run_follow_dedupe_once() {
     if (get_option('hw_follow_dedupe_v1_done') === '1') return;
     $result = hw_dedupe_follow_interactions(0);
     update_option('hw_follow_dedupe_v1_done', '1', false);
-    if (defined('HW_TRACKING_DEBUG_REQUEST_LOGS') && HW_TRACKING_DEBUG_REQUEST_LOGS) {
+    if (defined('HW_TRACKING_DEBUG_REQUEST_LOGS') && constant('HW_TRACKING_DEBUG_REQUEST_LOGS')) {
         error_log('[HW follow dedupe] ' . wp_json_encode($result));
     }
 }
 add_action('init', 'hw_run_follow_dedupe_once', 30);
 
+/**
+ * @return mixed
+ */
 function hw_integrity_debug_enabled() {
-    $flag = defined('HW_TRACKING_DEBUG_REQUEST_LOGS') && HW_TRACKING_DEBUG_REQUEST_LOGS;
+    $flag = defined('HW_TRACKING_DEBUG_REQUEST_LOGS') && constant('HW_TRACKING_DEBUG_REQUEST_LOGS');
     return (bool) apply_filters('hw_integrity_debug_logs', $flag);
 }
 
 /**
  * @param string $message
  * @param array<string,mixed>|mixed $data
+ * @return void
  */
 function hw_integrity_log($message, $data = []) {
     if (!hw_integrity_debug_enabled()) return;
     hw_log('info', 'integrity', $message, is_array($data) ? $data : ['data' => $data]);
 }
 
+/**
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_dedupe_interaction_rows_by_type($type, $story_id = 0) {
     global $wpdb;
     $type = sanitize_text_field((string) $type);
@@ -264,6 +280,10 @@ function hw_dedupe_interaction_rows_by_type($type, $story_id = 0) {
     return ['before' => $before, 'deleted' => $deleted, 'after' => $after];
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_repair_follow_favorite_status_counts($story_id = 0) {
     $story_ids = [];
     if ((int) $story_id > 0) {
@@ -285,6 +305,10 @@ function hw_repair_follow_favorite_status_counts($story_id = 0) {
     return ['stories' => count($story_ids)];
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_recount_review_votes_from_table($story_id = 0) {
     global $wpdb;
     $votes_table = hw_table_name('hw_review_votes');
@@ -372,6 +396,10 @@ function hw_review_handles_for_user($user_id) {
     return array_values(array_unique(array_map('intval', array_merge($handles, (array) $legacy))));
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_recount_chapter_likes_from_table($story_id = 0) {
     global $wpdb;
     $likes_table = hw_table_name('hw_chapter_likes');
@@ -397,6 +425,11 @@ function hw_recount_chapter_likes_from_table($story_id = 0) {
     return ['chapters' => $updated];
 }
 
+/**
+ * @param mixed $story_id
+ * @param mixed $types
+ * @return mixed
+ */
 function hw_dedupe_legacy_interaction_posts($story_id = 0, $types = []) {
     $types = !empty($types) ? array_map('sanitize_text_field', (array) $types) : ['follow', 'favorite', 'reader_status', 'review'];
     $deleted = 0;
@@ -445,6 +478,9 @@ function hw_dedupe_legacy_interaction_posts($story_id = 0, $types = []) {
  * reader-keyed tables, and the seven it missed were simply lost on login.
  *
  * @see wp-content/themes/kadence-child/PHP/HearthWriteReaderStores.php
+ * @param mixed $guest_key
+ * @param mixed $user_key
+ * @return mixed
  */
 function hw_merge_reader_identity($guest_key, $user_key) {
     global $wpdb;
@@ -495,6 +531,11 @@ function hw_merge_reader_identity($guest_key, $user_key) {
 }
 
 
+/**
+ * @param mixed $user
+ * @param mixed $user_login
+ * @return void
+ */
 function hw_merge_guest_identity_on_login($user_login, $user) {
     if (!($user instanceof WP_User)) return;
     $guest_key = !empty($_COOKIE['hw_guest_key']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : '';
@@ -509,6 +550,10 @@ add_action('wp_login', 'hw_merge_guest_identity_on_login', 20, 2);
    ADMIN MANUAL RECALCULATION
 ============================================================ */
 
+/**
+ * @param mixed $post_id
+ * @return void
+ */
 function hw_admin_recalculate_story_on_save($post_id) {
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
     if (get_post_type($post_id) !== 'story') return;
@@ -517,6 +562,10 @@ function hw_admin_recalculate_story_on_save($post_id) {
 }
 add_action('save_post_story', 'hw_admin_recalculate_story_on_save');
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_run_integrity_repair($story_id = 0) {
     $story_id = (int) $story_id;
     $result = [
@@ -552,6 +601,9 @@ function hw_run_integrity_repair($story_id = 0) {
     return $result;
 }
 
+/**
+ * @return void
+ */
 function hw_admin_repair_integrity() {
     if (!current_user_can('manage_options')) wp_die('Forbidden');
     check_admin_referer('hw_repair_integrity');

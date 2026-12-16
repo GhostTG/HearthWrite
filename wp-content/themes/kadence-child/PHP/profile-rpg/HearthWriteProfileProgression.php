@@ -10,7 +10,7 @@ if (!function_exists('hw_profile_showcase_slots_for_mode')) {
     /**
      * @param list<string> $featured
      * @param array<string,int> $highest
-     * @param array<string,array> $catalog
+     * @param array<string,array<mixed>> $catalog
      * @param string $mode reader|author
      * @return list<string>
      */
@@ -58,10 +58,11 @@ if (!function_exists('hw_profile_showcase_slots_for_mode')) {
 if (!function_exists('hw_profile_render_showcase_for_mode')) {
     /**
      * @param list<string> $slots
-     * @param array<string,array> $catalog
+     * @param array<string,array<mixed>> $catalog
      * @param array<string,int> $highest
      * @param string $mode
      * @param bool $prog_v2
+     * @return mixed
      */
     function hw_profile_render_showcase_for_mode(array $slots, array $catalog, array $highest, $mode, $prog_v2) {
         $mode = ($mode === 'author') ? 'author' : 'reader';
@@ -149,7 +150,10 @@ if (!function_exists('hw_profile_hero_stats_defaults')) {
 }
 
 if (!function_exists('hw_profile_hero_stats_get')) {
-    /** @return array{reader:list<string>,author:list<string>} */
+    /**
+     * @return array{reader:list<string>,author:list<string>}
+     * @param mixed $user_id
+     */
     function hw_profile_hero_stats_get($user_id) {
         $user_id = absint($user_id);
         $defaults = hw_profile_hero_stats_defaults();
@@ -192,6 +196,7 @@ if (!function_exists('hw_profile_hero_stats_save')) {
     /**
      * @param array<string,mixed> $input
      * @return array{reader:list<string>,author:list<string>}
+     * @param mixed $user_id
      */
     function hw_profile_hero_stats_save($user_id, array $input) {
         $user_id = absint($user_id);
@@ -241,6 +246,8 @@ if (!function_exists('hw_profile_hero_stat_value')) {
     /**
      * @param array<string,mixed> $ctx
      * @return array{display:string,raw:int|float|string,mod:string}
+     * @param mixed $key
+     * @param mixed $mode
      */
     function hw_profile_hero_stat_value($mode, $key, array $ctx) {
         $mode = $mode === 'author' ? 'author' : 'reader';
@@ -304,6 +311,8 @@ if (!function_exists('hw_profile_render_hero_stats_strip')) {
     /**
      * @param list<string> $keys
      * @param array<string,mixed> $ctx
+     * @param mixed $mode
+     * @return void
      */
     function hw_profile_render_hero_stats_strip($mode, array $keys, array $ctx) {
         $mode = $mode === 'author' ? 'author' : 'reader';
@@ -337,6 +346,11 @@ if (!function_exists('hw_profile_render_hero_stats_strip')) {
 }
 
 if (!function_exists('hw_profile_badge_blurb')) {
+    /**
+     * @param array<mixed> $def
+     * @param mixed $tier
+     * @return mixed
+     */
     function hw_profile_badge_blurb(array $def, $tier) {
         $title = (string) ($def['title'] ?? '');
         $track = (string) ($def['track'] ?? '');
@@ -360,6 +374,10 @@ if (!function_exists('hw_profile_badge_blurb')) {
 }
 
 if (!function_exists('hw_profile_reason_label')) {
+    /**
+     * @param mixed $reason
+     * @return mixed
+     */
     function hw_profile_reason_label($reason) {
         $reason = sanitize_key((string) $reason);
         $map = [
@@ -394,6 +412,12 @@ if (!function_exists('hw_profile_reason_label')) {
 }
 
 if (!function_exists('hw_profile_render_seal')) {
+    /**
+     * @param mixed $streak
+     * @param array<mixed> $tier
+     * @param mixed $track
+     * @return mixed
+     */
     function hw_profile_render_seal($track, array $tier, $streak = 0) {
         $is_author = $track === 'author';
         $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
@@ -446,6 +470,12 @@ if (!function_exists('hw_profile_render_seal')) {
 }
 
 if (!function_exists('hw_profile_render_badge_card')) {
+    /**
+     * @param mixed $featured
+     * @param array<mixed> $row
+     * @param mixed $selectable
+     * @return mixed
+     */
     function hw_profile_render_badge_card(array $row, $selectable = false, $featured = false) {
         $tier = (int) ($row['tier'] ?? 0);
         $locked = !empty($row['locked']);

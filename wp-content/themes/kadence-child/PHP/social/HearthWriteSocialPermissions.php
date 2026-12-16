@@ -62,7 +62,10 @@ if (!function_exists('hw_social_community_member_caps')) {
 }
 
 if (!function_exists('hw_social_community_settings_array')) {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<mixed> $community_row
+     */
     function hw_social_community_settings_array(array $community_row) {
         $settings = json_decode((string) ($community_row['settings'] ?? ''), true);
         return is_array($settings) ? $settings : [];
@@ -74,6 +77,7 @@ if (!function_exists('hw_social_community_moderator_caps_resolved')) {
      * Community-level default caps for moderators (never includes transfer_ownership).
      *
      * @return array<string, bool>
+     * @param array<mixed> $community_row
      */
     function hw_social_community_moderator_caps_resolved(array $community_row) {
         $defaults = hw_social_community_default_moderator_caps();
@@ -94,7 +98,10 @@ if (!function_exists('hw_social_community_moderator_caps_resolved')) {
 }
 
 if (!function_exists('hw_social_membership_caps_decoded')) {
-    /** @return array<string, bool>|null */
+    /**
+     * @return array<string, bool>|null
+     * @param mixed $membership_row
+     */
     function hw_social_membership_caps_decoded($membership_row) {
         if (!is_array($membership_row)) {
             return null;
@@ -120,6 +127,8 @@ if (!function_exists('hw_social_membership_caps_decoded')) {
 if (!function_exists('hw_social_community_permissions_for_user')) {
     /**
      * @return array<string, bool>
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_permissions_for_user($community_id, $user_id) {
         $community_id = absint($community_id);
@@ -164,6 +173,8 @@ if (!function_exists('hw_social_community_permissions_for_user')) {
 if (!function_exists('hw_social_community_role_rank')) {
     /**
      * Higher number = higher authority. owner (3) > moderator (2) > member (1).
+     * @param mixed $role
+     * @return mixed
      */
     function hw_social_community_role_rank($role) {
         switch (sanitize_key((string) $role)) {
@@ -184,6 +195,8 @@ if (!function_exists('hw_social_community_effective_role')) {
      * Membership role for moderation hierarchy. Site admins act as owner-rank.
      *
      * @return string owner|moderator|member|''
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_effective_role($community_id, $user_id) {
         $community_id = absint($community_id);
@@ -210,6 +223,10 @@ if (!function_exists('hw_social_community_effective_role')) {
 if (!function_exists('hw_social_community_can_act_on_member')) {
     /**
      * True when actor outranks target (never self). Used for kick/ban and role edits.
+     * @param mixed $actor_id
+     * @param mixed $community_id
+     * @param mixed $target_user_id
+     * @return mixed
      */
     function hw_social_community_can_act_on_member($community_id, $actor_id, $target_user_id) {
         $actor_id = absint($actor_id);
@@ -245,6 +262,11 @@ if (!function_exists('hw_social_community_membership_muted_until')) {
 }
 
 if (!function_exists('hw_social_community_is_muted')) {
+    /**
+     * @param mixed $community_id
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_social_community_is_muted($community_id, $user_id) {
         $m = hw_social_membership_get($community_id, $user_id);
         if (!$m || ($m['status'] ?? '') !== 'active') {
@@ -259,6 +281,8 @@ if (!function_exists('hw_social_community_assert_can_speak')) {
      * Members may post/comment unless timed out.
      *
      * @return true|WP_Error
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_assert_can_speak($community_id, $user_id) {
         $community_id = absint($community_id);
@@ -282,6 +306,12 @@ if (!function_exists('hw_social_community_assert_can_speak')) {
 }
 
 if (!function_exists('hw_social_community_user_can')) {
+    /**
+     * @param mixed $cap
+     * @param mixed $community_id
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_social_community_user_can($community_id, $user_id, $cap) {
         $cap = sanitize_key((string) $cap);
         if ($cap === '' || !in_array($cap, hw_social_community_cap_keys(), true)) {

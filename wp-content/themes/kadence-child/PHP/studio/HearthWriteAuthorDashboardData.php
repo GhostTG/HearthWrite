@@ -11,6 +11,10 @@ if (!defined('ABSPATH')) {
 ============================================================ */
 
 if (!function_exists('hw_author_dashboard_format_number')) {
+    /**
+     * @param mixed $value
+     * @return mixed
+     */
     function hw_author_dashboard_format_number($value) {
         return number_format_i18n(max(0, (int) $value));
     }
@@ -19,6 +23,7 @@ if (!function_exists('hw_author_dashboard_format_number')) {
 if (!function_exists('hw_author_dashboard_get_author_story_ids')) {
     /**
      * @return int[]
+     * @param mixed $user_id
      */
     function hw_author_dashboard_get_author_story_ids($user_id) {
         $user_id = absint($user_id);
@@ -40,6 +45,10 @@ if (!function_exists('hw_author_dashboard_get_author_story_ids')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_chapter_count')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_chapter_count($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -101,6 +110,10 @@ if (!function_exists('hw_author_dashboard_get_author_content_post_ids')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_reads')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_reads($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -117,6 +130,10 @@ if (!function_exists('hw_author_dashboard_story_reads')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_followers')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_followers($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -129,6 +146,10 @@ if (!function_exists('hw_author_dashboard_story_followers')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_rating')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_rating($story_id) {
         $story_id = absint($story_id);
         foreach (['hw_weighted_rating_overall', 'rating_weighted', 'rating'] as $key) {
@@ -142,6 +163,10 @@ if (!function_exists('hw_author_dashboard_story_rating')) {
 }
 
 if (!function_exists('hw_author_dashboard_story_momentum_label')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_author_dashboard_story_momentum_label($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -163,6 +188,10 @@ if (!function_exists('hw_author_dashboard_story_momentum_label')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_total_reads')) {
+    /**
+     * @param array<mixed> $story_ids
+     * @return mixed
+     */
     function hw_author_dashboard_get_total_reads(array $story_ids) {
         $total = 0;
         foreach ($story_ids as $story_id) {
@@ -173,6 +202,10 @@ if (!function_exists('hw_author_dashboard_get_total_reads')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_total_followers')) {
+    /**
+     * @param array<mixed> $story_ids
+     * @return mixed
+     */
     function hw_author_dashboard_get_total_followers(array $story_ids) {
         $total = 0;
         foreach ($story_ids as $story_id) {
@@ -183,6 +216,10 @@ if (!function_exists('hw_author_dashboard_get_total_followers')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_total_comments')) {
+    /**
+     * @param array<mixed> $story_ids
+     * @return mixed
+     */
     function hw_author_dashboard_get_total_comments(array $story_ids) {
         $post_ids = hw_author_dashboard_get_author_content_post_ids($story_ids);
         if (empty($post_ids)) {
@@ -200,6 +237,8 @@ if (!function_exists('hw_author_dashboard_get_total_comments')) {
 if (!function_exists('hw_author_dashboard_get_total_revenue')) {
     /**
      * Monetization not wired â€” placeholder raw cents/dollars for filters.
+     * @param array<mixed> $story_ids
+     * @return mixed
      */
     function hw_author_dashboard_get_total_revenue(array $story_ids) {
         $total = 0.0;
@@ -214,6 +253,10 @@ if (!function_exists('hw_author_dashboard_get_total_revenue')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_kpis')) {
+    /**
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_get_kpis($user_id) {
         $user_id = absint($user_id);
         $story_ids = hw_author_dashboard_get_author_story_ids($user_id);
@@ -261,6 +304,7 @@ if (!function_exists('hw_author_dashboard_get_kpis')) {
 if (!function_exists('hw_author_dashboard_get_story_rows')) {
     /**
      * @return array<int, array<string, mixed>>
+     * @param mixed $user_id
      */
     function hw_author_dashboard_get_story_rows($user_id) {
         $user_id = absint($user_id);
@@ -295,6 +339,10 @@ if (!function_exists('hw_author_dashboard_get_story_rows')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_recent_activity')) {
+    /**
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_get_recent_activity($user_id) {
         $user_id = absint($user_id);
         $story_ids = hw_author_dashboard_get_author_story_ids($user_id);
@@ -344,6 +392,9 @@ if (!function_exists('hw_author_dashboard_get_momentum')) {
      * V1 heuristic author health chips â€” replace with analytics later.
      *
      * @return array<int, array<string, string>>
+     * @param array<mixed> $kpis
+     * @param array<mixed> $story_rows
+     * @param mixed $user_id
      */
     function hw_author_dashboard_get_momentum($user_id, array $kpis, array $story_rows) {
         $user_id = absint($user_id);

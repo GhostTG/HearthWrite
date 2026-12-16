@@ -7,15 +7,25 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * @param mixed $suffix
+ * @return mixed
+ */
 function hw_table_name($suffix) {
     global $wpdb;
     return $wpdb->prefix . $suffix;
 }
 
+/**
+ * @return mixed
+ */
 function hw_now_mysql() {
     return current_time('mysql');
 }
 
+/**
+ * @return void
+ */
 function hw_install_scalable_tables() {
     global $wpdb;
     $installed = get_option('hw_scalable_storage_version');
@@ -105,6 +115,9 @@ function hw_install_scalable_tables() {
 }
 // Installed via hw_schema_installers(); see HearthWriteSchema.php.
 
+/**
+ * @return void
+ */
 function hw_backfill_scalable_storage_once() {
     if (get_option('hw_scalable_storage_backfilled') === '1') return;
     $query = new WP_Query([
@@ -149,16 +162,26 @@ add_action('init', 'hw_backfill_scalable_storage_once', 20);
    BASIC HELPERS
 ============================================================ */
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_is_story($story_id) {
     return $story_id && get_post_type($story_id) === 'story';
 }
 
+/**
+ * @return mixed
+ */
 function hw_get_story_id_from_request() {
     // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify check_ajax_referer('hw_story_nonce', 'nonce') before calling.
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     return hw_is_story($story_id) ? $story_id : 0;
 }
 
+/**
+ * @return mixed
+ */
 function hw_current_user_or_guest_key() {
     if (is_user_logged_in()) {
         return 'user_' . get_current_user_id();
@@ -166,37 +189,71 @@ function hw_current_user_or_guest_key() {
 
     if (empty($_COOKIE['hw_guest_key'])) {
         $key = 'guest_' . wp_generate_uuid4();
-        setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
+        setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, defined('COOKIEPATH') ? COOKIEPATH : '/', COOKIE_DOMAIN);
         $_COOKIE['hw_guest_key'] = $key;
     }
 
     return sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key']));
 }
 
+/**
+ * @param mixed $message
+ * @return void
+ */
 function hw_json_fail($message = 'Something went wrong.') {
     wp_send_json_error(['message' => $message]);
 }
 
+/**
+ * @param mixed $data
+ * @return void
+ */
 function hw_json_success($data = []) {
     wp_send_json_success($data);
 }
 
+/**
+ * @param mixed $key
+ * @param mixed $post_id
+ * @return mixed
+ */
 function hw_get_int_meta($post_id, $key) {
     return (int) get_post_meta($post_id, $key, true);
 }
 
+/**
+ * @param mixed $key
+ * @param mixed $post_id
+ * @param mixed $value
+ * @return void
+ */
 function hw_set_int_meta($post_id, $key, $value) {
     update_post_meta($post_id, $key, max(0, (int) $value));
 }
 
+/**
+ * @param mixed $key
+ * @param mixed $post_id
+ * @return mixed
+ */
 function hw_get_float_meta($post_id, $key) {
     return (float) get_post_meta($post_id, $key, true);
 }
 
+/**
+ * @param mixed $value
+ * @return mixed
+ */
 function hw_is_valid_rating_value($value) {
     return is_numeric($value) && (float) $value > 0;
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_db_get_interaction($story_id, $type, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
@@ -212,6 +269,12 @@ function hw_db_get_interaction($story_id, $type, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $reader_key
+ * @param array<mixed> $story_ids
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_db_get_reader_statuses_for_stories(array $story_ids, $reader_key, $type = 'reader_status') {
     global $wpdb;
     $ids = array_values(array_unique(array_filter(array_map('absint', $story_ids))));
@@ -261,6 +324,14 @@ function hw_db_get_reader_statuses_for_stories(array $story_ids, $reader_key, $t
     return $map;
 }
 
+/**
+ * @param mixed $post_id
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @param mixed $type
+ * @param mixed $value
+ * @return void
+ */
 function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $post_id = 0) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
@@ -289,6 +360,12 @@ function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $p
     );
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $story_id
+ * @param mixed $type
+ * @return mixed
+ */
 function hw_db_delete_interaction($story_id, $type, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
@@ -303,6 +380,12 @@ function hw_db_delete_interaction($story_id, $type, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $story_id
+ * @param mixed $type
+ * @param mixed $value
+ * @return mixed
+ */
 function hw_db_count_interactions($story_id, $type, $value = null) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
@@ -327,6 +410,11 @@ function hw_db_count_interactions($story_id, $type, $value = null) {
     );
 }
 
+/**
+ * @param mixed $chapter_id
+ * @param mixed $reader_key
+ * @return mixed
+ */
 function hw_db_get_chapter_like($chapter_id, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_chapter_likes');
@@ -341,6 +429,11 @@ function hw_db_get_chapter_like($chapter_id, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $chapter_id
+ * @param mixed $reader_key
+ * @return mixed
+ */
 function hw_db_insert_chapter_like($chapter_id, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_chapter_likes');
@@ -359,6 +452,11 @@ function hw_db_insert_chapter_like($chapter_id, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $chapter_id
+ * @param mixed $reader_key
+ * @return mixed
+ */
 function hw_db_delete_chapter_like($chapter_id, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_chapter_likes');
@@ -369,6 +467,11 @@ function hw_db_delete_chapter_like($chapter_id, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $review_id
+ * @return mixed
+ */
 function hw_db_get_review_vote($review_id, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_review_votes');
@@ -383,6 +486,12 @@ function hw_db_get_review_vote($review_id, $reader_key) {
     );
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $review_id
+ * @param mixed $vote_value
+ * @return mixed
+ */
 function hw_db_set_review_vote($review_id, $reader_key, $vote_value) {
     global $wpdb;
     $table = hw_table_name('hw_review_votes');
@@ -404,6 +513,11 @@ function hw_db_set_review_vote($review_id, $reader_key, $vote_value) {
     );
 }
 
+/**
+ * @param mixed $reader_key
+ * @param mixed $review_id
+ * @return mixed
+ */
 function hw_db_delete_review_vote($review_id, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_review_votes');

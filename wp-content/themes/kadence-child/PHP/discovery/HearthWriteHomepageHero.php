@@ -7,6 +7,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * @return mixed
+ */
 function hw_home_get_weekly_prompt_url() {
     $url = (string) apply_filters('hw_home_weekly_prompt_url', '');
     if ($url !== '') return $url;
@@ -20,6 +23,10 @@ function hw_home_get_weekly_prompt_url() {
     return '';
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_home_get_story_chapter_count($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0) {
@@ -65,6 +72,17 @@ function hw_home_get_story_chapter_count($story_id) {
     return count($q2->posts ?: []);
 }
 
+/**
+ * @param mixed $featured_story
+ * @param mixed $hidden_gems
+ * @param mixed $limit
+ * @param mixed $popular
+ * @param mixed $random_story
+ * @param mixed $recent
+ * @param mixed $snapshot
+ * @param mixed $trending
+ * @return mixed
+ */
 function hw_home_build_hero_slides($snapshot, $featured_story, $trending, $popular, $hidden_gems = [], $recent = [], $random_story = null, $limit = 5) {
     $slides = [];
     $seen = [];
@@ -130,6 +148,10 @@ function hw_home_build_hero_slides($snapshot, $featured_story, $trending, $popul
     return array_slice($slides, 0, $limit);
 }
 
+/**
+ * @param mixed $story
+ * @return mixed
+ */
 function hw_home_hidden_gem_detail($story) {
     $story_id = (int) ($story['id'] ?? 0);
     $chapter = hw_home_get_latest_published_chapter_row($story_id);
@@ -144,12 +166,12 @@ function hw_home_hidden_gem_detail($story) {
  * Build a deduped client-side pool for Random Story shuffle (snapshot-hydrated rows only; no new ranking queries).
  * Order: current random, hidden gems, then featured / trending / popular / recent until $max_entries.
  *
- * @param array|null $random_detail hw_home_hidden_gem_detail shape or null.
- * @param array      $hidden_gem_details list of detail arrays.
- * @param array|null $featured
- * @param array      $trending
- * @param array      $popular
- * @param array      $recent raw recent rows (not padded display rows).
+ * @param array<mixed>|null $random_detail hw_home_hidden_gem_detail shape or null.
+ * @param array<mixed>      $hidden_gem_details list of detail arrays.
+ * @param array<mixed>|null $featured
+ * @param array<mixed>      $trending
+ * @param array<mixed>      $popular
+ * @param array<mixed>      $recent raw recent rows (not padded display rows).
  * @param int        $max_entries
  * @return array<int, array<string, mixed>>
  */
@@ -220,6 +242,10 @@ function hw_home_build_random_shuffle_pool($random_detail, array $hidden_gem_det
     return array_values($by_id);
 }
 
+/**
+ * @param mixed $n
+ * @return mixed
+ */
 function hw_home_format_stat_number($n) {
     $n = (int) $n;
     if ($n >= 1000000) {
@@ -231,6 +257,11 @@ function hw_home_format_stat_number($n) {
     return (string) number_format_i18n($n);
 }
 
+/**
+ * @param mixed $max
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_home_get_story_genre_chips($story_id, $max = 4) {
     $story_id = absint($story_id);
     $max = max(1, (int) $max);
@@ -247,13 +278,14 @@ function hw_home_get_story_genre_chips($story_id, $max = 4) {
     if (empty($names)) {
         return ['Fantasy'];
     }
-    return array_slice(array_values($names), 0, $max);
+    return array_slice($names, 0, $max);
 }
 
 /**
  * Story card row enriched for the React featured-stories stack.
  *
  * @return array<string,mixed>|null
+ * @param mixed $story_id
  */
 function hw_home_enrich_story_card_for_featured($story_id) {
     $row = hw_home_get_story_card_data($story_id);
@@ -272,7 +304,7 @@ function hw_home_enrich_story_card_for_featured($story_id) {
             }
         }
     }
-    $row['tags'] = array_slice(array_values($tag_names), 0, 3);
+    $row['tags'] = array_slice($tag_names, 0, 3);
     $row['recommend_percent'] = max(0, min(100, (float) get_post_meta($story_id, 'recommend_percent', true)));
     return $row;
 }
@@ -280,7 +312,8 @@ function hw_home_enrich_story_card_for_featured($story_id) {
 /**
  * Curated featured-story cards for the React homepage stack.
  *
- * @return array<int,array<string,mixed>>
+ * @return list<int>
+ * @param mixed $limit
  */
 function hw_home_collect_featured_story_ids($limit = 5) {
     $limit = max(1, min(8, (int) $limit));
@@ -334,6 +367,7 @@ function hw_home_collect_featured_story_ids($limit = 5) {
  * Curated featured-story cards for the React homepage stack.
  *
  * @return array<int,array<string,mixed>>
+ * @param mixed $limit
  */
 function hw_home_build_featured_stories_cards($limit = 5) {
     $out = [];
@@ -346,6 +380,9 @@ function hw_home_build_featured_stories_cards($limit = 5) {
     return $out;
 }
 
+/**
+ * @return mixed
+ */
 function hw_home_get_platform_stats_row() {
     $cache_key = 'hw_home_platform_stats_v3';
     $cached = get_transient($cache_key);

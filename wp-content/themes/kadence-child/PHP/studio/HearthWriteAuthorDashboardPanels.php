@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_author_dashboard_get_active_panel')) {
+    /**
+     * @param mixed $forced
+     * @return mixed
+     */
     function hw_author_dashboard_get_active_panel($forced = null) {
         if ($forced !== null && $forced !== '') {
             return sanitize_key((string) $forced);
@@ -26,6 +30,11 @@ if (!function_exists('hw_author_dashboard_get_active_panel')) {
 }
 
 if (!function_exists('hw_author_dashboard_panel_url')) {
+    /**
+     * @param array<mixed> $query
+     * @param mixed $slug
+     * @return mixed
+     */
     function hw_author_dashboard_panel_url($slug, array $query = []) {
         $studio_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
@@ -39,6 +48,11 @@ if (!function_exists('hw_author_dashboard_panel_url')) {
 }
 
 if (!function_exists('hw_author_dashboard_render_panel')) {
+    /**
+     * @param mixed $panel
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_author_dashboard_render_panel($user_id, $panel = null) {
         $user_id = absint($user_id);
         $panel = hw_author_dashboard_get_active_panel($panel);
@@ -123,6 +137,10 @@ if (!function_exists('hw_author_dashboard_render_panel')) {
 
 
 if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
+    /**
+     * @param mixed $panel
+     * @return mixed
+     */
     function hw_author_dashboard_render_workspace_placeholder($panel) {
         $panel = sanitize_key((string) $panel);
         $defs = [
@@ -177,6 +195,10 @@ if (!function_exists('hw_author_dashboard_render_workspace_placeholder')) {
 }
 
 if (!function_exists('hw_author_dashboard_render_coming_soon')) {
+    /**
+     * @param mixed $panel
+     * @return mixed
+     */
     function hw_author_dashboard_render_coming_soon($panel) {
         $items = hw_author_dashboard_nav_items();
         $label = $panel;
@@ -202,6 +224,9 @@ if (!function_exists('hw_author_dashboard_render_coming_soon')) {
 }
 
 if (!function_exists('hw_author_dashboard_nav_items')) {
+    /**
+     * @return mixed
+     */
     function hw_author_dashboard_nav_items() {
         return [
             ['slug' => 'overview', 'label' => __('Overview', 'default'), 'icon' => 'fire'],
@@ -220,6 +245,10 @@ if (!function_exists('hw_author_dashboard_nav_items')) {
 }
 
 if (!function_exists('hw_author_dashboard_icon')) {
+    /**
+     * @param mixed $name
+     * @return mixed
+     */
     function hw_author_dashboard_icon($name) {
         if (function_exists('hw_icon')) {
             return hw_icon($name, 'hw-author-dash__icon');

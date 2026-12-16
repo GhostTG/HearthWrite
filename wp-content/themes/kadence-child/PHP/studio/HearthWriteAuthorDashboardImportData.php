@@ -1284,6 +1284,10 @@ if (!function_exists('hw_import_sideload_data_uri_cover')) {
     /**
      * Save an extracted EPUB data-URI cover image to the WP Media Library and
      * attach it as the story's featured image (if not already set).
+     * @param mixed $data_uri
+     * @param mixed $story_id
+     * @param mixed $title
+     * @return mixed
      */
     function hw_import_sideload_data_uri_cover($story_id, $data_uri, $title = '') {
         $story_id = absint($story_id);
@@ -1343,6 +1347,8 @@ if (!function_exists('hw_import_check_simhash_collisions')) {
      *
      * @param list<array<string,mixed>> $chapters
      * @return array{collision:bool,cross_user:bool,matched_story_id:int,message:string}
+     * @param mixed $exclude_story_id
+     * @param mixed $user_id
      */
     function hw_import_check_simhash_collisions(array $chapters, $user_id, $exclude_story_id = 0) {
         $empty = ['collision' => false, 'cross_user' => false, 'matched_story_id' => 0, 'message' => ''];
@@ -1424,6 +1430,7 @@ if (!function_exists('hw_import_ajax_sync_new_chapters')) {
     /**
      * Incrementally pull newly published chapters from a verified URL import source
      * without overwriting chapters already edited on HearthWrite.
+     * @return void
      */
     function hw_import_ajax_sync_new_chapters() {
         hw_import_check_auth();

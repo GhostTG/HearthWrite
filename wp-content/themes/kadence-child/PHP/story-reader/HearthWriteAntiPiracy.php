@@ -26,6 +26,8 @@ if (!function_exists('hw_anti_piracy_encode_watermark')) {
     /**
      * Encode a short ASCII payload into invisible zero-width Unicode characters
      * using 2-bit quaternary encoding wrapped in sentinel markers.
+     * @param mixed $payload
+     * @return mixed
      */
     function hw_anti_piracy_encode_watermark($payload) {
         $payload = substr((string) $payload, 0, 48);
@@ -53,6 +55,7 @@ if (!function_exists('hw_anti_piracy_decode_watermark')) {
      * Decode an invisible forensic watermark from copied/leaked text.
      *
      * @return string Decoded payload (e.g. "u12:c45:s7") or empty string if none found.
+     * @param mixed $text
      */
     function hw_anti_piracy_decode_watermark($text) {
         $text = (string) $text;
@@ -93,6 +96,11 @@ if (!function_exists('hw_anti_piracy_decode_watermark')) {
 }
 
 if (!function_exists('hw_anti_piracy_viewer_fingerprint')) {
+    /**
+     * @param mixed $chapter_id
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_anti_piracy_viewer_fingerprint($chapter_id, $story_id) {
         $uid = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
         if ($uid > 0) {
@@ -182,6 +190,10 @@ if (!function_exists('hw_anti_piracy_protect_chapter_html')) {
 /* ─── 3. RSS Feed Excerpt Lock & WP Core REST Chapter Redaction ──── */
 
 if (!function_exists('hw_anti_piracy_lock_rss_chapter')) {
+    /**
+     * @param mixed $content
+     * @return mixed
+     */
     function hw_anti_piracy_lock_rss_chapter($content) {
         if (get_post_type() !== 'chapter') {
             return $content;
@@ -198,6 +210,10 @@ if (!function_exists('hw_anti_piracy_lock_wp_rest_chapter')) {
     /**
      * Prevent unauthenticated bulk scraping via /wp-json/wp/v2/chapter.
      * Authors/editors who can edit the chapter still receive full fields.
+     * @param mixed $post
+     * @param mixed $request
+     * @param mixed $response
+     * @return mixed
      */
     function hw_anti_piracy_lock_wp_rest_chapter($response, $post, $request) {
         if (!($response instanceof WP_REST_Response) || !($post instanceof WP_Post)) {
@@ -227,6 +243,10 @@ add_filter('rest_prepare_chapter', 'hw_anti_piracy_lock_wp_rest_chapter', 99, 3)
 /* ─── 4. Burst-Scraping Velocity Guard, Honeypot Trap & REST Guard ─ */
 
 if (!function_exists('hw_anti_piracy_ip_hash')) {
+    /**
+     * @param mixed $ip
+     * @return mixed
+     */
     function hw_anti_piracy_ip_hash($ip = null) {
         $ip = $ip !== null ? (string) $ip : (isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '0.0.0.0');
         $salt = defined('NONCE_SALT') ? NONCE_SALT : 'hw-ap';
@@ -235,6 +255,10 @@ if (!function_exists('hw_anti_piracy_ip_hash')) {
 }
 
 if (!function_exists('hw_anti_piracy_mark_trapped')) {
+    /**
+     * @param mixed $ip
+     * @return void
+     */
     function hw_anti_piracy_mark_trapped($ip = null) {
         $key = 'hw_ap_trap_' . hw_anti_piracy_ip_hash($ip);
         set_transient($key, time(), DAY_IN_SECONDS);
@@ -242,6 +266,10 @@ if (!function_exists('hw_anti_piracy_mark_trapped')) {
 }
 
 if (!function_exists('hw_anti_piracy_is_trapped')) {
+    /**
+     * @param mixed $ip
+     * @return mixed
+     */
     function hw_anti_piracy_is_trapped($ip = null) {
         if (current_user_can('manage_options')) {
             return false;
@@ -252,6 +280,10 @@ if (!function_exists('hw_anti_piracy_is_trapped')) {
 }
 
 if (!function_exists('hw_anti_piracy_is_scraper_ua')) {
+    /**
+     * @param mixed $ua
+     * @return mixed
+     */
     function hw_anti_piracy_is_scraper_ua($ua) {
         $ua = strtolower(trim((string) $ua));
         if ($ua === '') {
@@ -417,6 +449,9 @@ add_action('admin_menu', static function () {
 }, 25);
 
 if (!function_exists('hw_anti_piracy_render_admin_decoder')) {
+    /**
+     * @return void
+     */
     function hw_anti_piracy_render_admin_decoder() {
         if (!current_user_can('manage_options')) {
             wp_die(esc_html__('Unauthorized.', 'default'), 403);

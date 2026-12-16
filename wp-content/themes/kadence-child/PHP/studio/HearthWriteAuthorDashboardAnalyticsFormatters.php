@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_ad_analytics_panel_url')) {
+    /**
+     * @param array<mixed> $query
+     * @return mixed
+     */
     function hw_ad_analytics_panel_url(array $query = []) {
         unset($query['hw_demo']);
         return hw_author_dashboard_panel_url('analytics', $query);
@@ -14,6 +18,11 @@ if (!function_exists('hw_ad_analytics_panel_url')) {
 }
 
 if (!function_exists('hw_ad_analytics_selected_story_id')) {
+    /**
+     * @param mixed $author_id
+     * @param array<mixed> $story_ids
+     * @return mixed
+     */
     function hw_ad_analytics_selected_story_id($author_id, array $story_ids) {
         $author_id = absint($author_id);
         $story_ids = array_values(array_filter(array_map('absint', $story_ids)));
@@ -35,6 +44,9 @@ if (!function_exists('hw_ad_analytics_selected_story_id')) {
 if (!function_exists('hw_ad_analytics_trend_delta')) {
     /**
      * @return array{value:?float,label:string,direction:string}
+     * @param mixed $current
+     * @param mixed $previous
+     * @param mixed $suffix
      */
     function hw_ad_analytics_trend_delta($current, $previous, $suffix = '%') {
         if ($current === null || $previous === null) {
@@ -58,7 +70,7 @@ if (!function_exists('hw_ad_analytics_trend_delta')) {
 
 if (!function_exists('hw_ad_analytics_previous_period_range')) {
     /**
-     * @param array $range Current timeframe from hw_ad_parse_timeframe()
+     * @param array<mixed> $range Current timeframe from hw_ad_parse_timeframe()
      * @return array<string, mixed>
      */
     function hw_ad_analytics_previous_period_range(array $range) {
@@ -80,6 +92,7 @@ if (!function_exists('hw_ad_analytics_kpi_delta')) {
     /**
      * @param float|int|null $current
      * @param float|int|null $previous
+     * @return mixed
      */
     function hw_ad_analytics_kpi_delta($current, $previous) {
         $trend = hw_ad_analytics_trend_delta($current, $previous, '%');
@@ -92,6 +105,10 @@ if (!function_exists('hw_ad_analytics_kpi_delta')) {
 }
 
 if (!function_exists('hw_ad_analytics_reader_status_snapshot')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_reader_status_snapshot($story_id) {
         $story_id = absint($story_id);
         $defs = [
@@ -131,6 +148,11 @@ if (!function_exists('hw_ad_analytics_reader_status_snapshot')) {
 }
 
 if (!function_exists('hw_ad_analytics_engagement_snapshot')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_engagement_snapshot($story_id, array $range) {
         $story_id = absint($story_id);
         $story_ids = $story_id > 0 ? [$story_id] : [];
@@ -177,6 +199,9 @@ if (!function_exists('hw_ad_analytics_audience_history_provider')) {
      * Audience-history adapter for future fan/loyalty snapshots.
      *
      * TODO: wire this to a dedicated snapshot table once available.
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
      */
     function hw_ad_analytics_audience_history_provider($story_id, array $range) {
         $story_id = absint($story_id);
@@ -199,6 +224,10 @@ if (!function_exists('hw_ad_analytics_audience_history_provider')) {
 }
 
 if (!function_exists('hw_ad_analytics_fan_snapshot')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_fan_snapshot($story_id) {
         $story_id = absint($story_id);
         $story_ids = $story_id > 0 ? [$story_id] : [];
@@ -254,8 +283,9 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
      *   placements:list<array{id:string,label:string,rank_cat:string,position:?int,of:?int}>,
      *   highlight_id:string,
      *   summary:string,
-     *   rankings:list
+     *   rankings:list<mixed>
      * }
+     * @param mixed $story_id
      */
     function hw_ad_analytics_rankings_snapshot($story_id) {
         $story_id = (int) $story_id;
@@ -341,10 +371,10 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
 
         $placed_ids = [];
         foreach ($placements as $p) {
-            $placed_ids[(string) ($p['id'] ?? '')] = true;
+            $placed_ids[(string) $p['id']] = true;
         }
         foreach ($scores as &$score_row) {
-            $sid = (string) ($score_row['id'] ?? '');
+            $sid = (string) $score_row['id'];
             $score_row['on_shelf'] = !empty($placed_ids[$sid]);
         }
         unset($score_row);
@@ -356,10 +386,10 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
         } elseif (!empty($scores)) {
             $best_val = -1.0;
             foreach ($scores as $score_row) {
-                $v = (float) ($score_row['value'] ?? 0);
+                $v = (float) $score_row['value'];
                 if ($v > $best_val) {
                     $best_val = $v;
-                    $highlight_id = (string) ($score_row['id'] ?? 'momentum');
+                    $highlight_id = (string) $score_row['id'];
                 }
             }
         }
@@ -369,7 +399,7 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
             $summary = implode(
                 ' · ',
                 array_map(static function ($p) {
-                    return (string) ($p['label'] ?? '');
+                    return (string) $p['label'];
                 }, $placements)
             );
         }
@@ -385,6 +415,11 @@ if (!function_exists('hw_ad_analytics_rankings_snapshot')) {
 }
 
 if (!function_exists('hw_ad_analytics_story_health')) {
+    /**
+     * @param array<mixed> $metrics
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_story_health($story_id, array $metrics) {
         $story_id = (int) $story_id;
         $publish = function_exists('hw_publish_gate_story') ? hw_publish_gate_story($story_id) : null;
@@ -472,6 +507,11 @@ if (!function_exists('hw_ad_analytics_story_health')) {
 }
 
 if (!function_exists('hw_ad_analytics_build_insights')) {
+    /**
+     * @param array<mixed> $ctx
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_build_insights($story_id, array $ctx) {
         $insights = [];
         $retention = $ctx['retention'] ?? null;
@@ -497,6 +537,11 @@ if (!function_exists('hw_ad_analytics_build_insights')) {
 }
 
 if (!function_exists('hw_ad_analytics_build_recommendations')) {
+    /**
+     * @param array<mixed> $ctx
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_build_recommendations($story_id, array $ctx) {
         $recs = [];
         $retention = $ctx['retention'] ?? null;
@@ -532,6 +577,8 @@ if (!function_exists('hw_ad_analytics_build_recommendations')) {
 if (!function_exists('hw_ad_analytics_normalize_tab_slug')) {
     /**
      * Map legacy Analytics tab slugs onto the 4-tab IA.
+     * @param mixed $tab
+     * @return mixed
      */
     function hw_ad_analytics_normalize_tab_slug($tab) {
         $tab = sanitize_key((string) $tab);
@@ -552,6 +599,9 @@ if (!function_exists('hw_ad_analytics_normalize_tab_slug')) {
 }
 
 if (!function_exists('hw_ad_analytics_active_tab_slug')) {
+    /**
+     * @return mixed
+     */
     function hw_ad_analytics_active_tab_slug() {
         $raw = null;
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only tab navigation query param.
@@ -567,6 +617,10 @@ if (!function_exists('hw_ad_analytics_active_tab_slug')) {
 }
 
 if (!function_exists('hw_ad_analytics_tab_definitions')) {
+    /**
+     * @param mixed $active
+     * @return mixed
+     */
     function hw_ad_analytics_tab_definitions($active = 'overview') {
         $active = hw_ad_analytics_normalize_tab_slug($active);
         $tabs = [
@@ -578,7 +632,7 @@ if (!function_exists('hw_ad_analytics_tab_definitions')) {
         ];
 
         foreach ($tabs as &$tab) {
-            $tab['active'] = (($tab['slug'] ?? '') === $active);
+            $tab['active'] = ($tab['slug'] === $active);
         }
         unset($tab);
         return $tabs;

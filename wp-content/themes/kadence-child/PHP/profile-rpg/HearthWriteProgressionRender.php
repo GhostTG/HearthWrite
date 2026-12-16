@@ -701,6 +701,7 @@ if (!function_exists('hw_progression_render_streak_freezes_card')) {
      *
      * @param int             $user_id
      * @param 'read'|'write'  $kind
+     * @return mixed
      */
     function hw_progression_render_streak_freezes_card($user_id, $kind = 'read') {
         if (!function_exists('hw_streak_get_status')) {

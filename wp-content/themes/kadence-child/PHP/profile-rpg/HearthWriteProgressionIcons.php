@@ -85,6 +85,8 @@ if (!function_exists('hw_progression_badge_meta')) {
      * Map any Gamification v5 badge family key to its 3D sculptural SVG centerpiece,
      * per-line center-well engraving pattern, and default silhouette.
      * Mirrors frontend/src/shared/h3/badgeSymbols.ts.
+     * @param mixed $family
+     * @return mixed
      */
     function hw_progression_badge_meta($family) {
         $key = sanitize_key((string) $family);
@@ -129,6 +131,13 @@ if (!function_exists('hw_progression_badge_meta')) {
 }
 
 if (!function_exists('hw_progression_svg_polar')) {
+    /**
+     * @param mixed $cx
+     * @param mixed $cy
+     * @param mixed $deg
+     * @param mixed $r
+     * @return mixed
+     */
     function hw_progression_svg_polar($cx, $cy, $r, $deg) {
         $rad = deg2rad($deg - 90);
         return [round($cx + $r * cos($rad), 2), round($cy + $r * sin($rad), 2)];
@@ -136,6 +145,14 @@ if (!function_exists('hw_progression_svg_polar')) {
 }
 
 if (!function_exists('hw_progression_svg_poly_arr')) {
+    /**
+     * @param mixed $cx
+     * @param mixed $cy
+     * @param mixed $offset_deg
+     * @param mixed $r
+     * @param mixed $sides
+     * @return mixed
+     */
     function hw_progression_svg_poly_arr($cx, $cy, $r, $sides, $offset_deg = 0.0) {
         $out = [];
         for ($i = 0; $i < $sides; $i++) {
@@ -146,6 +163,14 @@ if (!function_exists('hw_progression_svg_poly_arr')) {
 }
 
 if (!function_exists('hw_progression_svg_poly_points')) {
+    /**
+     * @param mixed $cx
+     * @param mixed $cy
+     * @param mixed $offset_deg
+     * @param mixed $r
+     * @param mixed $sides
+     * @return mixed
+     */
     function hw_progression_svg_poly_points($cx, $cy, $r, $sides, $offset_deg = 0.0) {
         $pts = [];
         foreach (hw_progression_svg_poly_arr($cx, $cy, $r, $sides, $offset_deg) as $p) {
@@ -156,6 +181,13 @@ if (!function_exists('hw_progression_svg_poly_points')) {
 }
 
 if (!function_exists('hw_progression_svg_render_well_pattern')) {
+    /**
+     * @param mixed $line
+     * @param mixed $locked
+     * @param mixed $p
+     * @param mixed $tier
+     * @return mixed
+     */
     function hw_progression_svg_render_well_pattern($line, $p, $tier, $locked) {
         $cx = 180;
         $cy = 180;
@@ -224,6 +256,14 @@ if (!function_exists('hw_progression_svg_render_well_pattern')) {
 }
 
 if (!function_exists('hw_progression_svg_render_outer_frame')) {
+    /**
+     * @param mixed $locked
+     * @param mixed $p
+     * @param mixed $shape
+     * @param mixed $tier
+     * @param mixed $uid
+     * @return mixed
+     */
     function hw_progression_svg_render_outer_frame($uid, $shape, $p, $tier, $locked) {
         $cx = 180;
         $cy = 180;
@@ -386,6 +426,13 @@ if (!function_exists('hw_progression_svg_render_outer_frame')) {
 }
 
 if (!function_exists('hw_progression_svg_render_emblem')) {
+    /**
+     * @param mixed $emblem
+     * @param mixed $p
+     * @param mixed $tier
+     * @param mixed $uid
+     * @return mixed
+     */
     function hw_progression_svg_render_emblem($uid, $emblem, $p, $tier) {
         $st = $p['stroke'];
         switch ($emblem) {
@@ -499,6 +546,7 @@ if (!function_exists('hw_progression_render_faceted_seal')) {
      * @param int $tier 0..4 (1=Bronze, 2=Silver, 3=Gold, 4=Ember)
      * @param bool $locked
      * @param int $size Pixel size.
+     * @return mixed
      */
     function hw_progression_render_faceted_seal($family, $shape = 'circle', $tier = 1, $locked = false, $size = 78) {
         static $counter = 0;

@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
 
 /**
  * @return array<string,mixed>|null
+ * @param mixed $last_at
+ * @param mixed $story_id
  */
 function hw_home_build_continue_card($story_id, $last_at = '') {
     $story_id = absint($story_id);
@@ -105,6 +107,9 @@ function hw_home_build_continue_card($story_id, $last_at = '') {
     ];
 }
 
+/**
+ * @return mixed
+ */
 function hw_home_get_continue_reading_card() {
     $cards = hw_home_get_continue_reading_cards(1);
     return !empty($cards[0]) ? $cards[0] : null;
@@ -112,6 +117,7 @@ function hw_home_get_continue_reading_card() {
 
 /**
  * @return list<array<string,mixed>>
+ * @param mixed $limit
  */
 function hw_home_get_continue_reading_cards($limit = 4) {
     $limit = max(1, min(8, (int) $limit));
@@ -167,6 +173,8 @@ function hw_home_get_continue_reading_cards($limit = 4) {
 
 /**
  * @return array{streak_days:int,in_progress:int,library_url:string,continue_url:string,week_marks:list<int>}
+ * @param mixed $continue_count
+ * @param mixed $continue_url
  */
 function hw_home_get_reading_ritual($continue_count = 0, $continue_url = '') {
     $uid = get_current_user_id();
@@ -303,6 +311,7 @@ function hw_home_attach_genre_showcase_stories($genres, $pools) {
 /**
  * @param list<array<string,mixed>> $stories
  * @return list<array<string,mixed>>
+ * @param mixed $limit
  */
 function hw_home_enrich_update_cards($stories, $limit = 6) {
     $out = [];

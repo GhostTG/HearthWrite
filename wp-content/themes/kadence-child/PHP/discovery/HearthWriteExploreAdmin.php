@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * @param mixed $emit_logs
+ * @return mixed
+ */
 function hw_explore_run_diagnostics($emit_logs = true) {
     global $wpdb;
     $report = [
@@ -24,7 +28,7 @@ function hw_explore_run_diagnostics($emit_logs = true) {
         $draft = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type=%s AND post_status='draft'", $pt->name));
         $report['post_types'][] = [
             'slug' => (string) $pt->name,
-            'label' => (string) ($pt->label ?? $pt->name),
+            'label' => (string) $pt->label,
             'publish' => $pub,
             'draft' => $draft,
         ];
@@ -39,7 +43,7 @@ function hw_explore_run_diagnostics($emit_logs = true) {
         }
         $report['taxonomies'][] = [
             'slug' => (string) $tax->name,
-            'object_types' => array_values((array) ($tax->object_type ?? [])),
+            'object_types' => array_values((array) $tax->object_type),
             'term_count' => (int) wp_count_terms(['taxonomy' => $tax->name, 'hide_empty' => false]),
             'public' => !empty($tax->public),
             'show_ui' => !empty($tax->show_ui),
@@ -124,6 +128,9 @@ function hw_explore_run_diagnostics($emit_logs = true) {
     return $report;
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_diag_enabled() {
     return current_user_can('manage_options')
         && defined('WP_DEBUG')
@@ -132,6 +139,9 @@ function hw_explore_diag_enabled() {
         && (string) $_GET['hw_explore_diag'] === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_backfill_story_metrics_and_flags() {
     $ids = get_posts([
         'post_type' => 'story',
@@ -212,6 +222,9 @@ function hw_explore_backfill_story_metrics_and_flags() {
     return $report;
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_run_rest_verification_checks() {
     $checks = [
         'filters_grouped' => false,
@@ -268,6 +281,9 @@ function hw_explore_run_rest_verification_checks() {
     return $checks;
 }
 
+/**
+ * @return void
+ */
 function hw_explore_admin_backfill_action() {
     if (!current_user_can('manage_options')) {
         wp_die('Forbidden');
@@ -281,6 +297,10 @@ function hw_explore_admin_backfill_action() {
     exit;
 }
 
+/**
+ * @param mixed $default_primary_slug
+ * @return mixed
+ */
 function hw_explore_assign_default_primary_category_to_missing($default_primary_slug = 'original') {
     $default_primary_slug = sanitize_key((string) $default_primary_slug);
     if (!in_array($default_primary_slug, ['original', 'fanfiction'], true)) {
@@ -353,6 +373,9 @@ function hw_explore_assign_default_primary_category_to_missing($default_primary_
     return $report;
 }
 
+/**
+ * @return void
+ */
 function hw_explore_admin_assign_missing_primary_action() {
     if (!current_user_can('manage_options')) {
         wp_die('Forbidden');
@@ -377,6 +400,9 @@ function hw_explore_admin_assign_missing_primary_action() {
     exit;
 }
 
+/**
+ * @return void
+ */
 function hw_explore_admin_menu() {
     add_management_page(
         __('HearthWrite Explore tools', 'default'),
@@ -387,6 +413,9 @@ function hw_explore_admin_menu() {
     );
 }
 
+/**
+ * @return void
+ */
 function hw_explore_admin_screen() {
     if (!current_user_can('manage_options')) {
         return;

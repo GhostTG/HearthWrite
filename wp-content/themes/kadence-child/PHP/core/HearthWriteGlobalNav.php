@@ -165,6 +165,7 @@ if (!function_exists('hw_global_nav_invalidate_badge_cache')) {
      *
      * @param int    $user_id
      * @param string $scope   'all'|'notifications'|'dm'
+     * @return void
      */
     function hw_global_nav_invalidate_badge_cache($user_id, $scope = 'all') {
         $user_id = absint($user_id);
@@ -184,6 +185,7 @@ if (!function_exists('hw_global_nav_invalidate_dm_cache')) {
      * Lightweight helper callable from DM writes/reads to invalidate a user's DM badge cache.
      *
      * @param int $user_id
+     * @return void
      */
     function hw_global_nav_invalidate_dm_cache($user_id) {
         hw_global_nav_invalidate_badge_cache($user_id, 'dm');
@@ -974,7 +976,7 @@ function hw_render_global_nav() {
                                                     continue;
                                                 }
                                                 $item_url = esc_url($summary['url']);
-                                                $cover_url = esc_url($summary['cover_url']);
+                                                $cover_url = esc_url($summary['cover_url'] ?? '');
                                                 ?>
                                                 <li class="hw-global-nav__notif-item<?php echo !empty($summary['unread']) ? ' is-unread' : ''; ?>">
                                                     <?php if ($item_url !== '') : ?>

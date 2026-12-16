@@ -321,6 +321,9 @@ if (!function_exists('hw_progression_log_table')) {
 }
 
 if (!function_exists('hw_progression_totals_table')) {
+    /**
+     * @return mixed
+     */
     function hw_progression_totals_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_progression_totals') : $wpdb->prefix . 'hw_progression_totals';
@@ -328,6 +331,9 @@ if (!function_exists('hw_progression_totals_table')) {
 }
 
 if (!function_exists('hw_streaks_table')) {
+    /**
+     * @return mixed
+     */
     function hw_streaks_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_streaks') : $wpdb->prefix . 'hw_streaks';
@@ -335,6 +341,9 @@ if (!function_exists('hw_streaks_table')) {
 }
 
 if (!function_exists('hw_streak_freeze_purchases_table')) {
+    /**
+     * @return mixed
+     */
     function hw_streak_freeze_purchases_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_streak_freeze_purchases') : $wpdb->prefix . 'hw_streak_freeze_purchases';
@@ -345,11 +354,10 @@ if (!function_exists('hw_progression_badge_catalog')) {
     /**
      * Tiered badge families for both tracks.
      *
-     * @return array<string, array{
-     *   track:string,title:string,blurb:string,icon:string,
-     *   tiers:list<array{tier:int,threshold:int,label:string,xp:int}>,
-     *   signal:string
-     * }>
+     * Each family: track, shape, badge_class, title, blurb, icon, signal and
+     * tiers (list of {tier, threshold, label, xp}).
+     *
+     * @return array<string, array<string, mixed>>
      */
     function hw_progression_badge_catalog() {
         static $cache = null;
@@ -825,6 +833,8 @@ if (!function_exists('hw_gam_classify_award')) {
      * Resolve award class ('activity' | 'lifetime') and per-reason daily cap.
      *
      * @return array{class:'activity'|'lifetime',daily_cap:int}
+     * @param mixed $explicit_class
+     * @param mixed $reason
      */
     function hw_gam_classify_award($reason, $explicit_class = '') {
         $reason = sanitize_key((string) $reason);
@@ -847,6 +857,12 @@ if (!function_exists('hw_gam_should_preserve_tier')) {
     /**
      * Anti-demotion rule: reversals lower XP but never demote a tier displayed > 7 days
      * (fraud resets pass $force_demote = true).
+     * @param mixed $current_tier_rank
+     * @param mixed $force_demote
+     * @param mixed $new_tier_rank
+     * @param mixed $now_ts
+     * @param mixed $shown_since_ts
+     * @return mixed
      */
     function hw_gam_should_preserve_tier($current_tier_rank, $new_tier_rank, $shown_since_ts, $now_ts, $force_demote = false) {
         if ($force_demote || $new_tier_rank >= $current_tier_rank) {
@@ -860,6 +876,9 @@ if (!function_exists('hw_gam_should_preserve_tier')) {
 }
 
 if (!function_exists('hw_progression_daily_earned')) {
+    /**
+     * @param mixed $day_key
+     */
     function hw_progression_daily_earned($user_id, $track, $day_key = '') {
         global $wpdb;
         $tbl = hw_progression_log_table();
@@ -881,6 +900,13 @@ if (!function_exists('hw_progression_daily_earned')) {
 }
 
 if (!function_exists('hw_progression_daily_reason_earned')) {
+    /**
+     * @param mixed $day_key
+     * @param mixed $reason
+     * @param mixed $track
+     * @param mixed $user_id
+     * @return mixed
+     */
     function hw_progression_daily_reason_earned($user_id, $track, $reason, $day_key = '') {
         global $wpdb;
         $tbl = hw_progression_log_table();
@@ -905,6 +931,11 @@ if (!function_exists('hw_gam_sync_totals')) {
     /**
      * Persist per-track total XP & tier to hw_progression_totals + user meta,
      * honoring the 7-day anti-demotion grace window on reversals.
+     * @param mixed $force_demote
+     * @param mixed $new_xp
+     * @param mixed $track
+     * @param mixed $user_id
+     * @return mixed
      */
     function hw_gam_sync_totals($user_id, $track, $new_xp, $force_demote = false) {
         $user_id = absint($user_id);
@@ -977,6 +1008,10 @@ if (!function_exists('hw_gam_award')) {
      *
      * @param array{amount?:int,class?:string,day_key?:string,force_demote?:bool} $opts
      * @return array{ok:bool,granted:int,total:int,capped:bool,duplicate:bool,class:string,error:string}
+     * @param mixed $reason
+     * @param mixed $ref_key
+     * @param mixed $track
+     * @param mixed $user_id
      */
     function hw_gam_award($user_id, $track, $reason, $ref_key, array $opts = []) {
         $user_id = absint($user_id);

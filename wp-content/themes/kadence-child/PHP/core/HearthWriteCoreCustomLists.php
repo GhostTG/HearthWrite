@@ -11,6 +11,9 @@ if (!defined('HW_CUSTOM_LISTS_VERSION')) {
     define('HW_CUSTOM_LISTS_VERSION', '1.2.0');
 }
 
+/**
+ * @return void
+ */
 function hw_custom_lists_ensure_rec_columns() {
     static $checked = false;
     if ($checked) {
@@ -41,6 +44,10 @@ function hw_custom_lists_ensure_rec_columns() {
     }
 }
 
+/**
+ * @param mixed $raw_id
+ * @return mixed
+ */
 function hw_custom_list_share_url($raw_id) {
     $raw_id = absint($raw_id);
     if ($raw_id <= 0) {
@@ -56,6 +63,9 @@ function hw_custom_list_share_url($raw_id) {
    USER KEY
 ============================================================ */
 
+/**
+ * @return mixed
+ */
 function hw_lists_reader_key() {
     if (function_exists('hw_current_user_or_guest_key')) {
         return hw_current_user_or_guest_key();
@@ -67,7 +77,7 @@ function hw_lists_reader_key() {
 
     if (empty($_COOKIE['hw_guest_key'])) {
         $key = 'guest_' . wp_generate_uuid4();
-        setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
+        setcookie('hw_guest_key', $key, time() + YEAR_IN_SECONDS, defined('COOKIEPATH') ? COOKIEPATH : '/', COOKIE_DOMAIN);
         $_COOKIE['hw_guest_key'] = $key;
     }
 
@@ -78,10 +88,17 @@ function hw_lists_reader_key() {
    STORAGE
 ============================================================ */
 
+/**
+ * @return mixed
+ */
 function hw_custom_lists_option_key() {
     return 'hw_custom_reader_lists_' . md5(hw_lists_reader_key());
 }
 
+/**
+ * @param mixed $list_id
+ * @return mixed
+ */
 function hw_parse_custom_list_id($list_id) {
     $list_id = sanitize_text_field((string) $list_id);
     if (strpos($list_id, 'list_') === 0) {
@@ -90,6 +107,9 @@ function hw_parse_custom_list_id($list_id) {
     return absint($list_id);
 }
 
+/**
+ * @return mixed
+ */
 function hw_get_user_custom_lists() {
     hw_custom_lists_ensure_rec_columns();
     global $wpdb;
@@ -140,6 +160,10 @@ function hw_get_user_custom_lists() {
     return $lists;
 }
 
+/**
+ * @param mixed $lists
+ * @return mixed
+ */
 function hw_save_user_custom_lists($lists) {
     return true;
 }
@@ -148,6 +172,10 @@ function hw_save_user_custom_lists($lists) {
    CREATE CUSTOM LIST
 ============================================================ */
 
+/**
+ * @param mixed $name
+ * @return mixed
+ */
 function hw_create_custom_list($name) {
     global $wpdb;
     $name = sanitize_text_field($name);
@@ -183,6 +211,11 @@ function hw_create_custom_list($name) {
    TOGGLE STORY IN CUSTOM LIST
 ============================================================ */
 
+/**
+ * @param mixed $list_id
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_toggle_story_in_custom_list($story_id, $list_id) {
     global $wpdb;
     $story_id = absint($story_id);
@@ -223,6 +256,9 @@ function hw_toggle_story_in_custom_list($story_id, $list_id) {
    AJAX: GET CUSTOM LISTS
 ============================================================ */
 
+/**
+ * @return void
+ */
 function hw_ajax_get_custom_lists() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -249,6 +285,9 @@ add_action('wp_ajax_nopriv_hw_get_custom_lists', 'hw_ajax_get_custom_lists');
    AJAX: CREATE CUSTOM LIST
 ============================================================ */
 
+/**
+ * @return void
+ */
 function hw_ajax_create_custom_list() {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (function_exists('hw_rate_limit_fail_json')) {
@@ -278,6 +317,9 @@ add_action('wp_ajax_nopriv_hw_create_custom_list', 'hw_ajax_create_custom_list')
    AJAX: TOGGLE STORY IN CUSTOM LIST
 ============================================================ */
 
+/**
+ * @return void
+ */
 function hw_ajax_toggle_custom_list_story() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -307,6 +349,9 @@ add_action('wp_ajax_nopriv_hw_toggle_custom_list_story', 'hw_ajax_toggle_custom_
    SHORTCODE: USER CUSTOM LIBRARY
 ============================================================ */
 
+/**
+ * @return mixed
+ */
 function hw_custom_library_shortcode() {
     $lists = hw_get_user_custom_lists();
 
@@ -341,6 +386,11 @@ add_shortcode('hw_custom_library', 'hw_custom_library_shortcode');
    PUBLIC CURATED REC LISTS + REST ROUTES
 ============================================================ */
 
+/**
+ * @param mixed $limit
+ * @param array<mixed> $story_ids
+ * @return mixed
+ */
 function hw_rec_list_hydrate_cards(array $story_ids, $limit = 40) {
     $clean = [];
     foreach ($story_ids as $sid) {
@@ -373,6 +423,10 @@ function hw_rec_list_hydrate_cards(array $story_ids, $limit = 40) {
     return $cards;
 }
 
+/**
+ * @param mixed $reader_key
+ * @return mixed
+ */
 function hw_rec_list_curator_info($reader_key) {
     $reader_key = (string) $reader_key;
     if (strpos($reader_key, 'user_') === 0) {
@@ -393,6 +447,11 @@ function hw_rec_list_curator_info($reader_key) {
     ];
 }
 
+/**
+ * @param mixed $allow_owner_preview
+ * @param mixed $raw_id
+ * @return mixed
+ */
 function hw_get_public_rec_list($raw_id, $allow_owner_preview = true) {
     hw_custom_lists_ensure_rec_columns();
     $raw_id = hw_parse_custom_list_id($raw_id);
@@ -449,6 +508,10 @@ function hw_get_public_rec_list($raw_id, $allow_owner_preview = true) {
     ];
 }
 
+/**
+ * @param mixed $limit
+ * @return mixed
+ */
 function hw_list_public_rec_lists($limit = 8) {
     hw_custom_lists_ensure_rec_columns();
     $limit = max(1, min(24, (int) $limit));

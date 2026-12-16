@@ -27,7 +27,7 @@ final class CosmeticsTest extends HearthwriteTestCase {
      * showcase, refund) are catalog-independent, so the test owns its items:
      * the former starter rows, inserted into the test database only.
      */
-    private function seed_fixture_catalog() {
+    private function seed_fixture_catalog(): void {
         global $wpdb;
         $items_tbl = hw_cosmetics_table('hw_cosmetic_items');
         $rules_tbl = hw_cosmetics_table('hw_cosmetic_earn_rules');
@@ -79,7 +79,7 @@ final class CosmeticsTest extends HearthwriteTestCase {
                 'rule_key' => $key,
                 'milestone_type' => $milestone,
                 'threshold' => $threshold,
-                'item_id' => (int) ($ids[$slug] ?? 0),
+                'item_id' => (int) $ids[$slug],
                 'meta_json' => $meta,
                 'is_active' => 1,
                 'created_at' => $now,
@@ -87,7 +87,7 @@ final class CosmeticsTest extends HearthwriteTestCase {
         }
     }
 
-    public function test_production_seeder_adds_no_legacy_items() {
+    public function test_production_seeder_adds_no_legacy_items(): void {
         global $wpdb;
         $items_tbl = hw_cosmetics_table('hw_cosmetic_items');
         $wpdb->query($wpdb->prepare('DELETE FROM %i', $items_tbl));
@@ -97,7 +97,7 @@ final class CosmeticsTest extends HearthwriteTestCase {
         $this->assertSame(2, (int) get_option('hw_cosmetics_seed_v'));
     }
 
-    public function test_shop_lists_purchase_and_earned_items() {
+    public function test_shop_lists_purchase_and_earned_items(): void {
         $shop = hw_cosmetics_shop_list([]);
         $this->assertNotEmpty($shop);
         $slugs = array_column($shop, 'slug');

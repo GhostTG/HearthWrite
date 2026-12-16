@@ -10,6 +10,9 @@ if (!defined('ABSPATH')) {
  */
 
 if (!function_exists('hw_story_manager_chapter_stages')) {
+    /**
+     * @return array<mixed>
+     */
     function hw_story_manager_chapter_stages(): array {
         return ['idea', 'outline', 'draft', 'revising', 'ready'];
     }

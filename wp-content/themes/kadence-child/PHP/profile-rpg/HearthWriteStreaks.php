@@ -175,7 +175,10 @@ if (!function_exists('hw_streak_compute_tick')) {
 ============================================================ */
 
 if (!function_exists('hw_gam_user_timezone')) {
-    /** @return DateTimeZone */
+    /**
+     * @return DateTimeZone
+     * @param mixed $user_id
+     */
     function hw_gam_user_timezone($user_id) {
         $user_id = absint($user_id);
         if ($user_id > 0 && function_exists('get_user_meta')) {
@@ -198,6 +201,9 @@ if (!function_exists('hw_gam_user_timezone')) {
 if (!function_exists('hw_gam_user_day_key')) {
     /**
      * Local YYYY-MM-DD for $user_id with optional day offset (e.g. -1 for yesterday).
+     * @param mixed $offset_days
+     * @param mixed $user_id
+     * @return mixed
      */
     function hw_gam_user_day_key($user_id, $offset_days = 0) {
         try {
@@ -220,6 +226,8 @@ if (!function_exists('hw_gam_set_user_timezone')) {
      * Set user's local timezone with 7-day lockout to prevent day-boundary gaming.
      *
      * @return array{ok:bool,tz:string,message:string}
+     * @param mixed $tz_name
+     * @param mixed $user_id
      */
     function hw_gam_set_user_timezone($user_id, $tz_name) {
         $user_id = absint($user_id);
@@ -258,6 +266,8 @@ if (!function_exists('hw_streak_read_row')) {
      * Read-only fetch of a user's streak row (with legacy read-meta fallback, zero writes).
      *
      * @return array{current:int,longest:int,real_days_since_grace:int,last_day:string,last_frozen_day:string,freezes:int,freezes_earned_total:int}
+     * @param mixed $kind
+     * @param mixed $user_id
      */
     function hw_streak_read_row($user_id, $kind) {
         $user_id = absint($user_id);
@@ -321,6 +331,9 @@ if (!function_exists('hw_streak_read_row')) {
 if (!function_exists('hw_streak_monthly_purchases_count')) {
     /**
      * Count freeze purchases in $month_key (YYYY-MM) shared across all currencies and kinds.
+     * @param mixed $month_key
+     * @param mixed $user_id
+     * @return mixed
      */
     function hw_streak_monthly_purchases_count($user_id, $month_key = '') {
         $user_id = absint($user_id);
@@ -349,6 +362,8 @@ if (!function_exists('hw_streak_get_status')) {
      * Read-only streak & freeze summary for Profile / Studio UI. Zero DB writes.
      *
      * @return array<string, mixed>
+     * @param mixed $kind
+     * @param mixed $user_id
      */
     function hw_streak_get_status($user_id, $kind = 'read') {
         $user_id = absint($user_id);
@@ -404,6 +419,8 @@ if (!function_exists('hw_streak_touch')) {
      * Never call from login, Home, or Profile render.
      *
      * @return array{current:int,longest:int,freezes:int,changed:bool,freeze_consumed:bool,grace_earned:bool}
+     * @param mixed $kind
+     * @param mixed $user_id
      */
     function hw_streak_touch($user_id, $kind = 'read') {
         $user_id = absint($user_id);
@@ -480,6 +497,9 @@ if (!function_exists('hw_streak_buy_freeze')) {
      * Shared monthly cap of 2 across all currencies and kinds; opens at current >= 3; max 2 banked.
      *
      * @return array{ok:bool,message:string,status?:array<string,mixed>,spent?:int,currency?:string}
+     * @param mixed $currency
+     * @param mixed $kind
+     * @param mixed $user_id
      */
     function hw_streak_buy_freeze($user_id, $kind, $currency) {
         $user_id = absint($user_id);

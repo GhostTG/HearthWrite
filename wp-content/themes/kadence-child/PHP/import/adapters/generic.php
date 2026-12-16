@@ -206,7 +206,7 @@ if (!function_exists('hw_import_url_generic_best_node')) {
                 foreach ($xp->query('.//a', $node) as $a) {
                     $link_len += mb_strlen(trim($a->textContent ?? ''));
                 }
-                $link_ratio = $p_len > 0 ? min(1.0, $link_len / $p_len) : 1.0;
+                $link_ratio = min(1.0, $link_len / $p_len);
                 $score = ($p_len * (1.0 - ($link_ratio * 0.85))) + ($p_count * 40);
                 if (preg_match('/chapter|story|prose|entry-content|post-content/i', $cls)) {
                     $score *= 1.35;

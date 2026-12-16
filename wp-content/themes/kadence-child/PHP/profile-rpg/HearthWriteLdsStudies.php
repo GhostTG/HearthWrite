@@ -27,6 +27,9 @@ if (!defined('HW_LDS_DB_VERSION')) {
 ============================================================ */
 
 if (!function_exists('hw_lds_studies_table')) {
+    /**
+     * @return mixed
+     */
     function hw_lds_studies_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_lds_studies') : $wpdb->prefix . 'hw_lds_studies';
@@ -34,6 +37,9 @@ if (!function_exists('hw_lds_studies_table')) {
 }
 
 if (!function_exists('hw_lds_attempts_table')) {
+    /**
+     * @return mixed
+     */
     function hw_lds_attempts_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_lds_attempts') : $wpdb->prefix . 'hw_lds_attempts';
@@ -41,6 +47,9 @@ if (!function_exists('hw_lds_attempts_table')) {
 }
 
 if (!function_exists('hw_lds_evidence_table')) {
+    /**
+     * @return mixed
+     */
     function hw_lds_evidence_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_lds_evidence') : $wpdb->prefix . 'hw_lds_evidence';
@@ -48,6 +57,9 @@ if (!function_exists('hw_lds_evidence_table')) {
 }
 
 if (!function_exists('hw_lds_install')) {
+    /**
+     * @return void
+     */
     function hw_lds_install() {
         $ver = (int) get_option('hw_lds_db_version', 0);
         if ($ver >= HW_LDS_DB_VERSION) {
@@ -714,6 +726,7 @@ if (!function_exists('hw_lds_user_evidence_counts')) {
      * Read-only count of verified evidence per LDS family for $user_id.
      *
      * @return array<string, int>
+     * @param mixed $user_id
      */
     function hw_lds_user_evidence_counts($user_id) {
         $user_id = absint($user_id);
@@ -747,6 +760,7 @@ if (!function_exists('hw_lds_evaluate_badges')) {
      * Award Hexagon Craft Proof badge tiers from verified hw_lds_evidence counts.
      *
      * @return list<array{family:string,tier:int}>
+     * @param mixed $user_id
      */
     function hw_lds_evaluate_badges($user_id) {
         $user_id = absint($user_id);
@@ -782,6 +796,8 @@ if (!function_exists('hw_lds_submit_attempt')) {
      *
      * @param array<string, int> $answers
      * @return array<string, mixed>
+     * @param mixed $slug
+     * @param mixed $user_id
      */
     function hw_lds_submit_attempt($user_id, $slug, array $answers) {
         $user_id = absint($user_id);
@@ -872,6 +888,7 @@ if (!function_exists('hw_lds_verify_manuscript_proofs')) {
      * - Completed Work (laurel_finished_work): published story >= 8 chapters & >= 15,000 words.
      *
      * @return array{ok:bool,new_proofs:list<string>,badges:list<array{family:string,tier:int}>}
+     * @param mixed $user_id
      */
     function hw_lds_verify_manuscript_proofs($user_id) {
         $user_id = absint($user_id);
@@ -899,7 +916,7 @@ if (!function_exists('hw_lds_verify_manuscript_proofs')) {
                 'author' => $user_id,
                 'posts_per_page' => 200,
                 'meta_key' => 'story',
-                'meta_value' => $story_id,
+                'meta_value' => (string) $story_id,
             ]);
             $qualified_chapters = 0;
             $total_words = 0;

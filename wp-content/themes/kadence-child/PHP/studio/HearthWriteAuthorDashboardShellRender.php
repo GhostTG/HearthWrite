@@ -95,6 +95,10 @@ if (!function_exists('hw_author_dashboard_nav_counts')) {
 }
 
 if (!function_exists('hw_author_dashboard_render_sidebar')) {
+    /**
+     * @param mixed $active
+     * @return mixed
+     */
     function hw_author_dashboard_render_sidebar($active = 'overview') {
         $items = hw_author_dashboard_nav_items();
         $counts = hw_author_dashboard_nav_counts(get_current_user_id());
@@ -131,6 +135,10 @@ if (!function_exists('hw_author_dashboard_render_sidebar')) {
 }
 
 if (!function_exists('hw_author_dashboard_render_metrics')) {
+    /**
+     * @param array<mixed> $metrics
+     * @return mixed
+     */
     function hw_author_dashboard_render_metrics(array $metrics) {
         $defs = [
             'reads' => ['label' => __('Total Reads', 'default'), 'icon' => 'eye'],

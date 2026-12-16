@@ -326,6 +326,7 @@ if (!function_exists('hw_import_url_hidden_classes')) {
      * trap notices when legitimate authors import their own stories).
      *
      * @return list<string>
+     * @param mixed $full_page_html
      */
     function hw_import_url_hidden_classes($full_page_html) {
         $html = (string) $full_page_html;
@@ -361,6 +362,9 @@ if (!function_exists('hw_import_url_clean_chapter_html')) {
      * - Strips CSS-hidden trap paragraphs, inline display:none, scripts/styles/ads
      * - Preserves clean semantic prose markup (p, br, em, strong, blockquote, hr)
      * - Collapses empty filler paragraphs and normalizes whitespace
+     * @param mixed $chapter_html
+     * @param mixed $full_page_html
+     * @return mixed
      */
     function hw_import_url_clean_chapter_html($chapter_html, $full_page_html = '') {
         $chapter_html = trim((string) $chapter_html);
@@ -455,6 +459,10 @@ if (!function_exists('hw_import_verify_token_in_author_zones')) {
      * Verify an ownership token appears ONLY in author-controlled page zones
      * (profile bio, story description, author header) and NEVER in public
      * reader comments, reviews, or reply sections.
+     * @param mixed $html
+     * @param mixed $needle
+     * @param mixed $platform
+     * @return mixed
      */
     function hw_import_verify_token_in_author_zones($html, $needle, $platform = '') {
         $html = (string) $html;

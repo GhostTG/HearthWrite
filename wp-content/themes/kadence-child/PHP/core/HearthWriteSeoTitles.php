@@ -482,6 +482,10 @@ if (!function_exists('hw_seo_trim_plain')) {
 }
 
 if (!function_exists('hw_seo_chapter_story_id')) {
+    /**
+     * @param mixed $chapter_id
+     * @return mixed
+     */
     function hw_seo_chapter_story_id($chapter_id) {
         $chapter_id = absint($chapter_id);
         if ($chapter_id <= 0) {
@@ -501,6 +505,10 @@ if (!function_exists('hw_seo_chapter_story_id')) {
 }
 
 if (!function_exists('hw_seo_story_meta_line')) {
+    /**
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_seo_story_meta_line($story_id) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -528,6 +536,9 @@ if (!function_exists('hw_seo_story_meta_line')) {
 }
 
 if (!function_exists('hw_seo_story_description')) {
+    /**
+     * @param mixed $include_meta
+     */
     function hw_seo_story_description($story_id, $include_meta = true) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -689,6 +700,10 @@ if (!function_exists('hw_seo_meta_description_output')) {
 add_action('wp_head', 'hw_seo_meta_description_output', 2);
 
 if (!function_exists('hw_seo_og_card_url')) {
+    /**
+     * @param array<mixed> $args
+     * @return mixed
+     */
     function hw_seo_og_card_url(array $args) {
         return add_query_arg($args, rest_url('hearthwrite/v1/og-card'));
     }
@@ -804,6 +819,10 @@ if (!function_exists('hw_seo_open_graph_output')) {
 add_action('wp_head', 'hw_seo_open_graph_output', 3);
 
 if (!function_exists('hw_seo_find_ttf_font')) {
+    /**
+     * @param mixed $family
+     * @return mixed
+     */
     function hw_seo_find_ttf_font($family = 'serif_bold') {
         $candidates = [
             'serif_bold' => [
@@ -845,6 +864,11 @@ if (!function_exists('hw_seo_og_wrap_lines')) {
      * Wrap UTF-8 text to fit pixel width with imagettfbbox (or char fallback).
      *
      * @return list<string>
+     * @param mixed $font
+     * @param mixed $max_lines
+     * @param mixed $max_width
+     * @param mixed $size
+     * @param mixed $text
      */
     function hw_seo_og_wrap_lines($text, $font, $size, $max_width, $max_lines = 3) {
         $text = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $text)) ?: '');
@@ -885,6 +909,16 @@ if (!function_exists('hw_seo_og_wrap_lines')) {
 }
 
 if (!function_exists('hw_seo_og_draw_text')) {
+    /**
+     * @param mixed $color
+     * @param mixed $font
+     * @param mixed $im
+     * @param mixed $size
+     * @param mixed $text
+     * @param mixed $x
+     * @param mixed $y
+     * @return void
+     */
     function hw_seo_og_draw_text($im, $size, $x, $y, $color, $font, $text) {
         if ($font !== '' && function_exists('imagettftext')) {
             @imagettftext($im, $size, 0, (int) $x, (int) $y, $color, $font, (string) $text);
@@ -899,6 +933,9 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
      * Resolve badge, title, byline, meta line, excerpt, and optional cover file for OG PNG card.
      *
      * @return array{badge:string,title:string,byline:string,meta:string,excerpt:string,cover_file:string}
+     * @param mixed $id
+     * @param mixed $kind
+     * @param mixed $slug
      */
     function hw_seo_resolve_og_card_data($kind, $id, $slug = '') {
         $kind = sanitize_key((string) $kind);

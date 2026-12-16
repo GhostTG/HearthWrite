@@ -141,6 +141,7 @@ if (!function_exists('hw_social_prime_user_caches')) {
      * Bulk-prime user and usermeta object caches before DTO shaping loops.
      *
      * @param array<int,int|string> $user_ids
+     * @return void
      */
     function hw_social_prime_user_caches(array $user_ids) {
         $ids = array_values(array_unique(array_filter(array_map('absint', $user_ids))));
@@ -161,6 +162,7 @@ if (!function_exists('hw_social_posts_prime_caches')) {
      * Bulk-prime referenced authors, linked stories, story terms/meta, and cover attachments.
      *
      * @param array<int,array<string,mixed>> $rows
+     * @return void
      */
     function hw_social_posts_prime_caches(array $rows) {
         if ($rows === []) {

@@ -400,6 +400,9 @@ add_filter('wp_headers', static function ($headers) {
 });
 
 if (!function_exists('hw_security_send_headers')) {
+    /**
+     * @return void
+     */
     function hw_security_send_headers() {
         if (headers_sent()) {
             return;

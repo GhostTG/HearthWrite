@@ -10,6 +10,9 @@ if (!defined('ABSPATH')) {
  */
 
 if (!function_exists('hw_story_manager_read_snapshots')) {
+    /**
+     * @return array<mixed>
+     */
     function hw_story_manager_read_snapshots(int $chapter_id): array {
         $raw = get_post_meta($chapter_id, '_hw_chapter_snapshots', true);
         if (!is_array($raw)) {

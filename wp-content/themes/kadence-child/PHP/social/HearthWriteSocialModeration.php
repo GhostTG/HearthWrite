@@ -11,6 +11,8 @@ if (!function_exists('hw_social_community_update')) {
     /**
      * @param array{name?:string,description?:string,category_key?:string,rules?:array<int,string>,cover_id?:int,icon_id?:int} $args
      * @return true|WP_Error
+     * @param mixed $community_id
+     * @param mixed $user_id
      */
     function hw_social_community_update($community_id, $user_id, array $args) {
         global $wpdb;
@@ -77,6 +79,10 @@ if (!function_exists('hw_social_community_set_role')) {
      * Promote/demote between member and moderator. Owner-only via manage_roles.
      *
      * @return true|WP_Error
+     * @param mixed $actor_id
+     * @param mixed $community_id
+     * @param mixed $role
+     * @param mixed $target_user_id
      */
     function hw_social_community_set_role($community_id, $actor_id, $target_user_id, $role) {
         global $wpdb;
@@ -127,6 +133,8 @@ if (!function_exists('hw_social_community_set_caps')) {
     /**
      * @param array{moderator_caps?:array<string,bool>,user_id?:int,caps?:array<string,bool>|null} $args
      * @return true|WP_Error
+     * @param mixed $actor_id
+     * @param mixed $community_id
      */
     function hw_social_community_set_caps($community_id, $actor_id, array $args) {
         global $wpdb;
@@ -209,7 +217,12 @@ if (!function_exists('hw_social_community_set_caps')) {
 }
 
 if (!function_exists('hw_social_community_transfer')) {
-    /** @return true|WP_Error */
+    /**
+     * @return true|WP_Error
+     * @param mixed $actor_id
+     * @param mixed $community_id
+     * @param mixed $new_owner_id
+     */
     function hw_social_community_transfer($community_id, $actor_id, $new_owner_id) {
         global $wpdb;
         $community_id = absint($community_id);
@@ -265,6 +278,9 @@ if (!function_exists('hw_social_community_moderate_member')) {
      * @param string $mode kick|ban|timeout|untimeout
      * @param int    $duration_minutes Required for timeout (10–10080).
      * @return true|WP_Error
+     * @param mixed $actor_id
+     * @param mixed $community_id
+     * @param mixed $target_user_id
      */
     function hw_social_community_moderate_member($community_id, $actor_id, $target_user_id, $mode = 'kick', $duration_minutes = 0) {
         global $wpdb;

@@ -29,6 +29,9 @@ if (!defined('HW_STUDIO_ACTIVITIES_DB_VERSION')) {
 ============================================================ */
 
 if (!function_exists('hw_studio_outputs_table')) {
+    /**
+     * @return mixed
+     */
     function hw_studio_outputs_table() {
         global $wpdb;
         return function_exists('hw_table_name') ? hw_table_name('hw_activity_outputs') : $wpdb->prefix . 'hw_activity_outputs';
@@ -36,6 +39,9 @@ if (!function_exists('hw_studio_outputs_table')) {
 }
 
 if (!function_exists('hw_studio_activities_install')) {
+    /**
+     * @return void
+     */
     function hw_studio_activities_install() {
         $ver = (int) get_option('hw_studio_activities_db_version', 0);
         if ($ver >= HW_STUDIO_ACTIVITIES_DB_VERSION) {
@@ -225,6 +231,7 @@ if (!function_exists('hw_studio_output_is_meaningful')) {
      *
      * @param string              $activity_slug
      * @param array<string,mixed> $payload
+     * @return mixed
      */
     function hw_studio_output_is_meaningful($activity_slug, array $payload) {
         $slug = sanitize_key((string) $activity_slug);
@@ -256,6 +263,9 @@ if (!function_exists('hw_studio_activity_save')) {
      *
      * @param array<string,mixed> $payload
      * @return array{ok:bool,id?:int,xp_granted?:int,message?:string}
+     * @param mixed $activity_slug
+     * @param mixed $title
+     * @param mixed $user_id
      */
     function hw_studio_activity_save($user_id, $activity_slug, $title, array $payload) {
         $user_id = absint($user_id);
@@ -314,6 +324,10 @@ if (!function_exists('hw_studio_activity_export_to_story_manager')) {
      * (either as a draft Chapter or as a Story Manager Note).
      *
      * @return array{ok:bool,exported_ref?:string,message?:string}
+     * @param mixed $mode
+     * @param mixed $output_id
+     * @param mixed $story_id
+     * @param mixed $user_id
      */
     function hw_studio_activity_export_to_story_manager($user_id, $output_id, $story_id, $mode = '') {
         $user_id = absint($user_id);

@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 if (!function_exists('hw_profile_activity_track_label')) {
+    /**
+     * @param mixed $track
+     * @return mixed
+     */
     function hw_profile_activity_track_label($track) {
         return sanitize_key((string) $track) === 'author'
             ? __('Emberwright', 'default')
@@ -15,6 +19,10 @@ if (!function_exists('hw_profile_activity_track_label')) {
 }
 
 if (!function_exists('hw_profile_activity_reason_label')) {
+    /**
+     * @param mixed $reason
+     * @return mixed
+     */
     function hw_profile_activity_reason_label($reason) {
         $reason = sanitize_key((string) $reason);
         if ($reason === '') {
@@ -84,6 +92,7 @@ if (!function_exists('hw_profile_activity_notification_copy')) {
     /**
      * @param array<string,mixed> $payload
      * @return array{title:string,detail:string}
+     * @param mixed $type
      */
     function hw_profile_activity_notification_copy($type, array $payload) {
         $type = sanitize_key((string) $type);
@@ -130,6 +139,10 @@ if (!function_exists('hw_profile_activity_notification_copy')) {
 }
 
 if (!function_exists('hw_profile_activity_xp_filter_group')) {
+    /**
+     * @param mixed $reason
+     * @return mixed
+     */
     function hw_profile_activity_xp_filter_group($reason) {
         $reason = sanitize_key((string) $reason);
         if ($reason === '') {
@@ -155,7 +168,10 @@ if (!function_exists('hw_profile_activity_xp_filter_group')) {
 }
 
 if (!function_exists('hw_profile_activity_filter_groups')) {
-    /** @return array<string, string> */
+    /**
+     * @return array<string, string>
+     * @param mixed $include_notifications
+     */
     function hw_profile_activity_filter_groups($include_notifications = false) {
         $groups = [
             'all' => __('All', 'default'),
@@ -174,6 +190,10 @@ if (!function_exists('hw_profile_activity_filter_groups')) {
 }
 
 if (!function_exists('hw_profile_format_activity_time')) {
+    /**
+     * @param mixed $at
+     * @return mixed
+     */
     function hw_profile_format_activity_time($at) {
         $at = (int) $at;
         if ($at <= 0) {
@@ -187,6 +207,7 @@ if (!function_exists('hw_profile_render_activity_items')) {
     /**
      * @param list<array<string,mixed>> $items
      * @param array{layout?:string,linkable?:bool,show_time?:bool,show_kind?:bool} $args
+     * @return mixed
      */
     function hw_profile_render_activity_items(array $items, array $args = []) {
         if (!$items) {
@@ -237,6 +258,10 @@ if (!function_exists('hw_profile_render_activity_items')) {
 }
 
 if (!function_exists('hw_profile_activity_cache_bust')) {
+    /**
+     * @param mixed $user_id
+     * @return void
+     */
     function hw_profile_activity_cache_bust($user_id) {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
@@ -259,6 +284,9 @@ if (!function_exists('hw_profile_activity_feed')) {
      *
      * @param array<string,mixed> $filters track, type keys (optional)
      * @return list<array{icon:string,title:string,detail:string,url:string,at:int,kind:string}>
+     * @param mixed $limit
+     * @param mixed $user_id
+     * @param mixed $viewer_id
      */
     function hw_profile_activity_feed($user_id, array $filters = [], $limit = 20, $viewer_id = 0) {
         $user_id = absint($user_id);
@@ -454,10 +482,10 @@ if (!function_exists('hw_profile_activity_feed')) {
 
         if (!$is_owner) {
             $items = array_values(array_filter($items, static function ($row) {
-                if (($row['kind'] ?? '') === 'notification') {
+                if ($row['kind'] === 'notification') {
                     return false;
                 }
-                if (($row['kind'] ?? '') === 'xp' && sanitize_key((string) ($row['reason'] ?? '')) === 'behavior_reconcile') {
+                if ($row['kind'] === 'xp' && sanitize_key((string) ($row['reason'] ?? '')) === 'behavior_reconcile') {
                     return false;
                 }
                 return true;
@@ -487,6 +515,11 @@ if (!function_exists('hw_profile_overview_activity')) {
      * Compact activity snippets for the Overview tab.
      *
      * @return list<array{icon:string,title:string,detail:string}>
+     * @param array<mixed> $author_stats
+     * @param mixed $is_author_view
+     * @param array<mixed> $reader_signals
+     * @param array<mixed> $reader_stats
+     * @param mixed $user_id
      */
     function hw_profile_overview_activity($user_id, $is_author_view, array $reader_stats, array $reader_signals, array $author_stats) {
         unset($is_author_view, $reader_stats, $reader_signals, $author_stats);

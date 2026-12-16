@@ -7,6 +7,10 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * @param mixed $v
+ * @return mixed
+ */
 function hw_explore_parse_csv_or_array($v) {
     if (is_array($v)) {
         $raw = $v;
@@ -23,6 +27,11 @@ function hw_explore_parse_csv_or_array($v) {
     return array_values($out);
 }
 
+/**
+ * @param mixed $category_slug
+ * @param mixed $selected_slugs
+ * @return mixed
+ */
 function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
     $category_slug = sanitize_key((string) $category_slug);
     $selected_slugs = hw_explore_parse_csv_or_array($selected_slugs);
@@ -48,6 +57,9 @@ function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
     return array_values(array_unique(array_map('absint', $ids)));
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_get_story_post_type() {
     static $resolved = null;
     if ($resolved !== null) return $resolved;
@@ -79,6 +91,11 @@ function hw_explore_get_story_post_type() {
     return $resolved;
 }
 
+/**
+ * @param mixed $post_type
+ * @param mixed $preferred
+ * @return mixed
+ */
 function hw_explore_detect_taxonomy_for_post_type($preferred, $post_type) {
     $post_type = sanitize_key((string) $post_type);
     $fallback = '';
@@ -87,7 +104,7 @@ function hw_explore_detect_taxonomy_for_post_type($preferred, $post_type) {
         if ($tax === '' || !taxonomy_exists($tax)) continue;
         $obj = get_taxonomy($tax);
         if (!$obj) continue;
-        if (in_array($post_type, (array) ($obj->object_type ?? []), true)) {
+        if (in_array($post_type, (array) $obj->object_type, true)) {
             return $tax;
         }
         // Prefer object_type match, but accept a registered preferred taxonomy when
@@ -99,6 +116,9 @@ function hw_explore_detect_taxonomy_for_post_type($preferred, $post_type) {
     return $fallback;
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_get_genre_source() {
     $post_type = hw_explore_get_story_post_type();
     $tax = hw_explore_detect_taxonomy_for_post_type(['genre', 'story_genre'], $post_type);
@@ -108,6 +128,9 @@ function hw_explore_get_genre_source() {
     return ['type' => 'none', 'source_name' => 'none'];
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_get_tag_source() {
     $post_type = hw_explore_get_story_post_type();
     $tax = hw_explore_detect_taxonomy_for_post_type(['story_tag', 'tag', 'tags', 'post_tag'], $post_type);
@@ -140,6 +163,9 @@ function hw_explore_catalog_genre_slugs() {
     ];
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_get_genres() {
     $source = hw_explore_get_genre_source();
     if (($source['type'] ?? '') !== 'taxonomy') return [];
@@ -167,6 +193,7 @@ function hw_explore_get_genres() {
 /**
  * Move Slice of Life and Historical off the genre taxonomy and onto story tags.
  * Slice of Life is a trope; Historical is a setting.
+ * @return void
  */
 function hw_explore_reclass_genre_terms_as_tags() {
     if ((int) get_option('hw_explore_genre_tag_reclass_v1', 0) === 1) {
@@ -210,6 +237,9 @@ function hw_explore_reclass_genre_terms_as_tags() {
     update_option('hw_explore_genre_tag_reclass_v1', 1, false);
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_get_tags() {
     $source = hw_explore_get_tag_source();
     if (($source['type'] ?? '') !== 'taxonomy') return [];
@@ -250,6 +280,9 @@ function hw_explore_get_tags() {
 /**
  * ORDER BY for Explore's score sorts (query var `hw_explore_order`). Stories without
  * the score sort after every scored story instead of being dropped from results.
+ * @param mixed $clauses
+ * @param mixed $query
+ * @return mixed
  */
 function hw_explore_meta_sort_clauses($clauses, $query) {
     if (!($query instanceof WP_Query)) {
@@ -297,6 +330,10 @@ function hw_explore_probe_where(string $where, WP_Query $query): string {
     return $where . " AND {$wpdb->posts}.post_title NOT LIKE '%Probe%' AND {$wpdb->posts}.post_title NOT LIKE '%[LOCAL TEST]%' AND {$wpdb->posts}.post_title NOT LIKE '%delete me%' AND {$wpdb->posts}.post_title NOT LIKE '%Vivaria%'";
 }
 
+/**
+ * @param mixed $filters
+ * @return mixed
+ */
 function hw_explore_query_stories($filters = []) {
     $filters = is_array($filters) ? $filters : [];
     $post_type = hw_explore_get_story_post_type();
@@ -330,6 +367,9 @@ function hw_explore_query_stories($filters = []) {
     return $args;
 }
 
+/**
+ * @return mixed
+ */
 function hw_explore_build_story_query_args(WP_REST_Request $request) {
     $sort_by = sanitize_key((string) $request->get_param('sort_by'));
     $sort_dir = sanitize_key((string) $request->get_param('sort_dir'));
@@ -543,6 +583,8 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
 
 /**
  * Published chapter count for Explore cards (uses found_posts, does not load all chapter rows).
+ * @param mixed $story_id
+ * @return mixed
  */
 function hw_explore_count_published_chapters($story_id) {
     $story_id = absint($story_id);

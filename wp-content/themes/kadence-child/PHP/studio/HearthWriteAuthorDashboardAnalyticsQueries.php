@@ -11,7 +11,8 @@ if (!function_exists('hw_ad_analytics_active_readers_for_range')) {
      * Unique readers for the selected period when tracking meta exists.
      *
      * @param int   $story_id
-     * @param array $range
+     * @param array<mixed> $range
+     * @return mixed
      */
     function hw_ad_analytics_active_readers_for_range($story_id, array $range) {
         $story_id = absint($story_id);
@@ -49,6 +50,11 @@ if (!function_exists('hw_ad_analytics_active_readers_for_range')) {
 }
 
 if (!function_exists('hw_ad_analytics_count_story_comments')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_count_story_comments($story_id, array $range) {
         $story_id = absint($story_id);
         if ($story_id <= 0) {
@@ -82,6 +88,11 @@ if (!function_exists('hw_ad_analytics_count_story_comments')) {
 }
 
 if (!function_exists('hw_ad_analytics_count_chapter_likes')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_count_chapter_likes($story_id, array $range) {
         global $wpdb;
         $story_id = absint($story_id);
@@ -120,6 +131,8 @@ if (!function_exists('hw_ad_analytics_chapter_interaction_rows')) {
      * Per-chapter likes + comments for community diagnostics.
      *
      * @return list<array{id:int,number:int,title:string,likes:int,comments:int,total:int}>
+     * @param mixed $limit
+     * @param mixed $story_id
      */
     function hw_ad_analytics_chapter_interaction_rows($story_id, $limit = 10) {
         global $wpdb;
@@ -201,6 +214,8 @@ if (!function_exists('hw_ad_analytics_story_review_rows')) {
      * Recent/helpful reviews for Reception tab.
      *
      * @return list<array{id:int,author:string,rating:float,excerpt:string,date:string,net:int}>
+     * @param mixed $limit
+     * @param mixed $story_id
      */
     function hw_ad_analytics_story_review_rows($story_id, $limit = 12) {
         $story_id = absint($story_id);
@@ -233,6 +248,7 @@ if (!function_exists('hw_ad_analytics_read_depth_display')) {
      * Avg chapters reached per reader (from tracking), expressed clearly.
      *
      * @return array{value:string,period:string,help:string}
+     * @param mixed $story_id
      */
     function hw_ad_analytics_read_depth_display($story_id) {
         global $wpdb;
@@ -330,6 +346,7 @@ if (!function_exists('hw_ad_analytics_retention_value')) {
      * Multi-chapter continuation; falls back to retention meta rates when state is empty.
      *
      * @return array{value:?float,label:?string}
+     * @param mixed $story_id
      */
     function hw_ad_analytics_retention_value($story_id) {
         $story_id = absint($story_id);
@@ -356,6 +373,11 @@ if (!function_exists('hw_ad_analytics_retention_value')) {
 }
 
 if (!function_exists('hw_ad_analytics_followers_in_range')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_followers_in_range($story_id, array $range) {
         global $wpdb;
         $story_id = absint($story_id);
@@ -386,6 +408,11 @@ if (!function_exists('hw_ad_analytics_followers_in_range')) {
 }
 
 if (!function_exists('hw_ad_analytics_views_in_range')) {
+    /**
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
+     */
     function hw_ad_analytics_views_in_range($story_id, array $range) {
         global $wpdb;
         $story_id = absint($story_id);
@@ -416,6 +443,9 @@ if (!function_exists('hw_ad_analytics_avg_chapters_reached_in_range')) {
      * Avg distinct chapters opened per reader in the timeframe.
      *
      * NOTE: Uses tracking events because hw_tracking_state has no timeframe dimension.
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
      */
     function hw_ad_analytics_avg_chapters_reached_in_range($story_id, array $range) {
         global $wpdb;
@@ -460,6 +490,9 @@ if (!function_exists('hw_ad_analytics_retention_rate_in_range')) {
     /**
      * Multi-chapter continuation rate in timeframe:
      * readers who opened >=2 distinct chapters / readers who opened >=1.
+     * @param array<mixed> $range
+     * @param mixed $story_id
+     * @return mixed
      */
     function hw_ad_analytics_retention_rate_in_range($story_id, array $range) {
         global $wpdb;

@@ -138,6 +138,10 @@ if (!function_exists('hw_story_card_excerpt')) {
     }
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_home_get_story_card_data($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') return null;
@@ -179,6 +183,11 @@ function hw_home_get_story_card_data($story_id) {
         : $row;
 }
 
+/**
+ * @param mixed $ids
+ * @param mixed $limit
+ * @return mixed
+ */
 function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
     $ids = array_values(array_filter(array_map('absint', (array) $ids)));
     if ($limit > 0) $ids = array_slice($ids, 0, $limit);
@@ -193,6 +202,11 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
     return $rows;
 }
 
+/**
+ * @param mixed $genre
+ * @param mixed $sort
+ * @return mixed
+ */
 function hw_home_explore_url($sort = '', $genre = '') {
     $base = function_exists('hw_get_page_url_by_path')
         ? hw_get_page_url_by_path('explore', '/explore/')
@@ -209,6 +223,10 @@ function hw_home_explore_url($sort = '', $genre = '') {
     return empty($args) ? $base : add_query_arg($args, $base);
 }
 
+/**
+ * @param mixed $category
+ * @return mixed
+ */
 function hw_home_rankings_url($category = '') {
     /* Rankings page retired — shelves live on Collections (and Explore lanes). */
     $base = function_exists('hw_get_page_url_by_path')
@@ -234,6 +252,7 @@ function hw_home_rankings_url($category = '') {
  *
  * @param list<string> $keys
  * @return list<int>
+ * @param mixed $per_key
  */
 function hw_home_discovery_pool_ids(array $keys, $per_key = 8) {
     $per_key = max(1, min(16, (int) $per_key));
@@ -271,6 +290,7 @@ function hw_home_discovery_pool_ids(array $keys, $per_key = 8) {
  * Stories this reader already follows, favorites, or has progress on.
  *
  * @return list<int>
+ * @param mixed $limit
  */
 function hw_home_reader_affinity_story_ids($limit = 16) {
     $limit = max(1, min(40, (int) $limit));
@@ -304,6 +324,7 @@ function hw_home_reader_affinity_story_ids($limit = 16) {
  * Top genres from affinity stories. Empty when the reader has no genre signal.
  *
  * @return list<array{slug:string,name:string,count:int}>
+ * @param mixed $limit
  */
 function hw_home_reader_affinity_genres($limit = 3) {
     $limit = max(1, min(6, (int) $limit));
@@ -341,7 +362,7 @@ function hw_home_reader_affinity_genres($limit = 3) {
     usort($counts, static function ($a, $b) {
         return (int) $b['count'] <=> (int) $a['count'];
     });
-    return array_slice(array_values($counts), 0, $limit);
+    return array_slice($counts, 0, $limit);
 }
 
 /**
@@ -350,6 +371,7 @@ function hw_home_reader_affinity_genres($limit = 3) {
  *
  * @param list<int> $exclude_ids
  * @return array{mode:string,genre:string,genre_slug:string,stories:list<array<string,mixed>>}
+ * @param mixed $limit
  */
 function hw_home_pick_score_rail(array $exclude_ids, $limit = 6) {
     $limit = max(2, min(8, (int) $limit));
@@ -467,6 +489,9 @@ function hw_home_pick_score_rail(array $exclude_ids, $limit = 6) {
     ];
 }
 
+/**
+ * @return mixed
+ */
 function hw_home_register_url() {
     if (function_exists('hw_global_nav_urls')) {
         $urls = hw_global_nav_urls();
@@ -483,6 +508,7 @@ function hw_home_register_url() {
  * @param array<int,array<int,array<string,mixed>>> $pools
  * @param array<string,mixed>|null                  $featured
  * @return array<int,array<string,mixed>>
+ * @param mixed $limit
  */
 function hw_home_pick_start_here_stories(array $pools, $featured = null, $limit = 3) {
     $limit = max(1, (int) $limit);
@@ -519,6 +545,10 @@ function hw_home_pick_start_here_stories(array $pools, $featured = null, $limit 
     return $out;
 }
 
+/**
+ * @param mixed $limit
+ * @return mixed
+ */
 function hw_home_reader_followed_story_ids($limit = 20) {
     $limit = max(1, min(40, (int) $limit));
     if (!is_user_logged_in() && empty($_COOKIE['hw_guest_key'])) {
@@ -542,6 +572,10 @@ function hw_home_reader_followed_story_ids($limit = 20) {
     return array_values(array_filter(array_map('absint', (array) $ids)));
 }
 
+/**
+ * @param mixed $story_id
+ * @return mixed
+ */
 function hw_home_story_update_ts($story_id) {
     $story_id = absint($story_id);
     if ($story_id <= 0) {
@@ -559,6 +593,7 @@ function hw_home_story_update_ts($story_id) {
  * Followed stories ordered by latest chapter / update. Empty when the reader follows nothing.
  *
  * @return array<int,array<string,mixed>>
+ * @param mixed $limit
  */
 function hw_home_get_followed_update_stories($limit = 5) {
     $limit = max(1, (int) $limit);
@@ -579,9 +614,13 @@ function hw_home_get_followed_update_stories($limit = 5) {
         $ta = (int) ($ts_map[(int) ($a['id'] ?? 0)] ?? 0);
         return $tb <=> $ta;
     });
-    return array_slice(array_values($stories), 0, $limit);
+    return array_slice($stories, 0, $limit);
 }
 
+/**
+ * @param mixed $limit
+ * @return mixed
+ */
 function hw_home_get_mood_genres($limit = 6) {
     $limit = max(1, min(8, (int) $limit));
     if (!taxonomy_exists('genre')) {
@@ -615,6 +654,7 @@ function hw_home_get_mood_genres($limit = 6) {
  * Most-used story_tag terms for the homepage popular-tags panel.
  *
  * @return array<int,array{name:string,slug:string,count:int,url:string}>
+ * @param mixed $limit
  */
 function hw_home_get_popular_tags($limit = 24) {
     $limit = max(1, min(48, (int) $limit));
@@ -652,6 +692,10 @@ function hw_home_get_popular_tags($limit = 24) {
  * Three first-session picks from existing snapshot families (no new ranking queries).
  *
  * @return array<int,array<string,mixed>>
+ * @param mixed $featured
+ * @param array<mixed> $hidden_gems
+ * @param array<mixed> $recent
+ * @param array<mixed> $trending
  */
 function hw_home_pick_start_tonight_stories(array $hidden_gems, $featured, array $trending, array $recent) {
     $collections = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];

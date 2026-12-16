@@ -620,7 +620,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             </div>
                             <div class="steam-crest__row" data-hw-mode-pane="author">
                                 <?php if (function_exists('hw_progression_render_faceted_seal')) : ?>
-                                    <div class="steam-crest__seal"><?php echo hw_progression_render_faceted_seal('author_stories', 'hexagon', max(1, min(4, (int) ($author_tier['tier'] ?? 1))), false, 52); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                                    <div class="steam-crest__seal"><?php echo hw_progression_render_faceted_seal('author_stories', 'circle', max(1, min(4, (int) ($author_tier['tier'] ?? 1))), false, 52); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
                                 <?php endif; ?>
                                 <div class="steam-crest__copy">
                                     <div class="steam-crest__name"><?php echo esc_html((string) ($author_tier['name'] ?? __('Draftsman', 'default'))); ?></div>

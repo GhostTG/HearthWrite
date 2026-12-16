@@ -839,6 +839,7 @@ if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
 if (!function_exists('hw_stripe_subscription_row_by_id')) {
     /**
      * @return array{user_id?:int|string,plan_slug?:string}
+     * @param mixed $sub_id
      */
     function hw_stripe_subscription_row_by_id($sub_id) {
         global $wpdb;
