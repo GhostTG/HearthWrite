@@ -237,3 +237,14 @@
   .hw-mono .hw-studio-kpis { grid-template-columns: 1fr; }
   .hw-mono-charthead { flex-direction: column; }
 }
+
+.hw-mono .hw-mono-policy {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--cbtn);
+  border-radius: 0 var(--r-tray) var(--r-tray) 0;
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 14px/1.45 var(--ui);
+}

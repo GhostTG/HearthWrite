@@ -569,7 +569,12 @@ if (!function_exists('hw_guidebook_format_body_html')) {
         }
         // Seed bodies are already block HTML; keep tags, allow shortcodes if any.
         $html = do_shortcode($html);
-        return wp_kses_post($html);
+        $html = wp_kses_post($html);
+        // Studio Almanac embed: same fan fiction note as the public Supporting Authors article.
+        if (function_exists('hw_guidebook_with_fanfic_note') && str_contains($html, 'Ways to support writers on HearthWrite')) {
+            $html = hw_guidebook_with_fanfic_note($html);
+        }
+        return $html;
     }
 }
 
@@ -658,3 +663,4 @@ add_action('wp', static function () {
     }
 }, 1);
 require_once __DIR__ . '/HearthWriteGuidebookFounderCopy.php';
+require_once __DIR__ . '/HearthWriteGuidebookFanficNote.php';
