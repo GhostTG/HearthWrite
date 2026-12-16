@@ -309,3 +309,89 @@ add_action('wp_enqueue_scripts', static function () {
         );
     }
 }, 35);
+
+/* ─── 6. Admin Forensic Watermark Decoder UI ─────────────────────── */
+
+add_action('admin_menu', static function () {
+    add_submenu_page(
+        'hw-moderation',
+        __('Watermark Decoder', 'default'),
+        __('Watermark Decoder', 'default'),
+        'manage_options',
+        'hw-watermark-decoder',
+        'hw_anti_piracy_render_admin_decoder'
+    );
+}, 25);
+
+if (!function_exists('hw_anti_piracy_render_admin_decoder')) {
+    function hw_anti_piracy_render_admin_decoder() {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('Unauthorized.', 'default'), 403);
+        }
+        $sample = '';
+        $decoded = '';
+        $parsed_meta = null;
+        if (
+            isset($_POST['hw_ap_sample'])
+            && isset($_POST['hw_ap_decoder_nonce'])
+            && wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['hw_ap_decoder_nonce'])), 'hw_ap_decode_watermark')
+        ) {
+            // Preserve raw zero-width characters (do not strip_tags or sanitize_text_field).
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $sample = (string) wp_unslash($_POST['hw_ap_sample']);
+            $decoded = hw_anti_piracy_decode_watermark($sample);
+            if ($decoded !== '' && preg_match('/^(u(\d+)|a([a-f0-9]+)):c(\d+):s(\d+)$/i', $decoded, $m)) {
+                $uid = $m[2] !== '' ? absint($m[2]) : 0;
+                $anon = $m[3] !== '' ? sanitize_text_field($m[3]) : '';
+                $cid = absint($m[4]);
+                $sid = absint($m[5]);
+                $user = $uid > 0 ? get_user_by('id', $uid) : null;
+                $parsed_meta = [
+                    'uid'          => $uid,
+                    'anon'         => $anon,
+                    'user_label'   => $user ? ($user->display_name . ' (@' . $user->user_login . ' — ' . $user->user_email . ')') : ($anon !== '' ? 'Anonymous IP Hash: ' . $anon : 'Unknown'),
+                    'user_url'     => $user ? get_edit_user_link($uid) : '',
+                    'chapter_id'   => $cid,
+                    'chapter_name' => $cid > 0 ? get_the_title($cid) : '',
+                    'chapter_url'  => $cid > 0 ? get_permalink($cid) : '',
+                    'story_id'     => $sid,
+                    'story_name'   => $sid > 0 ? get_the_title($sid) : '',
+                    'story_url'    => $sid > 0 ? get_permalink($sid) : '',
+                ];
+            }
+        }
+        ?>
+        <div class="wrap">
+            <h1><?php esc_html_e('Forensic Watermark Decoder', 'default'); ?></h1>
+            <p><?php esc_html_e('Paste a paragraph copied from an external pirate/aggregator site to extract the invisible per-viewer HearthWrite fingerprint.', 'default'); ?></p>
+            <form method="post" style="max-width:760px;">
+                <?php wp_nonce_field('hw_ap_decode_watermark', 'hw_ap_decoder_nonce'); ?>
+                <textarea name="hw_ap_sample" rows="6" class="large-text code" placeholder="<?php esc_attr_e('Paste suspected pirated chapter text here…', 'default'); ?>"><?php echo esc_textarea($sample); ?></textarea>
+                <p><button type="submit" class="button button-primary"><?php esc_html_e('Decode Watermark', 'default'); ?></button></p>
+            </form>
+            <?php if ($sample !== '') : ?>
+                <div class="notice <?php echo $decoded !== '' ? 'notice-success' : 'notice-warning'; ?>" style="max-width:740px;padding:12px 16px;">
+                    <?php if ($decoded === '') : ?>
+                        <p><strong><?php esc_html_e('No HearthWrite zero-width watermark detected in this excerpt.', 'default'); ?></strong></p>
+                    <?php else : ?>
+                        <p><strong><?php esc_html_e('Watermark Found:', 'default'); ?></strong> <code><?php echo esc_html($decoded); ?></code></p>
+                        <?php if (is_array($parsed_meta)) : ?>
+                            <ul style="margin:8px 0 0 18px;list-style:disc;">
+                                <li><strong><?php esc_html_e('Viewer:', 'default'); ?></strong> <?php echo esc_html($parsed_meta['user_label']); ?>
+                                    <?php if ($parsed_meta['user_url'] !== '') : ?> — <a href="<?php echo esc_url($parsed_meta['user_url']); ?>"><?php esc_html_e('Edit User', 'default'); ?></a><?php endif; ?>
+                                </li>
+                                <li><strong><?php esc_html_e('Story:', 'default'); ?></strong> #<?php echo esc_html((string) $parsed_meta['story_id']); ?> <?php echo esc_html($parsed_meta['story_name']); ?>
+                                    <?php if ($parsed_meta['story_url'] !== '') : ?> — <a href="<?php echo esc_url($parsed_meta['story_url']); ?>" target="_blank"><?php esc_html_e('View Story', 'default'); ?></a><?php endif; ?>
+                                </li>
+                                <li><strong><?php esc_html_e('Chapter:', 'default'); ?></strong> #<?php echo esc_html((string) $parsed_meta['chapter_id']); ?> <?php echo esc_html($parsed_meta['chapter_name']); ?>
+                                    <?php if ($parsed_meta['chapter_url'] !== '') : ?> — <a href="<?php echo esc_url($parsed_meta['chapter_url']); ?>" target="_blank"><?php esc_html_e('View Chapter', 'default'); ?></a><?php endif; ?>
+                                </li>
+                            </ul>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+}

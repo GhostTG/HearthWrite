@@ -663,17 +663,20 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                 <div data-hw-import-panel="file"<?php echo $import_method === 'paste' ? ' hidden' : ''; ?>>
                     <div class="m2o-impg">
                     <div class="md-well m2o-drop" data-hw-import-dropzone>
-                        <input type="file" accept=".docx,.epub,.txt,.md" data-hw-import-file-input hidden />
+                        <input type="file" accept=".docx,.epub,.odt,.rtf,.html,.htm,.txt,.md" multiple data-hw-import-file-input hidden />
                         <div class="m2o-drop-prompt" data-hw-import-drop-prompt>
                         <span class="jc-si"><?php echo hw_cs_clay_icon('plus'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                        <b><?php esc_html_e('Drag & drop your file here', 'default'); ?></b>
+                        <b><?php esc_html_e('Drag & drop manuscript or chapter files here', 'default'); ?></b>
                         <div class="m2o-tgc c">
                             <span class="md-chip">DOCX</span>
                             <span class="md-chip">EPUB</span>
+                            <span class="md-chip">ODT</span>
+                            <span class="md-chip">RTF</span>
+                            <span class="md-chip">HTML</span>
                             <span class="md-chip">TXT</span>
                             <span class="md-chip">MD</span>
                         </div>
-                        <button type="button" class="cbtn pri" data-hw-import-file-choose><?php echo hw_cs_clay_icon('plus'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Choose file', 'default'); ?></button>
+                        <button type="button" class="cbtn pri" data-hw-import-file-choose><?php echo hw_cs_clay_icon('plus'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Choose file(s)', 'default'); ?></button>
                         </div>
                         <div class="m2o-fr" data-hw-import-file-selected hidden>
                             <span data-hw-import-file-name></span>

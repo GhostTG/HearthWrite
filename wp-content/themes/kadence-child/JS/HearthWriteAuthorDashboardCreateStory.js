@@ -953,40 +953,55 @@
           E = t("[data-hw-import-file-choose]"),
           G = t("[data-hw-import-dropzone]"),
           O = t("[data-hw-import-upload-start]");
-        function ie(r) {
-          if (r) {
-            var n = (r.name || "").split(".").pop().toLowerCase(),
-              i = ["docx", "epub", "txt", "md"];
-            if (i.indexOf(n) < 0) {
-              s(
-                "Unsupported file type: ." + n + ". Supported: " + i.join(", "),
-              );
+        function ie(listOrFile) {
+          var files = Array.isArray(listOrFile)
+            ? listOrFile
+            : listOrFile && typeof listOrFile.length === "number"
+              ? Array.prototype.slice.call(listOrFile)
+              : listOrFile
+                ? [listOrFile]
+                : [];
+          if (!files.length) return;
+          var allowed = ["docx", "epub", "odt", "rtf", "html", "htm", "txt", "md"];
+          var totalSize = 0;
+          for (var idx = 0; idx < files.length; idx++) {
+            var rf = files[idx];
+            var ext = (rf.name || "").split(".").pop().toLowerCase();
+            if (allowed.indexOf(ext) < 0) {
+              s("Unsupported file type: ." + ext + ". Supported: " + allowed.join(", "));
               return;
             }
-            if (r.size > 20 * 1024 * 1024) {
-              s("File is too large. Maximum size is 20MB.");
+            if (rf.size > 20 * 1024 * 1024) {
+              s("File is too large (" + rf.name + "). Maximum size per file is 20MB.");
               return;
             }
-            e.file = r;
-            var _ = t("[data-hw-import-file-selected]"),
-              x = t("[data-hw-import-file-name]"),
-              b = t("[data-hw-import-drop-prompt]");
-            (_ && (_.hidden = !1),
-              x &&
-                (x.textContent =
-                  r.name +
-                  " (" +
-                  (r.size / 1024 < 1024
-                    ? Math.round(r.size / 1024) + " KB"
-                    : (r.size / (1024 * 1024)).toFixed(1) + " MB") +
-                  ")"),
-              b && (b.hidden = !0),
-              O && (O.disabled = !1),
-              s(""));
+            totalSize += rf.size;
           }
+          if (files.length > 100) {
+            s("Please upload 100 files or fewer per batch.");
+            return;
+          }
+          e.file = files[0];
+          e.files = files;
+          var _ = t("[data-hw-import-file-selected]"),
+            x = t("[data-hw-import-file-name]"),
+            b = t("[data-hw-import-drop-prompt]");
+          var szLabel =
+            totalSize / 1024 < 1024
+              ? Math.round(totalSize / 1024) + " KB"
+              : (totalSize / (1024 * 1024)).toFixed(1) + " MB";
+          (_ && (_.hidden = !1),
+            x &&
+              (x.textContent =
+                files.length === 1
+                  ? files[0].name + " (" + szLabel + ")"
+                  : files.length + " files selected (" + szLabel + ")"),
+            b && (b.hidden = !0),
+            O && (O.disabled = !1),
+            s(""));
         }
         function $() {
-          ((e.file = null), w && (w.value = ""));
+          ((e.file = null), (e.files = []), w && (w.value = ""));
           var r = t("[data-hw-import-file-selected]"),
             n = t("[data-hw-import-drop-prompt]");
           (r && (r.hidden = !0), n && (n.hidden = !1), O && (O.disabled = !0));
@@ -998,7 +1013,7 @@
           }),
           w &&
             w.addEventListener("change", function () {
-              w.files && w.files[0] && ie(w.files[0]);
+              w.files && w.files.length && ie(w.files);
             }),
           G &&
             (G.addEventListener("dragover", function (r) {
@@ -1012,8 +1027,8 @@
                 G.classList.remove("is-dragover"),
                 r.dataTransfer &&
                   r.dataTransfer.files &&
-                  r.dataTransfer.files[0] &&
-                  ie(r.dataTransfer.files[0]));
+                  r.dataTransfer.files.length &&
+                  ie(r.dataTransfer.files));
             })));
         var oe = t("[data-hw-import-file-remove]");
         (oe && oe.addEventListener("click", $),
@@ -1026,31 +1041,38 @@
                 s(""),
                 N(function () {
                   var r = new FormData();
-                  (r.append("import_file", e.file),
-                    y(o.actions.importUpload, r)
-                      .then(function (n) {
-                        if (((e.busy = !1), !n || !n.success)) {
-                          (l("source"),
-                            s(
-                              (n && n.data && n.data.message) ||
-                                "Import failed.",
-                            ),
-                            (O.disabled = !1));
-                          return;
-                        }
-                        (P(),
-                          (e.token = n.data.token),
-                          (e.parsed = n.data),
-                          setTimeout(function () {
-                            ye(n.data);
-                          }, 400));
-                      })
-                      .catch(function () {
-                        ((e.busy = !1),
-                          l("source"),
-                          s("Network error. Please try again."),
+                  var list = e.files && e.files.length ? e.files : [e.file];
+                  if (list.length === 1) {
+                    r.append("import_file", list[0]);
+                  } else {
+                    list.forEach(function (fItem) {
+                      r.append("import_files[]", fItem);
+                    });
+                  }
+                  y(o.actions.importUpload, r)
+                    .then(function (n) {
+                      if (((e.busy = !1), !n || !n.success)) {
+                        (l("source"),
+                          s(
+                            (n && n.data && n.data.message) ||
+                              "Import failed.",
+                          ),
                           (O.disabled = !1));
-                      }));
+                        return;
+                      }
+                      (P(),
+                        (e.token = n.data.token),
+                        (e.parsed = n.data),
+                        setTimeout(function () {
+                          ye(n.data);
+                        }, 400));
+                    })
+                    .catch(function () {
+                      ((e.busy = !1),
+                        l("source"),
+                        s("Network error. Please try again."),
+                        (O.disabled = !1));
+                    });
                 }));
             }));
         var J = t("[data-hw-import-paste-input]"),

@@ -162,6 +162,7 @@ add_action('wp_ajax_hw_import_attest_rights', 'hw_import_ajax_attest_rights');
 add_action('wp_ajax_hw_import_start_verification', 'hw_import_ajax_start_verification');
 add_action('wp_ajax_hw_import_check_verification', 'hw_import_ajax_check_verification');
 add_action('wp_ajax_hw_import_commit_draft', 'hw_import_ajax_commit_draft');
+add_action('wp_ajax_hw_import_sync_new_chapters', 'hw_import_ajax_sync_new_chapters');
 add_action('wp_ajax_hw_import_check_duplicate', 'hw_import_ajax_check_duplicate');
 add_action('wp_ajax_hw_import_check_publish_gate', 'hw_import_ajax_check_publish_gate');
 add_action('wp_ajax_hw_import_metrics_summary', 'hw_import_ajax_metrics_summary');

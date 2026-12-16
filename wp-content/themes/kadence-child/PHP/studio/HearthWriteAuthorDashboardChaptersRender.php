@@ -294,7 +294,7 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                         </label>
                         <label class="hw-ad-chapters__field">
                             <span><?php esc_html_e('Or upload a file', 'default'); ?></span>
-                            <input type="file" accept=".txt,.docx,.epub,text/plain" data-hw-ad-chapter-import-file />
+                            <input type="file" accept=".docx,.epub,.odt,.rtf,.html,.htm,.txt,.md,text/plain" data-hw-ad-chapter-import-file />
                         </label>
                         <label class="hw-ad-chapters__field">
                             <span><?php esc_html_e('Or import from URL', 'default'); ?></span>

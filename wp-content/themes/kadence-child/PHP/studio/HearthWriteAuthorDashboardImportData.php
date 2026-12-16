@@ -74,53 +74,150 @@ if (!function_exists('hw_import_check_auth')) {
 
 /* ─── Upload + Parse ──────────────────────────────────────────────── */
 
+if (!function_exists('hw_import_merge_batch_files')) {
+    /**
+     * Parse and merge multiple uploaded chapter files (naturally sorted by filename)
+     * into one normalized HearthWrite import structure.
+     *
+     * @param list<array{path:string,name:string}> $items
+     * @return array<string,mixed>
+     */
+    function hw_import_merge_batch_files(array $items) {
+        usort($items, static function ($a, $b) {
+            return strnatcasecmp((string) $a['name'], (string) $b['name']);
+        });
+        $merged = hw_import_empty_result('batch');
+        $order = 0;
+        $total_wc = 0;
+        foreach ($items as $item) {
+            $parsed = hw_import_parse_file($item['path'], $item['name']);
+            if (empty($parsed['ok']) || empty($parsed['chapters'])) {
+                $merged['warnings'][] = sprintf(
+                    __('Skipped "%s": could not extract chapter text.', 'default'),
+                    sanitize_file_name($item['name'])
+                );
+                continue;
+            }
+            if ($merged['title'] === '' && !empty($parsed['title'])) {
+                $merged['title'] = (string) $parsed['title'];
+            }
+            if ($merged['author'] === '' && !empty($parsed['author'])) {
+                $merged['author'] = (string) $parsed['author'];
+            }
+            if ($merged['description'] === '' && !empty($parsed['description'])) {
+                $merged['description'] = (string) $parsed['description'];
+            }
+            if (empty($merged['cover']) && !empty($parsed['cover'])) {
+                $merged['cover'] = $parsed['cover'];
+            }
+            $stem = trim(preg_replace('/[_-]+/', ' ', pathinfo($item['name'], PATHINFO_FILENAME)));
+            foreach ($parsed['chapters'] as $ch) {
+                $order++;
+                $ch_title = trim((string) ($ch['title'] ?? ''));
+                if ($ch_title === '' || (count($parsed['chapters']) === 1 && preg_match('/^Chapter\s+1$/i', $ch_title) && $stem !== '')) {
+                    $ch_title = $stem !== '' ? $stem : sprintf(__('Chapter %d', 'default'), $order);
+                }
+                $ch['title'] = sanitize_text_field($ch_title);
+                $ch['order'] = $order;
+                $merged['chapters'][] = $ch;
+                $total_wc += (int) ($ch['word_count'] ?? 0);
+            }
+        }
+        $merged['word_count'] = $total_wc;
+        $merged['ok'] = !empty($merged['chapters']);
+        if (!$merged['ok'] && empty($merged['warnings'])) {
+            $merged['warnings'][] = __('Could not extract any chapters from the uploaded files.', 'default');
+        }
+        return $merged;
+    }
+}
+
 if (!function_exists('hw_import_ajax_upload_file')) {
     function hw_import_ajax_upload_file() {
         hw_import_check_auth();
         hw_import_ensure_parsers();
 
-        if (empty($_FILES['import_file']) || empty($_FILES['import_file']['tmp_name'])) {
+        $allowed = ['txt', 'md', 'docx', 'epub', 'odt', 'rtf', 'html', 'htm'];
+        $max = defined('HW_IMPORT_MAX_FILE_BYTES') ? HW_IMPORT_MAX_FILE_BYTES : (20 * 1024 * 1024);
+        $user_id = get_current_user_id();
+        $temp_dir = hw_import_temp_dir($user_id);
+
+        // Normalize single (`import_file`) or multi-file batch (`import_files[]`).
+        $incoming = [];
+        if (!empty($_FILES['import_files']) && is_array($_FILES['import_files']['name'])) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $batch = $_FILES['import_files'];
+            $count = min(100, count($batch['name']));
+            for ($i = 0; $i < $count; $i++) {
+                if (!empty($batch['tmp_name'][$i])) {
+                    $incoming[] = [
+                        'name'     => (string) $batch['name'][$i],
+                        'tmp_name' => (string) $batch['tmp_name'][$i],
+                        'size'     => (int) ($batch['size'][$i] ?? 0),
+                    ];
+                }
+            }
+        } elseif (!empty($_FILES['import_file']) && !empty($_FILES['import_file']['tmp_name'])) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $f = $_FILES['import_file'];
+            $incoming[] = [
+                'name'     => (string) ($f['name'] ?? ''),
+                'tmp_name' => (string) ($f['tmp_name'] ?? ''),
+                'size'     => (int) ($f['size'] ?? 0),
+            ];
+        }
+
+        if (empty($incoming)) {
             wp_send_json_error(['message' => __('No file was uploaded.', 'default')]);
         }
 
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- upload array validated below (size, extension, sanitize_file_name).
-        $file = $_FILES['import_file'];
-        $max = defined('HW_IMPORT_MAX_FILE_BYTES') ? HW_IMPORT_MAX_FILE_BYTES : (20 * 1024 * 1024);
-
-        if ($file['size'] > $max) {
-            wp_send_json_error(['message' => sprintf(
-                __('File is too large. Maximum size is %sMB.', 'default'),
-                round($max / (1024 * 1024))
-            )]);
+        $saved = [];
+        $hash_ctx = hash_init('sha256');
+        foreach ($incoming as $file) {
+            if ($file['size'] > $max) {
+                foreach ($saved as $s) {
+                    @unlink($s['path']);
+                }
+                wp_send_json_error(['message' => sprintf(
+                    __('File "%s" is too large. Maximum size is %sMB.', 'default'),
+                    sanitize_file_name($file['name']),
+                    round($max / (1024 * 1024))
+                )]);
+            }
+            $original_name = sanitize_file_name($file['name']);
+            $ext = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed, true)) {
+                foreach ($saved as $s) {
+                    @unlink($s['path']);
+                }
+                wp_send_json_error(['message' => sprintf(
+                    __('Unsupported file type: .%s. Supported: %s', 'default'),
+                    esc_html($ext),
+                    implode(', ', $allowed)
+                )]);
+            }
+            $dest = $temp_dir . '/' . wp_unique_filename($temp_dir, $original_name);
+            if (!move_uploaded_file($file['tmp_name'], $dest)) {
+                foreach ($saved as $s) {
+                    @unlink($s['path']);
+                }
+                wp_send_json_error(['message' => __('Could not save the uploaded file.', 'default')]);
+            }
+            hash_update($hash_ctx, hash_file('sha256', $dest));
+            $saved[] = ['path' => $dest, 'name' => $original_name];
         }
 
-        $original_name = sanitize_file_name($file['name']);
-        $ext = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
-        $allowed = ['txt', 'md', 'docx', 'epub'];
-        if (!in_array($ext, $allowed, true)) {
-            wp_send_json_error(['message' => sprintf(
-                __('Unsupported file type: .%s. Supported: %s', 'default'),
-                esc_html($ext),
-                implode(', ', $allowed)
-            )]);
-        }
-
-        $user_id = get_current_user_id();
-        $temp_dir = hw_import_temp_dir($user_id);
-        $dest = $temp_dir . '/' . wp_unique_filename($temp_dir, $original_name);
-
-        if (!move_uploaded_file($file['tmp_name'], $dest)) {
-            wp_send_json_error(['message' => __('Could not save the uploaded file.', 'default')]);
-        }
-
-        $file_hash = hash_file('sha256', $dest);
-
+        $file_hash = count($saved) === 1 ? hash_file('sha256', $saved[0]['path']) : hash_final($hash_ctx);
         $duplicate = hw_import_find_duplicate($user_id, $file_hash);
 
-        $parsed = hw_import_parse_file($dest, $original_name);
+        $parsed = count($saved) === 1
+            ? hw_import_parse_file($saved[0]['path'], $saved[0]['name'])
+            : hw_import_merge_batch_files($saved);
 
         if (!$parsed['ok']) {
-            @unlink($dest);
+            foreach ($saved as $s) {
+                @unlink($s['path']);
+            }
             wp_send_json_error([
                 'message' => !empty($parsed['warnings']) ? $parsed['warnings'][0] : __('Could not parse the file.', 'default'),
                 'warnings' => $parsed['warnings'],
@@ -130,9 +227,10 @@ if (!function_exists('hw_import_ajax_upload_file')) {
         $token = wp_generate_password(32, false);
         set_transient('hw_import_' . $token, [
             'user_id'       => $user_id,
-            'file_path'     => $dest,
+            'file_path'     => $saved[0]['path'],
+            'file_paths'    => array_column($saved, 'path'),
             'file_hash'     => $file_hash,
-            'original_name' => $original_name,
+            'original_name' => count($saved) === 1 ? $saved[0]['name'] : sprintf('%d files', count($saved)),
             'source_type'   => $parsed['source_type'],
             'parsed'        => $parsed,
         ], 2 * HOUR_IN_SECONDS);
@@ -143,6 +241,7 @@ if (!function_exists('hw_import_ajax_upload_file')) {
             'title'          => $parsed['title'],
             'author'         => $parsed['author'],
             'description'    => $parsed['description'],
+            'cover'          => !empty($parsed['cover']) ? $parsed['cover'] : null,
             'chapter_count'  => count($parsed['chapters']),
             'word_count'     => $parsed['word_count'],
             'warnings'       => $parsed['warnings'],
@@ -529,6 +628,27 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
             $warnings[] = (string) ($cross['message'] ?? __('Possible cross-account duplicate source.', 'default'));
             $parsed['warnings'] = $warnings;
             update_post_meta($story_id, 'hw_import_warnings', $warnings);
+        }
+
+        // Auto-sideload extracted EPUB cover image when no cover is set yet.
+        if (!empty($parsed['cover']) && is_string($parsed['cover']) && function_exists('hw_import_sideload_data_uri_cover')) {
+            hw_import_sideload_data_uri_cover($story_id, $parsed['cover'], $title);
+        }
+
+        // Pre-commit SimHash near-duplicate / stolen-work check against existing stories.
+        if (function_exists('hw_import_check_simhash_collisions')) {
+            $sim_hit = hw_import_check_simhash_collisions((array) ($parsed['chapters'] ?? []), $user_id, $story_id);
+            if (!empty($sim_hit['collision'])) {
+                if (!empty($sim_hit['cross_user'])) {
+                    update_post_meta($story_id, 'hw_originality_status', 'review_required');
+                    update_post_meta($story_id, 'hw_import_cross_user_dup', '1');
+                    update_post_meta($story_id, 'hw_import_cross_user_dup_story', (int) ($sim_hit['matched_story_id'] ?? 0));
+                }
+                $warnings = (array) ($parsed['warnings'] ?? []);
+                $warnings[] = (string) ($sim_hit['message'] ?? '');
+                $parsed['warnings'] = array_values(array_filter($warnings));
+                update_post_meta($story_id, 'hw_import_warnings', $parsed['warnings']);
+            }
         }
         if (!empty($import_data['source_url']) || !empty($parsed['source_url'])) {
             update_post_meta(
@@ -1155,5 +1275,258 @@ if (!function_exists('hw_import_ajax_metrics_summary')) {
             'last_updated' => 0,
         ];
         wp_send_json_success(['metrics' => array_merge($defaults, $metrics)]);
+    }
+}
+
+/* ─── EPUB Cover Auto-Sideload ────────────────────────────────────── */
+
+if (!function_exists('hw_import_sideload_data_uri_cover')) {
+    /**
+     * Save an extracted EPUB data-URI cover image to the WP Media Library and
+     * attach it as the story's featured image (if not already set).
+     */
+    function hw_import_sideload_data_uri_cover($story_id, $data_uri, $title = '') {
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || has_post_thumbnail($story_id)) {
+            return 0;
+        }
+        if (!preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#i', (string) $data_uri, $m)) {
+            return 0;
+        }
+        $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+        $mime = 'image/' . strtolower($m[1]);
+        $bytes = base64_decode($m[2], true);
+        if (!is_string($bytes) || $bytes === '' || strlen($bytes) > (4 * 1024 * 1024)) {
+            return 0;
+        }
+        $uploads = wp_upload_dir();
+        if (!empty($uploads['error'])) {
+            return 0;
+        }
+        $slug = sanitize_title($title !== '' ? $title : ('story-' . $story_id));
+        $filename = wp_unique_filename($uploads['path'], $slug . '-cover.' . $ext);
+        $dest = trailingslashit($uploads['path']) . $filename;
+        if (@file_put_contents($dest, $bytes) === false) {
+            return 0;
+        }
+        $att_id = wp_insert_attachment([
+            'post_mime_type' => $mime,
+            'post_title'     => sanitize_text_field(($title !== '' ? $title : 'Story') . ' Cover'),
+            'post_content'   => '',
+            'post_status'    => 'inherit',
+            'post_parent'    => $story_id,
+        ], $dest, $story_id);
+        if (is_wp_error($att_id) || !$att_id) {
+            @unlink($dest);
+            return 0;
+        }
+        if (!function_exists('wp_generate_attachment_metadata')) {
+            require_once ABSPATH . 'wp-admin/includes/image.php';
+        }
+        $meta = wp_generate_attachment_metadata($att_id, $dest);
+        if (is_array($meta)) {
+            wp_update_attachment_metadata($att_id, $meta);
+        }
+        set_post_thumbnail($story_id, (int) $att_id);
+        update_post_meta($story_id, 'cover_image_id', (int) $att_id);
+        return (int) $att_id;
+    }
+}
+
+/* ─── Pre-Commit SimHash Duplicate / Stolen-Work Check ────────────── */
+
+if (!function_exists('hw_import_check_simhash_collisions')) {
+    /**
+     * Compare the first 3 chapters of an import against existing HearthWrite
+     * published chapters using 64-bit SimHash to detect stolen work or accidental
+     * duplicate re-imports before publishing.
+     *
+     * @param list<array<string,mixed>> $chapters
+     * @return array{collision:bool,cross_user:bool,matched_story_id:int,message:string}
+     */
+    function hw_import_check_simhash_collisions(array $chapters, $user_id, $exclude_story_id = 0) {
+        $empty = ['collision' => false, 'cross_user' => false, 'matched_story_id' => 0, 'message' => ''];
+        if (empty($chapters) || !function_exists('hw_story_trust_simhash64')) {
+            return $empty;
+        }
+        $user_id = absint($user_id);
+        $exclude_story_id = absint($exclude_story_id);
+        $max_dist = defined('HW_STORY_TRUST_SIMHASH_HAMMING') ? (int) HW_STORY_TRUST_SIMHASH_HAMMING : 3;
+
+        $probe_hashes = [];
+        foreach (array_slice($chapters, 0, 3) as $ch) {
+            $body = trim(wp_strip_all_tags((string) ($ch['content'] ?? '')));
+            if (str_word_count($body) < 35) {
+                continue;
+            }
+            $h = hw_story_trust_simhash64($body);
+            if ($h !== '') {
+                $probe_hashes[] = $h;
+            }
+        }
+        if (empty($probe_hashes)) {
+            return $empty;
+        }
+
+        $existing = get_posts([
+            'post_type'      => 'chapter',
+            'post_status'    => 'publish',
+            'posts_per_page' => 120,
+            'orderby'        => 'date',
+            'order'          => 'DESC',
+            'no_found_rows'  => true,
+        ]);
+
+        foreach ($existing as $post) {
+            $sid = absint(get_post_meta($post->ID, 'story', true));
+            if ($sid <= 0 || $sid === $exclude_story_id) {
+                continue;
+            }
+            $stored = (string) get_post_meta($post->ID, 'hw_chapter_simhash', true);
+            if ($stored === '') {
+                $plain = trim(wp_strip_all_tags((string) $post->post_content));
+                if (str_word_count($plain) < 35) {
+                    continue;
+                }
+                $stored = hw_story_trust_simhash64($plain);
+                if ($stored !== '') {
+                    update_post_meta($post->ID, 'hw_chapter_simhash', $stored);
+                }
+            }
+            if ($stored === '') {
+                continue;
+            }
+            foreach ($probe_hashes as $ph) {
+                $dist = function_exists('hw_story_trust_hamming_hex')
+                    ? hw_story_trust_hamming_hex($ph, $stored)
+                    : ($ph === $stored ? 0 : 64);
+                if ($dist <= $max_dist) {
+                    $owner = (int) get_post_field('post_author', $sid);
+                    $cross = ($owner > 0 && $owner !== $user_id);
+                    return [
+                        'collision'        => true,
+                        'cross_user'       => $cross,
+                        'matched_story_id' => $sid,
+                        'message'          => $cross
+                            ? __('Imported text closely matches an existing story by another author on HearthWrite. Flagged for originality review.', 'default')
+                            : sprintf(__('This manuscript closely matches your existing story "%s".', 'default'), get_the_title($sid)),
+                    ];
+                }
+            }
+        }
+        return $empty;
+    }
+}
+
+/* ─── One-Click "Sync New Chapters" for Verified URL Imports ──────── */
+
+if (!function_exists('hw_import_ajax_sync_new_chapters')) {
+    /**
+     * Incrementally pull newly published chapters from a verified URL import source
+     * without overwriting chapters already edited on HearthWrite.
+     */
+    function hw_import_ajax_sync_new_chapters() {
+        hw_import_check_auth();
+        hw_import_ensure_parsers();
+
+        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
+            wp_send_json_error(['message' => __('Invalid story.', 'default')], 400);
+        }
+        $story = get_post($story_id);
+        $user_id = get_current_user_id();
+        if (!$story || ((int) $story->post_author !== $user_id && !current_user_can('edit_post', $story_id))) {
+            wp_send_json_error(['message' => __('Unauthorized.', 'default')], 403);
+        }
+        if (function_exists('hw_publish_gate_import_ownership')) {
+            $own = hw_publish_gate_import_ownership($story_id);
+            if (empty($own['ok'])) {
+                wp_send_json_error(['message' => __('Verify ownership of this imported story before syncing new chapters.', 'default')], 403);
+            }
+        }
+        $source_url = esc_url_raw((string) get_post_meta($story_id, 'hw_import_source_url', true));
+        if ($source_url === '' || !function_exists('hw_import_parse_url')) {
+            wp_send_json_error(['message' => __('This story does not have an external URL source configured.', 'default')], 400);
+        }
+
+        $parsed = hw_import_parse_url($source_url, ['fill_bodies' => false]);
+        if (empty($parsed['ok']) || empty($parsed['chapters'])) {
+            wp_send_json_error(['message' => !empty($parsed['warnings'][0]) ? (string) $parsed['warnings'][0] : __('Could not read remote table of contents.', 'default')], 400);
+        }
+
+        // Collect already-imported source_ids and source_urls + max chapter_number.
+        $existing_chapters = get_posts([
+            'post_type'      => 'chapter',
+            'post_status'    => ['publish', 'draft', 'future', 'pending', 'private'],
+            'posts_per_page' => -1,
+            'meta_query'     => [['key' => 'story', 'value' => $story_id]],
+            'no_found_rows'  => true,
+        ]);
+        $seen_ids = [];
+        $seen_urls = [];
+        $max_num = 0;
+        foreach ($existing_chapters as $ec) {
+            $sid = (string) get_post_meta($ec->ID, 'hw_import_source_id', true);
+            $surl = (string) get_post_meta($ec->ID, 'hw_import_source_url', true);
+            if ($sid !== '') {
+                $seen_ids[$sid] = true;
+            }
+            if ($surl !== '') {
+                $seen_urls[strtolower($surl)] = true;
+            }
+            $n = (int) get_post_meta($ec->ID, 'chapter_number', true);
+            if ($n > $max_num) {
+                $max_num = $n;
+            }
+        }
+
+        $new_list = [];
+        foreach ((array) $parsed['chapters'] as $rc) {
+            $rsid = (string) ($rc['source_id'] ?? '');
+            $rurl = strtolower((string) ($rc['source_url'] ?? ''));
+            if (($rsid !== '' && isset($seen_ids[$rsid])) || ($rurl !== '' && isset($seen_urls[$rurl]))) {
+                continue;
+            }
+            $new_list[] = $rc;
+        }
+        if (empty($new_list)) {
+            wp_send_json_success(['added' => 0, 'message' => __('Already up to date — no new chapters found.', 'default')]);
+        }
+
+        // Fetch up to 10 new chapters per sync to keep response time snappy.
+        $batch = array_slice($new_list, 0, 10);
+        $parsed['chapters'] = $batch;
+        $filled = hw_import_url_fill_bodies($parsed, count($batch));
+
+        $added = 0;
+        foreach ((array) ($filled['chapters'] ?? []) as $ch) {
+            $max_num++;
+            $cid = wp_insert_post([
+                'post_type'    => 'chapter',
+                'post_status'  => 'draft',
+                'post_title'   => sanitize_text_field((string) ($ch['title'] ?? sprintf('Chapter %d', $max_num))),
+                'post_content' => wp_kses_post((string) ($ch['content'] ?? '')),
+                'post_author'  => $user_id,
+            ], true);
+            if (is_wp_error($cid) || !$cid) {
+                continue;
+            }
+            update_post_meta($cid, 'story', $story_id);
+            update_post_meta($cid, 'chapter_number', $max_num);
+            if (!empty($ch['source_id'])) {
+                update_post_meta($cid, 'hw_import_source_id', sanitize_text_field((string) $ch['source_id']));
+            }
+            if (!empty($ch['source_url'])) {
+                update_post_meta($cid, 'hw_import_source_url', esc_url_raw((string) $ch['source_url']));
+            }
+            $added++;
+        }
+
+        update_post_meta($story_id, 'hw_import_last_sync_at', time());
+        wp_send_json_success([
+            'added'     => $added,
+            'remaining' => max(0, count($new_list) - count($batch)),
+            'message'   => sprintf(_n('Synced %d new chapter as draft.', 'Synced %d new chapters as drafts.', $added, 'default'), $added),
+        ]);
     }
 }
