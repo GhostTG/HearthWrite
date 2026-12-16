@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
@@ -36,10 +36,9 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
   const samplerRef = useRef<CanvasRenderingContext2D | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
   const propsRef = useRef({ preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive });
-  propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive };
 
   const paintRef = useRef<(force?: boolean) => void>(() => {});
-  paintRef.current = (force = false) => {
+  const paint = (force = false) => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!samplerRef.current) {
@@ -109,6 +108,11 @@ export function AtlasCanvas({ preset, seed, style, theme, climate, seaLevel, flo
       renderBuilderOps2D(ctx, p.preset, p.sculptOps, p.selectedOpId);
     }
   };
+
+  useLayoutEffect(() => {
+    propsRef.current = { preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive };
+    paintRef.current = paint;
+  });
 
   // Observers mount ONCE per canvas lifecycle (never torn down during sculpting!)
   useEffect(() => {

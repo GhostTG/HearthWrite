@@ -225,7 +225,7 @@ export function renderDungeon(scene: Scene) {
         const tileX = Math.floor(i / 18);
         const tileY = Math.floor(j / 18);
         const orient = ((tileX * 19 + tileY * 37) & 3);
-        let hPos = 0;
+        let hPos: number;
         if (orient === 0) hPos = (i + j) % 6;
         else if (orient === 1) hPos = (i - j + 1200) % 6;
         else if (orient === 2) hPos = i % 6;

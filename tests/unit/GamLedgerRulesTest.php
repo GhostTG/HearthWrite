@@ -1,5 +1,7 @@
 <?php
 
+use Brain\Monkey\Functions;
+
 /**
  * Pure rules verification for Gamification v4 ledger catalog, class separation,
  * daily track/reason caps, and 7-day anti-demotion grace window.
@@ -9,6 +11,13 @@ final class GamLedgerRulesTest extends HearthwriteUnitTestCase {
     public static function set_up_before_class() {
         parent::set_up_before_class();
         self::require_module('HearthWriteProgression.php');
+    }
+
+    protected function set_up() {
+        parent::set_up();
+        Functions\when('sanitize_key')->alias(static function ($value) {
+            return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $value));
+        });
     }
 
     public function test_daily_track_caps_match_v4_spec(): void {

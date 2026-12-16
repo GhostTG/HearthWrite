@@ -73,8 +73,8 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
   useEffect(() => {
     if (phase !== "stage" || mode !== "timed") return;
     if (secondsLeft <= 0) {
-      setPhase("summary");
-      return;
+      const done = window.setTimeout(() => setPhase("summary"), 0);
+      return () => window.clearTimeout(done);
     }
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {

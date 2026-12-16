@@ -143,6 +143,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_import_parse_paste' => ['limit' => 20],
             'hw_import_parse_url' => ['limit' => 20],
             'hw_import_save_review' => ['limit' => 30],
+            'hw_import_sync_new_chapters' => ['limit' => 10, 'window' => 300],
             'hw_import_start_verification' => ['limit' => 10, 'window' => 300],
             'hw_import_upload_file' => ['limit' => 10, 'window' => 300],
 

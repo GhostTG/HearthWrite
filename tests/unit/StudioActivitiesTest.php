@@ -1,5 +1,7 @@
 <?php
 
+use Brain\Monkey\Functions;
+
 /**
  * Pure verification for Gamification Phase 4 Solo Writing Studio (MVP 6),
  * Piece Distiller Definition Card synthesis, anti-spam gate, and LDS firewall.
@@ -9,6 +11,15 @@ final class StudioActivitiesTest extends HearthwriteUnitTestCase {
     public static function set_up_before_class() {
         parent::set_up_before_class();
         self::require_module('HearthWriteStudioActivities.php');
+    }
+
+
+    protected function set_up() {
+        parent::set_up();
+        Functions\when('sanitize_key')->alias(static function ($value) {
+            return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $value));
+        });
+        Functions\when('__')->returnArg(1);
     }
 
     public function test_mvp_six_catalog_excludes_ai_case_files(): void {

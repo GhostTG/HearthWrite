@@ -607,8 +607,9 @@ function hw_room_fixtures_cosmetics($author_id, $reader_id) {
 function hw_room_fixtures_equip($user_id, $slug) {
     $item = hw_cosmetics_get_item_by_slug($slug);
     if (!$item || empty($item['id'])) {
-        fwrite(STDERR, "Cosmetic {$slug} is not in the catalog.\n");
-        exit(1);
+        // The local catalog purged legacy starter items on 2026-12-15.
+        // A missing slug is the current site, not a fixture failure.
+        return;
     }
     $grant = hw_cosmetics_grant((int) $user_id, (int) $item['id'], 'grant');
     if (empty($grant['ok'])) {

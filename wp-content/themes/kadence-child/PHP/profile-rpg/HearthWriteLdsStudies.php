@@ -1032,6 +1032,7 @@ add_action('wp_ajax_hw_lds_toggle_evidence_public', static function () {
     wp_send_json_success(['evidence_id' => $ev_id, 'is_public' => (bool) $is_public]);
 });
 
+if (function_exists('add_shortcode')) {
 add_shortcode('hw_craft_studies', static function () {
     if (!is_user_logged_in()) {
         return '<div class="hw-lds-desk"><p>' . esc_html__('Sign in to practice Craft Studies.', 'default') . '</p></div>';
@@ -1098,3 +1099,4 @@ add_shortcode('hw_craft_studies', static function () {
     return '<div id="hw-craft-studies-root" data-hw-island="craft-studies"></div>'
         . '<script>window.__HW_CRAFT_STUDIES__=' . wp_json_encode($boot) . ';</script>';
 });
+}

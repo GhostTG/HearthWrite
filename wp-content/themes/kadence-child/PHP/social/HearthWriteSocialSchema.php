@@ -226,17 +226,6 @@ if (!function_exists('hw_social_v2_install')) {
         hw_social_v2_migrate_genre_communities();
     }
 }
-// This module is loaded lazily, on social routes only, so it cannot rely on
-// the schema gate at `init` priority 1 -- that has already fired. It installs
-// itself, serialized by hw_schema_run_installer_now(); the version guard inside
-// the installer makes the repeat call free.
-if (did_action('init')) {
-    hw_schema_run_installer_now('hw_social_v2_install');
-} else {
-    add_action('init', static function () {
-        hw_schema_run_installer_now('hw_social_v2_install');
-    }, 7);
-}
 
 if (!function_exists('hw_social_v2_seed_catalog')) {
     /**
@@ -381,4 +370,16 @@ if (!function_exists('hw_social_v2_migrate_genre_communities')) {
         }
         update_option('hw_social_v2_genre_mig_1', '1', false);
     }
+}
+
+// This module is loaded lazily, on social routes only, so it cannot rely on
+// the schema gate at `init` priority 1 -- that has already fired. It installs
+// itself, serialized by hw_schema_run_installer_now(); the version guard inside
+// the installer makes the repeat call free.
+if (did_action('init')) {
+    hw_schema_run_installer_now('hw_social_v2_install');
+} else {
+    add_action('init', static function () {
+        hw_schema_run_installer_now('hw_social_v2_install');
+    }, 7);
 }

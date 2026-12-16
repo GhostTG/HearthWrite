@@ -1,5 +1,7 @@
 <?php
 
+use Brain\Monkey\Functions;
+
 /**
  * Pure verification for Gamification v4 Phase 3 LDS Craft Studies:
  * 15 seeded Tier A drills, deterministic grading, and gam_lds_firewall checks.
@@ -9,6 +11,14 @@ final class LdsStudiesTest extends HearthwriteUnitTestCase {
     public static function set_up_before_class() {
         parent::set_up_before_class();
         self::require_module('HearthWriteLdsStudies.php');
+    }
+
+
+    protected function set_up() {
+        parent::set_up();
+        Functions\when('sanitize_key')->alias(static function ($value) {
+            return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $value));
+        });
     }
 
     public function test_catalog_has_fifteen_drills_across_five_families(): void {

@@ -38,7 +38,6 @@ export function HeroWindowAlcove() {
   const winTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    setState(resolveThemeState());
     const obs = new MutationObserver(() => setState(resolveThemeState()));
     obs.observe(document.documentElement, {
       attributes: true,

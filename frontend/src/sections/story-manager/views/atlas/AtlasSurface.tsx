@@ -103,12 +103,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const dragObjRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number; origPts?: Array<[number, number]> } | null>(null);
   const sculptRafRef = useRef<number>(0);
   sculptOpsRef.current = sculptOps;
-  useEffect(() => {
+  const [sculptSource, setSculptSource] = useState({ id: map.id, ops: savedSculptOps });
+  if (sculptSource.id !== map.id || sculptSource.ops !== savedSculptOps) {
+    setSculptSource({ id: map.id, ops: savedSculptOps });
     setSculptOps(savedSculptOps);
     setSculptRedo([]);
     setSelectedOpId(null);
     setHoveredOpId(null);
-  }, [map.id, savedSculptOps]);
+  }
 
   // Replace Story Manager's outer left/right sidebars while in Map Edit mode so the canvas stays wide!
   useEffect(() => {

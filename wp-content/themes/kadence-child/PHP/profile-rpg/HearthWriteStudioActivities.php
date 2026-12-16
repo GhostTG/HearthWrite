@@ -463,6 +463,7 @@ add_action('wp_ajax_hw_studio_activity_delete', static function () {
     wp_send_json_success(['deleted' => $output_id]);
 });
 
+if (function_exists('add_shortcode')) {
 add_shortcode('hw_solo_studio', static function () {
     if (!is_user_logged_in()) {
         return '<div class="hw-studio-desk"><p>' . esc_html__('Sign in to open the Solo Writing Studio.', 'default') . '</p></div>';
@@ -535,3 +536,4 @@ add_shortcode('hw_solo_studio', static function () {
     return '<div id="hw-solo-studio-root" data-hw-island="solo-studio"></div>'
         . '<script>window.__HW_SOLO_STUDIO__=' . wp_json_encode($boot) . ';</script>';
 });
+}
