@@ -192,17 +192,30 @@ function hw_import_test_bootstrap() {
     if (!defined('HW_IMPORT_TEST_LIBRARY')) {
         define('HW_IMPORT_TEST_LIBRARY', true);
     }
-    $data_file = dirname(__DIR__) . '/PHP/HearthWriteAuthorDashboardCreateStoryData.php';
-    $parser_file = dirname(__DIR__) . '/PHP/HearthWriteImportParsers.php';
-    $url_file = dirname(__DIR__) . '/PHP/HearthWriteImportUrl.php';
-    $trust_file = dirname(__DIR__) . '/PHP/HearthWriteStoryTrust.php';
-    $rate_file = dirname(__DIR__) . '/PHP/HearthWriteRateLimit.php';
+    $resolve = static function (string $name): string {
+        if (function_exists('kchw_hw_resolve_php_path')) {
+            $p = kchw_hw_resolve_php_path($name);
+            if ($p !== '' && is_readable($p)) {
+                return $p;
+            }
+        }
+        return dirname(__DIR__) . '/PHP/' . $name;
+    };
+    $data_file = $resolve('HearthWriteAuthorDashboardCreateStoryData.php');
+    $import_data_file = $resolve('HearthWriteAuthorDashboardImportData.php');
+    $parser_file = $resolve('HearthWriteImportParsers.php');
+    $url_file = $resolve('HearthWriteImportUrl.php');
+    $trust_file = $resolve('HearthWriteStoryTrust.php');
+    $rate_file = $resolve('HearthWriteRateLimit.php');
     $fuzzer_file = dirname(__DIR__) . '/tools/hw-import-doc-fuzzer.php';
     $url_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-url-fuzzer.php';
     $flow_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-flow-fuzzer.php';
     $scale_fuzzer_file = dirname(__DIR__) . '/tools/hw-import-scale-fuzzer.php';
     if (is_readable($data_file)) {
         require_once $data_file;
+    }
+    if (is_readable($import_data_file)) {
+        require_once $import_data_file;
     }
     if (is_readable($parser_file)) {
         require_once $parser_file;

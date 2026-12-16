@@ -318,22 +318,61 @@ if (!function_exists('hw_import_is_subtitle_line')) {
     }
 }
 
+if (!function_exists('hw_import_text_to_html')) {
+    /**
+     * Convert plain text / Markdown chapter body into clean semantic HTML:
+     * - Wraps blank-line-separated paragraphs in <p>...</p>
+     * - Turns standalone scene breaks (***, * * *, ---, ___) into <hr>
+     * - Converts inline Markdown (**bold**, *italic*, ~~strike~~) safely after escaping
+     */
+    function hw_import_text_to_html($body, $is_markdown = true) {
+        $body = str_replace(["\r\n", "\r"], "\n", trim((string) $body));
+        if ($body === '') {
+            return '';
+        }
+        $blocks = preg_split("/\n{2,}/", $body) ?: [$body];
+        $out = [];
+        foreach ($blocks as $block) {
+            $block = trim($block);
+            if ($block === '') {
+                continue;
+            }
+            if (preg_match('/^(?:\*{3,}|\*\s+\*\s+\*|-{3,}|_{3,}|={3,}|—{2,}|–{2,})$/u', $block)) {
+                $out[] = '<hr>';
+                continue;
+            }
+            $escaped = esc_html($block);
+            if ($is_markdown) {
+                $escaped = preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/s', '<strong>$1</strong>', $escaped);
+                $escaped = preg_replace('/(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)/s', '<strong>$1</strong>', $escaped);
+                $escaped = preg_replace('/(?<!\*)\*(?=\S)(.+?)(?<=\S)\*(?!\*)/s', '<em>$1</em>', $escaped);
+                $escaped = preg_replace('/(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)/', '<em>$1</em>', $escaped);
+                $escaped = preg_replace('/~~(?=\S)(.+?)(?<=\S)~~/s', '<s>$1</s>', $escaped);
+            }
+            $escaped = nl2br($escaped, false);
+            $out[] = '<p>' . $escaped . '</p>';
+        }
+        return implode("\n", $out);
+    }
+}
+
 if (!function_exists('hw_import_split_body_on_end_markers')) {
     /**
      * Split body text on explicit end-of-chapter markers when headings are sparse.
-     * Returns list of body segments (markers discarded).
+     * When $explicit_only is true (already inside a headed chapter), only split on
+     * literal "END OF CHAPTER" markers so fiction scene breaks (*** / ---) stay intact.
      *
      * @return list<string>
      */
-    function hw_import_split_body_on_end_markers($body) {
+    function hw_import_split_body_on_end_markers($body, $explicit_only = false) {
         $body = (string) $body;
         if ($body === '') {
             return [''];
         }
-        $parts = preg_split(
-            '/\n(?:\s*\n)?(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\.?|—{2,}|–{2,})\s*(?:\n\s*)+/iu',
-            $body
-        );
+        $pattern = $explicit_only
+            ? '/\n(?:\s*\n)?end of chapter\.?\s*(?:\n\s*)+/iu'
+            : '/\n(?:\s*\n)?(?:\*{3,}|\* \* \*|-{3,}|_{3,}|={3,}|end of chapter\.?|—{2,}|–{2,})\s*(?:\n\s*)+/iu';
+        $parts = preg_split($pattern, $body);
         if (!is_array($parts) || count($parts) <= 1) {
             return [trim($body)];
         }
@@ -420,10 +459,13 @@ if (!function_exists('hw_import_parse_file')) {
                 return hw_import_parse_docx($filepath);
             case 'epub':
                 return hw_import_parse_epub($filepath);
+            case 'html':
+            case 'htm':
+                return hw_import_parse_html($filepath);
             default:
                 $r = hw_import_empty_result($ext);
                 $r['warnings'][] = sprintf(
-                    __('Unsupported file type: .%s. Supported formats are DOCX, EPUB, TXT, and MD.', 'default'),
+                    __('Unsupported file type: .%s. Supported formats are DOCX, EPUB, HTML, TXT, and MD.', 'default'),
                     esc_html($ext)
                 );
                 return $r;
@@ -625,7 +667,7 @@ if (!function_exists('hw_import_parse_txt')) {
                 $result['title'] = sanitize_text_field($title);
                 $result['chapters'][] = hw_import_make_chapter(
                     $title ?: __('Chapter 1', 'default'),
-                    nl2br(esc_html($raw)),
+                    hw_import_text_to_html($raw),
                     1,
                     true,
                     __('No chapter headings detected — entire file imported as one chapter.', 'default')
@@ -651,7 +693,7 @@ if (!function_exists('hw_import_parse_txt')) {
                 $order++;
                 $ch = hw_import_make_chapter(
                     $title !== '' ? $title : sprintf(__('Chapter %d', 'default'), $order),
-                    nl2br(esc_html($body)),
+                    hw_import_text_to_html($body),
                     $order,
                     true,
                     __('Split on end-of-chapter markers; review titles.', 'default')
@@ -709,7 +751,7 @@ if (!function_exists('hw_import_parse_txt')) {
             $end = ($i + 1 < $len) ? $splits[$i + 1]['offset'] : strlen($raw);
             $after = substr($raw, $heading_end, $end - $heading_end);
             $extracted = hw_import_extract_title_and_body($splits[$i]['title'], $after);
-            $segments = hw_import_split_body_on_end_markers($extracted['body']);
+            $segments = hw_import_split_body_on_end_markers($extracted['body'], true);
 
             foreach ($segments as $seg_idx => $body) {
                 $wc = hw_import_word_count($body);
@@ -742,7 +784,7 @@ if (!function_exists('hw_import_parse_txt')) {
                     }
                 }
 
-                $html_body = nl2br(esc_html($body));
+                $html_body = hw_import_text_to_html($body);
                 $ch = hw_import_make_chapter($ch_title, $html_body, $chapter_order, $needs_review, $review_reason);
                 $result['chapters'][] = $ch;
                 $total_wc += $ch['word_count'];
@@ -822,48 +864,80 @@ if (!function_exists('hw_import_parse_docx')) {
         $xpath = new DOMXPath($dom);
         $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
 
-        $paragraphs = $xpath->query('//w:body/w:p');
+        $paragraphs = $xpath->query('//w:body/w:p | //w:body/w:sdt/w:sdtContent/w:p');
         if ($paragraphs->length === 0) {
             $result['warnings'][] = __('No readable paragraphs found in the document.', 'default');
             return $result;
         }
 
+        $is_toggle_on = static function (DOMNodeList $nodes): ?bool {
+            if ($nodes->length === 0) {
+                return null;
+            }
+            $el = $nodes->item(0);
+            if (!($el instanceof DOMElement)) {
+                return true;
+            }
+            $val = strtolower(trim($el->getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'val')));
+            if ($val === '') {
+                $val = strtolower(trim($el->getAttribute('w:val')));
+            }
+            if ($val === '0' || $val === 'false' || $val === 'none') {
+                return false;
+            }
+            return true;
+        };
+
         $blocks = [];
         foreach ($paragraphs as $p) {
-            $style_nodes = $xpath->query('.//w:pPr/w:pStyle/@w:val', $p);
+            $style_nodes = $xpath->query('./w:pPr/w:pStyle/@w:val', $p);
             $style = $style_nodes->length > 0 ? $style_nodes->item(0)->nodeValue : '';
 
-            $bold_all = false;
-            $rpr_nodes = $xpath->query('.//w:pPr/w:rPr/w:b', $p);
-            if ($rpr_nodes->length > 0) {
-                $bold_all = true;
-            }
+            $p_bold = $is_toggle_on($xpath->query('./w:pPr/w:rPr/w:b', $p));
+            $bold_all = ($p_bold === true);
+            $p_italic = $is_toggle_on($xpath->query('./w:pPr/w:rPr/w:i', $p));
+            $italic_all = ($p_italic === true);
 
-            $runs = $xpath->query('.//w:r', $p);
+            // Exclude Word Track Changes deletions (<w:del>) and field codes (<w:instrText>).
+            $runs = $xpath->query('.//w:r[not(ancestor::w:del) and not(w:instrText)]', $p);
             $text_parts = [];
             foreach ($runs as $r) {
-                $t_nodes = $xpath->query('.//w:t', $r);
-                $run_text = '';
-                foreach ($t_nodes as $t) {
-                    $run_text .= $t->textContent;
+                $run_pieces = [];
+                foreach ($r->childNodes as $child) {
+                    if (!($child instanceof DOMElement)) {
+                        continue;
+                    }
+                    $local = $child->localName;
+                    if ($local === 't') {
+                        $run_pieces[] = esc_html($child->textContent);
+                    } elseif ($local === 'br') {
+                        $br_type = strtolower($child->getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'type') ?: $child->getAttribute('w:type'));
+                        if ($br_type !== 'page') {
+                            $run_pieces[] = '<br>';
+                        }
+                    } elseif ($local === 'tab') {
+                        $run_pieces[] = ' ';
+                    }
                 }
-                if ($run_text === '') {
+                $escaped = implode('', $run_pieces);
+                if ($escaped === '') {
                     continue;
                 }
 
                 $is_bold = $bold_all;
-                $is_italic = false;
-                $rPr = $xpath->query('.//w:rPr', $r);
+                $is_italic = $italic_all;
+                $rPr = $xpath->query('./w:rPr', $r);
                 if ($rPr->length > 0) {
-                    if ($xpath->query('.//w:b', $rPr->item(0))->length > 0) {
-                        $is_bold = true;
+                    $rb = $is_toggle_on($xpath->query('./w:b', $rPr->item(0)));
+                    if ($rb !== null) {
+                        $is_bold = $rb;
                     }
-                    if ($xpath->query('.//w:i', $rPr->item(0))->length > 0) {
-                        $is_italic = true;
+                    $ri = $is_toggle_on($xpath->query('./w:i', $rPr->item(0)));
+                    if ($ri !== null) {
+                        $is_italic = $ri;
                     }
                 }
 
-                $escaped = esc_html($run_text);
                 if ($is_bold && $is_italic) {
                     $escaped = '<strong><em>' . $escaped . '</em></strong>';
                 } elseif ($is_bold) {
@@ -882,7 +956,7 @@ if (!function_exists('hw_import_parse_docx')) {
             $plain = trim(wp_strip_all_tags($full_text));
             $is_doc_title = (bool) preg_match('/^Title$/i', $style);
             $is_doc_subtitle = (bool) preg_match('/^Subtitle$/i', $style);
-            $is_heading = (bool) preg_match('/^Heading[1-3]$/i', $style);
+            $is_heading = (bool) preg_match('/^(?:Heading\s*[1-3]|Chapter(?:Title|Heading)?)$/i', $style);
 
             if ($is_doc_title) {
                 if ($title_from_props === '' && $plain !== '') {
@@ -898,14 +972,17 @@ if (!function_exists('hw_import_parse_docx')) {
             }
 
             if (!$is_heading) {
-                if (preg_match('/^(chapter\s+\d+|ch\.?\s*\d+|part\s+\d+|book\s+\d+|volume\s+\d+|vol\.?\s*\d+|prologue|epilogue|interlude|afterword|foreword|preface|author\'?s?\s+note)\b/i', $plain)) {
+                if (preg_match('/^(?:chapter\s+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)|ch\.?\s*\d+|part\s+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)|act\s+(?:\d+|[IVXLCDM]+|one|two|three|four|five)|book\s+(?:\d+|[IVXLCDM]+|one|two|three|four|five)|volume\s+\d+|vol\.?\s*\d+|scene\s+\d+|episode\s+\d+|prologue|epilogue|interlude|afterword|foreword|preface|author\'?s?\s+note)\b/i', $plain)) {
                     $is_heading = true;
                 }
             }
 
+            $is_hr = !$is_heading && (bool) preg_match('/^(?:\*{3,}|\*\s+\*\s+\*|-{3,}|_{3,}|={3,}|—{2,}|–{2,})$/u', $plain);
+
             $blocks[] = [
-                'html'       => $full_text,
+                'html'       => $is_hr ? '<hr>' : $full_text,
                 'is_heading' => $is_heading,
+                'is_hr'      => $is_hr,
                 'style'      => $style,
             ];
         }
@@ -929,7 +1006,7 @@ if (!function_exists('hw_import_parse_docx')) {
                 $current_title = trim(wp_strip_all_tags($block['html']));
                 $current_body = [];
             } else {
-                $current_body[] = '<p>' . $block['html'] . '</p>';
+                $current_body[] = !empty($block['is_hr']) ? '<hr>' : '<p>' . $block['html'] . '</p>';
             }
         }
         if (!empty($current_body) || $current_title !== '') {
@@ -990,6 +1067,165 @@ if (!function_exists('hw_import_parse_docx')) {
             $result['warnings'][] = __('No story title was detected. Please enter one during review.', 'default');
         }
 
+        return $result;
+    }
+}
+
+/* ─── HTML / Google Docs Web Export parser ────────────────────────── */
+
+if (!function_exists('hw_import_parse_html')) {
+    /**
+     * Parse standalone .html / .htm manuscripts (Google Docs "Download as Web Page",
+     * Scrivener HTML export, etc.), preserving CSS-class bold/italic spans and
+     * splitting chapters cleanly on h1–h3 headings or chapter text markers.
+     */
+    function hw_import_parse_html($filepath) {
+        $result = hw_import_empty_result('html');
+        $raw = @file_get_contents($filepath);
+        if ($raw === false || trim($raw) === '') {
+            $result['warnings'][] = __('The HTML file is empty or could not be read.', 'default');
+            return $result;
+        }
+        $raw = hw_import_normalize_encoding($raw);
+
+        // Extract Google Docs CSS class maps for bold/italic spans before stripping <style>.
+        $bold_classes = [];
+        $italic_classes = [];
+        if (preg_match_all('#<style[^>]*>(.*?)</style>#is', $raw, $style_blocks)) {
+            foreach ($style_blocks[1] as $css) {
+                if (preg_match_all('/\.([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\{([^{}]+)\}/s', $css, $rules, PREG_SET_ORDER)) {
+                    foreach ($rules as $rule) {
+                        $cls = $rule[1];
+                        $decl = strtolower($rule[2]);
+                        if (preg_match('/font-weight\s*:\s*(?:bold|[6-9]00)/i', $decl)) {
+                            $bold_classes[$cls] = true;
+                        }
+                        if (preg_match('/font-style\s*:\s*italic/i', $decl)) {
+                            $italic_classes[$cls] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        libxml_use_internal_errors(true);
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">' . $raw, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        libxml_clear_errors();
+
+        $xp = new DOMXPath($dom);
+        $title_node = $xp->query('//title')->item(0);
+        if ($title_node) {
+            $result['title'] = sanitize_text_field(trim(preg_replace('/\s+/u', ' ', $title_node->textContent)));
+        }
+
+        foreach (['style', 'script', 'nav', 'footer', 'header', 'aside', 'noscript', 'iframe'] as $tag) {
+            $nodes = $dom->getElementsByTagName($tag);
+            for ($i = $nodes->length - 1; $i >= 0; $i--) {
+                $n = $nodes->item($i);
+                if ($n && $n->parentNode) {
+                    $n->parentNode->removeChild($n);
+                }
+            }
+        }
+
+        // Convert Google Docs styled <span class="cX"> into semantic <strong>/<em>.
+        if ($bold_classes || $italic_classes) {
+            $spans = $xp->query('//span[@class]');
+            if ($spans) {
+                for ($i = $spans->length - 1; $i >= 0; $i--) {
+                    $span = $spans->item($i);
+                    if (!($span instanceof DOMElement) || !$span->parentNode) {
+                        continue;
+                    }
+                    $cls_parts = preg_split('/\s+/', trim($span->getAttribute('class'))) ?: [];
+                    $is_b = false;
+                    $is_i = false;
+                    foreach ($cls_parts as $cp) {
+                        if (isset($bold_classes[$cp])) {
+                            $is_b = true;
+                        }
+                        if (isset($italic_classes[$cp])) {
+                            $is_i = true;
+                        }
+                    }
+                    if (!$is_b && !$is_i) {
+                        continue;
+                    }
+                    $outer = $is_b ? $dom->createElement('strong') : $dom->createElement('em');
+                    $inner = ($is_b && $is_i) ? $dom->createElement('em') : $outer;
+                    if ($inner !== $outer) {
+                        $outer->appendChild($inner);
+                    }
+                    while ($span->firstChild) {
+                        $inner->appendChild($span->firstChild);
+                    }
+                    $span->parentNode->replaceChild($outer, $span);
+                }
+            }
+        }
+
+        $body = $dom->getElementsByTagName('body')->item(0);
+        if (!$body) {
+            $result['warnings'][] = __('Could not locate body content in HTML file.', 'default');
+            return $result;
+        }
+
+        $sections = [];
+        $current_title = '';
+        $current_html = '';
+        foreach ($body->childNodes as $child) {
+            if (!($child instanceof DOMElement)) {
+                continue;
+            }
+            $tag = strtolower($child->tagName);
+            $plain = trim(preg_replace('/\s+/u', ' ', $child->textContent));
+            if ($plain === '' && $tag !== 'hr') {
+                continue;
+            }
+            $is_heading = in_array($tag, ['h1', 'h2', 'h3'], true)
+                || ($tag === 'p' && preg_match('/^(?:chapter\s+(?:\d+|[IVXLCDM]+|one|two|three|four|five|six|seven|eight|nine|ten)|prologue|epilogue|interlude)\b/i', $plain));
+            if ($is_heading) {
+                if ($current_html !== '' || $current_title !== '') {
+                    $sections[] = ['title' => $current_title, 'html' => $current_html];
+                }
+                $current_title = $plain;
+                $current_html = '';
+                continue;
+            }
+            if ($tag === 'p' && preg_match('/^(?:\*{3,}|\*\s+\*\s+\*|-{3,}|_{3,})$/', $plain)) {
+                $current_html .= "<hr>\n";
+                continue;
+            }
+            $current_html .= $dom->saveHTML($child) . "\n";
+        }
+        if ($current_html !== '' || $current_title !== '') {
+            $sections[] = ['title' => $current_title, 'html' => $current_html];
+        }
+
+        $order = 1;
+        $total_wc = 0;
+        foreach ($sections as $sec) {
+            $clean = hw_import_sanitize_html($sec['html']);
+            $wc = hw_import_word_count($clean);
+            if ($wc === 0) {
+                if ($result['title'] === '' && $sec['title'] !== '') {
+                    $result['title'] = sanitize_text_field($sec['title']);
+                }
+                continue;
+            }
+            $ch_title = $sec['title'] !== '' ? $sec['title'] : sprintf(__('Chapter %d', 'default'), $order);
+            $result['chapters'][] = hw_import_make_chapter($ch_title, $clean, $order, $wc < 10, $wc < 10 ? __('Very short chapter', 'default') : '');
+            $total_wc += $wc;
+            $order++;
+        }
+
+        if (empty($result['chapters'])) {
+            $result['warnings'][] = __('No chapters could be extracted from this HTML file.', 'default');
+            return $result;
+        }
+        $result['ok'] = true;
+        $result['word_count'] = $total_wc;
         return $result;
     }
 }
@@ -1070,15 +1306,22 @@ if (!function_exists('hw_import_parse_epub')) {
             $manifest_items[$item->getAttribute('id')] = [
                 'href'       => $item->getAttribute('href'),
                 'media-type' => $item->getAttribute('media-type'),
+                'properties' => $item->getAttribute('properties'),
             ];
         }
 
         $content_docs = [];
         foreach ($spine_items as $idref_attr) {
             $id = $idref_attr->nodeValue;
-            if (isset($manifest_items[$id]) && strpos($manifest_items[$id]['media-type'], 'html') !== false) {
-                $content_docs[] = $manifest_items[$id]['href'];
+            if (!isset($manifest_items[$id]) || strpos($manifest_items[$id]['media-type'], 'html') === false) {
+                continue;
             }
+            // Skip EPUB3 navigation (table of contents) documents in spine.
+            $props = strtolower((string) ($manifest_items[$id]['properties'] ?? ''));
+            if (preg_match('/\bnav\b/', $props)) {
+                continue;
+            }
+            $content_docs[] = $manifest_items[$id]['href'];
         }
 
         if (empty($content_docs)) {
@@ -1109,6 +1352,16 @@ if (!function_exists('hw_import_parse_epub')) {
 
             $ch_dom = new DOMDocument();
             @$ch_dom->loadHTML('<?xml encoding="UTF-8">' . $xhtml, LIBXML_NOERROR | LIBXML_NOWARNING);
+            // Strip embedded <style>, <script>, and <nav> elements before extracting prose.
+            foreach (['style', 'script', 'nav'] as $strip_tag) {
+                $strip_nodes = $ch_dom->getElementsByTagName($strip_tag);
+                for ($si = $strip_nodes->length - 1; $si >= 0; $si--) {
+                    $sn = $strip_nodes->item($si);
+                    if ($sn && $sn->parentNode) {
+                        $sn->parentNode->removeChild($sn);
+                    }
+                }
+            }
             $body_nodes = $ch_dom->getElementsByTagName('body');
             if ($body_nodes->length === 0) {
                 continue;
@@ -1117,20 +1370,30 @@ if (!function_exists('hw_import_parse_epub')) {
             $body_html = '';
             $body_el = $body_nodes->item(0);
 
-            // Split the body into sections at heading elements (h1–h6). This
-            // supports the common EPUB layout where many chapters live inside a
-            // single XHTML spine item, not just one chapter per file.
+            // Split the body into sections at heading elements (h1–h6), unwrapping
+            // common Calibre/Vellum/Scrivener single-wrapper <section>/<div> containers.
+            $container = $body_el;
+            $el_children = [];
+            foreach ($body_el->childNodes as $c) {
+                if ($c instanceof DOMElement) {
+                    $el_children[] = $c;
+                }
+            }
+            if (count($el_children) === 1 && in_array(strtolower($el_children[0]->tagName), ['div', 'section', 'article', 'main'], true)) {
+                $container = $el_children[0];
+            }
+
             $sections = [];
             $current_title = '';
             $current_html = '';
-            foreach ($body_el->childNodes as $child) {
+            foreach ($container->childNodes as $child) {
                 $is_heading = $child instanceof DOMElement
                     && in_array(strtolower($child->tagName), ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true);
                 if ($is_heading) {
                     if ($current_html !== '' || $current_title !== '') {
                         $sections[] = ['title' => $current_title, 'html' => $current_html];
                     }
-                    $current_title = trim($child->textContent);
+                    $current_title = trim(preg_replace('/\s+/u', ' ', $child->textContent));
                     $current_html = '';
                     continue;
                 }
@@ -1138,6 +1401,25 @@ if (!function_exists('hw_import_parse_epub')) {
             }
             if ($current_html !== '' || $current_title !== '') {
                 $sections[] = ['title' => $current_title, 'html' => $current_html];
+            }
+            // Fallback: if no direct heading was found inside a single-chapter spine file,
+            // extract the first nested <h1>-<h3> as title and strip it from the section HTML.
+            if (count($sections) === 1 && $sections[0]['title'] === '') {
+                $ch_xp = new DOMXPath($ch_dom);
+                $nested_h = $ch_xp->query('.//h1 | .//h2 | .//h3', $container)->item(0);
+                if ($nested_h instanceof DOMElement) {
+                    $nt = trim(preg_replace('/\s+/u', ' ', $nested_h->textContent));
+                    if ($nt !== '') {
+                        $sections[0]['title'] = $nt;
+                        if ($nested_h->parentNode) {
+                            $nested_h->parentNode->removeChild($nested_h);
+                        }
+                        $sections[0]['html'] = '';
+                        foreach ($container->childNodes as $child) {
+                            $sections[0]['html'] .= $ch_dom->saveHTML($child);
+                        }
+                    }
+                }
             }
 
             foreach ($sections as $section) {
@@ -1185,3 +1467,4 @@ if (!function_exists('hw_import_parse_epub')) {
         return $result;
     }
 }
+
