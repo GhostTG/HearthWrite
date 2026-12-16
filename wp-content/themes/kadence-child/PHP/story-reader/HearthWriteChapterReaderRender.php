@@ -339,7 +339,12 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     </p>
                 </header>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
-                    <?php echo $chapter_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered chapter post content ?>
+                    <?php
+                    $protected_chapter_content = function_exists('hw_anti_piracy_protect_chapter_html')
+                        ? hw_anti_piracy_protect_chapter_html($chapter_content, $chapter_id, $story_id)
+                        : $chapter_content;
+                    echo $protected_chapter_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered chapter post content
+                    ?>
                 </div>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">
@@ -428,6 +433,9 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             $raw_content = hw_chapter_mentions_plain($raw_content, $story_id);
         }
         $chapter_html = wp_kses_post((string) apply_filters('the_content', $raw_content));
+        if (function_exists('hw_anti_piracy_protect_chapter_html')) {
+            $chapter_html = hw_anti_piracy_protect_chapter_html($chapter_html, $chapter_id, $story_id);
+        }
         $word_count = function_exists('hw_chapter_word_count')
             ? hw_chapter_word_count($chapter_id, $raw_content)
             : str_word_count(wp_strip_all_tags($raw_content));

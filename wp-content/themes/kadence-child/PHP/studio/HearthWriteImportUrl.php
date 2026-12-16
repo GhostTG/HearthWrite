@@ -319,6 +319,193 @@ if (!function_exists('hw_import_url_chrome_ancestors')) {
     }
 }
 
+if (!function_exists('hw_import_url_hidden_classes')) {
+    /**
+     * Extract CSS class names hidden via display:none / visibility:hidden /
+     * opacity:0 / font-size:0 in page <style> blocks (used to strip anti-scraper
+     * trap notices when legitimate authors import their own stories).
+     *
+     * @return list<string>
+     */
+    function hw_import_url_hidden_classes($full_page_html) {
+        $html = (string) $full_page_html;
+        if ($html === '' || stripos($html, '<style') === false) {
+            return [];
+        }
+        $hidden = [];
+        if (preg_match_all('#<style[^>]*>(.*?)</style>#is', $html, $blocks)) {
+            foreach ($blocks[1] as $css) {
+                if (preg_match_all('/([^{}]+)\{([^{}]+)\}/s', $css, $rules, PREG_SET_ORDER)) {
+                    foreach ($rules as $rule) {
+                        $decl = strtolower($rule[2]);
+                        $is_hidden = (bool) preg_match('/display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)|font-size\s*:\s*0(?:px|em|rem|%)?\s*(?:;|!|$)/i', $decl);
+                        if (!$is_hidden) {
+                            continue;
+                        }
+                        if (preg_match_all('/\.([a-zA-Z_-][a-zA-Z0-9_-]*)/', $rule[1], $cls_matches)) {
+                            foreach ($cls_matches[1] as $cls) {
+                                $hidden[$cls] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return array_keys($hidden);
+    }
+}
+
+if (!function_exists('hw_import_url_clean_chapter_html')) {
+    /**
+     * Sanitize and normalize imported chapter HTML:
+     * - Strips CSS-hidden trap paragraphs, inline display:none, scripts/styles/ads
+     * - Preserves clean semantic prose markup (p, br, em, strong, blockquote, hr)
+     * - Collapses empty filler paragraphs and normalizes whitespace
+     */
+    function hw_import_url_clean_chapter_html($chapter_html, $full_page_html = '') {
+        $chapter_html = trim((string) $chapter_html);
+        if ($chapter_html === '') {
+            return '';
+        }
+        $dom = hw_import_url_dom('<div id="hw-import-clean-root">' . $chapter_html . '</div>');
+        if ($dom) {
+            $xp = new DOMXPath($dom);
+            hw_import_url_strip_chrome($dom, ['script', 'style', 'noscript', 'iframe', 'form', 'button', 'nav', 'aside', 'footer', 'svg']);
+
+            // Strip inline hidden nodes & common non-prose widgets.
+            $hidden_classes = hw_import_url_hidden_classes($full_page_html !== '' ? $full_page_html : $chapter_html);
+            $remove = [];
+            foreach ($xp->query('//*[@style or @hidden or @aria-hidden="true" or @class]') as $el) {
+                if (!($el instanceof DOMElement) || $el->getAttribute('id') === 'hw-import-clean-root') {
+                    continue;
+                }
+                if ($el->hasAttribute('hidden') || strtolower($el->getAttribute('aria-hidden')) === 'true') {
+                    $remove[] = $el;
+                    continue;
+                }
+                $style = strtolower($el->getAttribute('style'));
+                if ($style !== '' && preg_match('/display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)|font-size\s*:\s*0(?:px|em|rem|%)?\s*(?:;|!|$)/i', $style)) {
+                    $remove[] = $el;
+                    continue;
+                }
+                $cls = trim($el->getAttribute('class'));
+                if ($cls !== '') {
+                    if (preg_match('/\b(ad-container|advertisement|share-buttons|social-share|donate|patreon-banner|author-note-portlet)\b/i', $cls)) {
+                        $remove[] = $el;
+                        continue;
+                    }
+                    if ($hidden_classes) {
+                        $parts = preg_split('/\s+/', $cls);
+                        foreach ($parts as $p) {
+                            if (in_array($p, $hidden_classes, true)) {
+                                $remove[] = $el;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            foreach ($remove as $node) {
+                if ($node->parentNode) {
+                    $node->parentNode->removeChild($node);
+                }
+            }
+
+            $root = $xp->query('//*[@id="hw-import-clean-root"]')->item(0);
+            if ($root) {
+                $chapter_html = hw_import_url_inner_html($root);
+            }
+        }
+
+        $allowed = [
+            'p' => [],
+            'br' => [],
+            'em' => [],
+            'i' => [],
+            'strong' => [],
+            'b' => [],
+            'u' => [],
+            's' => [],
+            'del' => [],
+            'blockquote' => [],
+            'hr' => [],
+            'h2' => [],
+            'h3' => [],
+            'h4' => [],
+            'ul' => [],
+            'ol' => [],
+            'li' => [],
+            'pre' => [],
+            'code' => [],
+            'sub' => [],
+            'sup' => [],
+            'span' => [],
+        ];
+        $clean = wp_kses($chapter_html, $allowed);
+        // Strip zero-width characters & collapse empty filler paragraphs.
+        $clean = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}]/u', '', $clean);
+        $clean = preg_replace('#<p>\s*(?:&nbsp;|\x{00A0}|<br\s*/?>)*\s*</p>#iu', '', $clean);
+        $clean = preg_replace('/\n{3,}/', "\n\n", trim($clean));
+        return $clean;
+    }
+}
+
+if (!function_exists('hw_import_verify_token_in_author_zones')) {
+    /**
+     * Verify an ownership token appears ONLY in author-controlled page zones
+     * (profile bio, story description, author header) and NEVER in public
+     * reader comments, reviews, or reply sections.
+     */
+    function hw_import_verify_token_in_author_zones($html, $needle, $platform = '') {
+        $html = (string) $html;
+        $needle = trim((string) $needle);
+        if ($html === '' || $needle === '') {
+            return false;
+        }
+        $dom = hw_import_url_dom($html);
+        if (!$dom) {
+            return false;
+        }
+        $xp = new DOMXPath($dom);
+
+        // Strip all reader-generated / non-author zones first so a comment or review
+        // containing the token on another author's story can never pass verification.
+        hw_import_url_strip_chrome($dom, ['script', 'style', 'noscript', 'form', 'nav', 'footer', 'aside']);
+        $strip_queries = [
+            '//*[contains(translate(@id,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"comment")]',
+            '//*[contains(translate(@class,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"comment")]',
+            '//*[contains(translate(@id,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"review")]',
+            '//*[contains(translate(@class,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"review")]',
+            '//*[contains(translate(@class,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"reply")]',
+            '//*[contains(translate(@class,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"replies")]',
+            '//*[contains(translate(@class,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"discussion")]',
+        ];
+        foreach ($strip_queries as $q) {
+            $nodes = $xp->query($q);
+            if ($nodes) {
+                for ($i = $nodes->length - 1; $i >= 0; $i--) {
+                    $n = $nodes->item($i);
+                    if ($n && $n->parentNode) {
+                        $n->parentNode->removeChild($n);
+                    }
+                }
+            }
+        }
+
+        // Check meta descriptions first (author-controlled synopsis/bio).
+        foreach ($xp->query('//meta[@property="og:description" or @name="description"]/@content') as $attr) {
+            if (stripos((string) $attr->nodeValue, $needle) !== false) {
+                return true;
+            }
+        }
+
+        // Check remaining sanitized visible body text (profile bio / fiction description / author info).
+        $body = $xp->query('//body')->item(0);
+        $visible_text = $body ? (string) $body->textContent : (string) $dom->textContent;
+        return stripos($visible_text, $needle) !== false;
+    }
+}
+
 /* ─── Orchestration ──────────────────────────────────────────────── */
 
 if (!function_exists('hw_import_parse_url')) {
@@ -444,7 +631,7 @@ if (!function_exists('hw_import_url_fill_bodies')) {
                 continue;
             }
             $body = hw_import_adapter_parse_chapter($platform, $fetch['body']);
-            $content = (string) ($body['content'] ?? '');
+            $content = hw_import_url_clean_chapter_html((string) ($body['content'] ?? ''), $fetch['body']);
             $trunc = hw_import_url_detect_truncation($content !== '' ? $content : $fetch['body']);
             $new_title = trim((string) ($body['title'] ?? ''));
             if ($new_title !== '' && (trim((string) ($ch['title'] ?? '')) === '' || preg_match('/^Chapter \d+$/i', (string) $ch['title']))) {

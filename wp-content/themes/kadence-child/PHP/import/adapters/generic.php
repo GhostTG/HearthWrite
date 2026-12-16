@@ -22,22 +22,70 @@ if (!function_exists('hw_import_url_generic_parse')) {
             return $result;
         }
         $xp = new DOMXPath($dom);
-        $title = hw_import_url_xpath_text($xp, '//meta[@property="og:title"]/@content');
-        if ($title === '') {
-            $title = hw_import_url_xpath_text($xp, '//title');
+
+        // Extract JSON-LD metadata (Book/Article/CreativeWork) when present for higher accuracy.
+        $ld_title = '';
+        $ld_author = '';
+        $ld_desc = '';
+        $ld_image = '';
+        foreach ($xp->query('//script[@type="application/ld+json"]') as $ld_node) {
+            $ld = json_decode((string) $ld_node->textContent, true);
+            if (!is_array($ld)) {
+                continue;
+            }
+            $items = isset($ld['@graph']) && is_array($ld['@graph']) ? $ld['@graph'] : [$ld];
+            foreach ($items as $obj) {
+                if (!is_array($obj)) {
+                    continue;
+                }
+                if ($ld_title === '' && !empty($obj['name']) && is_string($obj['name'])) {
+                    $ld_title = trim($obj['name']);
+                }
+                if ($ld_title === '' && !empty($obj['headline']) && is_string($obj['headline'])) {
+                    $ld_title = trim($obj['headline']);
+                }
+                if ($ld_author === '' && !empty($obj['author'])) {
+                    if (is_string($obj['author'])) {
+                        $ld_author = trim($obj['author']);
+                    } elseif (is_array($obj['author']) && !empty($obj['author']['name'])) {
+                        $ld_author = trim((string) $obj['author']['name']);
+                    }
+                }
+                if ($ld_desc === '' && !empty($obj['description']) && is_string($obj['description'])) {
+                    $ld_desc = trim($obj['description']);
+                }
+                if ($ld_image === '' && !empty($obj['image'])) {
+                    if (is_string($obj['image'])) {
+                        $ld_image = trim($obj['image']);
+                    } elseif (is_array($obj['image']) && !empty($obj['image']['url'])) {
+                        $ld_image = trim((string) $obj['image']['url']);
+                    }
+                }
+            }
         }
+
+        $title = $ld_title !== '' ? $ld_title : hw_import_url_xpath_text($xp, '//meta[@property="og:title"]/@content');
         if ($title === '') {
             $title = hw_import_url_xpath_text($xp, '//h1');
         }
+        if ($title === '') {
+            $title = hw_import_url_xpath_text($xp, '//title');
+        }
         $result['title'] = $title;
-        $result['description'] = hw_import_url_xpath_text($xp, '//meta[@property="og:description" or @name="description"]/@content');
-        $result['cover_url'] = esc_url_raw(hw_import_url_xpath_text($xp, '//meta[@property="og:image"]/@content'));
+        if ($ld_author !== '') {
+            $result['author'] = $ld_author;
+        }
+        $result['description'] = $ld_desc !== ''
+            ? $ld_desc
+            : hw_import_url_xpath_text($xp, '//meta[@property="og:description" or @name="description"]/@content');
+        $cover = $ld_image !== '' ? $ld_image : hw_import_url_xpath_text($xp, '//meta[@property="og:image"]/@content');
+        $result['cover_url'] = esc_url_raw($cover);
 
         $base_host = strtolower((string) wp_parse_url($source_url, PHP_URL_HOST));
         $base_host = preg_replace('/^www\./', '', $base_host);
         $candidates = [];
         $seen = [];
-        foreach ($xp->query('//a[@href]') as $a) {
+        foreach ($xp->query('//a[@href]' . hw_import_url_chrome_ancestors()) as $a) {
             if (!($a instanceof DOMElement)) {
                 continue;
             }
@@ -122,6 +170,60 @@ if (!function_exists('hw_import_url_generic_parse')) {
     }
 }
 
+if (!function_exists('hw_import_url_generic_best_node')) {
+    /**
+     * Score candidate prose containers by paragraph text length minus link density
+     * so generic imports extract the real chapter body rather than sidebars/menus.
+     *
+     * @return DOMNode|null
+     */
+    function hw_import_url_generic_best_node(DOMXPath $xp) {
+        $candidates = $xp->query('//article | //main | //*[@role="main"] | //div[count(.//p) >= 2] | //section[count(.//p) >= 2]');
+        $best = null;
+        $best_score = 0.0;
+        if ($candidates) {
+            foreach ($candidates as $node) {
+                if (!($node instanceof DOMElement)) {
+                    continue;
+                }
+                $cls = strtolower($node->getAttribute('class') . ' ' . $node->getAttribute('id'));
+                if ($cls !== '' && preg_match('/comment|sidebar|footer|header|menu|nav|related|recommend|widget/i', $cls)) {
+                    continue;
+                }
+                $p_len = 0;
+                $p_count = 0;
+                foreach ($xp->query('.//p', $node) as $p) {
+                    $t = trim(preg_replace('/\s+/u', ' ', $p->textContent ?? ''));
+                    if (mb_strlen($t) >= 25) {
+                        $p_len += mb_strlen($t);
+                        $p_count++;
+                    }
+                }
+                if ($p_len < 120) {
+                    continue;
+                }
+                $link_len = 0;
+                foreach ($xp->query('.//a', $node) as $a) {
+                    $link_len += mb_strlen(trim($a->textContent ?? ''));
+                }
+                $link_ratio = $p_len > 0 ? min(1.0, $link_len / $p_len) : 1.0;
+                $score = ($p_len * (1.0 - ($link_ratio * 0.85))) + ($p_count * 40);
+                if (preg_match('/chapter|story|prose|entry-content|post-content/i', $cls)) {
+                    $score *= 1.35;
+                }
+                if ($score > $best_score) {
+                    $best_score = $score;
+                    $best = $node;
+                }
+            }
+        }
+        if ($best) {
+            return $best;
+        }
+        return $xp->query('//article | //*[@role="main"] | //main | //*[contains(@class,"chapter") or contains(@class,"content") or @id="content"]')->item(0);
+    }
+}
+
 if (!function_exists('hw_import_url_generic_parse_chapter')) {
     function hw_import_url_generic_parse_chapter($html) {
         $dom = hw_import_url_dom($html);
@@ -129,10 +231,13 @@ if (!function_exists('hw_import_url_generic_parse_chapter')) {
             return ['title' => '', 'content' => ''];
         }
         $xp = new DOMXPath($dom);
-        hw_import_url_strip_chrome($dom, ['script', 'style', 'nav', 'footer', 'header']);
+        hw_import_url_strip_chrome($dom, ['script', 'style', 'nav', 'footer', 'header', 'aside', 'form']);
         $title = hw_import_url_xpath_text($xp, '//h1');
-        $node = $xp->query('//article | //*[@role="main"] | //main | //*[contains(@class,"chapter") or contains(@class,"content") or @id="content"]')->item(0);
+        $node = hw_import_url_generic_best_node($xp);
         $content = $node ? hw_import_url_inner_html($node) : '';
+        if (function_exists('hw_import_url_clean_chapter_html')) {
+            $content = hw_import_url_clean_chapter_html($content, $html);
+        }
         return ['title' => $title, 'content' => $content];
     }
 }

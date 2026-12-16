@@ -167,6 +167,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             // ================================================================
             // 4. story-reader
             // ================================================================
+            'HearthWriteAntiPiracy.php' => 'story-reader/HearthWriteAntiPiracy.php',
             'HearthWriteChapterDiscussion.php' => 'story-reader/HearthWriteChapterDiscussion.php',
             'HearthWriteChapterReaderRender.php' => 'story-reader/HearthWriteChapterReaderRender.php',
             'HearthWriteLibrary.php' => 'story-reader/HearthWriteLibrary.php',

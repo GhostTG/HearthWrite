@@ -829,21 +829,33 @@ if (!function_exists('hw_story_trust_ajax_reverify_check')) {
             wp_send_json_error(['message' => __('Challenge expired. Start again.', 'default')]);
         }
         $url = esc_url_raw((string) get_post_meta($story_id, 'hw_import_verify_evidence_url', true));
+        $platform = sanitize_key((string) get_post_meta($story_id, 'hw_import_verify_platform', true));
         $needle = (string) get_post_meta($story_id, 'hw_import_verify_token', true);
         if ($url === '' || $needle === '') {
             wp_send_json_error(['message' => __('Start verification first.', 'default')]);
         }
-        $response = wp_safe_remote_get($url, [
-            'timeout' => 12,
-            'redirection' => 3,
-            'user-agent' => 'HearthWrite-Import-Verification/1.0',
-        ]);
-        if (is_wp_error($response)) {
-            wp_send_json_error(['message' => __('Could not reach evidence URL.', 'default')]);
+        if (function_exists('hw_import_url_fetch')) {
+            $fetch = hw_import_url_fetch($url, $platform === 'generic' ? '' : $platform, ['timeout' => 12]);
+            if (empty($fetch['ok'])) {
+                wp_send_json_error(['message' => $fetch['error'] !== '' ? $fetch['error'] : __('Could not reach evidence URL.', 'default')]);
+            }
+            $body = (string) ($fetch['body'] ?? '');
+        } else {
+            $response = wp_safe_remote_get($url, [
+                'timeout' => 12,
+                'redirection' => 3,
+                'user-agent' => 'HearthWrite-Import-Verification/1.0',
+            ]);
+            if (is_wp_error($response)) {
+                wp_send_json_error(['message' => __('Could not reach evidence URL.', 'default')]);
+            }
+            $body = (string) wp_remote_retrieve_body($response);
         }
-        $body = (string) wp_remote_retrieve_body($response);
-        if (stripos($body, $needle) === false) {
-            wp_send_json_error(['message' => __('Token not found yet. Add it to the page and retry.', 'default'), 'retry_allowed' => true]);
+        $found = function_exists('hw_import_verify_token_in_author_zones')
+            ? hw_import_verify_token_in_author_zones($body, $needle, $platform)
+            : (stripos($body, $needle) !== false);
+        if (!$found) {
+            wp_send_json_error(['message' => __('Token not found in author profile or story description yet (tokens in comments/reviews are not accepted).', 'default'), 'retry_allowed' => true]);
         }
         $verified_at = time();
         update_post_meta($story_id, 'hw_import_ownership_status', 'proof_verified');

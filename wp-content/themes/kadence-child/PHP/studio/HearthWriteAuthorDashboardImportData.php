@@ -1042,20 +1042,32 @@ if (!function_exists('hw_import_ajax_check_verification')) {
         }
 
         $url = esc_url_raw((string) ($verification['evidence_url'] ?? ''));
-        $response = wp_remote_get($url, [
-            'timeout' => 12,
-            'redirection' => 3,
-            'user-agent' => 'HearthWrite-Import-Verification/1.0',
-        ]);
-        if (is_wp_error($response)) {
-            wp_send_json_error(['code' => 'platform_unreachable', 'message' => __('Could not reach the source URL for verification.', 'default'), 'retry_allowed' => true], 400);
+        $platform = sanitize_key((string) ($verification['platform'] ?? ''));
+        if (function_exists('hw_import_url_fetch')) {
+            $fetch = hw_import_url_fetch($url, $platform === 'generic' ? '' : $platform, ['timeout' => 12]);
+            if (empty($fetch['ok'])) {
+                wp_send_json_error(['code' => 'platform_unreachable', 'message' => $fetch['error'] !== '' ? $fetch['error'] : __('Could not reach the source URL for verification.', 'default'), 'retry_allowed' => true], 400);
+            }
+            $body = (string) ($fetch['body'] ?? '');
+        } else {
+            $response = wp_safe_remote_get($url, [
+                'timeout' => 12,
+                'redirection' => 3,
+                'user-agent' => 'HearthWrite-Import-Verification/1.0',
+            ]);
+            if (is_wp_error($response)) {
+                wp_send_json_error(['code' => 'platform_unreachable', 'message' => __('Could not reach the source URL for verification.', 'default'), 'retry_allowed' => true], 400);
+            }
+            $body = (string) wp_remote_retrieve_body($response);
         }
-        $body = (string) wp_remote_retrieve_body($response);
         $needle = (string) ($verification['token_text'] ?? '');
-        if ($needle === '' || stripos($body, $needle) === false) {
+        $found = function_exists('hw_import_verify_token_in_author_zones')
+            ? hw_import_verify_token_in_author_zones($body, $needle, $platform)
+            : ($needle !== '' && stripos($body, $needle) !== false);
+        if (!$found) {
             wp_send_json_error([
                 'code' => 'token_not_found',
-                'message' => __('Verification token not found at source URL yet.', 'default'),
+                'message' => __('Verification token not found in author profile or story description yet (tokens posted in comments or reviews are not accepted).', 'default'),
                 'retry_allowed' => true,
             ], 400);
         }

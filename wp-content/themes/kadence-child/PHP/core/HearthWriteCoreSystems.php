@@ -50,6 +50,7 @@ foreach ([
     // Must precede every discovery-facing writer: it owns the quarantine gate.
     'HearthWriteDiscoveryIngest.php',
     'HearthWriteStoryTrust.php',
+    'HearthWriteAntiPiracy.php',
     'HearthWriteRatings.php',
     // Owns hw_reader_keyed_stores(); CoreFoundation's identity merge walks it.
     'HearthWriteReaderStores.php',
