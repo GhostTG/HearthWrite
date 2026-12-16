@@ -163,11 +163,25 @@ return static function (callable $topic, callable $section): array {
 <p><strong>Typical daily goals</strong> — read a chapter, react in a community, leave a chapter comment, post in a community.</p>
 <p><strong>Typical weekly goals</strong> — finish a story, publish a chapter, leave a review, submit a Weekly Prompt response, follow a story.</p>
 <p>These are personal Progress goals. The <a href="' . $topic('job-board') . '">Job Board</a> is separate: official callings pay Wisps; peer callings stake Embers. Goals never buy Trust, ratings weight, or organic shelf scores.</p>',
-    'what-is-hearthwrite' => '<p>HearthWrite is for web serials — stories that grow one chapter at a time.</p>
-<p>Readers follow along, rate what they love, talk in Communities and Social, play Weekly Prompts, and find new books on shelves that answer different moods (trending, hidden gems, binge-friendly, and more).</p>
-<p>Authors publish from Writing Studio, see how readers stick around, and grow an audience without needing a separate “blog theme.”</p>
-<p>Scores and shelves come from real reading habits — not from buying a place on the board. Curious how that works? Start with <a href="' . $topic('how-discovery-decides') . '">How Discovery Decides</a> and <a href="' . $topic('how-ratings-work') . '">How Ratings Work</a>.</p>
-<p>New here? Open <a href="' . $topic('getting-started') . '">Getting Started</a>. Curious about a word on a shelf? Open <a href="' . $section('the-lexicon') . '">The Lexicon</a>.</p>',
+    'what-is-hearthwrite' => '<p>I created HearthWrite as a passion project to foster community. I want Hearthwrite to be a home for everyone. It\'s a place where any author can share any story, and every reader can find the one that fits them.</p>
+<p>I\'m not (yet) an author myself, but I\'ve been reading web serials for years, and I\'ve often been disappointed by the platforms that host them. Too often, authors are left without the tools they need to succeed, and readers have to dig to find stories they\'ll love. I wanted to change that.</p>
+<p>So I set out on a mission: to build a platform that gives authors everything they need to bring the story of their dreams to life, and to share it with readers who will appreciate the beauty they\'ve put into their worlds.</p>
+<p>Whether you\'re here to write, to read, or just to have a look around, I\'m glad you\'re here. I hope you enjoy what I\'ve built. Have a good time!</p>
+<h2>What makes HearthWrite different</h2>
+<dl class="hw-gb-dl">
+<dt>Fair monetization.</dt>
+<dd>Authors keep 70% of the ad revenue from the ads on their own chapter pages. On Royal Road and Wattpad, ad revenue goes entirely to the platform.</dd>
+<dt>Community crowdfunding for discovery.</dt>
+<dd>Love a story? You and other readers can pool Embers to boost its visibility. Your contributions fund a clearly labeled sponsored card in discovery, so readers can lift up the stories they believe in.</dd>
+<dt>Atlas map generators in 2D and 3D.</dt>
+<dd>Generate Regional Worlds, Cities, Floorplans, Caves, and Solar Systems from a seed, then sculpt, stamp, and label them yourself. Switch any map between a 2D cartography view, a 3D view, and a street-level 3D view, and share a spoiler-safe version with readers that only reveals what they\'ve read so far.</dd>
+<dt>Bring your story with you.</dt>
+<dd>Import a serial you\'ve already written from Royal Road, Scribble Hub, Wattpad, WebNovel, Tapas, AO3, and more, or bring it in from a URL or a file. We check ownership through unique tokens on your profile so we can keep stolen work to a minimum.</dd>
+<dt>The Job Board.</dt>
+<dd>Authors can post paid jobs for real help, like beta reads and chapter craft notes, with the Embers held safely until the work is accepted.</dd>
+<dt>Protection for your writing.</dt>
+<dd>Every chapter carries an invisible watermark tied to the reader who opened it, along with copy deterrence, hidden decoy notices for scrapers, and limits on bulk downloading.</dd>
+</dl>',
     'getting-started' => '<p><strong>If you came to read:</strong> open Home, Explore, or Collections; pick a story that fits your mood; and sign in so progress and follows stick to you. Your Library keeps Continue Reading and shelf labels in one place. Rate thoughtfully when a story earns it — that feeds fair discovery.</p>
 <p><strong>If you came to write:</strong> open Writing Studio → Create Story (or import). Publish a chapter when you are ready. Early numbers in Studio often look quiet — that is Confidence at work until real readers arrive.</p>
 <p><strong>If you came to hang out:</strong> join a Community, skim Social, or try this week’s Weekly Prompt.</p>
