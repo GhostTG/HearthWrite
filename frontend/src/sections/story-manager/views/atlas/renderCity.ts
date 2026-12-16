@@ -1,4 +1,5 @@
 import { color, dot, grid, H, layer, mix, path, random, W, type Point, type RGB, type Scene } from "./engine";
+import { drawMapVignette, drawOrnateCompassRose } from "./atlas2dCraft";
 import type { CityStyle } from "./presets";
 import { simulateCity } from "./citySim";
 import { insetPolygon, polygonArea, polygonCentroid, subdivideBuildingLots, type Polygon } from "./voronoi";
@@ -566,12 +567,9 @@ export function renderCity(scene: Scene) {
     });
   }
 
-  // Subtle dark compass vignette framing
-  if (!preview) {
-    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.65);
-    vg.addColorStop(0, "rgba(18, 14, 12, 0)");
-    vg.addColorStop(1, "rgba(18, 14, 12, 0.28)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, W, H);
+  // Tier 2 2D Watabou Parity: ornate brass compass rose & warm atmospheric vignette
+  if (!preview && !scene.interactive) {
+    drawOrnateCompassRose(ctx, 64, H - 62, 24, "rgba(218, 178, 126, 0.72)", "rgba(184, 92, 58, 0.90)");
+    drawMapVignette(ctx, W, H, 0.28);
   }
 }

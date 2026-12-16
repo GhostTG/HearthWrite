@@ -1,5 +1,6 @@
 import { dot, grid, H, layer, W, type Scene } from "./engine";
 import { simulateFloorplan, type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore, type WindowOpening } from "./floorplanSim";
+import { drawMapVignette, drawWarmLightPool } from "./atlas2dCraft";
 
 function roomFill(room: FloorRoom, style: FloorplanStyle, floor: number): string {
   if (room.isExteriorOpen) return "rgb(62 74 54)";
@@ -339,7 +340,7 @@ export function renderFloorplan(scene: Scene) {
       ctx.fillRect(r.x, r.y, r.w, r.h);
       if (!preview) {
         drawFloorTexture(ctx, r, fpStyle, layout.floor);
-        drawRoomSymbols(ctx, r);
+        if (!scene.interactive) drawRoomSymbols(ctx, r);
       }
     }
 
@@ -403,5 +404,13 @@ export function renderFloorplan(scene: Scene) {
     // 8. Doors (with swing arcs) & exterior-only windows
     for (const d of layout.doors) drawDoor(ctx, d);
     for (const win of layout.windows) drawWindow(ctx, win);
+
+    // 9. Tier 2 2D Dungeondraft Parity: warm hearth radial light pools & atmospheric vignette
+    if (!preview && !scene.interactive) {
+      for (const h of layout.hearths) {
+        drawWarmLightPool(ctx, h.x + h.w * 0.5, h.y + h.h * 0.5, 135, 0.42);
+      }
+      drawMapVignette(ctx, W, H, 0.26);
+    }
   });
 }

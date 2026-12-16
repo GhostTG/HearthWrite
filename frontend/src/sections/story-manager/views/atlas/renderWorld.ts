@@ -1,8 +1,9 @@
-import { color, H, mix, random, W, type RGB, type Scene } from "./engine";
+import { H, mix, random, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
 import { applySculptOps } from "./worldSculpt";
 import { drawBiomeDetailStamps, drawCartoStamp, stampPaletteForTheme } from "./worldStamps";
+import { drawMapVignette, drawOrnateCompassRose, drawRhumbLines } from "./atlas2dCraft";
 
 const NIGHT_BIOME_WASH: Record<number, RGB> = {
   0: [122, 134, 150],
@@ -642,12 +643,17 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     }
   }
 
-  // Subtle warm vignette framing in Parchment mode
-  if (parchment && !preview) {
-    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.64);
-    vg.addColorStop(0, "rgba(62, 44, 24, 0)");
-    vg.addColorStop(1, color([58, 42, 24], 0.24));
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, W, H);
+  // Tier 2 2D Illustrated Cartography Parity: nautical rhumb lines, ornate brass compass rose & subtle framing vignette
+  if (!preview && !scene.interactive) {
+    drawRhumbLines(ctx, 84, H - 78, W * 1.15, parchment ? 0.08 : 0.06, parchment ? "92, 68, 42" : "218, 178, 126");
+    drawOrnateCompassRose(
+      ctx,
+      84,
+      H - 78,
+      30,
+      parchment ? "rgba(74, 52, 32, 0.78)" : "rgba(218, 178, 126, 0.72)",
+      "rgba(184, 92, 58, 0.90)",
+    );
+    drawMapVignette(ctx, W, H, parchment ? 0.24 : 0.22);
   }
 }
