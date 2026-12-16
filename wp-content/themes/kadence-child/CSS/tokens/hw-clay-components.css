@@ -427,7 +427,41 @@ a.clink:hover {
   box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
 }
 
-:is(.cbtn.pri, .h3-btn-pri, .ch-btn.pri, .hw-btn--primary, .hw-messages-app__action--primary, .hw-qb__btn--pri, .hw-studio-btn--pri) {
+:is(.cbtn.pri, .h3-btn-pri, .ch-btn.pri, .hw-btn--primary, .hw-messages-app__action--primary, .hw-qb__btn--pri, .hw-studio-btn--pri, .hw-gb-search button) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--pri-ink) 28%, transparent),
+    0 6px 18px color-mix(in srgb, var(--cbtn) 36%, transparent);
+}
+
+/* Focus Write empty state (/studio/write/) — crisp Clay typography */
+.hw-sm-focus-empty {
+  color: var(--text);
+  font-family: var(--ui);
+}
+.hw-sm-focus-empty .hw-sm-kicker {
+  color: var(--clink);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hw-sm-focus-empty h1 {
+  color: var(--text);
+  font-family: var(--disp);
+}
+.hw-sm-focus-empty p:not(.hw-sm-kicker) {
+  color: var(--muted);
+}
+.hw-sm-focus-empty .hw-sm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 14px / 1 var(--ui);
+  text-decoration: none;
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--pri-ink) 28%, transparent),
     0 6px 18px color-mix(in srgb, var(--cbtn) 36%, transparent);
