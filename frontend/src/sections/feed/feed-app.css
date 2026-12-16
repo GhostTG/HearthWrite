@@ -26,6 +26,10 @@ body.hw-social-react-feed.hw-global-nav-active {
   padding-top: 0 !important;
 }
 
+body.hw-social-react-feed.hw-global-nav-active.hw-feature-promo-active {
+  padding-top: var(--hw-feature-promo-h, 52px) !important;
+}
+
 .hw-feed-app * { box-sizing: border-box; }
 .hw-feed-app :is(h1, h2, h3, p) { margin: 0; }
 .hw-feed-app :is(h1, h2, h3) { color: var(--text); font-family: var(--disp); }
@@ -561,6 +565,7 @@ body.hw-social-react-feed.hw-global-nav-active {
   .hw-feed-app .m2f-att { flex-wrap: wrap; }
   .hw-feed-app .m2f-att .cbtn { width: 100%; }
   .hw-feed-app .lib-tabs { overflow-x: auto; scrollbar-width: none; }
+  .hw-feed-app button.md-chip { min-width: 44px; min-height: 44px; }
   .hw-feed-app .m2f-h .cbtn,
   .hw-feed-app .m2f-h .lib-text,
   .hw-feed-app .m2f-h .hw-social-post__menu-btn { min-height: 44px; }

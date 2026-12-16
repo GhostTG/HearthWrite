@@ -939,3 +939,24 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs .jd-step { grid-template-columns: 28px minmax(0, 1fr); }
   .hw-qb.md-jobs .jd-step em { grid-column: 2; text-align: left; }
 }
+
+@media (max-width: 767px) {
+  .hw-qb.md-jobs { width: calc(100% - 2 * var(--hw-space-sm, 16px)); }
+  .hw-qb.md-jobs .lib-top { flex-wrap: wrap; }
+  .hw-qb.md-jobs .lib-top-r { flex-wrap: wrap; }
+  .hw-qb.md-jobs .lib-slab { padding: 12px 14px 18px; }
+  .hw-qb.md-jobs .jd5,
+  .hw-qb.md-jobs .jb-list { grid-template-columns: minmax(0, 1fr); }
+  .hw-qb.md-jobs .jd5 { gap: 16px; }
+  .hw-qb.md-jobs .jd5-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-qb.md-jobs .jc-acc { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .hw-qb.md-jobs .jc-go { grid-column: 1 / -1; }
+  .hw-qb.md-jobs .jc-go .cbtn { width: 100%; }
+  .hw-qb.md-jobs .md-tools { width: 100%; flex-wrap: wrap; }
+  .hw-qb.md-jobs .md-search { flex: 1 1 160px; }
+  .hw-qb.md-jobs .jb-list { padding: 4px 12px; }
+  .hw-qb.md-jobs .jb-row { grid-template-columns: 44px 52px minmax(0, 1fr); gap: 10px; }
+  .hw-qb.md-jobs .jb-end { grid-column: 3; justify-items: start; }
+  .hw-qb.md-jobs .jb-list .jb-row:nth-last-child(2) { border-bottom: 1px solid var(--cline); }
+  .hw-qb.md-jobs :is(.cbtn.sm, .lib-sort select, .e-link, a.clay-pill) { min-height: 44px; }
+}
