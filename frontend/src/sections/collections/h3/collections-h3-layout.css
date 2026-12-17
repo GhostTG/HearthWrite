@@ -111,30 +111,14 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
   .hw-h3[data-hw-collections] .genre-seg::-webkit-scrollbar { display: none; }
   .hw-h3[data-hw-collections] .ch-btn.fol { min-width: 44px; min-height: 44px; }
   .hw-h3[data-hw-collections] :is(.gs-lead-copy h3, .gs-lead-au) { overflow-wrap: anywhere; }
-  /* Phone transfer: compact lead + CTAs clear the tab bar; tabs are a peek rail. */
-  .hw-h3[data-hw-collections] .ch-stage {
-    padding-bottom: 1.25rem;
-  }
-  .hw-h3[data-hw-collections] :is(.ch-acts, .gs-well .tr1-lead-act, .hw-rec-spotlight__actions) {
-    margin-bottom: 0.5rem;
-  }
-  .hw-h3[data-hw-collections] .ch-nav {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    row-gap: 6px;
-    padding-right: 0;
-  }
+  .hw-h3[data-hw-collections] .ch-stage { padding-bottom: 1.25rem; }
+  .hw-h3[data-hw-collections] :is(.ch-acts, .gs-well .tr1-lead-act, .hw-rec-spotlight__actions) { margin-bottom: .5rem; }
+  .hw-h3[data-hw-collections] .ch-nav { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; padding-right: 0; }
   .hw-h3[data-hw-collections] .ch-nav-item { flex: 0 0 auto; }
-  /* Very narrow: peek rail so the featured card keeps first-screen room. */
   @media (max-width: 360px) {
     .hw-h3[data-hw-collections] .ch-nav {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding-right: 2.75rem;
-      scroll-padding-inline: 16px;
-      scroll-snap-type: x proximity;
+      flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      padding-right: 2.75rem; scroll-padding-inline: 16px; scroll-snap-type: x proximity;
     }
     .hw-h3[data-hw-collections] .ch-nav::-webkit-scrollbar { display: none; }
     .hw-h3[data-hw-collections] .ch-nav-item { scroll-snap-align: start; }
@@ -142,10 +126,7 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
   .hw-h3[data-hw-collections] :is(.ch-lead-cov, .ch-cov-frame) { width: min(32vw, 6.25rem); }
   .hw-h3[data-hw-collections] .ch-tl { font-size: clamp(1.35rem, 6.5vw, 1.75rem); }
   .hw-h3[data-hw-collections] :is(.ch-blurb, .ch-lead-copy p) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--cin {
