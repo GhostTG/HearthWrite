@@ -770,7 +770,6 @@
 }
 
 @media (max-height: 500px) and (max-width: 960px) {
-  /* Same clear as portrait: tab plate + raised Studio collar (5.25rem was plate-only). */
   :root, body.hw-global-nav-active:not(.single-chapter) { --hw-phone-pad: max(.85rem, env(safe-area-inset-left, 0px)); --hw-phone-clear-h: calc(7.5rem + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--hw-phone-clear-h); }
   /* Match section --gx inset so the continue cover is not flush to the screen edge. */
   .hw-h3 .hero.cin { grid-template-columns: 1fr; padding: 0 var(--gx, var(--hw-phone-pad)); row-gap: .1rem; max-width: 100%; width: 100%; box-sizing: border-box; margin: 0; min-height: 0 !important; height: auto; }

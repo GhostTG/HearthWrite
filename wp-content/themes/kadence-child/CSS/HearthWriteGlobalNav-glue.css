@@ -427,7 +427,6 @@ button.wnav-av {
   body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) { flex: 0 0 auto; position: relative; top: auto; }
   body.hw-global-nav-active:not(.single-chapter) #inner-wrap {
     flex: 1 1 auto; min-height: 0; overflow-x: clip !important; overflow-y: auto !important;
-    /* End-of-scroll clearance for the raised Studio collar (not per-page padding). */
     padding-bottom: 2.75rem; scroll-padding: 0.35rem 0 2.75rem; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
   }
   .hw-global-nav__menu-toggle, .hw-global-nav__wallet { display: none; }
