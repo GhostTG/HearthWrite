@@ -738,26 +738,20 @@
 
   /* Job board — scrollport clears orb; keep end breathing room. */
   .hw-qb,
-  body.hw-job-board-page .hw-qb {
-    padding-bottom: 1.25rem;
-    overflow-x: clip;
+  body.hw-job-board-page .hw-qb { padding-bottom: 1rem; overflow-x: clip; }
+  .hw-qb__layout, .hw-qb__board { display: flex; flex-direction: column; gap: 0.75rem; }
+  .hw-qb__job, .hw-qb__ticket, .hw-qb__row, .hw-qb__card { min-height: 4.5rem; }
+  body.hw-job-board-page .hw-qb.md-jobs .csh {
+    flex-wrap: wrap; align-items: flex-start; row-gap: 6px;
+  }
+  body.hw-job-board-page .hw-qb.md-jobs .cshr {
+    flex: 1 1 auto; min-width: 0; flex-wrap: wrap;
+  }
+  body.hw-job-board-page .hw-qb.md-jobs :is(.csh a, .e-link, a.clay-pill) {
+    white-space: nowrap; overflow-wrap: normal; min-width: 0;
   }
 
-  .hw-qb__layout,
-  .hw-qb__board {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .hw-qb__job,
-  .hw-qb__ticket,
-  .hw-qb__row,
-  .hw-qb__card {
-    min-height: 4.5rem;
-  }
-
-  body.hw-author-dashboard-page :is(.hw-ad-dash,.hw-author-dashboard){padding-bottom:1.25rem;overflow-x:clip}
+  body.hw-author-dashboard-page :is(.hw-ad-dash,.hw-author-dashboard){padding-bottom:1rem;overflow-x:clip}
   body.hw-author-dashboard-page table{display:block;overflow-x:auto}
   body.hw-author-dashboard-page :is(.hw-ad-header__range,.hw-ad-header__icon-btn){min-height:2.75rem}
   body.hw-author-dashboard-page .hw-ad-header__icon-btn{min-width:2.75rem}
@@ -773,6 +767,10 @@
   body.hw-communities-page .hw-co .h-feat { max-width: 100%; min-width: 0; box-sizing: border-box; }
   body.hw-communities-page .hw-co .h-ff { flex-wrap: wrap; gap: 8px; }
   body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
+  body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) {
+    scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + 0.5rem);
+    scroll-margin-bottom: 1rem;
+  }
 }
 @media (max-width: 360px) {
   body.hw-communities-page .hw-co .h-dirh .md-tools{grid-template-columns:minmax(0,1fr)}
@@ -781,5 +779,4 @@
   body.hw-communities-page .hw-co .h-feats{display:flex;overflow-x:auto;gap:10px;padding-right:1.25rem;scroll-padding-inline:12px}
   body.hw-communities-page .hw-co .h-feat{flex:0 0 auto;width:min(17.5rem,calc(100vw - 2.5rem));max-width:100%;min-width:0}
   body.hw-communities-page .hw-co .h-ff :is(a,button){flex:0 1 auto;min-width:0;white-space:normal}
-  body.hw-collections-page .hw-h3[data-hw-collections] .ch-nav{flex-wrap:wrap;overflow-x:visible;padding-right:0;row-gap:6px}
 }

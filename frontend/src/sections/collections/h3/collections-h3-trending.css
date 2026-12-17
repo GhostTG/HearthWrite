@@ -293,8 +293,7 @@
   .hw-h3 .ch-side,
   .hw-h3 .ch-stage,
   .hw-h3 .ch-side-top { min-width: 0; }
-  .hw-h3 .ch-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; }
-  .hw-h3 .ch-nav::-webkit-scrollbar { display: none; }
+  .hw-h3 .ch-nav { flex-direction: row; flex-wrap: wrap; overflow-x: visible; gap: 4px; row-gap: 6px; }
   .hw-h3 .ch-nav-item { flex: none; width: auto; }
 }
 @media (max-width: 640px) {

@@ -219,7 +219,14 @@ body.hw-job-board-page :is(
   padding-right: 0 !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  overflow: visible !important;
+}
+/* Keep card shadows unclipped without unlocking the phone scrollport. */
+body.hw-job-board-page :is(
+  .site-content, #content, .content-bg, .content-container, .site-container,
+  .container, .wrap, .content-wrap, .entry-content-wrap, .entry-content,
+  .content-area, .site-main, main, .inside-article, article, #primary, .wp-site-blocks
+) {
+  overflow: visible;
 }
 
 .hw-qb.md-jobs {
@@ -953,17 +960,23 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs {
     width: calc(100% - 2 * var(--hw-phone-pad, 16px));
     max-width: 100%;
-    padding-bottom: 1.25rem;
+    padding-bottom: 1rem;
   }
   .hw-qb.md-jobs .jd5-right,
   .hw-qb.md-jobs .jc-card {
     padding-bottom: 0.5rem;
   }
+  .hw-qb.md-jobs :is(.csh, .jd5-off, .jc-card, .lib-slab, h2, h3) {
+    scroll-margin-bottom: var(--hw-phone-clear-h, 8rem);
+    scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + 0.35rem);
+  }
   .hw-qb.md-jobs .jc-go,
   .hw-qb.md-jobs .jd-formfoot,
   .hw-qb.md-jobs .jb-row .cbtn {
-    scroll-margin-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.25rem);
+    scroll-margin-bottom: var(--hw-phone-clear-h, 8rem);
   }
+  .hw-qb.md-jobs .lib-slab { padding-block: 10px 14px; }
+  .hw-qb.md-jobs .jd5-stats { margin-bottom: 0.35rem; }
   .hw-qb.md-jobs .lib-top {
     flex-wrap: wrap;
     flex-direction: column;
