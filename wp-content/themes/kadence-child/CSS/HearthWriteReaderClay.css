@@ -756,61 +756,16 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
   .hw-rd-next__t { font-size: 22px; }
 }
 
-/*
- * Phone landscape / short height: put the dock in flow under the progress
- * strip so it never covers the title or reading text (fixed bottom did).
- */
+/* Short height: densify title (dock reflow lives in ReaderDock.css). */
 @media (max-height: 500px) {
-  .hw-chapter-reader.hw-rd {
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 0;
-    min-height: 100dvh;
-  }
-  .hw-rd-top {
-    order: 1;
-    position: sticky;
-    top: var(--hw-admin-bar-live, 0px);
-    z-index: 70;
-    flex: none;
-  }
-  .hw-rd-dock {
-    order: 2;
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    z-index: 2;
-    flex: none;
-    margin: 0 0 10px;
-    padding: 6px 8px 10px;
-    background: var(--room);
-    isolation: isolate;
-  }
-  .hw-rd-pill {
-    margin-bottom: 0;
-  }
-  .hw-rd-main.hw-chapter-main {
-    order: 3;
-    position: relative;
-    z-index: 1;
-    flex: 1 1 auto;
-    padding-top: 4px;
-    padding-bottom: 24px;
-  }
-  .hw-rd-head {
-    margin-bottom: 12px;
-    padding-bottom: 0;
-  }
   .hw-rd-kicker { margin-bottom: 8px; font-size: 10px; }
   .hw-rd-title {
     margin-bottom: 10px;
     font-size: clamp(1.35rem, 5.5vh, 1.85rem);
     line-height: 1.15;
   }
-  .hw-rd .hw-reader-stream {
-    padding-bottom: 24px;
-  }
+  .hw-rd-head { margin-bottom: 12px; padding-bottom: 0; }
+  .hw-rd .hw-reader-stream { padding-bottom: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

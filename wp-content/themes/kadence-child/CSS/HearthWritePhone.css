@@ -736,10 +736,10 @@
     line-height: 1.65;
   }
 
-  /* Job board — ticket rows */
+  /* Job board — clear raised Studio orb (do not undercut QuestBoard pad). */
   .hw-qb,
   body.hw-job-board-page .hw-qb {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
     overflow-x: clip;
   }
 
@@ -759,7 +759,7 @@
 
   body.hw-author-dashboard-page .hw-ad-dash,
   body.hw-author-dashboard-page .hw-author-dashboard {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
     overflow-x: clip;
   }
 
@@ -793,4 +793,6 @@
 }
 @media (max-width: 360px) {
   body.hw-communities-page .hw-co .h-dirh .md-tools{grid-template-columns:minmax(0,1fr)}
+  body.hw-communities-page .hw-co .h-hstats{grid-template-columns:minmax(0,1fr)}
+  body.hw-communities-page .hw-co .jc-stat > div > span{white-space:normal;overflow-wrap:anywhere}
 }

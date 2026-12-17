@@ -983,7 +983,13 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs .jd5-left,
   .hw-qb.md-jobs .jd5-right { min-width: 0; width: 100%; }
   .hw-qb.md-jobs .jd5-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hw-qb.md-jobs .jd5-stats .jc-stat { gap: 8px; padding: 12px 8px; }
+  .hw-qb.md-jobs .jd5-stats .jc-stat { gap: 6px; padding: 8px 6px; }
+  .hw-qb.md-jobs .jd5-left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 0.75rem);
+  }
   .hw-qb.md-jobs .jd5-stats .jc-stat > div { overflow: visible; min-width: 0; }
   .hw-qb.md-jobs .jd5-stats .jc-stat b,
   .hw-qb.md-jobs .jd5-stats .jc-stat > div > span {

@@ -1,10 +1,10 @@
 /*
- * Phone compositions: ≤720 portrait, or short touch landscape (phone sideways).
+ * Phone compositions (max-width: 720px).
  * Desktop rules live in each section. These overrides re-compose, they do not
  * load above the phone cut.
  */
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 720px) {
   .hw-home-app,
   .hw-explore-app,
   .hw-collections-app,
@@ -12,7 +12,7 @@
   .hw-feed-app,
   .hw-communities-app,
   .hw-notifications-app {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.5rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
     overflow-x: visible;
   }
 
@@ -176,7 +176,7 @@
     margin-bottom: var(--hw-phone-tab-h, 3.4rem);
   }
 
-  /* Collections — one column magazine (detail densify lives in collections CSS). */
+  /* Collections — one column magazine */
   .hw-collections-app__fold,
   .hw-collections-app__mid,
   .hw-collections-app__mid-wrap {
