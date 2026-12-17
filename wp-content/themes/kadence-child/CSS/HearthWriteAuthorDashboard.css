@@ -3670,25 +3670,26 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-author-dash__cols { grid-template-columns: minmax(0, 1fr); }
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    padding: 2px var(--hw-phone-pad, 16px) 0.75rem;
+    padding: 0 var(--hw-phone-pad, 16px) 0.35rem;
     min-height: 0;
   }
-  .hw-studio-pagehead { margin: 0 0 0.25rem; }
+  .hw-studio-pagehead { margin: 0; gap: 0.15rem; }
   .hw-author-dash .lib-h1 {
-    font-size: clamp(1.35rem, 4.8vh, 1.85rem);
-    line-height: 1.12;
+    font-size: clamp(1.05rem, 3.8vh, 1.4rem);
+    line-height: 1.05;
+    margin: 0;
   }
-  .hw-author-dash .lib-top-r { gap: 0.35rem; }
+  .hw-author-dash .lib-top-r { gap: 0.2rem; }
   .hw-author-dash .lib-top-r .cbtn,
   .hw-author-dash .lib-seg a {
-    min-height: 1.75rem;
-    padding: 0 0.65rem;
-    font-size: 0.75rem;
+    min-height: 1.3rem;
+    padding: 0 0.45rem;
+    font-size: 0.65rem;
   }
   .hw-author-dash__sidebar {
     display: block;
     position: static;
-    margin: 0 0 0.35rem;
+    margin: 0 0 0.1rem;
     overflow: visible;
   }
   .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
@@ -3704,11 +3705,11 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-author-dash__nav ul {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.3rem;
+    gap: 0.25rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
-    padding: 0.1rem 1.5rem 0.2rem 0;
+    padding: 0 1.5rem 0.1rem 0;
     scroll-padding-inline: 12px;
     scrollbar-width: none;
   }
@@ -3716,22 +3717,23 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
   .hw-author-dash__nav-link {
     white-space: nowrap;
-    min-height: 1.65rem;
-    padding: 0.22rem 0.55rem;
-    font-size: 0.7rem;
+    min-height: 1.3rem;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.62rem;
   }
   .hw-studio-kpis {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.35rem;
+    gap: 0.2rem;
+    margin: 0;
   }
   .hw-studio-kpi {
     min-height: 0;
-    padding: 0.4rem 0.5rem;
-    column-gap: 0.45rem;
+    padding: 0.15rem 0.35rem;
+    column-gap: 0.25rem;
   }
-  .hw-studio-kpi__value { font-size: 1.1rem; }
-  .hw-studio-kpi__label { white-space: normal; overflow-wrap: anywhere; font-size: 0.68rem; }
-  .hw-studio-ico { width: 1.5rem; height: 1.5rem; }
+  .hw-studio-kpi__value { font-size: 0.95rem; line-height: 1.1; }
+  .hw-studio-kpi__label { white-space: normal; overflow-wrap: anywhere; font-size: 0.58rem; line-height: 1.1; }
+  .hw-studio-ico { display: none; }
   .hw-author-dash :is(.hw-studio-pagehead, .hw-author-dash__sidebar, .hw-studio-kpi, .lib-slab) {
     scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + 0.35rem);
   }

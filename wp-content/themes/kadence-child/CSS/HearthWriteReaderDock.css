@@ -737,7 +737,7 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
 @media (max-width: 767px) and (min-height: 501px) {
   .hw-chapter-reader.hw-rd {
     display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; overflow: hidden;
-    gap: 14px; background: var(--room);
+    gap: 0; background: var(--room);
     height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
     max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
   }
@@ -745,12 +745,12 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-main.hw-chapter-main {
     order: 2; position: relative; z-index: 1; flex: 1 1 auto; min-height: 0;
     overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch;
-    padding-bottom: 0.5rem; background: var(--room); mask-image: none;
-    isolation: isolate; contain: paint;
+    padding-bottom: 1.25rem; background: var(--room); mask-image: none;
+    isolation: isolate; contain: paint; clip-path: inset(0);
   }
   /* filter:brightness expands paint past overflow clip and under the dock. */
   .hw-rd .hw-reader-stream {
-    padding-bottom: 2.25rem !important;
+    padding-bottom: 1.5rem !important;
     filter: none !important;
   }
   .hw-rd-para { overflow: visible; }
@@ -758,7 +758,7 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     order: 3; position: relative !important; left: auto; right: auto; bottom: auto; z-index: 40;
     flex: none; min-height: 0; margin: 0; isolation: isolate;
     background: var(--room); box-shadow: 0 -12px 18px var(--room);
-    padding: 8px 8px max(10px, env(safe-area-inset-bottom, 0px));
+    padding: 10px 8px max(12px, env(safe-area-inset-bottom, 0px));
     border-top: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
   }
   .hw-rd-pill { margin-bottom: 0; background: color-mix(in srgb, var(--surface) 98%, var(--room)); }

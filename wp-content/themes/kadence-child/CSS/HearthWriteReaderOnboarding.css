@@ -414,7 +414,17 @@ body.hw-profile-page main.lib.md-onb {
 
 @media (max-width: 767px) {
   .hw-reader-onb .m2o-tbar { flex-direction: column; align-items: stretch; }
-  .hw-reader-onb .m2o-tiles,
+  .hw-reader-onb .m2o-tiles {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .hw-reader-onb .m2o-tile {
+    min-height: 5.5rem;
+    padding: 10px 8px;
+    gap: 6px;
+    font-size: 0.82rem;
+  }
+  .hw-reader-onb .m2o-tile-ico .hw-icon { width: 28px; height: 28px; }
   .hw-reader-onb .m2o-sgs,
   .hw-reader-onb .m2o-tgs,
   .hw-reader-onb .m2o-wl {
