@@ -3714,8 +3714,8 @@ body.hw-author-dashboard-page main.site-main > header {
     scroll-padding-inline: 10px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.35rem), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.35rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 1.35rem), transparent 100%);
+    mask-image: linear-gradient(to right, black 0%, black calc(100% - 1.35rem), transparent 100%);
   }
   .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
