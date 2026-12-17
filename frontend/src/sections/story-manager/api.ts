@@ -15,6 +15,8 @@ export class ManagerRequestError extends Error {
 
 type NonceFamily = "manager" | "chapters" | "story";
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 export async function postManager(
   boot: StoryManagerBoot,
   action: string,
@@ -37,8 +39,30 @@ export async function postManager(
     }
     body.append(key, value);
   });
-  const response = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body });
-  const json = (await response.json()) as { success?: boolean; data?: Record<string, unknown> };
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : 0;
+  let response: Response;
+  try {
+    response = await fetch(boot.ajaxUrl, {
+      method: "POST",
+      credentials: "same-origin",
+      body,
+      signal: controller?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ManagerRequestError("Request timed out.", 408, "timeout", {});
+    }
+    throw err;
+  } finally {
+    if (timer) window.clearTimeout(timer);
+  }
+  let json: { success?: boolean; data?: Record<string, unknown> };
+  try {
+    json = (await response.json()) as { success?: boolean; data?: Record<string, unknown> };
+  } catch {
+    throw new ManagerRequestError("Unexpected server response.", response.status, "bad_json", {});
+  }
   const data = json.data || {};
   if (!response.ok || !json.success) {
     throw new ManagerRequestError(

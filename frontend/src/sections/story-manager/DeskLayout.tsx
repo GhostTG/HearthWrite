@@ -168,7 +168,7 @@ export function DeskLayout() {
     entryId: entityId,
     utility,
   });
-  if (shellExit) return null;
+  if (shellExit) return <div className="hw-sm-boot-state" role="status"><p className="hw-sm-boot-state__title">Opening Story Editor…</p></div>;
 
   return (
     <div className={rootClass}>
