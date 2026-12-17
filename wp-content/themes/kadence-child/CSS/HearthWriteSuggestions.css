@@ -893,16 +893,11 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   }
 
   .hw-suggestions .hw-suggestions__status-tabs {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     max-width: 100%;
     margin-right: 0;
     padding-bottom: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .hw-suggestions .hw-suggestions__status-tabs::-webkit-scrollbar {
-    display: none;
+    overflow-x: visible;
   }
 
   .hw-suggestions .hw-suggestions__search {

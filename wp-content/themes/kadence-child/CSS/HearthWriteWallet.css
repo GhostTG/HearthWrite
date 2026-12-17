@@ -462,6 +462,9 @@ body.hw-wallet-page article.page {
   .hw-wallet .m2w-stats { grid-template-columns: 1fr; }
   .hw-wallet .m2w-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; }
   .hw-wallet .m2w-l h3 { font-size: 19px; }
+  /* Wrap wallet tabs — do not mid-slice Activity at the right edge. */
+  .hw-wallet .m2w-tabs { overflow-x: visible; }
+  .hw-wallet .lib-tabs { width: 100%; max-width: 100%; }
 }
 @media (max-width: 560px) {
   .hw-wallet .m2w-packs { grid-template-columns: minmax(0, 1fr); }
