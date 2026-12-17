@@ -709,19 +709,15 @@ function hw_nav_search_format_story($story_id) {
                     }
                 }
             }
-            // The preview renders these with JS innerHTML after escaping, so send plain text.
-            $plain = static function ($text) {
-                return function_exists('hw_plain_display_text') ? hw_plain_display_text($text) : (string) $text;
-            };
             return [
                 'id' => $story_id,
-                'title' => $plain($card['title'] ?? ''),
+                'title' => hw_plain_display_text($card['title'] ?? ''),
                 'url' => (string) ($card['url'] ?? get_permalink($story_id)),
                 'cover' => (string) ($card['cover'] ?? ''),
-                'author' => $plain($card['author'] ?? ''),
+                'author' => hw_plain_display_text($card['author'] ?? ''),
                 'rating' => (float) ($card['rating'] ?? 0),
-                'excerpt' => $plain($card['excerpt'] ?? ''),
-                'tags' => array_map($plain, $tags),
+                'excerpt' => hw_plain_display_text($card['excerpt'] ?? ''),
+                'tags' => array_map('hw_plain_display_text', $tags),
                 'chapters' => $chapters,
             ];
         }
@@ -729,18 +725,14 @@ function hw_nav_search_format_story($story_id) {
     $author_id = (int) get_post_field('post_author', $story_id);
     return [
         'id' => $story_id,
-        'title' => function_exists('hw_plain_display_text') ? hw_plain_display_text(get_the_title($story_id)) : (string) get_the_title($story_id),
+        'title' => hw_plain_display_text(get_the_title($story_id)),
         'url' => (string) get_permalink($story_id),
         'cover' => (string) (get_the_post_thumbnail_url($story_id, 'medium') ?: ''),
-        'author' => $author_id > 0 ? (function_exists('hw_plain_display_text') ? hw_plain_display_text(get_the_author_meta('display_name', $author_id)) : (string) get_the_author_meta('display_name', $author_id)) : '',
+        'author' => $author_id > 0 ? hw_plain_display_text(get_the_author_meta('display_name', $author_id)) : '',
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
-        'excerpt' => function_exists('hw_plain_display_text')
-            ? hw_plain_display_text(function_exists('hw_story_card_excerpt')
-                ? hw_story_card_excerpt($story_id, 18)
-                : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18))
-            : (function_exists('hw_story_card_excerpt')
-                ? hw_story_card_excerpt($story_id, 18)
-                : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18)),
+        'excerpt' => hw_plain_display_text(function_exists('hw_story_card_excerpt')
+            ? hw_story_card_excerpt($story_id, 18)
+            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18)),
         'tags' => [],
         'chapters' => 0,
     ];
