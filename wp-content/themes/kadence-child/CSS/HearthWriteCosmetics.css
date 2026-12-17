@@ -311,9 +311,8 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-room-parts__lbl {
   color: var(--muted);
-  font: 700 12px/1.2 var(--ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 12.5px/1.2 var(--ui);
+  letter-spacing: 0.01em;
 }
 .hw-cosmetics .m2c-room-parts__list {
   display: flex;

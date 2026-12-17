@@ -17,7 +17,6 @@ import {
   decode,
   randInt,
   rng,
-  tidyCaps,
   type H3HeroMeta,
   type H3Story,
 } from "./h3data";
@@ -190,8 +189,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
 
   if (!story) return null;
 
-  const pct = Math.max(0, Math.min(100, Math.round(m?.pct || 0)));
-
   return (
     <section
       ref={rootRef}
@@ -233,26 +230,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
           </div>
 
           <div className="fbot">
-            {opened && (m?.chapter || pct > 0 || m?.left) ? (
-              <div className="cprog-block">
-                <div className="cprog-head">
-                  {m?.chapter ? <span className="chap">{tidyCaps(decode(m.chapter))}</span> : <span className="chap" />}
-                  {pct > 0 || m?.left ? (
-                    <span className="cprog-meta">
-                      {pct > 0 ? <b>{pct}%</b> : null}
-                      {pct > 0 && m?.left ? " · " : null}
-                      {m?.left ? <span>{m.left}</span> : null}
-                    </span>
-                  ) : null}
-                </div>
-                {pct > 0 ? (
-                  <div className="bar" aria-hidden="true">
-                    <i style={{ width: `${pct}%` }} />
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
             {/* Streak is reader-scoped, not story-scoped — always show when logged in. */}
             {loggedIn ? <StreakRow ritual={ritual} /> : null}
 

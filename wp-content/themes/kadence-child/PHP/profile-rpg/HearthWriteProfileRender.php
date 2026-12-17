@@ -673,11 +673,10 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Read streak', 'default'); ?>">
                                     <header class="csh csh--tight">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Read streak', 'default'); ?></h2>
-                                        <?php if ($reader_streak > 0) : ?><span class="clay-pill recess"><?php esc_html_e('Live', 'default'); ?></span><?php endif; ?>
                                     </header>
                                     <div>
                                         <div class="big-num"><?php echo esc_html((string) $reader_streak); ?><span class="big-num__unit"><?php echo esc_html(_n('day', 'days', $reader_streak, 'default')); ?></span></div>
-                                        <div class="bento-sub"><?php echo esc_html(sprintf(__('Best: %d days', 'default'), $best_streak)); ?></div>
+                                        <div class="bento-sub"><?php echo esc_html(sprintf(_n('Best: %d day', 'Best: %d days', $best_streak, 'default'), $best_streak)); ?></div>
                                     </div>
                                 </article>
 
