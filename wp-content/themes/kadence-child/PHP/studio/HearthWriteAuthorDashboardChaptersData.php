@@ -49,7 +49,7 @@ if (!function_exists('hw_ad_chapter_list_for_story')) {
             $num = (int) get_post_meta($p->ID, 'chapter_number', true);
             $out[] = [
                 'id' => (int) $p->ID,
-                'title' => get_the_title($p),
+                'title' => hw_plain_display_text(get_the_title($p)),
                 'status' => $p->post_status,
                 'menu_order' => (int) $p->menu_order,
                 'chapter_number' => $num > 0 ? $num : (int) $p->menu_order,
@@ -90,7 +90,7 @@ function hw_ad_ajax_chapter_get() {
     }
     wp_send_json_success(array_merge([
         'id' => (int) $p->ID,
-        'title' => get_the_title($p),
+        'title' => hw_plain_display_text(get_the_title($p)),
         'content' => (string) $p->post_content,
         'status' => $p->post_status,
         'chapter_number' => (int) get_post_meta($p->ID, 'chapter_number', true) ?: (int) $p->menu_order,
