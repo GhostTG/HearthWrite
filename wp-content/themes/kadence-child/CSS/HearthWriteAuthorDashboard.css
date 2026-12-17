@@ -857,22 +857,32 @@ body.hw-author-dashboard-page main.site-main > header {
     max-width: 100%;
   }
 
+  /*
+   * Phone/tablet Studio nav: keep it in normal flow as a horizontal rail.
+   * The previous fixed overlay sat on top of "Writing Studio" and KPI cards.
+   */
   .hw-author-dash__sidebar {
-    display: none;
-    position: fixed;
-    top: calc(var(--hw-global-nav-h, 68px) + 8px);
-    left: 12px;
-    right: 12px;
-    z-index: 11000;
-    max-height: calc(100vh - var(--hw-global-nav-h, 68px) - 24px);
-    overflow: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    display: block;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    z-index: auto;
+    max-height: none;
+    margin: 0 0 12px;
+    overflow: visible;
   }
-  .hw-author-dash__sidebar::-webkit-scrollbar {
-    width: 0;
-    height: 0;
-    display: none;
+
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.15rem 0.1rem 0.35rem;
+    margin: 0;
+    scrollbar-width: thin;
   }
 
   .hw-author-dash.is-sidebar-open .hw-author-dash__sidebar {
@@ -904,22 +914,9 @@ body.hw-author-dashboard-page main.site-main > header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Rail is always visible on phone; hide the floating hamburger FAB. */
   .hw-author-dash__sidebar-toggle {
-    display: inline-flex;
-    position: fixed;
-    bottom: 18px;
-    right: 18px;
-    z-index: 11001;
-    width: 48px;
-    height: 48px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--cline);
-    border-radius: var(--hw-radius-pill);
-    background: var(--surface);
-    color: var(--clink);
-    box-shadow: var(--raised);
-    cursor: pointer;
+    display: none !important;
   }
 }
 
@@ -3163,7 +3160,7 @@ body.hw-author-dashboard-page main.site-main > header {
 }
 .hw-author-dash .lib-h1 {
   margin: 0;
-  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  font: 600 clamp(44px, 5vw, 62px) / 1.12 var(--disp);
   letter-spacing: -0.005em;
   color: var(--text);
 }
@@ -3604,5 +3601,43 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-studio-kpis,
   .hw-studio-ins {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Cormorant at line-height 1 clips ascenders ("Writing Studio" sliced at top). */
+  .hw-author-dash .lib-h1 {
+    line-height: 1.12;
+    overflow: visible;
+  }
+
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    padding-inline: var(--hw-phone-pad, 16px);
+  }
+
+  /* Two-up KPIs with 40px icons were ~47px wide for labels → stacked letters. */
+  .hw-studio-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hw-studio-kpi {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .hw-studio-kpi__label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .hw-studio-kpi__value {
+    font-size: 24px;
+  }
+
+  .hw-studio-ico {
+    width: 36px;
+    height: 36px;
   }
 }

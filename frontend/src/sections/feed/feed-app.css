@@ -10,7 +10,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--gx, 48px) 34px;
+  padding: 8px var(--gx, 48px) 34px;
   background: transparent;
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
@@ -27,7 +27,7 @@ body.hw-social-react-feed.hw-global-nav-active {
 }
 
 body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
-  padding-top: calc(var(--hw-global-nav-h, 64px) + var(--hw-feature-promo-h, 52px) + 8px);
+  padding-top: calc(var(--hw-feature-promo-h, 52px) + 8px);
 }
 
 .hw-feed-app * { box-sizing: border-box; }
@@ -554,10 +554,13 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
 }
 @media (max-width: 767px) {
   .hw-feed-app.lib.md {
-    padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--hw-space-sm) 34px;
+    padding: 8px var(--hw-space-sm) 34px;
+  }
+  body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
+    padding-top: 8px;
   }
   .hw-feed-app .lib-top { flex-wrap: wrap; margin: 14px 0 10px; }
-  .hw-feed-app .lib-h1 { font-size: 44px; }
+  .hw-feed-app .lib-h1 { font-size: 44px; line-height: 1.12; }
   .hw-feed-app .lib-top-r { display: flex; width: 100%; }
   .hw-feed-app .lib-top-r .cbtn { flex: 1; }
   .hw-feed-app .m2f-comp { grid-template-columns: auto minmax(0, 1fr); }
@@ -566,6 +569,8 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
   .hw-feed-app .m2f-att .cbtn { width: 100%; }
   .hw-feed-app .lib-tabs { overflow-x: auto; scrollbar-width: none; }
   .hw-feed-app button.md-chip { min-width: 44px; min-height: 44px; }
+  .hw-feed-app .m2f-s .cfol,
+  .hw-feed-app a.section-link { min-width: 44px; min-height: 44px; }
   .hw-feed-app .m2f-h .cbtn,
   .hw-feed-app .m2f-h .lib-text,
   .hw-feed-app .m2f-h .hw-social-post__menu-btn { min-height: 44px; }

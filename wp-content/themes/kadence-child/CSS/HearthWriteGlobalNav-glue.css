@@ -455,6 +455,13 @@ button.wnav-av {
   .hw-phone-account-badge {
     display: none !important;
   }
+  /* Clay pages: dock fill follows surface/room so dark mode is not a cream strip. */
+  body.hw-global-nav-active {
+    --hw-phone-dock-fill: var(--surface, var(--room, #f7f3ed));
+    --hw-phone-dock-ink: var(--text, #211b16);
+    --hw-phone-dock-ink-muted: var(--muted, #5c564e);
+  }
+
   .hw-phone-tabbar {
     /*
       Tight well: SVG R=26 @ cy=30/38, plate y=34.

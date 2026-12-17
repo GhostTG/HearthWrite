@@ -140,6 +140,7 @@
     --hw-phone-tab-h: calc(3.4rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
     --hw-section-gap: 1.15rem;
+    --gx: max(16px, env(safe-area-inset-left, 0px));
   }
 }
 
