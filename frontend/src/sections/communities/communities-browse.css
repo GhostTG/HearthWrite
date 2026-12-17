@@ -282,6 +282,8 @@
   margin-top: 5px;
   color: var(--muted);
   font: 700 12px/1.2 var(--ui);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .hw-co .h-feats {
@@ -510,12 +512,25 @@
   .hw-co .lib-top-r .cbtn.pri { flex: 1 1 100%; }
   .hw-co .h-hstats { grid-template-columns: 1fr 1fr; }
   .hw-co .h-feats { display: flex; overflow-x: auto; }
-  .hw-co .h-feat { flex: 0 0 290px; }
+  .hw-co .h-feat { flex: 0 0 min(290px, 88vw); }
   .hw-co .h-dirh { flex-direction: column; align-items: stretch; }
-  .hw-co .h-dirh .md-tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .hw-co .h-dirh .md-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; }
+  .hw-co .h-dirh .lib-sort { min-width: 0; max-width: 100%; }
+  .hw-co .h-dirh .lib-sort select { width: 100%; min-width: 0; max-width: 100%; }
   .hw-co .h-crow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .hw-co .h-crow .h-cn,
   .hw-co .h-crow .h-cm { display: none; }
+}
+/* Narrow phones: stack Category/Sort so labels are not sliced. */
+@media (max-width: 360px) {
+  body.hw-communities-page .hw-co .h-dirh .md-tools,
+  .hw-co .h-dirh .md-tools { grid-template-columns: minmax(0, 1fr); }
+  .hw-co .h-feat { flex-basis: min(260px, 92vw); }
+  /* One stat per row so “Communities” is not sliced mid-word. */
+  .hw-co .h-hstats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hw-co .h-hstats .jc-stat { padding: 10px 12px; gap: 10px; }
+  .hw-co .jc-stat b { font-size: 22px; }
+  .hw-co .jc-stat > div > span { font-size: 12px; line-height: 1.25; white-space: normal; }
 }
 
 

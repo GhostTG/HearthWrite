@@ -197,23 +197,26 @@ export function ExploreShelf(props: ExploreShelfProps) {
             <ExploreFilterPanel {...filterPanel} open={filtersOpen} />
           ) : null}
 
-          <ExploreShelfControls
-            phone={phone}
-            lanes={lanes}
-            sorts={sorts}
-            schema={schema}
-            query={query}
-            catalogOn={catalogOn}
-            sortDir={sortDir}
-            total={total}
-            storyWord={storyWord}
-            perPageOptions={perPageOptions}
-            fittedPerPage={fittedPerPage}
-            onLaneChange={onLaneChange}
-            onPerPageChange={onPerPageChange}
-            onCatalogSortChange={onCatalogSortChange}
-            onSortDirChange={onSortDirChange}
-          />
+          {/* Desktop: lanes above the shelf. Phone controls render after the grid. */}
+          {!phone ? (
+            <ExploreShelfControls
+              phone={false}
+              lanes={lanes}
+              sorts={sorts}
+              schema={schema}
+              query={query}
+              catalogOn={catalogOn}
+              sortDir={sortDir}
+              total={total}
+              storyWord={storyWord}
+              perPageOptions={perPageOptions}
+              fittedPerPage={fittedPerPage}
+              onLaneChange={onLaneChange}
+              onPerPageChange={onPerPageChange}
+              onCatalogSortChange={onCatalogSortChange}
+              onSortDirChange={onSortDirChange}
+            />
+          ) : null}
         </div>
 
         {phone && chips.length ? (
@@ -298,6 +301,27 @@ export function ExploreShelf(props: ExploreShelfProps) {
               </div>
             ))}
           </div>
+        ) : null}
+
+        {/* Phone: lists/sort sit under stories so the first viewport is books, not chips. */}
+        {phone ? (
+          <ExploreShelfControls
+            phone
+            lanes={lanes}
+            sorts={sorts}
+            schema={schema}
+            query={query}
+            catalogOn={catalogOn}
+            sortDir={sortDir}
+            total={total}
+            storyWord={storyWord}
+            perPageOptions={perPageOptions}
+            fittedPerPage={fittedPerPage}
+            onLaneChange={onLaneChange}
+            onPerPageChange={onPerPageChange}
+            onCatalogSortChange={onCatalogSortChange}
+            onSortDirChange={onSortDirChange}
+          />
         ) : null}
 
         {payload && total > 0 ? (

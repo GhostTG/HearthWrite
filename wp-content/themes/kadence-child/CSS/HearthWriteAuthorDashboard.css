@@ -3604,8 +3604,18 @@ body.hw-author-dashboard-page main.site-main > header {
   }
 }
 @media (max-width: 900px) {
+  /*
+   * Overview uses display:contents so sidebar + body share __cols.
+   * Keep them stacked: body at 1/-1 on the same row as the sidebar
+   * sat the rail through the KPI gap ("ghost" Almanac/Community labels).
+   */
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
   .hw-author-dash[data-hw-ad-panel="overview"] .hw-ad-overview__body {
     grid-column: 1 / -1;
+    grid-row: 3;
   }
   .hw-studio-mom__head {
     flex-direction: column;
@@ -3667,6 +3677,15 @@ body.hw-author-dashboard-page main.site-main > header {
     overflow: visible;
   }
 
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-ad-overview__body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
   .hw-author-dash__sidebar .hw-author-dash__nav ul,
   .hw-author-dash__sidebar ul,
   .hw-author-dash__nav ul {
@@ -3696,5 +3715,10 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-studio-kpi__label {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
   }
 }

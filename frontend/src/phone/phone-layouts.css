@@ -1,10 +1,10 @@
 /*
- * Phone compositions (max-width: 720px).
+ * Phone compositions: ≤720 portrait, or short touch landscape (phone sideways).
  * Desktop rules live in each section. These overrides re-compose, they do not
  * load above the phone cut.
  */
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-home-app,
   .hw-explore-app,
   .hw-collections-app,
@@ -12,7 +12,7 @@
   .hw-feed-app,
   .hw-communities-app,
   .hw-notifications-app {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.5rem);
     overflow-x: visible;
   }
 

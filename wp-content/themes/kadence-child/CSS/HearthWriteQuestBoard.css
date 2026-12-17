@@ -940,7 +940,7 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs .jd-step em { grid-column: 2; text-align: left; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.hw-job-board-page .hw-qb.md-jobs .md-search input {
     min-height: 44px;
   }
@@ -950,7 +950,20 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
     min-width: 44px;
     min-height: 44px;
   }
-  .hw-qb.md-jobs { width: calc(100% - 2 * var(--hw-phone-pad, 16px)); max-width: 100%; }
+  .hw-qb.md-jobs {
+    width: calc(100% - 2 * var(--hw-phone-pad, 16px));
+    max-width: 100%;
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
+  }
+  .hw-qb.md-jobs .jd5-right,
+  .hw-qb.md-jobs .jc-card {
+    padding-bottom: 0.5rem;
+  }
+  .hw-qb.md-jobs .jc-go,
+  .hw-qb.md-jobs .jd-formfoot,
+  .hw-qb.md-jobs .jb-row .cbtn {
+    scroll-margin-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.25rem);
+  }
   .hw-qb.md-jobs .lib-top {
     flex-wrap: wrap;
     flex-direction: column;

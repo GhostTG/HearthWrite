@@ -789,7 +789,7 @@ if (!function_exists('hw_settings_shortcode')) {
                         <small><?php esc_html_e('Profile & reading content', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#genres" data-hw-settings-nav="genres">
-                        <strong><?php esc_html_e('Genre preferences', 'default'); ?></strong>
+                        <strong><?php esc_html_e('Genres', 'default'); ?></strong>
                         <small><?php esc_html_e('Shelves that shape discovery', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#notifications" data-hw-settings-nav="notifications">

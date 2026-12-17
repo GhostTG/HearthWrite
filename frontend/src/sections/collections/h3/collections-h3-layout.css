@@ -113,7 +113,7 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
   .hw-h3[data-hw-collections] :is(.gs-lead-copy h3, .gs-lead-au) { overflow-wrap: anywhere; }
   /* Phone transfer: compact lead + CTAs clear the tab bar; tabs are a peek rail. */
   .hw-h3[data-hw-collections] .ch-stage {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.5rem);
   }
   .hw-h3[data-hw-collections] :is(.ch-acts, .gs-well .tr1-lead-act, .hw-rec-spotlight__actions) {
     margin-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.35rem);

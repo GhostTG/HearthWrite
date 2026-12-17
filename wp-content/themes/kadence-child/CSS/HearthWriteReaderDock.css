@@ -644,7 +644,7 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) {
   .hw-rd-dock {
     z-index: 12020;
     min-height: calc(var(--rd-pill-h) + env(safe-area-inset-bottom));
@@ -731,6 +731,23 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hw-rd-tile { height: 72px; }
   .hw-rd-fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Short landscape: dock in document flow under progress (Clay sets flex order). */
+@media (max-height: 500px) {
+  .hw-rd-dock {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 60;
+    min-height: 0;
+    padding: 6px 8px 8px;
+    background: var(--room);
+  }
+  .hw-rd-pill {
+    margin-bottom: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
