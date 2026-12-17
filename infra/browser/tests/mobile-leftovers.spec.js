@@ -45,11 +45,12 @@ test.describe('Mobile leftover CSS', () => {
       path.join(theme, 'HearthWriteFeaturePromo.css'),
       path.join(theme, 'HearthWritePhone.css'),
       path.join(frontend, 'shared/h3/h3-components.css'),
+      path.join(frontend, 'sections/explore/shelf/explore-shelf.css'),
       path.join(frontend, 'sections/collections/h3/collections-h3-layout.css'),
       path.join(frontend, 'sections/collections/h3/collections-h3-trending.css'),
       path.join(frontend, 'sections/feed/feed-app.css'),
       path.join(frontend, 'primitives/button.css'),
-      path.join(frontend, 'phone/phone-layouts.css'),
+      path.join(frontend, 'sections/library/library-phone.css'),
     ]);
     for (const selector of [
       '.hw-feature-promo-strip__cta', '.hw-status-btn', '.hw-story-link',
