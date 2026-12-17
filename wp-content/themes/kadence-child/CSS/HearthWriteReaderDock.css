@@ -659,8 +659,11 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
 
   /* Progress flush to the phone edge; site tabbar must not cover dock controls. */
   body.single-chapter .hw-rd-top { top: 0; }
+  /* Live admin-bar height (0 when the bar is absolute and scrolled away). */
   body.admin-bar.single-chapter .hw-rd-top,
-  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top { top: 46px; }
+  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
+    top: var(--hw-admin-bar-live, 0px);
+  }
   body.single-chapter .hw-phone-tabbar,
   body.single-chapter .hw-phone-tabbar__hump,
   body.single-chapter .hw-phone-tab,

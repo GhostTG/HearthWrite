@@ -784,7 +784,8 @@
 
   body.hw-communities-page .hw-communities-app {
     padding: 8px var(--hw-phone-pad, 16px) calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
-    overflow-x: clip; max-width: 100%;
+    overflow-x: visible;
+    max-width: 100%;
   }
   body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; }
   body.hw-communities-page .hw-co .lib-h1 { flex: 1 1 100%; min-width: 0; line-height: 1.12; }

@@ -885,6 +885,18 @@ body.hw-author-dashboard-page main.site-main > header {
     scrollbar-width: thin;
   }
 
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li {
+    flex: 0 0 auto;
+  }
+
+  /* Without nowrap, tablet/landscape widths crush labels into stacked letters. */
+  .hw-author-dash__sidebar .hw-author-dash__nav-link {
+    white-space: nowrap;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.9rem;
+  }
+
   .hw-author-dash.is-sidebar-open .hw-author-dash__sidebar {
     display: block;
   }
@@ -3639,5 +3651,50 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-studio-ico {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* Phone landscape: width often exceeds 720 while height is short — keep nav a rail. */
+@media (max-height: 500px) and (max-width: 960px) {
+  .hw-author-dash__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hw-author-dash__sidebar {
+    display: block;
+    position: static;
+    margin: 0 0 10px;
+    overflow: visible;
+  }
+
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul,
+  .hw-author-dash__nav ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__nav li {
+    flex: 0 0 auto;
+  }
+
+  .hw-author-dash__nav-link {
+    white-space: nowrap;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.8rem;
+  }
+
+  .hw-studio-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hw-studio-kpi__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

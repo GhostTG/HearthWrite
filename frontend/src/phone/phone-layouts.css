@@ -176,13 +176,60 @@
     margin-bottom: var(--hw-phone-tab-h, 3.4rem);
   }
 
-  /* Collections — one column magazine */
+  /* Collections — one column magazine; CTAs clear the tab bar */
   .hw-collections-app__fold,
   .hw-collections-app__mid,
   .hw-collections-app__mid-wrap {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+  }
+
+  .hw-h3[data-hw-collections] .ch-stage {
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+  }
+
+  /* Keep Start reading / Follow above the tab bar on first paint. */
+  .hw-h3[data-hw-collections] .ch-acts,
+  .hw-h3[data-hw-collections] .gs-well .tr1-lead-act,
+  .hw-h3[data-hw-collections] .hw-rec-spotlight__actions {
+    margin-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.35rem);
+  }
+
+  /* Shelf tabs: intentional rail with next item peeking (not a clipped row). */
+  .hw-h3[data-hw-collections] .ch-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-right: 1.25rem;
+  }
+
+  .hw-h3[data-hw-collections] .ch-nav::-webkit-scrollbar { display: none; }
+
+  .hw-h3[data-hw-collections] .ch-nav-item {
+    flex: 0 0 auto;
+  }
+
+  .hw-h3[data-hw-collections] .ch-lead-cov,
+  .hw-h3[data-hw-collections] .ch-cov-frame {
+    width: min(32vw, 6.25rem);
+  }
+
+  .hw-h3[data-hw-collections] .ch-tl {
+    font-size: clamp(1.35rem, 6.5vw, 1.75rem);
+  }
+
+  .hw-h3[data-hw-collections] .ch-blurb,
+  .hw-h3[data-hw-collections] .ch-lead-copy p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .hw-h3[data-hw-collections] .genre-seg {
+    flex-wrap: nowrap;
   }
 
   .hw-popular-rank-list__row,
@@ -266,6 +313,26 @@
   .hw-communities-app__members,
   .hw-communities-app__media-row {
     grid-template-columns: 1fr;
+  }
+
+  /* Directory toolbar: never clip Category/Sort off-screen. */
+  .hw-co .h-dirh,
+  .hw-co .h-dirh .md-tools,
+  .hw-co .lib-slab,
+  .hw-communities-app {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: visible;
+  }
+
+  .hw-co .h-hstats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 360px) {
+    .hw-co .h-hstats {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 
   /* Thumb targets: Join/Open stay tappable; filter chrome denser than 44px. */

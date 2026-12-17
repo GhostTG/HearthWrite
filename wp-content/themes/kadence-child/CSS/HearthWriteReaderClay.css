@@ -756,6 +756,25 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
   .hw-rd-next__t { font-size: 22px; }
 }
 
+/* Phone landscape / short height: keep title above the fixed dock. */
+@media (max-height: 500px) {
+  .hw-rd-main.hw-chapter-main {
+    padding-top: 16px;
+    padding-bottom: calc(var(--rd-pill-h, 60px) + 12px);
+  }
+  .hw-rd-head {
+    margin-bottom: 16px;
+    padding-bottom: calc(var(--rd-pill-h, 60px) + 8px);
+  }
+  .hw-rd-kicker { margin-bottom: 8px; font-size: 10px; }
+  .hw-rd-title {
+    margin-bottom: 10px;
+    font-size: clamp(1.35rem, 5.5vh, 1.85rem);
+    line-height: 1.15;
+  }
+  .hw-rd-pill { margin-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hw-rd-top,
   .hw-rd-top__fill { transition: none; }
