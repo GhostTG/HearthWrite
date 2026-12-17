@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
-import Link from "@tiptap/extension-link";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import { mergeAttributes } from "@tiptap/core";
 import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
@@ -86,14 +84,12 @@ export function ChapterEditor({
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] }, horizontalRule: false }),
+      StarterKit.configure({ heading: { levels: [2, 3] }, horizontalRule: false, link: { openOnClick: false } }),
       HorizontalRule.extend({
         renderHTML({ HTMLAttributes }) {
           return ["hr", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { class: "hw-scene-break" })];
         },
       }),
-      Underline,
-      Link.configure({ openOnClick: false }),
       CodexMention,
     ],
     editorProps: {
