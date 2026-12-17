@@ -1280,11 +1280,30 @@ body.hw-distraction-free .hw-chapter-reader {
 }
 
 @media (max-width: 720px) {
+  .hw-chapter-reader :is(button, input, select, textarea, summary) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-chapter-reader[data-hw-chapter-layout-v1] [data-hw-footer-next],
   .hw-chapter-reader[data-hw-chapter-layout-v1] [data-hw-footer-prev] {
     min-height: 44px;
     min-width: 44px;
   }}
+
+@media (max-width: 720px) {
+  .hw-chapter-reader .hw-discussion-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .hw-chapter-reader .hw-discussion-chevron-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 
 /* --- Discussion + focus-mode interactions: calm parchment feedback (no orange flash) --- */
 .hw-chapter-reader .hw-discussion-toggle,

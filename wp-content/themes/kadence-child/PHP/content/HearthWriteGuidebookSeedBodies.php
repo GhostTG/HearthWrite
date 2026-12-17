@@ -431,7 +431,8 @@ return static function (callable $topic, callable $section): array {
 <li><strong>Job Board</strong> — peer callings stake Embers for concrete help (feedback, promo swaps, and similar).</li>
 </ul>
 <p>Embers and Wisps never buy Trust, XP tiers, Weekly Prompt votes, review weight, or organic discovery scores. Soft Wisps can only buy optional visibility overlays and cosmetics — not a place on Trending.</p>
-<p>Premium membership and paid chapters are expanding; when a gate exists on a chapter, the reader UI will say so clearly.</p>',
+<p>Premium membership and paid chapters are expanding; when a gate exists on a chapter, the reader UI will say so clearly.</p>
+<aside class="hw-gb-note"><p><strong>Fan fiction.</strong> Fan fiction is excluded from HearthWrite’s monetization scheme because authors do not hold full commercial rights to the material.</p></aside>',
     'embers-and-hearthcoin' => '<p><strong>Embers</strong> are HearthWrite’s hard currency. You buy them with real money and spend them on tips, Jobs stakes, ad marketplace placements, and other cash-backed features as they open.</p>
 <p>They are separate from <strong>Wisps</strong>, the soft currency you earn by reading and showing up. Neither currency buys rankings, Trust, review weight, or organic discovery.</p>
 <p>Peer Embers transfers may include a small platform fee so the recipient receives a little less than you send. Manage balances in Wallet.</p>',

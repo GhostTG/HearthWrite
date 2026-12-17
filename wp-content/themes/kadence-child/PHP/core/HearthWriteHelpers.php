@@ -280,3 +280,33 @@ if (!function_exists('hw_story_health_composite')) {
         return ['score' => $score, 'level' => $level, 'label' => $label];
     }
 }
+
+if (!function_exists('hw_plain_display_text')) {
+    /**
+     * Turn text that WordPress prepared for HTML output (get_the_title() runs
+     * wptexturize, so "Doctor's" becomes "Doctor&#8217;s") into plain text for
+     * places that render it as text: JSON/AJAX payloads read by JS textContent,
+     * React, or input values. Also unwraps titles stored with entities such as
+     * "&amp;". Never use the result unescaped inside HTML; escape it on output.
+     *
+     * @param mixed $text
+     * @return string
+     */
+    function hw_plain_display_text($text) {
+        $text = (string) $text;
+        if ($text === '' || strpos($text, '&') === false) {
+            return $text;
+        }
+        for ($i = 0; $i < 2; $i++) {
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $text) {
+                break;
+            }
+            $text = $decoded;
+            if (strpos($text, '&') === false) {
+                break;
+            }
+        }
+        return $text;
+    }
+}

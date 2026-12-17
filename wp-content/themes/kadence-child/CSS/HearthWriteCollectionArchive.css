@@ -227,6 +227,15 @@ body.hw-feature-promo-active .hw-collection-archive {
 }
 
 @media (max-width: 720px) {
+  .hw-collection-archive {
+    padding-inline: 16px;
+  }
+
+  .hw-collection-archive__page-link {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-ca__tray {
     flex-direction: column;
     align-items: stretch;

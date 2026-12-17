@@ -393,7 +393,7 @@ if (!function_exists('hw_story_manager_details_payload')) {
             ? (string) hw_story_synopsis_text($story_id)
             : (string) get_post_meta($story_id, 'hw_story_synopsis', true);
         return [
-            'title' => $post ? get_the_title($post) : '',
+            'title' => hw_plain_display_text($post ? get_the_title($post) : ''),
             'synopsis' => $synopsis,
             'cover_url' => (string) ($cover['url'] ?? ''),
             'cover_id' => (int) ($cover['attachment_id'] ?? 0),

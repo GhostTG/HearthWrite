@@ -1526,6 +1526,14 @@ body.hw-communities-page #primary {
   padding-right: 0 !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
+}
+/* Unlock nested content overflow only — phone scrollport stays on #inner-wrap. */
+body.hw-communities-page :is(
+  .content-container, .site-container, .container, .wrap, .content-wrap,
+  .entry-content-wrap, .entry-content, .content-area, .site-main, main,
+  .inside-article, .post-content, .kadence-column-inner, .kt-row-layout-inner,
+  .site-content, #content, #primary
+) {
   overflow: visible !important;
 }
 

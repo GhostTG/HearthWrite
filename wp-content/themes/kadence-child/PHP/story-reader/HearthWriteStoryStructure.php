@@ -129,7 +129,7 @@ if (!function_exists('hw_story_get_volumes')) {
             $vid = (int) $post->ID;
             $out[] = [
                 'id' => $vid,
-                'title' => get_the_title($post),
+                'title' => hw_plain_display_text(get_the_title($post)),
                 'number' => (int) get_post_meta($vid, 'volume_number', true),
                 'description' => (string) get_post_meta($vid, 'volume_description', true),
                 'menu_order' => (int) $post->menu_order,
@@ -176,7 +176,7 @@ if (!function_exists('hw_story_get_arcs')) {
                 'id' => $aid,
                 'volume_id' => $volume_id,
                 'story_id' => (int) get_post_meta($aid, 'arc_story', true),
-                'title' => get_the_title($post),
+                'title' => hw_plain_display_text(get_the_title($post)),
                 'number' => (int) get_post_meta($aid, 'arc_number', true),
                 'description' => (string) get_post_meta($aid, 'arc_description', true),
                 'menu_order' => (int) $post->menu_order,

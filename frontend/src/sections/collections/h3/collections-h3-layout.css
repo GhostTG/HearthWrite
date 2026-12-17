@@ -31,12 +31,14 @@ html.hw-h3-home body.hw-collections-react-shell .hw-h3 {
     --hw-layout-content: 1600px;
   }
 }
-body.hw-collections-page .wnav-inner {
-  width: auto;
-  max-width: none;
-  margin: 0;
-  padding: 0 var(--gx, 48px);
-  box-sizing: border-box;
+@media (min-width: 721px) {
+  body.hw-collections-page .wnav-inner {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--gx, 48px);
+    box-sizing: border-box;
+  }
 }
 
 .hw-h3[data-hw-collections] { overflow: visible; }
@@ -72,8 +74,51 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
   }
 }
 @media (max-width: 720px) {
+  html.hw-h3-home body.hw-collections-react-shell .hw-h3 {
+    --gx: 16px;
+    --h3-plank-w: calc(100vw - 32px);
+  }
   html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
     --cw: 148px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-collections] .shelf.clay-rail .shelf-band {
+    padding-inline: 52px;
+    box-sizing: border-box;
+  }
+  html.hw-h3-home .hw-h3[data-hw-collections] .shelf.clay-rail .snav {
+    width: 44px;
+    height: 44px;
+    top: calc(13px + var(--cw, 148px) * 0.75 - 22px);
+  }
+  html.hw-h3-home .hw-h3[data-hw-collections] .shelf.clay-rail .snav--prev { left: 0; }
+  html.hw-h3-home .hw-h3[data-hw-collections] .shelf.clay-rail .snav--next { left: auto; right: 0; }
+  html.hw-h3-home .hw-h3[data-hw-collections] .books--cin .bk .wtr-pin {
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+    transform: none;
+  }
+  .hw-h3[data-hw-collections] :is(.genre-seg button, .sh .lnk, .gs-cm-link, .tr1-lead-btn, .hw-rec-spotlight__actions .cbtn) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .hw-h3[data-hw-collections] .genre-seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .hw-h3[data-hw-collections] .genre-seg::-webkit-scrollbar { display: none; }
+  .hw-h3[data-hw-collections] .ch-btn.fol { min-width: 44px; min-height: 44px; }
+  .hw-h3[data-hw-collections] :is(.gs-lead-copy h3, .gs-lead-au) { overflow-wrap: anywhere; }
+  .hw-h3[data-hw-collections] .ch-stage { padding-bottom: 1.25rem; }
+  .hw-h3[data-hw-collections] :is(.ch-acts, .gs-well .tr1-lead-act, .hw-rec-spotlight__actions) { margin-bottom: .5rem; }
+  .hw-h3[data-hw-collections] .ch-nav { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; padding-right: 0; }
+  .hw-h3[data-hw-collections] .ch-nav-item { flex: 0 0 auto; }
+  .hw-h3[data-hw-collections] :is(.ch-lead-cov, .ch-cov-frame) { width: min(32vw, 6.25rem); }
+  .hw-h3[data-hw-collections] .ch-tl { font-size: clamp(1.35rem, 6.5vw, 1.75rem); }
+  .hw-h3[data-hw-collections] :is(.ch-blurb, .ch-lead-copy p) {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--cin {
@@ -338,7 +383,7 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   .hw-h3 .gs-under-spacer { display: none; }
 }
 @media (max-width: 720px) {
-  .hw-h3 .gs-lead { grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
+  .hw-h3 .gs-lead { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .hw-h3 .gs-lead-cov-wrap {
   position: relative;
   flex: none;

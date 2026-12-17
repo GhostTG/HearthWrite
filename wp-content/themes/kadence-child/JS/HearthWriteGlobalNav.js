@@ -70,7 +70,10 @@
       }
       /* The phone reader keeps its own fixed chrome (#121); the desktop reader hides this bar with its own. */
       function phoneReader() {
-        return body.classList.contains("single-chapter") && !!window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+        return body.classList.contains("single-chapter") && !!window.matchMedia && (
+          window.matchMedia("(max-width: 720px)").matches ||
+          window.matchMedia("(max-height: 500px) and (max-width: 960px) and (hover: none)").matches
+        );
       }
       function update() {
         raf = 0;
@@ -213,7 +216,10 @@
     var phoneMoreToggle = document.querySelector("[data-hw-phone-more-toggle]");
 
     function isPhone() {
-      return window.matchMedia("(max-width: 720px)").matches;
+      return (
+        window.matchMedia("(max-width: 720px)").matches ||
+        window.matchMedia("(max-height: 500px) and (max-width: 960px) and (hover: none)").matches
+      );
     }
 
     var debounceTimer = null;
@@ -351,6 +357,22 @@
       else openNavMenu(item);
     }
 
+    var accountIgnoreOutsideUntil = 0;
+
+    function maybeFocusAccountMenu() {
+      /* Separate fn so minify cannot fold focus into the openAccount guard. */
+      if (isPhone() || !accountMenu) return;
+      var first = accountMenu.querySelector("a, button");
+      if (first) first.focus();
+    }
+
+    function isAccountOpen() {
+      return (
+        document.body.classList.contains("hw-nav-account-open") ||
+        !!(accountWrap && accountWrap.classList.contains("is-open"))
+      );
+    }
+
     function openAccount() {
       if (!accountMenu || !accountBtn) return;
       closeSearch(true);
@@ -362,8 +384,8 @@
       accountBtn.setAttribute("aria-expanded", "true");
       if (accountWrap) accountWrap.classList.add("is-open");
       setBodyState("hw-nav-account-open", true);
-      var first = accountMenu.querySelector("a, button");
-      if (first) first.focus();
+      /* Skip autofocus on phones — focus + ghost click closes the sheet immediately. */
+      maybeFocusAccountMenu();
     }
 
     function openNotif() {
@@ -687,6 +709,9 @@
       el.setAttribute("data-hw-skip-mouse-focus", "1");
       el.addEventListener("mousedown", function (e) {
         if (e.button !== 0) return;
+        /* Touch-generated mousedown + preventDefault kills the following click on phones. */
+        if (e.pointerType && e.pointerType !== "mouse") return;
+        if (window.matchMedia("(hover: none)").matches) return;
         e.preventDefault();
       });
     }
@@ -696,9 +721,12 @@
     ).forEach(preventMouseFocus);
 
     if (accountBtn && accountMenu) {
-      accountBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
+      var accountToggleLock = 0;
+      function toggleAccountMenu(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         if (isPhone()) {
           var loginUrl = accountBtn.getAttribute("data-hw-phone-login");
           if (loginUrl) {
@@ -706,8 +734,26 @@
             return;
           }
         }
-        if (accountMenu.hidden) openAccount();
-        else closeAccount();
+        accountIgnoreOutsideUntil = Date.now() + 700;
+        if (isAccountOpen()) closeAccount();
+        else openAccount();
+      }
+      /* touchend + preventDefault: one reliable phone tap, no ghost click close. */
+      accountBtn.addEventListener(
+        "touchend",
+        function (e) {
+          accountToggleLock = Date.now();
+          toggleAccountMenu(e);
+        },
+        { passive: false },
+      );
+      accountBtn.addEventListener("click", function (e) {
+        if (Date.now() - accountToggleLock < 700) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        toggleAccountMenu(e);
       });
     }
 
@@ -995,6 +1041,7 @@
       }
 
       if (accountWrap && !accountWrap.contains(e.target)) {
+        if (Date.now() < accountIgnoreOutsideUntil) return;
         closeAccount();
       }
       if (notifWrap && !notifWrap.contains(e.target)) {

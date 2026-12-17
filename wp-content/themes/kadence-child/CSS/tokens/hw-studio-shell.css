@@ -73,7 +73,7 @@ body.hw-author-dashboard-page {
 .hw-ad-header__title,
 .hw-author-dash .lib-h1 {
   margin: 0;
-  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  font: 600 clamp(44px, 5vw, 62px) / 1.12 var(--disp);
   letter-spacing: -0.005em;
   color: var(--text);
 }

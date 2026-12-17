@@ -3,8 +3,10 @@
  * Structure matches prior IA; paint uses clay tokens only.
  */
 
-html,
-body,
+/*
+ * Flyouts need visible overflow on nav chrome. Do not force html/body —
+ * that defeated phone overflow-x:clip and let Featured cards pan the page.
+ */
 .page,
 .hw-h3,
 .wnav,
@@ -64,6 +66,51 @@ body,
   transform: none;
   min-width: 360px;
   width: 360px;
+}
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .wnav-q .wnav-flyout {
+    min-width: 0;
+    width: min(360px, calc(100vw - 32px));
+  }
+
+  /*
+   * Account menu: absolute + right:0 is clipped by overflow ancestors on the
+   * compact phone header. Pin a viewport sheet instead (same idea as the old
+   * .hw-global-nav__dropdown phone rules in GlobalNav-glue).
+   */
+  body.hw-nav-account-open .wnav,
+  body.hw-nav-account-open .wnav-bar,
+  body.hw-nav-account-open .wnav-inner,
+  body.hw-nav-account-open .wnav-tools,
+  body.hw-nav-account-open .wnav-account {
+    overflow: visible !important;
+  }
+
+  .wnav-account .wnav-flyout,
+  .wnav-account.is-open > .wnav-flyout {
+    position: fixed;
+    top: calc(
+      var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) +
+        var(--hw-global-nav-h, 56px) + 0.35rem
+    );
+    left: max(0.65rem, env(safe-area-inset-left, 0px));
+    right: max(0.65rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: min(
+      70dvh,
+      calc(
+        100dvh - var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) -
+          var(--hw-global-nav-h, 56px) - var(--hw-phone-tab-h, 4rem) - 1rem
+      )
+    );
+    transform: none;
+    z-index: 12040;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .wnav-flyout-lip {

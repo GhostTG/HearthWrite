@@ -34,6 +34,7 @@
     strip.classList.add('is-dismissed');
     strip.classList.remove('is-ready');
     document.body.classList.remove('hw-feature-promo-active');
+    document.documentElement.style.removeProperty('--hw-feature-promo-h');
   }
 
   function initStrip(strip) {
@@ -44,6 +45,27 @@
     }
 
     strip.classList.add('is-ready');
+
+    function updateHeight() {
+      if (strip.classList.contains('is-dismissed')) {
+        return;
+      }
+      if (window.matchMedia('(max-width: 720px)').matches) {
+        document.documentElement.style.setProperty('--hw-feature-promo-h', strip.getBoundingClientRect().height + 'px');
+      } else {
+        document.documentElement.style.removeProperty('--hw-feature-promo-h');
+      }
+    }
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (!strip.classList.contains('is-dismissed')) {
+          updateHeight();
+        }
+      }).observe(strip);
+    }
 
     var btn = strip.querySelector('[data-hw-feature-promo-dismiss]');
     if (!btn) {

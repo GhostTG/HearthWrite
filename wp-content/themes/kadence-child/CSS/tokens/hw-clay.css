@@ -533,6 +533,14 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
   color: var(--hw-stat-star, var(--gold));
 }
 
+/* Phone gutters: desktop --gx is max(48px, …) which starves narrow layouts. */
+@media (max-width: 720px) {
+  html {
+    --gx: max(16px, env(safe-area-inset-left, 0px));
+    --hero-inset: var(--gx);
+  }
+}
+
 /*
  * Future theme set (do not ship): true-dark would look like:
  * html[data-theme="true-dark"] {

@@ -35,19 +35,30 @@
   display: none;
 }
 
-.hw-library-app__phone-tabs {
+.hw-library-app__phone-tabs-wrap {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.45rem;
-  overflow-x: auto;
-  padding: 0.15rem 0 0.35rem;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
-.hw-library-app__phone-tabs::-webkit-scrollbar {
+.hw-library-app__phone-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow-x: visible;
+  padding: 0.15rem 0 0.35rem;
+}
+
+.hw-library-app .hw-library-app__phone-tabs-next {
   display: none;
+}
+
+.hw-library-app .hw-library-app__phone-tabs-next:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .hw-library-app__phone-tab {
@@ -66,7 +77,6 @@
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  scroll-snap-align: start;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cline) 70%, transparent);
 }
 
@@ -624,6 +634,11 @@
 }
 
 @media (max-width: 720px) {
+  .hw-library-app .hw-library-app__empty .hw-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-library-app__desktop-only {
     display: none !important;
   }

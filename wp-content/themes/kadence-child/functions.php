@@ -311,6 +311,11 @@ if (!function_exists('kchw_hw_bootstrap_hearthwrite_core_php')) {
         if (!function_exists('hw_log')) {
             kchw_hw_require_child_php('HearthWriteObservability.php');
         }
+        // GlobalNav (and search preview) need plain-title helpers even when WPCode
+        // already defined hw_table_name and we skip the rest of CoreSystems.
+        if (!function_exists('hw_plain_display_text')) {
+            kchw_hw_require_child_php('HearthWriteHelpers.php');
+        }
 
         if (defined('KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP') && KCHW_HW_LOAD_CHILD_HEARTHWRITE_PHP) {
             return;
