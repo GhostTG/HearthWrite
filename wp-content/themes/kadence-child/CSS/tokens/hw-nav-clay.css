@@ -18,7 +18,7 @@
 }
 .wnav-bar {
   position: relative;
-  /* Grow with .wnav-inner (two-row phone layout); desktop stays ≥ face height. */
+  /* Grow with .wnav-inner; desktop stays ≥ face height. */
   height: auto;
   min-height: calc(var(--wnav-top) + var(--wnav-face));
 }
@@ -426,5 +426,49 @@
     margin-left: 8px;
     min-width: 0;
     cursor: text;
+  }
+}
+
+@media (max-width: 720px) {
+  .wnav {
+    --wnav-face: 56px;
+    --hw-global-nav-h: 56px;
+  }
+  .wnav-inner {
+    display: flex;
+    height: 56px;
+    min-height: 56px;
+    gap: 2px;
+    padding: 0 8px;
+  }
+  .wnav-logo {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .wnav-nav,
+  .wnav .btn.write {
+    display: none;
+  }
+  .wnav-tools {
+    gap: 2px;
+  }
+  .wnav-menu-btn,
+  .wnav .wnav-switch,
+  .wnav .wnav-ib,
+  .wnav .wnav-av,
+  .wnav--c .wnav-q {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+  }
+  .wnav-menu-btn {
+    flex: none;
+  }
+  .wnav--c .wnav-q:focus-within {
+    top: 6px;
+    padding-left: 34px;
+  }
+  .wnav--c .wnav-q:focus-within input {
+    margin-left: 0;
   }
 }
