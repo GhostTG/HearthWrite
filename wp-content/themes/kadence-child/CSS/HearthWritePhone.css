@@ -4,7 +4,7 @@
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
-    --hw-phone-clear-h: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
 
@@ -18,7 +18,7 @@
   /* Story - P-STORY phone densify: compact mid-stack, dock fits one row, sticky clears promo */
   body.single-story .hw-story-page--quiet-stage {
     --hw-quiet-stage-max: 100%;
-    --hw-quiet-cover: min(42vw, 9.25rem);
+    --hw-quiet-cover: min(36vw, 7.5rem);
     overflow: visible;
     --hw-quiet-hero-pad-top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 0.55rem);
     --hw-quiet-title: clamp(1.7rem, 7.2vw, 2.25rem);
@@ -58,9 +58,8 @@
     gap: 0.4rem;
   }
 
-  body.single-story .hw-story-summary-wrap {
-    order: 2;
-  }
+  body.single-story .hw-story-summary-wrap { order: 2; }
+  body.single-story .hw-story-summary { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden; }
 
   /* Action dock: ONE row, no horizontal scroll at 390/430 */
   body.single-story .hw-action-dock {
@@ -758,25 +757,10 @@
     min-height: 4.5rem;
   }
 
-  body.hw-author-dashboard-page .hw-ad-dash,
-  body.hw-author-dashboard-page .hw-author-dashboard {
-    padding-bottom: 1.25rem;
-    overflow-x: clip;
-  }
-
-  body.hw-author-dashboard-page table {
-    display: block;
-    overflow-x: auto;
-  }
-
-  body.hw-author-dashboard-page .hw-ad-header__range,
-  body.hw-author-dashboard-page .hw-ad-header__icon-btn {
-    min-height: 2.75rem;
-  }
-
-  body.hw-author-dashboard-page .hw-ad-header__icon-btn {
-    min-width: 2.75rem;
-  }
+  body.hw-author-dashboard-page :is(.hw-ad-dash,.hw-author-dashboard){padding-bottom:1.25rem;overflow-x:clip}
+  body.hw-author-dashboard-page table{display:block;overflow-x:auto}
+  body.hw-author-dashboard-page :is(.hw-ad-header__range,.hw-ad-header__icon-btn){min-height:2.75rem}
+  body.hw-author-dashboard-page .hw-ad-header__icon-btn{min-width:2.75rem}
 
   body.hw-communities-page .hw-communities-app { padding: 8px var(--hw-phone-pad, 16px) 1rem; overflow-x: clip; max-width: 100%; }
   body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; }
@@ -795,5 +779,7 @@
   body.hw-communities-page .hw-co .h-hstats{grid-template-columns:minmax(0,1fr)}
   body.hw-communities-page .hw-co .jc-stat > div > span{white-space:normal;overflow-wrap:anywhere}
   body.hw-communities-page .hw-co .h-feats{display:flex;overflow-x:auto;gap:10px;padding-right:1.25rem;scroll-padding-inline:12px}
-  body.hw-communities-page .hw-co .h-feat{flex:0 0 min(100%,17.5rem)}
+  body.hw-communities-page .hw-co .h-feat{flex:0 0 auto;width:min(17.5rem,calc(100vw - 2.5rem));max-width:100%;min-width:0}
+  body.hw-communities-page .hw-co .h-ff :is(a,button){flex:0 1 auto;min-width:0;white-space:normal}
+  body.hw-collections-page .hw-h3[data-hw-collections] .ch-nav{flex-wrap:wrap;overflow-x:visible;padding-right:0;row-gap:6px}
 }
