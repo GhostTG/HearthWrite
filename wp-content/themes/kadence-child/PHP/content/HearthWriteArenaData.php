@@ -34,30 +34,9 @@ function hw_arena_week_key_for_prompt($prompt_id) {
 }
 
 /**
- * @param bool $ensure When true and nothing is active, auto-start the next
- *                     rotation week if the schedule queue is empty.
  * @return WP_Post|null
  */
-function hw_arena_get_active_prompt($ensure = true) {
-    $ids = get_posts([
-        'post_type' => HW_ARENA_CPT,
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'meta_key' => 'hw_prompt_status',
-        'meta_value' => 'active',
-        'orderby' => 'date',
-        'order' => 'DESC',
-    ]);
-    if (!empty($ids[0])) {
-        return $ids[0];
-    }
-    if (!$ensure || !function_exists('hw_arena_ensure_active_prompt')) {
-        return null;
-    }
-    // Heal empty hub/home without waiting for the hourly cron when the queue is empty.
-    if (hw_arena_ensure_active_prompt() <= 0) {
-        return null;
-    }
+function hw_arena_get_active_prompt() {
     $ids = get_posts([
         'post_type' => HW_ARENA_CPT,
         'post_status' => 'publish',

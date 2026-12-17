@@ -96,8 +96,10 @@ function hw_arena_rotation_next_index(array $catalog, $last_title) {
 /**
  * True when any published prompt is still in `scheduled` (future or due).
  * Admin-scheduled rows must win over auto-rotation.
+ *
+ * @phpstan-impure
  */
-function hw_arena_has_scheduled_prompt() {
+function hw_arena_has_scheduled_prompt(): bool {
     if (!defined('HW_ARENA_CPT')) {
         return false;
     }
@@ -199,7 +201,7 @@ function hw_arena_ensure_active_prompt() {
         return 0;
     }
     $active = function_exists('hw_arena_get_active_prompt')
-        ? hw_arena_get_active_prompt(false)
+        ? hw_arena_get_active_prompt()
         : null;
     if ($active instanceof WP_Post) {
         return (int) $active->ID;
@@ -219,8 +221,9 @@ function hw_arena_ensure_active_prompt() {
     }
     set_transient('hw_arena_rotating', 1, 30);
 
+    // Re-check after the lock — another request may have started a week.
     $active = function_exists('hw_arena_get_active_prompt')
-        ? hw_arena_get_active_prompt(false)
+        ? hw_arena_get_active_prompt()
         : null;
     if ($active instanceof WP_Post) {
         delete_transient('hw_arena_rotating');
@@ -239,3 +242,19 @@ function hw_arena_ensure_active_prompt() {
     delete_transient('hw_arena_rotating');
     return $new_id > 0 ? $new_id : 0;
 }
+
+/**
+ * Heal an empty queue on the Weekly Prompt hub / home without waiting for cron.
+ */
+function hw_arena_maybe_ensure_active_on_front(): void {
+    if (is_admin()) {
+        return;
+    }
+    $on_hub = function_exists('hw_arena_is_page') && hw_arena_is_page();
+    $on_home = function_exists('is_front_page') && (is_front_page() || is_home());
+    if (!$on_hub && !$on_home) {
+        return;
+    }
+    hw_arena_ensure_active_prompt();
+}
+add_action('wp', 'hw_arena_maybe_ensure_active_on_front', 5);

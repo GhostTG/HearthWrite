@@ -147,7 +147,7 @@ foreach ($created as $row) {
     echo "prompt id={$row['id']} action={$row['action']} title=\"{$row['title']}\" status={$st} starts={$row['starts']} ends={$row['ends']} theme=\"{$row['theme']}\"\n";
 }
 
-$active = function_exists('hw_arena_get_active_prompt') ? hw_arena_get_active_prompt(false) : null;
+$active = function_exists('hw_arena_get_active_prompt') ? hw_arena_get_active_prompt() : null;
 echo "active_id=" . ($active ? (int) $active->ID : 0) . " active_title=" . ($active ? $active->post_title : '') . "\n";
 $card = hw_arena_get_homepage_card();
 echo "home_card has_active=" . (!empty($card['has_active']) ? '1' : '0') . " title=\"" . ($card['title'] ?? '') . "\" excerpt=\"" . substr((string) ($card['excerpt'] ?? ''), 0, 80) . "\"\n";

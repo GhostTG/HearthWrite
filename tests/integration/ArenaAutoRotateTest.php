@@ -7,9 +7,9 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
 
     public function set_up() {
         parent::set_up();
-        $this->assertTrue(defined('HW_ARENA_CPT'));
-        $this->assertTrue(function_exists('hw_arena_cron_tick'));
-        $this->assertTrue(function_exists('hw_arena_ensure_active_prompt'));
+        if (!defined('HW_ARENA_CPT') || !function_exists('hw_arena_cron_tick') || !function_exists('hw_arena_ensure_active_prompt')) {
+            $this->fail('Weekly Prompt modules not loaded');
+        }
         delete_transient('hw_arena_rotating');
         delete_transient('hw_arena_home_card_v5');
     }
@@ -51,13 +51,19 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
     }
 
     public function test_ensure_starts_first_catalog_prompt_when_queue_empty(): void {
-        $this->assertNull(hw_arena_get_active_prompt(false));
+        $catalog = hw_arena_rotation_catalog();
+        $this->assertCount(4, $catalog);
+        $this->assertSame('The Last Message', $catalog[0]['title']);
+        $this->assertSame(1, hw_arena_rotation_next_index($catalog, 'The Last Message'));
+        $this->assertSame(0, hw_arena_rotation_next_index($catalog, 'The Wrong Door'));
+
+        $this->assertNull(hw_arena_get_active_prompt());
         $this->assertFalse(hw_arena_has_scheduled_prompt());
 
         $id = hw_arena_ensure_active_prompt();
         $this->assertGreaterThan(0, $id);
 
-        $active = hw_arena_get_active_prompt(false);
+        $active = hw_arena_get_active_prompt();
         $this->assertInstanceOf(WP_Post::class, $active);
         $this->assertSame('The Last Message', $active->post_title);
         $this->assertSame('active', get_post_meta($active->ID, 'hw_prompt_status', true));
@@ -75,7 +81,7 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
         ]);
 
         $this->assertSame(0, hw_arena_ensure_active_prompt());
-        $this->assertNull(hw_arena_get_active_prompt(false));
+        $this->assertNull(hw_arena_get_active_prompt());
         $this->assertSame('scheduled', get_post_meta($scheduled_id, 'hw_prompt_status', true));
     }
 
@@ -95,7 +101,7 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
 
         $this->assertSame('closed', get_post_meta($old_id, 'hw_prompt_status', true));
 
-        $active = hw_arena_get_active_prompt(false);
+        $active = hw_arena_get_active_prompt();
         $this->assertInstanceOf(WP_Post::class, $active);
         $this->assertNotSame($old_id, (int) $active->ID);
         $this->assertSame('The Last Message', $active->post_title);
@@ -136,7 +142,7 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
 
         hw_arena_cron_tick();
 
-        $active = hw_arena_get_active_prompt(false);
+        $active = hw_arena_get_active_prompt();
         $this->assertInstanceOf(WP_Post::class, $active);
         $this->assertSame($scheduled_id, (int) $active->ID);
         $this->assertSame('Admin Due Prompt', $active->post_title);

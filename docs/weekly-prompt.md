@@ -26,7 +26,7 @@ Statuses on prompt meta `hw_prompt_status`: `draft` → `scheduled` → `active`
 - Cron: `hw_arena_hourly_tick` activates due schedules (ordered by `hw_prompt_starts_at`; skips already-expired schedules), closes expired actives, archives aged closed, then **auto-starts** the next week when nothing is active and nothing is scheduled (`hw_arena_ensure_active_prompt()`).
 - Auto-start uses the Tre-locked rotation catalog in `HearthWriteArenaRotation.php` (same four texts as `infra/bin/hw-arena-seed-tre-lock-4weeks.php`), creating a **new** prompt post each time so prior weeks’ submissions/votes stay on their original `prompt_id`. Duration defaults to 7 days (`rotation_duration_days` in `hw_arena_config`).
 - If any prompt is already `scheduled`, auto-start leaves it alone — admin schedules win.
-- Public readers also heal an empty queue via `hw_arena_get_active_prompt()` (ensure-on-read) so the hub does not sit on “No active prompt” until the next hourly tick.
+- Public readers also heal an empty queue on hub/home via `hw_arena_maybe_ensure_active_on_front` (`wp` hook) so the page does not sit on “No active prompt” until the next hourly tick.
 - Only **one** `active` prompt at a time (`hw_arena_activate_prompt` closes others).
 - On activate: `hw_arena_notify_prompt_live()` in-app notifies prior publishers + community-digest / `hw_arena_prompt_alerts` opt-ins (capped; once per prompt).
 - On close: leaderboard JSON → `hw_prompt_leaderboard_json`, placement XP/badges (when points enabled), feature top 3.
