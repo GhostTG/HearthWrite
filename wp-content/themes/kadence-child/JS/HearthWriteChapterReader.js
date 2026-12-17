@@ -1207,6 +1207,7 @@
       '<span>' + escapeHtml(publishDate) + '</span>' +
       '</p>' +
       '</header>' +
+      (payload.chapter_top_ad_html ? String(payload.chapter_top_ad_html) : '') +
       (payload.pre_note_html ? String(payload.pre_note_html) : '') +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
       (payload.post_note_html ? String(payload.post_note_html) : '') +
@@ -1219,6 +1220,7 @@
       '      <span class="hw-chapter-like-button__count" data-chapter-like-count>' + likeCount + '</span>' +
       '    </button></span>' +
       '</div>' +
+      (payload.chapter_bottom_ad_html ? String(payload.chapter_bottom_ad_html) : '') +
       makeDiscussionHtml(payload, cfg) +
       makeNextCardHtml(payload) +
       '<span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>'
@@ -1263,6 +1265,7 @@
     if (articleEl) articleEl.innerHTML = String(payload.chapter_html || '');
     mountParagraphCommentsForSection(section);
     refreshLikeStateFromSection(section);
+    hydrateAdSenseUnits(section);
     var discInit = section.querySelector('[data-reader-discussion]');
     if (discInit) { /* emoji reactions removed */ }
     return section;
@@ -3958,9 +3961,50 @@
     }
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
+  function hydrateAdSenseUnits(scope) {
+    var rootEl = scope || document;
+    var units = rootEl.querySelectorAll('ins.adsbygoogle[data-hw-adsense-unit]');
+    if (!units || !units.length) return;
+    units.forEach(function (ins) {
+      if (ins.getAttribute('data-hw-adsense-pushed') === '1' || ins.getAttribute('data-adsbygoogle-status')) {
+        return;
+      }
+      ins.setAttribute('data-hw-adsense-pushed', '1');
+      var container = ins.closest ? ins.closest('[data-hw-adsense-container]') : null;
+      var collapseIfUnfilled = function () {
+        if (container && ins.getAttribute('data-ad-status') === 'unfilled') {
+          container.classList.add('is-unfilled');
+        }
+      };
+      if (typeof MutationObserver !== 'undefined' && container) {
+        var obs = new MutationObserver(function () {
+          if (ins.getAttribute('data-ad-status') === 'unfilled') {
+            container.classList.add('is-unfilled');
+            obs.disconnect();
+          } else if (ins.getAttribute('data-ad-status') === 'filled') {
+            container.classList.remove('is-unfilled');
+            obs.disconnect();
+          }
+        });
+        obs.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
+      }
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch (_e) {
+        if (container) container.classList.add('is-unfilled');
+      }
+      collapseIfUnfilled();
+    });
+  }
+
+  function bootReaderAndAds() {
     init();
+    hydrateAdSenseUnits(document);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootReaderAndAds);
+  } else {
+    bootReaderAndAds();
   }
 })();

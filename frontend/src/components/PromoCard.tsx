@@ -1,4 +1,6 @@
+import { useCallback, useState } from "react";
 import { Text } from "../primitives/Text";
+import { AdSenseUnit, DEFAULT_ADSENSE_CLIENT } from "./AdSenseUnit";
 import "./promo-card.css";
 
 export type PromoCardVariant =
@@ -18,11 +20,22 @@ export type PromoCardDTO = {
   variant?: PromoCardVariant;
   ctaLabel?: string;
   sponsorLabel?: string;
+  /** AdSense publisher client id (ca-pub-...) */
+  adClient?: string;
   /** Network unit id (AdSense / GPT / etc.) */
   adSlot?: string;
+  /** AdSense format (default "auto") */
+  adFormat?: string;
   networkUnit?: string;
   /** Pre-sanitized server HTML for the cover frame (optional). */
   adHtml?: string;
+};
+
+type RawPromoExtras = PromoCardDTO & {
+  ad_client?: string;
+  ad_slot?: string;
+  ad_format?: string;
+  network_unit?: string;
 };
 
 const VARIANT_LABEL: Record<PromoCardVariant, string> = {
@@ -40,9 +53,49 @@ type PromoCardProps = {
 };
 
 export function PromoCard({ promo, className = "" }: PromoCardProps) {
+  const [adUnfilled, setAdUnfilled] = useState(false);
+  const handleUnfilled = useCallback(() => setAdUnfilled(true), []);
+
+  const raw = promo as RawPromoExtras;
   const variant = promo.variant ?? "internal";
   const label = promo.sponsorLabel ?? VARIANT_LABEL[variant];
-  const hasAdFrame = Boolean(promo.adHtml || promo.adSlot || promo.networkUnit);
+  const adClient = promo.adClient ?? raw.ad_client ?? DEFAULT_ADSENSE_CLIENT;
+  const adSlot = promo.adSlot ?? raw.ad_slot ?? "";
+  const adFormat = promo.adFormat ?? raw.ad_format ?? "auto";
+  const networkUnit = promo.networkUnit ?? raw.network_unit ?? "";
+
+  const isAdSenseUnit = Boolean(variant === "external" && adSlot && !promo.adHtml);
+
+  if (isAdSenseUnit) {
+    if (adUnfilled) {
+      return null;
+    }
+    return (
+      <aside
+        className={["hw-promo-card", "hw-promo-card--" + variant, "hw-promo-card--adsense", className].filter(Boolean).join(" ")}
+        aria-label={label}
+        data-hw-promo-id={promo.id}
+        data-hw-promo-variant={variant}
+        data-hw-ad-slot={adSlot}
+        data-hw-network-unit={networkUnit || undefined}
+      >
+        <span className="hw-promo-card__badge">{label}</span>
+        <div className="hw-promo-card__cover hw-promo-card__cover--ad hw-promo-card__cover--adsense">
+          <div className="hw-promo-card__ad-frame">
+            <AdSenseUnit
+              adClient={adClient}
+              adSlot={adSlot}
+              adFormat={adFormat}
+              surface={networkUnit || "browse_native"}
+              onUnfilled={handleUnfilled}
+            />
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  const hasAdFrame = Boolean(promo.adHtml || adSlot || networkUnit);
   const hasCover = Boolean(promo.cover && !promo.adHtml);
   const isTextPromo = !hasCover && !hasAdFrame;
 
@@ -68,17 +121,17 @@ export function PromoCard({ promo, className = "" }: PromoCardProps) {
 
   return (
     <a
-      className={`hw-promo-card hw-promo-card--${variant}${isTextPromo ? " hw-promo-card--text" : ""} ${className}`.trim()}
+      className={["hw-promo-card", "hw-promo-card--" + variant, isTextPromo ? "hw-promo-card--text" : "", className].filter(Boolean).join(" ")}
       href={promo.url}
       data-hw-promo-id={promo.id}
       data-hw-promo-variant={variant}
-      data-hw-ad-slot={promo.adSlot || undefined}
-      data-hw-network-unit={promo.networkUnit || undefined}
+      data-hw-ad-slot={adSlot || undefined}
+      data-hw-network-unit={networkUnit || undefined}
     >
       {!isTextPromo ? badge : null}
       <span
-        className={`hw-promo-card__cover${hasAdFrame ? " hw-promo-card__cover--ad" : ""}${isTextPromo ? " hw-promo-card__cover--text" : ""}`}
-        style={{ backgroundImage: hasCover ? `url(${promo.cover})` : undefined }}
+        className={["hw-promo-card__cover", hasAdFrame ? "hw-promo-card__cover--ad" : "", isTextPromo ? "hw-promo-card__cover--text" : ""].filter(Boolean).join(" ")}
+        style={{ backgroundImage: hasCover ? "url(" + promo.cover + ")" : undefined }}
         aria-hidden={isTextPromo || promo.adHtml ? undefined : true}
       >
         {promo.adHtml ? (

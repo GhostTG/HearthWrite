@@ -6,7 +6,9 @@ function normalizePromo(promo: Record<string, unknown>): PromoCardDTO {
   const raw = promo as PromoCardDTO & {
     cta_label?: string;
     sponsor_label?: string;
+    ad_client?: string;
     ad_slot?: string;
+    ad_format?: string;
     ad_html?: string;
     network_unit?: string;
   };
@@ -17,7 +19,9 @@ function normalizePromo(promo: Record<string, unknown>): PromoCardDTO {
     url: String(raw.url ?? "#"),
     ctaLabel: raw.ctaLabel ?? raw.cta_label,
     sponsorLabel: raw.sponsorLabel ?? raw.sponsor_label,
+    adClient: raw.adClient ?? raw.ad_client,
     adSlot: raw.adSlot ?? raw.ad_slot,
+    adFormat: raw.adFormat ?? raw.ad_format,
     adHtml: raw.adHtml ?? raw.ad_html,
     networkUnit: raw.networkUnit ?? raw.network_unit,
   };
