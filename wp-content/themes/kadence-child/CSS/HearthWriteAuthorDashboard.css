@@ -3700,22 +3700,23 @@ body.hw-author-dashboard-page main.site-main > header {
     grid-column: 1 / -1;
     grid-row: 3;
   }
-  /* Intentional horizontal rail: snap to whole labels; fade the trailing edge. */
+  /* Intentional horizontal rail: whole-label peek past Art; fade trailing edge. */
   .hw-author-dash__sidebar .hw-author-dash__nav ul,
   .hw-author-dash__sidebar ul,
   .hw-author-dash__nav ul {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.28rem;
+    gap: 0.1rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
-    padding: 0 1.75rem 0.15rem 0;
-    scroll-padding-inline: 10px;
+    min-width: 0;
+    padding: 0 1.25rem 0.1rem 0;
+    scroll-padding-inline: 6px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 1.35rem), transparent 100%);
-    mask-image: linear-gradient(to right, black 0%, black calc(100% - 1.35rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
+    mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
   }
   .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
@@ -3723,10 +3724,12 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-author-dash__sidebar li { flex: 0 0 auto; scroll-snap-align: start; }
   .hw-author-dash__nav-link {
     white-space: nowrap;
-    min-height: 1.4rem;
-    padding: 0.12rem 0.48rem;
-    font-size: 0.66rem;
+    min-height: 1.15rem;
+    padding: 0.06rem 0.28rem;
+    font-size: 0.54rem;
   }
+  .hw-author-dash__nav-count { font-size: 0.48rem; padding: 0 0.2rem; min-width: 0; }
+  .hw-author-dash__nav-icon { display: none; }
   .hw-studio-kpis {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.2rem;
