@@ -65,6 +65,12 @@ body,
   min-width: 360px;
   width: 360px;
 }
+@media (max-width: 720px) {
+  .wnav-q .wnav-flyout {
+    min-width: 0;
+    width: min(360px, calc(100vw - 32px));
+  }
+}
 
 .wnav-flyout-lip {
   display: none !important;
