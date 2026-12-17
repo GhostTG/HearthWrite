@@ -107,26 +107,31 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
     overflow-x: auto;
     max-width: 100%;
     scrollbar-width: none;
+    padding-right: 1.75rem;
+    scroll-padding-inline: 12px;
   }
   .hw-h3[data-hw-collections] .genre-seg::-webkit-scrollbar { display: none; }
+  .hw-h3[data-hw-collections] .genre-seg > *:last-child { margin-right: 0.5rem; }
   .hw-h3[data-hw-collections] .ch-btn.fol { min-width: 44px; min-height: 44px; }
   .hw-h3[data-hw-collections] :is(.gs-lead-copy h3, .gs-lead-au) { overflow-wrap: anywhere; }
   /* Phone transfer: compact lead + CTAs clear the tab bar; tabs are a peek rail. */
   .hw-h3[data-hw-collections] .ch-stage {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.5rem);
+    padding-bottom: 1.25rem;
   }
   .hw-h3[data-hw-collections] :is(.ch-acts, .gs-well .tr1-lead-act, .hw-rec-spotlight__actions) {
-    margin-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.35rem);
+    margin-bottom: 0.5rem;
   }
   .hw-h3[data-hw-collections] .ch-nav {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-right: 1.25rem;
+    padding-right: 1.75rem;
+    scroll-padding-inline: 12px;
   }
   .hw-h3[data-hw-collections] .ch-nav::-webkit-scrollbar { display: none; }
   .hw-h3[data-hw-collections] .ch-nav-item { flex: 0 0 auto; }
+  .hw-h3[data-hw-collections] .ch-nav-item:last-child { padding-right: 0.5rem; }
   .hw-h3[data-hw-collections] :is(.ch-lead-cov, .ch-cov-frame) { width: min(32vw, 6.25rem); }
   .hw-h3[data-hw-collections] .ch-tl { font-size: clamp(1.35rem, 6.5vw, 1.75rem); }
   .hw-h3[data-hw-collections] :is(.ch-blurb, .ch-lead-copy p) {
@@ -135,6 +140,15 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
+}
+@media (max-width: 360px) {
+  .hw-h3[data-hw-collections] .ch-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-right: 0;
+    row-gap: 6px;
+  }
+  .hw-h3[data-hw-collections] .ch-nav-item:last-child { padding-right: 0; }
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--cin {
   gap: 16px;

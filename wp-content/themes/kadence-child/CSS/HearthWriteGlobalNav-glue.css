@@ -412,18 +412,26 @@ button.wnav-av {
     width: 100% !important;
     margin: 0 !important;
   }
+  /* Flex scrollport on #inner-wrap; body pad clears raised Studio orb. */
   body.hw-global-nav-active:not(.single-chapter) {
-    /* Clears tab plate + raised Studio orb so CTAs/text are not covered. */
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.5rem);
+    --hw-phone-clear-h: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
+    height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+    max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px)); padding-bottom: var(--hw-phone-clear-h);
   }
-  .hw-global-nav__menu-toggle,
-  .hw-global-nav__wallet {
-    display: none;
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site,
+  body.footer-on-bottom.hw-global-nav-active:not(.single-chapter) #wrapper.site,
+  body.footer-on-bottom.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site {
+    flex: 1 1 auto; min-height: 0 !important; height: auto !important; max-height: none !important;
+    display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; box-sizing: border-box;
   }
-  /* Bell stays reachable on phone; avatar opens the account menu, not this panel. */
-  .hw-global-nav__notif {
-    display: inline-flex;
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) { flex: 0 0 auto; position: relative; top: auto; }
+  body.hw-global-nav-active:not(.single-chapter) #inner-wrap {
+    flex: 1 1 auto; min-height: 0; overflow-x: clip; overflow-y: auto; padding-bottom: 0.85rem;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
   }
+  .hw-global-nav__menu-toggle, .hw-global-nav__wallet { display: none; }
+  .hw-global-nav__notif { display: inline-flex; }
   .hw-global-nav__inner {
     min-height: var(--hw-phone-top-h);
     gap: 8px;

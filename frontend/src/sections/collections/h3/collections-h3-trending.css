@@ -293,9 +293,19 @@
   .hw-h3 .ch-side,
   .hw-h3 .ch-stage,
   .hw-h3 .ch-side-top { min-width: 0; }
-  .hw-h3 .ch-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  .hw-h3 .ch-nav {
+    flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px;
+    padding-right: 1.75rem; scroll-padding-inline: 12px;
+  }
   .hw-h3 .ch-nav::-webkit-scrollbar { display: none; }
   .hw-h3 .ch-nav-item { flex: none; width: auto; }
+  .hw-h3 .ch-nav-item:last-child { padding-right: 0.5rem; }
+}
+@media (max-width: 360px) {
+  .hw-h3 .ch-nav {
+    flex-wrap: wrap; overflow-x: visible; padding-right: 0; row-gap: 6px;
+  }
+  .hw-h3 .ch-nav-item:last-child { padding-right: 0; }
 }
 @media (max-width: 640px) {
   .hw-h3 .ch-stage { padding: 16px; }

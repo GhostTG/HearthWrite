@@ -12,7 +12,7 @@
   .hw-feed-app,
   .hw-communities-app,
   .hw-notifications-app {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+    padding-bottom: 1rem;
     overflow-x: visible;
   }
 
@@ -296,5 +296,23 @@
   .hw-notifications-app__item,
   .hw-notifications-app__row {
     min-height: 3.5rem;
+  }
+}
+
+/* Phone landscape: keep continue cover + progress above the tab clear zone. */
+@media (max-height: 500px) and (max-width: 960px) {
+  .hw-evening-desk__cover {
+    width: min(28vw, 6.5rem);
+  }
+  .hw-evening-desk__book {
+    padding: 0.35rem 0.6rem 0.55rem;
+    gap: 0.3rem;
+  }
+  .hw-evening-desk__title {
+    font-size: 1.05rem;
+  }
+  .hw-home-first-view,
+  .hw-home-mid-pair {
+    gap: 0.55rem;
   }
 }

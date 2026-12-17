@@ -953,7 +953,7 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs {
     width: calc(100% - 2 * var(--hw-phone-pad, 16px));
     max-width: 100%;
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
+    padding-bottom: 1.25rem;
   }
   .hw-qb.md-jobs .jd5-right,
   .hw-qb.md-jobs .jc-card {
@@ -988,7 +988,7 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 0.75rem);
+    padding-bottom: 1rem;
   }
   .hw-qb.md-jobs .jd5-stats .jc-stat > div { overflow: visible; min-width: 0; }
   .hw-qb.md-jobs .jd5-stats .jc-stat b,

@@ -696,7 +696,7 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
 @media (max-width: 720px) {
   .hw-e7-page { overflow-x: clip; }
   .hw-explore-app .hw-h3.hw-e7-page {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 1.25rem);
+    padding-bottom: 1.25rem;
   }
   .hw-explore-app .hw-h3 .bk .wtr-pin { width: 44px; height: 44px; }
   .hw-explore-app .hw-h3 .bk .wtr-pin:not(.is-on) { opacity: 1; transform: none; }

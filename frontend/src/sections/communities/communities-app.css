@@ -393,7 +393,7 @@
     --hw-section-gap: 0.5rem;
     padding-top: calc(var(--hw-global-nav-h, 4.5rem) + 0.35rem);
     padding-inline: max(0.75rem, env(safe-area-inset-left));
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: 1rem;
     min-height: 0;
     justify-content: flex-start;
     overflow-x: visible;

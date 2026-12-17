@@ -3062,21 +3062,22 @@ body.hw-author-dashboard-page main.site-main > header {
     max-width: 100%;
   }
 
-  .hw-author-dash__nav ul {
+  .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.4rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
+    overflow-x: visible;
+    overflow-y: visible;
     padding: 0.15rem 0.1rem 0.45rem;
     margin: 0;
-    scrollbar-width: thin;
     max-width: 100%;
   }
 
-  .hw-author-dash__nav li {
+  .hw-author-dash__nav li,
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li {
     flex: 0 0 auto;
   }
 
@@ -3695,11 +3696,17 @@ body.hw-author-dashboard-page main.site-main > header {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
+    padding-right: 1.35rem;
+    scroll-padding-inline: 12px;
   }
 
   .hw-author-dash__sidebar .hw-author-dash__nav li,
   .hw-author-dash__nav li {
     flex: 0 0 auto;
+  }
+  .hw-author-dash__sidebar .hw-author-dash__nav li:last-child,
+  .hw-author-dash__nav li:last-child {
+    padding-right: 0.35rem;
   }
 
   .hw-author-dash__nav-link {
@@ -3719,6 +3726,19 @@ body.hw-author-dashboard-page main.site-main > header {
 
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
+    padding-bottom: 1.25rem;
+  }
+}
+
+/* Studio landscape: tab peek + schedule clear of phone tab bar. */
+@media (max-height: 500px) and (max-width: 960px) {
+  body.hw-author-dashboard-page .hw-author-dash__nav ul,
+  body.hw-author-dashboard-page .hw-author-dash__sidebar .hw-author-dash__nav ul {
+    padding-right: 1.5rem;
+    scroll-padding-inline: 16px;
+  }
+  body.hw-author-dashboard-page .hw-author-dash,
+  body.hw-author-dashboard-page .hw-author-dashboard-shell {
+    padding-bottom: 1rem;
   }
 }

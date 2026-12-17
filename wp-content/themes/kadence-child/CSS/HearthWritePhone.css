@@ -4,6 +4,7 @@
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-clear-h: calc(6.75rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
 
@@ -369,7 +370,7 @@
 
   body.single-story .hw-tab-panels,
   body.single-story .hw-story-page {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: 1rem;
   }
 
   body.single-story .hw-tabs {
@@ -679,7 +680,7 @@
   }
 
   .hw-profile-shell {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: 1rem;
     overflow-x: clip;
   }
 
@@ -708,7 +709,7 @@
   }
 
   .hw-arena {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: 1rem;
     overflow-x: clip;
   }
 
@@ -716,7 +717,7 @@
   .hw-gb,
   .hw-suggestions {
     padding-inline: var(--hw-phone-pad);
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    padding-bottom: 1rem;
     overflow-x: clip;
   }
 
@@ -736,10 +737,10 @@
     line-height: 1.65;
   }
 
-  /* Job board — clear raised Studio orb (do not undercut QuestBoard pad). */
+  /* Job board — scrollport clears orb; keep end breathing room. */
   .hw-qb,
   body.hw-job-board-page .hw-qb {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
+    padding-bottom: 1.25rem;
     overflow-x: clip;
   }
 
@@ -759,7 +760,7 @@
 
   body.hw-author-dashboard-page .hw-ad-dash,
   body.hw-author-dashboard-page .hw-author-dashboard {
-    padding-bottom: calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
+    padding-bottom: 1.25rem;
     overflow-x: clip;
   }
 
@@ -777,22 +778,22 @@
     min-width: 2.75rem;
   }
 
-  body.hw-communities-page .hw-communities-app {
-    padding: 8px var(--hw-phone-pad, 16px) calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
-    overflow-x: clip;
-    max-width: 100%;
-  }
+  body.hw-communities-page .hw-communities-app { padding: 8px var(--hw-phone-pad, 16px) 1rem; overflow-x: clip; max-width: 100%; }
   body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; }
   body.hw-communities-page .hw-co .lib-h1 { flex: 1 1 100%; min-width: 0; line-height: 1.12; }
   body.hw-communities-page .hw-co .h-hero,
   body.hw-communities-page .hw-co .lib-slab { max-width: 100%; min-width: 0; }
-  /* Sort/Category: label above select so both fit (island CSS stays under gzip). */
   body.hw-communities-page .hw-co .h-dirh .md-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;min-width:0}
   body.hw-communities-page .hw-co .h-dirh .lib-sort{flex-direction:column;align-items:stretch;gap:4px;min-width:0;max-width:100%}
   body.hw-communities-page .hw-co .h-dirh .lib-sort select{width:100%;min-width:0;max-width:100%}
+  body.hw-communities-page .hw-co .h-feat { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  body.hw-communities-page .hw-co .h-ff { flex-wrap: wrap; gap: 8px; }
+  body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
 }
 @media (max-width: 360px) {
   body.hw-communities-page .hw-co .h-dirh .md-tools{grid-template-columns:minmax(0,1fr)}
   body.hw-communities-page .hw-co .h-hstats{grid-template-columns:minmax(0,1fr)}
   body.hw-communities-page .hw-co .jc-stat > div > span{white-space:normal;overflow-wrap:anywhere}
+  body.hw-communities-page .hw-co .h-feats{display:flex;overflow-x:auto;gap:10px;padding-right:1.25rem;scroll-padding-inline:12px}
+  body.hw-communities-page .hw-co .h-feat{flex:0 0 min(100%,17.5rem)}
 }
