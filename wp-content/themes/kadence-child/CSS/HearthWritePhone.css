@@ -791,4 +791,8 @@
   body.hw-communities-page .hw-co .lib-h1 { flex: 1 1 100%; min-width: 0; line-height: 1.12; }
   body.hw-communities-page .hw-co .h-hero,
   body.hw-communities-page .hw-co .lib-slab { max-width: 100%; min-width: 0; }
+  /* Sort/Category: label above select so both fit (island CSS stays under gzip). */
+  body.hw-communities-page .hw-co .h-dirh .md-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;min-width:0}
+  body.hw-communities-page .hw-co .h-dirh .lib-sort{flex-direction:column;align-items:stretch;gap:4px;min-width:0;max-width:100%}
+  body.hw-communities-page .hw-co .h-dirh .lib-sort select{width:100%;min-width:0;max-width:100%}
 }

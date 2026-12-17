@@ -509,34 +509,10 @@
   .hw-co .lib-top-r { flex-wrap: wrap; }
   .hw-co .lib-top-r .cbtn.pri { flex: 1 1 100%; }
   .hw-co .h-hstats { grid-template-columns: 1fr 1fr; }
-  .hw-co .h-feats { display: flex; overflow-x: auto; max-width: 100%; }
-  .hw-co .h-feat { flex: 0 0 min(290px, calc(100% - 1.25rem)); max-width: 100%; }
-  .hw-co .h-dirh { flex-direction: column; align-items: stretch; gap: 10px; }
-  /* Phone: label above select, two equal columns that cannot overflow. */
-  .hw-co .h-dirh .md-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-  }
-  .hw-co .h-dirh .lib-sort {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    min-width: 0;
-  }
-  .hw-co .h-dirh .lib-sort select {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-  @media (max-width: 360px) {
-    .hw-co .h-dirh .md-tools {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
+  .hw-co .h-feats { display: flex; overflow-x: auto; }
+  .hw-co .h-feat { flex: 0 0 290px; }
+  .hw-co .h-dirh { flex-direction: column; align-items: stretch; }
+  .hw-co .h-dirh .md-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .hw-co .h-crow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .hw-co .h-crow .h-cn,
   .hw-co .h-crow .h-cm { display: none; }
