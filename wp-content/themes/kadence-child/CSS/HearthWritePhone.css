@@ -780,4 +780,14 @@
 
   body.hw-author-dashboard-page .hw-ad-header__icon-btn {
     min-width: 2.75rem;
-  }}
+  }
+
+  body.hw-communities-page .hw-communities-app {
+    padding: 8px var(--hw-phone-pad, 16px) calc(var(--hw-phone-tab-h, 3.4rem) + 1rem);
+    overflow-x: clip; max-width: 100%;
+  }
+  body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; }
+  body.hw-communities-page .hw-co .lib-h1 { flex: 1 1 100%; min-width: 0; line-height: 1.12; }
+  body.hw-communities-page .hw-co .h-hero,
+  body.hw-communities-page .hw-co .lib-slab { max-width: 100%; min-width: 0; }
+}

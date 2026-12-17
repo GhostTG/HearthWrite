@@ -343,10 +343,3 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette
 .hw-pack-icon--stat-rating {
   color: var(--hw-stat-star, var(--gold));
 }
-
-@media (max-width: 720px) {
-  html {
-    --gx: max(16px, env(safe-area-inset-left, 0px));
-    --hero-inset: var(--gx);
-  }
-}
