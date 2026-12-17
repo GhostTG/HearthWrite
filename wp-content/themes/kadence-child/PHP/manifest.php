@@ -278,6 +278,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteArenaPanels.php' => 'content/HearthWriteArenaPanels.php',
             'HearthWriteArenaProgress.php' => 'content/HearthWriteArenaProgress.php',
             'HearthWriteArenaRender.php' => 'content/HearthWriteArenaRender.php',
+            'HearthWriteArenaRotation.php' => 'content/HearthWriteArenaRotation.php',
             'HearthWriteCallingStanding.php' => 'content/HearthWriteCallingStanding.php',
             'HearthWriteCallingStore.php' => 'content/HearthWriteCallingStore.php',
             'HearthWriteGuidebook.php' => 'content/HearthWriteGuidebook.php',

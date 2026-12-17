@@ -15,6 +15,7 @@ if (!defined('HW_ARENA_CPT')) {
 
 require_once __DIR__ . '/HearthWriteArenaData.php';
 require_once __DIR__ . '/HearthWriteArenaProgress.php';
+require_once __DIR__ . '/HearthWriteArenaRotation.php';
 
 /**
  * Weekly Prompt AJAX (`hw_arena_*`). Loaded on admin-ajax actions and the hub page.
@@ -139,6 +140,8 @@ function hw_arena_default_config() {
         /** Must publish an entry before voting. Default off — readers can vote freely. */
         'require_published_to_vote' => false,
         'archive_after_days' => 30,
+        /** Length of an auto-started rotation week when the schedule queue is empty. */
+        'rotation_duration_days' => 7,
         'homepage_card_ttl' => 180,
         'leaderboard_active_ttl' => 60,
         'leaderboard_alltime_ttl' => 300,
@@ -440,7 +443,8 @@ add_action('init', 'hw_arena_register_cron', 20);
 add_action('hw_arena_hourly_tick', 'hw_arena_cron_tick');
 
 /**
- * Activate due prompts, close expired, archive aged closed.
+ * Activate due prompts, close expired, archive aged closed, then auto-start
+ * the next rotation week when the schedule queue is empty.
  */
 function hw_arena_cron_tick() {
     if (!function_exists('hw_arena_get_prompt_meta')) {
@@ -533,6 +537,9 @@ function hw_arena_cron_tick() {
             update_post_meta($pid, 'hw_prompt_archived_at', $now_mysql);
         }
     }
+
+    // Queue empty and nothing live → start the next Tre-locked rotation week.
+    hw_arena_ensure_active_prompt();
 }
 
 /**
@@ -560,6 +567,7 @@ function hw_arena_activate_prompt($prompt_id) {
         update_post_meta($prompt_id, 'hw_prompt_starts_at', current_time('mysql'));
     }
     delete_transient('hw_arena_home_card');
+    delete_transient('hw_arena_home_card_v5');
     do_action('hw_arena_prompt_activated', $prompt_id);
     if (function_exists('hw_arena_notify_prompt_live')) {
         hw_arena_notify_prompt_live($prompt_id);
@@ -588,6 +596,7 @@ function hw_arena_close_prompt($prompt_id) {
     update_post_meta($prompt_id, 'hw_prompt_leaderboard_json', wp_json_encode($lb));
     delete_transient('hw_arena_lb_' . $prompt_id);
     delete_transient('hw_arena_home_card');
+    delete_transient('hw_arena_home_card_v5');
 
     if (function_exists('hw_arena_progress_on_prompt_close')) {
         hw_arena_progress_on_prompt_close($prompt_id, $lb);
