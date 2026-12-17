@@ -885,9 +885,16 @@ html.hw-h3-home .hw-h3 .page {
   .hw-h3 .hero.cin .cacts { flex-wrap: wrap; }
   .hw-h3 .hero.cin .cbtn { min-height: 44px; }
   .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
-  .hw-h3 .hero.cin .u7 { min-height: 250px; }
+  .hw-h3 .hero.cin .u7 { min-height: 288px; justify-content: space-between; }
+  .hw-h3 .hero.cin :is(.hero-pager, .home-pager) {
+    position: relative;
+    top: auto;
+    left: auto;
+    padding: 12px 14px 4px;
+  }
+  .hw-h3 .hero.cin .pn { height: 36px; padding: 0 12px; }
   .hw-h3 .hero.cin .alcove-stage { padding-left: 12px; }
-  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 56px; }
+  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 10px; }
   .hw-h3 .hero.cin .row7 .cs { width: 38px !important; max-height: 196px; }
   .hw-h3 .hero.cin .alcove-scene { width: 156px; height: 244px; }
   .hw-h3 .hero.cin .alcove-scene-svg { width: 156px; height: 244px; }

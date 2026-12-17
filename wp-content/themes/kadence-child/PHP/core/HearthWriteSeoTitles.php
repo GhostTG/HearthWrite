@@ -792,7 +792,7 @@ if (!function_exists('hw_seo_open_graph_output')) {
         }
 
         $site = hw_seo_site_name();
-        echo '<meta name="theme-color" content="#b85c3a" />' . "\n";
+        echo '<meta name="theme-color" id="hw-theme-color" content="' . esc_attr(function_exists('hw_ui_theme_color_hex') ? hw_ui_theme_color_hex() : '#2b1a14') . '" />' . "\n";
         echo '<meta property="og:site_name" content="' . esc_attr($site) . '" />' . "\n";
         echo '<meta property="og:type" content="' . esc_attr($type) . '" />' . "\n";
         echo '<meta property="og:title" content="' . esc_attr($title) . '" />' . "\n";
