@@ -140,9 +140,16 @@
           html.setAttribute("data-hw-palette", scheme);
           html.setAttribute("data-hw-scheme", scheme);
           html.setAttribute("data-theme", scheme);
+          html.style.colorScheme = dark ? "dark" : "light";
           try {
             window.localStorage.setItem("hw:sitePalette", scheme);
           } catch (e) {}
+          if (typeof window.__hwSyncThemeColor === "function") {
+            window.__hwSyncThemeColor(scheme);
+            window.requestAnimationFrame(function () {
+              window.__hwSyncThemeColor(scheme);
+            });
+          }
           paletteSwitch.classList.toggle("is-night", dark);
           paletteSwitch.classList.toggle("is-day", !dark);
           paletteSwitch.setAttribute("aria-checked", dark ? "true" : "false");

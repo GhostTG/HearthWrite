@@ -610,38 +610,24 @@ button.wnav-av {
     position: fixed;
     inset: 0;
     z-index: 12030;
-    background: color-mix(in srgb, var(--hw-fe-text, #211b16) 36%, transparent);
+    background: color-mix(in srgb, var(--shade-clay, rgba(16, 10, 7, 0.75)) 78%, transparent);
   }
   .hw-phone-more__sheet {
-    position: fixed;
-    z-index: 12040;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    max-height: min(78dvh, 36rem);
-    display: flex;
-    flex-direction: column;
+    position: fixed; z-index: 12040; left: 0; right: 0; bottom: 0;
+    max-height: min(78dvh, 36rem); display: flex; flex-direction: column;
     padding: 0.4rem 0.85rem calc(var(--hw-phone-tab-h) + 0.35rem);
-    border-radius: 1.15rem 1.15rem 0 0;
-    background: var(--hw-nav-panel, #fcfaf7);
-    box-shadow: 0 -16px 40px rgba(36, 33, 29, 0.16);
-    overflow: auto;
+    border-radius: 1.15rem 1.15rem 0 0; border-top: 1px solid var(--cline, var(--hw-nav-border));
+    background: var(--surface, var(--room)); color: var(--text, var(--hw-nav-text));
+    box-shadow: var(--raised); overflow: auto;
   }
   .hw-phone-more__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    font-family: var(--hw-font-display, "Cormorant Garamond", serif);
-    font-size: 1.25rem;
+    display: flex; align-items: center; justify-content: space-between; min-height: 44px;
+    color: var(--text, var(--hw-nav-text)); font-family: var(--disp, var(--hw-font-display, "Cormorant Garamond", serif)); font-size: 1.25rem;
   }
   .hw-phone-more__close {
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
+    width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--cline-soft, var(--hw-nav-border)); border-radius: 999px;
+    background: var(--control, transparent); color: var(--text, var(--hw-nav-text)); cursor: pointer;
   }
   .hw-phone-more__list {
     list-style: none;
@@ -655,12 +641,12 @@ button.wnav-av {
     gap: 0.75rem;
     min-height: 48px;
     padding: 0.35rem 0.2rem;
-    color: var(--hw-nav-text);
+    color: var(--text, var(--hw-nav-text));
     text-decoration: none;
-    border-bottom: 1px solid var(--hw-nav-border);
+    border-bottom: 1px solid var(--cline-soft, var(--hw-nav-border));
   }
   .hw-phone-more__link.is-active {
-    color: var(--hw-nav-flame);
+    color: var(--clink, var(--hw-nav-flame));
   }
   .hw-phone-more__icon,
   .hw-phone-more__link .hw-icon,
@@ -765,9 +751,10 @@ button.wnav-av {
       radial-gradient(circle at 88% 92%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.05), transparent 38%),
       linear-gradient(
         165deg,
-        var(--hw-fe-elevated, #fcfaf7) 0%,
-        color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 88%, var(--hw-fe-surface, #efe8dc)) 100%
+        var(--surface, var(--hw-fe-elevated, #fcfaf7)) 0%,
+        color-mix(in srgb, var(--surface, var(--hw-fe-elevated, #fcfaf7)) 88%, var(--well, var(--hw-fe-surface, #efe8dc))) 100%
       );
+    color: var(--text, var(--hw-nav-text));
     opacity: 1;
     filter: none;
   }
@@ -792,8 +779,8 @@ button.wnav-av {
     padding: 0.55rem 0.35rem 0.15rem;
     background: linear-gradient(
       180deg,
-      color-mix(in srgb, var(--hw-fe-elevated, #fcfaf7) 0%, transparent) 0%,
-      var(--hw-fe-elevated, #fcfaf7) 28%
+      color-mix(in srgb, var(--surface, var(--hw-fe-elevated, #fcfaf7)) 0%, transparent) 0%,
+      var(--surface, var(--hw-fe-elevated, #fcfaf7)) 28%
     );
   }
   .hw-global-nav__dropdown-item--desktop-studio {
