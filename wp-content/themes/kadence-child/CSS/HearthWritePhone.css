@@ -11,9 +11,9 @@
     --hw-phone-top-h: 56px;
     --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
-    --gx: max(16px, env(safe-area-inset-left, 0px));
   }
 
+  /* Clay --gx is also capped in tokens; clip sideways pan from wide hubs. */
   html,
   body {
     overflow-x: clip !important;
@@ -631,34 +631,6 @@
 
   body.single-chapter.hw-feature-promo-active {
     padding-top: 0 !important;
-  }
-
-  /* Reader progress sticks to the phone edge; keep dock above stray overlays. */
-  body.single-chapter .hw-rd-top {
-    top: 0;
-  }
-
-  body.admin-bar.single-chapter .hw-rd-top,
-  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
-    top: 46px;
-  }
-
-  body.single-chapter .hw-rd-dock {
-    z-index: 12020;
-  }
-
-  body.single-chapter .hw-phone-tabbar,
-  body.single-chapter .hw-phone-tabbar__hump,
-  body.single-chapter .hw-phone-tab,
-  body.single-chapter .hw-phone-more {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
-  body.single-chapter .hw-rd-foot .hw-chapter-like-button {
-    min-width: 44px;
-    min-height: 44px;
   }
 
   /* Settings — grouped list, rail above the section */

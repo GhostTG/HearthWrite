@@ -657,6 +657,23 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     margin-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   }
 
+  /* Progress flush to the phone edge; site tabbar must not cover dock controls. */
+  body.single-chapter .hw-rd-top { top: 0; }
+  body.admin-bar.single-chapter .hw-rd-top,
+  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top { top: 46px; }
+  body.single-chapter .hw-phone-tabbar,
+  body.single-chapter .hw-phone-tabbar__hump,
+  body.single-chapter .hw-phone-tab,
+  body.single-chapter .hw-phone-more {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  body.single-chapter .hw-rd-foot .hw-chapter-like-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   body.hw-distraction-free .hw-rd-dock {
     background: transparent;
   }
