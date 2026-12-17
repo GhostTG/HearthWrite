@@ -1,4 +1,4 @@
-﻿/* Settings hub (clay): sidebar slab + panel slab. Clay tokens only (CSS/tokens/hw-clay.css).
+/* Settings hub (clay): sidebar slab + panel slab. Clay tokens only (CSS/tokens/hw-clay.css).
    Appearance tiles are Dark / Light / Sepia (Ember stays on the chapter Reader).
    The three tile swatches are fixed miniatures of each look, so they cannot read the live theme tokens. */
 
@@ -402,9 +402,8 @@ body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-tit
 }
 .hw-settings__theme-parts-lbl {
   color: var(--muted);
-  font: 700 12px/1.2 var(--ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 12.5px/1.2 var(--ui);
+  letter-spacing: 0.01em;
 }
 .hw-settings__theme-parts-list {
   display: flex;

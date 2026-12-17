@@ -546,11 +546,13 @@ if (!function_exists('hw_quest_board_render_board')) {
                         $due = (string) ($hero['settle_deadline'] ?? '');
                         $due_ts = $due !== '' ? strtotime($due) : false;
                         $story_id = (int) ($hero['story_id'] ?? 0);
+                        $hero_cover = $story_id > 0 ? hw_qb_d2_cover($story_id, 'ccv') : '';
+                        $has_hero_cover = $hero_cover !== '' && strpos($hero_cover, '<img') !== false;
                         $pay = (int) ($hero['coins'] ?? $hero['reward_coins'] ?? 0);
                         $hero_wisps = function_exists('hw_calling_reward_wisps') ? (int) hw_calling_reward_wisps($hero) : 0;
                         ?>
-                        <article class="pcard jc-acc wide">
-                            <div class="pc-well"><?php echo hw_qb_d2_cover($story_id, 'ccv'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                        <article class="pcard jc-acc wide<?php echo $has_hero_cover ? '' : ' jc-acc--no-cover'; ?>">
+                            <?php if ($has_hero_cover) : ?><div class="pc-well"><?php echo $hero_cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><?php endif; ?>
                             <div class="pc-body">
                                 <div class="pc-kick"><?php echo hw_qb_d2_tax_icon((string) ($hero['taxonomy'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html(hw_quest_board_claim_status_label($hero_status)); ?> · <?php echo esc_html($kind); ?></div>
                                 <h3 class="pc-t"><?php echo esc_html((string) ($hero['title'] ?? '')); ?></h3>

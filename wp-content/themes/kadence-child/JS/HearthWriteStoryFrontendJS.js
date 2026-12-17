@@ -764,6 +764,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       root.querySelectorAll("[data-tab]").forEach(btn => {
         btn.classList.toggle("is-active", btn === tabBtn);
+        btn.setAttribute("aria-selected", btn === tabBtn ? "true" : "false");
       });
 
       root.querySelectorAll("[data-panel]").forEach(panel => {
@@ -1457,7 +1458,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   const hashedTab = (window.location.hash || "").replace(/^#/, "");
-  if (["overview", "stats", "chapters", "reviews", "art", "community"].includes(hashedTab)) {
+  if (["overview", "stats", "chapters", "reviews", "art", "lore", "community"].includes(hashedTab)) {
     const hashBtn = root.querySelector('[data-tab="' + hashedTab + '"]');
     if (hashBtn) {
       hashBtn.click();
