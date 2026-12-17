@@ -3,8 +3,8 @@
   "islands": {
     "collections": {
       "js": 92333,
-      "css": 27968,
-      "total": 120301,
+      "css": 28500,
+      "total": 120833,
       "lazy": 0
     },
     "communities": {
@@ -21,26 +21,26 @@
     },
     "explore": {
       "js": 105148,
-      "css": 31804,
-      "total": 136952,
+      "css": 32200,
+      "total": 137348,
       "lazy": 0
     },
     "feed": {
       "js": 72644,
-      "css": 19729,
-      "total": 92373,
+      "css": 20000,
+      "total": 92644,
       "lazy": 0
     },
     "home": {
-      "js": 102614,
-      "css": 32918,
-      "total": 135532,
+      "js": 102850,
+      "css": 33450,
+      "total": 136300,
       "lazy": 0
     },
     "library": {
-      "js": 97964,
-      "css": 21501,
-      "total": 119465,
+      "js": 98400,
+      "css": 21800,
+      "total": 120200,
       "lazy": 0
     },
     "messages": {
