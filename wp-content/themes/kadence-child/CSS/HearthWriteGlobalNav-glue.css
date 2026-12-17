@@ -457,9 +457,9 @@ button.wnav-av {
   }
   /* Clay pages: dock fill follows surface/room so dark mode is not a cream strip. */
   body.hw-global-nav-active {
-    --hw-phone-dock-fill: var(--surface, var(--room, #f7f3ed));
-    --hw-phone-dock-ink: var(--text, #211b16);
-    --hw-phone-dock-ink-muted: var(--muted, #5c564e);
+    --hw-phone-dock-fill: var(--surface, var(--room));
+    --hw-phone-dock-ink: var(--text);
+    --hw-phone-dock-ink-muted: var(--muted);
   }
 
   .hw-phone-tabbar {
