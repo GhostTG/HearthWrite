@@ -852,6 +852,12 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 }
 
 @media (max-width: 720px) {
+  .hw-story-related,
+  .hw-story-related__card,
+  .hw-story-related__link {
+    scroll-margin-top: 0.5rem;
+  }
+
   .hw-story-page {
     padding: 14px 14px 8px;
     zoom: 1;

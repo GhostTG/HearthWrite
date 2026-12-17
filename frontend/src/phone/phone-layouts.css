@@ -196,7 +196,7 @@
     gap: 0.4rem;
     overflow-x: auto;
     position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    top: 0;
     z-index: 4;
     padding: 0.35rem 0;
     background: var(--hw-bg);
@@ -226,7 +226,7 @@
 
   .hw-social-side-nav {
     position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    top: 0;
     min-height: 0;
     width: 100%;
     padding: 0.35rem;
@@ -255,8 +255,8 @@
 
   .hw-feed-app__tabs {
     position: sticky;
-    /* Sit under SideNav strip (~3.4rem) so filters are not a muddy overlapping slab */
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.4rem);
+    /* Sit under SideNav strip (~3.4rem) — both stickies are inside #inner-wrap. */
+    top: 3.4rem;
     z-index: 4;
     background: transparent;
     background-image: none;

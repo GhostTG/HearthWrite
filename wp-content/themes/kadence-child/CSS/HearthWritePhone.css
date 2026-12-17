@@ -372,9 +372,10 @@
     padding-bottom: 1rem;
   }
 
+  /* Sticky is inside #inner-wrap — top is relative to the scrollport, not the viewport header. */
   body.single-story .hw-tabs {
     position: sticky !important;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    top: 0;
     z-index: 6;
     display: flex;
     flex-wrap: wrap;
@@ -386,9 +387,7 @@
   }
 
   body.single-story.hw-feature-promo-active .hw-tabs {
-    top: calc(
-      var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + var(--hw-feature-promo-h, 56px)
-    );
+    top: var(--hw-feature-promo-h, 56px);
   }
 
   body.single-story .hw-tabs a,
@@ -642,7 +641,7 @@
     gap: 0.4rem;
     overflow-x: visible;
     position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    top: 0;
     z-index: 4;
     width: 100%;
     padding-bottom: 0.35rem;
@@ -768,7 +767,7 @@
   body.hw-communities-page .hw-co .h-ff { flex-wrap: wrap; gap: 8px; }
   body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
   body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) {
-    scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + 0.5rem);
+    scroll-margin-top: 0.5rem;
     scroll-margin-bottom: 1rem;
   }
 }
@@ -783,17 +782,18 @@
 
 @media (max-height: 500px) and (max-width: 960px) {
   :root, body.hw-global-nav-active:not(.single-chapter) { --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--hw-phone-clear-h); }
-  .hw-h3 .hero.cin { grid-template-columns: 1fr; padding: 0; row-gap: 0; max-width: calc(100% - 12px); margin: 0; min-height: 0 !important; height: auto; }
-  .hw-h3 .hero.cin .reading { grid-template-columns: 2.4rem minmax(0,1fr); gap: .25rem; min-height: 0 !important; max-height: 3.85rem; height: auto; padding: 0; align-items: start; grid-template-rows: auto; overflow: hidden; }
-  .hw-h3 .hero.cin .fcv { width: 2.4rem; } .hw-h3 .hero.cin .fcol { min-height: 0 !important; max-height: 3.85rem; overflow: hidden; gap: 0; }
-  .hw-h3 .hero.cin .chtl { font-size: .88rem; -webkit-line-clamp: 1; line-clamp: 1; margin: 0; }
-  .hw-h3 .hero.cin :is(.hdesc,.cstreak,.hpills,.s5,.u7,.cprog-block,.cauth),
-  .hw-h3 .hero.cin .cacts .cbtn:not(.cbtn.pri):not([class*="continue"]) { display: none !important; }
-  .hw-h3 .hero.cin .cacts .cbtn { min-height: 1.4rem; padding-inline: .4rem; font-size: .68rem; }
-  html.hw-h3-home .hw-h3 .sec.first, .hw-h3 .sec.first { margin-top: .15rem !important; }
-  .hw-h3 .sec.first .sh { min-height: 0; margin: 0 0 .1rem; padding: 0; font-size: .95rem; line-height: 1.1; }
-  .hw-h3 .W :is(.shelf,section) { scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + .4rem); margin-top: .05rem; }
-  .hw-h3 .W .shelf.clay-rail .books.books--cin { margin-top: 0; min-height: 0; max-height: 5.5rem; }
-  .hw-h3 .W .shelf.clay-rail .books.books--cin :is(.bk,.cov) { max-height: 4.75rem; }
-  .hw-h3 .W .shelf.clay-rail .books.books--cin :is(.meta,.cap) { display: none !important; }
+  .hw-h3 .hero.cin { grid-template-columns: 1fr; padding: 0; row-gap: .1rem; max-width: calc(100% - 12px); margin: 0; min-height: 0 !important; height: auto; }
+  .hw-h3 .hero.cin .reading { grid-template-columns: 2.85rem minmax(0,1fr); gap: .4rem; min-height: 0 !important; max-height: none; height: auto; padding: .1rem 0; align-items: center; overflow: visible; }
+  .hw-h3 .hero.cin .fcv { width: 2.85rem; } .hw-h3 .hero.cin .fcol { min-height: 0 !important; max-height: none; overflow: visible; gap: .1rem; }
+  .hw-h3 .hero.cin .chtl { font-size: 1rem; -webkit-line-clamp: 1; line-clamp: 1; margin: 0; }
+  .hw-h3 .hero.cin .chau { display: block !important; font-size: .76rem; margin: 0; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+  .hw-h3 .hero.cin :is(.hdesc,.cstreak,.hpills,.s5,.u7,.cprog-block), .hw-h3 .hero.cin .cacts .cbtn:not(.cbtn.pri):not([class*="continue"]) { display: none !important; }
+  .hw-h3 .hero.cin .cacts { margin: 0; } .hw-h3 .hero.cin .cacts .cbtn { min-height: 1.85rem; padding: .2rem .65rem; font-size: .76rem; }
+  html.hw-h3-home .hw-h3 .sec.first, .hw-h3 .sec.first { margin-top: .1rem !important; }
+  .hw-h3 .sec.first .sh { min-height: 0; margin: 0 0 .08rem; padding: 0; font-size: .9rem; line-height: 1.1; }
+  .hw-h3 .W :is(.shelf,section,.sec) { scroll-margin-top: .35rem; margin-top: .05rem; }
+  .hw-h3 .sec.bg-sec .bg-tabs-row { position: sticky; top: 0; z-index: 3; background: var(--room); padding-block: .15rem; }
+  .hw-h3 .W .shelf.clay-rail .books.books--cin { margin-top: 0; min-height: 0; max-height: 4.6rem; }
+  .hw-h3 .W .shelf.clay-rail .books.books--cin :is(.bk,.cov) { max-height: 4.1rem; } .hw-h3 .W .shelf.clay-rail .books.books--cin :is(.meta,.cap) { display: none !important; }
+  .hw-h3 .bg-scard { min-height: 0; scroll-margin-top: .35rem; }
 }

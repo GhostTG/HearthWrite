@@ -46,10 +46,27 @@ if (!function_exists('hw_reader_onboarding_taxonomy')) {
 
 if (!function_exists('hw_reader_onboarding_cover')) {
     /**
-     * Real cover URL. Stock red-book attachments are treated as missing.
+     * Real cover URL for the Explore preview hatch.
+     * Prefer the same thumbnail Home uses — spine helpers zero Project Gutenberg
+     * auto-covers so cloth spines paint, which left empty dark boxes here.
+     * Stock red-book / placeholder attachments are still treated as missing.
      */
     function hw_reader_onboarding_cover(int $story_id): string {
-        $cover = function_exists('hw_studio_top_story_cover') ? hw_studio_top_story_cover($story_id) : '';
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $cover = '';
+        if (function_exists('hw_home_get_story_card_data')) {
+            $card = hw_home_get_story_card_data($story_id);
+            if (is_array($card)) {
+                $cover = trim((string) ($card['cover'] ?? ''));
+            }
+        }
+        if ($cover === '') {
+            $thumb = get_the_post_thumbnail_url($story_id, 'large');
+            $cover = is_string($thumb) ? $thumb : '';
+        }
         if ($cover === '') {
             return '';
         }

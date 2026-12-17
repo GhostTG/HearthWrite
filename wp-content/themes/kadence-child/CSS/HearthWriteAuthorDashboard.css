@@ -3700,26 +3700,32 @@ body.hw-author-dashboard-page main.site-main > header {
     grid-column: 1 / -1;
     grid-row: 3;
   }
+  /* Intentional horizontal rail: snap to whole labels; fade the trailing edge. */
   .hw-author-dash__sidebar .hw-author-dash__nav ul,
   .hw-author-dash__sidebar ul,
   .hw-author-dash__nav ul {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.25rem;
+    gap: 0.28rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
-    padding: 0 1.5rem 0.1rem 0;
-    scroll-padding-inline: 12px;
+    padding: 0 1.75rem 0.15rem 0;
+    scroll-padding-inline: 10px;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.35rem), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.35rem), transparent 100%);
   }
   .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li { flex: 0 0 auto; scroll-snap-align: start; }
   .hw-author-dash__nav-link {
     white-space: nowrap;
-    min-height: 1.3rem;
-    padding: 0.1rem 0.4rem;
-    font-size: 0.62rem;
+    min-height: 1.4rem;
+    padding: 0.12rem 0.48rem;
+    font-size: 0.66rem;
   }
   .hw-studio-kpis {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3735,6 +3741,22 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-studio-kpi__label { white-space: normal; overflow-wrap: anywhere; font-size: 0.58rem; line-height: 1.1; }
   .hw-studio-ico { display: none; }
   .hw-author-dash :is(.hw-studio-pagehead, .hw-author-dash__sidebar, .hw-studio-kpi, .lib-slab) {
-    scroll-margin-top: calc(var(--hw-phone-top-h, 56px) + 0.35rem);
+    scroll-margin-top: 0.35rem;
   }
+  /* Keep momentum chart short so the next slab peeks instead of an empty void. */
+  .hw-studio-mom,
+  .hw-ad-momentum-chart__body,
+  .hw-ad-momentum-chart__plot {
+    max-height: min(32vh, 7.75rem);
+  }
+  .hw-studio-mom { overflow: hidden; margin-bottom: 0.25rem; }
+  .hw-ad-chart { max-height: 5.75rem; }
+  .hw-studio-hero { margin-bottom: 0.25rem; }
+  /* Desktop shelf covers (~234px) leave an empty void under "Your top stories". */
+  .hw-studio-slab .shelf.clay-rail { --cw: 4.25rem; }
+  .hw-studio-slab .shelf.clay-rail :is(.rail-track > .plank, .cplank) { display: none; }
+  .hw-studio-slab .shelf.clay-rail :is(.bk, .cov, .cvl) { max-height: 6.4rem; }
+  .hw-studio-slab .shelf.clay-rail :is(.meta, .cap) { display: none; }
+  .hw-studio-slab .shelf.clay-rail .books.books--cin,
+  .hw-studio-slab .shelf.clay-rail :is(.rail, .rail-track, .shelf-band) { max-height: 6.75rem; min-height: 0; }
 }
