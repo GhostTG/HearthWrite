@@ -304,6 +304,10 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
   .hw-h3 .bk .ov { display: none !important; }
   .hw-h3 .bk .wtr-pin:not(.is-on) { opacity: 1; transform: none; }
 }
+@media (max-width: 720px) {
+  .hw-explore-app .hw-h3 .bk .wtr-pin { width: 44px; height: 44px; }
+  .hw-explore-app .hw-h3 .bk .wtr-pin:not(.is-on) { opacity: 1; transform: none; }
+}
 /* section header controls (segmented sorts as real buttons) */
 .hw-h3 .shc { display: flex; gap: 14px; align-items: center; }
 .hw-h3 .trio .shc { gap: 12px; }

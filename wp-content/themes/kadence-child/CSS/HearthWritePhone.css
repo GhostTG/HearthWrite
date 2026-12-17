@@ -376,11 +376,12 @@
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 6;
     display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow-x: visible;
     overflow-y: visible !important;
     gap: 0.35rem;
     background: var(--hw-bg, #120b08);
+    box-shadow: none;
   }
 
   body.single-story.hw-feature-promo-active .hw-tabs {
@@ -392,8 +393,17 @@
   body.single-story .hw-tabs a,
   body.single-story .hw-tabs button {
     min-height: 44px;
-    flex: 0 0 auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-inline: 8px;
     white-space: nowrap;
+  }
+
+  body.single-story .hw-story-hero__cta .hw-status-btn.cbtn,
+  body.single-story .hw-story-page .hw-story-hero__links :is(.hw-story-link, summary) {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
   }
 
   /* Denser chapter TOC rows (tappable, not tall desktop cards) */
@@ -473,8 +483,9 @@
 
   body.single-story .hw-tab-panel[data-panel="chapters"] .hw-chapter-heart-count {
     grid-column: 3 !important;
-    min-width: 0 !important;
-    height: 28px !important;
+    min-width: 44px !important;
+    min-height: 44px;
+    height: auto !important;
     padding: 0 0.45rem !important;
     font-size: 0.7rem !important;
   }
@@ -613,6 +624,20 @@
 
   body.single-chapter.hw-feature-promo-active {
     padding-top: 0 !important;
+  }
+
+  body.single-chapter .hw-rd-top {
+    top: 0;
+  }
+
+  body.admin-bar.single-chapter .hw-rd-top,
+  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
+    top: 46px;
+  }
+
+  body.single-chapter .hw-rd-foot .hw-chapter-like-button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   /* Settings — grouped list, rail above the section */

@@ -5,6 +5,11 @@
  */
 
 @media (max-width: 720px) {
+  .hw-library-app .hw-library-app__empty .hw-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .hw-home-app,
   .hw-explore-app,
   .hw-collections-app,

@@ -941,6 +941,15 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
 }
 
 @media (max-width: 767px) {
+  body.hw-job-board-page .hw-qb.md-jobs .md-search input {
+    min-height: 44px;
+  }
+  .hw-qb.md-jobs .jb-body h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
   .hw-qb.md-jobs { width: calc(100% - 2 * var(--hw-space-sm, 16px)); }
   .hw-qb.md-jobs .lib-top { flex-wrap: wrap; }
   .hw-qb.md-jobs .lib-top-r { flex-wrap: wrap; }

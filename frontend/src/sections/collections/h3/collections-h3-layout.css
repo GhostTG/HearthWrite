@@ -102,6 +102,8 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .rail {
     min-width: 44px;
     min-height: 44px;
   }
+  .hw-h3[data-hw-collections] .genre-seg { flex-wrap: wrap; overflow: visible; }
+  .hw-h3[data-hw-collections] .ch-btn.fol { min-width: 44px; min-height: 44px; }
   .hw-h3[data-hw-collections] :is(.gs-lead-copy h3, .gs-lead-au) { overflow-wrap: anywhere; }
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--cin {
