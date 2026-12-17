@@ -307,7 +307,7 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar::before,
   html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar::before,
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar::before {
-    background: var(--hw-rp-chrome-phone-dock-fill) !important;
+    background: var(--hw-phone-dock-fill, var(--hw-rp-bg)) !important;
     background-image: none !important;
     box-shadow: 0 -1px 0 var(--hw-rp-chrome-phone-dock-shadow-day), 0 -8px 20px -16px rgba(31, 23, 18, 0.25) !important;
   }

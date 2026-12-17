@@ -70,6 +70,14 @@ body.hw-global-nav-active.hw-nav-menu-open {
     --hw-global-nav-h: 86px;
   }
 }
+@media (max-width: 720px) {
+  :root {
+    --hw-global-nav-h: 56px;
+  }
+  .wnav.wnav--c.hw-site-header {
+    --hw-global-nav-h: 56px;
+  }
+}
 body.admin-bar .wnav.wnav--c.hw-site-header {
   top: var(--hw-admin-bar-live, 32px);
 }
@@ -376,6 +384,7 @@ button.wnav-av {
   display: none;
 }
 /* Desktop kill-switch: phone tabbar/more stay out of the layout above 720. */
+@media (min-width: 721px) {
 .hw-phone-tabbar,
 .hw-phone-tabbar__hump,
 .hw-phone-tab,
@@ -384,6 +393,7 @@ button.wnav-av {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
 }
 @media (max-width: 720px) {
   body.single-story.hw-global-nav-active {
@@ -398,7 +408,7 @@ button.wnav-av {
     margin: 0 !important;
   }
   body.hw-global-nav-active:not(.single-chapter) {
-    padding-bottom: var(--hw-phone-tab-h);
+    padding-bottom: calc(var(--hw-phone-tab-h) + 2rem);
   }
   .hw-global-nav__menu-toggle,
   .hw-global-nav__wallet {
@@ -650,7 +660,7 @@ button.wnav-av {
   body.single-chapter .hw-phone-more,
   body.hw-distraction-free .hw-phone-tabbar,
   body.hw-distraction-free .hw-phone-more {
-    display: none;
+    display: none !important;
   }
   body.single-chapter.hw-global-nav-active,
   body.hw-distraction-free.hw-global-nav-active {
