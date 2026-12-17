@@ -1353,3 +1353,7 @@ add_action('wp_loaded', static function () {
 
 // Front-end CSS/JS enqueue registry, child asset helpers, and legacy handle dequeues.
 kchw_hw_require_child_php('HearthWriteEnqueue.php');
+// Google AdSense site ownership verification meta tag.
+add_action('wp_head', static function () {
+    echo '<meta name="google-adsense-account" content="ca-pub-7226725756957696">' . "\n";
+}, 1);
