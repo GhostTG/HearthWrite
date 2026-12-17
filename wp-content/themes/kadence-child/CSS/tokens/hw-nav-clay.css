@@ -429,7 +429,8 @@
   }
 }
 
-@media (max-width: 720px) {
+/* Compact phone header: portrait ≤720, or phone turned sideways (short + touch). */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .wnav {
     --wnav-face: 56px;
     --hw-global-nav-h: 56px;
@@ -438,6 +439,7 @@
     display: flex;
     height: 56px;
     min-height: 56px;
+    max-height: 60px;
     gap: 2px;
     padding: 0 8px;
   }
@@ -470,5 +472,152 @@
   }
   .wnav--c .wnav-q:focus-within input {
     margin-left: 0;
+  }
+}
+
+/* Very narrow phones: keep the avatar fully on-screen. */
+@media (max-width: 360px) {
+  .wnav-inner {
+    padding-inline: 4px max(4px, env(safe-area-inset-right, 0px));
+    gap: 0;
+    overflow: visible;
+  }
+  .wnav-logo {
+    font-size: 14px;
+    min-width: 0;
+    max-width: 7.5rem;
+  }
+  /* Flame only — wordmark was crowding HT off the right edge at 320. */
+  .wnav-logo .wnav-logo__text,
+  .wnav-logo > span:not(.wnav-logo__mark) {
+    display: none;
+  }
+  .wnav-tools {
+    flex: none;
+    margin-left: auto;
+    min-width: 0;
+    padding-right: 2px;
+  }
+  .wnav-menu-btn,
+  .wnav .wnav-switch,
+  .wnav .wnav-ib,
+  .wnav .wnav-av,
+  .wnav--c .wnav-q {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Laptop widths (768–1279): the single-row bar needs ~1200px, so below that the
+   centred links spilled over the logo and the search field. Tighten spacing in
+   steps so every item keeps its own space. 1280+ and the ≤767 layouts unchanged. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .wnav.wnav--c .wnav-inner {
+    gap: 12px;
+    padding-inline: 20px;
+  }
+  .wnav .wnav-logo {
+    font-size: 25px;
+    gap: 7px;
+  }
+  .wnav .wnav-logo svg {
+    width: 22px;
+    height: 22px;
+  }
+  .wnav .wnav-nav {
+    gap: 2px;
+  }
+  .wnav .wnav-nav a {
+    padding-inline: 8px;
+  }
+  .wnav .wnav-tools {
+    gap: 6px;
+  }
+  .wnav--c .wnav-q {
+    width: clamp(110px, 11vw, 150px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .wnav.wnav--c .wnav-inner {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .wnav .wnav-logo {
+    font-size: 22px;
+    gap: 6px;
+  }
+  .wnav .wnav-logo svg {
+    width: 20px;
+    height: 20px;
+  }
+  .wnav .wnav-nav {
+    gap: 0;
+    font-size: 13px;
+  }
+  .wnav .wnav-nav a {
+    padding-inline: 6px;
+  }
+  .wnav .wnav-tools {
+    gap: 5px;
+  }
+  /* Search folds to its icon; focusing it opens a full-width field over the bar. */
+  .wnav--c .wnav-q {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .wnav--c .wnav-q svg {
+    position: static;
+  }
+  .wnav--c .wnav-q input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .wnav--c .wnav-q:focus-within {
+    position: absolute;
+    z-index: 4;
+    left: 16px;
+    right: 16px;
+    top: 12px;
+    width: auto;
+    padding: 0 12px 0 34px;
+    justify-content: flex-start;
+  }
+  .wnav--c .wnav-q:focus-within svg {
+    position: absolute;
+    left: 11px;
+  }
+  .wnav--c .wnav-q:focus-within input {
+    position: static;
+    opacity: 1;
+    cursor: text;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .wnav.wnav--c .wnav-inner {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .wnav .wnav-logo {
+    font-size: 21px;
+    gap: 5px;
+  }
+  .wnav .wnav-nav a {
+    padding-inline: 5px;
+  }
+  .wnav .wnav-nav a svg.caret {
+    display: none;
+  }
+  .wnav .wnav-tools {
+    gap: 4px;
+  }
+  .wnav .btn.write {
+    padding-inline: 10px;
+    gap: 6px;
   }
 }

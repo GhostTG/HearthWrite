@@ -4,13 +4,21 @@ html:has(body.hw-profile-page),
 body.hw-profile-page,
 body.hw-global-nav-active.hw-profile-page,
 html body.hw-global-nav-active.hw-profile-page {
-  overflow: visible;
   background: var(--room) !important;
   background-color: var(--room) !important;
   background-image: none !important;
   background-attachment: scroll !important;
   color: var(--text);
   min-height: 100%;
+}
+/* Desktop only: unlock body overflow. Phone keeps GlobalNav-glue scrollport. */
+@media (min-width: 721px) and (min-height: 501px) {
+  html:has(body.hw-profile-page),
+  body.hw-profile-page,
+  body.hw-global-nav-active.hw-profile-page,
+  html body.hw-global-nav-active.hw-profile-page {
+    overflow: visible;
+  }
 }
 
 body.hw-profile-page.hw-global-nav-active::before {
@@ -85,7 +93,16 @@ body.hw-profile-page .hw-profile-p2d {
   padding-right: 0 !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  overflow: visible !important;
+}
+@media (min-width: 721px) and (min-height: 501px) {
+  body.hw-profile-page :is(
+    .content-container, .site-container, .container, .wrap, .content-wrap,
+    .entry-content-wrap, .entry-content, .content-area, .site-main, main,
+    .inside-article, .post-content, .kadence-column-inner, .kt-row-layout-inner,
+    .site-content, #content, #primary, .hw-profile-p2d
+  ) {
+    overflow: visible !important;
+  }
 }
 
 body.hw-profile-page .content-bg,

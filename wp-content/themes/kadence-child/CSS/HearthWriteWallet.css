@@ -450,15 +450,21 @@ body.hw-wallet-page article.page {
 @media (min-width: 1024px) {
   .hw-wallet .m2w-packs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 767px) {
-  .hw-wallet.lib.md { padding-inline: var(--hw-space-sm, 16px); }
-  .hw-wallet .lib-top { flex-wrap: wrap; }
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  /* Nav already sits outside the phone scrollport — drop the desktop top pad. */
+  .hw-wallet.lib.md {
+    padding: 0.25rem var(--hw-space-sm, 16px) 1rem;
+  }
+  .hw-wallet .lib-top { flex-wrap: wrap; margin: 0.15rem 0 0.55rem; }
   .hw-wallet .lib-h1 { font-size: 44px; }
   .hw-wallet .lib-top-r { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .hw-wallet .lib-top-r .pri { grid-column: 1 / -1; }
   .hw-wallet .m2w-stats { grid-template-columns: 1fr; }
   .hw-wallet .m2w-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; }
   .hw-wallet .m2w-l h3 { font-size: 19px; }
+  /* Wrap wallet tabs — do not mid-slice Activity at the right edge. */
+  .hw-wallet .m2w-tabs { overflow-x: visible; }
+  .hw-wallet .lib-tabs { width: 100%; max-width: 100%; }
 }
 @media (max-width: 560px) {
   .hw-wallet .m2w-packs { grid-template-columns: minmax(0, 1fr); }

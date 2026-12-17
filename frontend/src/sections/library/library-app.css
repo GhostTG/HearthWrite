@@ -250,7 +250,8 @@ html body.hw-library-react-shell {
 }
 .hw-library-app .lib-hero .lib-rail,
 .hw-library-app .lib-panel .lib-rail { margin-inline: 44px; }
-.hw-library-app .lib-prog-rail { --rail-mid: 50%; }
+/* Progress cards need cover + title side by side — not shelf --cw (⅓ rail). */
+.hw-library-app .lib-prog-rail { --rail-mid: 50%; --cw: min(300px, 82cqi); }
 .hw-library-app .lib-face-rail { --rail-mid: calc(var(--rail-top) + var(--cw) * 0.75); }
 
 .hw-library-app .rail-frame {
@@ -747,4 +748,16 @@ html body.hw-library-react-shell {
 
 @media (max-width: 1040px) {
   .hw-library-app .lchips { grid-template-columns: 1fr; }
+}
+
+/* Short landscape: denser Library chrome so progress cards aren't scrap-clipped. */
+@media (max-height: 500px) and (max-width: 960px) {
+  .hw-library-app .lib-top { margin: 6px 0 4px; }
+  .hw-library-app .lib-h1 { font: 600 clamp(28px, 4.5vw, 40px) / 1.05 var(--disp); }
+  .hw-library-app .lib-hero { padding-bottom: 8px; }
+  .hw-library-app .lib-hero .csh { min-height: 0; }
+  .hw-library-app .lib-prog-rail { --cw: min(280px, 78cqi); }
+  .hw-library-app .lib-hero .pcard { --pcw: 96px; gap: 12px; padding: 10px; }
+  .hw-library-app .pc-well { padding: 8px; }
+  .hw-library-app .pc-t { font: 700 20px / 1.05 var(--disp); }
 }

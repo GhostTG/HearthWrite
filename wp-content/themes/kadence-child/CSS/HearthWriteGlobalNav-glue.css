@@ -383,8 +383,13 @@ button.wnav-av {
 .wnav-notif:not(:has([data-hw-nav-notif-unread])) .wnav-ib.bell i {
   display: none;
 }
-/* Desktop kill-switch: phone tabbar/more stay out of the layout above 720. */
-@media (min-width: 721px) {
+/*
+ * Desktop kill-switch: hide phone tabbar except on short touch landscape
+ * (phone sideways is often 844×390 — wider than 720).
+ */
+@media (min-width: 721px) and (min-height: 501px),
+  (min-width: 721px) and (hover: hover),
+  (min-width: 961px) {
 .hw-phone-tabbar,
 .hw-phone-tabbar__hump,
 .hw-phone-tab,
@@ -395,7 +400,7 @@ button.wnav-av {
   pointer-events: none !important;
 }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.single-story.hw-global-nav-active {
     --hw-phone-dock-fill: var(--hw-story-void, #070303);
     --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
@@ -408,16 +413,24 @@ button.wnav-av {
     margin: 0 !important;
   }
   body.hw-global-nav-active:not(.single-chapter) {
-    padding-bottom: calc(var(--hw-phone-tab-h) + 2rem);
+    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden !important;
+    height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px)); max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+    padding-bottom: var(--hw-phone-clear-h);
   }
-  .hw-global-nav__menu-toggle,
-  .hw-global-nav__wallet {
-    display: none;
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site,
+  body.footer-on-bottom.hw-global-nav-active:not(.single-chapter) #wrapper.site,
+  body.footer-on-bottom.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site {
+    flex: 1 1 auto; min-height: 0 !important; height: auto !important; max-height: none !important;
+    display: flex; flex-direction: column; overflow: hidden !important; padding-bottom: 0; box-sizing: border-box;
   }
-  /* Bell stays reachable on phone; avatar opens the account menu, not this panel. */
-  .hw-global-nav__notif {
-    display: inline-flex;
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) { flex: 0 0 auto; position: relative; top: auto; }
+  body.hw-global-nav-active:not(.single-chapter) #inner-wrap {
+    flex: 1 1 auto; min-height: 0; overflow-x: clip !important; overflow-y: auto !important;
+    padding-bottom: 2.75rem; scroll-padding: 0.35rem 0 2.75rem; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
   }
+  .hw-global-nav__menu-toggle, .hw-global-nav__wallet { display: none; }
+  .hw-global-nav__notif { display: inline-flex; }
   .hw-global-nav__inner {
     min-height: var(--hw-phone-top-h);
     gap: 8px;
@@ -455,6 +468,13 @@ button.wnav-av {
   .hw-phone-account-badge {
     display: none !important;
   }
+  /* Clay pages: opaque dock so page text never ghosts through the tab plate. */
+  body.hw-global-nav-active {
+    --hw-phone-dock-fill: var(--room);
+    --hw-phone-dock-ink: var(--text);
+    --hw-phone-dock-ink-muted: var(--muted);
+  }
+
   .hw-phone-tabbar {
     /*
       Tight well: SVG R=26 @ cy=30/38, plate y=34.

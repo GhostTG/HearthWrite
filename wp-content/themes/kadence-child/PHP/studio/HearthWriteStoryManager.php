@@ -579,7 +579,7 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
         return [
             'story' => [
                 'id' => $story_id,
-                'title' => $post ? get_the_title($post) : '',
+                'title' => hw_plain_display_text($post ? get_the_title($post) : ''),
                 'status' => $post ? (string) $post->post_status : '',
                 'author' => (string) ($workspace['author'] ?? ''),
                 'story_status' => (string) ($workspace['story_status'] ?? ''),
@@ -684,8 +684,8 @@ if (!function_exists('hw_story_manager_preview_html')) {
         $html = hw_story_manager_mentions_to_text($source, $story_id);
         $html = apply_filters('the_content', $html);
         return [
-            'title' => get_the_title($post),
-            'story_title' => get_the_title($story_id),
+            'title' => hw_plain_display_text(get_the_title($post)),
+            'story_title' => hw_plain_display_text(get_the_title($story_id)),
             'html' => $html,
         ];
     }
@@ -936,7 +936,7 @@ if (!function_exists('hw_story_manager_ajax_search')) {
                 $results[] = [
                     'kind' => 'chapter',
                     'id' => (int) $cid,
-                    'title' => get_the_title((int) $cid),
+                    'title' => hw_plain_display_text(get_the_title((int) $cid)),
                     'snippet' => wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', (int) $cid)), 18),
                 ];
             }
@@ -954,7 +954,7 @@ if (!function_exists('hw_story_manager_ajax_search')) {
                 $results[] = [
                     'kind' => 'chapter',
                     'id' => $cid,
-                    'title' => get_the_title($cid),
+                    'title' => hw_plain_display_text(get_the_title($cid)),
                     'snippet' => (string) get_post_meta($cid, 'hw_chapter_summary', true),
                 ];
             }

@@ -857,22 +857,44 @@ body.hw-author-dashboard-page main.site-main > header {
     max-width: 100%;
   }
 
+  /*
+   * Phone/tablet Studio nav: keep it in normal flow as a horizontal rail.
+   * The previous fixed overlay sat on top of "Writing Studio" and KPI cards.
+   */
   .hw-author-dash__sidebar {
-    display: none;
-    position: fixed;
-    top: calc(var(--hw-global-nav-h, 68px) + 8px);
-    left: 12px;
-    right: 12px;
-    z-index: 11000;
-    max-height: calc(100vh - var(--hw-global-nav-h, 68px) - 24px);
-    overflow: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    display: block;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    z-index: auto;
+    max-height: none;
+    margin: 0 0 12px;
+    overflow: visible;
   }
-  .hw-author-dash__sidebar::-webkit-scrollbar {
-    width: 0;
-    height: 0;
-    display: none;
+
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.15rem 0.1rem 0.35rem;
+    margin: 0;
+    scrollbar-width: thin;
+  }
+
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li {
+    flex: 0 0 auto;
+  }
+
+  /* Without nowrap, tablet/landscape widths crush labels into stacked letters. */
+  .hw-author-dash__sidebar .hw-author-dash__nav-link {
+    white-space: nowrap;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.9rem;
   }
 
   .hw-author-dash.is-sidebar-open .hw-author-dash__sidebar {
@@ -904,22 +926,9 @@ body.hw-author-dashboard-page main.site-main > header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Rail is always visible on phone; hide the floating hamburger FAB. */
   .hw-author-dash__sidebar-toggle {
-    display: inline-flex;
-    position: fixed;
-    bottom: 18px;
-    right: 18px;
-    z-index: 11001;
-    width: 48px;
-    height: 48px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--cline);
-    border-radius: var(--hw-radius-pill);
-    background: var(--surface);
-    color: var(--clink);
-    box-shadow: var(--raised);
-    cursor: pointer;
+    display: none !important;
   }
 }
 
@@ -3053,21 +3062,22 @@ body.hw-author-dashboard-page main.site-main > header {
     max-width: 100%;
   }
 
-  .hw-author-dash__nav ul {
+  .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.4rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
+    overflow-x: visible;
+    overflow-y: visible;
     padding: 0.15rem 0.1rem 0.45rem;
     margin: 0;
-    scrollbar-width: thin;
     max-width: 100%;
   }
 
-  .hw-author-dash__nav li {
+  .hw-author-dash__nav li,
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li {
     flex: 0 0 auto;
   }
 
@@ -3163,7 +3173,7 @@ body.hw-author-dashboard-page main.site-main > header {
 }
 .hw-author-dash .lib-h1 {
   margin: 0;
-  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  font: 600 clamp(44px, 5vw, 62px) / 1.12 var(--disp);
   letter-spacing: -0.005em;
   color: var(--text);
 }
@@ -3595,8 +3605,18 @@ body.hw-author-dashboard-page main.site-main > header {
   }
 }
 @media (max-width: 900px) {
+  /*
+   * Overview uses display:contents so sidebar + body share __cols.
+   * Keep them stacked: body at 1/-1 on the same row as the sidebar
+   * sat the rail through the KPI gap ("ghost" Almanac/Community labels).
+   */
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
   .hw-author-dash[data-hw-ad-panel="overview"] .hw-ad-overview__body {
     grid-column: 1 / -1;
+    grid-row: 3;
   }
   .hw-studio-mom__head {
     flex-direction: column;
@@ -3605,4 +3625,141 @@ body.hw-author-dashboard-page main.site-main > header {
   .hw-studio-ins {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+@media (max-width: 720px) {
+  /* Cormorant at line-height 1 clips ascenders ("Writing Studio" sliced at top). */
+  .hw-author-dash .lib-h1 {
+    line-height: 1.12;
+    overflow: visible;
+  }
+
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    padding-inline: var(--hw-phone-pad, 16px);
+  }
+
+  /* Two-up KPIs with 40px icons were ~47px wide for labels → stacked letters. */
+  .hw-studio-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hw-studio-kpi {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .hw-studio-kpi__label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .hw-studio-kpi__value {
+    font-size: 24px;
+  }
+
+  .hw-studio-ico {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Phone landscape: densify so tabs + first KPIs fit the short viewport. */
+@media (max-height: 500px) and (max-width: 960px) {
+  .hw-author-dash__cols { grid-template-columns: minmax(0, 1fr); }
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    padding: 0 var(--hw-phone-pad, 16px) 0.35rem;
+    min-height: 0;
+  }
+  .hw-studio-pagehead { margin: 0; gap: 0.15rem; }
+  .hw-author-dash .lib-h1 {
+    font-size: clamp(1.05rem, 3.8vh, 1.4rem);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .hw-author-dash .lib-top-r { gap: 0.2rem; }
+  .hw-author-dash .lib-top-r .cbtn,
+  .hw-author-dash .lib-seg a {
+    min-height: 1.3rem;
+    padding: 0 0.45rem;
+    font-size: 0.65rem;
+  }
+  .hw-author-dash__sidebar {
+    display: block;
+    position: static;
+    margin: 0 0 0.1rem;
+    overflow: visible;
+  }
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .hw-author-dash[data-hw-ad-panel="overview"] .hw-ad-overview__body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  /* Intentional horizontal rail: whole-label peek past Art; fade trailing edge. */
+  .hw-author-dash__sidebar .hw-author-dash__nav ul,
+  .hw-author-dash__sidebar ul,
+  .hw-author-dash__nav ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.1rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 1.25rem 0.1rem 0;
+    scroll-padding-inline: 6px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
+    mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
+  }
+  .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
+  .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
+  .hw-author-dash__sidebar .hw-author-dash__nav li,
+  .hw-author-dash__sidebar li { flex: 0 0 auto; scroll-snap-align: start; }
+  .hw-author-dash__nav-link {
+    white-space: nowrap;
+    min-height: 1.15rem;
+    padding: 0.06rem 0.28rem;
+    font-size: 0.54rem;
+  }
+  .hw-author-dash__nav-count { font-size: 0.48rem; padding: 0 0.2rem; min-width: 0; }
+  .hw-author-dash__nav-icon { display: none; }
+  .hw-studio-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.2rem;
+    margin: 0;
+  }
+  .hw-studio-kpi {
+    min-height: 0;
+    padding: 0.15rem 0.35rem;
+    column-gap: 0.25rem;
+  }
+  .hw-studio-kpi__value { font-size: 0.95rem; line-height: 1.1; }
+  .hw-studio-kpi__label { white-space: normal; overflow-wrap: anywhere; font-size: 0.58rem; line-height: 1.1; }
+  .hw-studio-ico { display: none; }
+  .hw-author-dash :is(.hw-studio-pagehead, .hw-author-dash__sidebar, .hw-studio-kpi, .lib-slab) {
+    scroll-margin-top: 0.35rem;
+  }
+  /* Keep momentum chart short so the next slab peeks instead of an empty void. */
+  .hw-studio-mom,
+  .hw-ad-momentum-chart__body,
+  .hw-ad-momentum-chart__plot {
+    max-height: min(32vh, 7.75rem);
+  }
+  .hw-studio-mom { overflow: hidden; margin-bottom: 0.25rem; }
+  .hw-ad-chart { max-height: 5.75rem; }
+  .hw-studio-hero { margin-bottom: 0.25rem; }
+  /* Desktop shelf covers (~234px) leave an empty void under "Your top stories". */
+  .hw-studio-slab .shelf.clay-rail { --cw: 4.25rem; }
+  .hw-studio-slab .shelf.clay-rail :is(.rail-track > .plank, .cplank) { display: none; }
+  .hw-studio-slab .shelf.clay-rail :is(.bk, .cov, .cvl) { max-height: 6.4rem; }
+  .hw-studio-slab .shelf.clay-rail :is(.meta, .cap) { display: none; }
+  .hw-studio-slab .shelf.clay-rail .books.books--cin,
+  .hw-studio-slab .shelf.clay-rail :is(.rail, .rail-track, .shelf-band) { max-height: 6.75rem; min-height: 0; }
 }

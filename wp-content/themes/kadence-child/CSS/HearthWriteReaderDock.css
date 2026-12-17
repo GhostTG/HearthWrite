@@ -644,12 +644,37 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) {
   .hw-rd-dock {
+    z-index: 12020;
     min-height: calc(var(--rd-pill-h) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     box-sizing: border-box;
     background: var(--room);
+  }
+
+  .hw-rd-pill {
+    margin-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Progress flush to the phone edge; site tabbar must not cover dock controls. */
+  body.single-chapter .hw-rd-top { top: 0; }
+  /* Live admin-bar height (0 when the bar is absolute and scrolled away). */
+  body.admin-bar.single-chapter .hw-rd-top,
+  body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
+    top: var(--hw-admin-bar-live, 0px);
+  }
+  body.single-chapter .hw-phone-tabbar,
+  body.single-chapter .hw-phone-tabbar__hump,
+  body.single-chapter .hw-phone-tab,
+  body.single-chapter .hw-phone-more {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  body.single-chapter .hw-rd-foot .hw-chapter-like-button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   body.hw-distraction-free .hw-rd-dock {
@@ -706,6 +731,56 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hw-rd-tile { height: 72px; }
   .hw-rd-fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phone portrait: dock in-flow at bottom; prose scrolls above it. */
+@media (max-width: 767px) and (min-height: 501px) {
+  .hw-chapter-reader.hw-rd {
+    display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; overflow: hidden;
+    gap: 0; background: var(--room);
+    height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+    max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+  }
+  .hw-rd-top { order: 1; position: relative; top: auto; flex: none; z-index: 30; }
+  .hw-rd-main.hw-chapter-main {
+    order: 2; position: relative; z-index: 1; flex: 1 1 auto; min-height: 0;
+    overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch;
+    padding-bottom: 1.25rem; background: var(--room); mask-image: none;
+    isolation: isolate; contain: paint; clip-path: inset(0);
+  }
+  /* filter:brightness expands paint past overflow clip and under the dock. */
+  .hw-rd .hw-reader-stream {
+    padding-bottom: 1.5rem !important;
+    filter: none !important;
+  }
+  .hw-rd-para { overflow: visible; }
+  .hw-rd-dock {
+    order: 3; position: relative !important; left: auto; right: auto; bottom: auto; z-index: 40;
+    flex: none; min-height: 0; margin: 0; isolation: isolate;
+    background: var(--room); box-shadow: 0 -12px 18px var(--room);
+    padding: 10px 8px max(12px, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
+  }
+  .hw-rd-pill { margin-bottom: 0; background: color-mix(in srgb, var(--surface) 98%, var(--room)); }
+}
+
+/* Short landscape: dock under progress — never covers title/prose. */
+@media (max-height: 500px) {
+  .hw-chapter-reader.hw-rd {
+    display: flex; flex-direction: column; padding-bottom: 0; min-height: 100dvh;
+    height: auto; max-height: none; overflow: visible;
+  }
+  .hw-rd-top { order: 1; position: sticky; top: var(--hw-admin-bar-live, 0px); z-index: 70; flex: none; }
+  .hw-rd-dock {
+    order: 2; position: relative; left: auto; right: auto; bottom: auto; z-index: 2;
+    flex: none; min-height: 0; margin: 0 0 10px; padding: 6px 8px 10px;
+    background: var(--room); isolation: isolate;
+  }
+  .hw-rd-pill { margin-bottom: 0; }
+  .hw-rd-main.hw-chapter-main {
+    order: 3; position: relative; z-index: 1; flex: 1 1 auto; min-height: 0;
+    overflow: visible; padding-top: 4px; padding-bottom: 24px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

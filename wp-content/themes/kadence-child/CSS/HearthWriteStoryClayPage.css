@@ -852,6 +852,12 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 }
 
 @media (max-width: 720px) {
+  .hw-story-related,
+  .hw-story-related__card,
+  .hw-story-related__link {
+    scroll-margin-top: 0.5rem;
+  }
+
   .hw-story-page {
     padding: 14px 14px 8px;
     zoom: 1;
@@ -875,13 +881,13 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   .hw-story-hero {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 22px;
-    padding: 22px 18px 26px;
+    gap: 12px;
+    padding: 12px 14px 16px;
   }
 
   .hw-story-hero__side,
   .hw-story-hero__cover {
-    width: min(236px, 100%);
+    width: min(168px, 44vw);
   }
 
   .hw-story-hero__main {
@@ -922,7 +928,10 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   }
 
   .hw-story-title {
-    font-size: clamp(38px, 11vw, 52px);
+    font-size: clamp(1.7rem, 8vw, 2.2rem);
+  }
+  .hw-story-summary {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   }
 
   .hw-story-progress {
