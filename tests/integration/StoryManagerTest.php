@@ -588,8 +588,13 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->become_user($author);
         $story = $this->make_story([
             'post_author' => $author,
-            'post_title' => 'Safe </script><script>alert(1)</script> Title',
+            'post_title' => 'Safe Boot Title',
         ]);
+        update_post_meta($story, 'hw_story_manager_brief', wp_json_encode([
+            'premise' => 'Safe </script><script>alert(1)</script> Premise',
+            'promise' => '',
+            'ending' => '',
+        ]));
 
         $html = hw_story_manager_render_root($author, $story, 'focus');
 
