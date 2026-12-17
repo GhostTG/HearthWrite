@@ -7,6 +7,7 @@ import { Text } from "../../primitives/Text";
 import type { CardDTO } from "../../types/card";
 import type { LibraryListDTO, LibraryPayload, LibraryTabId } from "../../types/library";
 import { LibraryListCta } from "./LibraryListCta";
+import { ArrowRightIcon } from "./libraryIcons";
 import { LibraryListsSlab } from "./LibraryListsSlab";
 import { LibraryProgressCard } from "./LibraryProgressCard";
 import { LibraryReadingSlab } from "./LibraryReadingSlab";
@@ -53,6 +54,8 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shelfRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const phoneTabsRef = useRef<HTMLDivElement>(null);
+  const [morePhoneTabs, setMorePhoneTabs] = useState(false);
   useCinematicViewport(stageRef);
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
   const [prevPayloadLists, setPrevPayloadLists] = useState(payload.lists);
@@ -100,6 +103,22 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const shelvedCount = shelvedStoryCount(payload, hidden);
   const activeMeta = TAB_META.find((row) => row.id === tab) ?? TAB_META[0];
   const phoneTabs = TAB_META.filter((def) => PHONE_TAB_IDS.includes(def.id));
+
+  useEffect(() => {
+    const scroller = phoneTabsRef.current;
+    if (!scroller) return;
+    const sync = () => {
+      setMorePhoneTabs(scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1);
+    };
+    sync();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    observer?.observe(scroller);
+    window.addEventListener("resize", sync);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
 
   const phoneStories = useMemo(
     () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
@@ -264,25 +283,48 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           className="hw-library-app__gallery hw-library-app__phone-only"
           data-hw-section="library.shelves"
         >
-          <div className="hw-library-app__phone-tabs" role="tablist" aria-label="Library lists">
-            {phoneTabs.map((def) => {
-              const selected = tab === def.id;
-              const label = PHONE_LABELS[def.id] || def.label;
-              return (
-                <button
-                  key={def.id}
-                  type="button"
-                  role="tab"
-                  id={`hw-lib-phone-tab-${def.id}`}
-                  aria-selected={selected}
-                  aria-controls={`hw-lib-phone-panel-${def.id}`}
-                  className={`hw-library-app__phone-tab${selected ? " is-active" : ""}`}
-                  onClick={() => selectTab(def.id)}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className="hw-library-app__phone-tabs-wrap">
+            <div
+              ref={phoneTabsRef}
+              className="hw-library-app__phone-tabs"
+              role="tablist"
+              aria-label="Library lists"
+              onScroll={(event) => {
+                const scroller = event.currentTarget;
+                setMorePhoneTabs(scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1);
+              }}
+            >
+              {phoneTabs.map((def) => {
+                const selected = tab === def.id;
+                const label = PHONE_LABELS[def.id] || def.label;
+                return (
+                  <button
+                    key={def.id}
+                    type="button"
+                    role="tab"
+                    id={`hw-lib-phone-tab-${def.id}`}
+                    aria-selected={selected}
+                    aria-controls={`hw-lib-phone-panel-${def.id}`}
+                    className={`hw-library-app__phone-tab${selected ? " is-active" : ""}`}
+                    onClick={() => selectTab(def.id)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="hw-library-app__phone-tabs-next"
+              aria-label="Scroll to more library lists"
+              disabled={!morePhoneTabs}
+              onClick={() => phoneTabsRef.current?.scrollBy({
+                left: phoneTabsRef.current.clientWidth,
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              })}
+            >
+              <ArrowRightIcon />
+            </button>
           </div>
 
           <div

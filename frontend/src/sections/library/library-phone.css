@@ -35,10 +35,19 @@
   display: none;
 }
 
+.hw-library-app__phone-tabs-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
 .hw-library-app__phone-tabs {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   gap: 0.45rem;
+  min-width: 0;
   overflow-x: auto;
   padding: 0.15rem 0 0.35rem;
   scroll-snap-type: x mandatory;
@@ -48,6 +57,25 @@
 
 .hw-library-app__phone-tabs::-webkit-scrollbar {
   display: none;
+}
+
+.hw-library-app .hw-library-app__phone-tabs-next {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hw-library-app .hw-library-app__phone-tabs-next:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .hw-library-app__phone-tab {
