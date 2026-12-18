@@ -371,7 +371,7 @@ a.wp2-pill--link:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 260px;
   gap: 24px;
-  align-items: stretch;
+  align-items: center;
   margin-top: 14px;
   padding: 28px 30px;
   border-radius: var(--radius);
@@ -421,20 +421,21 @@ a.wp2-pill--link:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  align-self: stretch;
-  justify-content: flex-end;
+  align-self: center;
+  justify-content: center;
   min-width: 0;
-  padding: 18px;
+  padding: 20px 18px;
   border-radius: var(--r-shelf);
   background: var(--well);
   box-shadow: var(--recess);
 }
 
 .wp2 .k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
-  font: 700 11px/1 var(--ui);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 12px/1.2 var(--ui);
 }
 
 .wp2-clock {

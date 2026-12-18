@@ -1,3 +1,5 @@
+import type { StoryManagerPayload } from "../../sections/story-manager/types";
+
 export type StoryManagerShell = "embedded" | "focus";
 
 export type StoryManagerBoot = {
@@ -10,6 +12,7 @@ export type StoryManagerBoot = {
   focusEnabled: boolean;
   focusUrl: string;
   manageUrl: string;
+  initialPayload?: StoryManagerPayload | null;
 };
 
 declare global {
@@ -28,15 +31,20 @@ function normalizeShell(value: unknown): StoryManagerShell {
 export function getStoryManagerBoot(rootEl?: HTMLElement | null): StoryManagerBoot {
   const boot = window.HearthwriteStoryManager || {};
   const attrShell = rootEl?.getAttribute("data-shell");
+  const attrStoryId = rootEl?.getAttribute("data-story-id");
+  const payload = boot.initialPayload && typeof boot.initialPayload === "object" && boot.initialPayload.story
+    ? boot.initialPayload
+    : null;
   return {
     ajaxUrl: String(boot.ajaxUrl || "/wp-admin/admin-ajax.php"),
     nonce: String(boot.nonce || ""),
     storyManagerNonce: String(boot.storyManagerNonce || ""),
     storyNonce: String(boot.storyNonce || ""),
-    storyId: Number(boot.storyId || 0),
+    storyId: Number(boot.storyId || attrStoryId || 0),
     shell: normalizeShell(boot.shell || attrShell || "embedded"),
     focusEnabled: boot.focusEnabled !== false,
     focusUrl: String(boot.focusUrl || ""),
     manageUrl: String(boot.manageUrl || ""),
+    initialPayload: payload,
   };
 }

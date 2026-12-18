@@ -87,16 +87,25 @@ export function deskShellExit(input: {
   const library = input.utility === "library";
   const utility: DeskUtility = input.utility === "details" || input.utility === "import" ? input.utility : null;
   const mode: DeskMode = library ? "pieces" : input.mode;
+  let target = "";
   if (embedded && input.focusEnabled && input.focusUrl && (mode !== "overview" || utility)) {
-    return focusDeskHref(input.focusUrl, {
+    target = focusDeskHref(input.focusUrl, {
       mode,
       chapterId: input.chapterId,
       entryId: input.entryId,
       utility,
     });
+  } else if (!embedded && input.mode === "overview" && !utility && input.manageUrl) {
+    target = input.manageUrl;
   }
-  if (!embedded && input.mode === "overview" && !utility && input.manageUrl) return input.manageUrl;
-  return "";
+  if (!target || typeof window === "undefined") return target;
+  try {
+    const dest = new URL(target, window.location.origin);
+    if (dest.pathname === window.location.pathname && dest.search === window.location.search) return "";
+  } catch {
+    return "";
+  }
+  return target;
 }
 
 export type PanePrefs = {

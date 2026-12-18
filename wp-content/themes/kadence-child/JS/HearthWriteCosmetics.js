@@ -312,6 +312,11 @@
             html.setAttribute("data-hw-scheme", "dark");
             try { localStorage.setItem("hw:sitePalette", "dark"); } catch (e) {}
           }
+          if (typeof window.__hwSyncThemeColor === "function") {
+            window.requestAnimationFrame(function () {
+              window.__hwSyncThemeColor();
+            });
+          }
           root.querySelectorAll("[data-hw-room-theme-equip]").forEach(function (b) {
             var on = b.getAttribute("data-hw-room-theme-equip") === key;
             b.disabled = on;

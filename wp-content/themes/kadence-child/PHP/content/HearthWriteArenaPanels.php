@@ -115,7 +115,7 @@ function hw_arena_render_hub_panel($prompt, $meta, $mine, $progress, $opts = [])
                     </div>
                     <?php if ($ends_ts > 0 && $left > 0): ?>
                         <div class="wp2-hero__clock" role="timer" aria-label="<?php echo esc_attr($ends_label); ?>">
-                            <span class="k"><?php esc_html_e('Closes in', 'default'); ?></span>
+                            <span class="k"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg><?php esc_html_e('Closes in', 'default'); ?></span>
                             <div class="wp2-clock">
                                 <?php if ($clock_days > 0): ?>
                                     <div><b><?php echo esc_html((string) $clock_days); ?></b><span><?php echo esc_html(_n('day', 'days', $clock_days, 'default')); ?></span></div>

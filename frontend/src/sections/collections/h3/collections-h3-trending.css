@@ -297,17 +297,21 @@
   .hw-h3 .ch-nav-item { flex: none; width: auto; }
 }
 @media (max-width: 640px) {
-  .hw-h3 .ch-stage { padding: 16px; }
-  .hw-h3 .ch-lead { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .hw-h3 .ch-stage { padding: 16px; overflow: visible; }
+  .hw-h3 .ch-lead { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: start; }
   .hw-h3 .ch-lead-cov,
-  .hw-h3 .ch-cov-frame { width: 140px; }
+  .hw-h3 .ch-cov-frame { width: 112px; }
   .hw-h3 .ch-nav-item,
   .hw-h3 .ch-side-all,
   .hw-h3 .ch-btn { min-height: 44px; }
-  .hw-h3 .ch-cov-frame .wtr-pin { width: 44px; height: 44px; opacity: 1; transform: none; }
+  .hw-h3 .ch-cov-frame .wtr-pin { width: 28px; height: 28px; top: auto; bottom: 6px; right: 6px; opacity: 1; transform: none; }
   .hw-h3 .ch-stage .crown-open { flex-wrap: wrap; }
   .hw-h3 :is(.ch-tl, .ch-au) { overflow-wrap: anywhere; }
-  .hw-h3 .ch-tl { font-size: 28px; }
+  .hw-h3 .ch-tl { font-size: 26px; }
+  .hw-h3 .ch-blurb { line-height: 1.45; -webkit-line-clamp: 3; }
+  .hw-h3 .ch-acts { gap: 8px; }
+  .hw-h3 .ch-btn { padding: 0 14px; font-size: 13px; }
+  .hw-h3 .ch-btn.pri { padding: 0 16px; }
   .hw-h3 .ch-mini-cov { width: 100%; }
   .hw-h3 .ch-mm a { min-height: 44px; }
 }

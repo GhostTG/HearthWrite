@@ -1058,6 +1058,7 @@ if (!function_exists('hw_story_manager_render_root')) {
         if (function_exists('hw_frontend_enqueue_island')) {
             hw_frontend_enqueue_island('story-manager');
         }
+        $manage_url = function_exists('hw_story_manager_manage_url') ? hw_story_manager_manage_url($story_id) : home_url('/studio/');
         $boot = [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hw_ad_chapters'),
@@ -1067,19 +1068,13 @@ if (!function_exists('hw_story_manager_render_root')) {
             'shell' => $shell,
             'focusEnabled' => $focus_on,
             'focusUrl' => function_exists('hw_story_manager_focus_url') ? hw_story_manager_focus_url($story_id) : '',
-            'manageUrl' => function_exists('hw_story_manager_manage_url') ? hw_story_manager_manage_url($story_id) : '',
+            'manageUrl' => $manage_url,
+            'initialPayload' => ($story_id > 0 && function_exists('hw_story_manager_bootstrap_payload')) ? hw_story_manager_bootstrap_payload($story_id) : null,
         ];
         ob_start();
         ?>
-        <div
-            id="hw-story-manager-root"
-            class="hw-story-manager-mount hw-story-manager-mount--<?php echo esc_attr($shell); ?>"
-            data-story-id="<?php echo esc_attr((string) $story_id); ?>"
-            data-shell="<?php echo esc_attr($shell); ?>"
-        ></div>
-        <script>
-        window.HearthwriteStoryManager = <?php echo wp_json_encode($boot); ?>;
-        </script>
+        <div id="hw-story-manager-root" class="hw-story-manager-mount hw-story-manager-mount--<?php echo esc_attr($shell); ?>" data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-shell="<?php echo esc_attr($shell); ?>"><div class="hw-sm-boot-state" role="status" aria-live="polite"><p class="hw-sm-boot-state__title"><?php esc_html_e('Opening Story Editor…', 'default'); ?></p><p class="hw-sm-boot-state__hint" hidden><?php esc_html_e('The editor is taking longer than expected to load.', 'default'); ?></p><div class="hw-sm-boot-state__actions" hidden><button type="button" class="hw-sm-btn" onclick="window.location.reload()"><?php esc_html_e('Reload', 'default'); ?></button><a class="hw-sm-btn" href="<?php echo esc_url($manage_url); ?>"><?php esc_html_e('Back to Studio', 'default'); ?></a></div><noscript><p><?php esc_html_e('JavaScript is required to open the Story Editor.', 'default'); ?></p></noscript></div></div>
+        <script>window.HearthwriteStoryManager=<?php echo wp_json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;setTimeout(function(){var s=document.querySelector('#hw-story-manager-root>.hw-sm-boot-state');if(!s)return;s.querySelectorAll('[hidden]').forEach(function(e){e.hidden=false;});},12000);</script>
         <?php
         return (string) ob_get_clean();
     }

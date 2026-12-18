@@ -649,24 +649,24 @@ function hw_story_hero_shortcode_html($atts = []) {
     <?php $hw_has_lore_map = function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id); ?>
     <div class="hw-story-stage lib-slab">
     <nav class="hw-tabs" data-hw-tabs role="tablist" aria-label="<?php echo esc_attr__('Story sections', 'default'); ?>">
-        <button class="is-active" type="button" role="tab" data-tab="chapters"><?php esc_html_e('Contents', 'default'); ?></button>
-        <button type="button" role="tab" data-tab="reviews"><?php esc_html_e('Reviews', 'default'); ?></button>
-        <button type="button" role="tab" data-tab="overview"><?php esc_html_e('About', 'default'); ?></button>
-        <button type="button" role="tab" data-tab="stats"><?php esc_html_e('Stats', 'default'); ?></button>
+        <button class="is-active" type="button" role="tab" aria-selected="true" data-tab="overview"><?php esc_html_e('About', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="chapters"><?php esc_html_e('Contents', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="reviews"><?php esc_html_e('Reviews', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="stats"><?php esc_html_e('Stats', 'default'); ?></button>
         <?php if (function_exists('hw_story_art_tab_enabled') ? hw_story_art_tab_enabled() : apply_filters('hw_story_art_tab_enabled', true)) : ?>
-        <button type="button" role="tab" data-tab="art"><?php esc_html_e('Art', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="art"><?php esc_html_e('Art', 'default'); ?></button>
         <?php endif; ?>
         <?php if ($hw_has_lore_map) : ?>
-        <button type="button" role="tab" data-tab="lore"><?php esc_html_e('Lore', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="lore"><?php esc_html_e('Lore', 'default'); ?></button>
         <?php endif; ?>
-        <button type="button" role="tab" data-tab="community"><?php esc_html_e('Community', 'default'); ?></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="community"><?php esc_html_e('Community', 'default'); ?></button>
     </nav>
 
     <div class="hw-tab-panels">
 
         <!-- CONTENTS -->
         <?php $hw_next_sched = hw_story_next_scheduled_chapter_info((int) $story_id); ?>
-        <section class="hw-tab-panel is-active" data-panel="chapters">
+        <section class="hw-tab-panel" data-panel="chapters">
             <div class="hw-story-contents">
                 <div class="hw-story-contents__head">
                     <div class="hw-story-contents__title-row">
@@ -838,7 +838,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </section>
 
         <!-- ABOUT -->
-        <section class="hw-tab-panel" data-panel="overview">
+        <section class="hw-tab-panel is-active" data-panel="overview">
             <?php echo hw_story_clay_about_panel($story_id, $clay_m); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </section>
 

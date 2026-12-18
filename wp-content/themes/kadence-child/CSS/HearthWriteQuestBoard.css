@@ -1,4 +1,4 @@
-﻿/* Currency product name: Embers (internal helpers remain hw_hearthcoin_*). */
+/* Currency product name: Embers (internal helpers remain hw_hearthcoin_*). */
 
 /* Jobs Board uses the shared dark/light clay token set. */
 body.hw-quest-board-page,
@@ -320,9 +320,9 @@ body.hw-job-board-page :is(
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--raised);
-  padding: 12px 22px 22px;
+  padding: 18px 24px 24px;
 }
-.hw-qb.md-jobs .lib-slab + .lib-slab { margin-top: 24px; }
+.hw-qb.md-jobs .lib-slab + .lib-slab { margin-top: 28px; }
 
 .hw-qb.md-jobs .cbtn {
   min-height: 44px;
@@ -357,8 +357,8 @@ body.hw-job-board-page :is(
 .hw-qb.md-jobs .jd5-stats {
   display: grid;
   grid-template-columns: 1.25fr 1.25fr 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 .hw-qb.md-jobs .jc-stat { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .hw-qb.md-jobs .jc-stat > div { min-width: 0; overflow: hidden; }
@@ -386,9 +386,8 @@ body.hw-job-board-page :is(
 .hw-qb.md-jobs .jc-stat b small {
   margin-left: 5px;
   color: var(--clink);
-  font: 700 12px/1 var(--ui);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 13px/1 var(--ui);
+  letter-spacing: 0;
 }
 .hw-qb.md-jobs .jc-stat > div > span {
   display: block;
@@ -410,7 +409,11 @@ body.hw-job-board-page :is(
   background: var(--well);
   box-shadow: var(--recess);
 }
-.hw-qb.md-jobs .jd5-prog { padding: 14px 16px; }
+.hw-qb.md-jobs .jd5-prog {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+}
 .hw-qb.md-jobs .jc-acc {
   --pcw: 76px;
   display: grid;
@@ -422,6 +425,9 @@ body.hw-job-board-page :is(
   background: var(--surface);
   box-shadow: var(--raised);
   min-width: 0;
+}
+.hw-qb.md-jobs .jc-acc.jc-acc--no-cover {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .hw-qb.md-jobs .jc-acc > .cbtn {
   min-width: 112px;
@@ -508,8 +514,8 @@ body.hw-job-board-page :is(
 
 .hw-qb.md-jobs .jd5-off {
   display: grid;
-  gap: 12px;
-  padding: 14px 18px 16px;
+  gap: 14px;
+  padding: 18px 20px 20px;
 }
 .hw-qb.md-jobs .jd5-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .hw-qb.md-jobs .jd5-cnt { color: var(--muted); font: 700 12px/1 var(--ui); }
@@ -544,9 +550,8 @@ body.hw-job-board-page :is(
 .hw-qb.md-jobs .jc-ow b { font: 700 22px/1 var(--ui); color: var(--text); }
 .hw-qb.md-jobs .jc-ow small {
   color: var(--clink);
-  font: 700 10px/1 var(--ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 12px/1.2 var(--ui);
+  letter-spacing: 0;
 }
 .hw-qb.md-jobs .jd5-off > .cbtn { width: 100%; min-height: 44px; }
 .hw-qb.md-jobs .jd5-empty { color: var(--muted); font: 700 13px/1.3 var(--ui); }
@@ -897,9 +902,9 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
 .hw-qb.md-jobs .jd-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
-  gap: 8px 14px;
+  gap: 10px 16px;
   align-items: center;
-  padding: 14px 0;
+  padding: 18px 0;
   border-bottom: 1px solid var(--cline);
 }
 .hw-qb.md-jobs .jd-row h3 { font: 600 24px/1.1 var(--disp); }

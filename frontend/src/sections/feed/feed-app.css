@@ -312,9 +312,8 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
 .hw-feed-app .m2f-post .hw-social-post__main { display: block; min-width: 0; }
 .hw-feed-app .m2f-reason {
   color: var(--clink);
-  font: 700 11px/1 var(--ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 12px/1.2 var(--ui);
+  letter-spacing: 0.01em;
 }
 .hw-feed-app .m2f-h {
   display: flex;
@@ -514,9 +513,8 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font: 700 10px/1 var(--ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11.5px/1.2 var(--ui);
+  letter-spacing: 0.01em;
 }
 .hw-feed-app .m2f-prsrc.off { color: var(--clink); }
 

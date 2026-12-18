@@ -582,4 +582,28 @@ final class StoryManagerTest extends HearthwriteTestCase {
         $this->assertInstanceOf(WP_Error::class, $overflow);
         $this->assertSame('batch', $overflow->get_error_code());
     }
+
+    public function test_render_root_outputs_boot_state_and_safe_initial_payload(): void {
+        $author = (int) self::factory()->user->create(['role' => 'author']);
+        $this->become_user($author);
+        $story = $this->make_story([
+            'post_author' => $author,
+            'post_title' => 'Safe Boot Title',
+        ]);
+        update_post_meta($story, 'hw_story_manager_brief', wp_json_encode([
+            'premise' => 'Safe </script><script>alert(1)</script> Premise',
+            'promise' => '',
+            'ending' => '',
+        ]));
+
+        $html = hw_story_manager_render_root($author, $story, 'focus');
+
+        $this->assertStringContainsString('id="hw-story-manager-root"', $html);
+        $this->assertStringContainsString('class="hw-sm-boot-state"', $html);
+        $this->assertStringContainsString('Opening Story Editor', $html);
+        $this->assertStringContainsString('Back to Studio', $html);
+        $this->assertStringContainsString('"initialPayload"', $html);
+        $this->assertStringNotContainsString('</script><script>alert(1)</script>', $html);
+        $this->assertStringContainsString('\u003C\/script\u003E', $html);
+    }
 }

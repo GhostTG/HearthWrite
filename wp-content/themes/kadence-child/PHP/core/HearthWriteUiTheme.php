@@ -205,6 +205,32 @@ if (!function_exists('hw_ui_scheme_get')) {
     }
 }
 
+if (!function_exists('hw_ui_theme_color_hex')) {
+    /**
+     * Resolve initial <meta name="theme-color"> hex for the current visitor's theme/scheme.
+     */
+    function hw_ui_theme_color_hex(): string {
+        $theme = 'ember';
+        $scheme = 'dark';
+        if (is_user_logged_in()) {
+            $uid = get_current_user_id();
+            $theme = hw_ui_theme_get($uid);
+            $scheme = hw_ui_scheme_get($uid, $theme);
+        } elseif (!empty($_COOKIE['hw_ui_scheme_guest']) && in_array($_COOKIE['hw_ui_scheme_guest'], ['light', 'dark'], true)) {
+            $scheme = sanitize_key((string) $_COOKIE['hw_ui_scheme_guest']);
+        }
+        $map = [
+            'botanical' => ['dark' => '#0e1713', 'light' => '#e7ede5'],
+            'obsidian'  => ['dark' => '#060608', 'light' => '#060608'],
+            'midnight'  => ['dark' => '#0e131b', 'light' => '#e4eaf2'],
+        ];
+        if (isset($map[$theme][$scheme])) {
+            return $map[$theme][$scheme];
+        }
+        return $scheme === 'light' ? '#efdbc5' : '#2b1a14';
+    }
+}
+
 if (!function_exists('hw_ui_scheme_set')) {
     function hw_ui_scheme_set($user_id, $scheme) {
         $user_id = absint($user_id);

@@ -394,6 +394,19 @@
   }
   .wnav .wnav-switch {
     width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .wnav .wnav-switch .wnav-switch-knob {
+    display: none;
+  }
+  .wnav .wnav-switch[aria-checked="true"] .wnav-switch-ico.sun,
+  .wnav .wnav-switch.is-night .wnav-switch-ico.sun {
+    display: none;
+  }
+  .wnav .wnav-switch[aria-checked="false"] .wnav-switch-ico.moon,
+  .wnav .wnav-switch.is-day .wnav-switch-ico.moon {
+    display: none;
   }
   .wnav .wnav-ib.bell {
     display: none;
@@ -462,6 +475,21 @@
     width: 44px;
     height: 44px;
     box-sizing: border-box;
+  }
+  .wnav .wnav-switch {
+    padding: 0;
+    justify-content: center;
+  }
+  .wnav .wnav-switch .wnav-switch-knob {
+    display: none;
+  }
+  .wnav .wnav-switch[aria-checked="true"] .wnav-switch-ico.sun,
+  .wnav .wnav-switch.is-night .wnav-switch-ico.sun {
+    display: none;
+  }
+  .wnav .wnav-switch[aria-checked="false"] .wnav-switch-ico.moon,
+  .wnav .wnav-switch.is-day .wnav-switch-ico.moon {
+    display: none;
   }
   .wnav-menu-btn {
     flex: none;

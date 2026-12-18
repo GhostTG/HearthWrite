@@ -220,39 +220,7 @@ html.hw-h3-home .hw-h3 .page {
   line-clamp: 3;
 }
 
-/* Whisper-thin inline reading progress line */
 .hw-h3 .hero.cin .fbot { flex: none; display: flex; flex-direction: column; gap: 14px; }
-.hw-h3 .hero.cin .cprog-block { display: flex; flex-direction: column; gap: 7px; }
-.hw-h3 .hero.cin .cprog-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.hw-h3 .hero.cin .chap {
-  font: 400 12px / 1.25 var(--ui);
-  color: var(--h3-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hw-h3 .hero.cin .cprog-meta { font: 500 12px / 1 var(--ui); color: var(--h3-muted); white-space: nowrap; }
-.hw-h3 .hero.cin .cprog-meta b { color: var(--h3-text); font-weight: 600; }
-.hw-h3 .hero.cin .cprog-block .bar {
-  width: 100%;
-  height: 3.5px;
-  border-radius: var(--hw-radius-pill, 999px);
-  background: color-mix(in srgb, var(--paper) 10%, transparent);
-  overflow: hidden;
-}
-.hw-h3 .hero.cin .cprog-block .bar i {
-  display: block;
-  height: 100%;
-  min-width: 12px;
-  border-radius: var(--hw-radius-pill, 999px);
-  background: linear-gradient(90deg, var(--pri-top), var(--ledge-edge));
-}
 
 .hw-h3 .hero.cin .cstreak { display: flex; align-items: center; gap: 12px; width: 100%; flex-wrap: wrap; }
 .hw-h3 .hero.cin .cstreak .lab { font: 600 16.5px / 1 var(--disp); color: var(--h3-text); white-space: nowrap; }
@@ -851,9 +819,6 @@ html.hw-h3-home .hw-h3 .page {
 :is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin :is(.hpill.gold, .cstreak .em.today:not(.on), .cstreak .n b) {
   color: var(--clink);
 }
-:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .cprog-block .bar {
-  background: color-mix(in srgb, var(--ledge-drop) 24%, transparent);
-}
 
 @media (min-width: 1560px) {
   :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
@@ -920,9 +885,16 @@ html.hw-h3-home .hw-h3 .page {
   .hw-h3 .hero.cin .cacts { flex-wrap: wrap; }
   .hw-h3 .hero.cin .cbtn { min-height: 44px; }
   .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
-  .hw-h3 .hero.cin .u7 { min-height: 250px; }
+  .hw-h3 .hero.cin .u7 { min-height: 288px; justify-content: space-between; }
+  .hw-h3 .hero.cin :is(.hero-pager, .home-pager) {
+    position: relative;
+    top: auto;
+    left: auto;
+    padding: 12px 14px 4px;
+  }
+  .hw-h3 .hero.cin .pn { height: 36px; padding: 0 12px; }
   .hw-h3 .hero.cin .alcove-stage { padding-left: 12px; }
-  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 56px; }
+  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 10px; }
   .hw-h3 .hero.cin .row7 .cs { width: 38px !important; max-height: 196px; }
   .hw-h3 .hero.cin .alcove-scene { width: 156px; height: 244px; }
   .hw-h3 .hero.cin .alcove-scene-svg { width: 156px; height: 244px; }
