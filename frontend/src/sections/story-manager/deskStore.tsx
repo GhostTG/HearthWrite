@@ -6,7 +6,7 @@ import { deskReducer, initDeskState } from "./deskState";
 import { deskShellExit, paneKey, readPanes, writeDeskLocation } from "./deskUrl";
 import type { StoryManagerPayload } from "./types";
 
-const PHONE_QUERY = "(max-width: 720px)";
+const PHONE_QUERY = "(max-width: 720px), (max-width: 960px) and (max-height: 500px)";
 
 function usePhone() {
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
@@ -53,8 +53,8 @@ export function DeskProvider({
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
-    const focusUrl = boot.focusUrl || state.payload.exits.focus || "";
-    const manageUrl = boot.manageUrl || state.payload.exits.manage || "";
+    const focusUrl = boot.focusUrl || state.payload.exits?.focus || "";
+    const manageUrl = boot.manageUrl || state.payload.exits?.manage || "";
     const exit = deskShellExit({
       shell: boot.shell || "embedded",
       focusEnabled: boot.focusEnabled !== false,
@@ -79,7 +79,7 @@ export function DeskProvider({
     const next = `${window.location.pathname}?${qs}${window.location.hash}`;
     const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (next !== current) window.history.replaceState(window.history.state, "", next);
-  }, [boot, state.mode, state.chapterId, state.entityId, state.utility, state.payload.exits.focus, state.payload.exits.manage]);
+  }, [boot, state.mode, state.chapterId, state.entityId, state.utility, state.payload.exits?.focus, state.payload.exits?.manage]);
 
   useEffect(() => {
     if (phone || embedded || typeof window === "undefined") return;
@@ -98,7 +98,7 @@ export function DeskProvider({
   }, [phone, embedded, state.payload.story?.id, state.railCollapsed, state.inspectorCollapsed, state.railWidth, state.inspectorWidth]);
 
   useEffect(() => {
-    if (phone && !wasPhone.current) dispatch({ type: "patch", patch: { railCollapsed: true } });
+    if (phone && !wasPhone.current) dispatch({ type: "patch", patch: { railCollapsed: true, inspectorCollapsed: true } });
     if (!phone && wasPhone.current) {
       const stored = readPanes(state.payload.story?.id || 0, false, embedded);
       dispatch({

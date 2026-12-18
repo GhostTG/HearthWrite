@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../index.css";
 import { postManager } from "../../sections/story-manager/api";
+import { normalizePayload } from "../../sections/story-manager/deskPatch";
 import { StoryManagerApp } from "../../sections/story-manager/StoryManagerApp";
 import type { StoryManagerPayload } from "../../sections/story-manager/types";
 import { getStoryManagerBoot } from "./bootstrap";
@@ -25,7 +26,7 @@ function mount() {
   const render = (payload: StoryManagerPayload) => {
     createRoot(rootEl).render(
       <StrictMode>
-        <StoryManagerApp boot={boot} initial={payload} />
+        <StoryManagerApp boot={boot} initial={normalizePayload(payload)} />
       </StrictMode>,
     );
   };

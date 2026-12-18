@@ -4,6 +4,7 @@ import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 import { StructureTree } from "./StructureTree";
 import { useDesk } from "./deskContext";
+import { QuietBoundary } from "./StoryManagerApp";
 import { deskShellExit } from "./deskUrl";
 import { DeskRail, DeskSearch, MapView, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
@@ -48,8 +49,8 @@ export function DeskLayout() {
   const shell = boot.shell || "embedded";
   const focusEnabled = boot.focusEnabled !== false;
   const storyId = boot.storyId || payload.story?.id || 0;
-  const focusUrl = boot.focusUrl || payload.exits.focus || (focusEnabled && storyId > 0 ? `/studio/write/?story_id=${storyId}` : "");
-  const manageUrl = boot.manageUrl || payload.exits.manage || "";
+  const focusUrl = boot.focusUrl || payload.exits?.focus || (focusEnabled && storyId > 0 ? `/studio/write/?story_id=${storyId}` : "");
+  const manageUrl = boot.manageUrl || payload.exits?.manage || "";
 
   const chapters = useMemo(() => flattenChapters(payload.tree), [payload.tree]);
   const stages = payload.entities.filter((row) => row.entity_type === "outline_stage");
@@ -83,13 +84,14 @@ export function DeskLayout() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || newCategory !== null) return;
       if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
+      else if (phone && !inspectorCollapsed) desk.patch({ inspectorCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, phone, railCollapsed, zen, newCategory]);
+  }, [desk, phone, railCollapsed, inspectorCollapsed, zen, newCategory]);
 
   const scope: DeskScope = {
     desk, boot, payload, mode, utility, chapterId, zen, chapterHtml, loadedChapter, saveState, previewHtml, notice,
@@ -216,14 +218,30 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
-            <DeskSearch
-              label="Search chapters and Index"
-              placeholder="Search chapters and Index"
-            />
-          </Suspense>
+          <QuietBoundary>
+            <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
+              <DeskSearch
+                label="Search chapters and Index"
+                placeholder="Search chapters and Index"
+              />
+            </Suspense>
+          </QuietBoundary>
           <span className="sp" />
           {chip}
+          {phone ? (
+            <button
+              type="button"
+              className={`hw-sm-btn hw-sm-inspector-toggle${inspectorCollapsed ? "" : " is-active"}`}
+              aria-expanded={!inspectorCollapsed}
+              aria-controls="hw-sm-phone-inspector"
+              onClick={() => desk.patch({
+                inspectorCollapsed: !inspectorCollapsed,
+                ...(inspectorCollapsed ? { railCollapsed: true } : {}),
+              })}
+            >
+              Inspector
+            </button>
+          ) : null}
           <div className="hw-sm-bar-end">
             {canSplit && mode === "map" && !isSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={toggleSplit}>Split view</button> : null}
             {!editorOpen && <button
@@ -238,7 +256,7 @@ export function DeskLayout() {
       )}
       {homeOnly ? (
         <div className="hw-sm-home-stage">
-          <Suspense fallback={null}><SmCoach /></Suspense>
+          <QuietBoundary><Suspense fallback={null}><SmCoach /></Suspense></QuietBoundary>
           <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
         </div>
       ) : null}
@@ -253,9 +271,11 @@ export function DeskLayout() {
               onCollapsedChange={(next) => desk.patch({ railCollapsed: next })}
               onWidthChange={(next) => desk.patch({ railWidth: next })}
             >
-              <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
-              </Suspense>
+              <QuietBoundary fallback={<div className="pane-b">{manuscript}</div>}>
+                <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+                  <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
+                </Suspense>
+              </QuietBoundary>
             </Pane>
           )}
           {phone && !zen ? (
@@ -266,9 +286,11 @@ export function DeskLayout() {
                     <span>Rail</span>
                     <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
                   </div>
-                  <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                    <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
-                  </Suspense>
+                  <QuietBoundary fallback={<div className="pane-b">{manuscript}</div>}>
+                    <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+                      <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
+                    </Suspense>
+                  </QuietBoundary>
                 </>
               )}
             </aside>
@@ -298,11 +320,34 @@ export function DeskLayout() {
               {inspectorNode}
             </Pane>
           )}
-          {phone && !zen ? (
-            <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
-              <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
-              {inspectorNode}
-            </aside>
+          {phone && !inspectorCollapsed && !zen ? (
+            <>
+              <button
+                type="button"
+                className="hw-sm-sheet-scrim"
+                aria-label="Close inspector"
+                onClick={() => desk.patch({ inspectorCollapsed: true })}
+              />
+              <aside id="hw-sm-phone-inspector" className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
+                <div className="hw-sm-sheet-phone-head">
+                  <button
+                    type="button"
+                    className="hw-sm-sheet-handle"
+                    aria-label="Close inspector"
+                    onClick={() => desk.patch({ inspectorCollapsed: true })}
+                  >
+                    <i aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-sm-iconbtn hw-sm-iconbtn--close"
+                    aria-label="Close inspector"
+                    onClick={() => desk.patch({ inspectorCollapsed: true })}
+                  />
+                </div>
+                {inspectorNode}
+              </aside>
+            </>
           ) : null}
         </div>
       )}
