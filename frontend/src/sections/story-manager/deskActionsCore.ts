@@ -54,13 +54,14 @@ export type DeskLive = {
   phone: boolean;
 };
 
-let mounted: DeskLive | null = null;
+const DESK_LIVE_KEY = Symbol.for("hw.storyManager.deskLive");
 
 export function bindDesk(live: DeskLive | null) {
-  mounted = live;
+  (globalThis as Record<symbol, DeskLive | null | undefined>)[DESK_LIVE_KEY] = live;
 }
 
 export function getLive() {
+  const mounted = (globalThis as Record<symbol, DeskLive | null | undefined>)[DESK_LIVE_KEY];
   if (!mounted) throw new Error("Story Manager desk is not mounted.");
   return mounted;
 }

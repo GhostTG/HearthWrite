@@ -110,8 +110,34 @@ export function asLinks(data: Record<string, unknown>): StoryLink[] | null {
   return Array.isArray(data.links) ? (data.links as StoryLink[]) : null;
 }
 
+function asList<T>(v: unknown): T[] {
+  return Array.isArray(v) ? (v as T[]) : v && typeof v === "object" ? Object.values(v as Record<string, T>) : [];
+}
+
+function asObj(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+export function normalizePayload(raw: StoryManagerPayload): StoryManagerPayload {
+  const out: Record<string, unknown> = { ...asObj(raw) };
+  for (const k of ["brief", "progress", "details", "release", "exits"]) out[k] = asObj(out[k]);
+  for (const k of ["attention", "recent", "world_categories", "index_categories", "entities", "notes", "links"]) out[k] = asList(out[k]);
+  const story = asObj(out.story);
+  out.story = { ...story, genres: asList<string>(story.genres) };
+  const strip = asObj(out.strip);
+  out.strip = { ...strip, items: asList(strip.items), blockers: asList<string>(strip.blockers), warnings: asList<string>(strip.warnings), care: asList<string>(strip.care) };
+  const tree = asObj(out.tree);
+  out.tree = {
+    volumes: asList<Record<string, unknown>>(tree.volumes).map((v) => ({
+      ...v,
+      arcs: asList<Record<string, unknown>>(v?.arcs).map((a) => ({ ...a, chapters: asList<ChapterRow>(a?.chapters) })),
+      volume_only: asList<ChapterRow>(v?.volume_only),
+    })),
+    ungrouped: asList<ChapterRow>(tree.ungrouped),
+  };
+  return out as unknown as StoryManagerPayload;
+}
+
 export function asPayload(data: Record<string, unknown>): StoryManagerPayload | null {
-  const story = data.story;
-  if (!story || typeof story !== "object" || !Array.isArray(data.entities)) return null;
-  return data as unknown as StoryManagerPayload;
+  return data.story && typeof data.story === "object" ? normalizePayload(data as unknown as StoryManagerPayload) : null;
 }

@@ -8,6 +8,7 @@ import { markerAttrs, type MarkerDraft } from "./views/storyMapMarkers";
 import { Overview } from "./views/Overview";
 import { readLastChapter, rememberSitePalette, saveLabel, type DeskScope } from "./deskScope";
 import { DeskEmpty } from "./deskLayoutParts";
+import { QuietBoundary } from "./StoryManagerApp";
 
 const OutlineBoard = lazy(() => import("./outline/OutlineBoard").then((m) => ({ default: m.OutlineBoard })));
 const ExportPanel = lazy(() => import("./export/ExportPanel").then((m) => ({ default: m.ExportPanel })));
@@ -242,13 +243,13 @@ export function OverviewSurface({ scope: s }: { scope: DeskScope }) {
       onExport={() => desk.patch({ utility: "export", zen: false })}
       notice={notice}
       search={(
-        <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
+        <QuietBoundary><Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
           <DeskSearch
             quiet
             label="Search chapters and Index"
             placeholder="Search chapters and Index"
           />
-        </Suspense>
+        </Suspense></QuietBoundary>
       )}
     />
   );

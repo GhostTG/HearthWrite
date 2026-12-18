@@ -5,6 +5,7 @@ import {
   linksWithout,
   patchChapter,
   upsertById,
+  normalizePayload,
   withoutId,
 } from "./deskPatch";
 import { flattenChapters } from "./format";
@@ -87,7 +88,8 @@ export function pickChapterId(payload: StoryManagerPayload, storyId: number): nu
   return chapters[0]?.id ?? null;
 }
 
-export function initDeskState(initial: StoryManagerPayload, phone: boolean, embedded = false): DeskState {
+export function initDeskState(rawInitial: StoryManagerPayload, phone: boolean, embedded = false): DeskState {
+  const initial = normalizePayload(rawInitial);
   const storyId = initial.story?.id || 0;
   const panes = readPanes(storyId, phone, embedded);
   const loc = typeof window === "undefined"
