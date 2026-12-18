@@ -93,9 +93,15 @@ export async function fetchExploreStories(
     sponsorLabel:
       (promo as { sponsorLabel?: string; sponsor_label?: string }).sponsorLabel ??
       (promo as { sponsor_label?: string }).sponsor_label,
+    adClient:
+      (promo as { adClient?: string; ad_client?: string }).adClient ??
+      (promo as { ad_client?: string }).ad_client,
     adSlot:
       (promo as { adSlot?: string; ad_slot?: string }).adSlot ??
       (promo as { ad_slot?: string }).ad_slot,
+    adFormat:
+      (promo as { adFormat?: string; ad_format?: string }).adFormat ??
+      (promo as { ad_format?: string }).ad_format,
     adHtml:
       (promo as { adHtml?: string; ad_html?: string }).adHtml ??
       (promo as { ad_html?: string }).ad_html,
