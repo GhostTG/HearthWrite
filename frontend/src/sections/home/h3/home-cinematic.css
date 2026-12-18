@@ -562,18 +562,6 @@ html.hw-h3-home .hw-h3 .page {
   transform-origin: 50% 50%;
   animation: hw-alcove-eclipse-pulse 5.2s ease-in-out infinite;
 }
-.hw-h3 .hero.cin .alcove-eclipse-rays {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: hw-alcove-eclipse-pulse 7.4s ease-in-out infinite;
-}
-.hw-h3 .hero.cin .alcove-wax-subsurface {
-  transition: opacity 0.35s ease;
-  opacity: 0.72;
-}
-.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-wax-subsurface {
-  opacity: 1;
-}
 .hw-h3 .hero.cin .alcove-lightning-bolt {
   opacity: 0;
   pointer-events: none;
@@ -858,44 +846,66 @@ html.hw-h3-home .hw-h3 .page {
   .hw-h3 .hero.cin .u7 { min-height: 320px; }
   .hw-h3 .hero.cin .row7 { gap: 8px; }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 920px) {
   :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
-    --gx: 14px;
-    --home-col: calc(100vw - 28px);
+    --gx: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --home-col: calc(100vw - 2 * var(--gx));
     --h3-plank-w: var(--home-col);
     --hw-layout-content: var(--home-col);
   }
   .hw-h3 .hero.cin {
-    grid-template-columns: 1fr;
-    row-gap: 16px;
-    width: var(--home-col);
-    max-width: calc(100% - 28px);
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    max-width: calc(100% - 2 * var(--gx));
     padding: 16px 0 0;
   }
   .hw-h3 .hero.cin .reading {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 12px 4px;
+    grid-template-columns: clamp(96px, 26vw, 108px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: 8px 14px;
+    padding: 0;
     min-height: 0;
   }
-  .hw-h3 .hero.cin .fcv { width: 152px; justify-self: center; }
-  .hw-h3 .hero.cin .fcol { min-height: 0; align-self: stretch; }
-  .hw-h3 .hero.cin .chtl { font-size: 36px; }
-  .hw-h3 .hero.cin .hdesc { font-size: 14px; -webkit-line-clamp: 4; line-clamp: 4; }
-  .hw-h3 .hero.cin .cacts { flex-wrap: wrap; }
-  .hw-h3 .hero.cin .cbtn { min-height: 44px; }
-  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; }
-  .hw-h3 .hero.cin .u7 { min-height: 288px; justify-content: space-between; }
-  .hw-h3 .hero.cin :is(.hero-pager, .home-pager) {
-    position: relative;
-    top: auto;
-    left: auto;
-    padding: 12px 14px 4px;
+  .hw-h3 .hero.cin .fcv { grid-area: 1 / 1 / 4; width: 100%; }
+  /* Let the synopsis and actions span both columns without moving the desktop markup. */
+  .hw-h3 .hero.cin :is(.fcol, .ftop) { display: contents; }
+  .hw-h3 .hero.cin :is(.chtl, .chau, .hpills) { grid-column: 2; margin: 0; }
+  .hw-h3 .hero.cin .chtl {
+    font-size: clamp(1.65rem, 7vw, 2.15rem) !important;
+    line-height: 1 !important;
   }
-  .hw-h3 .hero.cin .pn { height: 36px; padding: 0 12px; }
-  .hw-h3 .hero.cin .alcove-stage { padding-left: 12px; }
-  .hw-h3 .hero.cin .row7 { gap: 6px; overflow-x: auto; padding-top: 10px; }
-  .hw-h3 .hero.cin .row7 .cs { width: 38px !important; max-height: 196px; }
-  .hw-h3 .hero.cin .alcove-scene { width: 156px; height: 244px; }
-  .hw-h3 .hero.cin .alcove-scene-svg { width: 156px; height: 244px; }
+  .hw-h3 .hero.cin .chau { font-size: 14px; overflow-wrap: anywhere; }
+  .hw-h3 .hero.cin .hpills { gap: 4px; }
+  .hw-h3 .hero.cin .hpill { padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; }
+  .hw-h3 .hero.cin .hdesc {
+    grid-area: 4 / 1 / auto / -1;
+    margin: 0;
+    max-width: none;
+    font-size: 14px;
+  }
+  .hw-h3 .hero.cin .fbot { grid-area: 5 / 1 / auto / -1; gap: 8px; }
+  .hw-h3 .hero.cin .cacts { gap: 6px; }
+  .hw-h3 .hero.cin .cacts .cbtn {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  .hw-h3 .hero.cin .cacts .ico { width: 44px; padding: 0; }
+  .hw-h3 .hero.cin .s5 { grid-area: 2 / 1; width: auto; justify-self: start; }
+  .hw-h3 .hero.cin :is(.u7, .hero-pager, .home-pager) {
+    position: static;
+    height: auto;
+    min-height: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .hw-h3 .hero.cin .ib { width: 44px; height: 44px; }
+  .hw-h3 .hero.cin :is(.alcove-stage, .alcove-shelf) { display: none; }
 }

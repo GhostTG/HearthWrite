@@ -401,11 +401,6 @@ button.wnav-av {
 }
 }
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  body.single-story.hw-global-nav-active {
-    --hw-phone-dock-fill: var(--hw-story-void, #070303);
-    --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
-    --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, #ead6c2);
-  }
   .hw-global-nav__inner,
   .hw-site-header__inner {
     max-width: none !important;
@@ -413,21 +408,57 @@ button.wnav-av {
     margin: 0 !important;
   }
   body.hw-global-nav-active:not(.single-chapter) {
-    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
-    display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden !important;
-    height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px)); max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+    --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    display: block;
+    box-sizing: border-box;
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
     padding-bottom: var(--hw-phone-clear-h);
+  }
+  html:has(body.hw-global-nav-active:not(.single-chapter):is(.is-phone-menu, .hw-nav-account-open, .hw-nav-notif-open, .hw-nav-menu-open, .hw-phone-more-open)) {
+    overflow: hidden;
   }
   body.hw-global-nav-active:not(.single-chapter) #wrapper.site,
   body.footer-on-bottom.hw-global-nav-active:not(.single-chapter) #wrapper.site,
   body.footer-on-bottom.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site {
-    flex: 1 1 auto; min-height: 0 !important; height: auto !important; max-height: none !important;
-    display: flex; flex-direction: column; overflow: hidden !important; padding-bottom: 0; box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 0;
+    box-sizing: border-box;
   }
-  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) { flex: 0 0 auto; position: relative; top: auto; }
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    flex: 0 0 auto;
+    position: sticky;
+    top: var(--wp-admin--admin-bar--height, 0px);
+    z-index: 9000;
+  }
+  body.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    top: var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px));
+  }
+  body.hw-nav-account-open.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    z-index: 12030;
+  }
   body.hw-global-nav-active:not(.single-chapter) #inner-wrap {
-    flex: 1 1 auto; min-height: 0; overflow-x: clip !important; overflow-y: auto !important;
-    padding-bottom: 2.75rem; scroll-padding: 0.35rem 0 2.75rem; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+    flex: 1 0 auto;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    padding-bottom: 1.25rem;
+  }
+  .wnav.wnav--c .wnav-tools {
+    gap: 6px;
+  }
+  .wnav.wnav--c :is(.wnav-switch, .wnav-ib, .wnav-av, .wnav-menu-btn, .wnav-q:not(:focus-within)) {
+    width: clamp(40px, 11vw, 44px);
+    height: 44px;
+  }
+  .wnav.wnav--c .wnav-logo {
+    gap: 4px;
   }
   .hw-global-nav__menu-toggle, .hw-global-nav__wallet { display: none; }
   .hw-global-nav__notif { display: inline-flex; }
@@ -942,5 +973,51 @@ button.wnav-av {
   .hw-phone-tab--studio.is-active > span:last-child,
   .hw-phone-tab--studio[aria-current="page"] > span:last-child {
     color: var(--hw-nav-flame, var(--hw-fe-accent, #b85c3a));
+  }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .wnav.wnav--c.hw-site-header {
+    --wnav-face: 46px;
+    --hw-global-nav-h: var(--wnav-face);
+  }
+  .wnav.wnav--c .wnav-inner {
+    height: auto;
+    min-height: var(--wnav-face);
+  }
+  .wnav.wnav--c .wnav-q:focus-within {
+    top: 1px;
+  }
+  .hw-phone-tabbar {
+    --hw-phone-collar-rise: 0px;
+    --hw-phone-orb-d: 1.75rem;
+    min-height: 48px;
+    align-items: center;
+    padding-block: 0.25rem;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+  }
+  html:root body.hw-global-nav-active .hw-phone-tabbar[data-hw-phone-tabbar] {
+    background: var(--hw-phone-dock-fill, var(--room)) !important;
+    border-top: 1px solid color-mix(in srgb, var(--hw-phone-dock-ink, var(--text)) 14%, transparent) !important;
+  }
+  .hw-phone-tabbar .hw-phone-tabbar__hump {
+    display: none !important;
+  }
+  .hw-phone-tabbar::before {
+    content: none;
+  }
+  .hw-phone-tabbar .hw-phone-tab {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem;
+    padding-block: 0;
+  }
+  .hw-phone-tabbar .hw-phone-tab__studio-orb {
+    position: static;
+    transform: none;
+  }
+  .hw-phone-tabbar .hw-phone-tab--studio > span:last-child {
+    padding-top: 0;
   }
 }

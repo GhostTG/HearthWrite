@@ -4,7 +4,7 @@
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
-    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
   /* Clay --gx is also capped in tokens; clip sideways pan from wide hubs. */
@@ -361,10 +361,9 @@
     padding-bottom: 1rem;
   }
 
-  /* Sticky is inside #inner-wrap — top is relative to the scrollport, not the viewport header. */
   body.single-story .hw-tabs {
     position: sticky !important;
-    top: 0;
+    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h));
     z-index: 6;
     display: flex;
     flex-wrap: wrap;
@@ -376,7 +375,7 @@
   }
 
   body.single-story.hw-feature-promo-active .hw-tabs {
-    top: var(--hw-feature-promo-h, 56px);
+    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h) + var(--hw-feature-promo-h, 56px));
   }
 
   body.single-story .hw-tabs a,
@@ -769,7 +768,16 @@
   body.hw-communities-page .hw-co .h-ff :is(a,button){flex:0 1 auto;min-width:0;white-space:normal}
 }
 
-@media (max-height: 500px) and (max-width: 960px) {
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html:root {
+    --hw-global-nav-h: 46px;
+    --hw-phone-top-h: 46px;
+    --hw-phone-tab-h: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Preserve the existing short-window desktop layout. */
+@media (max-height: 500px) and (720px < width <= 960px) and (hover: hover) {
   :root, body.hw-global-nav-active:not(.single-chapter) { --hw-phone-pad: max(.85rem, env(safe-area-inset-left, 0px)); --hw-phone-clear-h: calc(7.5rem + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--hw-phone-clear-h); }
   /* Match section --gx inset so the continue cover is not flush to the screen edge. */
   .hw-h3 .hero.cin { grid-template-columns: 1fr; padding: 0 var(--gx, var(--hw-phone-pad)); row-gap: .1rem; max-width: 100%; width: 100%; box-sizing: border-box; margin: 0; min-height: 0 !important; height: auto; }
@@ -779,6 +787,8 @@
   .hw-h3 .hero.cin .chau { display: block !important; font-size: .76rem; margin: 0; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
   .hw-h3 .hero.cin :is(.hdesc,.cstreak,.hpills,.s5,.u7,.cprog-block), .hw-h3 .hero.cin .cacts .cbtn:not(.cbtn.pri):not([class*="continue"]) { display: none !important; }
   .hw-h3 .hero.cin .cacts { margin: 0; } .hw-h3 .hero.cin .cacts .cbtn { min-height: 1.85rem; padding: .2rem .65rem; font-size: .76rem; }
+}
+@media (max-height: 500px) and (max-width: 960px) {
   html.hw-h3-home .hw-h3 .sec.first, .hw-h3 .sec.first { margin-top: .1rem !important; } .hw-h3 .sec.first .sh { min-height: 0; margin: 0 0 .08rem; padding: 0; font-size: .9rem; line-height: 1.1; }
   .hw-h3 .W :is(.shelf,section,.sec) { scroll-margin-top: .35rem; margin-top: .05rem; }
   /* Wrap genre labels — never slice a chip mid-word at the right edge. */

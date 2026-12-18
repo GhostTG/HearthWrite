@@ -1,15 +1,12 @@
-import { useRef } from "react";
 import type { ExploreQueryState } from "../../../types/explore";
 import type { ActiveChip } from "../exploreLabels";
 import { CloseIcon, FilterIcon, SearchIcon } from "./ExploreShelfIcons";
 
 type ExploreShelfSearchBarProps = {
-  phone: boolean;
   searchValue: string;
   searchPlaceholder: string;
   chips: ActiveChip[];
   visibleTokens: ActiveChip[];
-  hiddenTokenCount: number;
   chipQuery: ExploreQueryState;
   filterCount: number;
   filtersOpen: boolean;
@@ -21,12 +18,10 @@ type ExploreShelfSearchBarProps = {
 };
 
 export function ExploreShelfSearchBar({
-  phone,
   searchValue,
   searchPlaceholder,
   chips,
   visibleTokens,
-  hiddenTokenCount,
   chipQuery,
   filterCount,
   filtersOpen,
@@ -36,13 +31,13 @@ export function ExploreShelfSearchBar({
   onOpenFilters,
   onCloseFilters,
 }: ExploreShelfSearchBarProps) {
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const hiddenTokenCount = chips.length - visibleTokens.length;
 
   return (
     <div className="hw-e7-hero-row">
       <h1 className="hw-e7-h1">Explore</h1>
       <form
-        className={`hw-e7-qbar${phone ? " is-stacked" : ""}`}
+        className="hw-e7-qbar"
         role="search"
         aria-label="Explore stories"
         onSubmit={(event) => {
@@ -84,7 +79,6 @@ export function ExploreShelfSearchBar({
             Search stories
           </label>
           <input
-            ref={searchInputRef}
             id="hw-explore-search"
             type="search"
             value={searchValue}

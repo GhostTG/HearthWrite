@@ -786,22 +786,12 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
     min-height: 44px;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .seg { height: auto; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .seg button { height: auto; min-height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .seg button { min-height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .sh .lnk,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W #upd .lnk { height: auto; min-height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cap .t a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .ut,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .ugrid2 .uc.c,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .uth {
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.seg button, .W .sh .lnk, .W #upd .lnk) { height: auto; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a, .ugrid2 .ut, .ugrid2 .uc.c, .uth) {
     min-width: 44px;
     min-height: 44px;
   }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a,
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cap .t a {
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a) {
     display: block;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 {
@@ -820,8 +810,7 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
     white-space: nowrap;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .pcol .pbtn { min-height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav {
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.W .shelf.clay-rail, .cr-band) .snav {
     width: 44px;
     height: 44px;
   }
@@ -839,13 +828,6 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
     bottom: 6px;
     right: 6px;
   }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.ssh.clay-rail .ssrow {
-    padding-inline: 14px;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav {
-    width: 44px;
-    height: 44px;
-  }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--prev { left: 0; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--next { right: 0; left: auto; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-well { padding-inline: 44px; }
@@ -862,4 +844,28 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
   .hw-h3 .pcol { padding: 20px; }
   .hw-h3 .pcol .pb3,
   .hw-h3 .pcol .pbtn { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html.hw-h3-home .hw-h3 .sec:has(> .ssh) > .sh { flex-wrap: wrap; }
+  html.hw-h3-home .hw-h3 .sec:has(> .ssh) :is(.shc, .seg) { min-width: 0; }
+  html.hw-h3-home .hw-h3 .sec:has(> .ssh) .shc { max-width: 100%; gap: 8px; }
+  html.hw-h3-home .hw-h3 .sec:has(> .ssh) .seg {
+    height: auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  html.hw-h3-home .hw-h3 .sec:has(> .ssh) :is(.seg button, .lnk) {
+    flex: none;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .cspr {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-padding-inline: 14px;
+  }
+  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .ssrow { padding-inline: 14px; }
+  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .snav { display: none; }
 }
