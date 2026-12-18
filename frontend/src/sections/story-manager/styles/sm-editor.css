@@ -43,7 +43,7 @@
   background: var(--hw-sm-bar-bg);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-width: 960px) and (max-height: 500px) {
   .hw-sm-desk.is-phone .hw-sm-page-tools,
   .hw-sm-desk.is-phone .hw-sm-page-foot { padding-inline: 8px; }
   .hw-sm-desk.is-phone .hw-sm-prose-canvas { margin-inline: 8px; }

@@ -83,13 +83,14 @@ export function DeskLayout() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || newCategory !== null) return;
       if (phone && !railCollapsed) desk.patch({ railCollapsed: true });
+      else if (phone && !inspectorCollapsed) desk.patch({ inspectorCollapsed: true });
       else if (zen) desk.patch({ zen: false });
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [desk, phone, railCollapsed, zen, newCategory]);
+  }, [desk, phone, railCollapsed, inspectorCollapsed, zen, newCategory]);
 
   const scope: DeskScope = {
     desk, boot, payload, mode, utility, chapterId, zen, chapterHtml, loadedChapter, saveState, previewHtml, notice,
@@ -224,6 +225,20 @@ export function DeskLayout() {
           </Suspense>
           <span className="sp" />
           {chip}
+          {phone ? (
+            <button
+              type="button"
+              className={`hw-sm-btn hw-sm-inspector-toggle${inspectorCollapsed ? "" : " is-active"}`}
+              aria-expanded={!inspectorCollapsed}
+              aria-controls="hw-sm-phone-inspector"
+              onClick={() => desk.patch({
+                inspectorCollapsed: !inspectorCollapsed,
+                ...(inspectorCollapsed ? { railCollapsed: true } : {}),
+              })}
+            >
+              Inspector
+            </button>
+          ) : null}
           <div className="hw-sm-bar-end">
             {canSplit && mode === "map" && !isSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={toggleSplit}>Split view</button> : null}
             {!editorOpen && <button
@@ -298,11 +313,34 @@ export function DeskLayout() {
               {inspectorNode}
             </Pane>
           )}
-          {phone && !zen ? (
-            <aside className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
-              <div className="hw-sm-sheet-handle" aria-hidden="true"><i /></div>
-              {inspectorNode}
-            </aside>
+          {phone && !inspectorCollapsed && !zen ? (
+            <>
+              <button
+                type="button"
+                className="hw-sm-sheet-scrim"
+                aria-label="Close inspector"
+                onClick={() => desk.patch({ inspectorCollapsed: true })}
+              />
+              <aside id="hw-sm-phone-inspector" className="hw-sm-sheet hw-sm-sheet--inspector" aria-label="Inspector">
+                <div className="hw-sm-sheet-phone-head">
+                  <button
+                    type="button"
+                    className="hw-sm-sheet-handle"
+                    aria-label="Close inspector"
+                    onClick={() => desk.patch({ inspectorCollapsed: true })}
+                  >
+                    <i aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-sm-iconbtn hw-sm-iconbtn--close"
+                    aria-label="Close inspector"
+                    onClick={() => desk.patch({ inspectorCollapsed: true })}
+                  />
+                </div>
+                {inspectorNode}
+              </aside>
+            </>
           ) : null}
         </div>
       )}

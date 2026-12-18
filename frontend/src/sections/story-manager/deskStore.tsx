@@ -6,7 +6,7 @@ import { deskReducer, initDeskState } from "./deskState";
 import { deskShellExit, paneKey, readPanes, writeDeskLocation } from "./deskUrl";
 import type { StoryManagerPayload } from "./types";
 
-const PHONE_QUERY = "(max-width: 720px)";
+const PHONE_QUERY = "(max-width: 720px), (max-width: 960px) and (max-height: 500px)";
 
 function usePhone() {
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
@@ -98,7 +98,7 @@ export function DeskProvider({
   }, [phone, embedded, state.payload.story?.id, state.railCollapsed, state.inspectorCollapsed, state.railWidth, state.inspectorWidth]);
 
   useEffect(() => {
-    if (phone && !wasPhone.current) dispatch({ type: "patch", patch: { railCollapsed: true } });
+    if (phone && !wasPhone.current) dispatch({ type: "patch", patch: { railCollapsed: true, inspectorCollapsed: true } });
     if (!phone && wasPhone.current) {
       const stored = readPanes(state.payload.story?.id || 0, false, embedded);
       dispatch({
