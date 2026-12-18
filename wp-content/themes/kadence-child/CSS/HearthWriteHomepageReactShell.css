@@ -158,9 +158,6 @@ body.hw-homepage-react-shell {
   --hw-fe-accent-light: #cc4c18;
   --hw-fe-accent-strong: #b83c14;
   --hw-fe-accent-on: #ffffff;
-  --hw-phone-dock-fill: #ffffff;
-  --hw-phone-dock-ink: #1f1712;
-  --hw-phone-dock-ink-muted: #6b5a50;
   font-family: "DM Sans", sans-serif;
 }
 
@@ -176,9 +173,6 @@ html[data-hw-theme="midnight"] body.hw-homepage-react.hw-homepage-react-shell {
   --hw-nav-ink: #f6ede4;
   --hw-nav-muted: #d2b8a4;
   --hw-nav-line: rgba(246, 237, 228, 0.16);
-  --hw-phone-dock-fill: #2a1710;
-  --hw-phone-dock-ink: #f6ede4;
-  --hw-phone-dock-ink-muted: #d2b8a4;
   /* Kill navy leftovers from midnight tokens. */
   --hw-fe-navy: #2a1710;
   --hw-fe-bg: #2a1710;
@@ -294,12 +288,11 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   color: var(--hw-rp-chrome-write-ink) !important;
 }
 
-/* Phone tab bar: white Day plate, espresso Dark plate, no black dome, solid orange Studio orb. */
+/* Use the global dock fill and ink; retain Home's plate shadow and Studio orb. */
 @media (max-width: 720px) {
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar,
   html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar,
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar {
-    color: var(--hw-rp-chrome-phone-dock-fill) !important;
     background: transparent !important;
     font-family: "DM Sans", sans-serif !important;
   }
@@ -313,7 +306,7 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   }
   body.hw-homepage-react .hw-phone-tabbar::before,
   body.hw-homepage-react-shell .hw-phone-tabbar::before {
-    background: var(--hw-phone-dock-fill, #ffffff) !important;
+    background: var(--hw-phone-dock-fill) !important;
     background-image: none !important;
     box-shadow: 0 -1px 0 #e8e4df, 0 -8px 20px -16px rgba(31, 23, 18, 0.25) !important;
   }
@@ -336,21 +329,14 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tabbar__hump,
   html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tabbar__hump,
   html[data-hw-theme="dark"] body.hw-homepage-react .hw-phone-tabbar__hump {
-    color: var(--hw-phone-dock-fill, #ffffff) !important;
-    fill: var(--hw-phone-dock-fill, #ffffff) !important;
+    color: var(--hw-phone-dock-fill) !important;
+    fill: var(--hw-phone-dock-fill) !important;
     stroke: none !important;
     background: transparent !important;
     opacity: 1 !important;
     filter: none !important;
   }
 
-  body.hw-homepage-react .hw-phone-tab,
-  body.hw-homepage-react-shell .hw-phone-tab,
-  body.hw-homepage-react .hw-phone-tab span,
-  body.hw-homepage-react .hw-phone-tab .hw-icon {
-    color: var(--hw-phone-dock-ink-muted, #6b5a50) !important;
-    fill: currentColor;
-  }
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tab.is-active,
   html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tab.is-active,
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tab.is-active,
@@ -366,13 +352,6 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   body.hw-homepage-react .hw-phone-tab.is-active span,
   body.hw-homepage-react .hw-phone-tab[aria-current="page"] span {
     color: #cc4c18 !important;
-  }
-  html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab,
-  html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tab,
-  html[data-hw-theme="dark"] body.hw-homepage-react .hw-phone-tab,
-  html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab span,
-  html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tab span {
-    color: var(--hw-phone-dock-ink-muted, #d2b8a4) !important;
   }
   html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tab.is-active,
   html[data-hw-palette][data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-phone-tab.is-active,

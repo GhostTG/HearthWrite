@@ -4,7 +4,7 @@
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
     --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
-    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
   /* Clay --gx is also capped in tokens; clip sideways pan from wide hubs. */
@@ -13,7 +13,7 @@
     overflow-x: clip !important;
     max-width: 100%;
   }
-  /* Story - P-STORY phone densify: compact mid-stack, dock fits one row, sticky clears promo */
+  /* Story: compact stack, single-row dock, and sticky offset. */
   body.single-story .hw-story-page--quiet-stage {
     --hw-quiet-stage-max: 100%;
     --hw-quiet-cover: min(36vw, 7.5rem);
@@ -52,7 +52,7 @@
   }
   body.single-story .hw-story-summary-wrap { order: 2; }
   body.single-story .hw-story-summary { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden; }
-  /* Action dock: ONE row, no horizontal scroll at 390/430 */
+  /* Keep the action dock on one row without scrolling. */
   body.single-story .hw-action-dock {
     display: flex;
     flex-wrap: nowrap;
@@ -72,7 +72,6 @@
     min-width: 0;
     max-width: none;
   }
-  /* Wrappers stretch so summary/button fills the pill height */
   body.single-story .hw-action-dock .hw-trust-report,
   body.single-story .hw-action-dock .hw-story-boost,
   body.single-story .hw-action-dock .hw-list-dropdown,
@@ -84,7 +83,6 @@
     min-width: 44px;
     box-sizing: border-box;
   }
-
   body.single-story .hw-action-dock .hw-action-btn,
   body.single-story .hw-action-dock .hw-status-btn,
   body.single-story .hw-action-dock .hw-support-link,
@@ -102,7 +100,6 @@
     box-sizing: border-box;
     line-height: 1;
   }
-
   body.single-story .hw-action-dock .hw-action-icon,
   body.single-story .hw-action-dock .hw-action-label,
   body.single-story .hw-action-dock [data-hw-status-label],
@@ -112,29 +109,24 @@
     justify-content: center;
     line-height: 1;
   }
-
   body.single-story .hw-action-dock .hw-action-icon {
     font-size: 0.82rem;
   }
-
   body.single-story .hw-action-dock .hw-action-icon .hw-icon,
   body.single-story .hw-action-dock .hw-action-icon svg {
     display: block;
     width: 0.82rem;
     height: 0.82rem;
   }
-
   body.single-story .hw-action-dock .hw-action-label,
   body.single-story .hw-action-dock .hw-status-btn {
     font-size: 0.62rem;
     line-height: 1;
     white-space: nowrap;
   }
-
   body.single-story .hw-action-dock .hw-list-dropdown .hw-action-label {
     font-size: 0;
   }
-
   body.single-story .hw-action-dock .hw-list-dropdown .hw-action-label::after {
     content: "List";
     display: inline-block;
@@ -143,11 +135,9 @@
     /* Optical nudge: small caps/labels read high in 44px pills */
     transform: translateY(0.06em);
   }
-
   body.single-story .hw-action-dock [data-hw-status-label] {
     font-size: 0;
   }
-
   body.single-story .hw-action-dock [data-hw-status-label]::after {
     display: inline-block;
     font-size: 0.62rem;
@@ -155,7 +145,6 @@
     content: "Shelf";
     transform: translateY(0.06em);
   }
-
   body.single-story .hw-action-dock > .hw-action-btn .hw-action-label,
   body.single-story .hw-action-dock .hw-trust-report .hw-action-label,
   body.single-story .hw-action-dock .hw-story-boost .hw-action-label,
@@ -165,23 +154,18 @@
   body.single-story .hw-action-dock [data-hw-status-label][data-status="want_to_read"]::after {
     content: "Want";
   }
-
   body.single-story .hw-action-dock [data-hw-status-label][data-status="currently_reading"]::after {
     content: "Reading";
   }
-
   body.single-story .hw-action-dock [data-hw-status-label][data-status="on_hold"]::after {
     content: "Hold";
   }
-
   body.single-story .hw-action-dock [data-hw-status-label][data-status="dropped"]::after {
     content: "Dropped";
   }
-
   body.single-story .hw-action-dock [data-hw-status-label][data-status="completed"]::after {
     content: "Done";
   }
-
   body.single-story .hw-action-dock .hw-status-arrow {
     font-size: 0.7rem;
   }
@@ -192,11 +176,9 @@
     width: 100%;
     max-width: 100%;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-hero-side {
     margin: 0.15rem 0 0;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-card--hero-rating {
     display: flex !important;
     flex-direction: row !important;
@@ -208,7 +190,6 @@
     padding: 0.2rem 0 !important;
     text-align: center !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-rating-stack,
   body.single-story .hw-story-page--quiet-stage .hw-side-recommend-stack {
     display: flex !important;
@@ -222,34 +203,27 @@
     flex: 0 0 auto !important;
     text-align: center !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-rating-score {
     font-size: 1.25rem !important;
     line-height: 1 !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-rating-stars .hw-star-text {
     font-size: 0.78rem;
     letter-spacing: 1px;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-rating-stack .hw-rating-review-count {
     font-size: 0.68rem;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-recommend-pct {
     font-size: 0.72rem !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-side-recommend-copy {
     display: none !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-hero-side .hw-side-card-footnote {
     margin: 0 !important;
     font-size: 0.68rem !important;
   }
-
   body.single-story .hw-story-page--quiet-stage .hw-hero-progress,
   body.single-story .hw-hero-progress {
     width: 100%;
@@ -257,7 +231,7 @@
     padding: 0.1rem 0 0.25rem !important;
   }
 
-  /* Progress: thicker track + denser mid-stack typography (was ~5px / 0.65rem) */
+  /* Progress: thicker track and denser typography. */
   body.single-story .hw-hero-progress-head {
     margin-bottom: 0.3rem;
     font-size: 0.78rem;
@@ -361,10 +335,9 @@
     padding-bottom: 1rem;
   }
 
-  /* Sticky is inside #inner-wrap — top is relative to the scrollport, not the viewport header. */
   body.single-story .hw-tabs {
     position: sticky !important;
-    top: 0;
+    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h));
     z-index: 6;
     display: flex;
     flex-wrap: wrap;
@@ -376,7 +349,7 @@
   }
 
   body.single-story.hw-feature-promo-active .hw-tabs {
-    top: var(--hw-feature-promo-h, 56px);
+    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h) + var(--hw-feature-promo-h, 56px));
   }
 
   body.single-story .hw-tabs a,
@@ -769,7 +742,16 @@
   body.hw-communities-page .hw-co .h-ff :is(a,button){flex:0 1 auto;min-width:0;white-space:normal}
 }
 
-@media (max-height: 500px) and (max-width: 960px) {
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html:root {
+    --hw-global-nav-h: 46px;
+    --hw-phone-top-h: 46px;
+    --hw-phone-tab-h: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Preserve the existing short-window desktop layout. */
+@media (max-height: 500px) and (720px < width <= 960px) and (hover: hover) {
   :root, body.hw-global-nav-active:not(.single-chapter) { --hw-phone-pad: max(.85rem, env(safe-area-inset-left, 0px)); --hw-phone-clear-h: calc(7.5rem + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--hw-phone-clear-h); }
   /* Match section --gx inset so the continue cover is not flush to the screen edge. */
   .hw-h3 .hero.cin { grid-template-columns: 1fr; padding: 0 var(--gx, var(--hw-phone-pad)); row-gap: .1rem; max-width: 100%; width: 100%; box-sizing: border-box; margin: 0; min-height: 0 !important; height: auto; }
@@ -779,6 +761,8 @@
   .hw-h3 .hero.cin .chau { display: block !important; font-size: .76rem; margin: 0; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
   .hw-h3 .hero.cin :is(.hdesc,.cstreak,.hpills,.s5,.u7,.cprog-block), .hw-h3 .hero.cin .cacts .cbtn:not(.cbtn.pri):not([class*="continue"]) { display: none !important; }
   .hw-h3 .hero.cin .cacts { margin: 0; } .hw-h3 .hero.cin .cacts .cbtn { min-height: 1.85rem; padding: .2rem .65rem; font-size: .76rem; }
+}
+@media (max-height: 500px) and (max-width: 960px) {
   html.hw-h3-home .hw-h3 .sec.first, .hw-h3 .sec.first { margin-top: .1rem !important; } .hw-h3 .sec.first .sh { min-height: 0; margin: 0 0 .08rem; padding: 0; font-size: .9rem; line-height: 1.1; }
   .hw-h3 .W :is(.shelf,section,.sec) { scroll-margin-top: .35rem; margin-top: .05rem; }
   /* Wrap genre labels — never slice a chip mid-word at the right edge. */
