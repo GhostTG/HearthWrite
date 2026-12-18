@@ -53,8 +53,8 @@ export function DeskProvider({
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
-    const focusUrl = boot.focusUrl || state.payload.exits.focus || "";
-    const manageUrl = boot.manageUrl || state.payload.exits.manage || "";
+    const focusUrl = boot.focusUrl || state.payload.exits?.focus || "";
+    const manageUrl = boot.manageUrl || state.payload.exits?.manage || "";
     const exit = deskShellExit({
       shell: boot.shell || "embedded",
       focusEnabled: boot.focusEnabled !== false,
@@ -79,7 +79,7 @@ export function DeskProvider({
     const next = `${window.location.pathname}?${qs}${window.location.hash}`;
     const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (next !== current) window.history.replaceState(window.history.state, "", next);
-  }, [boot, state.mode, state.chapterId, state.entityId, state.utility, state.payload.exits.focus, state.payload.exits.manage]);
+  }, [boot, state.mode, state.chapterId, state.entityId, state.utility, state.payload.exits?.focus, state.payload.exits?.manage]);
 
   useEffect(() => {
     if (phone || embedded || typeof window === "undefined") return;

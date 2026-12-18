@@ -114,3 +114,52 @@ describe("postManager", () => {
     expect((err as ManagerRequestError).status).toBe(408);
   });
 });
+
+describe("split-module singleton resilience", () => {
+  it("shares the same DeskContext across reset module evaluations", async () => {
+    const first = await import("./deskContext");
+    vi.resetModules();
+    const second = await import("./deskContext");
+    expect(second.DeskContext).toBe(first.DeskContext);
+  });
+
+  it("shares bound desk live state across reset module evaluations", async () => {
+    const first = await import("./deskActionsCore");
+    const fakeLive = { state: {} as never, boot: {} as never, phone: false };
+    first.bindDesk(fakeLive);
+    vi.resetModules();
+    const second = await import("./deskActionsCore");
+    expect(second.getLive()).toBe(fakeLive);
+    second.bindDesk(null);
+  });
+});
+
+describe("normalizePayload and initDeskState", () => {
+  it("normalizes sparse and PHP-object-encoded payloads without throwing", async () => {
+    const { normalizePayload } = await import("./deskPatch");
+    const { initDeskState } = await import("./deskState");
+    const sparse = {
+      story: { id: 7, title: "Sparse", genres: { "0": "Fantasy", "2": "Cozy" } },
+      tree: { volumes: null, ungrouped: { "0": { id: 101, title: "Ch 1", status: "draft" } } },
+      entities: null,
+      notes: undefined,
+      links: { "1": { id: 1, story_id: 7, from_kind: "chapter", from_id: 101, to_kind: "note", to_id: 2, link_role: "ref" } },
+      strip: null,
+      progress: undefined,
+      exits: null,
+    } as unknown as import("./types").StoryManagerPayload;
+
+    const normalized = normalizePayload(sparse);
+    expect(normalized.story.genres).toEqual(["Fantasy", "Cozy"]);
+    expect(normalized.tree.volumes).toEqual([]);
+    expect(normalized.tree.ungrouped).toHaveLength(1);
+    expect(normalized.entities).toEqual([]);
+    expect(normalized.notes).toEqual([]);
+    expect(normalized.links).toHaveLength(1);
+    expect(normalized.exits).toEqual({});
+
+    const state = initDeskState(sparse, false, false);
+    expect(state.mode).toBe("write");
+    expect(state.chapterId).toBe(101);
+  });
+});

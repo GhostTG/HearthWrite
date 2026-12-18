@@ -4,6 +4,7 @@ import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
 import { StructureTree } from "./StructureTree";
 import { useDesk } from "./deskContext";
+import { QuietBoundary } from "./StoryManagerApp";
 import { deskShellExit } from "./deskUrl";
 import { DeskRail, DeskSearch, MapView, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
@@ -48,8 +49,8 @@ export function DeskLayout() {
   const shell = boot.shell || "embedded";
   const focusEnabled = boot.focusEnabled !== false;
   const storyId = boot.storyId || payload.story?.id || 0;
-  const focusUrl = boot.focusUrl || payload.exits.focus || (focusEnabled && storyId > 0 ? `/studio/write/?story_id=${storyId}` : "");
-  const manageUrl = boot.manageUrl || payload.exits.manage || "";
+  const focusUrl = boot.focusUrl || payload.exits?.focus || (focusEnabled && storyId > 0 ? `/studio/write/?story_id=${storyId}` : "");
+  const manageUrl = boot.manageUrl || payload.exits?.manage || "";
 
   const chapters = useMemo(() => flattenChapters(payload.tree), [payload.tree]);
   const stages = payload.entities.filter((row) => row.entity_type === "outline_stage");
@@ -216,12 +217,14 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
-            <DeskSearch
-              label="Search chapters and Index"
-              placeholder="Search chapters and Index"
-            />
-          </Suspense>
+          <QuietBoundary>
+            <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
+              <DeskSearch
+                label="Search chapters and Index"
+                placeholder="Search chapters and Index"
+              />
+            </Suspense>
+          </QuietBoundary>
           <span className="sp" />
           {chip}
           <div className="hw-sm-bar-end">
@@ -238,7 +241,7 @@ export function DeskLayout() {
       )}
       {homeOnly ? (
         <div className="hw-sm-home-stage">
-          <Suspense fallback={null}><SmCoach /></Suspense>
+          <QuietBoundary><Suspense fallback={null}><SmCoach /></Suspense></QuietBoundary>
           <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading…</p>}>{overviewSurface}</Suspense>
         </div>
       ) : null}
@@ -253,9 +256,11 @@ export function DeskLayout() {
               onCollapsedChange={(next) => desk.patch({ railCollapsed: next })}
               onWidthChange={(next) => desk.patch({ railWidth: next })}
             >
-              <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
-              </Suspense>
+              <QuietBoundary fallback={<div className="pane-b">{manuscript}</div>}>
+                <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+                  <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
+                </Suspense>
+              </QuietBoundary>
             </Pane>
           )}
           {phone && !zen ? (
@@ -266,9 +271,11 @@ export function DeskLayout() {
                     <span>Rail</span>
                     <button type="button" className="hw-sm-iconbtn hw-sm-iconbtn--close" aria-label="Close rail" onClick={() => desk.patch({ railCollapsed: true })} />
                   </div>
-                  <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
-                    <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
-                  </Suspense>
+                  <QuietBoundary fallback={<div className="pane-b">{manuscript}</div>}>
+                    <Suspense fallback={<div className="pane-b">{manuscript}</div>}>
+                      <DeskRail manuscript={manuscript} onNewComponent={openNewComponent} />
+                    </Suspense>
+                  </QuietBoundary>
                 </>
               )}
             </aside>
