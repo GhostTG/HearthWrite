@@ -544,6 +544,9 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
   display: flex;
   min-width: 0;
 }
+.hw-e7-promos .hw-e7-promo:empty {
+  display: none;
+}
 .hw-e7-promos .hw-promo-card {
   width: 100%;
   height: 100%;

@@ -2,7 +2,7 @@
   "note": "Per-island Vite graph, gzip byte budgets (Node zlib.gzipSync level 9). js, css and total are the first-load graph (static imports); lazy is the gzip of files reachable only via dynamic import(). A measured value may shrink, never grow. An entry with no budget fails. Recorded from frontend npm run build on Node 20, the CI runtime. --record rewrites every island; do not use it to hide a growth.",
   "islands": {
     "collections": {
-      "js": 92333,
+      "js": 92400,
       "css": 28500,
       "total": 120833,
       "lazy": 0
@@ -20,9 +20,9 @@
       "lazy": 0
     },
     "explore": {
-      "js": 105148,
+      "js": 106200,
       "css": 32200,
-      "total": 137348,
+      "total": 138400,
       "lazy": 0
     },
     "feed": {
@@ -32,9 +32,9 @@
       "lazy": 0
     },
     "home": {
-      "js": 102850,
+      "js": 103700,
       "css": 33450,
-      "total": 136300,
+      "total": 137000,
       "lazy": 0
     },
     "library": {

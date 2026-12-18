@@ -214,3 +214,26 @@
     transform: none;
   }
 }
+
+.hw-promo-card--adsense {
+  justify-content: stretch;
+}
+
+.hw-promo-card__cover--adsense {
+  flex: 1 1 auto;
+  min-height: 196px;
+  aspect-ratio: auto;
+  padding: 2.25rem var(--hw-space-xs) var(--hw-space-xs);
+  box-sizing: border-box;
+  background: var(--hw-elevated);
+}
+
+.hw-promo-card--adsense .hw-promo-card__ad-frame ins.adsbygoogle {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+}
+
+.hw-promo-card--adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
+}

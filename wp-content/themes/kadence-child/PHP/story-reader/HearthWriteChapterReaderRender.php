@@ -375,6 +375,11 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span><?php echo esc_html($date); ?></span>
                     </p>
                 </header>
+                <?php
+                if ($is_chapter_page && function_exists('hw_chapter_render_ad_slot')) {
+                    echo hw_chapter_render_ad_slot('chapter_top', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
+                }
+                ?>
                 <?php echo hw_chapter_author_note_html($chapter_id, 'pre'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
                     <?php
@@ -395,6 +400,11 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         </button>
                     </span>
                 </div>
+                <?php
+                if ($is_chapter_page && function_exists('hw_chapter_render_ad_slot')) {
+                    echo hw_chapter_render_ad_slot('chapter_bottom', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
+                }
+                ?>
                 <?php echo hw_chapter_reader_render_discussion_section($chapter_id, $comment_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php
                 if ($is_chapter_page) {
@@ -517,6 +527,12 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             'liked' => $liked,
             'comment_count' => $comment_count,
             'paragraph_counts' => (object) $para_counts_payload,
+            'chapter_top_ad_html' => function_exists('hw_chapter_render_ad_slot')
+                ? hw_chapter_render_ad_slot('chapter_top', (int) $word_count, (int) $chapter_id)
+                : '',
+            'chapter_bottom_ad_html' => function_exists('hw_chapter_render_ad_slot')
+                ? hw_chapter_render_ad_slot('chapter_bottom', (int) $word_count, (int) $chapter_id)
+                : '',
             'pre_note_html' => hw_chapter_author_note_html($chapter_id, 'pre'),
             'post_note_html' => hw_chapter_author_note_html($chapter_id, 'post'),
             'poll_html' => function_exists('hw_chapter_poll_html') ? hw_chapter_poll_html($chapter_id) : '',
@@ -559,6 +575,8 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
         if (array_key_exists('can_read', $payload) && !$payload['can_read']) {
             $payload['chapter_html'] = '';
             $payload['word_count'] = 0;
+            $payload['chapter_top_ad_html'] = '';
+            $payload['chapter_bottom_ad_html'] = '';
         }
 
         return $payload;
