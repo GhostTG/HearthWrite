@@ -904,6 +904,19 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   }
   .hw-suggestions .hw-suggestions__composer.is-collapsed { display: none !important; }
   .hw-suggestions .hw-suggestions__mobile-action { justify-self: start; min-height: 44px; }
+  .hw-suggestions .hw-suggestions__mobile-action.hw-btn--secondary {
+    background: var(--control);
+    color: var(--text);
+    box-shadow: var(--clay-press);
+  }
+  .hw-suggestions:has(.hw-suggestions__composer.is-collapsed, .hw-suggestions__mobile-action[aria-expanded]) .hw-suggestions__empty-cta {
+    display: none;
+  }
+  .hw-suggestions .hw-suggestions__board .hw-community__empty-state {
+    background: var(--well);
+    box-shadow: var(--recess);
+  }
+  .hw-suggestions .hw-suggestions__board .hw-community__empty { color: var(--text); }
   .hw-suggestions .hw-suggestions__composer { grid-template-columns: minmax(0, 1fr); gap: 4px !important; }
   .hw-suggestions .hw-suggestions__composer-title { margin-bottom: 0 !important; }
   .hw-suggestions .hw-suggestions__label { margin-top: 4px !important; color: var(--muted) !important; }
