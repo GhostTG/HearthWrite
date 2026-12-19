@@ -736,9 +736,15 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
 }
 
 /* ---------- Phone ---------- */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) {
+  .hw-rd:not([data-hw-rd-para]), .hw-rd[data-hw-rd-para="normal"] { --rd-para: 0.8em; }
+  .hw-rd[data-hw-rd-font="lora"], .hw-rd[data-hw-rd-font="source"], .hw-rd[data-hw-rd-font="georgia"],
+  .hw-rd:not([data-hw-rd-font]) { --rd-prose-size: 17.5px; }
+  .hw-rd .hw-chapter-body { line-height: calc(var(--hw-reader-line-height, 1.75) - 0.1); }
+  .hw-rd .hw-chapter-body :is(pre, .wp-block-table) { overflow-x: auto; }
+
   .hw-rd-top {
-    --rd-top-h: 32px;
+    --rd-top-h: clamp(24px, 5vh, 32px);
     gap: 12px;
     padding: 0 16px;
   }
@@ -747,10 +753,6 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
   .hw-rd-top__pct { font-size: 12px; }
 
   .hw-rd-main.hw-chapter-main { padding: 32px 16px 0; }
-  /* Portrait in-flow dock (ReaderDock) owns end pad; keep a light breath only. */
-  .hw-rd .hw-reader-stream {
-    padding-bottom: 1.5rem;
-  }
   .hw-rd-title { font-size: 36px; }
   .hw-rd .hw-reader-chapter + .hw-reader-chapter { margin-top: 48px; padding-top: 36px; }
   .hw-rd[data-autoadvance="on"] .hw-reader-chapter + .hw-reader-chapter { margin-top: 32px; padding-top: 28px; }

@@ -361,61 +361,23 @@
   z-index: 1;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-communities-app {
-    --hw-stage-usable: 100%;
-    --hw-section-gap: 1rem;
-    padding-inline: max(0.85rem, env(safe-area-inset-left));
-    padding-bottom: calc(var(--hw-space-2xl) + env(safe-area-inset-bottom));
-    /* No app-level overflow-x clip - rail owns horizontal scroll; parent clip sliced Join. */
+    --hw-section-gap: 0.5rem;
+    padding-bottom: 1rem;
+    min-height: 0;
   }
 
+  .hw-communities-app__shell { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .hw-communities-app__media-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+  .hw-communities-app__chip { display: none; }
 }
 
 @media (max-width: 640px) {
-  .hw-communities-app {
-    padding-inline: max(0.7rem, env(safe-area-inset-left));
-  }
-
   .hw-communities-app__manage-panel {
     width: 100%;
     max-height: min(92vh, 40rem);
-  }
-}
-
-/* Phone communities shell. Manage chips stay off the narrow bar. */
-
-@media (max-width: 720px) {
-  .hw-communities-app {
-    --hw-section-gap: 0.5rem;
-    padding-top: calc(var(--hw-global-nav-h, 4.5rem) + 0.35rem);
-    padding-inline: max(0.75rem, env(safe-area-inset-left));
-    padding-bottom: 1rem;
-    min-height: 0;
-    justify-content: flex-start;
-    overflow-x: visible;
-  }
-
-  .hw-communities-app__stage {
-    flex: 0 0 auto;
-    min-height: 0;
-    gap: 0.45rem;
-  }
-
-  .hw-communities-app__shell {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0.4rem;
-    min-height: 0;
-    overflow-x: visible;
-  }
-
-  .hw-communities-app__chip {
-    display: none;
   }
 }
