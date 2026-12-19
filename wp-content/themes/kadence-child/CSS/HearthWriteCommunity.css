@@ -3216,6 +3216,11 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
   body.hw-space-board .hw-community--space:not(.hw-community--thread) .hw-community__topic-row {
     grid-template-columns: 44px minmax(0, 1fr) !important;
   }
+  body.hw-space-board .hw-community--space .hw-community__topic-title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 @media (min-width: 721px) and (max-width: 960px) and (max-height: 500px) and (hover: none) {

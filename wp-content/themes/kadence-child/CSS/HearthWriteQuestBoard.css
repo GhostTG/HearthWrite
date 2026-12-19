@@ -1064,11 +1064,19 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   .hw-qb.md-jobs .jd-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hw-qb.md-jobs .jd-row > div:first-child { grid-column: 1 / -1; }
   .hw-qb.md-jobs .jd-row :is(.md-chip, .cbtn) { width: fit-content; max-width: 100%; white-space: normal; }
-  .hw-qb.md-jobs .jd-formgrid { grid-template-columns: minmax(0, 1fr); }
+  .hw-qb.md-jobs .jd-formgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hw-qb.md-jobs :is(.jd-field, .jd-field :is(input, select, textarea), .jd-evidence textarea, .jd-review select) {
     min-width: 0;
     max-width: 100%;
   }
+  .hw-qb.md-jobs .jd-field { gap: 4px; }
+  .hw-qb.md-jobs .jd-field select { font-size: 14px; padding-inline: 8px; }
+  .hw-qb.md-jobs .jd-field textarea { field-sizing: content; min-height: 5rem; resize: vertical; }
+  .hw-qb.md-jobs .jd-post .lib-slab + .lib-slab { margin-top: 0; }
+  .hw-qb.md-jobs .jd-post .csh { min-height: 0; }
+  .hw-qb.md-jobs .jd-escrow { margin-top: 4px; }
+  .hw-qb.md-jobs .jd-escrow-row { padding-block: 2px; font-size: 13px; }
+  .hw-qb.md-jobs .jd-escrow-row b { font-size: 14px; }
   .hw-qb.md-jobs .jd-formfoot { flex-wrap: wrap; }
   .hw-qb.md-jobs :is(.cbtn.sm, .lib-sort select, .e-link, a.clay-pill, .jd-evidence textarea, .jd-review select) { min-height: 44px; }
   .hw-qb.md-jobs .jd-crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -1076,8 +1084,15 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
   @media (min-width: 721px) {
     .hw-qb.md-jobs .lib-tabs + .lib-slab { margin-top: 8px; }
     .hw-qb.md-jobs .jd-row { padding-block: 6px; }
-    .hw-qb.md-jobs .jd-formgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hw-qb.md-jobs .jd-field { gap: 4px; }
+    .hw-qb.md-jobs .jd-post {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      gap: 8px;
+    }
+    .hw-qb.md-jobs .jd-post > .lib-slab:first-child { grid-row: span 2; }
+    .hw-qb.md-jobs .jd-post .jd-escrow-row { padding-block: 0; }
+    .hw-qb.md-jobs .jd-formfoot { grid-column: 2; }
     .hw-qb.md-jobs .lib-tabhead:has([data-hw-qb-search]) {
       display: grid;
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

@@ -677,8 +677,11 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 .hw-arena-field textarea { height: clamp(6rem, 24vh, 12rem); min-height: 6rem; }
 
   @media (min-width: 721px) {
+    .wp2-hub .wp2-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }
-    .wp2 .wp2-hero__actions { margin-top: 6px; }
+    .wp2 .wp2-hero__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+    .wp2 .wp2-hero__main > :not(.wp2-hero__actions) { grid-column: 1; }
+    .wp2 .wp2-hero__actions { grid-area: 1 / 2 / span 3; align-content: start; flex-direction: column; margin-top: 0; }
     .wp2 :is(.hw-arena-archive-panel:has(.wp2-arch__list), .hw-arena-archive-week) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
@@ -705,6 +708,10 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       align-items: start;
     }
+    .wp2 .hw-arena-write__form { gap: 6px; }
+    .wp2 .hw-arena-field span { margin-bottom: 4px; }
+    .wp2 .hw-arena-field textarea { height: 3.75rem; min-height: 3.75rem; padding-block: 8px; }
+    .wp2 .hw-arena-write__toolbar { gap: 4px 8px; }
   }
 
   @media (max-width: 720px) {
