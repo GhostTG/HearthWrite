@@ -291,7 +291,7 @@
     padding: 12px 14px 18px;
   }
 
-  .hw-sm-desk.is-phone .hw-sm-page-title { font-size: 1.45rem; }
+  .hw-sm-desk.is-phone .hw-sm-page-title { font-size: 1.45rem; min-height: 44px; }
   .hw-sm-desk.is-phone .hw-sm-page-editor .ProseMirror {
     min-height: 5rem;
     padding-top: 10px;
@@ -322,7 +322,7 @@
     white-space: nowrap;
   }
 
-  .hw-sm-desk.is-phone .hw-sm-page-actions .hw-sm-btn {
+  .hw-sm-desk.is-phone :is(.hw-sm-page-actions .hw-sm-btn, .hw-sm-goal-chip) {
     min-height: 44px;
     min-width: 44px;
     padding: 0 10px;

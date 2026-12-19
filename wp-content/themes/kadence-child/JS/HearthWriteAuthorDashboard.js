@@ -7,7 +7,7 @@
 
     var listEl = storiesRoot.querySelector("[data-hw-stories-list]");
     var mount = storiesRoot.querySelector("[data-hw-studio-shelf]");
-    var searchInput = storiesRoot.querySelector("[data-hw-ad-stories-search]");
+    var searchInput = root.querySelector("[data-hw-ad-stories-search]");
     var statusSelect = storiesRoot.querySelector("[data-hw-ad-stories-status]");
     var sortSelect = storiesRoot.querySelector("[data-hw-ad-stories-sort]");
     var emptyFilter = storiesRoot.querySelector("[data-hw-ad-stories-empty-filter]");
@@ -39,16 +39,18 @@
         var stored = localStorage.getItem("hw_stories_view") || "";
         if (stored === "list" || stored === "shelf") return stored;
       } catch (e2) {}
+      if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) return null;
       return storiesRoot.getAttribute("data-hw-stories-view") === "list" ? "list" : "shelf";
     }
 
-    function setView(mode) {
+    function setView(mode, persist) {
       storiesRoot.setAttribute("data-hw-stories-view", mode);
       Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
         var on = button.getAttribute("data-hw-stories-mode") === mode;
         button.classList.toggle("on", on);
         button.setAttribute("aria-pressed", on ? "true" : "false");
       });
+      if (!persist) return;
       try {
         localStorage.setItem("hw_stories_view", mode);
       } catch (e) {}
@@ -133,14 +135,15 @@
     Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
       button.addEventListener("click", function () {
         var mode = button.getAttribute("data-hw-stories-mode");
-        if (mode === "list" || mode === "shelf") setView(mode);
+        if (mode === "list" || mode === "shelf") setView(mode, true);
       });
     });
     if (searchInput) searchInput.addEventListener("input", applyStoriesFilters);
     if (statusSelect) statusSelect.addEventListener("change", applyStoriesFilters);
     if (sortSelect) sortSelect.addEventListener("change", applyStoriesFilters);
 
-    setView(readView());
+    var preferredView = readView();
+    setView(preferredView || "list", preferredView !== null);
     applyStoriesFilters();
   }
 
