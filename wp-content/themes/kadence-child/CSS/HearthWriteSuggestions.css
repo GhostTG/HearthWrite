@@ -871,58 +871,133 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-suggestions.hw-suggestions--page {
-    padding: 6px 16px 40px;
+    padding: 4px 16px 40px;
   }
 
-  .hw-suggestions .hw-community__hero--mast {
-    margin-bottom: 16px !important;
+  .hw-suggestions.hw-community .hw-community__hero--mast {
+    margin-bottom: 8px !important;
   }
 
-  .hw-suggestions .hw-community__hero-copy .hw-community__title {
-    font-size: 44px !important;
+  .hw-suggestions.hw-community .hw-community__hero-copy .hw-community__title {
+    font-size: 36px !important;
   }
 
   .hw-suggestions .hw-community__hero-copy .hw-community__lede {
+    margin-top: 4px !important;
     font-size: 15px;
   }
 
-  .hw-suggestions .hw-suggestions__toolbar {
+  .hw-suggestions:not(.hw-community--thread) .hw-community__stage {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    grid-template-areas: none;
     gap: 10px;
+    margin-top: 8px;
   }
-
-  .hw-suggestions .hw-suggestions__status-tabs {
-    flex-wrap: wrap;
+  .hw-suggestions:not(.hw-community--thread) :is(.hw-suggestions__board, .hw-suggestions__composer, .hw-suggestions__login-hint) {
+    grid-area: auto;
+  }
+  .hw-suggestions :is(.hw-suggestions__composer, .hw-suggestions__login-hint) {
+    min-width: 0;
+    padding: 10px 12px !important;
+  }
+  .hw-suggestions .hw-suggestions__composer { grid-template-columns: minmax(0, 1fr); gap: 4px !important; }
+  .hw-suggestions .hw-suggestions__composer-title { margin-bottom: 0 !important; }
+  .hw-suggestions .hw-suggestions__label { margin-top: 4px !important; color: var(--muted) !important; }
+  .hw-suggestions .hw-suggestions__title-input { min-height: 44px; padding: 6px 12px; }
+  .hw-suggestions .hw-suggestions__composer:not(.hw-community__composer--reply) textarea {
+    height: 54px;
+    min-height: 54px;
     max-width: 100%;
-    margin-right: 0;
-    padding-bottom: 6px;
-    overflow-x: visible;
+    padding: 6px 12px;
+    resize: vertical;
   }
+  .hw-suggestions input::placeholder,
+  .hw-suggestions textarea::placeholder,
+  .hw-suggestions .hw-suggestions__title-input::placeholder,
+  .hw-suggestions .hw-suggestions__composer textarea::placeholder {
+    color: var(--muted) !important;
+    opacity: 1 !important;
+  }
+  .hw-suggestions .hw-suggestions__composer-foot { gap: 4px; margin-top: 0; }
+  .hw-suggestions .hw-suggestions__submit { width: fit-content; max-width: 100%; padding-inline: 12px; }
 
-  .hw-suggestions .hw-suggestions__search {
-    flex: 1 1 100%;
-    order: 3;
+  .hw-suggestions .hw-suggestions__toolbar { gap: 4px 8px; margin-bottom: 8px !important; }
+  .hw-suggestions :is(.hw-suggestions__cat-pills, .hw-suggestions__status-tabs, .hw-suggestions__sort, .hw-suggestions__tag-filters) {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hw-suggestions :is(.hw-suggestions__status-tabs, .hw-suggestions__tag-filters) { flex: 0 0 100%; }
+  .hw-community.hw-suggestions :is(.hw-suggestions__cat-pill, .hw-suggestions__status-tab, .hw-suggestions__sort-btn) {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  .hw-community.hw-suggestions :is(.hw-suggestions__cat-pill, .hw-suggestions__status-tab, .hw-suggestions__sort-btn):focus-visible {
+    outline-offset: -2px;
+  }
+  .hw-suggestions .hw-suggestions__search { flex: 1 1 160px; min-width: 0; }
+  .hw-suggestions .hw-suggestions__search .hw-nav-search__shell { gap: 0; padding-inline: 2px; }
+  .hw-suggestions .hw-suggestions__search input.hw-nav-search__input { height: 44px; }
+  .hw-suggestions .hw-suggestions__search :is(.hw-nav-search__button, .hw-nav-search__clear) {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .hw-suggestions .hw-community-votes { width: fit-content; padding: 4px; }
+  .hw-suggestions .hw-community-votes__btn { width: 44px; height: 44px; }
+  .hw-suggestions .hw-community-votes__btn:not(.is-active) { color: var(--muted) !important; }
+  .hw-suggestions .hw-community-votes__btn.is-active { color: var(--clink) !important; }
+  .hw-suggestions .hw-community-votes__btn[data-vote="-1"].is-active {
+    color: color-mix(in srgb, var(--bad) 55%, var(--text)) !important;
   }
 
   .hw-suggestions .hw-suggestions__card {
     grid-template-columns: auto minmax(0, 1fr) !important;
     align-items: start !important;
-    gap: 12px 14px !important;
-    padding: 14px !important;
+    gap: 8px 10px !important;
+    padding: 10px !important;
   }
 
   .hw-suggestions .hw-suggestions__card-aside {
     grid-column: 2;
     flex-wrap: wrap;
-    gap: 8px 14px;
+    gap: 6px 10px;
   }
 
   .hw-suggestions .hw-suggestions__card .hw-community__topic-title strong {
-    font-size: 21px;
+    font-size: 21px !important;
+  }
+  .hw-suggestions .hw-suggestions__card .hw-community__topic-preview {
+    display: block;
+    overflow: visible;
+  }
+
+  .hw-suggestions :is(.hw-community__topic-title, .hw-suggestions__card-meta a, .hw-community__crumb a,
+    .hw-community__links a, .hw-community__author a, .hw-community__reply-to, .hw-community__reply-actions button) {
+    min-height: 44px !important;
+    align-content: center;
+  }
+  .hw-suggestions :is(.hw-community__topic-title, .hw-suggestions__card-meta a, .hw-community__crumb a,
+    .hw-community__links a, .hw-community__author a, .hw-community__reply-to) { display: inline-grid; }
+  .hw-suggestions [data-hw-suggestions-tag-badge] { min-height: 44px; }
+  .hw-suggestions .hw-suggestions__cat-label:not(.is-active) { color: var(--text); }
+  .hw-suggestions :is(.hw-suggestions__card-main, .hw-community__copy, .hw-community__hero-copy) {
+    word-break: normal;
+    overflow-wrap: normal;
   }
 
   .hw-suggestions.hw-community--thread :is(.hw-community__post, .hw-community__post--op) {
     grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 12px !important;
   }
 }
