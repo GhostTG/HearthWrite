@@ -629,7 +629,22 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
     align-content: center;
     min-height: 44px;
   }
+  .wp2 .wp2-link-btn { min-width: 44px; }
   .wp2 :is(.wp2-vr__b, .wp2-mini .wp2-vr__b) { width: 44px; height: 44px; }
+  .wp2 .hw-arena-podium__list { gap: 8px; }
+  .wp2 .hw-arena-podium__item {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .wp2 .hw-arena-podium__place,
+  .wp2 .hw-arena-podium__item--1 .hw-arena-podium__place {
+    color: var(--clink);
+    font-size: 24px;
+  }
+  .wp2 .hw-arena-podium__by { grid-column: 2; }
+  .wp2 .hw-arena-podium__title { display: inline-grid; }
   .wp2 .hw-arena-entry-comments :is(.hw-community__post, .hw-community__post--op) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -661,6 +676,32 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   @media (min-width: 721px) {
     .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }
     .wp2 .wp2-hero__actions { margin-top: 6px; }
+    .wp2 :is(.hw-arena-archive-panel:has(.wp2-arch__list), .hw-arena-archive-week) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      reading-flow: grid-rows;
+    }
+    .wp2 .wp2-arch > .wp2-crumb { grid-column: 1 / -1; }
+    .wp2 .wp2-arch__list { grid-area: 2 / 1; }
+    .wp2 .wp2-arch__top { grid-area: 2 / 2; }
+    .wp2 .hw-arena-archive-week .wp2-sec { margin-top: 0; }
+    .wp2 .wp2-arch__bar { margin-bottom: 4px; }
+    .wp2 .wp2-now { padding: 4px 8px; }
+    .wp2 .wp2-ehead { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+    .wp2 .wp2-ehead__title { font-size: 30px; margin-block: 4px; }
+    .wp2 .wp2-ehead__by { margin-top: 4px; }
+    .wp2 .wp2-ehead__who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .wp2 .wp2-ehead__side { flex-direction: row; }
+    .wp2 .wp2-ehead__side .wp2-vr { flex-direction: row; }
+    .wp2 .wp2-cols--entry .wp2-prose { padding-block: 8px; }
+    .wp2 .wp2-crumb { margin-block: 0; }
+    .wp2 .wp2-lbhead { margin-block-start: 0; }
+    .wp2 .hw-arena-podium__list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+    .wp2 .hw-arena-podium__title { font-size: 19px; }
+    .wp2 .hw-arena-write {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: start;
+    }
   }
 
   @media (max-width: 720px) {

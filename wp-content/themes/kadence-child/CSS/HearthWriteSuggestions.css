@@ -1031,13 +1031,20 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   }
 
   .hw-suggestions :is(.hw-community__topic-title, .hw-suggestions__card-meta a, .hw-community__crumb a,
-    .hw-community__links a, .hw-community__author a, .hw-community__reply-to, .hw-community__reply-actions button) {
+    .hw-community__links a, .hw-community__author-link, .hw-community__reply-to, .hw-community__reply-actions button) {
+    min-width: 44px;
     min-height: 44px !important;
     align-content: center;
   }
   .hw-suggestions :is(.hw-community__topic-title, .hw-suggestions__card-meta a, .hw-community__crumb a,
-    .hw-community__links a, .hw-community__author a, .hw-community__reply-to) { display: inline-grid; }
+    .hw-community__links a, .hw-community__author-link, .hw-community__reply-to) { display: inline-grid; }
   .hw-suggestions [data-hw-suggestions-tag-badge] { min-height: 44px; }
+  .hw-suggestions .hw-community__author-cluster {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
   .hw-suggestions .hw-suggestions__cat-label:not(.is-active) { color: var(--text); }
   .hw-suggestions :is(.hw-suggestions__card-main, .hw-community__copy, .hw-community__hero-copy) {
     word-break: normal;
@@ -1045,8 +1052,20 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   }
 
   .hw-suggestions.hw-community--thread :is(.hw-community__post, .hw-community__post--op) {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
     gap: 8px !important;
     padding: 12px !important;
+  }
+  .hw-suggestions.hw-community--thread .hw-community__crumb { align-items: center; }
+  .hw-suggestions.hw-community--thread .hw-community__thread-label { color: var(--clink) !important; }
+  .hw-suggestions.hw-community--thread .hw-community__post--op .hw-community__author {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    margin-block: 0 !important;
+  }
+  .hw-suggestions.hw-community--thread .hw-community__post--op .hw-community__copy {
+    margin-block: 0 8px !important;
   }
 }
