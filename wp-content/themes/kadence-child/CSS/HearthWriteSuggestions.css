@@ -1024,6 +1024,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 
   .hw-suggestions .hw-suggestions__card .hw-community__topic-title strong {
     font-size: 21px !important;
+    color: inherit !important;
   }
   .hw-suggestions .hw-suggestions__card .hw-community__topic-preview {
     display: block;

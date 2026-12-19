@@ -609,6 +609,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 :is(.wp2-arow__n, .wp2-arow__open) { grid-column: 2; }
   .wp2 .wp2-arow__title { font-size: 21px; }
   .wp2 .wp2-search { min-width: 0; max-width: none; }
+  .wp2 .wp2-search input::placeholder { color: var(--muted); opacity: 1; }
   .wp2 .hw-arena-lb li { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; }
   .wp2 :is(.wp2-list .rw :is(.nm, .rd), .wp2-mini__txt .nm) {
     overflow: visible;
@@ -630,6 +631,8 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
     min-height: 44px;
   }
   .wp2 .wp2-link-btn { min-width: 44px; }
+  .wp2 .wp2-op { display: block; overflow: visible; }
+  .wp2 .wp2-op a { display: inline-grid; min-height: 44px; align-content: center; }
   .wp2 :is(.wp2-vr__b, .wp2-mini .wp2-vr__b) { width: 44px; height: 44px; }
   .wp2 .hw-arena-podium__list { gap: 8px; }
   .wp2 .hw-arena-podium__item {
@@ -671,7 +674,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
 
   .wp2 .hw-arena-write__form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .wp2 .hw-arena-field input { min-height: 44px; padding: 8px 12px; }
-  .wp2 .hw-arena-field textarea { height: clamp(10rem, 42vh, 18rem); min-height: 10rem; }
+  .wp2 .hw-arena-field textarea { height: clamp(6rem, 24vh, 12rem); min-height: 6rem; }
 
   @media (min-width: 721px) {
     .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }

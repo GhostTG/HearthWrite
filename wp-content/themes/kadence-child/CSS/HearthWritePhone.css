@@ -736,7 +736,7 @@
   body.hw-communities-page .hw-co .h-dirh .lib-sort select{width:100%;min-width:0;max-width:100%}
   body.hw-communities-page .hw-co .h-feats { gap: 8px; padding: 4px; }
   body.hw-communities-page .hw-co .h-feat { max-width: 100%; min-width: 0; gap: 6px; padding: 8px; }
-  body.hw-communities-page .hw-co :is(.h-feat, .h-dir) h3 a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+  body.hw-communities-page .hw-co :is(.h-feat h3, .h-ct) a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
   body.hw-communities-page .hw-co .h-ff { flex-wrap: wrap; gap: 8px; }
   body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
   body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) { scroll-margin-block: 0.5rem 1rem; }
