@@ -258,13 +258,18 @@ body.hw-feature-promo-active .hw-launch {
   .hw-launch__slab {
     padding: 16px 18px 20px;
   }
+}
 
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-notfound {
     min-height: 0;
-    padding-top: 24px;
+    padding-block: 12px 24px;
   }
 
   .hw-notfound__slab {
-    padding: 24px 20px 22px;
+    padding: 16px 20px;
   }
+  .hw-notfound__code { font-size: clamp(42px, 12vh, 68px); }
+  .hw-notfound__title { font-size: clamp(30px, 4vw, 42px); margin-bottom: 8px; }
+  .hw-notfound__lead { margin-bottom: 12px; }
 }

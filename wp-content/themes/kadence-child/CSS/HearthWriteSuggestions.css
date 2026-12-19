@@ -1068,4 +1068,19 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
   .hw-suggestions.hw-community--thread .hw-community__post--op .hw-community__copy {
     margin-block: 0 8px !important;
   }
+  @media (min-width: 721px) {
+    .hw-suggestions.hw-community--thread .hw-community__post--op .hw-community__post-body {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      justify-items: start;
+      gap: 0 8px;
+    }
+    .hw-suggestions.hw-community--thread .hw-community__post-body > :not(.hw-community__thread-label, .hw-suggestions__cat-label) {
+      grid-column: 1 / -1;
+    }
+    .hw-suggestions.hw-community--thread .hw-community__post-body > :is(.hw-community__thread-label, .hw-suggestions__cat-label) {
+      margin-block: 0 !important;
+    }
+  }
 }

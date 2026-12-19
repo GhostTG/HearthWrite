@@ -3211,9 +3211,7 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
     flex-wrap: nowrap !important;
     overflow-x: auto;
   }
-  body.hw-space-board .hw-community--space .hw-community__tag-chip {
-    flex: none;
-  }
+  body.hw-space-board .hw-community--space .hw-community__tag-chip { flex: none; }
   body.hw-space-board .hw-community__new-topic label { color: var(--text) !important; }
   body.hw-space-board .hw-community--space:not(.hw-community--thread) .hw-community__topic-row {
     grid-template-columns: 44px minmax(0, 1fr) !important;
@@ -3240,13 +3238,11 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
     align-items: center;
     gap: 4px 12px;
   }
-  body.hw-space-board .hw-community--space .hw-community__stage {
-    gap: 8px;
-  }
   body.hw-space-board .hw-community--space .hw-community__stage:has(> .hw-community__composer--new) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: start;
+    gap: 8px;
   }
   body.hw-space-board .hw-community--space .hw-community__stage > .hw-community__trustbar {
     grid-area: 1 / 2;

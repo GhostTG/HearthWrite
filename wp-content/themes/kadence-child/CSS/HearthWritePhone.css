@@ -701,7 +701,7 @@
     flex: 1 1 auto; min-width: 0; flex-wrap: wrap;
   }
   body.hw-job-board-page .hw-qb.md-jobs :is(.csh a, .e-link, a.clay-pill) {
-    white-space: nowrap; overflow-wrap: normal; min-width: 0;
+    white-space: nowrap; overflow-wrap: normal; min-width: 44px;
   }
 
   body.hw-author-dashboard-page :is(.hw-ad-dash,.hw-author-dashboard){padding-bottom:1rem;overflow-x:clip}
@@ -712,14 +712,11 @@
   body.hw-communities-page .hw-communities-app { padding: 8px var(--hw-phone-pad, 16px) 1rem; max-width: 100%; }
   body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
   body.hw-communities-page .hw-co .lib-h1 { min-width: 0; font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp); }
-  body.hw-communities-page .hw-communities-app--browse .lib-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+  body.hw-communities-page .hw-communities-app--browse .lib-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   body.hw-communities-page .hw-communities-app--browse .lib-top-r { display: contents; }
   body.hw-communities-page .hw-co .h-tsearch { grid-area: 2 / 1 / auto / -1; width: 100%; min-width: 0; }
   body.hw-communities-page .hw-communities-app--browse .lib-top-r .cbtn { grid-area: 1 / 2; padding-inline: 8px; font-size: 12px; }
-  body.hw-communities-page .hw-co :is(.cbtn.sm, .lib-sort select, .md-search input) { min-height: 44px; }
+  .hw-feed-app .cbtn.sm, body.hw-communities-page .hw-co :is(.cbtn.sm, .lib-sort select, .md-search input) { min-height: 44px; }
   body.hw-communities-page .hw-communities-room .lib-top-r { flex-wrap: wrap; gap: 6px; }
   body.hw-communities-page .hw-communities-room :is(.h-rhero,.h-rid,.m2f-mid) { gap: 8px; }
   body.hw-communities-page .hw-communities-room :is(.h-tagin, button.md-chip, .lib-seg button, .hw-social-post__composer-input),
@@ -739,19 +736,10 @@
   body.hw-communities-page .hw-co .h-dirh .lib-sort select{width:100%;min-width:0;max-width:100%}
   body.hw-communities-page .hw-co .h-feats { gap: 8px; padding: 4px; }
   body.hw-communities-page .hw-co .h-feat { max-width: 100%; min-width: 0; gap: 6px; padding: 8px; }
-  body.hw-communities-page .hw-co :is(.h-feat, .h-dir) h3 a {
-    display: inline-flex;
-    align-items: center;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  body.hw-feed-page .hw-feed-app .cbtn.sm { min-height: 44px; }
+  body.hw-communities-page .hw-co :is(.h-feat, .h-dir) h3 a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
   body.hw-communities-page .hw-co .h-ff { flex-wrap: wrap; gap: 8px; }
   body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
-  body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) {
-    scroll-margin-top: 0.5rem;
-    scroll-margin-bottom: 1rem;
-  }
+  body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) { scroll-margin-block: 0.5rem 1rem; }
   @supports (animation-timeline: scroll(self inline)) {
     :is(.wp2 .wp2-head .seg, .hw-qb.md-jobs .lib-tabs, .hw-library-app__phone-tabs, .hw-feed-app .lib-tabs) { animation: hw-phone-rail-edges linear both; animation-timeline: scroll(self inline); }
     @keyframes hw-phone-rail-edges {
