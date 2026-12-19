@@ -198,3 +198,77 @@ jobs:
           path: tests/visual/out/clay-routes/**/*.jpg
           if-no-files-found: ignore
           retention-days: 7
+
+  mobile-gate:
+    name: mobile-gate (${{ matrix.width }}px)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [360, 390, 414]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: hearthwrite_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      HW_CI_DB_HOST: 127.0.0.1
+      HW_CI_DB_PORT: "3306"
+      HW_CI_DB_USER: root
+      HW_CI_DB_PASSWORD: ""
+      HW_CI_DB_NAME: hearthwrite_ci
+      HW_CI_WP_DIR: ${{ github.workspace }}
+      HW_CI_SITE_URL: http://127.0.0.1:8080
+      HW_CI_AUTH_DIR: ${{ github.workspace }}/.ci-auth
+      HW_MOBILE_WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mysqli, mbstring, zip, dom, xml, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install browser and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Test mobile detector
+        run: node tests/visual/mobile-self-test.mjs
+      - name: Boot disposable WordPress and check mobile routes
+        run: |
+          set -euo pipefail
+          bash infra/scripts/ci/boot-clay-ci-wp.sh
+          bash infra/scripts/ci/boot-clay-ci-wp.sh --serve > "$HW_CI_WP_DIR/.ci-server.log" 2>&1 &
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -sf -o /dev/null --max-time 2 "$HW_CI_SITE_URL/"; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then cat "$HW_CI_WP_DIR/.ci-server.log"; exit 1; fi
+          node tests/visual/mobile-routes.mjs
+      - name: Upload mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-${{ matrix.width }}
+          path: tests/visual/out/mobile/
+          if-no-files-found: ignore
+          retention-days: 7
