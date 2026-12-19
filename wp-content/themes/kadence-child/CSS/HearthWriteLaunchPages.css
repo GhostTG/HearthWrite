@@ -250,26 +250,28 @@ body.hw-feature-promo-active .hw-launch {
   }
 }
 
-@media (max-width: 720px) {
-  .hw-launch {
-    padding: 12px 16px 40px;
-  }
-
-  .hw-launch__slab {
-    padding: 16px 18px 20px;
-  }
-}
-
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-launch,
+  body.hw-feature-promo-active .hw-launch {
+    padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem);
+  }
+
+  .hw-launch__title { margin: 0 0 12px; font-size: 32px; }
+  .hw-launch__slab {
+    padding: 14px 16px 16px;
+  }
+  .hw-launch:has(> .hw-launch__trio + .hw-launch__actions) { display: flex; flex-direction: column; }
+  .hw-launch > .hw-launch__trio:has(+ .hw-launch__actions) { order: 1; }
+  .hw-launch > .hw-launch__trio + .hw-launch__actions { margin: 0 0 12px; }
   .hw-notfound {
     min-height: 0;
-    padding-block: 12px 24px;
+    padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem);
   }
 
   .hw-notfound__slab {
-    padding: 16px 20px;
+    padding: 14px 16px 16px;
   }
-  .hw-notfound__code { font-size: clamp(42px, 12vh, 68px); }
-  .hw-notfound__title { font-size: clamp(30px, 4vw, 42px); margin-bottom: 8px; }
-  .hw-notfound__lead { margin-bottom: 12px; }
+  .hw-notfound__code { font-size: clamp(42px, 12vh, 56px); }
+  .hw-notfound__title { margin-bottom: 8px; font-size: 32px; }
+  .hw-notfound__lead { margin-bottom: 10px; }
 }
