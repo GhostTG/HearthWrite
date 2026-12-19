@@ -789,3 +789,11 @@ body .hw-write {
   .hw-write .m2o-bar .cbtn { flex: 1; }
   .hw-write .cst { font-size: 24px; }
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-author-dash .hw-write .lib-top { gap: 8px; margin: 0 0 8px; }
+  .hw-author-dash .hw-write .m2o-steps { padding-block: 4px; gap: 8px; }
+  .hw-author-dash .hw-write .m2o-steps ol { gap: 4px; }
+  .hw-author-dash .hw-write .m2o-main { padding: 12px; }
+  .hw-author-dash .hw-write :is(.m2o-st, .cbtn) { min-height: 44px; }
+}
