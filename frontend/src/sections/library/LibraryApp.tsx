@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
-import { PhoneSheet, usePhone } from "../../phone";
+import { PhoneSheet } from "../../phone";
+import { useMediaMax } from "../../lib/useSwipeNav";
 import { useCinematicViewport } from "../../shared/h3/cinematicViewport";
 import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
@@ -47,7 +48,7 @@ type LibraryAppProps = {
 };
 
 export function LibraryApp({ payload, boot = null, forcePhone = false }: LibraryAppProps) {
-  const phoneHook = usePhone();
+  const phoneHook = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
   const phone = forcePhone || phoneHook;
   const [tab, setTab] = useState<LibraryTabId>(() => tabFromQuery(phone));
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
