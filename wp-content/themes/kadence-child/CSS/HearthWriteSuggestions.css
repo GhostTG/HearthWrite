@@ -915,7 +915,7 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
     display: none;
   }
   .hw-suggestions .hw-suggestions__board .hw-community__empty-state {
-    background: var(--well);
+    background: var(--well) !important;
     box-shadow: var(--recess);
   }
   .hw-suggestions .hw-suggestions__board .hw-community__empty { color: var(--text); }
