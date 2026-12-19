@@ -14,7 +14,7 @@
   .hw-profile__guest h1 { margin: 0; color: var(--text); font: 600 32px/1.1 var(--disp); }
   .hw-profile__guest p { margin: 8px 0 12px; }
   .hw-profile__guest a { display: inline-flex; align-items: center; min-height: 44px; }
-  body.hw-profile-page .hw-profile-hybrid :is(.steam-seg .p2c-sg, .steam-head__actions .cbtn, .steam-crest .cbtn) {
+  body.hw-profile-page .hw-profile-hybrid :is(.steam-seg .p2c-sg, .steam-head__actions .cbtn, .steam-crest .cbtn, button[data-hw-path-open]) {
     min-height: 44px;
     min-width: 44px;
   }

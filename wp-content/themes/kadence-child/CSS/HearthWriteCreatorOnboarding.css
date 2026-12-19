@@ -45,4 +45,16 @@ body.hw-creator-onboarding-page :is(.entry-hero, .entry-hero-container, .entry-h
   .hw-write.hw-creator-onboarding .m2o-main > .m2o-bar { order: -1; margin: 0 0 12px; padding: 0; border: 0; }
   .hw-write.hw-creator-onboarding .m2o-ft { grid-template-columns: auto 1fr; align-items: center; padding: 10px; }
   .hw-write.hw-creator-onboarding :is(.cbtn, .m2o-st[href]) { min-height: 44px; }
+  @media (min-width: 640px) {
+    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+    }
+    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .csh { margin: 0; }
+    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .m2o-bar { grid-area: 1 / 2; margin: 0; }
+    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .m2o-fts { grid-column: 1 / -1; }
+  }
 }

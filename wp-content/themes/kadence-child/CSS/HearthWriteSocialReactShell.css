@@ -173,6 +173,8 @@ body.hw-social-react .hw-notifications-app {
     max-width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
+    padding-inline-end: 18px;
+    mask-image: linear-gradient(to right, black 96%, transparent);
   }
   body.hw-notifications-page .hw-notifications-app .lib-tab { flex: 0 0 auto; padding-inline: 8px; }
   body.hw-notifications-page .hw-notifications-app :is(.lib-tab, .lib-seg button, .nt-acts .cbtn, .section-link, .nt-pref button) {

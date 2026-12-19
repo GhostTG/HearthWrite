@@ -473,8 +473,11 @@ body.hw-wallet-page article.page {
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-wallet .lib-h1 { font-size: 32px; }
   .hw-wallet .section-link { min-height: 44px; }
+  .hw-wallet .hw-wallet__confirm { align-items: center; min-height: 44px; }
   .hw-wallet .hw-wallet__currency-opt { position: relative; }
   .hw-wallet .hw-wallet__currency-opt input { inset: 0; width: 100%; height: 100%; }
+  .hw-wallet .m2w-tabs { overflow-x: auto; mask-image: linear-gradient(to right, black 96%, transparent); }
+  .hw-wallet .lib-tabs { flex-wrap: nowrap; width: max-content; max-width: none; padding-inline-end: 18px; }
   @media (min-width: 640px) {
     .hw-wallet .lib-top-r { display: flex; width: auto; }
     .hw-wallet .m2w-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }

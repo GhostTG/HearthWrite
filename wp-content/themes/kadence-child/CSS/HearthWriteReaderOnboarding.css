@@ -453,6 +453,13 @@ body.hw-profile-page main.lib.md-onb {
   .hw-write.hw-reader-onb .m2o-steps { padding-block: 4px; gap: 6px; }
   @media (min-width: 640px) {
     .hw-reader-onb .m2o-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    .hw-reader-onb .m2o-tile { min-height: 3.75rem; }
+    .hw-reader-onb .m2o-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 5px 8px;
+    }
+    .hw-reader-onb .m2o-tile-ico .hw-icon { width: 22px; height: 22px; }
   }
 }
