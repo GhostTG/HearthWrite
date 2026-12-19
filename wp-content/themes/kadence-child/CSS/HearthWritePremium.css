@@ -291,3 +291,12 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   .hw-premium .m2g-tw { overflow-x: auto; }
   .hw-premium .m2g-table { min-width: 460px; }
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-premium.md { padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem); }
+  .hw-premium .lib-top { flex-wrap: wrap; margin: 0 0 12px; }
+  .hw-premium .lib-h1 { font-size: 32px; overflow-wrap: normal; }
+  .hw-premium .cbtn.sm { min-height: 44px; }
+  .hw-premium__coming-soon { padding-top: 16px; }
+  .hw-premium .hw-premium__coming-soon h2 { top: 16px; padding: 12px 20px; }
+}

@@ -592,21 +592,23 @@
   .hw-settings__rail {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.4rem;
-    overflow-x: visible;
-    position: sticky;
-    top: 0;
-    z-index: 4;
+    overflow-x: auto;
+    position: static;
     width: 100%;
-    padding-bottom: 0.35rem;
+    padding: 4px 18px 4px 4px;
     background: var(--surface);
+    mask-image: linear-gradient(to right, black 96%, transparent);
   }
 
   .hw-settings__rail-link {
     min-height: 44px;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
+
+  .hw-settings__rail :is(.hw-settings__who, .hw-settings__rail-link small) { display: none; }
 
   .hw-settings__section,
   .hw-settings form,

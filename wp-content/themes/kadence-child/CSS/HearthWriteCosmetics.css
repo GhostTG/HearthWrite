@@ -414,3 +414,14 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   .hw-cosmetics .m2c-slots { grid-template-columns: 1fr 1fr; }
   .hw-cosmetics .cbtn.sm { min-height: 44px; }
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-cosmetics-page .entry-content-wrap { padding-top: 0 !important; }
+  .hw-cosmetics.lib.md { padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem); }
+  .hw-cosmetics .lib-top { margin: 0 0 12px; gap: 8px; }
+  .hw-cosmetics .lib-top-r { gap: 8px; }
+  .hw-cosmetics .lib-h1 { font-size: 32px; }
+  .hw-cosmetics :is(.cbtn.sm, select) { min-height: 44px; }
+  .hw-cosmetics .m2c-filters { flex-wrap: nowrap; overflow-x: auto; padding: 2px 18px 4px 2px; }
+  .hw-cosmetics .m2c-filters select { flex: 0 0 auto; }
+}

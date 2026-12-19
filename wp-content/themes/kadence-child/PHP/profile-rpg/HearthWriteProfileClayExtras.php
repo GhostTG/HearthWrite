@@ -12,6 +12,17 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_profile_clay_guest_card')) {
+    function hw_profile_clay_guest_card(): string {
+        return '<p class="hw-profile__hint hw-profile__guest-hint">' . esc_html__('Log in to view your profile, or pass ?user=ID.', 'default') . '</p>'
+            . '<section class="hw-profile__guest" aria-labelledby="hw-profile-guest-title" hidden>'
+            . '<h1 id="hw-profile-guest-title">' . esc_html__('Your profile', 'default') . '</h1>'
+            . '<p>' . esc_html__('Sign in to see your reading and writing activity.', 'default') . '</p>'
+            . '<a class="cbtn pri" href="' . esc_url(wp_login_url(home_url('/profile/'))) . '">' . esc_html__('Sign in', 'default') . '</a>'
+            . '</section>';
+    }
+}
+
 if (!function_exists('hw_profile_clay_genre_shares')) {
     /**
      * Share of this reader's tracked stories per genre.

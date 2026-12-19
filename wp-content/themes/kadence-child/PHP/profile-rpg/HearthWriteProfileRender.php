@@ -25,7 +25,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             $uid = get_current_user_id();
         }
         if ($uid <= 0) {
-            return '<p class="hw-profile__hint">' . esc_html__('Log in to view your profile, or pass ?user=ID.', 'default') . '</p>';
+            return hw_profile_clay_guest_card();
         }
         if (function_exists('hw_progression_load_render')) {
             hw_progression_load_render();
