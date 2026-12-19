@@ -260,6 +260,12 @@ body.hw-feature-promo-active .hw-launch {
   .hw-launch__slab {
     padding: 14px 16px 16px;
   }
+  .hw-launch :is(.hw-launch__slab, .hw-launch__well) a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
   .hw-launch:has(> .hw-launch__trio + .hw-launch__actions) { display: flex; flex-direction: column; }
   .hw-launch > .hw-launch__trio:has(+ .hw-launch__actions) { order: 1; }
   .hw-launch > .hw-launch__trio + .hw-launch__actions { margin: 0 0 12px; }

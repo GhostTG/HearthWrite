@@ -722,10 +722,13 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
   .hw-gb :is(button, input[type="search"], summary) {
     min-height: 44px;
   }
-  .hw-gb a:not(.hw-gb-article__body a) {
+  .hw-gb a {
     min-height: 44px;
     min-width: 44px;
   }
+  .hw-gb-crumbs a { display: inline-flex; align-items: center; }
+  .hw-gb-article__body a { display: inline-flex; align-items: center; }
+  .hw-gb-card__section { color: var(--muted); }
 
   @media (min-width: 640px) {
     .hw-gb-hero,
@@ -733,6 +736,9 @@ body:is(.hw-guidebook-page, .single-hw_guide, .tax-hw_guide_section) :is(.entry-
       grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.8fr);
       align-items: center;
     }
+    .hw-gb-layout,
+    .hw-gb-layout.has-toc { grid-template-columns: minmax(11rem, 0.3fr) minmax(0, 1fr); }
+    .hw-gb-layout > .hw-gb-main { grid-column: 2; }
     .hw-gb-folios,
     .hw-gb--catalog.is-filtering .hw-gb-folios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }

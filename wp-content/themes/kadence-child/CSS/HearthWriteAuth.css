@@ -275,6 +275,7 @@ body.hw-auth-page :is(.entry-header, .entry-title, .entry-hero) {
 }
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-auth-page .content-area { margin-top: 0; }
   body.hw-auth-page .entry-content-wrap { padding-top: 0 !important; }
   body.hw-auth-page .entry-content {
     justify-content: flex-start;
@@ -310,9 +311,11 @@ body.hw-auth-page :is(.entry-header, .entry-title, .entry-hero) {
 
   @media (min-width: 640px) {
     .hw-auth { max-width: 760px; }
+    .hw-auth--login .hw-auth__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
     .hw-auth__form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
     .hw-auth--register .hw-auth__form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .hw-auth__form > :is(.hw-auth__terms, .hw-auth__notice) { grid-column: 1 / -1; }
     .hw-auth--register .hw-auth__submit { grid-column: 1 / -1; }
+    .hw-auth--login .hw-auth__submit { margin-top: 0; }
   }
 }
