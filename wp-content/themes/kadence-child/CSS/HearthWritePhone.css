@@ -336,18 +336,13 @@
   }
 
   body.single-story .hw-tabs {
-    position: sticky !important;
-    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h));
-    z-index: 6;
+    position: static !important;
+    top: auto !important;
     display: flex;
     flex-wrap: nowrap;
     overflow: auto hidden;
-    background: var(--hw-bg, #120b08);
+    background: transparent;
     box-shadow: none;
-  }
-
-  body.single-story.hw-feature-promo-active .hw-tabs {
-    top: calc(var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) + var(--hw-phone-top-h) + var(--hw-feature-promo-h, 56px));
   }
 
   body.single-story .hw-tabs a,
@@ -568,7 +563,7 @@
   }
   /* Chapter reader: hide site nav so the top progress strip is not under it */
   body.single-chapter.hw-global-nav-active {
-    padding-top: 0;
+    padding-top: 0 !important;
   }
 
   body.single-chapter .hw-site-header.hw-global-nav,
@@ -584,7 +579,7 @@
 
   body.single-chapter.hw-feature-promo-active { padding-top: 0 !important; }
 
-  body.single-chapter .hw-rd-top { top: 0; } body.admin-bar.single-chapter .hw-rd-top, body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top { top: 46px; } body.single-chapter .hw-rd-foot .hw-chapter-like-button { min-width: 44px; min-height: 44px; }
+  body.single-chapter .hw-rd-foot .hw-chapter-like-button { min-width: 44px; min-height: 44px; }
 
   /* Settings — grouped list, rail above the section */
   body.hw-settings-page .hw-settings__layout,
