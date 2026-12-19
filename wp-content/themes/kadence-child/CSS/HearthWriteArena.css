@@ -561,6 +561,8 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
 
 /* ---------- Phone ---------- */
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-arena-page #primary.content-area { margin-block-start: 0; }
+  body.hw-arena-page .content-container.site-container { padding-inline: 0; }
   .wp2-hub .wp2-cols {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   }

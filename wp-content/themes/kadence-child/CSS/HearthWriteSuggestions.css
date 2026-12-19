@@ -872,6 +872,8 @@ body.hw-suggestions-page :is(.entry-header, .page-header, h1.entry-title) {
 }
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-suggestions-page #primary.content-area { margin-block-start: 0; }
+  body.hw-suggestions-page .content-container.site-container { padding-inline: 0; }
   .hw-suggestions.hw-suggestions--page {
     padding: 4px 16px 40px;
   }

@@ -3170,6 +3170,7 @@ body.hw-space-board .hw-community--space :is(.hw-community__cta-ghost,.hw-btn--s
 body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:var(--faint)!important}
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-space-board #primary.content-area { margin-block-start: 0; }
   body.hw-space-board .hw-community--space .hw-community__hero { margin-bottom: 8px !important; padding: 8px 12px !important; }
   body.hw-space-board .hw-community--space .hw-community__title {
     font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp) !important;
