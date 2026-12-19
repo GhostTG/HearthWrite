@@ -190,8 +190,15 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
     height: 44px;
   }
 
-  body.hw-global-nav-active.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page) .hw-site-header {
+  body.hw-global-nav-active.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page):not(.hw-arena-page):not(.hw-suggestions-page):not(.hw-social-react-feed) .hw-site-header {
     margin-bottom: var(--hw-feature-promo-h);
+  }
+
+  body.hw-global-nav-active.hw-feature-promo-active:is(.hw-arena-page, .hw-suggestions-page, .hw-social-react-feed) {
+    padding-top: 0;
+  }
+  body:is(.hw-arena-page, .hw-suggestions-page, .hw-social-react-feed) .hw-feature-promo-strip {
+    display: none;
   }
 }
 

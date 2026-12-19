@@ -505,6 +505,19 @@
     var root = document.querySelector('[data-hw-qb]');
     if (!root) return;
 
+    var tonight = root.querySelector('.jc-hero.jd5');
+    var openJobs = root.querySelector('[data-hw-qb-grid]');
+    if (tonight && openJobs) {
+      var openSection = openJobs.closest('.lib-slab');
+      var phone = window.matchMedia('(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+      function placeJobs() {
+        if (phone.matches) tonight.before(openSection);
+        else tonight.after(openSection);
+      }
+      phone.addEventListener('change', placeJobs);
+      placeJobs();
+    }
+
     root.querySelectorAll('[data-hw-qb-filter]').forEach(function (chip) {
       chip.addEventListener('click', function () {
         root.querySelectorAll('[data-hw-qb-filter]').forEach(function (el) {

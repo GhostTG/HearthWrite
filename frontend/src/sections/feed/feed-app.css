@@ -558,7 +558,7 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
     padding-top: 8px;
   }
   .hw-feed-app .lib-top { align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-  .hw-feed-app .lib-h1 { font-size: 36px; }
+  .hw-feed-app .lib-h1 { font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp); }
   .hw-feed-app .lib-top-r { gap: 6px; }
   .hw-feed-app :is(.lib-top-r, .m2f-comp) .cbtn { padding-inline: 9px; font-size: 13px; }
   .hw-feed-app .m2f-mid { gap: 8px; }

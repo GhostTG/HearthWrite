@@ -711,8 +711,14 @@
   body.hw-author-dashboard-page .hw-ad-header__icon-btn{min-width:2.75rem}
 
   body.hw-communities-page .hw-communities-app { padding: 8px var(--hw-phone-pad, 16px) 1rem; max-width: 100%; }
+  body:is(.hw-arena-page, .hw-suggestions-page, .hw-space-board) #primary.content-area {
+    margin-block-start: 0;
+  }
+  body:is(.hw-arena-page, .hw-suggestions-page) .content-container.site-container {
+    padding-inline: 0;
+  }
   body.hw-communities-page .hw-co .lib-top { flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
-  body.hw-communities-page .hw-co .lib-h1 { min-width: 0; font-size: clamp(24px, 7.5vw, 38px); }
+  body.hw-communities-page .hw-co .lib-h1 { min-width: 0; font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp); }
   body.hw-communities-page .hw-communities-app--browse .lib-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -745,6 +751,19 @@
   body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) {
     scroll-margin-top: 0.5rem;
     scroll-margin-bottom: 1rem;
+  }
+
+  @supports (animation-timeline: scroll(self inline)) {
+    :is(.wp2 .wp2-head .seg, .hw-qb.md-jobs .lib-tabs, .hw-library-app .lib-tabs, .hw-feed-app .lib-tabs) {
+      animation: hw-phone-rail-edges linear both;
+      animation-timeline: scroll(self inline);
+    }
+
+    @keyframes hw-phone-rail-edges {
+      0% { mask-image: linear-gradient(to right, currentColor calc(100% - 16px), transparent); }
+      1%, 99% { mask-image: linear-gradient(to right, transparent, currentColor 16px calc(100% - 16px), transparent); }
+      100% { mask-image: linear-gradient(to right, transparent, currentColor 16px); }
+    }
   }
 }
 @media (max-width: 360px) {

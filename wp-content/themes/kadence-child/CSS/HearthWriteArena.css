@@ -656,6 +656,11 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 .hw-arena-field input { min-height: 44px; padding: 8px 12px; }
   .wp2 .hw-arena-field textarea { height: clamp(10rem, 42vh, 18rem); min-height: 10rem; }
 
+  @media (min-width: 721px) {
+    .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }
+    .wp2 .wp2-hero__actions { margin-top: 6px; }
+  }
+
   @media (max-width: 720px) {
     .wp2-hub .wp2-cols:has(.wp2-card--you) {
       grid-template-columns: minmax(0, 1fr);
