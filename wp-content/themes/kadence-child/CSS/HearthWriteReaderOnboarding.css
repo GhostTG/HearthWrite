@@ -441,3 +441,18 @@ body.hw-profile-page main.lib.md-onb {
 )[hidden] {
   display: none;
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-profile-page main.lib.md-onb {
+    padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem) !important;
+  }
+  .hw-write.hw-reader-onb .lib-top { margin: 0 0 8px; }
+  .hw-write.hw-reader-onb .lib-h1 { font-size: 32px; }
+  .hw-write.hw-reader-onb .cbtn { min-height: 44px; }
+  .hw-reader-onb .m2o-st > button { min-height: 44px; }
+  .hw-write.hw-reader-onb .m2o-steps { padding-block: 4px; gap: 6px; }
+  @media (min-width: 640px) {
+    .hw-reader-onb .m2o-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .hw-reader-onb .m2o-tile { min-height: 3.75rem; }
+  }
+}

@@ -145,4 +145,38 @@ body.hw-social-react .hw-notifications-app {
     .hw-feed-app.lib .m2f-post .hw-social-post__content { gap: 4px; }
     .hw-feed-app.lib .m2f-h > .hw-social-post__byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
   }
+
+  body.hw-messages-page .hw-messages-app,
+  body.hw-notifications-page .hw-notifications-app.lib.md {
+    padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem);
+  }
+  body.hw-messages-page .hw-messages-app :is(.hw-messages-app__shell, .hw-messages-app__layout) {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.hw-messages-page .hw-messages-app .hw-messages-app__hero h1,
+  body.hw-notifications-page .hw-notifications-app .lib-h1 { font-size: 32px; }
+  body.hw-messages-page .hw-messages-app :is(.hw-social-side-nav, .hw-messages-app__hero-actions) {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  body.hw-messages-page .hw-messages-app__layout[data-hw-phone-pane="list"] .hw-messages-app__pane,
+  body.hw-messages-page .hw-messages-app__layout[data-hw-phone-pane="thread"] .hw-messages-app__threads {
+    display: none;
+  }
+  body.hw-messages-page .hw-messages-app__back { display: inline-flex; min-height: 44px; }
+  body.hw-messages-page .hw-messages-app .hw-messages-app__action { min-height: 44px; }
+  body.hw-notifications-page .hw-notifications-app :is(.lib-top, .lib-top-r) { flex-wrap: wrap; gap: 8px; }
+  body.hw-notifications-page .hw-notifications-app .lib-top { margin: 0 0 12px; }
+  body.hw-notifications-page .hw-notifications-app .lib-tabs {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  body.hw-notifications-page .hw-notifications-app .lib-tab { flex: 0 0 auto; padding-inline: 8px; }
+  body.hw-notifications-page .hw-notifications-app :is(.lib-tab, .lib-seg button, .nt-acts .cbtn, .section-link, .nt-pref button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

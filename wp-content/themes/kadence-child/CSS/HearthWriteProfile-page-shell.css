@@ -1,5 +1,31 @@
 ﻿/* Profile page shell: clear Kadence chrome so the p2d clay page is the surface. */
 
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-profile__guest-hint { display: none; }
+  body.hw-profile-page .hw-profile__guest[hidden] {
+    display: block;
+    margin: 20px 16px;
+    padding: 18px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--raised);
+    color: var(--text);
+  }
+  .hw-profile__guest h1 { margin: 0; color: var(--text); font: 600 32px/1.1 var(--disp); }
+  .hw-profile__guest p { margin: 8px 0 12px; }
+  .hw-profile__guest a { display: inline-flex; align-items: center; min-height: 44px; }
+  body.hw-profile-page .hw-profile-hybrid :is(.steam-seg .p2c-sg, .steam-head__actions .cbtn, .steam-crest .cbtn) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  body.hw-profile-page .hw-profile-hybrid .bento-grid a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 html:has(body.hw-profile-page),
 body.hw-profile-page,
 body.hw-global-nav-active.hw-profile-page,
