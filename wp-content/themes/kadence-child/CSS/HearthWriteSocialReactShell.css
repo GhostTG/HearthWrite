@@ -133,6 +133,7 @@ body.hw-social-react .hw-notifications-app {
     min-height: 44px;
     min-width: 44px;
   }
+  .hw-feed-app .m2f-post .hw-social-post__body-link { min-height: 44px; }
 
   @media (min-width: 721px) {
     .hw-feed-app.lib .lib-top { margin-bottom: 4px; }

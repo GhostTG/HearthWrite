@@ -651,7 +651,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 .hw-arena-entry-comments :is(.hw-community__post, .hw-community__post--op) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
-  .wp2 .hw-arena-entry-comments :is(.hw-community__reply-actions, .hw-community__composer--reply) button[type="submit"] {
+  .wp2 .hw-arena-entry-comments :is(.hw-community__reply-actions, .hw-community__composer--reply) :is(button[type="submit"], button.hw-btn) {
     min-height: 44px !important;
   }
   .wp2 .hw-arena-write {

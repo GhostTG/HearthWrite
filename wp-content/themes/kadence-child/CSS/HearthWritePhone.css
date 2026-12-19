@@ -741,7 +741,7 @@
   body.hw-communities-page .hw-co .h-fs { overflow-wrap: anywhere; }
   body.hw-communities-page .hw-co :is(.h-feat,.lib-slab,.h-dirh) { scroll-margin-block: 0.5rem 1rem; }
   @supports (animation-timeline: scroll(self inline)) {
-    :is(.wp2 .wp2-head .seg, .hw-qb.md-jobs .lib-tabs, .hw-library-app__phone-tabs, .hw-feed-app .lib-tabs) { animation: hw-phone-rail-edges linear both; animation-timeline: scroll(self inline); }
+    :is(.wp2 .wp2-head .seg, .hw-qb.md-jobs .lib-tabs, .hw-library-app__phone-tabs, .hw-feed-app .lib-tabs, .hw-feed-app .m2f-comp .m2-chips, body.hw-space-board .hw-community__tag-filters) { animation: hw-phone-rail-edges linear both; animation-timeline: scroll(self inline); }
     @keyframes hw-phone-rail-edges {
       0% { mask-image: linear-gradient(to right, currentColor calc(100% - 16px), transparent); }
       1%, 99% { mask-image: linear-gradient(to right, transparent, currentColor 16px calc(100% - 16px), transparent); }

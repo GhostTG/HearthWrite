@@ -3176,6 +3176,8 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
     font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp) !important;
   }
   body.hw-space-board .hw-community--space .hw-community__body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  body.hw-space-board .hw-community--space .hw-community__stage { gap: 8px; }
+  body.hw-space-board .hw-community--space .hw-community__list-toolbar { margin-bottom: 4px !important; }
   body.hw-space-board .hw-community__hero .hw-community__links {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3200,8 +3202,10 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
     min-width: 0;
     padding: 8px 12px !important;
   }
-  body.hw-space-board .hw-community__new-topic,
+  body.hw-space-board .hw-community--space .hw-community__new-topic { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px !important; margin-block: 0 !important; }
+  body.hw-space-board .hw-community--space .hw-community__new-topic > :not(label:has(input[name="title"], select[name="tag"])) { grid-column: 1 / -1; }
   body.hw-space-board .hw-community__new-topic label { grid-template-columns: minmax(0, 1fr); }
+  body.hw-space-board .hw-community--space .hw-community__new-topic textarea { field-sizing: content; }
   body.hw-space-board .hw-community--space :is(input, textarea, select, .hw-btn, .hw-community__tag-chip, .hw-community-votes__btn) {
     min-height: 44px;
     min-width: 44px;
@@ -3212,15 +3216,11 @@ body.hw-space-board .hw-community--space :is(input,textarea)::placeholder{color:
     overflow-x: auto;
   }
   body.hw-space-board .hw-community--space .hw-community__tag-chip { flex: none; }
-  body.hw-space-board .hw-community__new-topic label { color: var(--text) !important; }
+  body.hw-space-board .hw-community__new-topic :is(label, [data-hw-insert-spoiler]) { color: var(--text) !important; }
   body.hw-space-board .hw-community--space:not(.hw-community--thread) .hw-community__topic-row {
     grid-template-columns: 44px minmax(0, 1fr) !important;
   }
-  body.hw-space-board .hw-community--space .hw-community__topic-title {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
+  body.hw-space-board .hw-community--space :is(.hw-community__topic-title, .hw-community__author-link) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 }
 
 @media (min-width: 721px) and (max-width: 960px) and (max-height: 500px) and (hover: none) {
