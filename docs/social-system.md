@@ -134,6 +134,8 @@ React Communities browse (`/communities/` and `?tab=mine`) is a clay hall inside
 
 The Feed renders For You / Following / Communities tabs, an inline post composer, and a Prompts rail populated from the existing home prompt and open prompts in the reader's communities. It continues to use the existing social feed, post-create, and community-room routes.
 
+On phones, Suggestions keeps search on the board, moves status, sort, and category controls into the Filters sheet, and opens the existing composer with **+ Suggest something**. The filter URL parameters and submission flow are unchanged.
+
 The Notifications island groups its Activity / Reading / Conversations / System inbox by day, supports All / Unread filtering, and shows friend requests and in-app preference controls in the side rail. It reads and saves the existing notification preference keys and uses the existing friend-request and mark-read AJAX actions.
 
 Global nav bell: recent-notifications dropdown (PHP) with **Mark all read** (`hw_notifications_mark_read`) and **View all notifications** → `/notifications/`. Not an island. The React hub also exposes **Mark all read** in the page header.

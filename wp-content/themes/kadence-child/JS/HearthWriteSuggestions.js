@@ -9,6 +9,32 @@
 
   var composer = root.querySelector('[data-hw-suggestions-composer]') || root.querySelector('[data-hw-community-topic]');
   var focusBtn = root.querySelector('[data-hw-suggestions-focus-composer]');
+  var phone = window.matchMedia('(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+  var composerToggle;
+
+  function toggleComposer(open) {
+    composerToggle.setAttribute('aria-expanded', String(open));
+    composer.classList.toggle('is-collapsed', !open);
+  }
+
+  if (composer && composer.querySelector('.hw-suggestions__composer-title')) {
+    composer.id = 'hw-suggestions-form';
+    composerToggle = document.createElement('button');
+    composerToggle.type = 'button';
+    composerToggle.className = 'hw-suggestions__mobile-action hw-btn hw-btn--primary';
+    composerToggle.textContent = '+ ' + composer.querySelector('.hw-suggestions__composer-title').textContent.trim();
+    composerToggle.setAttribute('aria-controls', composer.id);
+    toggleComposer(false);
+    composerToggle.addEventListener('click', function () {
+      toggleComposer(composerToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    function syncComposerToggle() {
+      if (phone.matches) composer.before(composerToggle);
+      else composerToggle.remove();
+    }
+    phone.addEventListener('change', syncComposerToggle);
+    syncComposerToggle();
+  }
 
   function setPressed(pill, pressed) {
     pill.classList.toggle('is-active', pressed);
@@ -17,6 +43,7 @@
 
   if (focusBtn && composer) {
     focusBtn.addEventListener('click', function () {
+      if (phone.matches && composerToggle) toggleComposer(true);
       composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
       window.setTimeout(function () {
         var body = composer.querySelector('textarea[name="body"]');
@@ -57,6 +84,48 @@
   var filterBtns = board.querySelectorAll('[data-hw-suggestions-filter]');
   var tagBtns = board.querySelectorAll('[data-hw-suggestions-tag-filter]');
   var tagBadges = board.querySelectorAll('[data-hw-suggestions-tag-badge]');
+  var toolbar = board.querySelector('.hw-suggestions__toolbar');
+  var filterGroups = Array.from(toolbar.querySelectorAll('.hw-suggestions__status-tabs, .hw-suggestions__sort, .hw-suggestions__tag-filters'));
+  var labels = window.HWSuggestionsLabels || { filters: 'Filters', done: 'Done' };
+  var filterToggle = document.createElement('button');
+  filterToggle.type = 'button';
+  filterToggle.className = 'hw-suggestions__mobile-action hw-btn hw-btn--secondary';
+  filterToggle.textContent = labels.filters;
+  filterToggle.setAttribute('aria-haspopup', 'dialog');
+  filterToggle.setAttribute('aria-controls', 'hw-suggestions-filters');
+
+  var sheet = document.createElement('dialog');
+  sheet.id = 'hw-suggestions-filters';
+  sheet.className = 'hw-suggestions__sheet';
+  sheet.setAttribute('aria-label', labels.filters);
+  var done = document.createElement('button');
+  done.type = 'button';
+  done.className = 'hw-btn hw-btn--primary';
+  done.textContent = labels.done;
+  sheet.append(done);
+
+  var anchors = filterGroups.map(function (group) {
+    var anchor = document.createComment('');
+    group.before(anchor);
+    return anchor;
+  });
+  function syncResponsiveFilters() {
+    if (phone.matches) {
+      toolbar.append(filterToggle);
+      board.append(sheet);
+      filterGroups.forEach(function (group) { sheet.insertBefore(group, done); });
+    } else {
+      if (sheet.open) sheet.close();
+      filterGroups.forEach(function (group, i) { anchors[i].after(group); });
+      filterToggle.remove();
+      sheet.remove();
+    }
+  }
+  filterToggle.addEventListener('click', function () { sheet.showModal(); });
+  done.addEventListener('click', function () { sheet.close(); });
+  phone.addEventListener('change', syncResponsiveFilters);
+  syncResponsiveFilters();
+
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var state = {
     roadmap: '',

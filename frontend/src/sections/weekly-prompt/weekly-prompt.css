@@ -661,7 +661,7 @@ a.wp2-pill--link:hover {
   .wp2 .page { zoom: 1; }
   .wp2 .W { width: 100%; max-width: none; padding: 4px 16px 40px; }
   .wp2-head { flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
-  .wp2-h1 { font-size: 38px; }
+  .wp2-h1 { font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp); }
   .wp2-head nav { min-width: 0; max-width: 100%; }
   .wp2 :is(.wp2-head .seg, .wp2-yrs) {
     display: flex;
@@ -678,4 +678,5 @@ a.wp2-pill--link:hover {
   }
   .wp2 :is(.wp2-head .seg a, .wp2-yrs button):focus-visible { outline-offset: -2px; }
   .wp2-head .seg a { justify-content: center; padding-inline: 12px; font-size: 19px; }
+  .wp2 .wp2-head .seg { justify-content: start; }
 }

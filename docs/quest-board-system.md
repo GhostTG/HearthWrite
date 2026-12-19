@@ -48,6 +48,8 @@ Architecture contract for Hearthwrite’s peer-first **Jobs Board** marketplace 
 
 **Product name:** Jobs Board.
 
+On phones, Open jobs appears before Tonight's Official and the personal snapshot. The snapshot uses one four-stat row, and My Jobs remains in the title row.
+
 The hub no longer paints the explore or My Jobs atmosphere images. Ivory comps under `tools/archive/` are historical.
 
 ---
