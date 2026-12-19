@@ -853,7 +853,7 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) {
   .hw-story-related, .hw-story-related__card, .hw-story-related__link { scroll-margin-top: 0.5rem; }
-  .hw-story-page { padding: 8px 14px; zoom: 1; }
+  .hw-story-page { display: flex; flex-direction: column; padding: 8px 14px; zoom: 1; }
   .hw-story-page :is(button, input, select, textarea, a:not(.hw-story-about__body a)) { min-width: 44px; min-height: 44px; }
 
   .hw-story-page > :is(.hw-story-hero, .hw-story-support, .hw-story-stage, .hw-story-related, .hw-story-trust-banner) {
@@ -863,6 +863,8 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 
   .hw-story-hero {
     --story-cover-width: 96px;
+    order: 1;
+    position: relative;
     grid-template-columns: var(--story-cover-width) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(min-content, 1fr);
     align-items: start;
@@ -892,27 +894,39 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
     min-width: 44px; min-height: 44px; padding: 4px 8px; white-space: normal; text-align: center;
   }
   .hw-story-hero__cta .hw-status-btn { width: 100%; }
-  .hw-story-hero__links { display: flex; flex-wrap: nowrap; padding: 0 2px; }
-  .hw-story-hero__links > :not([hidden]) { flex: 1 1 0; min-width: 44px; }
-  .hw-story-page .hw-story-hero__links :is(.hw-story-link, summary) {
-    width: 100%; min-width: 44px; min-height: 44px; padding: 3px 4px;
-    font-size: 11px; line-height: 1.15; white-space: normal; text-align: center;
+  .hw-story-hero__links {
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between;
+    gap: 2px; padding: 0 4px; overflow-x: auto; scrollbar-width: none;
   }
-  .hw-story-notify__menu { left: auto; right: 0; }
-  .hw-story-hero__links .hw-trust-report { position: static; }
-  .hw-story-support { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+  .hw-story-hero__links > :not([hidden]) { flex: 0 0 auto; min-width: 44px; }
+  .hw-story-page .hw-story-hero__links :is(.hw-story-link, summary) {
+    width: auto; min-width: 44px; min-height: 44px; padding: 4px 6px;
+    font-size: 11.5px; line-height: 1.1; white-space: nowrap; text-align: center;
+  }
+  /* Anchor the alerts menu to the hero, outside the action row's scroll clip. */
+  .hw-story-hero__links,
+  .hw-story-hero__links :is(.hw-trust-report, .hw-story-notify) { position: static; }
+  .hw-story-notify__menu { top: 100%; left: auto; right: 12px; }
+  .hw-story-trust-banner { order: 2; }
+  .hw-story-support { order: 4; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
   .hw-story-support__open { min-height: 48px; gap: 8px; padding: 8px; }
+  .hw-story-support__card:first-child .hw-story-support__open::before,
+  .hw-story-support__card:first-child .hw-story-support__open::after { display: none; }
   .hw-story-support__mark { width: 36px; height: 36px; }
   .hw-story-support .hw-action-label { font-size: 22px; }
   .hw-story-support__cta { padding-inline: 8px; }
 
-  .hw-story-stage { margin-top: 8px; }
+  .hw-story-stage { order: 3; margin-top: 8px; }
   .hw-tabs {
     flex-wrap: nowrap; overflow: auto hidden; overscroll-behavior-x: contain;
   }
   .hw-tabs > button { flex: 0 0 auto; min-height: 44px; min-width: 96px; white-space: nowrap; }
   .hw-tabs > button.is-active::after { bottom: 0; }
-  .hw-tab-panel { padding: 18px 12px 22px; }
+  .hw-tab-panel { padding: 12px 12px 18px; }
+  .hw-story-panel__title { font-size: 20px; line-height: 1.2; }
+  .hw-story-contents__title-row .hw-story-panel__title { display: none; }
+  .hw-story-contents__head { margin-bottom: 10px; gap: 8px; }
+  .hw-story-related { order: 5; }
   .hw-story-related__rail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
 }
 
@@ -922,7 +936,7 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
   .hw-story-hero:has(.hw-story-progress) .hw-story-hero__cover { grid-row-end: 5; }
   .hw-story-hero .hw-story-progress { grid-area: 4 / 2; width: min(100%, 420px); }
   .hw-story-summary { font-size: 14px; line-height: 1.2; }
-  .hw-story-support { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin-top: 4px; }
+  .hw-story-support { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .hw-story-support__open { min-height: 44px; padding-block: 2px; }
   .hw-story-support__copy { gap: 2px; }
   .hw-story-support__blurb { font-size: 13px; }
