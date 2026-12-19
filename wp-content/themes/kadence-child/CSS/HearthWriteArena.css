@@ -1,7 +1,7 @@
 /**
  * Weekly Prompt — write panel, podium, rankings list, empty states, entry comments (clay).
- * Hub / entry header / archive / leaderboard layout live in the Vite weekly-prompt island
- * (frontend/src/sections/weekly-prompt/weekly-prompt.css). Clay tokens only — no hex.
+ * The Vite weekly-prompt island owns the base page layout; phone view adaptations
+ * live here alongside the write and reader controls. Clay tokens only.
  */
 
 /* Kadence page title is not inside .entry-header; hide the heading itself. */
@@ -545,7 +545,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   font-style: normal;
 }
 
-/* ---------- Phone ---------- */
+/* ---------- Tablet ---------- */
 @media (max-width: 900px) {
   .wp2 .hw-arena-podium__list {
     grid-template-columns: 1fr;
@@ -559,17 +559,90 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   }
 }
 
-@media (max-width: 720px) {
+/* ---------- Phone ---------- */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .wp2-hub .wp2-cols {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  }
+  .wp2 .wp2-cols { margin-top: 12px; }
+  .wp2 :is(.wp2-cols, .wp2-aside, .wp2-arch, .wp2-arch__top) { gap: 12px; }
+  .wp2 .wp2-aside { grid-template-columns: minmax(0, 1fr); }
+  .wp2 :is(.wp2-hero, .wp2-ehead) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 0;
+  }
+  .wp2 :is(.wp2-hero, .wp2-ehead, .wp2-card) { padding: 12px 14px; }
+  .wp2 :is(.wp2-hero__title, .wp2-ehead__title) { margin-block: 8px; font-size: 36px; }
+  .wp2 .wp2-hero__body { font-size: 16px; }
+  .wp2 .wp2-hero__actions { gap: 8px; margin-top: 12px; }
+  .wp2 .cbtn { padding-inline: 12px; }
+  .wp2 .wp2-hero__clock {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .wp2 .wp2-clock { gap: 4px; }
+  .wp2 .wp2-clock > div { display: flex; align-items: baseline; padding: 6px; }
+  .wp2 .wp2-clock b { font-size: 20px; }
+  .wp2 .wp2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp2 :is(.wp2-facts, .wp2-stats) { gap: 8px; }
+  .wp2 :is(.wp2-facts, .wp2-stats) > div { padding: 8px; }
+  .wp2 :is(.wp2-facts, .wp2-stats) .v { font-size: 22px; }
+  .wp2 :is(.wp2-used, .wp2-used .pips, .wp2-sec .sh, .wp2-card .sh, .wp2-now, .wp2-pg) { flex-wrap: wrap; }
+  .wp2 .wp2-sec { margin-top: 14px; }
+  .wp2 .wp2-ehead__side { flex-flow: row wrap; align-items: center; }
+  .wp2 .wp2-prose { min-width: 0; padding: 16px; font-size: 16.5px; }
+  .wp2 .wp2-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .wp2 .wp2-ra { grid-column: 2; }
+  .wp2 .wp2-rt .ut { font-size: 21px; }
+  .wp2 .wp2-arow { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; }
+  .wp2 .wp2-arow__no { width: 40px; height: 40px; }
+  .wp2 :is(.wp2-arow__n, .wp2-arow__open) { grid-column: 2; }
+  .wp2 .wp2-arow__title { font-size: 21px; }
+  .wp2 .wp2-search { min-width: 0; max-width: none; }
+  .wp2 .hw-arena-lb li { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; }
+  .wp2 :is(.wp2-list .rw :is(.nm, .rd), .wp2-mini__txt .nm) {
+    overflow: visible;
+    white-space: normal;
+  }
+  .wp2 :is(.wp2-arch, .wp2-row, .wp2-ehead, .wp2-hero, .wp2-prose, .hw-arena-podium__title) {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .wp2 :is(.lnk, .btn, .hw-arena-btn, .wp2-sec .seg a, .wp2-search input, .wp2-link-btn, a.wp2-pill,
+    a.wp2-now__title, .wp2-arow__title, .wp2-rt .ut, .wp2-list .rw a.nm, .wp2-mini__txt a.nm,
+    a.wp2-ehead__name, .wp2-crumb a, a.hw-arena-lb__title, a.hw-arena-podium__title) {
+    min-height: 44px;
+    align-content: center;
+  }
+  .wp2 :is(a.hw-arena-lb__title, a.wp2-now__title, .wp2-crumb a, .wp2-arow__title, .wp2-rt .ut, .hw-arena-empty a) {
+    display: inline-grid;
+    align-content: center;
+    min-height: 44px;
+  }
+  .wp2 :is(.wp2-vr__b, .wp2-mini .wp2-vr__b) { width: 44px; height: 44px; }
+  .wp2 .hw-arena-entry-comments :is(.hw-community__post, .hw-community__post--op) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .wp2 .hw-arena-entry-comments :is(.hw-community__reply-actions, .hw-community__composer--reply) button[type="submit"] {
+    min-height: 44px !important;
+  }
   .wp2 .hw-arena-write {
-    padding: 18px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 14px;
   }
 
   .wp2 .hw-arena-write__chip {
     display: block;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border-radius: calc(var(--radius) - 8px);
     background: var(--well);
     box-shadow: var(--recess);
@@ -579,14 +652,18 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
     display: none;
   }
 
-  .wp2 .hw-arena-write__toolbar {
-    position: sticky;
-    bottom: calc(var(--hw-phone-tab-h, 4rem) + 8px);
-    z-index: 2;
-    padding: 10px 12px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--raised);
+  .wp2 .hw-arena-write__form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wp2 .hw-arena-field input { min-height: 44px; padding: 8px 12px; }
+  .wp2 .hw-arena-field textarea { height: clamp(10rem, 42vh, 18rem); min-height: 10rem; }
+
+  @media (max-width: 720px) {
+    .wp2-hub .wp2-cols:has(.wp2-card--you) {
+      grid-template-columns: minmax(0, 1fr);
+      reading-flow: grid-rows;
+    }
+    .wp2-hub .wp2-cols:has(.wp2-card--you) > :is(.wp2-main, .wp2-aside) { display: contents; }
+    .wp2-hub .wp2-hero { grid-row: 1; }
+    .wp2-hub .wp2-card--you { grid-row: 2; }
   }
 }
 
