@@ -447,6 +447,18 @@
   text-decoration: none;
 }
 .hw-an .ap-chips b { color: var(--ok); }
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-an .ap-chips a { min-height: 44px; }
+  .hw-an .ap-link { color: var(--clink); }
+  .hw-an .v7-story { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .hw-an .v7-cv { width: 84px; height: 126px; }
+  .hw-an .v7-story .md-chip.t-strong { color: var(--text); }
+  .hw-an .v7-stat { gap: 8px; }
+  @media (max-width: 639px) {
+    .hw-an .v7-stats { gap: 8px; }
+    .hw-an .v7-ring { width: 40px; height: 40px; flex: none; }
+  }
+}
 .hw-an .ap-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
 .hw-an .ap-scores li { display: grid; gap: 7px; }
 .hw-an .ap-scores li.on { --hue: var(--ok); }
