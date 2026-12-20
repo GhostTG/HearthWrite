@@ -152,6 +152,18 @@
     var root = document.querySelector("[data-hw-author-dashboard]");
     if (!root) return;
 
+    if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) {
+      var activeTab = root.querySelector(".hw-author-dash__nav [aria-current='page']");
+      if (activeTab) {
+        var rail = activeTab.closest("ul");
+        var bounds = rail.getBoundingClientRect();
+        var tabBounds = activeTab.getBoundingClientRect();
+        if (tabBounds.right > bounds.right || tabBounds.left < bounds.left) {
+          rail.scrollBy({ left: tabBounds.left - bounds.left });
+        }
+      }
+    }
+
     var toggle = root.querySelector("[data-hw-author-dash-sidebar-toggle]");
     if (toggle) {
       toggle.addEventListener("click", function () {

@@ -256,7 +256,9 @@ body.hw-feature-promo-active .hw-collection-archive {
   }
   .hw-ca__book { grid-row: 1 / -1; align-self: center; }
   .hw-ca .hw-ca__cover { padding: 0; border-radius: var(--jacket); box-shadow: var(--clay-cover); }
-  .hw-ca .hw-ca__cover.is-cloth { background: var(--well); }
+  .hw-ca__card:has(.is-cloth) { grid-template-columns: 44px minmax(0, 1fr); }
+  .hw-ca .hw-ca__cover.is-cloth { display: grid; place-items: center; aspect-ratio: 1; background: none; box-shadow: none; }
+  .hw-ca .is-cloth .hw-ca__rank { position: static; }
   .hw-ca__vessel,
   .hw-ca__plank { display: none; }
   .hw-ca .hw-ca__rank {
@@ -287,4 +289,11 @@ body.hw-feature-promo-active .hw-collection-archive {
     white-space: nowrap;
   }
   .hw-ca__title:last-child { grid-row: 1 / -1; align-self: center; }
+  .hw-ca__title a { display: flex; align-items: end; min-height: 44px; }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-feature-promo-active .hw-collection-archive { padding-top: 8px; }
+  .hw-ca__tray { flex-direction: row; margin-bottom: 8px; padding-block: 6px; }
+  .hw-ca__sort { flex-basis: min(220px, 40%); }
 }

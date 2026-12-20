@@ -365,6 +365,7 @@ if (!function_exists('hw_premium_shortcode')) {
                 </div>
                 <div class="hw-premium__coming-soon">
                     <h2><?php esc_html_e('Coming soon', 'default'); ?></h2>
+                    <a class="cbtn hw-premium__phone-guide" href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
                 </div>
             </div>
             <p class="m2p-note" data-hw-premium-msg hidden></p>
