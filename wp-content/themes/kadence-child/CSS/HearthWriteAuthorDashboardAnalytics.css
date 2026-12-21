@@ -452,6 +452,8 @@
   .hw-an .ap-link { color: var(--clink); }
   .hw-an .v7-story { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
   .hw-an .v7-cv { width: 84px; height: 126px; }
+  .hw-an .v7-cv--none { display: none; }
+  .hw-an .v7-story:has(.v7-cv--none) { grid-template-columns: minmax(0, 1fr); }
   .hw-an .v7-story .md-chip.t-strong { color: var(--text); }
   .hw-an .v7-stat { gap: 8px; }
   @media (max-width: 639px) {

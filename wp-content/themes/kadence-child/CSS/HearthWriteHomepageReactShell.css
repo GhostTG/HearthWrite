@@ -465,3 +465,23 @@ html[data-hw-theme="dark"]:root body.hw-homepage-react-shell {
   --hw-cosmetic-theme-fallback: #2a1710;
   background-color: var(--room) !important;
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html.hw-h3-home .hw-h3:is([data-hw-collections], [data-hw-homepage="react-h3"])
+  :is(.ch-tl a, .ch-mm a, .ch-acts .ch-btn, .lnk, .cap .t a) {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd
+  :is(.cin-split__updates-tools button, .cin-split__updates-tools .lnk, .pb3 a) { min-width: 44px; min-height: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-collections] .ch-mm a { white-space: normal; overflow-wrap: anywhere; }
+  html.hw-h3-home .hw-h3[data-hw-collections] .ch-cov-frame button.wtr-pin,
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .books--cin .bk button.wtr-pin {
+    min-width: 44px;
+    min-height: 44px;
+    opacity: 1;
+    transform: none;
+  }
+}

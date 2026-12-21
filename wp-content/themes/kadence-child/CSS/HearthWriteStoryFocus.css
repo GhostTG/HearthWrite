@@ -269,3 +269,13 @@ body.hw-story-focus-page .hw-sm--focus .hw-sm-sheet--notes {
   cursor: pointer;
   font: 700 12px/1 var(--ui);
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  @supports (animation-timeline: scroll(self inline)) {
+    .hw-sm-desk .hw-sm-format-track {
+      animation: hw-phone-rail-edges linear both;
+      animation-duration: auto !important;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}

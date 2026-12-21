@@ -760,6 +760,13 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
 }
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-rd :is(.hw-para-comment-pill, .hw-rd-caught-up__btn, .hw-discussion-toggle, .hw-discussion-chevron-toggle) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   /* The dock's wider responsive rules also set the offset for admin/tucked states. */
   .hw-rd-top { top: var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px)) !important; }
 }

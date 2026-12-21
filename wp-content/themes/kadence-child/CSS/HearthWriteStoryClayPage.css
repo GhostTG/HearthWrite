@@ -945,3 +945,9 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 @media (max-height: 500px) and (min-width: 721px) and (max-width: 960px) {
   .hw-story-hero__id { grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 12px; }
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-story-hero--coverless { grid-template-columns: minmax(0, 1fr); }
+  .hw-story-hero--coverless .hw-story-hero__cover { display: none; }
+  .hw-story-hero--coverless :is(.hw-story-hero__id, .hw-story-hero__stats, .hw-story-hero__meta, .hw-story-progress) { grid-column: 1 / -1; }
+}

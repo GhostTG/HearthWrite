@@ -212,3 +212,8 @@ body.hw-explore-react-shell .hw-explore-app {
 body.hw-explore-react-shell #hw-explore-root .hw-explore-app__stage {
   margin-inline: auto;
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-explore-react-shell .hw-explore-app .hw-h3.hw-e7-page { padding-top: 16px; }
+  .hw-e7-book-row .t a { display: flex; align-items: center; min-height: 44px; }
+}

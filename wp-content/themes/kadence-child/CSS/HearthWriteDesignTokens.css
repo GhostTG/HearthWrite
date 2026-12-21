@@ -459,6 +459,14 @@ body a.hw-btn--primary:active {
     transition: none;
   }
 
+  @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+    @keyframes hw-phone-rail-edges {
+      0% { mask-image: linear-gradient(to right, currentColor calc(100% - 32px), transparent); }
+      1%, 99% { mask-image: linear-gradient(to right, transparent, currentColor 32px calc(100% - 32px), transparent); }
+      100% { mask-image: linear-gradient(to right, transparent, currentColor 32px); }
+    }
+  }
+
   :where(
     button,
     .button,

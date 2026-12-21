@@ -476,7 +476,7 @@ body.hw-wallet-page article.page {
   .hw-wallet .hw-wallet__confirm { align-items: center; min-height: 44px; }
   .hw-wallet .hw-wallet__currency-opt { position: relative; }
   .hw-wallet .hw-wallet__currency-opt input { inset: 0; width: 100%; height: 100%; }
-  .hw-wallet .m2w-tabs { overflow-x: auto; mask-image: linear-gradient(to right, black 96%, transparent); }
+  .hw-wallet .m2w-tabs { overflow-x: auto; }
   .hw-wallet .lib-tabs { flex-wrap: nowrap; width: max-content; max-width: none; padding-inline-end: 18px; }
   @media (min-width: 640px) {
     .hw-wallet .lib-top-r { display: flex; width: auto; }

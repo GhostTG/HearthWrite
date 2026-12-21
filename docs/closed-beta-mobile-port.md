@@ -27,6 +27,10 @@ Live-verified in a browser at 390Ã—844 and 430Ã—932 (logged-in admin, plus
 
 ## Files changed
 
+### Full-site mobile follow-up
+
+On phones, Story Contents puts the title above the date and reading time (P-STORY), Studio Stories uses the list view with search, status and sort intact (P-STUDIO), and Premium presents a readable coming-soon panel. Scrollable tabs and filter rails share directional edge fades that indicate more content only while the rail can scroll. The landscape check uses a touch viewport of 844x390 in addition to the 390x844 portrait check; verify both in light and dark.
+
 | Pattern | File | Change |
 |---|---|---|
 | P-AUTH | `PHP/HearthWriteAuth.php` (new) | Ensure login/register pages, shortcodes, `body_class`, enqueue, logged-in + failed-login redirects, `admin-post` register handler (nonce + rate limit + email verify). |
