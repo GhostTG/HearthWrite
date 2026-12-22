@@ -93,8 +93,23 @@ final class CosmeticsTest extends HearthwriteTestCase {
         $wpdb->query($wpdb->prepare('DELETE FROM %i', $items_tbl));
         delete_option('hw_cosmetics_seed_v');
         hw_cosmetics_seed_catalog();
-        $this->assertSame(0, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
-        $this->assertSame(2, (int) get_option('hw_cosmetics_seed_v'));
+
+        $this->assertSame(4, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
+        $this->assertSame(4, (int) get_option('hw_cosmetics_seed_v'));
+
+        $item = hw_cosmetics_get_item_by_slug('cathedral-rose-mosaic');
+        $this->assertNotNull($item);
+        $this->assertSame('none', $item['currency_type']);
+        $this->assertSame('assets/cosmetics/frames/cathedral-rose-mosaic.webp', $item['meta']['asset_path'] ?? '');
+        $this->assertNotEmpty($item['frame_url']);
+
+        // Simulate prior off-by-one insert corruption (meta_json='0') and verify re-seed repairs it.
+        $wpdb->update($items_tbl, ['meta_json' => '0', 'currency_type' => '0'], ['id' => (int) $item['id']]);
+        hw_cosmetics_seed_catalog(true);
+        $repaired = hw_cosmetics_get_item_by_slug('cathedral-rose-mosaic');
+        $this->assertSame('assets/cosmetics/frames/cathedral-rose-mosaic.webp', $repaired['meta']['asset_path'] ?? '');
+        $this->assertNotEmpty($repaired['frame_url']);
+        $this->assertSame('none', $repaired['currency_type']);
     }
 
     public function test_shop_lists_purchase_and_earned_items(): void {
