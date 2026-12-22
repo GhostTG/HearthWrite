@@ -17,19 +17,16 @@ import { ArrowRightIcon } from "./libraryIcons";
 import { LibraryListsSlab } from "./LibraryListsSlab";
 import { LibraryProgressCard } from "./LibraryProgressCard";
 import { LibraryReadingSlab } from "./LibraryReadingSlab";
-import { LibraryShelfMark } from "./LibraryShelfMark";
 import { Ledge } from "./LibraryShelfSlab";
 import { LibraryWeeklyDash } from "./LibraryWeeklyDash";
 import { removeStoryFromShelf } from "./libraryActions";
 import {
-  PHONE_BLURBS,
   PHONE_LABELS,
   PHONE_TAB_IDS,
   SORT_OPTIONS,
   TAB_META,
   buildReadingEntries,
   continueProgressMap,
-  isMarkId,
   isRemovableTab,
   progressForStory,
   shelvedStoryCount,
@@ -193,7 +190,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
 
   const phoneSectionTitle = PHONE_LABELS[tab] || activeMeta.label;
   const phoneCount = phoneStories.length;
-  const phoneBlurb = PHONE_BLURBS[tab] || "";
 
   return (
     <div
@@ -308,7 +304,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           >
             <header className="hw-library-app__section-head">
               <div className="hw-library-app__section-head-row">
-                {isMarkId(tab) ? <LibraryShelfMark id={tab} title={phoneSectionTitle} /> : null}
                 <div className="hw-library-app__section-copy">
                   <h2 className="hw-library-app__section-title">{phoneSectionTitle}</h2>
                   <p className="hw-library-app__section-count">
@@ -334,7 +329,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
                   </svg>
                 </button>
               </div>
-              {phoneBlurb ? <p className="hw-library-app__section-blurb">{phoneBlurb}</p> : null}
             </header>
 
             {phoneStories.length ? (

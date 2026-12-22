@@ -658,24 +658,49 @@
 
   .hw-library-app__phone-tabs {
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-    padding: 4px 4px 6px;
+    scrollbar-width: none;
+    padding: 4px 20px 6px 2px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
+  .hw-library-app__phone-tabs::-webkit-scrollbar { display: none; }
   .hw-library-app__phone-tab { min-width: 44px; min-height: 44px; border-radius: var(--hw-radius-pill); }
+  .hw-library-app__section-head { gap: 0.25rem; }
   .hw-library-app__section-copy { flex-flow: row wrap; align-items: center; gap: 4px 8px; }
   .hw-library-app .hw-library-app__section-count {
     padding: 3px 8px; border-radius: var(--hw-radius-pill);
     background: var(--well); white-space: nowrap;
   }
-  .hw-library-progress-card { grid-template-columns: minmax(0, 1fr) 44px; }
-  .hw-library-progress-card__link { grid-template-columns: var(--lib-phone-cover, 72px) minmax(0, 1fr); gap: 8px; }
-  .hw-library-progress-card__cover { width: 100%; }
+  .hw-library-progress-card { grid-template-columns: minmax(0, 1fr) 44px; border-radius: var(--radius); }
+  .hw-library-progress-card__link { grid-template-columns: var(--lib-phone-cover, 64px) minmax(0, 1fr); gap: 10px; }
+  .hw-library-progress-card__cover { width: 100%; border-radius: var(--jacket); }
   .hw-library-progress-card__meta { flex-wrap: wrap; }
   .hw-library-progress-card__kebab { width: 44px; height: 44px; }
   .hw-library-progress-card__menu { top: 44px; }
   .hw-library-progress-card__menu.is-up { bottom: 44px; }
 
-  .hw-library-list-cta__art {
-    width: 8.25rem;
+  /* Retire legacy pre-Clay arch illustration & marketing copy on phone; keep a compact Clay action bar. */
+  .hw-library-list-cta {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--raised);
+  }
+  .hw-library-list-cta__art,
+  .hw-library-list-cta__copy {
+    display: none !important;
+  }
+  .hw-library-list-cta__body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    max-width: none;
+  }
+  .hw-library-list-cta__title {
+    font-size: 1.1rem;
+    margin: 0;
   }
 }
 

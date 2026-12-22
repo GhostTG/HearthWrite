@@ -1129,9 +1129,88 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
     min-height: 44px;
   }
   .hw-qb.md-jobs {
-    width: calc(100% - 2 * var(--hw-phone-pad, 16px));
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 2 * var(--hw-phone-pad, 14px));
     max-width: 100%;
     padding-bottom: 1rem;
+  }
+  /* Mobile-first orientation: Your board & Tonight's Official at the top, Open jobs below */
+  .hw-qb.md-jobs > .lib-top { order: 1; }
+  .hw-qb.md-jobs > .jc-hero,
+  .hw-qb.md-jobs > .jd5,
+  .hw-qb.md-jobs > section:has(.jd5-stats) { order: 2; margin-top: 0 !important; margin-bottom: 12px; }
+  .hw-qb.md-jobs > .lib-slab:has(.jb-list) { order: 3; margin-top: 0 !important; }
+  .hw-qb.md-jobs > :not(.lib-top):not(.jc-hero):not(.jd5):not(section:has(.jd5-stats)):not(.lib-slab:has(.jb-list)) { order: 4; }
+  /* Override 5-column desktop ledger with high specificity -> clean vertical mobile job cards */
+  .hw-qb.md-jobs .jb-ledger-head { display: none !important; }
+  .hw-qb.md-jobs .jb-list { padding: 0; border: 0; background: transparent; gap: 10px; }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center;
+    gap: 8px 10px !important;
+    padding: 14px !important;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--cline);
+    border-radius: var(--radius);
+    background: var(--well);
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-cat-pill {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-col-pay {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 14px;
+    color: var(--clink);
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-body {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger .jb-title-line {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger .jb-title-line h3 {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 19px;
+    line-height: 1.2;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger .jb-body h3 a {
+    min-height: 0;
+    display: inline;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger .jb-brief {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-col-slots {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    font-size: 12px;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-end {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .hw-qb.md-jobs .jb-list article.jb-row.jb-row--ledger > .jb-end .cbtn {
+    min-height: 40px;
+    padding: 0 14px;
   }
   .hw-qb.md-jobs .jd5-right,
   .hw-qb.md-jobs .jc-card {
@@ -1195,7 +1274,11 @@ body.hw-job-board-page .hw-qb.md-jobs .md-search input {
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    padding-right: 18px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
+  .hw-qb.md-jobs .lib-tabs::-webkit-scrollbar { display: none; }
   .hw-qb.md-jobs .lib-tab { flex: 0 0 auto; padding-inline: 10px; white-space: nowrap; min-height: 44px; }
   .hw-qb.md-jobs .lib-tab:focus-visible { outline-offset: -2px; }
   .hw-qb.md-jobs .lib-tab .lt { font-size: 19px; }

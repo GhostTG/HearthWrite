@@ -471,16 +471,37 @@ body.hw-wallet-page article.page {
 }
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  .hw-wallet .lib-h1 { font-size: 32px; }
+  .hw-wallet .lib-h1 { font-size: 30px; }
+  /* Drop duplicate Buy Embers button above balances (already a primary tab) */
+  .hw-wallet .lib-top-r .pri { display: none; }
+  /* Compact 2-column Embers + Wisps hero balance strip, Escrow below */
+  .hw-wallet .m2w-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hw-wallet .m2w-stats > :nth-child(3) { grid-column: 1 / -1; }
   .hw-wallet .section-link { min-height: 44px; }
   .hw-wallet .hw-wallet__confirm { align-items: center; min-height: 44px; }
   .hw-wallet .hw-wallet__currency-opt { position: relative; }
   .hw-wallet .hw-wallet__currency-opt input { inset: 0; width: 100%; height: 100%; }
-  .hw-wallet .m2w-tabs { overflow-x: auto; }
-  .hw-wallet .lib-tabs { flex-wrap: nowrap; width: max-content; max-width: none; padding-inline-end: 18px; }
+  .hw-wallet .m2w-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
+  .hw-wallet .m2w-tabs::-webkit-scrollbar { display: none; }
+  .hw-wallet .lib-tabs { flex-wrap: nowrap; width: max-content; max-width: none; padding-inline-end: 24px; }
+  /* 2-column Ember packs so all 4 fit cleanly on one mobile screen */
+  .hw-wallet .m2w-packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
   @media (min-width: 640px) {
     .hw-wallet .lib-top-r { display: flex; width: auto; }
     .hw-wallet .m2w-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hw-wallet .m2w-stats > :nth-child(3) { grid-column: auto; }
   }
 }
 @media (max-width: 560px) {

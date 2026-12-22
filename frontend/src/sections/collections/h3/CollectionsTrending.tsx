@@ -6,6 +6,7 @@
  */
 import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
+import { useMediaMax } from "../../../lib/useSwipeNav";
 import type { CardDTO } from "../../../types/card";
 import type { CollectionsH3HeroBoard } from "../../../types/collections";
 import { FollowButton } from "../../../components/FollowButton";
@@ -97,6 +98,7 @@ export function CollectionsTrending({
   href?: string;
 }) {
   const modal = useStoryModal();
+  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
   const boot = useMemo(() => getWpCollectionsBootstrap(), []);
 
   const list = useMemo<CollectionsH3HeroBoard[]>(() => {
@@ -238,10 +240,34 @@ export function CollectionsTrending({
             </div>
           </div>
 
-          {row1.length ? (
+          {row1.length && !phone ? (
             <div className="ch-right-shelves">
               <MiniTier items={row1} startRank={2} onOpen={openOrGo} />
               <MiniTier items={row2} startRank={5} onOpen={openOrGo} />
+            </div>
+          ) : null}
+
+          {stories.length > 1 && phone ? (
+            <div className="ch-phone-rail" aria-label={`More in ${current.title}`}>
+              {stories.slice(1, 7).map((s, idx) => {
+                const rank = idx + 2;
+                const title = decode(s.title);
+                return (
+                  <a
+                    key={s.id}
+                    className="ch-phone-card"
+                    href={s.url || "#"}
+                    onClick={(e) => openOrGo(s, e.currentTarget, e)}
+                  >
+                    <span className="ch-phone-cov">
+                      <span className="ch-phone-rk">{rank}</span>
+                      <CoverFace s={s} w={128} />
+                    </span>
+                    <b className="ch-phone-title">{title}</b>
+                    <CapStats card={s} />
+                  </a>
+                );
+              })}
             </div>
           ) : null}
         </div>

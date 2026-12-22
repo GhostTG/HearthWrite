@@ -3722,6 +3722,24 @@ body.hw-author-dashboard-page main.site-main > header {
     scroll-padding-inline: 6px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
+  /* Prevent Drafts "Open" buttons from stretching unevenly on short titles */
+  .hw-author-dash .hw-studio-row,
+  .hw-author-dash .hw-studio-row.hw-studio-draft {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .hw-author-dash .hw-studio-row__copy {
+    min-width: 0;
+  }
+  .hw-author-dash :is(.hw-studio-row, .hw-studio-slab) .cbtn {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
   }
   .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
@@ -3759,11 +3777,11 @@ body.hw-author-dashboard-page main.site-main > header {
   }
   .hw-ad-chart { max-height: 5.75rem; }
   .hw-studio-hero { margin-bottom: 0.25rem; }
-  /* Desktop shelf covers (~234px) leave an empty void under "Your top stories". */
-  .hw-studio-slab .shelf.clay-rail { --cw: 4.25rem; }
+  /* Horizontal touch-scroll Clay cover rail for "Your top stories" */
+  .hw-studio-slab .shelf.clay-rail { --cw: 6.5rem; }
   .hw-studio-slab .shelf.clay-rail :is(.rail-track > .plank, .cplank) { display: none; }
-  .hw-studio-slab .shelf.clay-rail :is(.bk, .cov, .cvl) { max-height: 6.4rem; }
+  .hw-studio-slab .shelf.clay-rail :is(.bk, .cov, .cvl) { max-height: 9.75rem; }
   .hw-author-dash .hw-studio-shelf .shelf.clay-rail :is(.meta, .cap) { display: none; }
   .hw-studio-slab .shelf.clay-rail .books.books--cin,
-  .hw-studio-slab .shelf.clay-rail :is(.rail, .rail-track, .shelf-band) { max-height: 6.75rem; min-height: 0; }
+  .hw-studio-slab .shelf.clay-rail :is(.rail, .rail-track, .shelf-band) { max-height: 10.25rem; min-height: 0; }
 }

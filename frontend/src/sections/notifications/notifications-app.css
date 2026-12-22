@@ -343,22 +343,38 @@
   .hw-notifications-app .nt-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-  .hw-notifications-app.lib.md { padding-inline: 16px; }
+  .hw-notifications-app.lib.md { padding-inline: 14px; }
   .hw-notifications-app .lib-top-r .cbtn { flex: 1; }
-  .hw-notifications-app .cst { font-size: 26px; }
-  .hw-notifications-app .nt-inbox { padding: 6px 10px 14px; }
-  .hw-notifications-app .nt-list { padding: 2px 8px 8px; }
+  .hw-notifications-app .cst { font-size: 24px; }
+  /* Flatten triple-nested boxes on phone */
+  .hw-notifications-app .nt-inbox {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+  }
+  .hw-notifications-app .lib-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 18px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
+  .hw-notifications-app .lib-tabs::-webkit-scrollbar { display: none; }
+  .hw-notifications-app .nt-list { padding: 4px 0; }
   .hw-notifications-app .nt-row {
-    grid-template-columns: 8px 40px minmax(0, 1fr);
+    grid-template-columns: 8px 40px minmax(0, 1fr) auto;
+    align-items: center;
     gap: 10px;
-    padding: 10px 10px 12px 6px;
+    padding: 12px 6px;
   }
   .hw-notifications-app .nt-av .md-ini { width: 40px; height: 40px; }
   .hw-notifications-app .nt-av .ccv { --cw: 34px; margin-inline: 3px; }
-  .hw-notifications-app .nt-acts { grid-column: 3; flex-wrap: wrap; }
-  .hw-notifications-app .cbtn.sm { min-height: 44px; }
-  .hw-notifications-app .nt-body h3 { font-size: 19px; }
-  .hw-notifications-app .nt-rail .lib-slab { padding: 6px 10px 14px; }
-  .hw-notifications-app .lib-tab { min-height: 40px; padding: 0 10px; gap: 6px; }
-  .hw-notifications-app .lib-tab .lt { font-size: 19px; }
+  .hw-notifications-app .nt-acts { grid-column: 4; flex-wrap: nowrap; }
+  .hw-notifications-app .cbtn.sm { min-height: 40px; padding: 0 12px; }
+  .hw-notifications-app .nt-body h3 { font-size: 18px; }
+  .hw-notifications-app .nt-rail .lib-slab { padding: 12px; }
+  .hw-notifications-app .lib-tab { flex: 0 0 auto; min-height: 42px; padding: 0 12px; gap: 6px; }
+  .hw-notifications-app .lib-tab .lt { font-size: 18px; }
 }
