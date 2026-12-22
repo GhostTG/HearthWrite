@@ -402,13 +402,13 @@ if (function_exists('hw_stripe_api_request') && !function_exists('hw_checkout_em
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
 }
-if (!function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
+if (defined('WP_DEBUG') && WP_DEBUG && !function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteStoryAdsMock.php');
 }
 if (!function_exists('hw_story_has_reader_atlas') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteReaderAtlas.php');
 }
-if (!function_exists('hw_reader_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['chapter'])) {
+if (defined('WP_DEBUG') && WP_DEBUG && !function_exists('hw_reader_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['chapter'])) {
     kchw_hw_require_child_php('HearthWriteReaderAdsMock.php');
 }
 if (!function_exists('hw_progress_pct')) {

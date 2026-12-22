@@ -275,6 +275,8 @@ if (!function_exists('hw_ledger_balance_sql')) {
             WHEN 'stripe_credit' THEN amount_cents
             WHEN 'premium_stipend' THEN amount_cents
             WHEN 'tip_credit' THEN amount_cents
+            WHEN 'advance_chapter_credit' THEN amount_cents
+            WHEN 'membership_credit' THEN amount_cents
             WHEN 'peer_receive' THEN amount_cents
             WHEN 'escrow_refund' THEN amount_cents
             WHEN 'escrow_release' THEN amount_cents
@@ -440,32 +442,42 @@ if (!function_exists('hw_ledger_debit')) {
             [$amount]
         );
 
-        $suppressed = $wpdb->suppress_errors(true);
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $case/$balance_extra bound via $params.
-        $affected = $wpdb->query($wpdb->prepare($sql, $params));
-        $insert_error = (string) $wpdb->last_error;
-        $wpdb->suppress_errors($suppressed);
-
-        if ($affected === 1) {
-            return ['ok' => true, 'duplicate' => false, 'entry_id' => (int) $wpdb->insert_id, 'error' => ''];
+        $lock_name = 'hw_ledger_' . $account_id;
+        $got_lock = (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock_name));
+        if ($got_lock !== 1) {
+            return $fail('lock_timeout');
         }
 
-        $existing = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM %i WHERE idempotency_key = %s LIMIT 1",
-            $table,
-            $key
-        ));
-        if ($existing > 0) {
-            return ['ok' => true, 'duplicate' => true, 'entry_id' => $existing, 'error' => ''];
-        }
+        try {
+            $suppressed = $wpdb->suppress_errors(true);
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $case/$balance_extra bound via $params.
+            $affected = $wpdb->query($wpdb->prepare($sql, $params));
+            $insert_error = (string) $wpdb->last_error;
+            $wpdb->suppress_errors($suppressed);
 
-        if ($insert_error !== '') {
-            hw_ledger_log_write_failure($entry_type, $account_id, $key, $insert_error);
-            return $fail('insert_failed');
-        }
+            if ($affected === 1) {
+                return ['ok' => true, 'duplicate' => false, 'entry_id' => (int) $wpdb->insert_id, 'error' => ''];
+            }
 
-        // Zero rows and no error: the WHERE excluded it, so the funds are not there.
-        return $fail('insufficient_funds');
+            $existing = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM %i WHERE idempotency_key = %s LIMIT 1",
+                $table,
+                $key
+            ));
+            if ($existing > 0) {
+                return ['ok' => true, 'duplicate' => true, 'entry_id' => $existing, 'error' => ''];
+            }
+
+            if ($insert_error !== '') {
+                hw_ledger_log_write_failure($entry_type, $account_id, $key, $insert_error);
+                return $fail('insert_failed');
+            }
+
+            // Zero rows and no error: the WHERE excluded it, so the funds are not there.
+            return $fail('insufficient_funds');
+        } finally {
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock_name));
+        }
     }
 }
 
@@ -666,7 +678,7 @@ if (!function_exists('hw_can_read_chapter')) {
         if ($story_id > 0 && ($author_id === $user_id || user_can($user_id, 'edit_post', $story_id))) {
             return true;
         }
-        if ($author_id > 0 && function_exists('hw_author_membership_user_is_active') && hw_author_membership_user_is_active($user_id, $author_id)) {
+        if ($author_id > 0 && function_exists('hw_author_membership_has_advance_access') && hw_author_membership_has_advance_access($user_id, $author_id)) {
             return true;
         }
         global $wpdb;
@@ -698,7 +710,7 @@ add_action('wp_ajax_hw_create_tip_checkout', static function () {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
-    if ($story_id <= 0) {
+    if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
         wp_send_json_error(['message' => 'Invalid story'], 400);
     }
     if (get_post_status($story_id) !== 'publish') {

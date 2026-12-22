@@ -497,7 +497,7 @@ Regenerate the table below with `php infra/bin/hw-ajax-inventory.php --write-doc
 | `hw_calling_submit_peer` | login | write | 10/300s | — | yes | `(closure)` |
 | `hw_chapter_set_advance_gate` | login | write | 30/60s | — | yes | `(closure)` |
 | `hw_checkout_confirm` | login | write | 15/60s | — | yes | `(closure)` |
-| `hw_checkout_create` | login | write | 15/60s | — | yes | `(closure)` |
+| `hw_checkout_create` | login | write | 10/300s | — | yes | `(closure)` |
 | `hw_community_create_reply` | login | write | 20/60s | yes | yes | `(closure)` |
 | `hw_community_create_topic` | login | write | 10/300s | yes | yes | `(closure)` |
 | `hw_community_join` | guest | write | 30/60s | yes | yes | `(closure)` |

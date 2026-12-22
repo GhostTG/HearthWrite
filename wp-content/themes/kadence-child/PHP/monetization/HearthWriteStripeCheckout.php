@@ -330,40 +330,64 @@ if (!function_exists('hw_subscription_upsert')) {
             return true;
         }
         $now = current_time('mysql');
-        $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id FROM %i WHERE user_id=%d AND plan_slug=%s LIMIT 1",
-            $t,
-            $user_id,
-            $plan_slug
-        ), ARRAY_A);
-        $data = [
-            'status' => $status,
-            'updated_at' => $now,
-        ];
-        if (isset($fields['stripe_customer_id'])) {
-            $data['stripe_customer_id'] = sanitize_text_field((string) $fields['stripe_customer_id']);
+        $has_cust = isset($fields['stripe_customer_id']);
+        $has_sub = isset($fields['stripe_subscription_id']);
+        $has_end = array_key_exists('current_period_end', $fields);
+        $customer_id = $has_cust ? sanitize_text_field((string) $fields['stripe_customer_id']) : '';
+        $subscription_id = $has_sub ? sanitize_text_field((string) $fields['stripe_subscription_id']) : '';
+        $period_end = ($has_end && $fields['current_period_end'])
+            ? sanitize_text_field((string) $fields['current_period_end'])
+            : null;
+
+        // Atomic UPSERT against UNIQUE KEY uniq_user_plan (user_id, plan_slug) avoids
+        // first-insert races between hw_checkout_confirm and concurrent Stripe webhooks.
+        $update_parts = ['status = VALUES(status)', 'updated_at = VALUES(updated_at)'];
+        if ($has_cust) {
+            $update_parts[] = 'stripe_customer_id = VALUES(stripe_customer_id)';
         }
-        if (isset($fields['stripe_subscription_id'])) {
-            $data['stripe_subscription_id'] = sanitize_text_field((string) $fields['stripe_subscription_id']);
+        if ($has_sub) {
+            $update_parts[] = 'stripe_subscription_id = VALUES(stripe_subscription_id)';
         }
-        if (array_key_exists('current_period_end', $fields)) {
-            $data['current_period_end'] = $fields['current_period_end']
-                ? sanitize_text_field((string) $fields['current_period_end'])
-                : null;
+        if ($has_end) {
+            $update_parts[] = 'current_period_end = VALUES(current_period_end)';
         }
-        if ($row && !empty($row['id'])) {
-            return false !== $wpdb->update($t, $data, ['id' => (int) $row['id']]);
+        $update_sql = implode(', ', $update_parts);
+
+        if ($period_end === null) {
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $update_sql is built from static column literals.
+            $result = $wpdb->query($wpdb->prepare(
+                "INSERT INTO %i (user_id, plan_slug, status, stripe_customer_id, stripe_subscription_id, current_period_end, created_at, updated_at)
+                 VALUES (%d, %s, %s, %s, %s, NULL, %s, %s)
+                 ON DUPLICATE KEY UPDATE {$update_sql}",
+                $t,
+                $user_id,
+                $plan_slug,
+                $status,
+                $customer_id,
+                $subscription_id,
+                $now,
+                $now
+            ));
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        } else {
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $update_sql is built from static column literals.
+            $result = $wpdb->query($wpdb->prepare(
+                "INSERT INTO %i (user_id, plan_slug, status, stripe_customer_id, stripe_subscription_id, current_period_end, created_at, updated_at)
+                 VALUES (%d, %s, %s, %s, %s, %s, %s, %s)
+                 ON DUPLICATE KEY UPDATE {$update_sql}",
+                $t,
+                $user_id,
+                $plan_slug,
+                $status,
+                $customer_id,
+                $subscription_id,
+                $period_end,
+                $now,
+                $now
+            ));
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
-        $data['user_id'] = $user_id;
-        $data['plan_slug'] = $plan_slug;
-        $data['created_at'] = $now;
-        if (!isset($data['stripe_customer_id'])) {
-            $data['stripe_customer_id'] = '';
-        }
-        if (!isset($data['stripe_subscription_id'])) {
-            $data['stripe_subscription_id'] = '';
-        }
-        return false !== $wpdb->insert($t, $data);
+        return false !== $result;
     }
 }
 
@@ -377,7 +401,8 @@ if (!function_exists('hw_stripe_create_checkout_session')) {
      * @return array{ok:bool,url:string,id:string,error:string}
      */
     function hw_stripe_create_checkout_session(array $params) {
-        $res = hw_stripe_api_request('POST', 'checkout/sessions', $params, (string) ($params['client_reference_id'] ?? ''));
+        $idem_key = 'hw_cs_' . wp_generate_password(16, false, false);
+        $res = hw_stripe_api_request('POST', 'checkout/sessions', $params, $idem_key);
         if (empty($res['ok'])) {
             return ['ok' => false, 'url' => '', 'id' => '', 'error' => (string) ($res['error'] ?? 'checkout_failed')];
         }
@@ -410,6 +435,9 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
         }
         if (!hw_monetization_stripe_configured()) {
             return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'coming_soon', 'coming_soon' => true];
+        }
+        if (function_exists('hw_checkout_subscription_row_active') && hw_checkout_subscription_row_active($user_id, $plan_slug)) {
+            return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'already_active'];
         }
         $price_id = hw_stripe_subscription_price_id($plan_slug);
         $customer = hw_stripe_ensure_customer($user_id);
@@ -805,19 +833,38 @@ if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
             return false;
         }
         $mode = (string) ($session['mode'] ?? '');
+        $payment_status = strtolower((string) ($session['payment_status'] ?? ''));
+        $currency = strtolower((string) ($session['currency'] ?? ''));
+        if ($currency !== '' && $currency !== 'usd') {
+            return false;
+        }
         if ($kind === 'ember_pack' || ($mode === 'payment' && isset($meta['ember_amount']))) {
+            if ($payment_status !== 'paid') {
+                return false;
+            }
             $amount = absint($meta['ember_amount'] ?? 0);
             if ($amount <= 0) {
                 return false;
             }
-            $ref = 'stripe:' . sanitize_text_field((string) $event_id);
+            $pack_id = sanitize_key((string) ($meta['pack_id'] ?? ''));
+            if ($pack_id !== '' && function_exists('hw_checkout_ember_quote')) {
+                $quote = hw_checkout_ember_quote($pack_id);
+                if (is_array($quote) && isset($session['amount_total']) && absint($session['amount_total']) < (int) ($quote['listed_cents'] ?? 0)) {
+                    return false;
+                }
+            }
+            $pi_id = sanitize_text_field((string) ($session['payment_intent'] ?? ''));
+            $ref = $pi_id !== '' ? ('stripe:pi:' . $pi_id) : ('stripe:' . sanitize_text_field((string) $event_id));
             $result = hw_embers_credit_purchase($user_id, $amount, $ref, [
-                'pack_id' => sanitize_key((string) ($meta['pack_id'] ?? '')),
+                'pack_id' => $pack_id,
                 'session_id' => sanitize_text_field((string) ($session['id'] ?? '')),
             ]);
             return !empty($result['ok']) || !empty($result['duplicate']);
         }
         if ($kind === 'premium_subscription' || $mode === 'subscription') {
+            if (!in_array($payment_status, ['paid', 'no_payment_required'], true)) {
+                return false;
+            }
             $plan_slug = sanitize_key((string) ($meta['plan_slug'] ?? 'reader_premium'));
             if ($plan_slug === 'premium') {
                 $plan_slug = 'reader_premium';
@@ -915,6 +962,12 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
         if (!is_array($payload)) {
             return false;
         }
+        if (array_key_exists('livemode', $payload) && function_exists('hw_checkout_stripe_mode')) {
+            $expected_live = hw_checkout_stripe_mode() === 'live';
+            if ((bool) $payload['livemode'] !== $expected_live) {
+                return false;
+            }
+        }
         $event_id = sanitize_text_field((string) ($payload['id'] ?? ''));
         $type = sanitize_text_field((string) $event_type);
         $object = [];
@@ -922,7 +975,7 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
             $object = $payload['data']['object'];
         }
 
-        if ($type === 'checkout.session.completed') {
+        if ($type === 'checkout.session.completed' || $type === 'checkout.session.async_payment_succeeded') {
             return hw_stripe_handle_checkout_session_completed($object, $event_id);
         }
         if ($type === 'invoice.paid') {
@@ -968,7 +1021,18 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
         if ($type === 'customer.subscription.deleted') {
             return hw_stripe_handle_subscription_object($object, true);
         }
-        if ($type === 'transfer.created' || $type === 'transfer.updated' || $type === 'transfer.reversed' || $type === 'transfer.failed') {
+        if ($type === 'transfer.created' || $type === 'transfer.updated') {
+            return true;
+        }
+        if ($type === 'transfer.reversed' || $type === 'transfer.failed' || $type === 'charge.refunded' || $type === 'charge.dispute.created') {
+            if (function_exists('hw_log')) {
+                hw_log('error', 'stripe_risk_event', [
+                    'event_type' => $type,
+                    'event_id' => $event_id,
+                    'object_id' => sanitize_text_field((string) ($object['id'] ?? '')),
+                ]);
+            }
+            do_action('hw_stripe_risk_event', $type, $object, $event_id);
             return true;
         }
         return false;

@@ -191,6 +191,7 @@ if (!function_exists('hw_payment_webhook_verify_stripe_v1')) {
         }
 
         $timestamp = 0;
+        $timestamp_seen = false;
         $signatures = [];
 
         foreach (explode(',', $header) as $piece) {
@@ -203,6 +204,10 @@ if (!function_exists('hw_payment_webhook_verify_stripe_v1')) {
             $value = trim($value);
 
             if ($name === 't' && ctype_digit($value)) {
+                if ($timestamp_seen) {
+                    return ['ok' => false, 'reason' => 'duplicate_timestamp'];
+                }
+                $timestamp_seen = true;
                 $timestamp = (int) $value;
             } elseif ($name === 'v1' && $value !== '') {
                 $signatures[] = $value;
@@ -325,6 +330,22 @@ if (!function_exists('hw_payment_event_claim')) {
 
         if (empty($existing)) {
             return ['claimed' => false, 'row_id' => 0, 'status' => 'insert_failed'];
+        }
+
+        // Allow Stripe retries to re-claim events that previously failed due to a transient error.
+        if (($existing['status'] ?? '') === 'failed') {
+            $reclaimed = $wpdb->query($wpdb->prepare(
+                "UPDATE %i SET status = 'received', attempts = attempts + 1, error_note = NULL WHERE id = %d AND status = 'failed'",
+                $table,
+                (int) $existing['id']
+            ));
+            if ($reclaimed === 1) {
+                return [
+                    'claimed' => true,
+                    'row_id' => (int) $existing['id'],
+                    'status' => 'received',
+                ];
+            }
         }
 
         $wpdb->query($wpdb->prepare(
@@ -491,12 +512,22 @@ if (!function_exists('hw_payment_webhook_handle')) {
          * @param array<string,mixed> $payload
          * @param string              $event_type
          */
-        $handled = (bool) apply_filters(
+        $dispatch = apply_filters(
             'hw_payment_webhook_event_' . $provider,
             false,
             $payload,
             $event_type
         );
+
+        if (is_wp_error($dispatch)) {
+            hw_payment_event_finish((int) $claim['row_id'], 'failed', $dispatch->get_error_message());
+            return new WP_REST_Response([
+                'received' => false,
+                'error' => 'handler_failed',
+            ], 500);
+        }
+
+        $handled = (bool) $dispatch;
 
         // 'ignored' is an honest terminal state: verified, recorded, and no
         // handler claimed it. Recording it as 'processed' would make an

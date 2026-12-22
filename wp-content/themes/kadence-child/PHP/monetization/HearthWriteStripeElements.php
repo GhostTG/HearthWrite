@@ -218,11 +218,19 @@ if (!function_exists('hw_checkout_subscription_row_active')) {
         if ($t === '' || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
             return false;
         }
+        $slug = sanitize_key((string) $plan_slug);
+        if ($slug === 'reader_premium') {
+            return 'active' === $wpdb->get_var($wpdb->prepare(
+                "SELECT status FROM %i WHERE user_id=%d AND plan_slug IN ('reader_premium', 'premium') AND status='active' LIMIT 1",
+                $t,
+                absint($user_id)
+            ));
+        }
         return 'active' === $wpdb->get_var($wpdb->prepare(
             'SELECT status FROM %i WHERE user_id=%d AND plan_slug=%s LIMIT 1',
             $t,
             absint($user_id),
-            sanitize_key((string) $plan_slug)
+            $slug
         ));
     }
 }
@@ -350,6 +358,15 @@ if (!function_exists('hw_checkout_fulfill_ember_intent')) {
         }
         if (($pi['status'] ?? '') !== 'succeeded') {
             return ['ok' => false, 'error' => 'not_succeeded'];
+        }
+        $currency = strtolower((string) ($pi['currency'] ?? ''));
+        if ($currency !== 'usd') {
+            return ['ok' => false, 'error' => 'currency_mismatch'];
+        }
+        if (array_key_exists('livemode', $pi) && function_exists('hw_checkout_stripe_mode')) {
+            if ((bool) $pi['livemode'] !== (hw_checkout_stripe_mode() === 'live')) {
+                return ['ok' => false, 'error' => 'mode_mismatch'];
+            }
         }
         $user_id = absint($meta['user_id'] ?? 0);
         $embers = absint($meta['ember_amount'] ?? 0);
