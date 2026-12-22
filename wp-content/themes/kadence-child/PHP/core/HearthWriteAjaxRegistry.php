@@ -346,8 +346,8 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_dm_delete' => ['limit' => 30],
 
             /* Studio, cover builder, export & import sync */
-            'hw_story_generate_typographic_cover' => ['limit' => 12],
-            'hw_story_manager_upload_image' => ['limit' => 20],
+            'hw_story_generate_typographic_cover' => ['nonce' => 'hw_story_manager', 'limit' => 12],
+            'hw_story_manager_upload_image' => ['nonce' => 'hw_story_manager', 'limit' => 20],
             'hw_story_export_download' => ['mutating' => false, 'limit' => 20],
             'hw_reader_toggle_author_email_optin' => ['limit' => 30],
             'hw_author_export_optin_emails' => ['mutating' => false, 'limit' => 10, 'window' => 300],
@@ -361,7 +361,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_unlock_advance_chapter' => ['limit' => 30],
             'hw_author_membership_save_tiers' => ['limit' => 20],
             'hw_author_membership_subscribe' => ['limit' => 15],
-            'hw_checkout_create' => ['limit' => 15],
+            'hw_checkout_create' => ['limit' => 10, 'window' => 300],
             'hw_checkout_confirm' => ['limit' => 15],
 
             /* Discovery recs, stubbed volumes & chapter digest */
