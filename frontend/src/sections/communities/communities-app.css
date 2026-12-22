@@ -164,6 +164,14 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.hw-communities-app__field textarea {
+  resize: none;
+  field-sizing: content;
+  min-height: 4.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
 .hw-communities-app__field input:focus,
 .hw-communities-app__field textarea:focus,
 .hw-communities-app__field select:focus {
@@ -247,6 +255,28 @@
   padding: 0.55rem 0.7rem;
   font-family: var(--hw-font-ui);
   font-size: var(--hw-type-sm);
+}
+
+.hw-communities-app__manage-section > label > textarea,
+.hw-communities-app__manage-section .hw-communities-app__field textarea {
+  resize: none;
+  field-sizing: content;
+  min-height: 4.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.hw-communities-app .hw-post-focus .hw-post-focus__context {
+  color: var(--muted);
+}
+
+.hw-communities-app .hw-post-focus .hw-post-focus__context a,
+.hw-communities-app .hw-post-focus .hw-post-focus__context a:visited {
+  color: var(--clink);
+}
+
+.hw-communities-app .hw-post-focus .hw-post-focus__context a:is(:hover, :focus-visible) {
+  color: var(--text);
 }
 
 .hw-communities-app__cap-grid {
