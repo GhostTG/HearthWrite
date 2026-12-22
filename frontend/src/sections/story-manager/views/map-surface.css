@@ -45,7 +45,7 @@
 .hw-desk .atlas-body { display: flex; position: relative; flex: 1; min-height: 0; margin: 0 14px 12px; }
 .hw-desk .atlas-board { position: relative; display: flex; flex: 1; min-width: 0; isolation: isolate; }
 .hw-desk .atlas-viewport { cursor: grab; touch-action: none; overflow: hidden; background: var(--well); border-radius: var(--r-well); container-type: size; }
-.hw-desk .atlas-viewport .canvas-world { display: grid; place-items: center; width: 100%; height: 100%; }
+.hw-desk .atlas-viewport .canvas-world { display: grid; place-items: center; width: 100%; height: 100%; transition: none; }
 .hw-desk .atlas-viewport .map-stage { position: relative; width: min(100cqw, calc(100cqh * 8 / 5)); height: min(100cqh, calc(100cqw * 5 / 8)); margin: auto; }
 .hw-desk .atlas-board::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-well); box-shadow: var(--clay-recess); pointer-events: none; }
 .hw-desk .atlas-viewport.is-marking { cursor: crosshair; }
@@ -313,14 +313,17 @@
 .hw-desk .map-surface .pin {
   position: absolute;
   z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   min-width: 0;
   min-height: 0;
   margin: 0;
   padding: 0;
+  line-height: 0;
   border: 1.5px solid color-mix(in srgb, var(--pri-ink) 55%, transparent);
   border-radius: var(--hw-radius-pill);
   background: var(--atlas-swatch);
@@ -334,10 +337,21 @@
 .hw-desk .map-surface .pin:hover,
 .hw-desk .map-surface .pin:active,
 .hw-desk .map-surface .pin:focus-visible {
+  padding: 0;
+  margin: 0;
+  border-width: 1.5px;
   transform: translate(-50%, -50%) scale(var(--atlas-inv-zoom, 1));
   filter: brightness(1.08);
 }
-.hw-desk .map-surface .pin svg { width: 11px; height: 11px; pointer-events: none; }
+.hw-desk .map-surface .pin svg {
+  position: static;
+  inset: auto;
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
 .hw-desk .map-surface .pin.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--atlas-swatch), var(--raised); }
 .hw-desk .map-surface .pin::before { content: ""; position: absolute; inset: -6px; }
 .hw-desk .map-surface .is-marking .atlas-vector, .hw-desk .map-surface .is-marking .pin, .hw-desk .map-surface .is-marking .is-map-label { pointer-events: none; }
@@ -356,50 +370,62 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.hw-desk .atlas-label {
+.hw-desk .map-surface .atlas-label {
   position: absolute;
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
   margin: 0;
+  min-width: 0;
   min-height: 0;
   line-height: 1.2;
   transform: translate(-50%, -50%) scale(var(--atlas-inv-zoom, 1));
   transform-origin: center center;
   white-space: nowrap;
-  padding: 2px 7px;
+  padding: 3px 8px;
+  border: 1px solid var(--desk-line, var(--cline));
+  border-inline-start: 2px solid var(--atlas-swatch);
   border-radius: var(--hw-radius-sm);
   background: var(--desk-card);
-  border-inline-start: 2px solid var(--atlas-swatch);
   color: var(--hw-rp-text, var(--text));
   pointer-events: none;
   font: 600 0.74rem/1.2 var(--ui);
 }
-.hw-desk .atlas-label.is-pin {
-  transform: translate(calc(14px * var(--atlas-inv-zoom, 1)), -50%) scale(var(--atlas-inv-zoom, 1));
+.hw-desk .map-surface .atlas-label.is-pin {
+  transform: translate(calc(15px * var(--atlas-inv-zoom, 1)), -50%) scale(var(--atlas-inv-zoom, 1));
   transform-origin: left center;
 }
-.hw-desk .atlas-label.is-pin.flip {
-  transform: translate(calc(-100% - 14px * var(--atlas-inv-zoom, 1)), -50%) scale(var(--atlas-inv-zoom, 1));
+.hw-desk .map-surface .atlas-label.is-pin.flip {
+  transform: translate(calc(-100% - 15px * var(--atlas-inv-zoom, 1)), -50%) scale(var(--atlas-inv-zoom, 1));
   transform-origin: right center;
 }
-.hw-desk button.atlas-label {
+.hw-desk .map-surface button.atlas-label {
   appearance: none;
   pointer-events: auto;
   cursor: pointer;
-  border: 1px solid var(--desk-line);
-  border-inline-start: 2px solid var(--atlas-swatch);
   transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
 }
-.hw-desk button.atlas-label:hover,
-.hw-desk button.atlas-label:active,
-.hw-desk button.atlas-label:focus-visible {
+.hw-desk .map-surface button.atlas-label:hover,
+.hw-desk .map-surface button.atlas-label:active,
+.hw-desk .map-surface button.atlas-label:focus,
+.hw-desk .map-surface button.atlas-label:focus-visible {
+  margin: 0;
+  padding: 3px 8px;
+  min-height: 0;
+  line-height: 1.2;
   transform: translate(-50%, -50%) scale(var(--atlas-inv-zoom, 1));
-  border-color: var(--atlas-swatch);
+  background: var(--desk-card);
+  color: var(--hw-rp-text, var(--text));
+  border: 1px solid var(--atlas-swatch);
+  border-inline-start: 2px solid var(--atlas-swatch);
   box-shadow: var(--raised);
 }
-.hw-desk .atlas-label.is-map-label {
+.hw-desk .map-surface .atlas-label.is-map-label {
   transform: translate(-50%, -50%) rotate(var(--atlas-rot, 0deg)) scale(var(--atlas-inv-zoom, 1));
-  padding: 2px 8px;
+  padding: 3px 8px;
   border: 1px solid transparent;
+  border-inline-start: 1px solid transparent;
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   color: var(--text);
@@ -407,12 +433,20 @@
   line-height: 1.15;
   text-shadow: 0 1px 2px color-mix(in srgb, var(--well) 82%, transparent);
 }
-.hw-desk .atlas-label.is-map-label:hover,
-.hw-desk .atlas-label.is-map-label:active,
-.hw-desk .atlas-label.is-map-label.on {
+.hw-desk .map-surface .atlas-label.is-map-label:hover,
+.hw-desk .map-surface .atlas-label.is-map-label:active,
+.hw-desk .map-surface .atlas-label.is-map-label:focus,
+.hw-desk .map-surface .atlas-label.is-map-label:focus-visible,
+.hw-desk .map-surface .atlas-label.is-map-label.on {
+  margin: 0;
+  padding: 3px 8px;
+  min-height: 0;
+  line-height: 1.15;
   transform: translate(-50%, -50%) rotate(var(--atlas-rot, 0deg)) scale(var(--atlas-inv-zoom, 1));
-  border-color: var(--atlas-swatch);
+  border: 1px solid var(--atlas-swatch);
+  border-inline-start: 1px solid var(--atlas-swatch);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--text);
   box-shadow: var(--raised);
 }
 .hw-desk .atlas-label.is-map-label.is-style-serif { font-family: var(--disp); font-weight: 700; letter-spacing: 0.02em; }

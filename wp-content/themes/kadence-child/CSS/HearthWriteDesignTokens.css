@@ -321,7 +321,7 @@ body a:not(#wpadminbar a) {
   input[type="submit"],
   input[type="reset"],
   .kb-button
-):not(:disabled):not(#wpadminbar button):not(.hw-featured-story-stack-card):hover {
+):where(:not(:disabled):not(#wpadminbar button):not(.hw-featured-story-stack-card):hover) {
   filter: none;
   transform: none;
   box-shadow: none;
@@ -396,7 +396,7 @@ body a.hw-btn--primary:active {
   input[type="submit"],
   input[type="reset"],
   .kb-button
-):not(:disabled):not(#wpadminbar button):not(.hw-featured-story-stack-card):active {
+):where(:not(:disabled):not(#wpadminbar button):not(.hw-featured-story-stack-card):active) {
   filter: brightness(0.97);
   transform: translateY(0);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
