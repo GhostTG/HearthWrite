@@ -81,6 +81,13 @@ export function RoomDiscussionTab(props: Props) {
                         className="e-in"
                         value={composer}
                         onChange={(e) => onComposerChange(e.target.value)}
+                        onInput={(e) => {
+                          if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content")) {
+                            return;
+                          }
+                          e.currentTarget.style.height = "auto";
+                          e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 256)}px`;
+                        }}
                         rows={2}
                         placeholder="Start a thread…"
                       />

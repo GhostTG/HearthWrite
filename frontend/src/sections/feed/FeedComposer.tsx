@@ -68,6 +68,13 @@ export function FeedComposer({
             ref={fieldRef}
             value={body}
             onChange={(event) => onBodyChange(event.target.value)}
+            onInput={(event) => {
+              if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content")) {
+                return;
+              }
+              event.currentTarget.style.height = "auto";
+              event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 256)}px`;
+            }}
             placeholder="Share a writing update…"
             rows={phone ? 3 : 2}
           />

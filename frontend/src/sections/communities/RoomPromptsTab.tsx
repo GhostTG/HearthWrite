@@ -54,6 +54,13 @@ export function RoomPromptsTab(props: Props) {
                           className="e-in"
                           value={promptRespondBody}
                           onChange={(e) => onPromptRespondBody(e.target.value)}
+                          onInput={(e) => {
+                            if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content")) {
+                              return;
+                            }
+                            e.currentTarget.style.height = "auto";
+                            e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 256)}px`;
+                          }}
                           rows={3}
                           placeholder="Your response…"
                         />

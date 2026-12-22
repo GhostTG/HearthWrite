@@ -327,7 +327,13 @@
   box-shadow: var(--recess);
   color: var(--text);
   font: 500 15px/1.45 var(--ui);
-  resize: vertical;
+  resize: none;
+}
+.hw-communities-room textarea.e-in {
+  field-sizing: content;
+  min-height: 4.25rem;
+  max-height: 16rem;
+  overflow-y: auto;
 }
 .hw-communities-room .e-in::placeholder { color: var(--faint); }
 .hw-communities-room .h-tagin {
@@ -361,10 +367,22 @@
   color: var(--text);
 }
 .hw-communities-room .m2f-h .hw-social-post__when { color: var(--muted); font: 700 12px/1 var(--ui); }
+.hw-communities-room .m2f-h .hw-social-post__when a,
+.hw-communities-room .m2f-h .hw-social-post__when a:visited,
+.hw-communities-room .m2f-h .hw-social-post__when a:is(:hover, :focus-visible) {
+  color: var(--clink);
+}
 .hw-communities-room .m2f-post .hw-social-post__body {
   margin: 0;
   font: 400 17px/1.65 var(--acc);
   color: var(--text);
+}
+.hw-communities-room .m2f-post .hw-social-post__body-link,
+.hw-communities-room .m2f-post .hw-social-post__body-link:visited,
+.hw-communities-room .m2f-post .hw-social-post__body-link:is(:hover, :focus, :active),
+.hw-communities-room .m2f-post .hw-social-post__body-link:is(:hover, :focus, :active) .hw-social-post__body {
+  color: var(--text);
+  text-decoration: none;
 }
 .hw-communities-room .m2f-f { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hw-communities-room .m2f-post .hw-social-vote {
