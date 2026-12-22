@@ -1213,34 +1213,32 @@ function hw_render_global_nav() {
         $phone_social_url = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
         $phone_home_on = $home_on;
         $phone_explore_on = $explore_on;
+        $phone_library_on = $library_on;
         $phone_social_on = hw_global_nav_is_active('/social/', 'social')
             || hw_global_nav_is_active('/communities/', 'communities')
             || hw_global_nav_is_active('/messages/', 'messages')
             || hw_global_nav_is_active('/notifications/', 'notifications');
         $phone_studio_url = $logged_in ? $studio_nav_url : $write_url;
-        $phone_studio_on = hw_global_nav_is_active('/studio/', 'studio') || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding');
         $phone_more_items = [
+            ['label' => __('Writing Studio', 'default'), 'url' => $phone_studio_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'quill'],
             ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
             ['label' => __('Shop', 'default'), 'url' => $urls['cosmetics'], 'path' => '/cosmetics/', 'slug' => 'cosmetics', 'icon' => 'sparkles'],
-            ['label' => __('Jobs Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
+            ['label' => __('Jobs Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
             ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],
         ];
-        $phone_more_on = hw_global_nav_any_active($phone_more_items);
+        $phone_more_on = hw_global_nav_any_active($phone_more_items)
+            || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding');
         ?>
     </header>
     <?php
         /*
-         * Phone tabbar must sit outside `.wnav`. The clay header uses transform
-         * (tuck / translateY), which makes position:fixed descendants pin to the
-         * header box — the center collar hump then paints over the wordmark.
+         * Phone tabbar must sit outside `.wnav` so header transforms never trap
+         * position:fixed descendants. Flush 5-tab bar: Home, Explore, Library, Social, More.
          */
     ?>
     <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
-        <svg class="hw-phone-tabbar__hump" viewBox="0 0 72 38" aria-hidden="true" focusable="false">
-            <path fill="currentColor" d="M0 38V34H3C9.4 34 10.8 27 11.3 22A26 26 0 0 1 60.7 22C61.2 27 62.6 34 69 34H72V38H0Z"/>
-        </svg>
         <a class="hw-phone-tab<?php echo $phone_home_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['home']); ?>" <?php echo $phone_home_on ? 'aria-current="page"' : ''; ?>>
             <?php echo hw_global_nav_icon('home', 'hw-phone-tab__icon'); ?>
             <span><?php esc_html_e('Home', 'default'); ?></span>
@@ -1249,10 +1247,9 @@ function hw_render_global_nav() {
             <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
             <span><?php esc_html_e('Explore', 'default'); ?></span>
         </a>
-        <a class="hw-phone-tab hw-phone-tab--studio<?php echo $phone_studio_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_studio_url); ?>" <?php echo $phone_studio_on ? 'aria-current="page"' : ''; ?> aria-label="<?php esc_attr_e('Studio', 'default'); ?>">
-            <span class="hw-phone-tab__studio-well" aria-hidden="true"></span>
-            <span class="hw-phone-tab__studio-orb" aria-hidden="true"><?php echo hw_global_nav_icon('quill', 'hw-phone-tab__icon hw-phone-tab__icon--studio'); ?></span>
-            <span><?php esc_html_e('Studio', 'default'); ?></span>
+        <a class="hw-phone-tab<?php echo $phone_library_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['library']); ?>" <?php echo $phone_library_on ? 'aria-current="page"' : ''; ?>>
+            <?php echo hw_global_nav_icon('book', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('Library', 'default'); ?></span>
         </a>
         <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
             <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>
@@ -1272,6 +1269,19 @@ function hw_render_global_nav() {
             <div class="hw-phone-more__head">
                 <strong><?php esc_html_e('More', 'default'); ?></strong>
                 <button type="button" class="hw-phone-more__close" data-hw-phone-more-close aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo hw_global_nav_icon('close', 'hw-global-nav__icon'); ?></button>
+            </div>
+            <div class="hw-phone-more__theme-bar">
+                <button
+                    type="button"
+                    class="hw-phone-more__theme-btn"
+                    data-hw-phone-theme-toggle
+                    aria-pressed="<?php echo $theme_dark ? 'true' : 'false'; ?>"
+                >
+                    <span class="hw-phone-more__theme-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.3 4.4a7.7 7.7 0 1 0 4.3 10.7 6 6 0 0 1-4.3-10.7z"/></svg>
+                    </span>
+                    <span data-hw-phone-theme-label><?php echo esc_html($theme_dark ? __('Switch to Light theme', 'default') : __('Switch to Dark theme', 'default')); ?></span>
+                </button>
             </div>
             <ul class="hw-phone-more__list">
                 <?php foreach ($phone_more_items as $phone_more_item) :

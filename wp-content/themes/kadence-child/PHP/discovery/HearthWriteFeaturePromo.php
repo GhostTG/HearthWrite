@@ -302,6 +302,11 @@ if (!function_exists('hw_feature_promo_is_editorial_shell')) {
             'messages',
             'notifications',
             'feed',
+            'social',
+            'login',
+            'register',
+            'cosmetics',
+            'wallet',
             'creator-onboarding',
         ];
         return $slug !== '' && in_array($slug, $editorial, true);
@@ -313,8 +318,8 @@ if (!function_exists('hw_feature_promo_should_render_strip')) {
         if (!function_exists('hw_global_nav_should_render') || !hw_global_nav_should_render()) {
             return false;
         }
-        // Reading surfaces — keep chrome clear of promo banners.
-        if (is_singular(['story', 'chapter'])) {
+        // Auth, 404, Guidebook, and reading surfaces — keep chrome clear of promo banners.
+        if (is_404() || is_singular(['story', 'chapter', 'hw_guidebook']) || is_post_type_archive('hw_guidebook') || is_tax('hw_guidebook_section')) {
             return false;
         }
         if (hw_feature_promo_homepage_arena_band_active()) {

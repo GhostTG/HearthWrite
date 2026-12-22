@@ -325,6 +325,8 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
   .hw-h3 .ch-nav::-webkit-scrollbar { display: none; }
   .hw-h3[data-hw-collections] :is(.ch-nav, .genre-seg) button {
@@ -337,7 +339,14 @@
   .hw-h3 :is(.ch-side-all, .ch-btn) { min-height: 44px; }
   .hw-h3 :is(.ch-stage, .gs-well) { padding: 12px; }
   .hw-h3 .ch-stage { overflow: visible; }
-  .hw-h3 .gs-plank { margin-inline: -12px !important; }
+  .hw-h3 .ch-mini-plank,
+  .hw-h3 .gs-plank { display: none !important; }
+  .hw-h3 .ch-mini-covers,
+  .hw-h3 .ch-mini-meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .hw-h3 .ch-mini-cov { width: 100%; max-width: 100%; }
   .hw-h3 :is(.ch-lead, .gs-lead) {
     grid-template-columns: 96px minmax(0, 1fr);
     gap: 6px 12px;
@@ -356,13 +365,11 @@
   .hw-h3 :is(.ch-lead .ch-tl, .gs-lead-copy h3) { font-size: clamp(1.35rem, 6.2vw, 1.75rem); line-height: 1.05; }
   .hw-h3 .ch-blurb { max-width: none; }
   .hw-h3 .ch-acts .ch-btn { padding-inline: 12px; }
-  .hw-h3 .ch-mini-cov { max-width: 100%; }
 }
 @media (max-width: 640px) {
-  .hw-h3 .ch-mini-grid,
-  .hw-h3 .ch-mini-meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .hw-h3 .ch-mini-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
   .hw-h3 .ch-mini-cov { width: 100%; }
 }

@@ -12,111 +12,8 @@
   .hw-feed-app,
   .hw-communities-app,
   .hw-notifications-app {
-    padding-bottom: calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
+    padding-bottom: calc(var(--hw-phone-tab-h, 3.75rem) + 0.75rem);
     overflow-x: visible;
-  }
-
-  /* Home — continue card, streak, and weekly prompt share the first screen. */
-  .hw-evening-desk {
-    height: auto;
-  }
-
-  .hw-evening-desk__table {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.55rem;
-    height: auto;
-    overflow: visible;
-  }
-
-  .hw-evening-desk__book {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: center;
-    gap: 0.45rem;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    flex: 0 0 auto;
-    /* Room under Continue reading so the pill curve is not cropped. */
-    padding: 0.65rem 0.8rem 1.15rem;
-    overflow: visible;
-  }
-
-  .hw-evening-desk__cover {
-    width: min(44vw, 9.75rem);
-    height: auto;
-    max-height: none;
-    aspect-ratio: 2 / 3;
-    align-self: center;
-  }
-
-  .hw-evening-desk__face {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 3;
-  }
-
-  .hw-evening-desk__book-copy {
-    align-items: center;
-    text-align: center;
-    justify-content: flex-start;
-    width: 100%;
-    height: auto;
-  }
-
-  .hw-evening-desk__also,
-  .hw-evening-desk__also-rail,
-  .hw-home-popular,
-  .hw-home-popular__head,
-  .hw-home-popular__genres,
-  .hw-home-popular__viewport {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .hw-evening-desk__also-rail {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .hw-evening-desk__title {
-    font-size: 1.2rem;
-    line-height: 1.15;
-  }
-
-  .hw-evening-desk__ctas .hw-btn:not(.hw-evening-desk__continue) {
-    display: none;
-  }
-
-  .hw-evening-desk__ctas {
-    flex: 0 0 auto;
-    margin-top: 0.35rem;
-    padding-bottom: 0.2rem;
-    overflow: visible;
-  }
-
-  .hw-evening-desk__continue {
-    min-height: 48px;
-    width: auto;
-    min-width: min(100%, 11rem);
-    max-width: 100%;
-    justify-content: center;
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: clip;
-    flex: 0 0 auto;
-  }
-
-  .hw-evening-desk__side {
-    width: 100%;
   }
 
   .hw-home-mid-pair,
@@ -195,12 +92,16 @@
     display: flex;
     gap: 0.4rem;
     overflow-x: auto;
+    scrollbar-width: none;
     position: sticky;
     top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 4;
-    padding: 0.35rem 0;
-    background: var(--hw-bg);
+    padding: 0.35rem 1rem 0.35rem 0;
+    background: var(--room);
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
+  .hw-library-app__tabs::-webkit-scrollbar { display: none; }
 
   .hw-library-app__tabs button,
   .hw-library-app__tab {
@@ -215,7 +116,7 @@
     max-width: 100%;
   }
 
-  /* Social — segment instead of a side rail */
+  /* Social — compact non-sticky top segment so feed tabs don't double-stack */
   .hw-feed-app__shell,
   .hw-communities-app__shell,
   .hw-communities-app__grid-wrap {
@@ -225,12 +126,10 @@
   }
 
   .hw-social-side-nav {
-    position: sticky;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
+    position: static;
     min-height: 0;
     width: 100%;
     padding: 0.35rem;
-    z-index: 5;
   }
 
   .hw-social-side-nav__list {
@@ -255,12 +154,9 @@
 
   .hw-feed-app__tabs {
     position: sticky;
-    /* Sit under SideNav strip (~3.4rem) so filters are not a muddy overlapping slab */
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px) + 3.4rem);
+    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-phone-top-h, 56px));
     z-index: 4;
-    background: transparent;
-    background-image: none;
-    box-shadow: none;
+    background: var(--room);
   }
 
   .hw-communities-app__members,

@@ -824,7 +824,109 @@
   }
 }
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  .hw-co .h-mid, .hw-co .h-hero { gap: 8px; }
+  .hw-communities-app.hw-communities-app--browse,
+  .hw-communities-app.hw-communities-app--room {
+    padding: 8px 14px calc(var(--hw-phone-tab-h, 60px) + 20px);
+  }
+  .hw-co--unified .h-hall-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hw-co--unified .h-hall-title {
+    font-size: clamp(28px, 7.5vw, 34px);
+    white-space: normal;
+  }
+  .hw-co--unified .h-hall-top-r {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .hw-co--unified .h-hall-top-r .h-tsearch,
+  .hw-co .h-tsearch,
+  .hw-co .md-search {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+  .hw-co .h-cat-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, var(--text) 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 90%, transparent);
+  }
+  .hw-co .h-cat-bar::-webkit-scrollbar { display: none; }
+  .hw-co .h-cat {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .hw-co .h-dirh--v3 {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .hw-co .lib-sort {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 100%;
+  }
+  .hw-co .lib-sort select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 220px;
+    min-height: 44px;
+  }
+  .hw-co .lib-sort .ico {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .hw-co .h-rooms-v3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hw-co .h-room-v3 {
+    min-width: 0;
+    max-width: 100%;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .hw-co .h-room-v3__top {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hw-co .h-room-v3__id h3 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+  .hw-co .h-room-v3__id h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .hw-co .h-room-v3__foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hw-co .h-room-v3__foot .cbtn {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .hw-co .h-mid, .hw-co .h-hero { gap: 8px; min-width: 0; max-width: 100%; }
   .hw-co :is(.h-feats, .lib-tabs) {
     display: flex;
     flex-wrap: nowrap;

@@ -3,8 +3,8 @@
   :root {
     --hw-global-nav-h: 56px;
     --hw-phone-top-h: 56px;
-    --hw-phone-tab-h: calc(4rem + env(safe-area-inset-bottom, 0px));
-    --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-tab-h: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+    --hw-phone-clear-h: calc(4.5rem + env(safe-area-inset-bottom, 0px));
     --hw-phone-pad: max(0.85rem, env(safe-area-inset-left, 0px));
   }
   /* Clay --gx is also capped in tokens; clip sideways pan from wide hubs. */

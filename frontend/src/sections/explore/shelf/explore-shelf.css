@@ -792,12 +792,13 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
   .hw-e7-head { padding-top: 8px; }
   .hw-e7-hero-row { display: grid; gap: 8px; }
   .hw-e7-h1 { font-size: 36px; }
-  .hw-e7-qbar .hw-e7-fbtn,
-  .hw-e7-qbar .hw-e7-btn--pri { padding-inline: 12px; }
+  .hw-e7-qbar .hw-e7-fbtn { padding-inline: 12px; }
+  .hw-e7-qbar .hw-e7-btn--pri,
+  .hw-e7-tools .hw-e7-sel--per-page { display: none; }
   .hw-e7-ctl {
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
+    gap: 6px;
     margin-top: 8px;
     padding-bottom: 4px;
   }
@@ -806,9 +807,11 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
     flex-wrap: nowrap;
     overflow-x: auto;
     gap: 0.45rem;
-    padding: 4px;
+    padding: 4px 16px 4px 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
   .hw-e7-seg::-webkit-scrollbar { display: none; }
   .hw-e7-seg button {

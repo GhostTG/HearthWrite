@@ -626,3 +626,28 @@ html.hw-h3-home .hw-h3 #upd .lnk {
   font: 700 12px / 1 var(--ui, var(--h3-ui));
   text-decoration: none;
 }
+
+/* Mobile modern Clay cover rails (<=720px): touch-scroll snap rails, no desktop arrows or detached plank gap. */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html.hw-h3-home .hw-h3 .shelf.clay-rail .snav,
+  .hw-h3 .shelf .snav {
+    display: none !important;
+  }
+  html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track > .cplank {
+    display: none !important;
+  }
+  html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track {
+    padding: 12px 12px 14px;
+  }
+  html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin {
+    gap: 12px;
+  }
+  html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) {
+    padding: 8px 2px 0;
+  }
+  html.hw-h3-home .hw-h3 .books--cin .cap .t,
+  html.hw-h3-home .hw-h3 .books--cin .cap .t a {
+    font-size: 15px;
+    line-height: 1.18;
+  }
+}

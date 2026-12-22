@@ -122,7 +122,7 @@ export function ExploreShelfControls({
         <span className="hw-e7-count">
           {total.toLocaleString()} {storyWord}
         </span>
-        <label className="hw-e7-sel">
+        <label className="hw-e7-sel hw-e7-sel--per-page">
           <span className="k">Per page</span>
           <select
             aria-label="Per page"
