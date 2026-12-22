@@ -65,6 +65,38 @@
     );
   }
 
+  function badgeSvg(assetKey, size) {
+    var key = String(assetKey || "").toLowerCase();
+    var s = Math.max(14, Math.min(64, Number(size) || 36));
+    if (key === "creator-hearth" || key === "creator_hearth") {
+      return (
+        '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--creator-hearth" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
+        '<polygon points="18,2.5 31,9.8 31,26.2 18,33.5 5,26.2 5,9.8" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
+        '<polygon points="18,6.2 27.5,11.6 27.5,24.4 18,29.8 8.5,24.4 8.5,11.6" fill="none" stroke="var(--cline)" stroke-width="1"/>' +
+        '<path d="M18 9.2C21.4 13.6 23 17 22 20.6C21.2 23.4 19.6 24.8 18 24.8C16.4 24.8 14.8 23.4 14 20.6C13 17 14.6 13.6 18 9.2Z" fill="var(--cbtn)"/>' +
+        '<path d="M18 14.2L20.4 20.6L18 23.2L15.6 20.6L18 14.2Z" fill="var(--pri-ink)" opacity="0.9"/>' +
+        '<circle cx="18" cy="19.6" r="1.15" fill="var(--cbtn)"/>' +
+        "</svg>"
+      );
+    }
+    if (key === "spark-reader" || key === "spark_reader") {
+      return (
+        '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--spark-reader" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
+        '<circle cx="18" cy="18" r="15.5" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
+        '<path d="M9.5 23.2C12.2 21.8 15.2 21.8 18 23.5C20.8 21.8 23.8 21.8 26.5 23.2V14.8C23.8 13.5 20.8 13.7 18 15.6C15.2 13.7 12.2 13.5 9.5 14.8V23.2Z" fill="var(--surface)" stroke="var(--clink)" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<path d="M18 15.6V23.5" stroke="var(--cline)" stroke-width="1.2"/>' +
+        '<path d="M18 5.8L19.4 9.6L23.2 11L19.4 12.4L18 16.2L16.6 12.4L12.8 11L16.6 9.6L18 5.8Z" fill="var(--cbtn)"/>' +
+        "</svg>"
+      );
+    }
+    return (
+      '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--seal" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
+      '<polygon points="18,3 30.5,10.2 30.5,25.8 18,33 5.5,25.8 5.5,10.2" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
+      '<path d="M18 9L20.4 15.6L27 18L20.4 20.4L18 27L15.6 20.4L9 18L15.6 15.6L18 9Z" fill="var(--cbtn)"/>' +
+      "</svg>"
+    );
+  }
+
   function renderSlotThumb(slot) {
     var avatar = (snapshot && snapshot.user && snapshot.user.avatar) || "";
     var uname = (snapshot && snapshot.user && snapshot.user.name) || "Reader";
@@ -81,6 +113,18 @@
     }
     if (key === "username_fx" && slot.state !== "empty" && slot.active_key) {
       return '<span class="m2c-slot__uname-sample hw-uname--' + esc(slot.active_key) + '">' + esc(uname) + "</span>";
+    }
+    if (key === "badge" && slot.state !== "empty" && !img) {
+      return '<span class="m2c-pv-badge__medallion is-slot" aria-hidden="true">' + badgeSvg(slot.active_key, 38) + "</span>";
+    }
+    if (key === "reader_divider" && slot.state !== "empty" && !img) {
+      return '<span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>';
+    }
+    if (key === "reader_paper" && slot.state !== "empty") {
+      return '<span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt">Aa · Prose</span></span>';
+    }
+    if ((key === "typing_fx" || key === "action_fx") && slot.state !== "empty") {
+      return '<span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>';
     }
     if (img) {
       var cover = key === "room_theme" || slot.part_key === "window" ? " is-cover" : "";
@@ -232,16 +276,31 @@
 
     var divEl = loadoutRoot.querySelector("[data-hw-stage-divider]");
     if (divEl) {
+      divEl.className = "m2c-stage__reader-card" + (pv.paper_key ? " is-paper-" + pv.paper_key : "");
       divEl.innerHTML =
-        '<span class="m2c-stage__prose-line"></span>' +
+        '<div class="m2c-stage__reader-meta">' +
+        '<span class="m2c-part-chip is-on"><b>Paper:</b><span>' + esc(pv.paper_name || "Clay Parchment") + "</span></span>" +
+        '<span class="m2c-part-chip' + (pv.divider_url ? " is-on" : "") + '"><b>Divider:</b><span>' + esc(pv.divider_name || "Default ornament") + "</span></span>" +
+        "</div>" +
+        '<p class="m2c-stage__reader-prose">The lantern glass held a quiet ring of ember light as she turned the last page of the ledger.</p>' +
+        '<div class="m2c-stage__reader-orn">' +
         (pv.divider_url
           ? '<img class="m2c-stage__divider-img" src="' + esc(pv.divider_url) + '" alt="" loading="lazy" decoding="async" />'
-          : '<span class="m2c-stage__divider-default" aria-hidden="true">✦</span>') +
-        '<span class="m2c-stage__prose-line is-short"></span>';
+          : '<span class="m2c-stage__divider-rule" aria-hidden="true"></span><span class="m2c-stage__divider-default" aria-hidden="true">✦</span><span class="m2c-stage__divider-rule" aria-hidden="true"></span>') +
+        "</div>" +
+        '<p class="m2c-stage__reader-prose is-muted">Outside, rain tapped along the walnut sill.</p>';
     }
 
     var curLbl = loadoutRoot.querySelector("[data-hw-stage-cursor-label]");
     if (curLbl) curLbl.textContent = cursor.label || "Activities";
+    var curDesc = loadoutRoot.querySelector("[data-hw-stage-cursor-desc]");
+    if (curDesc) curDesc.textContent = cursor.description || "";
+    var typLbl = loadoutRoot.querySelector("[data-hw-stage-typing-name]");
+    if (typLbl) typLbl.textContent = pv.typing_name || "Ember Sparks";
+    var actLbl = loadoutRoot.querySelector("[data-hw-stage-action-name]");
+    if (actLbl) actLbl.textContent = pv.action_name || "Default";
+    var curPad = loadoutRoot.querySelector("[data-hw-cursor-pad]");
+    if (curPad) curPad.classList.toggle("is-active", (cursor.scope || "activities") !== "off");
     loadoutRoot.querySelectorAll("[data-hw-loadout-cursor]").forEach(function (inp) {
       inp.checked = inp.value === cursor.scope;
     });
@@ -349,8 +408,19 @@
           thumb =
             '<span class="m2c-slot__av-wrap"><img class="m2c-slot__av" src="' + esc(avatar) + '" alt="" width="44" height="44" />' +
             '<img class="m2c-slot__av-frame" src="' + esc(opt.image_url) + '" alt="" style="--hw-frame-scale:' + esc(fScale) + '" /></span>';
+        } else if (slot.key === "username_fx" && opt.asset_key) {
+          var unameOpt = (snapshot && snapshot.user && snapshot.user.name) || "Reader";
+          thumb = '<span class="m2c-slot__uname-sample hw-uname--' + esc(opt.asset_key) + '">' + esc(unameOpt) + "</span>";
+        } else if (slot.key === "badge" && !opt.image_url) {
+          thumb = '<span class="m2c-pv-badge__medallion is-slot" aria-hidden="true">' + badgeSvg(opt.asset_key, 38) + "</span>";
         } else if (opt.image_url) {
           thumb = '<img class="m2c-slot__img" src="' + esc(opt.image_url) + '" alt="" />';
+        } else if (slot.key === "reader_divider") {
+          thumb = '<span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>';
+        } else if (slot.key === "reader_paper") {
+          thumb = '<span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt">Aa · Prose</span></span>';
+        } else if (slot.key === "typing_fx" || slot.key === "action_fx") {
+          thumb = '<span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>';
         }
         cards.push(
           '<button type="button" class="m2c-pick' + (on ? " is-active" : "") + '" data-hw-pick-item="' + esc(String(opt.id)) + '">' +
@@ -524,26 +594,53 @@
     });
   });
 
+  function fireSparkBurst(targetEl, clientX, clientY) {
+    var rect = targetEl ? targetEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    var x = typeof clientX === "number" ? clientX : rect.left + rect.width / 2;
+    var y = typeof clientY === "number" ? clientY : rect.top + rect.height / 2;
+    var cur = document.documentElement.getAttribute("data-hw-cursor-fx") || "activities";
+    if (cur !== "everywhere") {
+      document.documentElement.setAttribute("data-hw-cursor-fx", "everywhere");
+      window.dispatchEvent(new Event("hw:cursor-fx-change"));
+    }
+    window.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: x,
+        clientY: y,
+      })
+    );
+    if (cur !== "everywhere") {
+      setTimeout(function () {
+        document.documentElement.setAttribute("data-hw-cursor-fx", cur);
+        window.dispatchEvent(new Event("hw:cursor-fx-change"));
+      }, 900);
+    }
+    var pad = loadoutRoot.querySelector("[data-hw-cursor-pad]");
+    if (pad) {
+      pad.classList.remove("is-pulsing");
+      void pad.offsetWidth;
+      pad.classList.add("is-pulsing");
+    }
+  }
+
   var sparkBtn = loadoutRoot.querySelector("[data-hw-spark-test]");
   if (sparkBtn) {
-    sparkBtn.addEventListener("click", function () {
-      var cur = document.documentElement.getAttribute("data-hw-cursor-fx") || "activities";
-      if (cur !== "everywhere") {
-        document.documentElement.setAttribute("data-hw-cursor-fx", "everywhere");
-        window.dispatchEvent(new Event("hw:cursor-fx-change"));
-        var rect = sparkBtn.getBoundingClientRect();
-        window.dispatchEvent(
-          new PointerEvent("pointerdown", {
-            bubbles: true,
-            button: 0,
-            clientX: rect.left + rect.width / 2,
-            clientY: rect.top + rect.height / 2,
-          })
-        );
-        setTimeout(function () {
-          document.documentElement.setAttribute("data-hw-cursor-fx", cur);
-          window.dispatchEvent(new Event("hw:cursor-fx-change"));
-        }, 900);
+    sparkBtn.addEventListener("click", function (ev) {
+      fireSparkBurst(sparkBtn, ev.clientX || undefined, ev.clientY || undefined);
+    });
+  }
+
+  var cursorPad = loadoutRoot.querySelector("[data-hw-cursor-pad]");
+  if (cursorPad) {
+    cursorPad.addEventListener("click", function (ev) {
+      fireSparkBurst(cursorPad, ev.clientX || undefined, ev.clientY || undefined);
+    });
+    cursorPad.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        fireSparkBurst(cursorPad);
       }
     });
   }

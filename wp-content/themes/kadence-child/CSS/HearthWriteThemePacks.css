@@ -837,3 +837,33 @@ html[data-hw-theme="parchment"][data-hw-scheme="light"] {
   --hw-control-danger: var(--hw-red);
   color-scheme: light;
 }
+
+/* Sitewide Clay cosmetic flair enhancements (Dark & Light parity, token-only) */
+.hw-cosmetic-badge--svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-left: 0.3em;
+  line-height: 0;
+}
+
+.hw-cosmetic-badge__svg {
+  display: block;
+  flex: none;
+}
+
+.hw-uname--ember-glow {
+  color: var(--clink);
+  text-shadow:
+    0 0 10px color-mix(in srgb, var(--cbtn) 65%, transparent),
+    0 0 22px color-mix(in srgb, var(--clink) 35%, transparent);
+}
+
+html[data-hw-scheme="light"] .hw-uname--ember-glow,
+html[data-theme="light"] .hw-uname--ember-glow {
+  color: var(--cbtn);
+  text-shadow:
+    0 0 8px color-mix(in srgb, var(--cbtn) 42%, transparent),
+    0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
+}

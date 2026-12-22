@@ -386,6 +386,8 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         $frame_url = (in_array($category, ['avatar_frame', 'border'], true) && !empty($meta['image_url']))
             ? (string) $meta['image_url']
             : '';
+        $image_url = !empty($meta['image_url']) ? (string) $meta['image_url'] : '';
+        $badge_url = ($category === 'badge' && $image_url !== '') ? $image_url : '';
         return [
             'id' => (int) ($row['id'] ?? 0),
             'slug' => (string) ($row['slug'] ?? ''),
@@ -403,6 +405,8 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
             'season_key' => (string) ($row['season_key'] ?? ''),
             'asset_key' => (string) ($row['asset_key'] ?? ''),
             'frame_url' => $frame_url,
+            'badge_url' => $badge_url,
+            'image_url' => $image_url,
             'meta' => $meta,
             'is_active' => !empty($row['is_active']),
             'sort_order' => (int) ($row['sort_order'] ?? 0),
@@ -1228,6 +1232,51 @@ if (!function_exists('hw_cosmetics_username_effect')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_badge_svg')) {
+    /**
+     * Editorial Clay SVG emblem for badges without a raster/external SVG file.
+     * Uses currentColor and Clay CSS tokens so Dark & Light parity stay crisp.
+     *
+     * @param string $asset_key
+     * @param int    $size
+     * @return string
+     */
+    function hw_cosmetics_badge_svg($asset_key, $size = 20) {
+        $key = sanitize_key((string) $asset_key);
+        $size = max(14, min(64, (int) $size));
+        if ($key === 'creator-hearth' || $key === 'creator_hearth') {
+            return sprintf(
+                '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--creator-hearth" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+                . '<polygon points="18,2.5 31,9.8 31,26.2 18,33.5 5,26.2 5,9.8" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+                . '<polygon points="18,6.2 27.5,11.6 27.5,24.4 18,29.8 8.5,24.4 8.5,11.6" fill="none" stroke="var(--cline)" stroke-width="1"/>'
+                . '<path d="M18 9.2C21.4 13.6 23 17 22 20.6C21.2 23.4 19.6 24.8 18 24.8C16.4 24.8 14.8 23.4 14 20.6C13 17 14.6 13.6 18 9.2Z" fill="var(--cbtn)"/>'
+                . '<path d="M18 14.2L20.4 20.6L18 23.2L15.6 20.6L18 14.2Z" fill="var(--pri-ink)" opacity="0.9"/>'
+                . '<circle cx="18" cy="19.6" r="1.15" fill="var(--cbtn)"/>'
+                . '</svg>',
+                $size
+            );
+        }
+        if ($key === 'spark-reader' || $key === 'spark_reader') {
+            return sprintf(
+                '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--spark-reader" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+                . '<circle cx="18" cy="18" r="15.5" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+                . '<path d="M9.5 23.2C12.2 21.8 15.2 21.8 18 23.5C20.8 21.8 23.8 21.8 26.5 23.2V14.8C23.8 13.5 20.8 13.7 18 15.6C15.2 13.7 12.2 13.5 9.5 14.8V23.2Z" fill="var(--surface)" stroke="var(--clink)" stroke-width="1.5" stroke-linejoin="round"/>'
+                . '<path d="M18 15.6V23.5" stroke="var(--cline)" stroke-width="1.2"/>'
+                . '<path d="M18 5.8L19.4 9.6L23.2 11L19.4 12.4L18 16.2L16.6 12.4L12.8 11L16.6 9.6L18 5.8Z" fill="var(--cbtn)"/>'
+                . '</svg>',
+                $size
+            );
+        }
+        return sprintf(
+            '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--seal" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            . '<polygon points="18,3 30.5,10.2 30.5,25.8 18,33 5.5,25.8 5.5,10.2" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+            . '<path d="M18 9L20.4 15.6L27 18L20.4 20.4L18 27L15.6 20.4L9 18L15.6 15.6L18 9Z" fill="var(--cbtn)"/>'
+            . '</svg>',
+            $size
+        );
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_badge')) {
     function hw_cosmetics_render_badge($user_id) {
         $item = hw_cosmetics_equipped_item($user_id, 'badge');
@@ -1253,10 +1302,12 @@ if (!function_exists('hw_cosmetics_render_badge')) {
                 $url
             );
         } else {
+            $svg = hw_cosmetics_badge_svg($key, 18);
             $html .= sprintf(
-                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--glyph" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--svg" title="%2$s" aria-hidden="true">%3$s</span><span class="screen-reader-text">%2$s</span>',
                 $key,
-                esc_html($label)
+                esc_attr($label),
+                $svg
             );
         }
         return $html;

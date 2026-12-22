@@ -587,6 +587,25 @@ add_filter('language_attributes', static function ($output) {
     $cursor_fx = function_exists('hw_cursor_fx_scope_current') ? hw_cursor_fx_scope_current() : 'activities';
     $uid = is_user_logged_in() ? get_current_user_id() : 0;
     $resolved_parts = hw_ui_theme_parts_resolved($uid, $theme);
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only live cosmetic preview query param for logged-in users.
+    if ($uid > 0 && !empty($_GET['hw_cosmetic_preview'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $pv_theme = isset($_GET['hw_pv_theme']) ? sanitize_key((string) wp_unslash($_GET['hw_pv_theme'])) : '';
+        if ($pv_theme !== '' && function_exists('hw_ui_theme_sanitize')) {
+            $theme = hw_ui_theme_sanitize($pv_theme);
+            foreach (array_keys($resolved_parts) as $pk) {
+                $resolved_parts[$pk] = $theme;
+            }
+            if ($theme === 'obsidian') {
+                $scheme = 'dark';
+            }
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $pv_cursor = isset($_GET['hw_pv_cursor']) ? sanitize_key((string) wp_unslash($_GET['hw_pv_cursor'])) : '';
+        if ($pv_cursor !== '' && function_exists('hw_cursor_fx_scope_sanitize')) {
+            $cursor_fx = hw_cursor_fx_scope_sanitize($pv_cursor);
+        }
+    }
     $theme_uri = trailingslashit(get_stylesheet_directory_uri());
     $attrs = [
         'data-hw-theme' => $theme,
@@ -608,6 +627,14 @@ add_filter('language_attributes', static function ($output) {
     }
     return $output;
 }, 20);
+
+add_action('wp_head', static function () {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only live cosmetic preview mode.
+    if (is_admin() || !is_user_logged_in() || empty($_GET['hw_cosmetic_preview'])) {
+        return;
+    }
+    echo '<style id="hw-cosmetic-preview-boot">#wpadminbar{display:none!important}html{margin-top:0!important}</style>';
+}, 1);
 
 add_action('wp_head', static function () {
     if (is_admin() || hw_cursor_fx_get(0, null) !== null) {

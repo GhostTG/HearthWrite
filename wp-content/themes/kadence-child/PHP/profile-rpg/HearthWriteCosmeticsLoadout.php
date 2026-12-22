@@ -492,6 +492,31 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
         $divider_url = ($divider_eq && !empty($divider_eq['meta']['image_url']))
             ? (string) $divider_eq['meta']['image_url']
             : (is_array($active_pack) ? (string) ($active_pack['divider']['url'] ?? '') : '');
+        $divider_name = $divider_eq
+            ? (string) ($divider_eq['name'] ?? '')
+            : (is_array($active_pack) && !empty($active_pack['divider']['label']) ? (string) $active_pack['divider']['label'] : __('Default ornament', 'default'));
+        $divider_key = $divider_eq
+            ? sanitize_key((string) ($divider_eq['asset_key'] ?? ''))
+            : (is_array($active_pack) && !empty($active_pack['divider']) ? $active_pack_id : '');
+
+        $paper_eq = $find_equipped('reader_paper');
+        $paper_key = $paper_eq ? sanitize_key((string) ($paper_eq['asset_key'] ?? '')) : '';
+        $paper_name = $paper_eq ? (string) ($paper_eq['name'] ?? '') : __('Clay Parchment', 'default');
+
+        $typing_eq = $find_equipped('typing_fx');
+        $typing_key = $typing_eq ? sanitize_key((string) ($typing_eq['asset_key'] ?? '')) : '';
+        $typing_name = $typing_eq ? (string) ($typing_eq['name'] ?? '') : __('Ember Sparks', 'default');
+
+        $action_eq = $find_equipped('action_fx');
+        $action_key = $action_eq ? sanitize_key((string) ($action_eq['asset_key'] ?? '')) : '';
+        $action_name = $action_eq ? (string) ($action_eq['name'] ?? '') : __('Default', 'default');
+
+        $cursor_descriptions = [
+            'off' => __('Cursor sparks paused across the site.', 'default'),
+            'activities' => __('Ember sparks active in Solo Studio & Craft Studies.', 'default'),
+            'studio' => __('Ember sparks active across Studio & Author Dashboard.', 'default'),
+            'everywhere' => __('Ember sparks active on every page as you move and click.', 'default'),
+        ];
 
         $win_theme_key = (string) ($room_parts_resolved['window'] ?? $active_room_key);
         $win_url = (string) ($room_catalog[$win_theme_key]['window_url'] ?? '');
@@ -527,7 +552,9 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
             'cursor_fx' => [
                 'scope' => $cursor_scope,
                 'label' => $cursor_labels[$cursor_scope] ?? ucfirst($cursor_scope),
+                'description' => $cursor_descriptions[$cursor_scope] ?? $cursor_descriptions['activities'],
                 'labels' => $cursor_labels,
+                'descriptions' => $cursor_descriptions,
             ],
             'preview' => [
                 'frame_html' => $frame_html,
@@ -535,6 +562,14 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
                 'username_effect' => $uname_fx,
                 'banner_url' => $banner_url,
                 'divider_url' => $divider_url,
+                'divider_name' => $divider_name,
+                'divider_key' => $divider_key,
+                'paper_key' => $paper_key,
+                'paper_name' => $paper_name,
+                'typing_key' => $typing_key,
+                'typing_name' => $typing_name,
+                'action_key' => $action_key,
+                'action_name' => $action_name,
             ],
             'groups' => $groups,
         ];
@@ -639,14 +674,30 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                             <h3><?php esc_html_e('Reader & Cursor Activation', 'default'); ?></h3>
                             <span class="md-chip" data-hw-stage-cursor-label><?php echo esc_html($cursor['label']); ?></span>
                         </div>
-                        <div class="m2c-stage__reader" data-hw-stage-divider>
-                            <span class="m2c-stage__prose-line"></span>
-                            <?php if ($pv['divider_url'] !== '') : ?>
-                                <img class="m2c-stage__divider-img" src="<?php echo esc_url($pv['divider_url']); ?>" alt="" loading="lazy" decoding="async" />
-                            <?php else : ?>
-                                <span class="m2c-stage__divider-default" aria-hidden="true">✦</span>
-                            <?php endif; ?>
-                            <span class="m2c-stage__prose-line is-short"></span>
+                        <div class="m2c-stage__reader-card<?php echo !empty($pv['paper_key']) ? ' is-paper-' . esc_attr(sanitize_html_class((string) $pv['paper_key'])) : ''; ?>" data-hw-stage-divider>
+                            <div class="m2c-stage__reader-meta">
+                                <span class="m2c-part-chip is-on"><b><?php esc_html_e('Paper:', 'default'); ?></b><span><?php echo esc_html((string) ($pv['paper_name'] ?? __('Clay Parchment', 'default'))); ?></span></span>
+                                <span class="m2c-part-chip<?php echo $pv['divider_url'] !== '' ? ' is-on' : ''; ?>"><b><?php esc_html_e('Divider:', 'default'); ?></b><span><?php echo esc_html((string) ($pv['divider_name'] ?? __('Default ornament', 'default'))); ?></span></span>
+                            </div>
+                            <p class="m2c-stage__reader-prose"><?php esc_html_e('The lantern glass held a quiet ring of ember light as she turned the last page of the ledger.', 'default'); ?></p>
+                            <div class="m2c-stage__reader-orn">
+                                <?php if ($pv['divider_url'] !== '') : ?>
+                                    <img class="m2c-stage__divider-img" src="<?php echo esc_url($pv['divider_url']); ?>" alt="" loading="lazy" decoding="async" />
+                                <?php else : ?>
+                                    <span class="m2c-stage__divider-rule" aria-hidden="true"></span>
+                                    <span class="m2c-stage__divider-default" aria-hidden="true">✦</span>
+                                    <span class="m2c-stage__divider-rule" aria-hidden="true"></span>
+                                <?php endif; ?>
+                            </div>
+                            <p class="m2c-stage__reader-prose is-muted"><?php esc_html_e('Outside, rain tapped along the walnut sill.', 'default'); ?></p>
+                        </div>
+                        <div class="m2c-stage__cursor-pad<?php echo ($cursor['scope'] ?? 'activities') !== 'off' ? ' is-active' : ''; ?>" data-hw-cursor-pad tabindex="0" role="button" aria-label="<?php esc_attr_e('Interactive cursor spark preview pad', 'default'); ?>">
+                            <div class="m2c-stage__cursor-pad-top">
+                                <span class="m2c-part-chip is-on"><b><?php esc_html_e('Cursor FX:', 'default'); ?></b><span data-hw-stage-typing-name><?php echo esc_html((string) ($pv['typing_name'] ?? __('Ember Sparks', 'default'))); ?></span></span>
+                                <span class="m2c-part-chip<?php echo !empty($pv['action_key']) ? ' is-on' : ''; ?>"><b><?php esc_html_e('Action:', 'default'); ?></b><span data-hw-stage-action-name><?php echo esc_html((string) ($pv['action_name'] ?? __('Default', 'default'))); ?></span></span>
+                            </div>
+                            <div class="m2c-stage__cursor-pad-desc" data-hw-stage-cursor-desc><?php echo esc_html((string) ($cursor['description'] ?? '')); ?></div>
+                            <div class="m2c-stage__cursor-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
                         </div>
                         <div class="m2c-stage__cursor-bar">
                             <div class="m2c-cursor-seg" role="radiogroup" aria-label="<?php esc_attr_e('Cursor spark activation', 'default'); ?>">
@@ -735,6 +786,14 @@ if (!function_exists('hw_cosmetics_render_loadout_groups')) {
                                     </span>
                                 <?php elseif ($skey === 'username_fx' && $state !== 'empty' && !empty($slot['active_key'])) : ?>
                                     <span class="m2c-slot__uname-sample hw-uname--<?php echo esc_attr(sanitize_html_class((string) $slot['active_key'])); ?>"><?php echo esc_html($uname); ?></span>
+                                <?php elseif ($skey === 'badge' && $state !== 'empty' && $img === '' && function_exists('hw_cosmetics_badge_svg')) : ?>
+                                    <span class="m2c-pv-badge__medallion is-slot" aria-hidden="true"><?php echo hw_cosmetics_badge_svg((string) ($slot['active_key'] ?? ''), 38); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                <?php elseif ($skey === 'reader_divider' && $state !== 'empty' && $img === '') : ?>
+                                    <span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>
+                                <?php elseif ($skey === 'reader_paper' && $state !== 'empty') : ?>
+                                    <span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt"><?php esc_html_e('Aa · Prose', 'default'); ?></span></span>
+                                <?php elseif (($skey === 'typing_fx' || $skey === 'action_fx') && $state !== 'empty') : ?>
+                                    <span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>
                                 <?php elseif ($img !== '') : ?>
                                     <img class="m2c-slot__img<?php echo ($skey === 'room_theme' || $part_key === 'window') ? ' is-cover' : ''; ?>" src="<?php echo esc_url($img); ?>" alt="" loading="lazy" decoding="async" />
                                 <?php elseif ($slot['kind'] === 'theme_part' && !empty($sw['bg'])) : ?>

@@ -104,6 +104,34 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
             $embers = ($uid && function_exists('hw_embers_balance')) ? (int) hw_embers_balance($uid) : 0;
             $wisps = ($uid && function_exists('hw_wisps_balance')) ? (int) hw_wisps_balance($uid) : 0;
             $user_obj = $uid ? get_userdata($uid) : null;
+            $sample_chapter_url = '';
+            $sample_chapters = get_posts([
+                'post_type' => 'chapter',
+                'post_status' => 'publish',
+                'posts_per_page' => 1,
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'orderby' => 'date',
+                'order' => 'DESC',
+            ]);
+            if (!empty($sample_chapters)) {
+                $sample_chapter_url = (string) get_permalink((int) $sample_chapters[0]);
+            }
+            $packs_meta = [];
+            if (function_exists('hw_cosmetic_packs_catalog')) {
+                foreach (hw_cosmetic_packs_catalog() as $pid => $pdef) {
+                    if (!is_array($pdef)) {
+                        continue;
+                    }
+                    $packs_meta[$pid] = [
+                        'frame_url' => (string) ($pdef['frame']['url'] ?? ''),
+                        'badge_url' => (string) ($pdef['badge']['url'] ?? ''),
+                        'banner_url' => (string) ($pdef['atmosphere']['url'] ?? ''),
+                        'divider_url' => (string) ($pdef['divider']['url'] ?? ''),
+                        'username_effect' => (string) ($pdef['username']['effect'] ?? ''),
+                    ];
+                }
+            }
             wp_localize_script('hw-cosmetics', 'hwCosmetics', [
                 'ajax' => admin_url('admin-ajax.php'),
                 'nonce' => wp_create_nonce('hw_story_nonce'),
@@ -117,7 +145,11 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
                     'home' => home_url('/'),
                     'library' => home_url('/library/'),
                     'profile' => $uid ? home_url('/profile/') : home_url('/'),
+                    'reader' => $sample_chapter_url,
                 ],
+                'flairCssUrl' => is_readable($flair) ? $uri . 'CSS/HearthWriteCosmeticsFlair.css?v=' . (string) filemtime($flair) : '',
+                'packsCssUrl' => is_readable($packs) ? $uri . 'CSS/HearthWriteCosmeticPacks.css?v=' . (string) filemtime($packs) : '',
+                'packsMeta' => $packs_meta,
                 'packSwatches' => function_exists('hw_cosmetics_pack_swatch_map') ? hw_cosmetics_pack_swatch_map() : [],
                 'i18n' => [
                     'error' => __('Something went wrong.', 'default'),
@@ -222,8 +254,11 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             'reader_paper' => __('Reader paper', 'default'),
             'typing_fx' => __('Typing effects', 'default'),
             'profile_banner' => __('Profile banners', 'default'),
+            'banner' => __('Profile banners', 'default'),
             'avatar_frame' => __('Avatar frames', 'default'),
+            'badge' => __('Badges', 'default'),
             'username_fx' => __('Username effects', 'default'),
+            'username_effect' => __('Username effects', 'default'),
             'action_fx' => __('Action effects', 'default'),
         ];
 
@@ -441,18 +476,21 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 </section>
             </div>
 
-            <div class="m2c-modal" data-hw-preview-modal hidden role="dialog" aria-modal="true" aria-labelledby="hw-cosmetics-preview-title">
-                <div class="m2c-modal__backdrop" data-hw-preview-close></div>
-                <div class="m2c-modal__sheet">
-                    <header class="m2c-modal__head">
-                        <div>
-                            <h2 id="hw-cosmetics-preview-title" class="m2c-modal__title" data-hw-preview-title></h2>
-                            <div class="m2c-modal__meta" data-hw-preview-meta></div>
-                        </div>
-                        <button type="button" class="cbtn sm" data-hw-preview-close aria-label="<?php esc_attr_e('Close preview', 'default'); ?>"><?php esc_html_e('Close', 'default'); ?></button>
-                    </header>
-                    <div class="m2c-modal__stage" data-hw-preview-stage></div>
-                    <footer class="m2c-modal__foot" data-hw-preview-foot></footer>
+            <div class="m2c-fs-preview" data-hw-preview-modal hidden role="dialog" aria-modal="true" aria-labelledby="hw-cosmetics-preview-title">
+                <div class="m2c-fs-stage" data-hw-preview-stage></div>
+                <div class="m2c-fs-bar" role="region" aria-label="<?php esc_attr_e('Live preview controls', 'default'); ?>">
+                    <div class="m2c-fs-bar__id">
+                        <h2 id="hw-cosmetics-preview-title" class="m2c-fs-bar__title" data-hw-preview-title></h2>
+                        <div class="m2c-fs-bar__meta" data-hw-preview-meta></div>
+                    </div>
+                    <div class="m2c-fs-bar__pages" data-hw-preview-pages></div>
+                    <div class="m2c-fs-bar__actions">
+                        <div class="m2c-fs-bar__cta" data-hw-preview-foot></div>
+                        <button type="button" class="cbtn pri sm m2c-fs-exit" data-hw-preview-close aria-label="<?php esc_attr_e('Exit preview', 'default'); ?>">
+                            <span aria-hidden="true">&times;</span>
+                            <span><?php esc_html_e('Exit preview', 'default'); ?></span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
@@ -570,6 +608,117 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_render_item_preview')) {
+    /**
+     * Render rich visual artwork/flair for any non-pack cosmetic item card.
+     * Guarantees zero blank empty boxes across all categories.
+     *
+     * @param array<string,mixed> $item
+     * @param int                 $uid
+     * @return string
+     */
+    function hw_cosmetics_render_item_preview(array $item, $uid = 0) {
+        $cat = sanitize_key((string) ($item['category'] ?? ''));
+        $asset_key = sanitize_html_class((string) ($item['asset_key'] ?? ''));
+        $name = (string) ($item['name'] ?? '');
+        $img = (string) ($item['image_url'] ?? ($item['meta']['image_url'] ?? ''));
+        $frame_url = (string) ($item['frame_url'] ?? '');
+        $badge_url = (string) ($item['badge_url'] ?? '');
+        $scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
+        $uid = $uid > 0 ? absint($uid) : get_current_user_id();
+        $user_obj = $uid > 0 ? get_userdata($uid) : null;
+        $display_name = $user_obj ? (string) $user_obj->display_name : __('Reader', 'default');
+        $av_cur = $uid > 0 ? (string) get_avatar_url($uid, ['size' => 96]) : '';
+
+        if ($frame_url !== '' || $cat === 'avatar_frame' || $cat === 'border') {
+            ob_start();
+            ?>
+            <div class="m2c-pk-preview m2c-item-frame-preview" aria-hidden="true">
+                <span class="m2c-pk-av">
+                    <?php if ($av_cur !== '') : ?>
+                        <img class="m2c-pk-av__img" src="<?php echo esc_url($av_cur); ?>" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    <?php endif; ?>
+                    <?php if ($frame_url !== '') : ?>
+                        <img class="m2c-pk-av__frame" src="<?php echo esc_url($frame_url); ?>" alt="" width="112" height="112" style="--hw-frame-scale:<?php echo esc_attr(sprintf('%.2f', $scale)); ?>" loading="lazy" decoding="async" />
+                    <?php else : ?>
+                        <span class="hw-cosmetic-frame hw-cosmetic-frame--<?php echo esc_attr($asset_key); ?> hw-cosmetic-frame--css"></span>
+                    <?php endif; ?>
+                </span>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
+
+        if ($cat === 'badge') {
+            $b_url = $badge_url !== '' ? $badge_url : $img;
+            ob_start();
+            ?>
+            <div class="m2c-pv-badge m2c-pv-badge--<?php echo esc_attr($asset_key); ?>" aria-hidden="true">
+                <span class="m2c-pv-badge__medallion">
+                    <?php if ($b_url !== '') : ?>
+                        <img src="<?php echo esc_url($b_url); ?>" alt="" width="48" height="48" loading="lazy" decoding="async" />
+                    <?php elseif (function_exists('hw_cosmetics_badge_svg')) : ?>
+                        <?php echo hw_cosmetics_badge_svg($asset_key, 46); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php else : ?>
+                        <span class="m2c-pv-badge__glyph">&#10022;</span>
+                    <?php endif; ?>
+                </span>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
+
+        if ($cat === 'username_fx' || $cat === 'username_effect') {
+            ob_start();
+            ?>
+            <div class="m2c-pv-uname" aria-hidden="true">
+                <span class="m2c-pv-uname__sample hw-uname--<?php echo esc_attr($asset_key); ?>">@<?php echo esc_html($display_name); ?></span>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
+
+        if ($cat === 'profile_banner' || $cat === 'banner') {
+            if ($img !== '') {
+                return '<div class="m2c-room-card__media m2c-shop-win" aria-hidden="true"><img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async" /></div>';
+            }
+            return '<div class="m2c-pv-banner-fallback" aria-hidden="true"><span class="m2c-pv-banner-fallback__arch"></span><span class="m2c-pv-banner-fallback__label">' . esc_html($name) . '</span></div>';
+        }
+
+        if ($cat === 'reader_divider') {
+            ob_start();
+            ?>
+            <div class="m2c-pv-divider" aria-hidden="true">
+                <span class="m2c-pv-divider__line"></span>
+                <?php if ($img !== '') : ?>
+                    <img class="m2c-pv-divider__img" src="<?php echo esc_url($img); ?>" alt="" loading="lazy" decoding="async" />
+                <?php else : ?>
+                    <span class="m2c-pv-divider__glyph">&#10022;</span>
+                <?php endif; ?>
+                <span class="m2c-pv-divider__line is-short"></span>
+            </div>
+            <?php
+            return (string) ob_get_clean();
+        }
+
+        if ($cat === 'reader_paper') {
+            return '<div class="m2c-pv-paper m2c-pv-paper--' . esc_attr($asset_key) . '" aria-hidden="true"><span class="m2c-pv-paper__excerpt">' . esc_html__('“The hearthfire steadied against the dark glass…”', 'default') . '</span></div>';
+        }
+
+        if ($cat === 'typing_fx' || $cat === 'action_fx') {
+            return '<div class="m2c-pv-fx m2c-pv-fx--' . esc_attr($asset_key) . '" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span><span class="m2c-pv-fx__label">' . esc_html($name) . '</span></div>';
+        }
+
+        if ($img !== '') {
+            return '<div class="m2c-room-card__media m2c-shop-win" aria-hidden="true"><img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async" /></div>';
+        }
+
+        return '<div class="m2c-pv-badge" aria-hidden="true"><span class="m2c-pv-badge__medallion">'
+            . (function_exists('hw_cosmetics_badge_svg') ? hw_cosmetics_badge_svg($asset_key, 42) : '<span class="m2c-pv-badge__glyph">&#10022;</span>')
+            . '</span></div>';
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_item_cards')) {
     /**
      * @param list<array<string,mixed>> $items
@@ -616,7 +765,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
             } elseif (in_array($cat_key, ['username_fx', 'username_effect', 'reader_divider', 'typing_fx', 'action_fx'], true)) {
                 $pv_shape = 'wide';
             }
-            $pv_img = (string) ($item['theme_url'] ?? $item['frame_url'] ?? $item['badge_url'] ?? '');
+            $pv_img = (string) ($item['theme_url'] ?? $item['frame_url'] ?? $item['badge_url'] ?? $item['image_url'] ?? '');
+            $pv_scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
             $price_label = '';
             if ($source === 'free' && $price === 0) {
                 $price_label = __('Free', 'default');
@@ -637,21 +787,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                     <?php
                     if ($is_pack) {
                         echo hw_cosmetics_render_pack_preview($item); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    } elseif (!empty($item['frame_url'])) {
-                        $uid_cur = get_current_user_id();
-                        $av_cur = $uid_cur ? (string) get_avatar_url($uid_cur, ['size' => 96]) : '';
-                        ?>
-                        <div class="m2c-pk-preview m2c-item-frame-preview" aria-hidden="true">
-                            <span class="m2c-pk-av">
-                                <?php if ($av_cur !== '') : ?>
-                                    <img class="m2c-pk-av__img" src="<?php echo esc_url($av_cur); ?>" alt="" width="56" height="56" loading="lazy" decoding="async" />
-                                <?php endif; ?>
-                                <img class="m2c-pk-av__frame" src="<?php echo esc_url((string) $item['frame_url']); ?>" alt="" width="112" height="112" loading="lazy" decoding="async" />
-                            </span>
-                        </div>
-                        <?php
                     } else {
-                        echo '<div class="hw-cosmetic-preview--' . esc_attr(sanitize_html_class((string) ($item['asset_key'] ?? ''))) . '" aria-hidden="true"></div>';
+                        echo hw_cosmetics_render_item_preview($item, get_current_user_id()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                     }
                     ?>
                 </div>
@@ -675,7 +812,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                                 data-preview-name="<?php echo esc_attr((string) ($item['name'] ?? '')); ?>"
                                 data-preview-rarity="<?php echo esc_attr($rarity); ?>"
                                 data-preview-price="<?php echo esc_attr($price_label); ?>"
-                                data-preview-img="<?php echo esc_url($pv_img); ?>">
+                                data-preview-img="<?php echo esc_url($pv_img); ?>"
+                                data-preview-scale="<?php echo esc_attr(sprintf('%.2f', $pv_scale)); ?>">
                             <?php esc_html_e('Preview', 'default'); ?>
                         </button>
                         <?php if ($mode === 'shop') : ?>
