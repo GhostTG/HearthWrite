@@ -234,7 +234,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 3) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 4) {
             return;
         }
         global $wpdb;
@@ -256,7 +256,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                 'asset_key' => 'key-to-the-archive',
                 'meta_json' => wp_json_encode([
                     'asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp',
-                    'frame_scale' => 1.76,
+                    'frame_scale' => 1.72,
                 ]),
                 'sort_order' => 10,
             ],
@@ -273,7 +273,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                 'asset_key' => 'cathedral-rose-mosaic',
                 'meta_json' => wp_json_encode([
                     'asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp',
-                    'frame_scale' => 1.66,
+                    'frame_scale' => 1.63,
                 ]),
                 'sort_order' => 20,
             ],
@@ -290,7 +290,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                 'asset_key' => 'solstice-repousse',
                 'meta_json' => wp_json_encode([
                     'asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp',
-                    'frame_scale' => 1.72,
+                    'frame_scale' => 1.68,
                 ]),
                 'sort_order' => 30,
             ],
@@ -307,7 +307,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                 'asset_key' => 'sovereign-imperial-laurel',
                 'meta_json' => wp_json_encode([
                     'asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp',
-                    'frame_scale' => 1.86,
+                    'frame_scale' => 1.82,
                 ]),
                 'sort_order' => 40,
             ],
@@ -328,11 +328,12 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                         'acquisition_badge' => $it['acquisition_badge'],
                         'asset_key' => $it['asset_key'],
                         'meta_json' => $it['meta_json'],
+                        'season_key' => '',
                         'is_active' => 1,
                         'sort_order' => $it['sort_order'],
                     ],
                     ['id' => (int) $existing['id']],
-                    ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d'],
+                    ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d'],
                     ['%d']
                 );
             } else {
@@ -345,16 +346,16 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
                         'is_active' => 1,
                         'created_at' => $now,
                     ]),
-                    ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%d', '%s']
+                    ['%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%d', '%s']
                 );
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 3, false);
+        update_option('hw_cosmetics_seed_v', 4, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 3 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 4 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

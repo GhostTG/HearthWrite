@@ -107,12 +107,30 @@
   position: relative;
   overflow: visible;
 }
+.hw-profile-p2d .steam-av.has-cosmetic-frame,
+.hw-profile-p2d .steam-av.pf-av.has-cosmetic-frame,
+.hw-profile-hybrid .steam-av.has-cosmetic-frame,
+.hw-profile-hybrid .steam-av.pf-av.has-cosmetic-frame {
+  position: relative;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  margin: 0.75rem 1.15rem 0.75rem 0.75rem !important;
+}
+.hw-profile-p2d .steam-av.has-cosmetic-frame .pf-av-in,
+.hw-profile-hybrid .steam-av.has-cosmetic-frame .pf-av-in {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
 .steam-av.has-cosmetic-frame::before,
 .steam-av.has-cosmetic-frame::after {
   display: none !important;
 }
-.steam-av.has-cosmetic-frame > .hw-cosmetic-frame,
-.hw-flair-avatar > .hw-cosmetic-frame {
+.steam-av.has-cosmetic-frame > .hw-cosmetic-frame:not(.hw-cosmetic-frame--css),
+.hw-flair-avatar > .hw-cosmetic-frame:not(.hw-cosmetic-frame--css) {
   position: absolute;
   left: 50%;
   top: 50%;
