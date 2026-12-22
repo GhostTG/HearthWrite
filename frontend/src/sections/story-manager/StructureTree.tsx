@@ -205,9 +205,13 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     }
   });
   const [dragId, setDragId] = useState<number | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [chapterQuery, setChapterQuery] = useState("");
   const treeRef = useRef<HTMLDivElement | null>(null);
   const [hint, setHint] = useState<Hint>(null);
   const outline = variant === "outline";
+  const searchable = variant === "binder" && !showRelease;
+  const normQuery = chapterQuery.trim().toLowerCase();
 
   function toggle(key: string) {
     setCollapsed((current) => {
@@ -255,13 +259,14 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       let mids: number[] | null = null;
       const move = (ev: globalThis.PointerEvent) => {
         if (!mids) {
-          if (Math.abs(ev.clientY - y0) < 5) return;
+          if (Math.abs(ev.clientY - y0) < 4) return;
           mids = [...list.querySelectorAll<HTMLElement>("li[data-chapter-row]")].flatMap((row) => {
             if (Number(row.dataset.chapterRow) === id) return [];
             const rect = row.getBoundingClientRect();
             return [rect.top + rect.height / 2];
           });
         }
+        setDragPos({ x: ev.clientX, y: ev.clientY });
         if (!list.contains(document.elementFromPoint(ev.clientX, ev.clientY))) {
           setDragId(id);
           setHint(hintAt(ev.clientX, ev.clientY));
@@ -281,6 +286,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
         const original = dragRows.current;
         const moved = mids != null;
         setDragId(null);
+        setDragPos(null);
         setHint(null);
         if (!moved || ev.type === "pointercancel") return;
         if (!list.contains(document.elementFromPoint(ev.clientX, ev.clientY))) {
@@ -300,7 +306,9 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
     }
     handle.setPointerCapture(event.pointerId);
     setDragId(id);
+    setDragPos({ x: event.clientX, y: event.clientY });
     const move = (ev: globalThis.PointerEvent) => {
+      setDragPos({ x: ev.clientX, y: ev.clientY });
       const next = hintAt(ev.clientX, ev.clientY);
       if (next && "id" in next && next.id === id) setHint(null);
       else setHint(next);
@@ -310,6 +318,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", cancel);
       setDragId(null);
+      setDragPos(null);
       setHint(null);
       moveToHint(id, hintAt(ev.clientX, ev.clientY));
     };
@@ -318,6 +327,7 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", cancel);
       setDragId(null);
+      setDragPos(null);
       setHint(null);
     };
     handle.addEventListener("pointermove", move);
@@ -420,6 +430,34 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
               )}
             </div>
           ) : null}
+          <span className="hw-sm-tree-nudges" aria-label="Reorder chapter">
+            <button
+              type="button"
+              className="hw-sm-tree-nudge"
+              aria-label={`Move ${row.title || "chapter"} up`}
+              disabled={number <= 1}
+              onClick={(event) => {
+                event.stopPropagation();
+                const target = neighbourMove(flat, row.id, -1);
+                if (target) onMove(row.id, target);
+              }}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="hw-sm-tree-nudge"
+              aria-label={`Move ${row.title || "chapter"} down`}
+              disabled={number >= flat.length}
+              onClick={(event) => {
+                event.stopPropagation();
+                const target = neighbourMove(flat, row.id, 1);
+                if (target) onMove(row.id, target);
+              }}
+            >
+              ↓
+            </button>
+          </span>
         </div>
         {showSchedule && scheduleEditId === row.id && onSchedule && onClearSchedule ? (
           <ChapterSchedulePanel row={row} onSchedule={onSchedule} onClearSchedule={onClearSchedule} onClose={() => onEditSchedule?.(row.id)} />
@@ -429,10 +467,16 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
   }
 
   function shownRows(rows: ChapterRow[]) {
-    if (variant !== "binder" || showRelease || dragId == null || !rows.some((row) => row.id === dragId)) return rows;
-    const rest = rows.filter((row) => row.id !== dragId);
-    const dragged = rows.find((row) => row.id === dragId);
-    if (!dragged) return rows;
+    const filtered = normQuery
+      ? rows.filter((row) => {
+          const idx = flat.findIndex((item) => item.id === row.id) + 1;
+          return (row.title || "").toLowerCase().includes(normQuery) || String(idx) === normQuery;
+        })
+      : rows;
+    if (variant !== "binder" || showRelease || dragId == null || !filtered.some((row) => row.id === dragId)) return filtered;
+    const rest = filtered.filter((row) => row.id !== dragId);
+    const dragged = filtered.find((row) => row.id === dragId);
+    if (!dragged) return filtered;
     const index = Math.min(insertAt, rest.length);
     return [...rest.slice(0, index), dragged, ...rest.slice(index)];
   }
@@ -470,9 +514,34 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
 
   const volumes = tree.volumes || [];
   const ungrouped = tree.ungrouped || [];
+  const draggedChapter = dragId ? flat.find((row) => row.id === dragId) : null;
+  const hintLabel = (() => {
+    if (!hint) return "";
+    if ("id" in hint) {
+      const target = flat.find((row) => row.id === hint.id);
+      if (!target) return "";
+      return `${hint.pos === "before" ? "Before" : "After"} "${target.title || "Untitled"}"`;
+    }
+    return "Move into group";
+  })();
+  const anyVisibleMatch = !normQuery || flat.some((row, idx) => (row.title || "").toLowerCase().includes(normQuery) || String(idx + 1) === normQuery);
 
   return (
     <div ref={treeRef} className={`hw-sm-tree hw-sm-tree--${variant}${dragId ? " is-dragging" : ""}`}>
+      {searchable ? (
+        <div className="hw-sm-tree-search">
+          <input
+            type="search"
+            value={chapterQuery}
+            placeholder="Search chapters…"
+            aria-label="Search chapters"
+            onChange={(event) => setChapterQuery(event.target.value)}
+          />
+        </div>
+      ) : null}
+      {!anyVisibleMatch ? (
+        <p className="hw-sm-meta">No matching chapters.</p>
+      ) : (
       <ul className="hw-sm-tree-root">
         {volumes.map((volume) => {
           const volumeTitle = volume.title || `Volume ${volume.number || ""}`.trim();
@@ -505,6 +574,17 @@ export function StructureTree({ tree, variant, currentId, onOpen, onMove, onAddC
           <li className="hw-sm-tree-loose">{chapterList(ungrouped, { volumeId: 0, arcId: 0 })}</li>
         ) : null}
       </ul>
+      )}
+      {draggedChapter && dragPos ? (
+        <div
+          className="hw-sm-drag-ghost"
+          style={{ left: `${dragPos.x + 14}px`, top: `${dragPos.y - 16}px` }}
+          aria-hidden="true"
+        >
+          <strong>{draggedChapter.title || "Untitled chapter"}</strong>
+          {hintLabel ? <span>{hintLabel}</span> : null}
+        </div>
+      ) : null}
       {onAddVolume ? (
         <div className="hw-sm-tree-insert">
           <InlineAdd label="Add volume" verb="Add" placeholder="Volume title" onAdd={onAddVolume} />

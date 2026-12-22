@@ -259,12 +259,98 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
         }
     }
 
+    $reader_allowed = ['featured', 'streak', 'genres', 'favorites', 'quote', 'seals', 'reading'];
+    $author_allowed = ['featured', 'streak', 'latest', 'published', 'note', 'seals', 'prompts'];
+    if (isset($_POST['box_order_reader'])) {
+        $raw_r = array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['box_order_reader']))));
+        $clean_r = array_values(array_unique(array_intersect($raw_r, $reader_allowed)));
+        foreach ($reader_allowed as $k) {
+            if (!in_array($k, $clean_r, true)) {
+                $clean_r[] = $k;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_box_order_reader', $clean_r);
+    }
+    if (isset($_POST['box_order_author'])) {
+        $raw_a = array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['box_order_author']))));
+        $clean_a = array_values(array_unique(array_intersect($raw_a, $author_allowed)));
+        foreach ($author_allowed as $k) {
+            if (!in_array($k, $clean_a, true)) {
+                $clean_a[] = $k;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_box_order_author', $clean_a);
+    }
+    if (isset($_POST['hidden_boxes'])) {
+        $raw_h = array_filter(array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['hidden_boxes'])))));
+        $valid_h = [];
+        foreach ($raw_h as $item) {
+            if (preg_match('/^(reader|author)_[a-z_]+$/', $item)) {
+                $valid_h[] = $item;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_hidden_boxes', array_values(array_unique($valid_h)));
+    }
+
+    if (isset($_POST['avatar_frame_id'])) {
+        $frame_item_id = absint($_POST['avatar_frame_id']);
+        if ($frame_item_id === 0) {
+            if (function_exists('hw_cosmetics_unequip')) {
+                hw_cosmetics_unequip($uid, 'avatar_frame');
+            }
+        } elseif (function_exists('hw_cosmetics_equip')) {
+            hw_cosmetics_equip($uid, $frame_item_id);
+        }
+    }
+
     wp_send_json_success([
         'bio' => $bio,
         'tagline' => $tagline,
         'featured' => $featured,
         'reload' => true,
     ]);
+});
+
+add_action('wp_ajax_hw_profile_save_layout', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => 'Login required'], 401);
+    }
+    $uid = get_current_user_id();
+    $reader_allowed = ['featured', 'streak', 'genres', 'favorites', 'quote', 'seals', 'reading'];
+    $author_allowed = ['featured', 'streak', 'latest', 'published', 'note', 'seals', 'prompts'];
+
+    if (isset($_POST['box_order_reader'])) {
+        $raw_r = array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['box_order_reader']))));
+        $clean_r = array_values(array_unique(array_intersect($raw_r, $reader_allowed)));
+        foreach ($reader_allowed as $k) {
+            if (!in_array($k, $clean_r, true)) {
+                $clean_r[] = $k;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_box_order_reader', $clean_r);
+    }
+    if (isset($_POST['box_order_author'])) {
+        $raw_a = array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['box_order_author']))));
+        $clean_a = array_values(array_unique(array_intersect($raw_a, $author_allowed)));
+        foreach ($author_allowed as $k) {
+            if (!in_array($k, $clean_a, true)) {
+                $clean_a[] = $k;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_box_order_author', $clean_a);
+    }
+    if (isset($_POST['hidden_boxes'])) {
+        $raw_h = array_filter(array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['hidden_boxes'])))));
+        $valid_h = [];
+        foreach ($raw_h as $item) {
+            if (preg_match('/^(reader|author)_[a-z_]+$/', $item)) {
+                $valid_h[] = $item;
+            }
+        }
+        update_user_meta($uid, 'hw_profile_hidden_boxes', array_values(array_unique($valid_h)));
+    }
+    wp_send_json_success(['ok' => true]);
 });
 
 add_action('wp_ajax_hw_profile_set_display_mode', static function () {

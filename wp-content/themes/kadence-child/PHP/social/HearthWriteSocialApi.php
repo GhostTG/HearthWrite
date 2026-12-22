@@ -649,6 +649,57 @@ if (!function_exists('hw_social_register_rest_routes')) {
             ]);
         },
     ]);
+    // PATCH /hw/v1/social/messages/{id} (logged-in sender; edit message body).
+    register_rest_route('hw/v1', '/social/messages/(?P<id>\d+)', [
+        'methods' => 'PATCH',
+        'permission_callback' => static function () {
+            return is_user_logged_in();
+        },
+        'callback' => static function (WP_REST_Request $req) {
+            $uid = get_current_user_id();
+            $msg_id = absint($req->get_param('id'));
+            $body = sanitize_textarea_field((string) ($req->get_param('body') ?? ''));
+            if (!function_exists('hw_dm_edit_message')) {
+                return new WP_Error('unavailable', __('Messaging unavailable.', 'default'), ['status' => 503]);
+            }
+            $result = hw_dm_edit_message($uid, $msg_id, $body);
+            if (empty($result['ok'])) {
+                return new WP_Error('edit_failed', (string) ($result['error'] ?? __('Failed', 'default')), ['status' => 400]);
+            }
+            $cid = (int) ($result['conversation_id'] ?? 0);
+            return rest_ensure_response([
+                'ok' => true,
+                'conversation_id' => $cid,
+                'threads' => function_exists('hw_dm_threads_for_user') ? hw_dm_threads_for_user($uid, 40) : [],
+                'messages' => ($cid > 0 && function_exists('hw_dm_messages_list')) ? hw_dm_messages_list($cid, $uid, 0, 50) : [],
+            ]);
+        },
+    ]);
+    // DELETE /hw/v1/social/messages/{id} (logged-in sender; soft-delete message).
+    register_rest_route('hw/v1', '/social/messages/(?P<id>\d+)', [
+        'methods' => 'DELETE',
+        'permission_callback' => static function () {
+            return is_user_logged_in();
+        },
+        'callback' => static function (WP_REST_Request $req) {
+            $uid = get_current_user_id();
+            $msg_id = absint($req->get_param('id'));
+            if (!function_exists('hw_dm_delete_message')) {
+                return new WP_Error('unavailable', __('Messaging unavailable.', 'default'), ['status' => 503]);
+            }
+            $result = hw_dm_delete_message($uid, $msg_id);
+            if (empty($result['ok'])) {
+                return new WP_Error('delete_failed', (string) ($result['error'] ?? __('Failed', 'default')), ['status' => 400]);
+            }
+            $cid = (int) ($result['conversation_id'] ?? 0);
+            return rest_ensure_response([
+                'ok' => true,
+                'conversation_id' => $cid,
+                'threads' => function_exists('hw_dm_threads_for_user') ? hw_dm_threads_for_user($uid, 40) : [],
+                'messages' => ($cid > 0 && function_exists('hw_dm_messages_list')) ? hw_dm_messages_list($cid, $uid, 0, 50) : [],
+            ]);
+        },
+    ]);
     // GET /hw/v1/social/notifications (logged-in; optional limit defaults to 40 and is clamped to 1-60).
     // Returns {categories, items}, with items grouped by category as well as in a flat list.
     register_rest_route('hw/v1', '/social/notifications', [

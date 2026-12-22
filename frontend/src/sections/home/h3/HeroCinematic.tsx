@@ -28,7 +28,6 @@ type Props = {
   loggedIn?: boolean;
 };
 
-const DAYS = "MTWTFSS".split("");
 const LIBRARY_STATUSES = new Set(["want_to_read", "currently_reading", "on_hold", "completed"]);
 
 function titleStyle(t: string): CSSProperties {
@@ -66,49 +65,34 @@ function spineSize(id: number): { w: number; h: number } {
   return { w: [46, 48, 48, 50, 50][randInt(r, 0, 4)], h: randInt(r, 248, 290) };
 }
 
-function weekMarksForStreak(streakDays: number, raw?: number[] | null): number[] {
-  const empty = [0, 0, 0, 0, 0, 0, 0];
-  const n = Math.max(0, Math.round(Number(streakDays) || 0));
-  if (n <= 0) return empty;
-  const marks = Array.isArray(raw) && raw.length === 7 ? raw.map((v) => (v ? 1 : 0)) : empty.slice();
-  if (marks.some((v) => v > 0)) return marks;
-  const today = (new Date().getDay() + 6) % 7;
-  for (let i = 0; i < Math.min(7, n); i++) marks[(today - i + 7) % 7] = 1;
-  return marks;
-}
-
-function StreakRow({ ritual }: { ritual?: ReadingRitualDTO | null }) {
-  const n = Math.max(0, Math.round(Number(ritual?.streak_days) || 0));
-  const marks = weekMarksForStreak(n, ritual?.week_marks);
-  const today = (new Date().getDay() + 6) % 7;
-  return (
-    <div className="cstreak" aria-label={`Reading streak: ${n} ${n === 1 ? "day" : "days"}`}>
-      <span className="lab">Reading streak</span>
-      <div className="erow" aria-hidden="true">
-        {DAYS.map((d, i) => (
-          <span key={d + i} className={`em${marks[i] ? " on" : ""}${i === today ? " today" : ""}`}>
-            {d}
-          </span>
-        ))}
-      </div>
-      <span className="n">
-        <b>{n}</b>-day streak
-      </span>
-    </div>
-  );
-}
-
 const HERO_SPINE_SLOT = 53;
 
-export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props) {
+export function HeroCinematic({ stories, meta }: Props) {
   const [index, setIndex] = useState(0);
   const [spineCap, setSpineCap] = useState(7);
   const rootRef = useRef<HTMLElement | null>(null);
   const kit = useWantToReadKit();
-  const reduce = useMemo(
-    () => (typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false),
-    [],
-  );
+  const [reduce, setReduce] = useState(() => {
+    if (typeof document !== "undefined") {
+      const m = document.documentElement.getAttribute("data-hw-motion");
+      if (m === "on") return false;
+      if (m === "reduced") return true;
+    }
+    return typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
+  });
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const sync = () => {
+      const m = document.documentElement.getAttribute("data-hw-motion");
+      if (m === "on") setReduce(false);
+      else if (m === "reduced") setReduce(true);
+      else setReduce(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    };
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-hw-motion"] });
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -230,9 +214,6 @@ export function HeroCinematic({ stories, meta, ritual, loggedIn = false }: Props
           </div>
 
           <div className="fbot">
-            {/* Streak is reader-scoped, not story-scoped — always show when logged in. */}
-            {loggedIn ? <StreakRow ritual={ritual} /> : null}
-
             <div className="cacts">
               <a className="cbtn pri" href={readUrl}>
                 <BookIcon />

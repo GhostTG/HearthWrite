@@ -41,6 +41,11 @@
     pill.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   }
 
+  function setPressed(pill, pressed) {
+    pill.classList.toggle('is-active', pressed);
+    pill.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  }
+
   if (focusBtn && composer) {
     focusBtn.addEventListener('click', function () {
       if (phone.matches && composerToggle) toggleComposer(true);

@@ -3,16 +3,21 @@ import { postManager } from "../api";
 import { useDesk } from "../deskContext";
 import { AtlasCanvas } from "./atlas/AtlasCanvas";
 import { AtlasSurface } from "./atlas/AtlasSurface";
+import { WORLD_SETTINGS, worldSettingOf, type WorldSetting } from "./atlas/mapModel";
 import { newSeed, PRESETS, type Preset } from "./atlas/presets";
 import { currentMap, storyMaps } from "./mapLinks";
 import { mapMarkerAttrs } from "./mapMarkers";
 import "./map-surface.css";
+
+const PICKER_PRESETS = PRESETS.filter((p) => p.id !== "orbital");
 
 export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map" | "maps">) {
   const desk = useDesk();
   const maps = storyMaps(desk.payload.entities);
   const map = currentMap(desk.payload.entities, desk.entityId, desk.atlasMapId);
   const draft = desk.atlasDraft;
+  const parentMap = draft?.parentId ? maps.find((m) => m.id === draft.parentId) : undefined;
+  const [setting, setSetting] = useState<WorldSetting>(() => worldSettingOf(parentMap?.attrs.map_setting));
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -24,6 +29,13 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
       const data = file ? await postManager(desk.boot, "hw_story_manager_media_upload", { file, size: "large" }) : null;
       const mediaId = Number(data?.media_id || 0);
       if (file && !mediaId) throw new Error("Image upload did not return an attachment.");
+      const inheritedAttrs: Record<string, string> = parentMap
+        ? {
+            parent_geo_id: String(parentMap.id),
+            ...(parentMap.attrs.climate ? { climate: parentMap.attrs.climate } : {}),
+            ...(parentMap.attrs.sea_level ? { sea_level: parentMap.attrs.sea_level } : {}),
+          }
+        : {};
       const saved = await desk.saveEntity({
         entity_type: "map",
         parent_id: draft?.parentId,
@@ -31,7 +43,12 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
         name: PRESETS.find(({ id }) => id === preset)?.name || "Map",
         attrs: {
           base: preset === "image" ? "image" : "sketch",
-          preset, seed: newSeed(), temporal_enabled: "0",
+          preset,
+          map_setting: setting,
+          map_lighting: preset === "dungeon" ? "night" : "day",
+          seed: newSeed(),
+          temporal_enabled: "0",
+          ...inheritedAttrs,
           ...(draft?.portalId ? { portal_id: String(draft.portalId) } : {}),
           ...(data ? { image_url: String(data.media_url || ""), w: String(data.width || ""), h: String(data.height || "") } : {}),
         },
@@ -67,15 +84,20 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
         <div className="atlas-picker">
           <header>
             <h2>{draft?.parentId ? "New Child Map" : "New Atlas Map"}</h2>
-            {map ? <button type="button" className="btn sm" disabled={busy} onClick={() => desk.patch({ atlasDraft: null })}>Cancel</button> : null}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <select aria-label="World setting" value={setting} disabled={busy} onChange={(e) => setSetting(e.target.value as WorldSetting)}>
+                {WORLD_SETTINGS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              {map ? <button type="button" className="btn sm" disabled={busy} onClick={() => desk.patch({ atlasDraft: null })}>Cancel</button> : null}
+            </div>
           </header>
           <div className="atlas-presets">
-            {PRESETS.map(({ id, name }) => (
+            {PICKER_PRESETS.map(({ id, name }) => (
               <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
                 if (id === "image") fileRef.current?.click();
                 else void create(id);
               }}>
-                <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} preview /></span>
+                <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /></span>
                 <span className="atlas-card-foot">{name}<span>{id === "image" ? "Upload" : "Select"}</span></span>
               </button>
             ))}

@@ -423,6 +423,25 @@ if (!function_exists('hw_reader_dock_html')) {
 if (!function_exists('hw_structured_data_print')) {
     kchw_hw_require_child_php('HearthWriteStructuredData.php');
 }
+if (!function_exists('hw_story_recs_install')) {
+    kchw_hw_require_child_php('HearthWriteStoryRecs.php');
+}
+if (!function_exists('hw_coreads_get_for_story')) {
+    kchw_hw_require_child_php('HearthWriteCoreads.php');
+}
+if (!function_exists('hw_chapter_digest_send_batch')) {
+    kchw_hw_require_child_php('HearthWriteChapterDigest.php');
+}
+if (!function_exists('hw_author_memberships_install')) {
+    kchw_hw_require_child_php('HearthWriteAdvanceChapters.php');
+}
+if (!function_exists('hw_volume_stub_info')) {
+    kchw_hw_require_child_php('HearthWriteStubbedVolumes.php');
+}
+if (!function_exists('hw_cover_builder_palettes')) {
+    kchw_hw_require_child_php('HearthWriteCoverBuilder.php');
+}
+kchw_hw_require_child_php('HearthWriteOfflinePwa.php');
 if (!function_exists('hw_launch_pages_ensure') && kchw_hw_should_load_frontend_module(['launch'])) {
     kchw_hw_require_child_php('HearthWriteLaunchPages.php');
 }
@@ -517,10 +536,16 @@ if (!function_exists('hw_cosmetics_install')) {
 if (!function_exists('hw_cosmetics_earn_evaluate')) {
     kchw_hw_require_child_php('HearthWriteCosmeticsEarn.php');
 }
+if (!function_exists('hw_cosmetics_loadout_snapshot') && kchw_hw_should_load_frontend_module(['cosmetics'])) {
+    kchw_hw_require_child_php('HearthWriteCosmeticsLoadout.php');
+}
 if (!function_exists('hw_cosmetics_shortcode') && kchw_hw_should_load_frontend_module(['cosmetics'])) {
     kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
 }
 if (!function_exists('hw_cosmetics_ajax_require') && kchw_hw_should_load_frontend_module([])) {
+    if (!function_exists('hw_cosmetics_loadout_snapshot')) {
+        kchw_hw_require_child_php('HearthWriteCosmeticsLoadout.php');
+    }
     kchw_hw_require_child_php('HearthWriteCosmeticsAjax.php');
 }
 if (!function_exists('hw_ad_campaign_placements')) {
@@ -1169,6 +1194,9 @@ add_action('wp', static function () {
         !function_exists('hw_cosmetics_shortcode')
         && ($slug === 'cosmetics' || has_shortcode($content, 'hearthwrite_cosmetics'))
     ) {
+        if (!function_exists('hw_cosmetics_loadout_snapshot')) {
+            kchw_hw_require_child_php('HearthWriteCosmeticsLoadout.php');
+        }
         kchw_hw_require_child_php('HearthWriteCosmeticsRender.php');
     }
     if (

@@ -48,7 +48,7 @@ export function DeskRail({ manuscript, onNewComponent }: { manuscript: ReactNode
   const indexCategories = payload.index_categories || [];
   const indexCategory = indexCategories.find((row) => row.id === indexId);
 
-  const entities = payload.entities.filter((row) => row.attrs?.kind !== "axis_scale" && row.entity_type !== "timeline_event" && row.entity_type !== "map" && row.entity_type !== "map_marker");
+  const entities = payload.entities.filter((row) => row.attrs?.kind !== "axis_scale" && row.entity_type !== "timeline_event" && row.entity_type !== "map" && row.entity_type !== "map_marker" && row.entity_type !== "piece_folder");
   const notes = payload.notes;
   const outline = entities.filter((row) => row.entity_type === "outline_item" || row.entity_type === "outline_stage");
   const groups: { id: CodexKind; label: string; rows: { id: number; title: string; entity?: EntityRow }[] }[] = [

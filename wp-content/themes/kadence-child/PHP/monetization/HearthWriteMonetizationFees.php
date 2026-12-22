@@ -43,6 +43,20 @@ if (!function_exists('hw_monetization_fee_bps_tips')) {
     }
 }
 
+if (!function_exists('hw_monetization_fee_bps_advance_chapters')) {
+    /** Advance / early-access chapters — platform share (default 20%; v3.4). */
+    function hw_monetization_fee_bps_advance_chapters() {
+        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_advance_chapters', 2000)));
+    }
+}
+
+if (!function_exists('hw_monetization_fee_bps_author_memberships')) {
+    /** Author memberships — platform share (default 10%; v3.4). */
+    function hw_monetization_fee_bps_author_memberships() {
+        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_author_memberships', 1000)));
+    }
+}
+
 if (!function_exists('hw_monetization_fee_bps_payout')) {
     /**
      * Creator Stripe percentage cash-out cut (default 0%; v3.4).
@@ -77,8 +91,6 @@ if (!function_exists('hw_stripe_payout_free_monthly_min_embers')) {
     /**
      * Minimum Embers for a free monthly payout (platform absorbs Stripe Connect fee).
      * Default 5,000 = $50 at 1¢/Ember (v3.4).
-     * @param mixed $user_id
-     * @return mixed
      */
     function hw_stripe_payout_free_monthly_min_embers($user_id = 0) {
         return max(1, (int) apply_filters('hw_stripe_payout_free_monthly_min_embers', 5000, absint($user_id)));
@@ -89,8 +101,6 @@ if (!function_exists('hw_stripe_payout_early_fee_cents')) {
     /**
      * Flat Stripe Connect pass-through fee (cents) for early withdrawals
      * between payout_min ($20) and free_monthly_min ($50). Default 250 = $2.50 (v3.4).
-     * @param mixed $user_id
-     * @return mixed
      */
     function hw_stripe_payout_early_fee_cents($user_id = 0) {
         return max(0, (int) apply_filters('hw_stripe_payout_early_fee_cents', 250, absint($user_id)));
@@ -136,8 +146,6 @@ if (!function_exists('hw_monetization_buyer_fee_cents')) {
     /**
      * Buyer-paid card processing fee added on top of listed price (Principle 9, v3.4).
      * Default: ceil(listed_cents * 2.9%) + 30 cents.
-     * @param mixed $listed_cents
-     * @return mixed
      */
     function hw_monetization_buyer_fee_cents($listed_cents) {
         $listed_cents = max(0, (int) $listed_cents);

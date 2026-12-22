@@ -11,6 +11,73 @@
   --hw-lift-spine: -9px;
 }
 
+/* ---------- Cross-document View Transitions (smooth WordPress & SPA navigation) ---------- */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes hw-vt-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@keyframes hw-vt-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+::view-transition-old(root) {
+  animation: hw-vt-out 200ms var(--hw-ease-out) both;
+}
+
+::view-transition-new(root) {
+  animation: hw-vt-in 260ms var(--hw-ease-out) both;
+}
+
+/* ---------- Blur-dissolve panel entrance & skeleton shimmer ---------- */
+@keyframes hw-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hw-skeleton-sweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes hw-btn-sheen {
+  from {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  to {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
 /* ---------- Shared ambient & reward keyframes (GPU-composited only) ---------- */
 @keyframes hw-ember-rise {
   0% {
@@ -195,11 +262,33 @@
   animation: hw-card-settle 180ms var(--hw-ease-out) both;
 }
 
+.hw-fx-blur-in {
+  animation: hw-blur-in 320ms var(--hw-ease-out) both;
+}
+
+.hw-skeleton {
+  border-radius: var(--radius);
+  background: linear-gradient(
+    110deg,
+    var(--well) 25%,
+    color-mix(in srgb, var(--control) 75%, var(--paper) 8%) 50%,
+    var(--well) 75%
+  );
+  background-size: 200% 100%;
+  animation: hw-skeleton-sweep 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
   .hw-fx-embers__mote,
   .hw-fx-sparkles__glint,
   .hw-fx-pop,
-  .hw-fx-settle {
+  .hw-fx-settle,
+  .hw-fx-blur-in,
+  .hw-skeleton {
     animation: none !important;
   }
   .hw-fx-embers__mote,

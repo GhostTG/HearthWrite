@@ -467,5 +467,68 @@
   applyDisplay();
   syncOpenState();
   adoptAccountTheme();
+  // Phase F: Built-in Web Speech TTS Companion & PWA Offline Chapter Cache.
+  var ttsRates = [1.0, 1.25, 1.5, 0.85];
+  var ttsRateIdx = 0;
+  var ttsBtn = document.querySelector('[data-hw-tts-toggle]');
+  var ttsRateBtn = document.querySelector('[data-hw-tts-rate]');
+  if (ttsBtn && typeof window.speechSynthesis !== 'undefined') {
+    var stopTts = function () {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      ttsBtn.setAttribute('aria-pressed', 'false');
+      ttsBtn.textContent = 'Play';
+    };
+    ttsBtn.addEventListener('click', function () {
+      if (ttsBtn.getAttribute('aria-pressed') === 'true') {
+        stopTts();
+        return;
+      }
+      var bodyEl = document.querySelector('.hw-chapter-body');
+      var txt = bodyEl ? String(bodyEl.innerText || bodyEl.textContent || '').trim() : '';
+      if (!txt) return;
+      stopTts();
+      var utt = new SpeechSynthesisUtterance(txt.slice(0, 32000));
+      utt.rate = ttsRates[ttsRateIdx] || 1.0;
+      utt.onend = stopTts;
+      utt.onerror = stopTts;
+      ttsBtn.setAttribute('aria-pressed', 'true');
+      ttsBtn.textContent = 'Stop';
+      window.speechSynthesis.speak(utt);
+    });
+    if (ttsRateBtn) {
+      ttsRateBtn.addEventListener('click', function () {
+        ttsRateIdx = (ttsRateIdx + 1) % ttsRates.length;
+        ttsRateBtn.textContent = String(ttsRates[ttsRateIdx].toFixed(ttsRates[ttsRateIdx] % 1 === 0 ? 1 : 2)) + '×';
+      });
+    }
+    window.addEventListener('beforeunload', stopTts);
+  }
+
+  var offlineBtn = document.querySelector('[data-hw-offline-save]');
+  if (offlineBtn && 'serviceWorker' in navigator) {
+    offlineBtn.addEventListener('click', function () {
+      var swUrl = String(offlineBtn.getAttribute('data-sw-url') || '');
+      if (!swUrl) return;
+      offlineBtn.disabled = true;
+      offlineBtn.textContent = 'Saving…';
+      var urls = [window.location.href];
+      var nextLink = document.querySelector('[data-hw-rd-next]');
+      if (nextLink && nextLink.getAttribute('href')) {
+        urls.push(String(nextLink.getAttribute('href')));
+      }
+      navigator.serviceWorker.register(swUrl, { scope: '/' }).then(function (reg) {
+        var sw = reg.active || reg.waiting || reg.installing;
+        if (sw) {
+          sw.postMessage({ type: 'HW_CACHE_URLS', urls: urls });
+        }
+        offlineBtn.textContent = 'Saved offline';
+      }).catch(function () {
+        offlineBtn.textContent = 'Unavailable';
+      }).finally(function () {
+        offlineBtn.disabled = false;
+      });
+    });
+  }
+
   if (dock) dock.hidden = false;
 })();

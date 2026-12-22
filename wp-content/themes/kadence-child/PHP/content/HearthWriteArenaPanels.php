@@ -456,6 +456,14 @@ function hw_arena_render_entry_panel($submission_id): string {
                 <article class="wp2-prose hw-arena-entry__body">
                     <?php echo wp_kses_post(wpautop((string) ($sub['content'] ?? ''))); ?>
                 </article>
+                <?php
+                $author_serial_html = function_exists('hw_arena_render_author_serial_card')
+                    ? hw_arena_render_author_serial_card($author_id)
+                    : '';
+                if ($author_serial_html !== '') {
+                    echo $author_serial_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                }
+                ?>
                 <?php if ($comments_html !== ''): ?>
                     <section class="hw-arena-entry-comments" aria-label="<?php echo esc_attr__('Entry comments', 'default'); ?>">
                         <?php echo $comments_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

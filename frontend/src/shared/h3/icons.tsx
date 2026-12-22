@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Inline SVG components from the approved mockup (lib.py IC) + the G3 plank. */
 export function Arrow() {
   return (
@@ -28,16 +30,19 @@ export function Plank({
   l = 1,
   lx = "50%",
   className = "",
+  children,
 }: {
   l?: number;
   lx?: string;
   className?: string;
+  children?: ReactNode;
 }) {
   const cls = ["plank", className].filter(Boolean).join(" ");
   return (
     <div className={cls} aria-hidden="true" style={{ ["--l" as string]: l, ["--lx" as string]: lx }}>
       <div className="top" />
       <div className="lip" />
+      {children}
     </div>
   );
 }

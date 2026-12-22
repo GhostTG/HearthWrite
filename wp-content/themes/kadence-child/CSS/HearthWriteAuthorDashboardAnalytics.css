@@ -581,3 +581,70 @@
   .hw-author-dash .hw-an-tabs .lt { font-size: 18px; }
   .hw-an .ap-ch { grid-template-columns: 36px minmax(0, 1fr); }
 }
+
+.hw-an .hw-an-rh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hw-an .hw-an-rh-avg {
+  font: 600 14px/1 var(--ui);
+  color: var(--muted);
+}
+
+.hw-an .hw-an-rh-avg strong {
+  font: 700 20px/1 var(--disp);
+  color: var(--text);
+}
+
+.hw-an .hw-an-rh-cnt {
+  font: 600 12px/1 var(--ui);
+  color: var(--faint);
+}
+
+.hw-an .hw-an-diag {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.hw-an .hw-an-diag__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl, 8px);
+  background: var(--surface);
+  box-shadow: var(--clay-lift);
+}
+
+.hw-an .hw-an-diag__body {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.hw-an .hw-an-diag__body strong {
+  font: 700 13.5px/1.3 var(--ui);
+  color: var(--text);
+}
+
+.hw-an .hw-an-diag__body p {
+  margin: 0;
+  font: 400 13px/1.45 var(--ui);
+  color: var(--muted);
+}
+
+.hw-an .hw-an-promo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

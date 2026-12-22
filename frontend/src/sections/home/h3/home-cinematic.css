@@ -383,12 +383,21 @@ html.hw-h3-home .hw-h3 .page {
   z-index: 3;
 }
 .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; border-radius: 5px 5px 1px 1px; }
-.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 210ms var(--hw-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)); }
-.hw-h3 .hero.cin .s7 .cs { box-shadow: 3px 4px 10px -1px var(--shade-clay); transition: box-shadow 210ms ease; }
-.hw-h3 .hero.cin .s7:hover:not(.on) { transform: translateY(var(--hw-lift-spine, -9px)); }
-.hw-h3 .hero.cin .s7:hover:not(.on) .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 32%, transparent), 5px 12px 18px -4px var(--shade-clay); }
-.hw-h3 .hero.cin .s7.on { transform: translateY(-6px); }
-.hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent), 6px 10px 16px -4px var(--shade-clay); }
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7,
+.hw-h3 .hero.cin .s7 { display: block; flex: none; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; transition: transform 240ms var(--hw-ease-spring, cubic-bezier(0.22, 1.35, 0.36, 1)); will-change: transform; }
+.hw-h3 .hero.cin .s7 .cs { box-shadow: 3px 4px 10px -1px var(--shade-clay); transition: box-shadow 240ms ease, filter 240ms ease; }
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7:hover:not(.on),
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7:focus-visible:not(.on),
+.hw-h3 .hero.cin .s7:hover:not(.on),
+.hw-h3 .hero.cin .s7:focus-visible:not(.on) { transform: translateY(-14px); }
+.hw-h3 .hero.cin .s7:hover:not(.on) .cs,
+.hw-h3 .hero.cin .s7:focus-visible:not(.on) .cs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ledge-edge) 42%, transparent), 6px 18px 24px -4px var(--shade-clay); }
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7:active:not(.on),
+.hw-h3 .hero.cin .s7:active:not(.on) { transform: translateY(-10px); }
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on,
+html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
+.hw-h3 .hero.cin .s7.on { transform: translateY(-18px); }
+.hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 58%, transparent), 8px 22px 26px -4px var(--shade-clay); }
 .hw-h3 .hero.cin .s7.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pri-shine); box-shadow: 0 0 8px var(--ht-glow); }
 .hw-h3 .hero.cin.reduce .s7,
 .hw-h3 .hero.cin.reduce .alcove-rain,
@@ -417,6 +426,10 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .alcove-incense-hit {
   pointer-events: auto;
   cursor: pointer;
+}
+/* Botanical: only the tight transparent hit rects are clickable (chain, stray fronds & jar glass never steal clicks) */
+.hw-h3 .hero.cin .alcove-prop--fern .alcove-incense-hit > :not(rect) {
+  pointer-events: none;
 }
 
 @keyframes hw-spotlight-in {
@@ -744,24 +757,129 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-fern-fronds {
   animation: hw-alcove-fern-rustle 0.95s ease-out 1;
 }
+@keyframes hw-alcove-planter-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
+}
+@keyframes hw-alcove-ember-rise {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  20% { opacity: 0.88; }
+  85% { opacity: 0.42; }
+  100% { transform: translate(6px, -64px) scale(0.35); opacity: 0; }
+}
+@keyframes hw-alcove-terrarium-breathe {
+  0%, 100% { opacity: 0.62; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+.hw-h3 .hero.cin .alcove-scene {
+  overflow: visible;
+}
+.hw-h3 .hero.cin .alcove-scene-svg {
+  overflow: visible;
+}
+.hw-h3 .hero.cin .alcove-hanging-planter {
+  transform-origin: 52px -40px;
+  animation: hw-alcove-planter-sway 5.6s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-terrarium-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hw-alcove-terrarium-breathe 3.6s ease-in-out infinite;
+}
+
+/* Bell-jar terrarium click: sprig rustle + firefly flight loop + rising motes + glass glint sweep */
+@keyframes hw-alcove-jar-sprig {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-7deg); }
+  45% { transform: rotate(6deg); }
+  70% { transform: rotate(-3deg); }
+}
+@keyframes hw-alcove-jar-firefly {
+  0% { transform: translate(0, 0); }
+  22% { transform: translate(9px, -10px); }
+  46% { transform: translate(-6px, -18px); }
+  70% { transform: translate(-10px, -4px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes hw-alcove-jar-mote {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--jar-dx, 2px), -34px) scale(1.1); }
+}
+@keyframes hw-alcove-jar-glint {
+  0%, 100% { opacity: 0; }
+  35% { opacity: 1; }
+}
+.hw-h3 .hero.cin .alcove-jar-sprig {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.hw-h3 .hero.cin .alcove-jar-mote,
+.hw-h3 .hero.cin .alcove-jar-glint {
+  opacity: 0;
+}
+.hw-h3 .hero.cin .alcove-jar-mote--a { --jar-dx: -4px; }
+.hw-h3 .hero.cin .alcove-jar-mote--b { --jar-dx: 5px; }
+.hw-h3 .hero.cin .alcove-jar-mote--c { --jar-dx: 1px; }
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-sprig {
+  animation: hw-alcove-jar-sprig 1.1s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-firefly {
+  animation: hw-alcove-jar-firefly 2s ease-in-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-mote--a { animation: hw-alcove-jar-mote 1.6s ease-out 1; }
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-mote--b { animation: hw-alcove-jar-mote 1.8s ease-out 0.15s 1; }
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-mote--c { animation: hw-alcove-jar-mote 1.7s ease-out 0.3s 1; }
+.hw-h3 .hero.cin .alcove-scene.is-jar .alcove-jar-glint {
+  animation: hw-alcove-jar-glint 0.9s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-ember-spark {
+  pointer-events: none;
+  opacity: 0;
+}
+.hw-h3 .hero.cin .alcove-ember-spark--a { animation: hw-alcove-ember-rise 3.8s ease-out infinite; }
+.hw-h3 .hero.cin .alcove-ember-spark--b { animation: hw-alcove-ember-rise 4.6s ease-out -1.5s infinite; }
+.hw-h3 .hero.cin .alcove-ember-spark--c { animation: hw-alcove-ember-rise 4.1s ease-out -2.7s infinite; }
+
 .hw-h3 .hero.cin .alcove-prop-sparks { opacity: 0; }
 .hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-prop-sparks {
   animation: hw-alcove-sparks 1.1s ease-out 1;
 }
 
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-rain,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-smoke,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-ember-halo,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-moon-halo,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-eclipse-pulse,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-twinkle,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-harbor-glint,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-firefly,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-candle-flame,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-sand-stream,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-fern-fronds,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-hanging-planter,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-terrarium-glow,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-ember-spark,
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hw-h3 .hero.cin .alcove-rain,
-  .hw-h3 .hero.cin .alcove-smoke,
-  .hw-h3 .hero.cin .alcove-ember-halo,
-  .hw-h3 .hero.cin .alcove-moon-halo,
-  .hw-h3 .hero.cin .alcove-eclipse-pulse,
-  .hw-h3 .hero.cin .alcove-twinkle,
-  .hw-h3 .hero.cin .alcove-harbor-glint,
-  .hw-h3 .hero.cin .alcove-firefly,
-  .hw-h3 .hero.cin .alcove-candle-flame,
-  .hw-h3 .hero.cin .alcove-sand-stream,
-  .hw-h3 .hero.cin .alcove-fern-fronds,
-  .hw-h3 .hero.cin .cstreak .em.on.today {
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-rain,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-smoke,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-ember-halo,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-moon-halo,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-eclipse-pulse,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-twinkle,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-harbor-glint,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-firefly,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-candle-flame,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-sand-stream,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-fern-fronds,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-hanging-planter,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-terrarium-glow,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-ember-spark,
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .cstreak .em.on.today {
     animation: none !important;
   }
 }

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SocialPost } from "../../components/SocialPost";
+import { SocialSideNav } from "../../components/SocialSideNav";
+import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import { useToast } from "../../components/useToast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
 import { fetchFeed } from "../../islands/feed/fetchFeed";
 import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
-import { Icon } from "../../primitives/Icon";
 import { PostFocusView } from "../social/PostFocusView";
 import { FeedComposer } from "./FeedComposer";
-import { FeedLeftRail } from "./FeedLeftRail";
 import { FeedRightRail } from "./FeedRightRail";
 import { initials } from "./feedUtils";
 import { useFeedSidebar } from "./useFeedSidebar";
@@ -37,6 +37,7 @@ export function FeedApp({ boot }: FeedAppProps) {
   const [focusError, setFocusError] = useState("");
   const [composerType, setComposerType] = useState("writing_update");
   const [composerBody, setComposerBody] = useState("");
+  const [composerStory, setComposerStory] = useState<TaggedStoryOption | null>(null);
   const [posting, setPosting] = useState(false);
   const composerFieldRef = useRef<HTMLTextAreaElement>(null);
   const { showToast, ToastSlot } = useToast();
@@ -194,7 +195,11 @@ export function FeedApp({ boot }: FeedAppProps) {
     setPosting(true);
     const result = await postAjax<{ post?: PostDTO }>(
       "hw_social_post_create",
-      { body: composerBody.trim(), post_type: composerType },
+      {
+        body: composerBody.trim(),
+        post_type: composerType,
+        story_id: composerStory ? composerStory.id : undefined,
+      },
       boot,
     );
     setPosting(false);
@@ -206,6 +211,7 @@ export function FeedApp({ boot }: FeedAppProps) {
       previous ? { ...previous, items: [result.data!.post!, ...previous.items] } : previous,
     );
     setComposerBody("");
+    setComposerStory(null);
   }
 
   const mine = initials(boot.displayName || "");
@@ -240,55 +246,50 @@ export function FeedApp({ boot }: FeedAppProps) {
           />
         ) : (
           <>
-          <div className="lib-top">
-            <h1 className="lib-h1">Feed</h1>
-            <div className="lib-top-r">
-              <a className="cbtn" href={boot.messagesUrl || "/messages/"}>
-                <Icon name="envelope" size="sm" />
-                Messages
-              </a>
-              <button
-                type="button"
-                className="cbtn pri"
-                onClick={() => composerFieldRef.current?.focus()}
-              >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
-                New post
-              </button>
-            </div>
-          </div>
-          <div className="m2f-cols">
-            <FeedLeftRail boot={boot} myCommunities={myCommunities} />
-            <div className="m2f-mid">
-              <div className="lib-tabs" role="tablist" aria-label="Feed" data-hw-section="feed.stream">
-                {([
-                  ["for_you", "For You"],
-                  ["following", "Following"],
-                  ["communities", "Communities"],
-                ] as Array<[FeedTab, string]>).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    className={tab === value ? "lib-tab on" : "lib-tab"}
-                    aria-selected={tab === value}
-                    onClick={() => {
-                      setLoading(true);
-                      setError("");
-                      setTab(value);
-                    }}
-                  >
-                    <span className="lt">{label}</span>
-                  </button>
-                ))}
+          <div className="m2f-cols m2f-cols--shell">
+            <SocialSideNav boot={boot} active="activity" myCommunities={myCommunities} />
+            <div className="m2f-mid m2f-stream" data-hw-section="feed.stream">
+              <div className="m2f-stream-head">
+                <div className="m2f-stream-tabs" role="tablist" aria-label="Activity feed">
+                  {([
+                    ["for_you", "For You"],
+                    ["following", "Following"],
+                    ["communities", "Communities"],
+                  ] as Array<[FeedTab, string]>).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      className={tab === value ? "m2f-stream-tab is-active" : "m2f-stream-tab"}
+                      aria-selected={tab === value}
+                      onClick={() => {
+                        setLoading(true);
+                        setError("");
+                        setTab(value);
+                      }}
+                    >
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="cbtn pri sm m2f-compose-jump"
+                  onClick={() => composerFieldRef.current?.focus()}
+                >
+                  New post
+                </button>
               </div>
               <FeedComposer
+                restUrl={boot.restUrl}
                 mine={mine}
                 fieldRef={composerFieldRef}
                 body={composerBody}
                 onBodyChange={setComposerBody}
                 type={composerType}
                 onTypeChange={setComposerType}
+                story={composerStory}
+                onStoryChange={setComposerStory}
                 posting={posting}
                 onSubmit={() => void submitPost()}
               />
@@ -304,14 +305,15 @@ export function FeedApp({ boot }: FeedAppProps) {
                       : "Nothing here yet — explore communities to get started."}
                   </p>
                 ) : (
-                  payload.items.map((post) => (
-                    <SocialPost
-                      key={post.id}
-                      className="lib-slab m2f-post"
-                      post={post}
-                      showReason
-                      onVote={boot.loggedIn ? votePost : undefined}
-                      voting={busyId === post.id}
+                  <div className="m2f-stream-list">
+                    {payload.items.map((post) => (
+                      <SocialPost
+                        key={post.id}
+                        className="m2f-post m2f-post--stream"
+                        post={post}
+                        showReason
+                        onVote={boot.loggedIn ? votePost : undefined}
+                        voting={busyId === post.id}
                         onOpenPost={(p) => {
                           setFocusPost(null);
                           setFocusLoading(true);
@@ -342,8 +344,9 @@ export function FeedApp({ boot }: FeedAppProps) {
                           });
                           return rows;
                         }}
-                    />
-                  ))
+                      />
+                    ))}
+                  </div>
                 )
               ) : null}
             </div>

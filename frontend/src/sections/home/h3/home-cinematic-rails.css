@@ -33,7 +33,9 @@ html.hw-h3-home .hw-h3 .W .shelf.clay-rail .snav {
   box-shadow: var(--h44-btn-shadow);
   border: 0;
 }
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail { --cw: calc((100cqw - 28px - 6 * 16px) / 7); }
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
+  --cw: calc((100cqw - 28px - 6 * 16px) / 7);
+}
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin {
   gap: 16px;
   justify-content: flex-start;
@@ -57,7 +59,7 @@ html.hw-h3-home .hw-h3 .cplank .lip {
 }
 /* Story shelf container & full-bleed flush plank fit */
 html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .cspr {
-  padding: 14px 0 0;
+  padding: 24px 0 0;
   overflow: hidden;
 }
 html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .ssrow {
@@ -740,7 +742,9 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
 /* ---- Widescreen layout (1600px cap) ---- */
 @media (min-width: 1560px) {
   html.hw-h3-home .hw-h3 .sec { margin-top: 44px; }
-  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail { --cw: calc((100cqw - 28px - 7 * 16px) / 8); }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
+    --cw: calc((100cqw - 28px - 7 * 16px) / 8);
+  }
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 16px; }
   .hw-h3 .tr1-stage,
   .hw-h3 .tr1-under { grid-template-columns: 560px minmax(0, 1fr); gap: 28px; }
@@ -766,7 +770,9 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
 }
 
 @media (max-width: 720px) {
-  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail { --cw: 152px; }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
+    --cw: 152px;
+  }
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 12px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(button, .cbtn, .lnk, .bg-tab, .bg-tab-go, .tr1-lead-btn, .pbtn, .plk) {
     min-width: 44px;

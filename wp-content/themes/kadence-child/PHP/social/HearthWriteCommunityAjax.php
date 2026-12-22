@@ -114,7 +114,7 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     $has_spoiler_col = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM %i LIKE %s", $topics_table, 'spoiler_chapter'));
     if (!$has_spoiler_col) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
-        $wpdb->query($wpdb->prepare('ALTER TABLE %i ADD COLUMN spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0 AFTER topic_kind', $topics_table));
+        $wpdb->query("ALTER TABLE {$topics_table} ADD COLUMN spoiler_chapter INT UNSIGNED NOT NULL DEFAULT 0 AFTER topic_kind");
         $has_spoiler_col = true;
     }
     $now = current_time('mysql');
@@ -134,9 +134,10 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
         'created_at' => $now,
     ];
     $insert_fmt = ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s'];
-    // The column is ensured above, so the spoiler field is always written.
-    $insert_data['spoiler_chapter'] = $scope_type === 'story' ? $spoiler_chapter : 0;
-    $insert_fmt[] = '%d';
+    if ($has_spoiler_col) {
+        $insert_data['spoiler_chapter'] = $scope_type === 'story' ? $spoiler_chapter : 0;
+        $insert_fmt[] = '%d';
+    }
     $wpdb->insert($topics_table, $insert_data, $insert_fmt);
     $id = (int) $wpdb->insert_id;
     if ($scope_type !== 'platform') {

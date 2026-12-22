@@ -628,7 +628,18 @@ if (!function_exists('hw_chapter_is_gated')) {
         if ($chapter_id <= 0) {
             return false;
         }
-        return (bool) get_post_meta($chapter_id, 'hw_chapter_paid_gate', true);
+        if (!(bool) get_post_meta($chapter_id, 'hw_chapter_paid_gate', true)) {
+            return false;
+        }
+        // Automatically unlock once the scheduled public release timestamp passes.
+        $release = (string) get_post_meta($chapter_id, 'hw_chapter_public_release_at', true);
+        if ($release !== '') {
+            $ts = strtotime($release);
+            if ($ts && $ts <= time()) {
+                return false;
+            }
+        }
+        return true;
     }
 }
 
@@ -645,8 +656,17 @@ if (!function_exists('hw_can_read_chapter')) {
         if ($user_id <= 0) {
             return false;
         }
-        $story_id = (int) get_post_meta($chapter_id, 'story_id', true);
-        if ($story_id > 0 && ((int) get_post_field('post_author', $story_id) === $user_id || user_can($user_id, 'edit_post', $story_id))) {
+        $story_id = function_exists('hw_chapter_get_story_id')
+            ? (int) hw_chapter_get_story_id($chapter_id)
+            : (int) get_post_meta($chapter_id, 'story', true);
+        if ($story_id <= 0) {
+            $story_id = (int) get_post_meta($chapter_id, 'story_id', true);
+        }
+        $author_id = $story_id > 0 ? (int) get_post_field('post_author', $story_id) : 0;
+        if ($story_id > 0 && ($author_id === $user_id || user_can($user_id, 'edit_post', $story_id))) {
+            return true;
+        }
+        if ($author_id > 0 && function_exists('hw_author_membership_user_is_active') && hw_author_membership_user_is_active($user_id, $author_id)) {
             return true;
         }
         global $wpdb;

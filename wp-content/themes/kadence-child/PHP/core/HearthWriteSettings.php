@@ -668,25 +668,27 @@ if (!function_exists('hw_settings_shortcode')) {
         $uid = get_current_user_id();
         $user = get_userdata($uid);
         $current = function_exists('hw_ui_theme_get') ? hw_ui_theme_get($uid) : 'ember';
+        $motion_now = function_exists('hw_ui_motion_get') ? hw_ui_motion_get($uid) : 'on';
+        $cursor_fx_now = function_exists('hw_cursor_fx_scope_get') ? hw_cursor_fx_scope_get($uid) : 'activities';
         if ($current === 'cinder') { $current = 'ember'; }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
-        $owned_themes = function_exists('hw_ui_theme_owned_catalog') ? hw_ui_theme_owned_catalog($uid) : $catalog;
-        $theme_part_labels = function_exists('hw_ui_theme_part_keys') ? hw_ui_theme_part_keys() : [];
-        $theme_parts = function_exists('hw_ui_theme_parts_get') ? hw_ui_theme_parts_get($uid) : [];
-        $cursor_fx_scope = hw_cursor_fx_get($uid);
         $scheme_now = function_exists('hw_ui_scheme_get') ? hw_ui_scheme_get($uid, $current) : 'light';
-        $tile_now = $scheme_now === 'dark' ? 'dark' : ($current === 'parchment' ? 'sepia' : 'light');
-        /* Color mode tiles preserve the currently equipped theme pack ($current) while flipping scheme. */
-        $active_pack_for_tiles = isset($catalog[$current]) ? $current : 'ember';
+        $tile_now = $current === 'ember' ? ($scheme_now === 'light' ? 'light' : 'dark') : $current;
+        /* Settings tiles map onto live packs: Dark/Light = Walnut Hearth (ember), plus free living room themes. */
         $theme_tiles = [
-            'dark' => ['label' => __('Dark', 'default'), 'pack' => $active_pack_for_tiles, 'scheme' => 'dark'],
-            'light' => ['label' => __('Light', 'default'), 'pack' => $active_pack_for_tiles, 'scheme' => 'light'],
-            'sepia' => ['label' => __('Sepia', 'default'), 'pack' => 'parchment', 'scheme' => 'light'],
+            'dark' => ['label' => __('Walnut Hearth (Dark)', 'default'), 'pack' => 'ember', 'scheme' => 'dark'],
+            'light' => ['label' => __('Walnut Hearth (Light)', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
+            'obsidian' => ['label' => __('Obsidian (True Dark)', 'default'), 'pack' => 'obsidian', 'scheme' => 'dark'],
+            'midnight' => ['label' => __('Midnight Slate', 'default'), 'pack' => 'midnight', 'scheme' => 'dark'],
+            'botanical' => ['label' => __('Botanical Study', 'default'), 'pack' => 'botanical', 'scheme' => 'dark'],
         ];
         foreach ($theme_tiles as $tile_id => $tile) {
             if ($catalog && !isset($catalog[$tile['pack']])) {
                 unset($theme_tiles[$tile_id]);
             }
+        }
+        if (!isset($theme_tiles[$tile_now])) {
+            $tile_now = 'dark';
         }
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
@@ -778,7 +780,7 @@ if (!function_exists('hw_settings_shortcode')) {
                     <?php endif; ?>
                     <a class="hw-settings__rail-link is-active" href="#appearance" data-hw-settings-nav="appearance">
                         <strong><?php esc_html_e('Appearance', 'default'); ?></strong>
-                        <small><?php esc_html_e('Color mode & owned themes', 'default'); ?></small>
+                        <small><?php esc_html_e('Site color theme', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#account" data-hw-settings-nav="account">
                         <strong><?php esc_html_e('Account', 'default'); ?></strong>
@@ -789,7 +791,7 @@ if (!function_exists('hw_settings_shortcode')) {
                         <small><?php esc_html_e('Profile & reading content', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#genres" data-hw-settings-nav="genres">
-                        <strong><?php esc_html_e('Genres', 'default'); ?></strong>
+                        <strong><?php esc_html_e('Genre preferences', 'default'); ?></strong>
                         <small><?php esc_html_e('Shelves that shape discovery', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#notifications" data-hw-settings-nav="notifications">
@@ -818,7 +820,26 @@ if (!function_exists('hw_settings_shortcode')) {
 
                         <form class="hw-settings__appearance-form" data-hw-settings-appearance>
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
-                                <?php foreach ($theme_tiles as $tile_id => $tile) : ?>
+                                <?php foreach ($theme_tiles as $tile_id => $tile) :
+                                    $tile_sw = '';
+                                    if ($tile_id !== 'dark' && $tile_id !== 'light' && !empty($catalog[$tile['pack']]['swatch'])) {
+                                        $sw = $catalog[$tile['pack']]['swatch'];
+                                        $sw_bg = sanitize_hex_color((string) ($sw['bg'] ?? ''));
+                                        $sw_a  = sanitize_hex_color((string) ($sw['accent'] ?? ''));
+                                        $sw_tx = sanitize_hex_color((string) ($sw['text'] ?? ''));
+                                        if ($sw_bg && $sw_a && $sw_tx) {
+                                            $tile_sw = sprintf(
+                                                '--sw-bg:%s;--sw-a:%s;--sw-b:color-mix(in srgb,%s 36%%,%s);--sw-c:color-mix(in srgb,%s 20%%,%s);',
+                                                $sw_bg,
+                                                $sw_a,
+                                                $sw_tx,
+                                                $sw_bg,
+                                                $sw_tx,
+                                                $sw_bg
+                                            );
+                                        }
+                                    }
+                                ?>
                                     <label class="hw-settings__theme">
                                         <input
                                             type="radio"
@@ -830,7 +851,7 @@ if (!function_exists('hw_settings_shortcode')) {
                                             data-hw-settings-theme
                                         />
                                         <span class="hw-settings__theme-card">
-                                            <span class="hw-settings__theme-preview" data-tile="<?php echo esc_attr($tile_id); ?>" aria-hidden="true">
+                                            <span class="hw-settings__theme-preview" data-tile="<?php echo esc_attr($tile_id); ?>"<?php echo $tile_sw !== '' ? ' style="' . esc_attr($tile_sw) . '"' : ''; ?> aria-hidden="true">
                                                 <i></i><i></i><i></i><i></i>
                                             </span>
                                             <span class="hw-settings__theme-meta">
@@ -841,90 +862,46 @@ if (!function_exists('hw_settings_shortcode')) {
                                     </label>
                                 <?php endforeach; ?>
                             </div>
+                            <div class="hw-settings__motion-row">
+                                <span class="hw-settings__motion-label"><?php esc_html_e('Scene animations', 'default'); ?></span>
+                                <div class="hw-settings__motion-seg" role="radiogroup" aria-label="<?php esc_attr_e('Scene animations', 'default'); ?>">
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="motion" value="on" <?php checked($motion_now, 'on'); ?> />
+                                        <span><?php esc_html_e('On', 'default'); ?></span>
+                                    </label>
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="motion" value="reduced" <?php checked($motion_now, 'reduced'); ?> />
+                                        <span><?php esc_html_e('Reduced', 'default'); ?></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="hw-settings__motion-row">
+                                <span class="hw-settings__motion-label"><?php esc_html_e('Interactive cursor', 'default'); ?></span>
+                                <div class="hw-settings__motion-seg" role="radiogroup" aria-label="<?php esc_attr_e('Interactive cursor', 'default'); ?>">
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="cursor_fx" value="off" <?php checked($cursor_fx_now, 'off'); ?> />
+                                        <span><?php esc_html_e('Off', 'default'); ?></span>
+                                    </label>
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="cursor_fx" value="activities" <?php checked($cursor_fx_now, 'activities'); ?> />
+                                        <span><?php esc_html_e('Activities', 'default'); ?></span>
+                                    </label>
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="cursor_fx" value="studio" <?php checked($cursor_fx_now, 'studio'); ?> />
+                                        <span><?php esc_html_e('Studio', 'default'); ?></span>
+                                    </label>
+                                    <label class="hw-settings__motion-opt">
+                                        <input type="radio" name="cursor_fx" value="everywhere" <?php checked($cursor_fx_now, 'everywhere'); ?> />
+                                        <span><?php esc_html_e('Everywhere', 'default'); ?></span>
+                                    </label>
+                                </div>
+                            </div>
                             <p class="hw-settings__note"><?php esc_html_e('The header toggle flips between light and dark within your current theme. Changes apply immediately and follow you across devices.', 'default'); ?></p>
                             <div class="hw-settings__actions">
                                 <button type="submit" class="hw-settings__btn hw-settings__btn--primary hw-settings__sr"><?php esc_html_e('Save appearance', 'default'); ?></button>
                                 <?php hw_settings_render_field_msg('appearance'); ?>
                             </div>
                         </form>
-
-                        <?php if ($owned_themes !== []) : ?>
-                            <div class="hw-settings__themes" data-hw-settings-owned-themes>
-                                <div class="hw-settings__themes-head">
-                                    <div class="hw-settings__themes-title">
-                                        <h3><?php esc_html_e('Owned themes', 'default'); ?></h3>
-                                        <span class="hw-settings__themes-count"><?php echo esc_html(number_format_i18n(count($owned_themes))); ?></span>
-                                    </div>
-                                    <a class="hw-settings__themes-shop" href="<?php echo esc_url(home_url('/cosmetics/')); ?>"><?php esc_html_e('Browse Shop', 'default'); ?></a>
-                                </div>
-
-                                <?php if ($theme_part_labels !== []) : ?>
-                                    <div class="hw-settings__theme-parts" data-hw-settings-theme-parts>
-                                        <span class="hw-settings__theme-parts-lbl"><?php esc_html_e('Active theme parts', 'default'); ?></span>
-                                        <div class="hw-settings__theme-parts-list">
-                                            <?php foreach ($theme_part_labels as $pkey => $plabel) :
-                                                $checked = !array_key_exists($pkey, $theme_parts) || !empty($theme_parts[$pkey]);
-                                                ?>
-                                                <label class="hw-settings__part-toggle">
-                                                    <input type="checkbox" data-hw-settings-part-toggle="<?php echo esc_attr($pkey); ?>" <?php checked($checked); ?> />
-                                                    <span><?php echo esc_html($plabel); ?></span>
-                                                </label>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    </div>
-                                <?php endif; ?>
-
-                                <div class="hw-settings__owned-grid">
-                                    <?php foreach ($owned_themes as $tkey => $tinfo) :
-                                        $is_active = ($tkey === $current);
-                                        $win_url = (string) ($tinfo['window_url'] ?? '');
-                                        $attrs = is_array($tinfo['attributes'] ?? null) ? $tinfo['attributes'] : [];
-                                        ?>
-                                        <article class="hw-settings__owned-card<?php echo $is_active ? ' is-equipped' : ''; ?>" data-hw-settings-theme-card="<?php echo esc_attr($tkey); ?>">
-                                            <div class="hw-settings__owned-media">
-                                                <?php if ($win_url !== '') : ?>
-                                                    <img src="<?php echo esc_url($win_url); ?>" alt="" loading="lazy" decoding="async" />
-                                                <?php else : ?>
-                                                    <span class="hw-settings__owned-default" aria-hidden="true"></span>
-                                                <?php endif; ?>
-                                            </div>
-                                            <div class="hw-settings__owned-body">
-                                                <div class="hw-settings__owned-top">
-                                                    <h4><?php echo esc_html((string) ($tinfo['label'] ?? $tkey)); ?></h4>
-                                                    <span class="hw-settings__owned-badge" data-hw-settings-theme-badge><?php echo $is_active ? esc_html__('Active', 'default') : esc_html__('Owned', 'default'); ?></span>
-                                                </div>
-                                                <?php if ($attrs !== []) : ?>
-                                                    <div class="hw-settings__owned-attrs">
-                                                        <?php foreach ($attrs as $attr_label) : ?>
-                                                            <span class="hw-settings__owned-attr"><?php echo esc_html((string) $attr_label); ?></span>
-                                                        <?php endforeach; ?>
-                                                    </div>
-                                                <?php endif; ?>
-                                                <button
-                                                    type="button"
-                                                    class="hw-settings__owned-btn<?php echo $is_active ? ' is-equipped' : ''; ?>"
-                                                    data-hw-settings-equip-theme="<?php echo esc_attr($tkey); ?>"
-                                                    <?php disabled($is_active); ?>
-                                                ><?php echo $is_active ? esc_html__('Equipped', 'default') : esc_html__('Equip theme', 'default'); ?></button>
-                                            </div>
-                                        </article>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="hw-settings__cursor-fx">
-                            <h3 id="hw-settings-cursor-title"><?php esc_html_e('Interactive cursor', 'default'); ?></h3>
-                            <div class="hw-settings__cursor-grid" role="radiogroup" aria-labelledby="hw-settings-cursor-title">
-                                <?php foreach (hw_cursor_fx_scopes() as $scope => $label) : ?>
-                                    <label class="hw-settings__cursor-option">
-                                        <input class="hw-settings__sr" type="radio" name="hw_cursor_fx" value="<?php echo esc_attr($scope); ?>" <?php checked($cursor_fx_scope, $scope); ?> data-hw-settings-cursor-fx>
-                                        <span><?php echo esc_html($label); ?></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                            <div role="status"><?php hw_settings_render_field_msg('cursor-fx'); ?></div>
-                        </div>
                     </section>
 
                     <section class="hw-settings__panel" id="account" data-hw-settings-panel="account" hidden>

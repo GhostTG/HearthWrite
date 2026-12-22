@@ -1,5 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { AtlasBase } from "./presets";
+import type { WorldSetting } from "./mapModel";
+import { drawTier3Asset } from "./tier3Assets";
+import { defaultTier3AssetForBrush, getTier3VariantsForBrush } from "./tier3BrushMap";
 import {
   BUILDER_TOOLS_BY_PRESET,
   SCULPT_BIOMES,
@@ -12,6 +15,19 @@ import { ToolIcon } from "./atlasSurfaceShared";
 import { TOOLS, type Tool } from "./atlasSurfaceTypes";
 
 export type EditMode = "select_obj" | "place" | "path" | "area" | "erase";
+
+/** Live mini Tier 3 procedural asset preview thumbnail for the Edit Asset Browser & Variation picker. */
+function Tier3MiniThumb({ assetId }: { assetId: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawTier3Asset(ctx, assetId, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.78, 0, `thumb:${assetId}`);
+  }, [assetId]);
+  return <canvas ref={ref} width={44} height={44} style={{ width: "28px", height: "28px", display: "block" }} aria-hidden="true" />;
+}
 
 /** Crisp inline SVG thumbnail preview for each builder tool/asset card in the Asset Browser. */
 function AssetGlyph({ id }: { id: SculptBrush }) {
@@ -80,6 +96,18 @@ function AssetGlyph({ id }: { id: SculptBrush }) {
     case "orb_moon":
     case "orb_station":
       return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6" fill="currentColor" opacity="0.3" stroke="currentColor" strokeWidth="1.5"/><ellipse cx="14" cy="14" rx="11" ry="3.5" fill="none" stroke="currentColor" strokeWidth="1.3" transform="rotate(-18 14 14)"/></svg>;
+    case "orb_blackhole":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="5" fill="currentColor"/><ellipse cx="14" cy="14" rx="11" ry="4" fill="none" stroke="currentColor" strokeWidth="1.6" transform="rotate(-15 14 14)"/></svg>;
+    case "orb_wormhole":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 2"/><circle cx="14" cy="14" r="5" fill="currentColor" opacity="0.3" stroke="currentColor" strokeWidth="1.4"/></svg>;
+    case "orb_comet":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="19" cy="9" r="3.5" fill="currentColor" opacity="0.8"/><path d="M16 12 L5 23M18 13 L9 24M15 10 L4 19" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.65"/></svg>;
+    case "orb_pulsar":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4" fill="currentColor"/><path d="M4 4 L24 24M14 2v24M2 14h24" stroke="currentColor" strokeWidth="1.3" opacity="0.7"/></svg>;
+    case "orb_warpgate":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,3 24,9 24,19 14,25 4,19 4,9" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.6"/><circle cx="14" cy="14" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>;
+    case "orb_shipyard":
+      return <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="10" width="20" height="8" rx="1" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.5"/><path d="M9 6v16M19 6v16" stroke="currentColor" strokeWidth="1.5"/></svg>;
     default:
       return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="8" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2"/></svg>;
   }
@@ -179,24 +207,38 @@ export function AtlasToolRail({
 
 export function AtlasAssetBrowser({
   preset,
+  setting = "fantasy",
   editMode,
   activeBrush,
+  activeVariantId,
+  autoCycleVariants = true,
   sculptOps,
   selectedOpId,
   onPickBrush,
+  onPickVariant,
+  onToggleAutoCycle,
   onSelectOp,
   onDeleteOp,
 }: {
   preset: AtlasBase;
+  setting?: WorldSetting;
   editMode: EditMode;
   activeBrush: SculptBrush;
+  activeVariantId?: string;
+  autoCycleVariants?: boolean;
   sculptOps: SculptOp[];
   selectedOpId: string | null;
   onPickBrush: (def: BuilderToolDef) => void;
+  onPickVariant?: (variantIdx: number) => void;
+  onToggleAutoCycle?: (enabled: boolean) => void;
   onSelectOp: (id: string | null) => void;
   onDeleteOp: (id: string) => void;
 }) {
   const tools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
+  const activeVariants = useMemo(
+    () => getTier3VariantsForBrush(activeBrush, setting),
+    [activeBrush, setting],
+  );
 
   const grouped = useMemo(() => {
     const filtered =
@@ -286,12 +328,49 @@ export function AtlasAssetBrowser({
         </div>
       ) : (
         <div className="atlas-sidebar__body">
+          {editMode === "place" && activeVariants.length > 1 ? (
+            <section className="atlas-cat" aria-label="Asset variations">
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", marginBottom: "6px" }}>
+                <h4 className="atlas-cat__title" style={{ margin: 0 }}>Variations ({activeVariants.length})</h4>
+                {onToggleAutoCycle ? (
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={autoCycleVariants}
+                      onChange={(e) => onToggleAutoCycle(e.target.checked)}
+                    />
+                    Auto-cycle
+                  </label>
+                ) : null}
+              </div>
+              <div className="atlas-asset-grid">
+                {activeVariants.map((variant, idx) => {
+                  const isActiveVar = variant.id === activeVariantId;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      className={`atlas-asset-card${isActiveVar ? " is-active" : ""}`}
+                      aria-pressed={isActiveVar}
+                      onClick={() => onPickVariant?.(idx)}
+                    >
+                      <span className="atlas-asset-card__thumb">
+                        <Tier3MiniThumb assetId={variant.id} />
+                      </span>
+                      <span className="atlas-asset-card__label">{variant.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
           {grouped.map(([cat, items]) => (
             <section key={cat} className="atlas-cat">
               <h4 className="atlas-cat__title">{cat}</h4>
               <div className="atlas-asset-grid">
                 {items.map((def) => {
                   const active = activeBrush === def.id;
+                  const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
                   return (
                     <button
                       key={def.id}
@@ -301,7 +380,7 @@ export function AtlasAssetBrowser({
                       onClick={() => onPickBrush(def)}
                     >
                       <span className="atlas-asset-card__thumb">
-                        <AssetGlyph id={def.id} />
+                        {thumbAssetId ? <Tier3MiniThumb assetId={thumbAssetId} /> : <AssetGlyph id={def.id} />}
                       </span>
                       <span className="atlas-asset-card__label">{def.label}</span>
                     </button>

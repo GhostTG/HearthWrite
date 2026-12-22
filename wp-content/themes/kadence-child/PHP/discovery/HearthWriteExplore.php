@@ -28,6 +28,11 @@ function hw_explore_sort_map() {
         'most_followed' => ['orderby' => 'meta_value_num', 'meta_key' => 'follow_count', 'order' => 'DESC'],
         'recently_updated' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_last_updated_ts', 'order' => 'DESC'],
         'new' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_new_noteworthy_score', 'order' => 'DESC'],
+        'fresh_ink' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_fresh_ink_score', 'order' => 'DESC'],
+        'breakout' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_breakout_score', 'order' => 'DESC'],
+        'most_shelved' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_reader_list_count', 'order' => 'DESC'],
+        'completed' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_popularity_score', 'order' => 'DESC'],
+        'weekend_reads' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_popularity_score', 'order' => 'DESC'],
         'published' => ['orderby' => 'date', 'order' => 'DESC'],
         'oldest' => ['orderby' => 'date', 'order' => 'ASC'],
         'title' => ['orderby' => 'title', 'order' => 'ASC'],
@@ -244,14 +249,17 @@ function hw_explore_sort_labels() {
 function hw_explore_suggested_lanes(): array {
     return [
         ['sort' => 'momentum', 'label' => __('Trending', 'default')],
+        ['sort' => 'breakout', 'label' => __('Breakout', 'default')],
         ['sort' => 'popularity', 'label' => __('Popular', 'default')],
+        ['sort' => 'completed', 'label' => __('Completed', 'default')],
         ['sort' => 'bingeability', 'label' => __('Bingeable', 'default')],
         ['sort' => 'hidden_gem', 'label' => __('Hidden Gems', 'default')],
         ['sort' => 'new', 'label' => __('New & Noteworthy', 'default')],
+        ['sort' => 'fresh_ink', 'label' => __('Fresh Ink', 'default')],
         ['sort' => 'critical', 'label' => __('Critically Acclaimed', 'default')],
-        ['sort' => 'consistency', 'label' => __('Consistency', 'default')],
-        ['sort' => 'recently_updated', 'label' => __('Recently Updated', 'default')],
-        ['sort' => 'highest_rated', 'label' => __('Highest Rated', 'default')],
+        ['sort' => 'consistency', 'label' => __('Consistently Updated', 'default')],
+        ['sort' => 'most_shelved', 'label' => __('Most Shelved', 'default')],
+        ['sort' => 'weekend_reads', 'label' => __('Weekend Reads', 'default')],
     ];
 }
 

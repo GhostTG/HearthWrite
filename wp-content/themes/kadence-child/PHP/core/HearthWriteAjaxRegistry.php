@@ -143,7 +143,6 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_import_parse_paste' => ['limit' => 20],
             'hw_import_parse_url' => ['limit' => 20],
             'hw_import_save_review' => ['limit' => 30],
-            'hw_import_sync_new_chapters' => ['limit' => 10, 'window' => 300],
             'hw_import_start_verification' => ['limit' => 10, 'window' => 300],
             'hw_import_upload_file' => ['limit' => 10, 'window' => 300],
 
@@ -220,8 +219,6 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_create_embers_checkout' => ['limit' => 10, 'window' => 300],
             'hw_create_billing_portal' => ['limit' => 10, 'window' => 300],
             'hw_create_tip_checkout' => ['limit' => 10, 'window' => 300],
-            'hw_checkout_create' => ['limit' => 10, 'window' => 300],
-            'hw_checkout_confirm' => ['limit' => 30, 'window' => 300],
             'hw_save_support_url' => ['limit' => 20],
             'hw_connect_onboard' => ['limit' => 10, 'window' => 300],
             'hw_connect_status' => ['mutating' => false, 'limit' => 30],
@@ -340,10 +337,40 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_track_chapter_time' => ['auth' => 'guest', 'limit' => 120],
             'hw_track_scroll_milestone' => ['auth' => 'guest', 'limit' => 120],
 
-            /* UI theme */
+            /* UI theme & cursor FX */
             'hw_ui_theme_save' => ['limit' => 30],
-            'hw_ui_theme_parts_save' => ['limit' => 30],
+            'hw_ui_theme_parts_save' => ['limit' => 60],
             'hw_cursor_fx_save' => ['limit' => 30],
+            'hw_cosmetics_loadout' => ['mutating' => false, 'limit' => 120],
+            'hw_dm_edit' => ['limit' => 30],
+            'hw_dm_delete' => ['limit' => 30],
+
+            /* Studio, cover builder, export & import sync */
+            'hw_story_generate_typographic_cover' => ['limit' => 12],
+            'hw_story_manager_upload_image' => ['limit' => 20],
+            'hw_story_export_download' => ['mutating' => false, 'limit' => 20],
+            'hw_reader_toggle_author_email_optin' => ['limit' => 30],
+            'hw_author_export_optin_emails' => ['mutating' => false, 'limit' => 10, 'window' => 300],
+            'hw_import_sync_new_chapters' => ['limit' => 10, 'window' => 300],
+
+            /* Profile layout */
+            'hw_profile_save_layout' => ['limit' => 30],
+
+            /* Monetization: advance chapters, memberships & Stripe Elements checkout */
+            'hw_chapter_set_advance_gate' => ['limit' => 30],
+            'hw_unlock_advance_chapter' => ['limit' => 30],
+            'hw_author_membership_save_tiers' => ['limit' => 20],
+            'hw_author_membership_subscribe' => ['limit' => 15],
+            'hw_checkout_create' => ['limit' => 15],
+            'hw_checkout_confirm' => ['limit' => 15],
+
+            /* Discovery recs, stubbed volumes & chapter digest */
+            'hw_story_rec_save' => ['limit' => 30],
+            'hw_story_rec_remove' => ['limit' => 30],
+            'hw_story_rec_respond_swap' => ['limit' => 30],
+            'hw_story_volume_set_stub' => ['limit' => 20],
+            'hw_save_chapter_digest_pref' => ['limit' => 30],
+            'hw_author_announcement_publish' => ['limit' => 10, 'window' => 300],
         ];
 
         /**

@@ -158,35 +158,67 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
     return Math.max(0.05, Math.min(1, 1 - dHill * 0.72));
   };
 
-  // Generate organic Voronoi seeds (dense in urban core, spacious in countryside)
-  const totalSeeds = preview ? 76 : Math.round(108 + rand() * 72);
+  // Generate Voronoi seeds adapted to the selected urban morphology
+  const isGridMorph = style === "planned_grid" || style === "metropolitan";
+  const isDenseMorph = style === "metropolitan";
+  const isVillageMorph = style === "crossroads";
+  const totalSeeds = preview
+    ? 76
+    : isDenseMorph
+      ? 186
+      : isVillageMorph
+        ? 86
+        : Math.round(112 + rand() * 68);
   const seeds: Point[] = [[coreX, coreY], [hillX, hillY]];
-  for (let i = 2; i < totalSeeds; i++) {
-    if (i < totalSeeds * 0.68) {
-      const a = rand() * Math.PI * 2;
-      const r = Math.pow(rand(), 0.72) * (240 * scaleFactor);
-      const sx = coreX + Math.cos(a) * r * 1.12;
-      const sy = coreY + Math.sin(a) * r * 0.88;
-      if (sx > 14 && sx < W - 14 && sy > 14 && sy < H - 14) seeds.push([sx, sy]);
-    } else {
-      seeds.push([14 + rand() * (W - 28), 14 + rand() * (H - 28)]);
+
+  if (isGridMorph) {
+    // Orthogonal planned street grid (Roman castrum, colonial grid, or dense metropolitan avenues)
+    const cols = isDenseMorph ? 13 : 10;
+    const rows = isDenseMorph ? 9 : 7;
+    const cellW = (W * 0.78) / cols;
+    const cellH = (H * 0.78) / rows;
+    const startX = W * 0.11;
+    const startY = H * 0.11;
+    const jitter = isDenseMorph ? 4 : 7;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const gx = startX + (c + 0.5) * cellW + (rand() - 0.5) * jitter;
+        const gy = startY + (r + 0.5) * cellH + (rand() - 0.5) * jitter;
+        if (Math.hypot(gx - coreX, gy - coreY) > 18) {
+          seeds.push([gx, gy]);
+        }
+      }
+    }
+  } else {
+    for (let i = 2; i < totalSeeds; i++) {
+      if (i < totalSeeds * (style === "hillside" ? 0.76 : 0.68)) {
+        const a = rand() * Math.PI * 2;
+        const r = Math.pow(rand(), style === "fortress" ? 0.65 : 0.72) * (240 * scaleFactor);
+        const sx = coreX + Math.cos(a) * r * 1.12;
+        const sy = coreY + Math.sin(a) * r * 0.88;
+        if (sx > 14 && sx < W - 14 && sy > 14 && sy < H - 14) seeds.push([sx, sy]);
+      } else {
+        seeds.push([14 + rand() * (W - 28), 14 + rand() * (H - 28)]);
+      }
     }
   }
 
-  const { sites, cells } = computeVoronoi(seeds, 0, 0, W, H, 1);
+  const { sites, cells } = computeVoronoi(seeds, 0, 0, W, H, isGridMorph ? 0 : 1);
 
-  // Build 4-6 regional arterial highways converging on the city hub (curving gently around terrain)
-  const roadCount = style === "crossroads" ? 5 : style === "walled_radial" ? 4 + Math.floor(rand() * 2) : 4;
+  // Build 4-6 regional arterial highways converging on the city hub (cardinal for grid/metro, organic for medieval)
+  const roadCount = isGridMorph ? 4 : style === "crossroads" ? 5 : style === "walled_radial" || style === "fortress" ? 4 + Math.floor(rand() * 2) : 4;
   const arterials: ArterialRoad[] = [];
-  const baseAngle = rand() * Math.PI * 2;
+  const baseAngle = isGridMorph ? 0 : rand() * Math.PI * 2;
   for (let r = 0; r < roadCount; r++) {
-    const a = baseAngle + (r / roadCount) * Math.PI * 2 + (rand() - 0.5) * 0.42;
+    const a = isGridMorph
+      ? (r / 4) * Math.PI * 2
+      : baseAngle + (r / roadCount) * Math.PI * 2 + (rand() - 0.5) * 0.42;
     const endX = coreX + Math.cos(a) * 620;
     const endY = coreY + Math.sin(a) * 460;
     // Skip arterial roads that plunge straight into the ocean in coastal_bay
     const midPt: Point = [coreX + Math.cos(a) * 260, coreY + Math.sin(a) * 210];
     if (style === "coastal_bay" && isWater(midPt)) continue;
-    const bend = (rand() - 0.5) * 46;
+    const bend = isGridMorph ? 0 : (rand() - 0.5) * 46;
     const perpX = -Math.sin(a);
     const perpY = Math.cos(a);
     const pts: Point[] = [];
@@ -214,9 +246,9 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   };
 
   // Step 1: Classify baseline urban / suburb / field / water
-  const isWalledType = style === "walled_radial";
-  const urbanRadiusX = (isWalledType ? 215 : style === "crossroads" ? 205 : 295) * scaleFactor * (0.86 + rand() * 0.28);
-  const urbanRadiusY = (isWalledType ? 170 : style === "crossroads" ? 160 : 225) * scaleFactor * (0.84 + rand() * 0.28);
+  const isWalledType = style === "walled_radial" || style === "fortress";
+  const urbanRadiusX = (isDenseMorph ? 390 : style === "planned_grid" ? 320 : isWalledType ? 225 : style === "crossroads" ? 185 : 295) * scaleFactor * (0.88 + rand() * 0.24);
+  const urbanRadiusY = (isDenseMorph ? 275 : style === "planned_grid" ? 235 : isWalledType ? 175 : style === "crossroads" ? 145 : 225) * scaleFactor * (0.86 + rand() * 0.24);
   const lobeHarmonic = 2 + Math.floor(rand() * 3);
 
   const elevation = sites.map((s) => elevAt(s));

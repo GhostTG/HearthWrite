@@ -12,8 +12,8 @@
  * Re-run after editing any file under wp-content/themes/kadence-child/CSS/ or
  * JS/. The `.min.*` files are generated artifacts; do not hand-edit them.
  */
-import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, extname } from "node:path";
+import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, extname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { transform } from "esbuild";
 
@@ -38,6 +38,26 @@ export async function minifyThemeSource(code, loader) {
   return result.code;
 }
 
+/**
+ * Rewrite local CSS @import URLs to carry `?v=<mtime>` of the imported file.
+ * Hand-typed `?v=41` versions never change, so browsers kept serving stale
+ * token files (hw-clay.css, hw-clay-components.css, …) after every edit.
+ */
+export function bustCssImports(code, cssDir) {
+  return code.replace(
+    /@import\s+(?:url\(\s*)?(["'])([^"'?)]+\.css)(?:\?[^"')]*)?\1\s*\)?/g,
+    (match, quote, rel) => {
+      if (/^(?:https?:)?\/\//.test(rel) || rel.startsWith("data:")) return match;
+      try {
+        const mtime = Math.floor(statSync(resolve(cssDir, rel)).mtimeMs);
+        return `@import url(${quote}${rel}?v=${mtime}${quote})`;
+      } catch {
+        return match;
+      }
+    },
+  );
+}
+
 async function runCli() {
   let written = 0;
 
@@ -50,7 +70,8 @@ async function runCli() {
       const srcPath = join(dir, name);
       const outName = name.slice(0, -ext.length) + ".min" + ext;
       const outPath = join(dir, outName);
-      const code = readFileSync(srcPath, "utf8");
+      const raw = readFileSync(srcPath, "utf8");
+      const code = loader === "css" ? bustCssImports(raw, dir) : raw;
       const minified = await minifyThemeSource(code, loader);
 
       writeFileSync(outPath, minified, "utf8");

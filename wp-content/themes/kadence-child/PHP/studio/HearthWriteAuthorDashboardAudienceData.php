@@ -21,20 +21,22 @@ if (!function_exists('hw_audience_parse_range')) {
 if (!function_exists('hw_audience_previous_range')) {
     function hw_audience_previous_range(array $range) {
         $days = (int) ($range['days'] ?? 30);
-        if ($days <= 0) {
-            $span = 30 * DAY_IN_SECONDS;
-            $prev_end = max(0, (int) ($range['start'] ?? 0) - 1);
-            if ($prev_end <= 0) {
-                $prev_end = (int) current_time('timestamp') - $span;
-            }
-            $prev_start = $prev_end - $span;
-        } else {
-            $prev_end = max(0, (int) ($range['start'] ?? 0) - 1);
-            $prev_start = $prev_end - ($days * DAY_IN_SECONDS);
+        if ($days === 0 || !empty($range['all_time'])) {
+            return [
+                'days' => 0,
+                'all_time' => true,
+                'start' => 0,
+                'end' => 0,
+                'start_mysql' => '1970-01-01 00:00:00',
+                'end_mysql' => '1970-01-01 00:00:00',
+                'bucket' => 'month',
+            ];
         }
+        $prev_end = max(0, (int) ($range['start'] ?? 0) - 1);
+        $prev_start = $prev_end - ($days * DAY_IN_SECONDS);
 
         return [
-            'days' => $days > 0 ? $days : 30,
+            'days' => $days,
             'start' => $prev_start,
             'end' => $prev_end,
             'start_mysql' => hw_ad_ts_to_mysql($prev_start),

@@ -5,6 +5,7 @@ import type { StoryDetails } from "../types";
 type DetailsViewProps = {
   details: StoryDetails;
   publicUrl: string;
+  onGenerateCover?: (palette: string) => void;
   onSave: (fields: {
     title: string;
     synopsis: string;
@@ -20,7 +21,7 @@ type DetailsViewProps = {
   }) => void;
 };
 
-export function DetailsView({ details, publicUrl, onSave }: DetailsViewProps) {
+export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: DetailsViewProps) {
   const [title, setTitle] = useState(details.title);
   const [synopsis, setSynopsis] = useState(details.synopsis);
   const [storyStatus, setStoryStatus] = useState(details.story_status);
@@ -33,6 +34,7 @@ export function DetailsView({ details, publicUrl, onSave }: DetailsViewProps) {
   const [removeCover, setRemoveCover] = useState(false);
   const [preview, setPreview] = useState(details.cover_url);
   const [customWarning, setCustomWarning] = useState("");
+  const [coverPalette, setCoverPalette] = useState("walnut");
 
   const [prevDetails, setPrevDetails] = useState(details);
   if (details !== prevDetails) {
@@ -105,6 +107,21 @@ export function DetailsView({ details, publicUrl, onSave }: DetailsViewProps) {
           >
             Remove cover
           </button>
+        ) : null}
+        {onGenerateCover ? (
+          <div className="hw-sm-inline">
+            <select aria-label="Cover palette" value={coverPalette} onChange={(event) => setCoverPalette(event.target.value)}>
+              <option value="walnut">Walnut</option>
+              <option value="ember">Ember</option>
+              <option value="moss">Moss</option>
+              <option value="indigo">Indigo</option>
+              <option value="parchment">Parchment</option>
+              <option value="slate">Slate</option>
+            </select>
+            <button type="button" className="hw-sm-btn" onClick={() => onGenerateCover(coverPalette)}>
+              Generate cover
+            </button>
+          </div>
         ) : null}
         <label className="hw-sm-field">
           <span>Title</span>

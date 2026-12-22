@@ -132,15 +132,20 @@
   if (appearanceForm) {
     function picked() {
       var el = appearanceForm.querySelector('[name="theme"]:checked');
+      var m = appearanceForm.querySelector('[name="motion"]:checked');
       return {
         pack: (el && (el.getAttribute('data-pack') || el.value)) || 'ember',
         scheme: (el && el.getAttribute('data-scheme')) || '',
+        motion: (m && m.value === 'reduced') ? 'reduced' : 'on',
       };
     }
 
-    function paintSite(pack, scheme) {
+    function paintSite(pack, scheme, motion) {
       var html = document.documentElement;
       html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      if (motion === 'on' || motion === 'reduced') {
+        html.setAttribute('data-hw-motion', motion);
+      }
       if (scheme !== 'dark' && scheme !== 'light') return;
       html.setAttribute('data-hw-scheme', scheme);
       html.setAttribute('data-hw-palette', scheme);
@@ -169,7 +174,7 @@
       saveInFlight = true;
       saveQueued = false;
       var choice = picked();
-      var fields = { theme: choice.pack };
+      var fields = { theme: choice.pack, motion: choice.motion };
       var saveUrl = ajax;
       if (choice.scheme) fields.scheme = choice.scheme;
       var navBtn = document.querySelector('[data-hw-theme-mode]');
@@ -185,7 +190,7 @@
           if (navBtn) navBtn.disabled = false;
           if (json && json.success) {
             var saved = (json.data && json.data.theme) || choice.pack;
-            paintSite(saved, (json.data && json.data.scheme) || choice.scheme);
+            paintSite(saved, (json.data && json.data.scheme) || choice.scheme, (json.data && json.data.motion) || choice.motion);
             setMsg('appearance', 'Saved', true);
             return;
           }
@@ -203,11 +208,37 @@
         });
     }
 
+    function saveCursorFx(scope) {
+      var html = document.documentElement;
+      html.setAttribute('data-hw-cursor-fx', scope);
+      window.dispatchEvent(new Event('hw:cursor-fx-change'));
+      setMsg('appearance', 'Saving…', true);
+      post('hw_cursor_fx_save', { scope: scope }, ajax)
+        .then(function (json) {
+          if (json && json.success) {
+            var saved = (json.data && json.data.scope) || scope;
+            html.setAttribute('data-hw-cursor-fx', saved);
+            window.dispatchEvent(new Event('hw:cursor-fx-change'));
+            setMsg('appearance', 'Saved', true);
+            return;
+          }
+          setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
+        })
+        .catch(function () {
+          setMsg('appearance', i18n.error || 'Could not save.', false);
+        });
+    }
+
     appearanceForm.addEventListener('change', function (e) {
       var t = e.target;
-      if (!t || t.name !== 'theme' || !t.checked) return;
+      if (!t || !t.checked) return;
+      if (t.name === 'cursor_fx') {
+        saveCursorFx(t.value || 'activities');
+        return;
+      }
+      if (t.name !== 'theme' && t.name !== 'motion') return;
       var choice = picked();
-      paintSite(choice.pack, choice.scheme);
+      paintSite(choice.pack, choice.scheme, choice.motion);
       saveAppearance();
     });
 

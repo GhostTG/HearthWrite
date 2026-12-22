@@ -103,6 +103,10 @@ if (!function_exists('hw_home_o3_new_this_week')) {
      */
     function hw_home_o3_new_this_week($limit = 12) {
         $wanted = max(6, (int) $limit);
+        // Reinforce Homepage new-story discovery with up to 4 Fresh Ink debuts (fewest impressions first).
+        $fresh_ids = function_exists('hw_fresh_ink_story_ids')
+            ? hw_fresh_ink_story_ids(4, true)
+            : [];
         $q = new WP_Query([
             'post_type' => 'story',
             'post_status' => 'publish',
@@ -111,9 +115,10 @@ if (!function_exists('hw_home_o3_new_this_week')) {
             'orderby' => 'date',
             'order' => 'DESC',
             'no_found_rows' => true,
+            'post__not_in' => $fresh_ids,
             'date_query' => [['after' => '7 days ago', 'inclusive' => true]],
         ]);
-        $ids = array_map('absint', (array) $q->posts);
+        $ids = array_values(array_unique(array_merge($fresh_ids, array_map('absint', (array) $q->posts))));
         if (count($ids) < $wanted) {
             $q2 = new WP_Query([
                 'post_type' => 'story',

@@ -1,3 +1,14 @@
+.hw-sm-desk--timeline .hw-sm-paper2,
+.hw-sm-desk--timeline .hw-sm-paper2-col.is-wide {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
 .hw-sm-chronology {
   --lane: clamp(92px, 22cqi, 184px);
   --lead: 20px;
@@ -5,7 +16,9 @@
   --ruler: 58px;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   color: var(--text);
 }
@@ -92,11 +105,15 @@
 }
 
 .hw-sm-tl-plot {
-  flex: 1;
-  min-height: min(320px, 48dvh);
-  max-height: 72dvh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow: auto;
   isolation: isolate;
+}
+
+.hw-sm--embedded .hw-sm-tl-plot {
+  min-height: min(320px, 48dvh);
 }
 
 .hw-sm-tl-grid {

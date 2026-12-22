@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "minify:theme": "node scripts/minify-theme.mjs",
+    "check:tokens": "node scripts/check-token-sync.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:storybook": "vitest --project=storybook --run",

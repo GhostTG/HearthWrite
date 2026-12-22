@@ -1,4 +1,5 @@
 import type { GeneratedFeatures, Layer, Layers, WorldClimate, WorldSeaLevel, WorldTheme } from "./presets";
+import type { LightingMood, WorldSetting } from "./mapModel";
 import type { SculptOp } from "./worldSculpt";
 
 export const W = 960;
@@ -69,9 +70,12 @@ export type Scene = {
   features: GeneratedFeatures;
   seed: string;
   style?: string;
+  setting?: WorldSetting;
+  lighting?: LightingMood;
   theme?: WorldTheme;
   climate?: WorldClimate;
   seaLevel?: WorldSeaLevel;
+  scaleKm?: number;
   floor: number;
   preview: boolean;
   interactive?: boolean;

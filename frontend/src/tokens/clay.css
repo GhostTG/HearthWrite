@@ -49,36 +49,36 @@ html[data-hw-scheme="dark"] {
   --hero-ledge-top: 4px;
   --hero-ledge-height: 27px;
   --nav-h: 60px;
-  --room: #2b1a14;
+  --room: #140d0a;
   --text: #fff4e6;
-  --muted: #e3c7b0;
-  --faint: #caa78d;
+  --muted: #cbb7a4;
+  --faint: #967e6c;
   --clink: #f29d6e;
-  --cline: color-mix(in srgb, var(--text) 10%, transparent);
-  --surface: #2b1a14;
-  --well: #21120d;
-  --control: #3e261d;
-  --ledge: #4a2d21;
-  --ledge-edge: #d29a5b;
-  --ledge-shade: #361f16;
-  --ledge-drop: #1a0e09;
-  --adbg: #4a3326;
+  --cline: color-mix(in srgb, var(--text) 8%, transparent);
+  --surface: #1c120e;
+  --well: #100a07;
+  --control: #261812;
+  --ledge: #241610;
+  --ledge-edge: #9e6b48;
+  --ledge-shade: #180e0a;
+  --ledge-drop: #0c0705;
+  --adbg: #261812;
   --adfg: #f3d9bd;
-  --csurf: #fff4e809;
+  --csurf: #fff4e807;
   --paper: #ffefdc;
-  --lit-clay: #9c6a4e52;
-  --shade-clay: #190d09b3;
-  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), var(--clay-highlight), 0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --lit-clay: #9c6a4e38;
+  --shade-clay: #080402cc;
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 12px 28px -12px color-mix(in srgb, var(--shade-clay) 82%, transparent);
   --raised: var(--clay-shadow);
-  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
-  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 2px 6px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shade-clay) 68%, transparent);
   --clay-recess: var(--recess);
-  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
-  --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  --clay-plank: 0 -4px 8px -4px var(--shade-clay), 0 4px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
+  --clay-cover: 0 18px 36px -10px var(--shade-clay), 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
   --clay-arrow: var(--clay-press);
-  --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
-  --rank-rest: #26160f;
-  --rank-ink: #230e07;
+  --ledge-depth: inset 0 -2px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+  --rank-rest: #160e0a;
+  --rank-ink: #120804;
   --lib-shine: var(--pri-shine);
 
   --hw-clay-surface: var(--surface);
@@ -221,7 +221,8 @@ html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme=
 }
 
 /* Free Starter Site-Wide Room Theme Packs (v2) */
-html[data-hw-theme="obsidian"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="obsidian"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="obsidian"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #060608;
   --nav-bg: #0a0a0d;
   --surface: #101014;
@@ -243,7 +244,8 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-palette="0"]):not([data-theme=
   --pri-bot: #a84f30;
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e131b;
   --nav-bg: #121925;
   --surface: #161f2e;
@@ -265,8 +267,10 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"]):not([data-theme=
   --pri-bot: #3d65a1;
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-theme="light"],
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+html[data-hw-theme-palette="midnight"][data-theme="light"],
+html[data-hw-theme-palette="midnight"][data-hw-palette="light"],
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
   --room: #e4eaf2;
   --nav-bg: #dce4ef;
   --surface: #edf2f8;
@@ -286,7 +290,8 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-hw-palette=
   --pri-bot: #31548a;
 }
 
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="botanical"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e1713;
   --nav-bg: #121e19;
   --surface: #16241e;
@@ -308,8 +313,10 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"]):not([data-theme
   --pri-bot: #a84f30;
 }
 
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-theme="light"],
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+html[data-hw-theme-palette="botanical"][data-theme="light"],
+html[data-hw-theme-palette="botanical"][data-hw-palette="light"],
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
   --room: #e7ede5;
   --nav-bg: #dde6db;
   --surface: #eef3ec;

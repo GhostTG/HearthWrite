@@ -1,86 +1,169 @@
-import { useState } from "react";
-import { CapStats, CoverFace } from "../../shared/h3/shelf";
-import { decode } from "../home/h3/h3data";
-import { LibraryCarousel } from "./LibraryCarousel";
-import { ArrowRightIcon, BookOpenIcon } from "./libraryIcons";
+import { useMemo, useState } from "react";
+import { Plank } from "../../shared/h3/icons";
+import { ShelfSpine } from "../../shared/h3/spine";
+import { decode, randInt, rng, type H3Story } from "../home/h3/h3data";
+import { BookOpenIcon } from "./libraryIcons";
+import { LibraryStudyNiche } from "./LibraryStudyNiche";
 import { formatChapterProgress, type ReadingEntry } from "./libraryShelfData";
+import "../../shared/h3/h3-components.css";
 
 type LibraryReadingSlabProps = {
   entries: ReadingEntry[];
   exploreUrl: string;
 };
 
-function ReadingCard({ entry }: { entry: ReadingEntry }) {
-  const { story } = entry;
-  const title = decode(story.title);
-  const pct = Math.max(0, Math.min(100, Math.round(entry.progress)));
-  const href = story.url || entry.href;
-  return (
-    <article className="rail-item pcard">
-      <div className="pc-well">
-        <a className="ccv" href={href} aria-label={title}>
-          <CoverFace s={story} w={118} />
-        </a>
-      </div>
-      <div className="pc-body">
-        <h3 className="pc-t">
-          <a href={href}>{title}</a>
-        </h3>
-        {entry.statsless ? null : <CapStats card={story} />}
-        <div className="pc-meter">
-          <span className="pc-ch">{formatChapterProgress(decode(entry.chapterLabel), story.chapters)}</span>
-          <b className="pc-pct">{pct}%</b>
-        </div>
-        <div
-          className="lib-bar"
-          role="progressbar"
-          aria-label={`${title} progress`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-        >
-          <i style={{ width: `${pct}%` }} />
-        </div>
-        <div className="pc-act">
-          <a className="cbtn pri" href={entry.href}>
-            <BookOpenIcon />
-            Continue
-          </a>
-        </div>
-      </div>
-    </article>
-  );
+const CLOTH_PALETTES: [string, string][] = [
+  ["#5e2c21", "#3a1912"],
+  ["#26453a", "#172b24"],
+  ["#2e3a59", "#1c2438"],
+  ["#694e2c", "#423019"],
+  ["#4a2c44", "#2e1a2a"],
+  ["#334852", "#1e2d34"],
+];
+
+function toH3Story(entry: ReadingEntry, idx: number): H3Story {
+  const s = entry.story;
+  const cover = s.cover || "";
+  return {
+    id: s.id,
+    title: s.title,
+    author: s.author || "",
+    author_id: 0,
+    url: s.url || entry.href,
+    cover,
+    genre: s.genre || "",
+    genres: s.genre ? [{ slug: s.genre.toLowerCase(), name: s.genre }] : [],
+    excerpt: s.excerpt || "",
+    readers: Number(s.readers ?? 0),
+    views: Number(s.views ?? 0),
+    views_7d: 0,
+    rating: typeof s.rating === "number" ? s.rating : undefined,
+    chapters: typeof s.chapters === "number" ? s.chapters : undefined,
+    words: 0,
+    published_ts: 0,
+    slug: String(s.id),
+    spine: cover ? { img: cover, flat: cover, dom: "#2c1e18", panel: "#1c120e", tc: "gilt", busy: 0 } : null,
+    cloth: CLOTH_PALETTES[idx % CLOTH_PALETTES.length],
+  };
 }
 
 export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [selectedId, setSelectedId] = useState<number>(() => entries[0]?.story.id ?? 0);
+
+  const spineItems = useMemo(
+    () =>
+      entries.map((entry, idx) => {
+        const s = toH3Story(entry, idx);
+        const r = rng(s.id * 97 + 21);
+        const w = randInt(r, 48, 62);
+        const h = randInt(r, 218, 250);
+        return { entry, s, w, h, cw: Math.round(h / 1.5) };
+      }),
+    [entries],
+  );
+
+  const selectedEntry =
+    entries.find((e) => e.story.id === selectedId) ?? entries[0] ?? null;
+
+  const selectedTitle = selectedEntry ? decode(selectedEntry.story.title) : "";
+  const selectedPct = selectedEntry
+    ? Math.max(0, Math.min(100, Math.round(selectedEntry.progress)))
+    : 0;
+
   return (
-    <section className="lib-slab lib-hero" data-hw-section="library.continue" aria-label="Currently reading">
+    <section
+      className="lib-slab lib-hero hw-lib-continue"
+      data-hw-section="library.continue"
+      aria-label="Continue Reading"
+    >
       <header className="csh">
-        <h2 className="cst">Currently reading</h2>
+        <h2 className="cst">Continue Reading</h2>
         <div className="cshr">
           <span className="clay-pill lib-count" aria-label={`${entries.length} stories`}>
             {entries.length}
           </span>
-          {entries.length ? (
-            <button
-              type="button"
-              className="clay-pill section-link"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((on) => !on)}
-            >
-              {expanded ? "Show less" : "View all"}
-              <ArrowRightIcon />
-            </button>
-          ) : null}
         </div>
       </header>
+
       {entries.length ? (
-        <LibraryCarousel label="Currently reading" expanded={expanded} className="lib-prog-rail" slots={3}>
-          {entries.map((entry) => (
-            <ReadingCard key={entry.story.id} entry={entry} />
-          ))}
-        </LibraryCarousel>
+        <>
+          <div className="hw-h3 hw-lib-shelf-stage">
+            <div className="hw-lib-shelf-row">
+              <div className="ssrow hw-lib-spines" role="listbox" aria-label="Stories in progress">
+                {spineItems.map(({ entry, s, w, h, cw }) => {
+                  const isSelected = selectedEntry?.story.id === entry.story.id;
+                  return (
+                    <ShelfSpine
+                      key={entry.story.id}
+                      s={s}
+                      w={w}
+                      h={h}
+                      cw={cw}
+                      isOpen={isSelected}
+                      picked={isSelected}
+                      rib={entry.progress > 0}
+                      onOpen={() => setSelectedId(entry.story.id)}
+                      onClose={() => setSelectedId(entry.story.id)}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="hw-lib-niche-slot">
+                <LibraryStudyNiche />
+              </div>
+            </div>
+
+            <Plank l={1} lx="28%" className="cplank full hw-lib-shelf-plank" />
+          </div>
+
+          {selectedEntry ? (
+            <div className="md-well hw-lib-selected-bar" aria-live="polite">
+              <div className="hw-lib-selected-bar__info">
+                <div className="hw-lib-selected-bar__head">
+                  <h3 className="hw-lib-selected-bar__title">
+                    <a href={selectedEntry.story.url || selectedEntry.href}>{selectedTitle}</a>
+                  </h3>
+                  {selectedEntry.story.author ? (
+                    <span className="hw-lib-selected-bar__by">
+                      by {decode(selectedEntry.story.author)}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="hw-lib-selected-bar__meta">
+                  <span>
+                    {formatChapterProgress(
+                      decode(selectedEntry.chapterLabel),
+                      selectedEntry.story.chapters,
+                    )}
+                  </span>
+                  <span>·</span>
+                  <b>{selectedPct}% complete</b>
+                </div>
+                <div
+                  className="lib-bar hw-lib-selected-bar__meter"
+                  role="progressbar"
+                  aria-label={`${selectedTitle} progress`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={selectedPct}
+                >
+                  <i style={{ width: `${selectedPct}%` }} />
+                </div>
+              </div>
+
+              <div className="hw-lib-selected-bar__actions">
+                <a className="cbtn" href={selectedEntry.story.url || selectedEntry.href}>
+                  Story page
+                </a>
+                <a className="cbtn pri" href={selectedEntry.href}>
+                  <BookOpenIcon />
+                  Continue reading
+                </a>
+              </div>
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className="hw-library-app__empty">
           <p>Nothing in progress yet. Open a chapter to light this shelf.</p>

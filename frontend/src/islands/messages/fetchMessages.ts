@@ -62,3 +62,53 @@ export async function sendMessage(
   }
   return (await res.json()) as SendMessageResult;
 }
+
+export async function editMessage(
+  endpoint: string,
+  messageId: number,
+  body: string,
+  restNonce?: string,
+): Promise<SendMessageResult> {
+  const base = endpoint.replace(/\/?$/, "");
+  const res = await fetch(`${base}/${messageId}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: authHeaders(restNonce, true),
+    body: JSON.stringify({ body }),
+  });
+  if (!res.ok) {
+    let msg = `Edit failed: ${res.status}`;
+    try {
+      const err = (await res.json()) as { message?: string };
+      if (err?.message) msg = err.message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as SendMessageResult;
+}
+
+export async function deleteMessage(
+  endpoint: string,
+  messageId: number,
+  restNonce?: string,
+): Promise<SendMessageResult> {
+  const base = endpoint.replace(/\/?$/, "");
+  const res = await fetch(`${base}/${messageId}`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: authHeaders(restNonce),
+  });
+  if (!res.ok) {
+    let msg = `Delete failed: ${res.status}`;
+    try {
+      const err = (await res.json()) as { message?: string };
+      if (err?.message) msg = err.message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as SendMessageResult;
+}

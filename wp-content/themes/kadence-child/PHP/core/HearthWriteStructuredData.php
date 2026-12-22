@@ -28,31 +28,63 @@ add_action('wp_head', static function () {
     $graph = [];
 
     if (is_singular('story')) {
-        $id = get_the_ID();
+        $id = (int) get_the_ID();
         $author_id = (int) get_post_field('post_author', $id);
-        $graph[] = [
+        $author_obj = [
+            '@type' => 'Person',
+            'name' => (string) get_the_author_meta('display_name', $author_id),
+        ];
+        if (function_exists('hw_profile_url_for_user') && $author_id > 0) {
+            $profile_url = (string) hw_profile_url_for_user($author_id);
+            if ($profile_url !== '') {
+                $author_obj['url'] = $profile_url;
+            }
+        }
+        $desc = function_exists('hw_story_synopsis_text')
+            ? trim(wp_strip_all_tags((string) hw_story_synopsis_text($id)))
+            : trim(wp_strip_all_tags((string) get_the_excerpt($id)));
+        $book = [
             '@type' => 'Book',
             '@id' => get_permalink($id) . '#book',
             'name' => get_the_title($id),
-            'description' => wp_strip_all_tags(get_the_excerpt($id)),
             'url' => get_permalink($id),
-            'author' => [
-                '@type' => 'Person',
-                'name' => get_the_author_meta('display_name', $author_id),
-            ],
-            'aggregateRating' => ((float) get_post_meta($id, 'rating_weighted', true) > 0) ? [
+            'datePublished' => get_the_date('c', $id),
+            'dateModified' => get_the_modified_date('c', $id),
+            'author' => $author_obj,
+        ];
+        if ($desc !== '') {
+            $book['description'] = $desc;
+        }
+        $cover_url = get_the_post_thumbnail_url($id, 'large');
+        if (is_string($cover_url) && $cover_url !== '') {
+            $book['image'] = $cover_url;
+        }
+        $genre_names = wp_get_object_terms($id, 'genre', ['fields' => 'names']);
+        if (is_array($genre_names) && !empty($genre_names)) {
+            $book['genre'] = array_values(array_map('strval', $genre_names));
+        }
+        $rating_val = (float) get_post_meta($id, 'rating_weighted', true);
+        $rating_cnt = max(0, (int) get_post_meta($id, 'rating_count', true));
+        if ($rating_val > 0 && $rating_cnt > 0) {
+            $book['aggregateRating'] = [
                 '@type' => 'AggregateRating',
-                'ratingValue' => (float) get_post_meta($id, 'rating_weighted', true),
-                'ratingCount' => max(0, (int) get_post_meta($id, 'rating_count', true)),
+                'ratingValue' => round($rating_val, 2),
+                'ratingCount' => $rating_cnt,
                 'bestRating' => 5,
                 'worstRating' => 1,
-            ] : null,
-        ];
+            ];
+        }
+        $graph[] = $book;
     }
 
     if (is_singular('chapter')) {
-        $id = get_the_ID();
-        $story_id = (int) get_post_meta($id, 'story_id', true);
+        $id = (int) get_the_ID();
+        $story_id = function_exists('hw_chapter_get_story_id')
+            ? (int) hw_chapter_get_story_id($id)
+            : (int) get_post_meta($id, 'story', true);
+        if ($story_id <= 0) {
+            $story_id = (int) get_post_meta($id, 'story_id', true);
+        }
         $position = (int) get_post_meta($id, 'chapter_number', true);
         if ($position <= 0) {
             $position = (int) get_post_meta($id, 'hw_chapter_number', true);
@@ -63,6 +95,7 @@ add_action('wp_head', static function () {
             'name' => get_the_title($id),
             'headline' => get_the_title($id),
             'url' => get_permalink($id),
+            'datePublished' => get_the_date('c', $id),
             'dateModified' => get_the_modified_date('c', $id),
         ];
         if ($story_id > 0) {

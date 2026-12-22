@@ -29,7 +29,7 @@ if (!function_exists('hw_ui_theme_catalog')) {
                 'label' => __('Walnut Hearth', 'default'),
                 'blurb' => __('Warm walnut clay with ember accents, rainy-night window, and stoneware incense.', 'default'),
                 'swatch' => [
-                    'bg' => '#2b1a14',
+                    'bg' => '#140d0a',
                     'accent' => '#b85c3a',
                     'text' => '#f5e9dc',
                 ],
@@ -332,10 +332,53 @@ if (!function_exists('hw_ui_theme_part_keys')) {
     }
 }
 
+if (!function_exists('hw_ui_theme_part_items')) {
+    /**
+     * Named breakdown of each Site-wide Theme's 5 mix-and-match components.
+     *
+     * @return array<string,array<string,string>>
+     */
+    function hw_ui_theme_part_items() {
+        return [
+            'ember' => [
+                'palette' => __('Walnut Hearth Palette', 'default'),
+                'pattern' => __('Walnut Clay Wall', 'default'),
+                'shelf' => __('Walnut Shelves', 'default'),
+                'window' => __('Rainy Night Window', 'default'),
+                'prop' => __('Stoneware Incense', 'default'),
+            ],
+            'obsidian' => [
+                'palette' => __('True-Black Palette', 'default'),
+                'pattern' => __('Diamond Lattice Wall', 'default'),
+                'shelf' => __('Volcanic Basalt Shelves', 'default'),
+                'window' => __('Eclipse Valley Window', 'default'),
+                'prop' => __('Basalt Pillar Candle', 'default'),
+            ],
+            'midnight' => [
+                'palette' => __('Midnight Slate Palette', 'default'),
+                'pattern' => __('Blueprint Grid Wall', 'default'),
+                'shelf' => __('Brushed Steel Shelves', 'default'),
+                'window' => __('Rainy Harbor Window', 'default'),
+                'prop' => __('Brass Desk Hourglass', 'default'),
+            ],
+            'botanical' => [
+                'palette' => __('Pine-Moss Palette', 'default'),
+                'pattern' => __('Botanical Trellis Wall', 'default'),
+                'shelf' => __('Cedar & Brass Shelves', 'default'),
+                'window' => __('Moonlit Conservatory Window', 'default'),
+                'prop' => __('Terracotta Fern', 'default'),
+            ],
+        ];
+    }
+}
+
 if (!function_exists('hw_ui_theme_parts_get')) {
     /**
-     * @return array<string,bool>
+     * Per-part state: true/'1' (follow site theme), false/'0' (default ember),
+     * or an explicit theme key ('ember'|'obsidian'|'midnight'|'botanical').
+     *
      * @param mixed $user_id
+     * @return array<string,mixed>
      */
     function hw_ui_theme_parts_get($user_id = 0) {
         $defaults = [];
@@ -350,20 +393,52 @@ if (!function_exists('hw_ui_theme_parts_get')) {
         if (!is_array($raw)) {
             return $defaults;
         }
+        $catalog = hw_ui_theme_catalog();
         foreach ($defaults as $k => $v) {
-            if (array_key_exists($k, $raw)) {
-                $defaults[$k] = (bool) $raw[$k];
+            if (!array_key_exists($k, $raw)) {
+                continue;
+            }
+            $val = $raw[$k];
+            if (is_string($val) && isset($catalog[$val])) {
+                $defaults[$k] = $val;
+            } else {
+                $defaults[$k] = (bool) $val;
             }
         }
         return $defaults;
     }
 }
 
+if (!function_exists('hw_ui_theme_parts_resolved')) {
+    /**
+     * Resolve each of the 5 parts to its effective theme key.
+     *
+     * @return array<string,string>
+     */
+    function hw_ui_theme_parts_resolved($user_id = 0, $theme = '') {
+        $theme = $theme !== '' ? hw_ui_theme_sanitize($theme) : ($user_id > 0 ? hw_ui_theme_get($user_id) : hw_ui_theme_default());
+        $parts = hw_ui_theme_parts_get($user_id);
+        $catalog = hw_ui_theme_catalog();
+        $out = [];
+        foreach (array_keys(hw_ui_theme_part_keys()) as $k) {
+            $val = $parts[$k] ?? true;
+            if (is_string($val) && isset($catalog[$val])) {
+                $out[$k] = $val;
+            } elseif ($val === false || $val === '0' || $val === 0) {
+                $out[$k] = 'ember';
+            } else {
+                $out[$k] = $theme;
+            }
+        }
+        return $out;
+    }
+}
+
 if (!function_exists('hw_ui_theme_parts_set')) {
     /**
      * @param array<string,mixed> $parts
-     * @return array<string,bool>
      * @param mixed $user_id
+     * @return array<string,mixed>
      */
     function hw_ui_theme_parts_set($user_id, array $parts) {
         $user_id = absint($user_id);
@@ -371,14 +446,100 @@ if (!function_exists('hw_ui_theme_parts_set')) {
         if ($user_id <= 0) {
             return $current;
         }
+        $catalog = hw_ui_theme_catalog();
         foreach (array_keys(hw_ui_theme_part_keys()) as $k) {
-            if (array_key_exists($k, $parts)) {
-                $val = $parts[$k];
-                $current[$k] = ($val === true || $val === 1 || $val === '1' || $val === 'true');
+            if (!array_key_exists($k, $parts)) {
+                continue;
             }
+            $val = $parts[$k];
+            if (is_string($val)) {
+                $skey = sanitize_key($val);
+                if (isset($catalog[$skey])) {
+                    $current[$k] = $skey;
+                    continue;
+                }
+                if ($skey === 'inherit' || $skey === 'default') {
+                    $current[$k] = true;
+                    continue;
+                }
+            }
+            $current[$k] = ($val === true || $val === 1 || $val === '1' || $val === 'true');
         }
         update_user_meta($user_id, 'hw_ui_theme_parts', $current);
         return $current;
+    }
+}
+
+if (!function_exists('hw_ui_motion_sanitize')) {
+    function hw_ui_motion_sanitize($val) {
+        $val = sanitize_key((string) $val);
+        return $val === 'reduced' ? 'reduced' : 'on';
+    }
+}
+
+if (!function_exists('hw_ui_motion_get')) {
+    function hw_ui_motion_get($user_id = 0) {
+        $user_id = absint($user_id);
+        if (!$user_id) {
+            return 'on';
+        }
+        $stored = get_user_meta($user_id, 'hw_ui_motion', true);
+        return hw_ui_motion_sanitize($stored);
+    }
+}
+
+if (!function_exists('hw_ui_motion_set')) {
+    function hw_ui_motion_set($user_id, $val) {
+        $user_id = absint($user_id);
+        $val = hw_ui_motion_sanitize($val);
+        if ($user_id) {
+            update_user_meta($user_id, 'hw_ui_motion', $val);
+        }
+        return $val;
+    }
+}
+
+if (!function_exists('hw_ui_motion_current')) {
+    function hw_ui_motion_current() {
+        return is_user_logged_in() ? hw_ui_motion_get(get_current_user_id()) : 'on';
+    }
+}
+
+if (!function_exists('hw_cursor_fx_scope_sanitize')) {
+    function hw_cursor_fx_scope_sanitize($val) {
+        $val = sanitize_key((string) $val);
+        return in_array($val, ['off', 'activities', 'studio', 'everywhere'], true) ? $val : 'activities';
+    }
+}
+
+if (!function_exists('hw_cursor_fx_scope_get')) {
+    function hw_cursor_fx_scope_get($user_id = 0) {
+        $user_id = absint($user_id);
+        if (!$user_id) {
+            return 'activities';
+        }
+        $stored = get_user_meta($user_id, 'hw_cursor_fx_scope', true);
+        if ($stored === '' || $stored === false) {
+            return 'activities';
+        }
+        return hw_cursor_fx_scope_sanitize($stored);
+    }
+}
+
+if (!function_exists('hw_cursor_fx_scope_set')) {
+    function hw_cursor_fx_scope_set($user_id, $val) {
+        $user_id = absint($user_id);
+        $val = hw_cursor_fx_scope_sanitize($val);
+        if ($user_id) {
+            update_user_meta($user_id, 'hw_cursor_fx_scope', $val);
+        }
+        return $val;
+    }
+}
+
+if (!function_exists('hw_cursor_fx_scope_current')) {
+    function hw_cursor_fx_scope_current() {
+        return is_user_logged_in() ? hw_cursor_fx_scope_get(get_current_user_id()) : 'activities';
     }
 }
 
@@ -422,16 +583,21 @@ add_filter('language_attributes', static function ($output) {
     }
     $theme = function_exists('hw_ui_theme_current') ? hw_ui_theme_current() : 'ember';
     $scheme = function_exists('hw_ui_scheme_current') ? hw_ui_scheme_current() : 'light';
-    $parts = hw_ui_theme_parts_get(is_user_logged_in() ? get_current_user_id() : 0);
+    $motion = function_exists('hw_ui_motion_current') ? hw_ui_motion_current() : 'on';
+    $cursor_fx = function_exists('hw_cursor_fx_scope_current') ? hw_cursor_fx_scope_current() : 'activities';
+    $uid = is_user_logged_in() ? get_current_user_id() : 0;
+    $resolved_parts = hw_ui_theme_parts_resolved($uid, $theme);
     $theme_uri = trailingslashit(get_stylesheet_directory_uri());
     $attrs = [
         'data-hw-theme' => $theme,
         'data-hw-scheme' => $scheme,
+        'data-hw-motion' => $motion,
+        'data-hw-cursor-fx' => $cursor_fx,
         'data-hw-theme-uri' => rtrim($theme_uri, '/'),
         'data-hw-cursor-fx' => hw_cursor_fx_get(),
     ];
-    foreach ($parts as $pk => $enabled) {
-        $attrs['data-hw-theme-' . $pk] = $enabled ? '1' : '0';
+    foreach ($resolved_parts as $pk => $rtheme) {
+        $attrs['data-hw-theme-' . $pk] = $rtheme;
     }
     foreach ($attrs as $name => $val) {
         $pair = $name . '="' . esc_attr((string) $val) . '"';
@@ -511,14 +677,28 @@ if (!function_exists('hw_ui_theme_save_apply')) {
         $user_id = absint($user_id);
         $raw = sanitize_key((string) ($body['theme'] ?? ''));
 
+        if (!empty($body['has_motion'])) {
+            $motion = hw_ui_motion_set($user_id, sanitize_key((string) ($body['motion'] ?? '')));
+        } else {
+            $motion = hw_ui_motion_get($user_id);
+        }
+
         if ($raw === 'cinder') {
             return [
                 'theme' => (string) hw_ui_theme_set($user_id, 'ember'),
                 'scheme' => (string) hw_ui_scheme_set($user_id, 'dark'),
+                'motion' => (string) $motion,
             ];
         }
 
         $saved = $raw !== '' ? hw_ui_theme_set($user_id, $raw) : hw_ui_theme_get($user_id);
+        if ($raw !== '' && empty($body['keep_parts'])) {
+            $reset = [];
+            foreach (array_keys(hw_ui_theme_part_keys()) as $pk) {
+                $reset[$pk] = true;
+            }
+            hw_ui_theme_parts_set($user_id, $reset);
+        }
         if (!empty($body['has_scheme'])) {
             $scheme = hw_ui_scheme_set($user_id, sanitize_key((string) ($body['scheme'] ?? '')));
         } else {
@@ -528,6 +708,7 @@ if (!function_exists('hw_ui_theme_save_apply')) {
         return [
             'theme' => (string) $saved,
             'scheme' => (string) $scheme,
+            'motion' => (string) $motion,
         ];
     }
 }
@@ -541,6 +722,8 @@ add_action('wp_ajax_hw_ui_theme_save', static function () {
         'theme' => isset($_POST['theme']) ? sanitize_key((string) wp_unslash($_POST['theme'])) : '',
         'has_scheme' => isset($_POST['scheme']),
         'scheme' => isset($_POST['scheme']) ? sanitize_key((string) wp_unslash($_POST['scheme'])) : '',
+        'has_motion' => isset($_POST['motion']),
+        'motion' => isset($_POST['motion']) ? sanitize_key((string) wp_unslash($_POST['motion'])) : '',
     ];
     wp_send_json_success(hw_ui_theme_save_apply(get_current_user_id(), $body));
 });
@@ -556,8 +739,22 @@ add_action('wp_ajax_hw_ui_theme_parts_save', static function () {
             $parts[$k] = sanitize_text_field((string) wp_unslash($_POST[$k]));
         }
     }
-    $saved = hw_ui_theme_parts_set(get_current_user_id(), $parts);
-    wp_send_json_success(['parts' => $saved]);
+    $uid = get_current_user_id();
+    $saved = hw_ui_theme_parts_set($uid, $parts);
+    wp_send_json_success([
+        'parts' => $saved,
+        'resolved' => hw_ui_theme_parts_resolved($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cursor_fx_save', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $raw = isset($_POST['scope']) ? sanitize_key((string) wp_unslash($_POST['scope'])) : 'activities';
+    $saved = hw_cursor_fx_scope_set(get_current_user_id(), $raw);
+    wp_send_json_success(['scope' => $saved]);
 });
 
 add_action('wp_ajax_hw_cursor_fx_save', static function () {

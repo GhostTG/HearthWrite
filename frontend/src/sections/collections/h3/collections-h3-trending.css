@@ -297,6 +297,15 @@
   .hw-h3 .ch-nav-item { flex: none; width: auto; }
 }
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-h3 .ch-shell,
+  .hw-h3 .ch-stage,
+  .hw-h3 .ch-side,
+  .hw-h3 .ch-lead,
+  .hw-h3 .ch-lead > *,
+  .hw-h3 .ch-right-shelves {
+    min-width: 0;
+    max-width: 100%;
+  }
   .hw-h3 .ch-side {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -348,4 +357,12 @@
   .hw-h3 .ch-blurb { max-width: none; }
   .hw-h3 .ch-acts .ch-btn { padding-inline: 12px; }
   .hw-h3 .ch-mini-cov { max-width: 100%; }
+}
+@media (max-width: 640px) {
+  .hw-h3 .ch-mini-grid,
+  .hw-h3 .ch-mini-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hw-h3 .ch-mini-cov { width: 100%; }
 }

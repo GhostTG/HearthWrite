@@ -51,12 +51,14 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_social_graph_install` | 4 — follows, friends, blocks | no | `HearthWriteSocialGraph.php` | — |
 | `hw_messages_install` | 3 — DM threads | no | `HearthWriteMessages.php` | — |
 | `hw_calling_store_install_tables` | 3 — callings, claims, disputes | no | `HearthWriteCallingStore.php` | — |
-| `hw_social_v2_install` | 9 — communities/posts; alters legacy topics | yes | `HearthWriteSocialCore.php` | — |
-| `hw_progression_install` | 2 — badges, log; adds a unique key at v2 | no | `HearthWriteProgression.php` | hw_progression_log, hw_user_badges |
-| `hw_install_scalable_tables` | 5 — interactions, votes, likes, lists | no | `HearthWriteCoreFoundation.php` | hw_chapter_likes, hw_reader_interactions, hw_reader_list_items, hw_reader_lists, hw_review_votes |
+| `hw_social_v2_install` | 9 — communities/posts; alters legacy topics | yes | `HearthWriteSocialSchema.php` | — |
+| `hw_progression_install` | 5 — badges, log, totals, streaks, freeze purchases (v3) | no | `HearthWriteProgression.php` | hw_progression_log, hw_progression_totals, hw_streak_freeze_purchases, hw_streaks, hw_user_badges |
+| `hw_lds_install` | 3 — lds studies, attempts, verified evidence | no | `HearthWriteLdsStudies.php` | — |
+| `hw_studio_activities_install` | 1 — solo studio activity private outputs | no | `HearthWriteStudioActivities.php` | — |
+| `hw_install_scalable_tables` | 5 — interactions, votes, likes, lists | no | `HearthWriteCoreStorage.php` | hw_chapter_likes, hw_reader_interactions, hw_reader_list_items, hw_reader_lists, hw_review_votes |
 | `hw_tracking_install_tables` | 8 — marks, state, sessions, events, signals | no | `HearthWriteTracking1.php` | — |
 | `hw_ratings_install_tables` | 1 — reviewer profiles | no | `HearthWriteRatings.php` | hw_reviewer_profiles |
-| `hw_chapter_discussion_install_tables` | 3 — comments, votes, reactions | no | `HearthWriteChapterDiscussion.php` | hw_chapter_comment_votes, hw_chapter_comments, hw_chapter_emoji_reactions |
+| `hw_chapter_discussion_install_tables` | 3 — comments, votes, reactions | no | `HearthWriteChapterDiscussion.php` | hw_chapter_comment_votes, hw_chapter_comments, hw_chapter_emoji_reactions, hw_chapter_poll_votes |
 | `hw_arena_install_tables` | 4 — prompts; reindexes at v1.1 | no | `HearthWriteArena.php` | hw_prompt_event_log, hw_prompt_reports, hw_prompt_submissions, hw_prompt_votes |
 | `hw_notifications_install` | 1 — notifications | no | `HearthWriteNotifications.php` | — |
 | `hw_account_audit_install` | 1 — account audit | no | `HearthWriteAccountSafety.php` | — |
@@ -66,6 +68,8 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_story_art_install` | 2 — art submissions + public art tab | no | `HearthWriteStoryArt.php` | — |
 | `hw_moderation_install` | 2 — operator queue + moderation audit | no | `HearthWriteModeration.php` | — |
 | `hw_story_manager_install` | 3 — story manager entities, notes, links | yes | `HearthWriteStoryManager.php` | — |
+| `hw_story_recs_install` | 1 — hearth recommendations and mutual author swaps | no | `HearthWriteStoryRecs.php` | — |
+| `hw_author_memberships_install` | 1 — author memberships (90/10 creator split) | no | `HearthWriteAdvanceChapters.php` | — |
 <!-- END GENERATED -->
 
 ## Table inventory (Hearthwrite-owned)

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import {
-  featuresForPreset, PRESETS, WORLD_CLIMATES, WORLD_SEA_LEVELS,
+  featuresForPreset, PRESETS, WORLD_CLIMATES, WORLD_SEA_LEVELS, WORLD_THEMES,
   type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
   type Layer, type Layers, type LayerState, type Preset,
-  type WorldClimate, type WorldSeaLevel, type WorldStyle,
+  type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme,
 } from "./presets";
+import { LIGHTING_MOODS, WORLD_SETTINGS, type LightingMood, type WorldSetting } from "./mapModel";
 import { calculateTerrainTravel, TRAVEL_MODES, type TravelMode } from "./atlasTravel";
 import { simulateWorld } from "./worldSim";
 import { applySculptOps, type SculptOp } from "./worldSculpt";
@@ -16,17 +17,28 @@ const STORY_OVERLAYS: readonly (readonly [Layer, string])[] = [
   ["labels", "Labels"],
 ];
 
-export function AtlasStudio({ preset, seed, style, climate, seaLevel, layers, features, busy, readerVisible, mapWidthKm, pins, sculptOps, onLayer, onFeature, onPreset, onClimate, onSeaLevel, onSeed, onUpload, onReaderVisible, onExportPrint }: {
-  preset: AtlasBase; seed: string; style: string; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
+export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint }: {
+  preset: AtlasBase; seed: string; style: string; styleOptions?: ReadonlyArray<readonly [string, string]>; setting?: WorldSetting; floor?: number; lighting?: LightingMood; theme?: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
   readerVisible?: boolean;
+  temporal?: boolean;
+  listView?: boolean;
   mapWidthKm?: number;
   pins?: Array<{ id: number; name: string; x: number; y: number }>;
   sculptOps?: SculptOp[];
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
   onPreset: (preset: Preset) => void;
+  onStyle?: (style: string) => void;
+  onSetting?: (setting: WorldSetting) => void;
+  onFloor?: (floor: number) => void;
+  onLighting?: (lighting: LightingMood) => void;
+  onTheme?: (theme: WorldTheme) => void;
   onClimate: (climate: WorldClimate) => void; onSeaLevel: (seaLevel: WorldSeaLevel) => void;
-  onSeed: (seed: string) => void; onUpload: () => void;
+  onSeed: (seed: string) => void;
+  onToggleTemporal?: () => void;
+  onToggleMarkers?: () => void;
+  onNewSubmap?: () => void;
+  onUpload: () => void;
   onReaderVisible?: (visible: boolean) => void;
   onExportPrint?: (opts: { grayscale: boolean; cartouche: boolean; bookGutter: boolean }) => void;
 }) {
@@ -51,15 +63,43 @@ export function AtlasStudio({ preset, seed, style, climate, seaLevel, layers, fe
   return (
     <fieldset className="atlas-studio" disabled={busy}>
       <div className="atlas-settings">
-        <label>Preset <select aria-label="Preset" value={preset} onChange={(event) => {
+        <strong>Map Generation</strong>
+        <label>Map type <select aria-label="Map type" value={preset} onChange={(event) => {
           const next = PRESETS.find(({ id }) => id === event.target.value);
           if (next) onPreset(next.id);
         }}>
           {preset === "sketch" ? <option value="sketch">Sketch</option> : null}
           {PRESETS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select></label>
+        {styleOptions.length > 0 && onStyle ? (
+          <label>{preset === "world" ? "Landmass" : preset === "floorplan" ? "Building" : preset === "dungeon" ? "Environment" : "Layout"} <select aria-label="Map layout" value={style} onChange={(event) => onStyle(event.target.value)}>
+            {styleOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select></label>
+        ) : null}
+        {preset !== "image" && preset !== "sketch" && onSetting ? (
+          <label>Genre <select aria-label="Genre setting" value={setting} onChange={(event) => onSetting(event.target.value as WorldSetting)}>
+            {WORLD_SETTINGS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select></label>
+        ) : null}
+        {preset === "floorplan" && onFloor ? (
+          <label>Floor <select aria-label="Floor level" value={String(floor)} onChange={(event) => onFloor(Number(event.target.value))}>
+            <option value="-1">Cellar</option>
+            <option value="0">Ground</option>
+            <option value="1">Upper</option>
+          </select></label>
+        ) : null}
+        {preset !== "image" && preset !== "sketch" && onLighting ? (
+          <label>Lighting <select aria-label="Lighting mood" value={lighting} onChange={(event) => onLighting(event.target.value as LightingMood)}>
+            {LIGHTING_MOODS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select></label>
+        ) : null}
         {preset === "world" ? (
           <>
+            {onTheme ? (
+              <label>Cartography <select aria-label="Cartography" value={theme} onChange={(event) => onTheme(event.target.value as WorldTheme)}>
+                {WORLD_THEMES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select></label>
+            ) : null}
             <label>Climate <select aria-label="Climate" value={climate} onChange={(event) => onClimate(event.target.value as WorldClimate)}>
               {WORLD_CLIMATES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
@@ -78,7 +118,12 @@ export function AtlasStudio({ preset, seed, style, climate, seaLevel, layers, fe
             <button type="submit" className="btn sm">Apply</button>
           </form>
         ) : null}
-        {preset === "image" ? <button type="button" className="btn sm" onClick={onUpload}>Replace image</button> : null}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+          {onToggleMarkers ? <button type="button" className="btn sm" onClick={onToggleMarkers}>{listView ? "Show canvas" : "Markers list"}</button> : null}
+          {onToggleTemporal ? <button type="button" className="btn sm" aria-pressed={Boolean(temporal)} onClick={onToggleTemporal}>{temporal ? "Hide timeline" : "Timeline"}</button> : null}
+          {onNewSubmap ? <button type="button" className="btn sm" onClick={onNewSubmap}>+ Submap</button> : null}
+          {preset === "image" ? <button type="button" className="btn sm" onClick={onUpload}>Replace image</button> : null}
+        </div>
       </div>
       <strong>Map Layers</strong>
       {optionalFeatures.map(([id, label]) => (

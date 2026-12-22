@@ -1081,3 +1081,118 @@
     flex: 0 0 196px;
   }
 }
+
+/* Manuscript-style Map Family Tree */
+.map-tree--branch {
+  margin: 0;
+  padding: 0;
+}
+
+.map-tree__item {
+  list-style: none;
+}
+
+.map-tree__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.map-tree__row > .tr {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.map-tree__chev,
+.map-tree__spacer {
+  width: 18px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.map-tree__chev {
+  border: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.map-tree__chev.is-closed {
+  transform: rotate(-90deg);
+}
+
+.map-tree__add {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font: 600 13px/1 var(--ui);
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+.map-tree__row:hover .map-tree__add,
+.map-tree__add:focus-visible {
+  opacity: 1;
+  background: var(--well);
+  color: var(--text);
+}
+
+.map-tree__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* Right-click / keybind Submap Context Menu */
+.atlas-submap-menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 196px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-well);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.atlas-submap-menu__head {
+  padding: 5px 8px 6px;
+  color: var(--muted);
+  font: 600 11px/1.2 var(--ui);
+  border-bottom: 1px solid var(--cline);
+  margin-bottom: 2px;
+}
+
+.atlas-submap-menu button {
+  appearance: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 7px 9px;
+  background: transparent;
+  color: var(--text);
+  font: 500 12.5px/1.2 var(--ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.atlas-submap-menu button:hover {
+  background: var(--well);
+  color: var(--clink);
+}

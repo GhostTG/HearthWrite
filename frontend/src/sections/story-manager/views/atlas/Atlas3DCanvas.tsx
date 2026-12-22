@@ -8,7 +8,9 @@ import { buildBuilderOpsThree, renderBlankBase2D, renderBuilderOps2D } from "./a
 import { renderWorld } from "./renderWorld";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
-import { renderDungeon } from "./renderGenres";
+import { renderEnvironment } from "./renderEnvironment";
+import { environmentStyleOf, simulateEnvironment } from "./environmentSim";
+import type { LightingMood, WorldSetting } from "./mapModel";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 import { simulateWorld } from "./worldSim";
 import { simulateCity } from "./citySim";
@@ -22,6 +24,7 @@ import { buildThreeCity, type ThreeSceneResult } from "./three/buildThreeCity";
 import { buildThreeFloorplan } from "./three/buildThreeFloorplan";
 import { buildThreeOrbital } from "./three/buildThreeOrbital";
 import { buildThreeCave } from "./three/buildThreeCave";
+import { buildIllustrated25D } from "./three/buildIllustrated25D";
 
 export type Atlas3DPin = {
   id: number;
@@ -32,10 +35,12 @@ export type Atlas3DPin = {
 };
 
 export type Atlas3DCanvasProps = {
-  viewMode: "3d" | "street";
+  viewMode: "2.5d" | "3d" | "street";
   preset: AtlasBase;
   seed: string;
   style?: string;
+  setting?: WorldSetting;
+  lighting?: LightingMood;
   theme?: WorldTheme;
   climate?: WorldClimate;
   seaLevel?: WorldSeaLevel;
@@ -49,7 +54,7 @@ export type Atlas3DCanvasProps = {
 };
 
 export default function Atlas3DCanvas({
-  viewMode, preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin,
+  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin,
 }: Atlas3DCanvasProps) {
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -223,11 +228,14 @@ export default function Atlas3DCanvas({
       if (!ctx || !sampler) return;
 
       const palette = readPalette(sampler, hostCanvas);
+      const is25D = viewMode === "2.5d";
       const scene2d: Scene = {
         ctx,
         palette,
         seed,
         style,
+        setting,
+        lighting,
         theme,
         climate,
         seaLevel,
@@ -236,9 +244,9 @@ export default function Atlas3DCanvas({
         features: readFeatures(features),
         sculptOps,
         preview: false,
-        albedo3D: true,
-        // Skip 2D mountain/forest stickers on 3D World and 2D furniture silhouettes under 3D Floorplans
-        interactive: preset === "world" || preset === "floorplan",
+        albedo3D: !is25D,
+        // Preserve full illustrated 2D furniture & lighting in 2.5D mode; skip only for full 3D boxes
+        interactive: !is25D && (preset === "world" || preset === "floorplan"),
       };
       ctx.fillStyle = color(palette.ground);
       ctx.fillRect(0, 0, W, H);
@@ -299,6 +307,17 @@ export default function Atlas3DCanvas({
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
+        } else if (is25D) {
+          const res = buildIllustrated25D({
+            preset: "city",
+            illustratedCanvas: off,
+            setting,
+            lighting,
+            exaggeration,
+            citySim: sim,
+          });
+          activeSceneRef.current = res;
+          tr.contentRoot.add(res.group);
         } else {
           const res = buildThreeCity(sim, off, tr.pbr, exaggeration, sculptOps);
           if (sculptOps?.length) {
@@ -328,6 +347,17 @@ export default function Atlas3DCanvas({
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
+        } else if (is25D) {
+          const res = buildIllustrated25D({
+            preset: "floorplan",
+            illustratedCanvas: off,
+            setting,
+            lighting,
+            exaggeration,
+            fpLayout: layout,
+          });
+          activeSceneRef.current = res;
+          tr.contentRoot.add(res.group);
         } else {
           const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration, sculptOps);
           if (sculptOps?.length) {
@@ -340,13 +370,24 @@ export default function Atlas3DCanvas({
           tr.contentRoot.add(res.group);
         }
       } else if (preset === "dungeon") {
+        const envStyle = environmentStyleOf(style);
+        const envSim = simulateEnvironment(seed, envStyle, setting ?? "fantasy", false);
         if (hasBlankOp(sculptOps)) {
           renderBlankBase2D(ctx, preset);
         } else {
-          renderDungeon(scene2d);
+          renderEnvironment(scene2d);
         }
         renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        const res = buildThreeCave(seed, off, tr.pbr, exaggeration);
+        const res = is25D
+          ? buildIllustrated25D({
+              preset: "dungeon",
+              illustratedCanvas: off,
+              setting,
+              lighting,
+              exaggeration,
+              envSim,
+            })
+          : buildThreeCave(seed, off, tr.pbr, exaggeration);
         if (sculptOps?.length) {
           const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
           res.group.add(extra.group);
@@ -395,7 +436,7 @@ export default function Atlas3DCanvas({
     }
 
     return () => { cancelled = true; };
-  }, [preset, seed, style, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, exaggeration, haze]);
+  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, exaggeration, haze]);
 
   // 3. Main 60fps Three.js + aligned 2D Pin/Arc HUD render loop
   const renderFrame = useEffectEvent((nowMs: number) => {
@@ -490,7 +531,7 @@ export default function Atlas3DCanvas({
     tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
     const timeSec = nowMs * 0.001;
     worldResultRef.current?.update(timeSec, exaggeration);
-    activeSceneRef.current?.update?.(timeSec);
+    activeSceneRef.current?.update?.(timeSec, tr.camera);
 
     tr.renderer.render(tr.scene, tr.camera);
 
@@ -585,12 +626,15 @@ export default function Atlas3DCanvas({
     let raf = 0;
     let tick = 0;
     const loop = (now: number) => {
-      renderFrame(now);
-      tick++;
-      if (tick % 12 === 0) {
-        const p = Math.round((camRef.current.pitch * 180) / Math.PI);
-        const y = ((Math.round((camRef.current.yaw * 180) / Math.PI) % 360) + 360) % 360;
-        setHudAngles((prev) => (prev.pitch === p && prev.yaw === y ? prev : { pitch: p, yaw: y }));
+      const host = glCanvasRef.current;
+      if (!document.hidden && host && host.offsetParent !== null) {
+        renderFrame(now);
+        tick++;
+        if (tick % 12 === 0) {
+          const p = Math.round((camRef.current.pitch * 180) / Math.PI);
+          const y = ((Math.round((camRef.current.yaw * 180) / Math.PI) % 360) + 360) % 360;
+          setHudAngles((prev) => (prev.pitch === p && prev.yaw === y ? prev : { pitch: p, yaw: y }));
+        }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -690,7 +734,7 @@ export default function Atlas3DCanvas({
       <canvas ref={hudCanvasRef} className="atlas-3d-hud" />
 
       <div className="atlas-3d-bottom-left">
-        <strong>{viewMode === "street" ? "Street" : "3D"}</strong>
+        <strong>{viewMode === "street" ? "Street" : viewMode === "2.5d" ? "2.5D" : "3D"}</strong>
         <span>Pitch {hudAngles.pitch}°</span>
         <span>Azimuth {hudAngles.yaw}°</span>
       </div>

@@ -294,7 +294,7 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar,
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar {
     background: transparent !important;
-    font-family: "DM Sans", sans-serif !important;
+    font-family: var(--ui) !important;
   }
 
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar::before,
@@ -302,20 +302,20 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar::before {
     background: var(--hw-phone-dock-fill, var(--hw-rp-bg)) !important;
     background-image: none !important;
-    box-shadow: 0 -1px 0 var(--hw-rp-chrome-phone-dock-shadow-day), 0 -8px 20px -16px rgba(31, 23, 18, 0.25) !important;
+    box-shadow: 0 -1px 0 var(--cline), 0 -8px 20px -16px var(--shade-clay) !important;
   }
   body.hw-homepage-react .hw-phone-tabbar::before,
   body.hw-homepage-react-shell .hw-phone-tabbar::before {
     background: var(--hw-phone-dock-fill) !important;
     background-image: none !important;
-    box-shadow: 0 -1px 0 #e8e4df, 0 -8px 20px -16px rgba(31, 23, 18, 0.25) !important;
+    box-shadow: 0 -1px 0 var(--cline), 0 -8px 20px -16px var(--shade-clay) !important;
   }
   html[data-hw-scheme="dark"] body.hw-homepage-react .hw-phone-tabbar::before,
   html[data-hw-theme="midnight"] body.hw-homepage-react .hw-phone-tabbar::before,
   html[data-hw-theme="dark"] body.hw-homepage-react .hw-phone-tabbar::before,
   html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-phone-tabbar::before,
   html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-phone-tabbar::before {
-    box-shadow: 0 -1px 0 rgba(246, 237, 228, 0.16), 0 -8px 20px -16px rgba(0, 0, 0, 0.45) !important;
+    box-shadow: 0 -1px 0 var(--cline), 0 -8px 20px -16px var(--shade-clay) !important;
   }
 
   body.hw-homepage-react .hw-phone-tabbar__hump,

@@ -7,18 +7,20 @@ import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import type { CardDTO } from "../../types/card";
 import type { LibraryListDTO, LibraryPayload, LibraryTabId } from "../../types/library";
+import {
+  LibraryActivityModal,
+  LibraryFullStatsModal,
+  LibraryReadingHistoryModal,
+} from "./LibraryBoardsModal";
 import { LibraryListCta } from "./LibraryListCta";
 import { ArrowRightIcon } from "./libraryIcons";
 import { LibraryListsSlab } from "./LibraryListsSlab";
 import { LibraryProgressCard } from "./LibraryProgressCard";
 import { LibraryReadingSlab } from "./LibraryReadingSlab";
 import { LibraryShelfMark } from "./LibraryShelfMark";
-import { LibraryShelfSlab } from "./LibraryShelfSlab";
-import {
-  removeStoryFromShelf,
-  updateLibraryList,
-  type UpdateLibraryListPatch,
-} from "./libraryActions";
+import { Ledge } from "./LibraryShelfSlab";
+import { LibraryWeeklyDash } from "./LibraryWeeklyDash";
+import { removeStoryFromShelf } from "./libraryActions";
 import {
   PHONE_BLURBS,
   PHONE_LABELS,
@@ -68,6 +70,9 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const [menuStoryId, setMenuStoryId] = useState<number | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort] = useState<SortId>("default");
+  const [statsModalOpen, setStatsModalOpen] = useState(false);
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [readingHistoryOpen, setReadingHistoryOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: "ok" | "err" } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,18 +95,20 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     () => sortStories(stories, sort, (story) => progressForStory(story, tab, continueById)),
     [stories, sort, tab, continueById],
   );
-  const counts = useMemo(() => {
-    const out: Partial<Record<LibraryTabId, number>> = {};
-    for (const def of TAB_META) {
-      if (def.id === "lists") out.lists = lists.length;
-      else {
-        const rows = storiesForTab(payload, def.id);
-        out[def.id] = (isRemovableTab(def.id) ? rows.filter((s) => !hidden.has(s.id)) : rows).length;
-      }
-    }
-    return out;
-  }, [payload, lists, hidden]);
   const shelvedCount = shelvedStoryCount(payload, hidden);
+  const desktopShelves = useMemo(() => {
+    const order = ["want_to_read", "completed", "on_hold", "dropped"];
+    const byId = new Map((payload.shelves ?? []).map((s) => [s.id, s]));
+    return order
+      .map((id) => {
+        const s = byId.get(id);
+        if (!s) return null;
+        const visible = (s.stories ?? []).filter((st) => st.id > 0 && !st.is_dummy && !hidden.has(st.id));
+        if (!visible.length) return null;
+        return { id: s.id, title: s.title, stories: visible };
+      })
+      .filter((row): row is { id: string; title: string; stories: CardDTO[] } => Boolean(row));
+  }, [payload.shelves, hidden]);
   const activeMeta = TAB_META.find((row) => row.id === tab) ?? TAB_META[0];
   const phoneTabs = TAB_META.filter((def) => PHONE_TAB_IDS.includes(def.id));
 
@@ -184,56 +191,6 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     showToast("Could not update that shelf. Try again.", "err");
   };
 
-  const handleUpdateList = async (listId: string, patch: UpdateLibraryListPatch) => {
-    setLists((prev) =>
-      prev.map((l) => {
-        if (l.id !== listId) return l;
-        const nextNotes = { ...(l.notes ?? {}) };
-        if (typeof patch.story_id === "number" && typeof patch.note === "string") {
-          if (patch.note) nextNotes[String(patch.story_id)] = patch.note;
-          else delete nextNotes[String(patch.story_id)];
-        }
-        return {
-          ...l,
-          ...(patch.is_public !== undefined ? { is_public: patch.is_public } : {}),
-          ...(patch.description !== undefined ? { description: patch.description } : {}),
-          ...(patch.title !== undefined ? { title: patch.title } : {}),
-          notes: nextNotes,
-        };
-      }),
-    );
-    const res = await updateLibraryList(listId, patch, boot);
-    if (!res.ok) {
-      showToast("Could not update list settings. Try again.", "err");
-      return;
-    }
-    if (res.share_url) {
-      setLists((prev) =>
-        prev.map((l) => (l.id === listId ? { ...l, share_url: res.share_url } : l)),
-      );
-    }
-    if (patch.is_public === true) {
-      showToast("Rec List is now public and shareable");
-    } else if (patch.is_public === false) {
-      showToast("List set back to private");
-    } else {
-      showToast("Rec List saved");
-    }
-  };
-
-  const copyListShareUrl = (shareUrl: string) => {
-    const abs = shareUrl.startsWith("http")
-      ? shareUrl
-      : `${window.location.origin}${shareUrl.startsWith("/") ? "" : "/"}${shareUrl}`;
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(abs).then(() => {
-        showToast("Rec List share link copied");
-      });
-    } else {
-      showToast(abs);
-    }
-  };
-
   const phoneSectionTitle = PHONE_LABELS[tab] || activeMeta.label;
   const phoneCount = phoneStories.length;
   const phoneBlurb = PHONE_BLURBS[tab] || "";
@@ -253,23 +210,36 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
         </header>
 
         <div className="hw-library-app__desk hw-library-app__desktop-only">
-          <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
-          <LibraryShelfSlab
-            slabRef={shelfRef}
-            tab={tab}
-            onTab={selectTab}
-            panelPhase={panelPhase}
-            counts={counts}
-            stories={sortedStories}
-            lists={lists}
-            sort={sort}
-            onSort={setSort}
-            onRemove={(story) => void removeStory(story)}
-            onUpdateList={(listId, patch) => void handleUpdateList(listId, patch)}
-            onCopyShareUrl={copyListShareUrl}
-            loggedIn={loggedIn}
-            exploreUrl={exploreUrl}
+          <LibraryWeeklyDash
+            stats={payload.weekly_stats}
+            onOpenStats={() => setStatsModalOpen(true)}
+            onOpenActivity={() => setActivityModalOpen(true)}
+            onOpenReadingHistory={() => setReadingHistoryOpen(true)}
           />
+          <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
+          {desktopShelves.map((shelfRow) => (
+            <section
+              key={shelfRow.id}
+              className="lib-slab"
+              data-hw-section={`library.shelf.${shelfRow.id}`}
+              aria-label={shelfRow.title}
+            >
+              <header className="csh">
+                <h2 className="cst">{shelfRow.title}</h2>
+                <div className="cshr">
+                  <span className="clay-pill lib-count">
+                    {shelfRow.stories.length} {shelfRow.stories.length === 1 ? "story" : "stories"}
+                  </span>
+                </div>
+              </header>
+              <Ledge
+                label={shelfRow.title}
+                stories={shelfRow.stories}
+                removable
+                onRemove={(story) => void removeStory(story)}
+              />
+            </section>
+          ))}
           <LibraryListsSlab
             lists={lists}
             boot={boot}
@@ -435,6 +405,28 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           ))}
         </div>
       </PhoneSheet>
+
+      {statsModalOpen ? (
+        <LibraryFullStatsModal
+          stats={payload.weekly_stats}
+          onClose={() => setStatsModalOpen(false)}
+        />
+      ) : null}
+
+      {readingHistoryOpen ? (
+        <LibraryReadingHistoryModal
+          stats={payload.weekly_stats}
+          onClose={() => setReadingHistoryOpen(false)}
+        />
+      ) : null}
+
+      {activityModalOpen ? (
+        <LibraryActivityModal
+          activity={payload.activity_history ?? []}
+          readingHistory={payload.history ?? []}
+          onClose={() => setActivityModalOpen(false)}
+        />
+      ) : null}
 
       {toast ? (
         <div

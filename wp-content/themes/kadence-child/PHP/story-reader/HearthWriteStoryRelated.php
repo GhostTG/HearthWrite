@@ -114,14 +114,16 @@ if (!function_exists('hw_story_related_ids')) {
             return array_values(array_map('absint', $cached));
         }
 
+        $ids = function_exists('hw_coreads_get_for_story')
+            ? hw_coreads_get_for_story($story_id, $limit)
+            : [];
         $genre_ids = wp_get_object_terms($story_id, 'genre', ['fields' => 'ids']);
-        $ids = [];
-        if (!empty($genre_ids) && !is_wp_error($genre_ids)) {
+        if (count($ids) < $limit && !empty($genre_ids) && !is_wp_error($genre_ids)) {
             $base = [
                 'post_type' => 'story',
                 'post_status' => 'publish',
-                'posts_per_page' => $limit,
-                'post__not_in' => [$story_id],
+                'posts_per_page' => $limit - count($ids),
+                'post__not_in' => array_merge([$story_id], $ids),
                 'fields' => 'ids',
                 'no_found_rows' => true,
                 'ignore_sticky_posts' => true,
@@ -132,11 +134,12 @@ if (!function_exists('hw_story_related_ids')) {
                     'terms' => array_map('intval', $genre_ids),
                 ]],
             ];
-            $ids = array_map('absint', (array) get_posts($base + [
+            $genre_pop = array_map('absint', (array) get_posts($base + [
                 'meta_key' => 'hw_popularity_score',
                 'orderby' => 'meta_value_num',
                 'order' => 'DESC',
             ]));
+            $ids = array_merge($ids, $genre_pop);
             if (count($ids) < $limit) {
                 $fill = get_posts(array_merge($base, [
                     'posts_per_page' => $limit - count($ids),
@@ -195,7 +198,11 @@ if (!function_exists('hw_story_clay_related_html')) {
                 . hw_story_clay_capstats_html($rating, $views, $chapters)
                 . '</a></li>';
         }
-        return '<section class="hw-story-related" aria-labelledby="hw-story-related-title">'
+        $recs_prefix = function_exists('hw_story_recs_render_strip')
+            ? hw_story_recs_render_strip((int) $story_id)
+            : '';
+        return $recs_prefix
+            . '<section class="hw-story-related" aria-labelledby="hw-story-related-title">'
             . '<h2 class="hw-story-related__head" id="hw-story-related-title">' . esc_html__('Related stories', 'default') . '</h2>'
             . '<ul class="hw-story-related__rail">' . $cards . '</ul>'
             . '</section>';

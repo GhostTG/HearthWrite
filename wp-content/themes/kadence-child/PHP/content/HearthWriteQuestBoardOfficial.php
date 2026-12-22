@@ -264,6 +264,15 @@ if (!function_exists('hw_quest_board_render_open_list')) {
      * @param array<string, string> $taxonomies
      */
     function hw_quest_board_render_open_list(array $rows, array $maps, array $taxonomies): void {
+        ?>
+        <div class="jb-ledger-head" aria-hidden="true">
+            <span><?php echo esc_html__('Discipline', 'default'); ?></span>
+            <span><?php echo esc_html__('Listing', 'default'); ?></span>
+            <span><?php echo esc_html__('Budget', 'default'); ?></span>
+            <span><?php echo esc_html__('Openings', 'default'); ?></span>
+            <span class="jb-ledger-head__act"><?php echo esc_html__('Action', 'default'); ?></span>
+        </div>
+        <?php
         $i = 0;
         foreach ($rows as $row) {
             $i++;
@@ -285,7 +294,7 @@ if (!function_exists('hw_quest_board_render_open_list')) {
             $story = $story_id > 0 ? (string) get_the_title($story_id) : '';
             $more = $i > 10 ? ' is-more' : '';
             ?>
-            <article class="jb-row<?php echo esc_attr($more); ?><?php echo $official ? ' is-official' : ''; ?>"
+            <article class="jb-row jb-row--ledger<?php echo esc_attr($more); ?><?php echo $official ? ' is-official' : ''; ?>"
                 data-hw-qb-card
                 data-taxonomy="<?php echo esc_attr($tax); ?>"
                 data-title="<?php echo esc_attr(strtolower($title . ' ' . (string) ($row['brief'] ?? '') . ' ' . $poster . ' ' . $story)); ?>"
@@ -295,34 +304,42 @@ if (!function_exists('hw_quest_board_render_open_list')) {
                 data-reward-pool="<?php echo esc_attr((string) ($sort['reward_pool'] ?? 0)); ?>"
                 data-poster-rep="<?php echo esc_attr((string) ($sort['poster_rep'] ?? 0)); ?>"
                 data-official="<?php echo esc_attr((string) ($sort['official'] ?? ($official ? 1 : 0))); ?>">
-                <?php if ($official) : ?>
-                    <span class="jb-seal" title="<?php echo esc_attr__('Official', 'default'); ?>"><?php echo hw_qb_d2_official_seal(28); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                    <span class="jb-medal" aria-hidden="true"><?php echo hw_qb_d2_tax_seal($tax, 38); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                <?php else : ?>
-                    <div class="e-votes" role="group" aria-label="<?php echo esc_attr__('Job post votes', 'default'); ?>">
-                        <button type="button" class="e-vbtn" aria-label="<?php echo esc_attr__('Upvote', 'default'); ?>" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
-                        <output aria-label="<?php echo esc_attr__('Net score', 'default'); ?>">0</output>
-                        <button type="button" class="e-vbtn" aria-label="<?php echo esc_attr__('Downvote', 'default'); ?>" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
-                    </div>
-                    <?php echo hw_qb_d2_cover($story_id, 'ccv th'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php endif; ?>
+                <div class="jb-col-cat">
+                    <span class="jb-cat-pill jb-cat-pill--<?php echo esc_attr(sanitize_html_class($tax ?: 'general')); ?>">
+                        <?php echo esc_html($tax_label); ?>
+                    </span>
+                </div>
                 <div class="jb-body">
-                    <h3><a href="<?php echo esc_url($detail); ?>"><?php echo esc_html($title); ?></a></h3>
+                    <div class="jb-title-line">
+                        <h3><a href="<?php echo esc_url($detail); ?>"><?php echo esc_html($title); ?></a></h3>
+                        <?php if ($official) : ?>
+                            <span class="jb-badge jb-badge--official"><?php echo esc_html__('Official', 'default'); ?></span>
+                        <?php elseif ((int) ($row['reward_embers'] ?? $row['reward_coins'] ?? 0) > 0) : ?>
+                            <span class="jb-badge jb-badge--escrow"><?php echo esc_html__('Escrow Funded', 'default'); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php
+                    $brief_line = trim((string) ($row['tagline'] ?? $row['brief'] ?? ''));
+                    if ($brief_line !== '') :
+                    ?>
+                        <div class="jb-brief"><?php echo esc_html($brief_line); ?></div>
+                    <?php endif; ?>
                     <div class="md-meta">
                         <?php if ($official) : ?>
-                            <span><b><?php echo esc_html__('Official', 'default'); ?></b></span>
+                            <span><b><?php echo esc_html__('Hearthwrite Registry', 'default'); ?></b></span>
                         <?php else : ?>
-                            <?php if ($poster !== '') : ?><span><?php echo esc_html__('by', 'default'); ?> <b><?php echo esc_html($poster); ?></b></span><?php endif; ?>
+                            <?php if ($poster !== '') : ?><span><b><?php echo esc_html($poster); ?></b></span><?php endif; ?>
                             <?php if ($story !== '') : ?><span class="md-dot"><?php echo esc_html($story); ?></span><?php endif; ?>
                         <?php endif; ?>
                     </div>
-                    <div class="md-meta">
-                        <span class="md-chip"><?php echo hw_qb_d2_tax_icon($tax); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($tax_label); ?></span>
-                        <span><?php echo esc_html(hw_qb_d2_slots($row)); ?></span>
-                    </div>
+                </div>
+                <div class="jb-col-pay">
+                    <?php echo hw_qb_d2_amt($row); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                </div>
+                <div class="jb-col-slots">
+                    <span><?php echo esc_html(hw_qb_d2_slots($row)); ?></span>
                 </div>
                 <div class="jb-end">
-                    <?php echo hw_qb_d2_amt($row); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <?php echo hw_qb_d2_claim($row, $state, false); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </div>
             </article>

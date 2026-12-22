@@ -69,6 +69,17 @@ if (!function_exists('hw_guidebook_seed_defs')) {
 
         $bodies_loader = require __DIR__ . '/HearthWriteGuidebookSeedBodies.php';
         $bodies = $bodies_loader($topic, $section);
+        $v16_path = __DIR__ . '/HearthWriteGuidebookSeedV16.php';
+        if (is_readable($v16_path)) {
+            $v16_loader = require $v16_path;
+            if (is_callable($v16_loader)) {
+                $bodies = array_merge($bodies, (array) $v16_loader($topic, $section));
+            }
+        }
+        $cosmetics_url = function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('cosmetics', '/cosmetics/') : home_url('/cosmetics/');
+        $craft_studies_url = function_exists('hw_author_dashboard_panel_url')
+            ? hw_author_dashboard_panel_url('craft-studies')
+            : add_query_arg(['hw_dashboard' => 'craft-studies'], $studio);
         $articles = [
 
             /* ========== LEXICON — orientation ========== */
@@ -282,10 +293,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             ],
             [
                 'slug' => 'wanderer-and-emberwright',
-                'title' => 'Wanderer & Emberwright',
+                'title' => 'Hearthside & Hearthwright XP',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Two progress tracks on your profile: reading and writing.',
+                'subtitle' => 'Two separate XP tracks (Reader and Author), daily caps, and tier ladders.',
                 'menu_order' => 90,
                 'feature_url' => $profile,
                 'feature_label' => 'Open Profile',
@@ -293,10 +304,10 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             ],
             [
                 'slug' => 'tiered-badges',
-                'title' => 'Badges',
+                'title' => 'Seals & Tiers',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
-                'subtitle' => 'Achievements that rank up as you keep going.',
+                'subtitle' => '17 Seal families climbing from Bronze to Ember with Wisp rewards.',
                 'menu_order' => 95,
                 'feature_url' => $profile,
                 'feature_label' => 'Open Profile',
@@ -446,6 +457,17 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_url' => $settings . '#privacy',
                 'feature_label' => 'Blocked list',
                 'body' => $bodies['blocking-members'],
+            ],
+            [
+                'slug' => 'streaks-and-graces',
+                'title' => 'Streaks, Graces & Freezes',
+                'section' => 'the-hearth',
+                'audience' => 'everyone',
+                'subtitle' => 'Read, Write, and Prompt streaks, earned Graces, auto-bridging, and optional freezes.',
+                'menu_order' => 48,
+                'feature_url' => $profile,
+                'feature_label' => 'Open Profile',
+                'body' => $bodies['streaks-and-graces'],
             ],
 
             /* ========== LIBRARY ========== */
@@ -767,6 +789,39 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'feature_label' => 'Go to Stories',
                 'body' => $bodies['managing-a-story'],
             ],
+            [
+                'slug' => 'solo-studio-and-craft-studies',
+                'title' => 'Solo Studio & Craft Studies',
+                'section' => 'the-workshop',
+                'audience' => 'author',
+                'subtitle' => 'Six private writing exercises, 15 verifiable craft drills, manuscript proofs, and how they relate to Trust.',
+                'menu_order' => 45,
+                'feature_url' => $craft_studies_url,
+                'feature_label' => 'Open Craft Studies',
+                'body' => $bodies['solo-studio-and-craft-studies'],
+            ],
+            [
+                'slug' => 'story-manager-and-atlas',
+                'title' => 'Story Manager, Index & Atlas Maps',
+                'section' => 'the-workshop',
+                'audience' => 'author',
+                'subtitle' => 'Three-pane writing desk, Story Bible, timelines, 2D/3D Atlas maps, and import/export.',
+                'menu_order' => 50,
+                'feature_url' => $studio,
+                'feature_label' => 'Open Studio',
+                'body' => $bodies['story-manager-and-atlas'],
+            ],
+            [
+                'slug' => 'reader-anti-piracy',
+                'title' => 'Anti-Piracy & Chapter Protection',
+                'section' => 'the-workshop',
+                'audience' => 'author',
+                'subtitle' => 'Forensic watermarks, scraper decoys, feed redaction, and bot rate limits.',
+                'menu_order' => 55,
+                'feature_url' => $studio,
+                'feature_label' => 'Open Studio',
+                'body' => $bodies['reader-anti-piracy'],
+            ],
 
             /* ========== LEDGER ========== */
             [
@@ -818,11 +873,33 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Wisps',
                 'section' => 'the-ledger',
                 'audience' => 'everyone',
-                'subtitle' => 'Soft currency you earn through reading and presence.',
+                'subtitle' => 'Free earned currency, daily caps, peer transfers, and what Wisps buy.',
                 'menu_order' => 36,
                 'feature_url' => $wallet . '#balances',
                 'feature_label' => 'Open Wallet',
                 'body' => $bodies['wisps'],
+            ],
+            [
+                'slug' => 'cosmetics-and-flair',
+                'title' => 'Cosmetics, Borders & Profile Flair',
+                'section' => 'the-ledger',
+                'audience' => 'everyone',
+                'subtitle' => '12 modular slots, free starter borders, and the pure-flair guarantee.',
+                'menu_order' => 40,
+                'feature_url' => $cosmetics_url,
+                'feature_label' => 'Open Cosmetics',
+                'body' => $bodies['cosmetics-and-flair'],
+            ],
+            [
+                'slug' => 'boosts-and-ad-campaigns',
+                'title' => 'Story Boosts & Ad Placements',
+                'section' => 'the-ledger',
+                'audience' => 'everyone',
+                'subtitle' => 'Four sponsored placement tiers, 30% organic reserve, and the ranking firewall.',
+                'menu_order' => 45,
+                'feature_url' => $wallet,
+                'feature_label' => 'Open Wallet',
+                'body' => $bodies['boosts-and-ad-campaigns'],
             ],
 
             /* ========== COMMONS ========== */
@@ -842,11 +919,22 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Social Feed',
                 'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'Activity from people and communities you care about.',
+                'subtitle' => 'For You, Following, and Communities streams plus inline posting.',
                 'menu_order' => 12,
                 'feature_url' => $social,
                 'feature_label' => 'Open Social',
                 'body' => $bodies['social-activity'],
+            ],
+            [
+                'slug' => 'friends-messages-and-blocking',
+                'title' => 'Follows, Friends, Messages & Blocking',
+                'section' => 'the-commons',
+                'audience' => 'everyone',
+                'subtitle' => 'How relationships, DM privacy policies, bidirectional blocking, and muting work.',
+                'menu_order' => 14,
+                'feature_url' => $messages,
+                'feature_label' => 'Open Messages',
+                'body' => $bodies['friends-messages-and-blocking'],
             ],
             [
                 'slug' => 'weekly-prompt',
@@ -864,7 +952,7 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'title' => 'Job Board',
                 'section' => 'the-commons',
                 'audience' => 'everyone',
-                'subtitle' => 'Callings between writers and readers — with Embers or Wisps on the line.',
+                'subtitle' => 'Official & peer jobs, Ember escrow, 72-hour auto-release, disputes, and Trust limits.',
                 'menu_order' => 20,
                 'feature_url' => $jobs,
                 'feature_label' => 'Open Job Board',

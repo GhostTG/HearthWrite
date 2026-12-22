@@ -30,6 +30,7 @@ import {
 import { ExploreShelfControls } from "./ExploreShelfControls";
 import {
   bookCardFromItem,
+  capCardFromItem,
   FALLBACK_LANES,
   FALLBACK_SORTS,
   LIGHTS,
@@ -39,6 +40,8 @@ import {
 import { CloseIcon } from "./ExploreShelfIcons";
 import { ExploreShelfPager } from "./ExploreShelfPager";
 import { ExploreShelfSearchBar } from "./ExploreShelfSearchBar";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "../../home/h3/HomeShelfSceneOverlay";
+import "../../home/h3/home-shelf-scenes.css";
 import "./explore-shelf.css";
 
 export type ExploreShelfProps = {
@@ -161,7 +164,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
       initialIds={wtrIds}
     >
     <StoryModalProvider>
-    <div className={`hw-h3 hw-e7-page${phone ? " is-phone" : ""}`}>
+    <div className={`hw-h3 hw-shelf-host hw-e7-page${phone ? " is-phone" : ""}`}>
       <div className="hw-e7-w">
         <div className="hw-e7-head">
           <ExploreShelfSearchBar
@@ -228,6 +231,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
 
         <div ref={measureRef} className="hw-e7-measure" aria-hidden="true" />
         <div className={`hw-e7-grid${loading ? " hw-e7-loading" : ""}`}>
+          <HomeShelfCorners compact />
           {!loading && payload && realItems.length === 0 ? (
             <div className="hw-e7-empty">
               <h2>No stories match</h2>
@@ -243,30 +247,59 @@ export function ExploreShelf(props: ExploreShelfProps) {
               className={phone ? undefined : "hw-e7-shelf"}
               style={phone ? undefined : gridStyle}
             >
-              <div className={phone ? undefined : "hw-e7-shelf-rail"} role="list">
+              <div className={phone ? undefined : "hw-e7-shelf-rail hw-e7-shelf-rail--v3"} role="list">
                 {row.map((item) => {
                   /* Rank tabs only in ranking/lane order — catalog sorts hide them. */
                   const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
                   const card = bookCardFromItem(item);
-                  return (
-                    <article key={item.id} className={phone ? "hw-e7-book-row" : "hw-e7-card"} role="listitem">
-                      <Book card={card} w={phone ? 72 : coverW} rank={rank} wtrPin={!phone} />
-                      <Cap
-                        className="hw-e7-cap"
-                        card={card}
-                        link={phone}
-                        titlePlain={phone ? undefined : plain(item.card?.title || item.title)}
-                      >
-                        {phone && <>
+                  if (phone) {
+                    return (
+                      <article key={item.id} className="hw-e7-book-row" role="listitem">
+                        <Book card={card} w={72} rank={rank} wtrPin={false} />
+                        <Cap className="hw-e7-cap" card={card} link>
                           {card.author && <div className="au">{plain(card.author)}</div>}
                           {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
-                        </>}
-                      </Cap>
-                      {phone && <WantToReadPin card={card} />}
+                        </Cap>
+                        <WantToReadPin card={card} />
+                      </article>
+                    );
+                  }
+                  const capCard = capCardFromItem(item);
+                  const titleText = plain(card.title || item.title);
+                  const authorText = plain(card.author || "");
+                  const genreText = plain(card.genre || "");
+                  const blurbText = plain((card.excerpt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+                  const ratingVal = Number(capCard.rating || 0);
+                  const chapters = Math.max(0, Math.round(Number(capCard.chapters) || 0));
+                  const views = Math.max(0, Math.round(Number(capCard.views) || 0));
+                  return (
+                    <article key={item.id} className="hw-e7-card hw-e7-card--v3" role="listitem">
+                      <div className="hw-e7-slot">
+                        <div className="hw-e7-slot__cov">
+                          <Book card={card} w={coverW} rank={rank} />
+                        </div>
+                        <div className="hw-e7-slot__info">
+                          {genreText ? <span className="hw-e7-slot__genre">{genreText}</span> : null}
+                          <a className="hw-e7-slot__title" href={card.url || item.url}>
+                            {titleText}
+                          </a>
+                          {authorText ? <span className="hw-e7-slot__author">{authorText}</span> : null}
+                          {blurbText ? <p className="hw-e7-slot__blurb">{blurbText}</p> : null}
+                        </div>
+                      </div>
+                      <div className="hw-e7-plate" aria-label="Story details">
+                        {ratingVal > 0 ? <span className="hw-e7-plate__rating">★ {ratingVal.toFixed(1)}</span> : null}
+                        <span>{chapters} ch</span>
+                        {views > 0 ? <span>{views.toLocaleString()} views</span> : null}
+                      </div>
                     </article>
                   );
                 })}
-                {!phone && <Plank l={1} lx={LIGHTS[i % LIGHTS.length]} className="cplank full hw-e7-plank" />}
+                {!phone && (
+                  <Plank l={1} lx={LIGHTS[i % LIGHTS.length]} className="cplank full hw-e7-plank">
+                    <HomeShelfLedgeDecor />
+                  </Plank>
+                )}
               </div>
             </div>
           ))}

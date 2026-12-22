@@ -29,9 +29,10 @@ if (!function_exists('hw_ad_an_url')) {
      */
     function hw_ad_an_url(int $story_id, int $days, string $tab, array $extra = []): string {
         $days = hw_ad_studio_range_day($days);
+        $range_param = function_exists('hw_ad_studio_range_param') ? hw_ad_studio_range_param($days) : (string) $days;
         $query = array_merge([
             'hw_analytics_tab' => sanitize_key($tab),
-            'hw_range' => $days,
+            'hw_range' => $range_param,
         ], $extra);
         if ($story_id > 0) {
             $query['hw_story'] = $story_id;
@@ -495,6 +496,74 @@ if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
                     ?>
                 </div>
             </section>
+            <?php
+            $rh_range = is_array($ctx['timeframe'] ?? null) ? $ctx['timeframe'] : [];
+            $rh = function_exists('hw_ad_analytics_rating_history')
+                ? hw_ad_analytics_rating_history($story_id, $rh_range)
+                : ['points' => [], 'current_avg' => null, 'period_delta' => null, 'new_in_window' => 0, 'total_ratings' => 0, 'all_time' => false];
+            $rh_chart_points = [];
+            foreach ((array) ($rh['points'] ?? []) as $pt) {
+                $avg_v = (float) ($pt['avg'] ?? 0);
+                $nc = (int) ($pt['new_count'] ?? 0);
+                $rh_chart_points[] = [
+                    'label' => (string) ($pt['label'] ?? ''),
+                    'value' => $avg_v,
+                    'tip' => sprintf(
+                        /* translators: 1: date label, 2: avg rating, 3: new rating count */
+                        __('%1$s · %2$s★ (%3$d new)', 'default'),
+                        (string) ($pt['label'] ?? ''),
+                        number_format_i18n($avg_v, 2),
+                        $nc
+                    ),
+                ];
+            }
+            $rh_delta = $rh['period_delta'] ?? null;
+            $rh_delta_label = '';
+            $rh_delta_dir = 'flat';
+            if (is_numeric($rh_delta) && abs((float) $rh_delta) >= 0.005) {
+                $rh_delta_dir = (float) $rh_delta > 0 ? 'up' : 'down';
+                $rh_delta_label = ((float) $rh_delta > 0 ? '+' : '') . number_format_i18n((float) $rh_delta, 2) . '★';
+            }
+            $rh_new = (int) ($rh['new_in_window'] ?? 0);
+            ?>
+            <section class="lib-slab ap-card v6-c s12">
+                <div class="md-well">
+                    <header class="ap-h v6-h">
+                        <div class="ap-ht"><h3><?php esc_html_e('Rating History', 'default'); ?></h3></div>
+                        <?php if ($rh['current_avg'] !== null) : ?>
+                            <div class="hw-an-rh-meta">
+                                <span class="hw-an-rh-avg"><strong><?php echo esc_html(number_format_i18n((float) $rh['current_avg'], 2)); ?></strong>/5</span>
+                                <?php if ($rh_delta_label !== '') : ?>
+                                    <?php echo hw_ad_an_delta_html($rh_delta_label, $rh_delta_dir); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php endif; ?>
+                                <?php if ($rh_new > 0) : ?>
+                                    <span class="hw-an-rh-cnt"><?php echo esc_html(sprintf(_n('%s rating in range', '%s ratings in range', $rh_new, 'default'), number_format_i18n($rh_new))); ?></span>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+                    </header>
+                    <?php
+                    if (count($rh_chart_points) >= 2 && function_exists('hw_ad_analytics_area_chart')) {
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- server-rendered clay SVG chart.
+                        echo hw_ad_analytics_area_chart($rh_chart_points, [
+                            'aria' => __('Rating history over time', 'default'),
+                            'empty' => __('Not enough ratings in this window yet.', 'default'),
+                            'hue' => 'hu-gold',
+                        ]);
+                    } elseif (count($rh_chart_points) === 1) {
+                        $only_pt = $rh_chart_points[0];
+                        echo '<p class="hw-an-empty">' . esc_html(sprintf(
+                            /* translators: 1: date label, 2: avg rating */
+                            __('1 rating bucket recorded on %1$s (%2$s★). A second bucket will draw the trend line.', 'default'),
+                            (string) $only_pt['label'],
+                            number_format_i18n((float) $only_pt['value'], 2)
+                        )) . '</p>';
+                    } else {
+                        echo hw_ad_an_empty(__('No ratings recorded in this window.', 'default'));
+                    }
+                    ?>
+                </div>
+            </section>
             <section class="lib-slab ap-card v6-c s4">
                 <div class="md-well">
                     <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Fan Score', 'default'); ?></h3></div></header>
@@ -646,12 +715,11 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                     <select onchange="if(this.value){window.location.href=this.value;}">
                         <?php foreach (hw_ad_studio_range_days() as $range_days) :
                             $href = hw_ad_an_url($story_id, $range_days, $active, $active === 'overview' ? ['hw_chart' => $chart_metric] : []);
+                            $rlabel = function_exists('hw_ad_studio_range_label')
+                                ? hw_ad_studio_range_label((int) $range_days)
+                                : sprintf(__('%d days', 'default'), $range_days);
                             ?>
-                            <option value="<?php echo esc_url($href); ?>" <?php selected($range_days, $days); ?>><?php echo esc_html(sprintf(
-                                /* translators: %d: day count */
-                                __('%d days', 'default'),
-                                $range_days
-                            )); ?></option>
+                            <option value="<?php echo esc_url($href); ?>" <?php selected($range_days, $days); ?>><?php echo esc_html($rlabel); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
@@ -1027,6 +1095,72 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                             <?php endif; ?>
                         </div>
                     </section>
+                    <?php
+                    if ($story_id > 0) :
+                        $diags = function_exists('hw_ad_analytics_funnel_diagnostics')
+                            ? hw_ad_analytics_funnel_diagnostics($story_id, $ctx)
+                            : [];
+                        $promo_card_url = function_exists('hw_seo_og_card_url')
+                            ? hw_seo_og_card_url(['kind' => 'story', 'id' => $story_id, 'download' => 1])
+                            : '';
+                        $story_base_url = $permalink !== '' ? $permalink : (string) get_permalink($story_id);
+                        $story_hook = (string) get_post_meta($story_id, 'hw_story_subtitle', true);
+                        $story_genre_str = implode(', ', $genres);
+                        $promo_snippet = trim(
+                            '**' . $title . '**'
+                            . ($story_genre_str !== '' ? ' (' . $story_genre_str . ')' : '')
+                            . ($story_hook !== '' ? "\n" . $story_hook : '')
+                            . ($chapter_count ? "\n" . sprintf(_n('%s chapter live on HearthWrite', '%s chapters live on HearthWrite', $chapter_count, 'default'), number_format_i18n($chapter_count)) : '')
+                            . "\n" . add_query_arg(['utm_source' => 'reddit', 'utm_medium' => 'author_share'], $story_base_url)
+                        );
+                        $promo_span = $diags !== [] ? 's6' : 's12';
+                        ?>
+                        <?php if ($diags !== []) : ?>
+                            <section class="lib-slab ap-card v6-c s6">
+                                <div class="md-well">
+                                    <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Funnel Diagnostics', 'default'); ?></h3></div></header>
+                                    <ul class="hw-an-diag">
+                                        <?php foreach ($diags as $diag) : ?>
+                                            <li class="hw-an-diag__item hw-an-diag__item--<?php echo esc_attr((string) ($diag['tone'] ?? 'info')); ?>">
+                                                <div class="hw-an-diag__body">
+                                                    <strong><?php echo esc_html((string) ($diag['title'] ?? '')); ?></strong>
+                                                    <p><?php echo esc_html((string) ($diag['detail'] ?? '')); ?></p>
+                                                </div>
+                                                <?php if (!empty($diag['cta_url']) && !empty($diag['cta_label'])) : ?>
+                                                    <a class="ap-link" href="<?php echo esc_url((string) $diag['cta_url']); ?>"><?php echo esc_html((string) $diag['cta_label']); ?><?php echo hw_ad_analytics_link_arrow(); ?></a>
+                                                <?php endif; ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
+                            </section>
+                        <?php endif; ?>
+                        <section class="lib-slab ap-card v6-c <?php echo esc_attr($promo_span); ?>" data-hw-promo-kit data-story-url="<?php echo esc_url($story_base_url); ?>">
+                            <div class="md-well">
+                                <header class="ap-h v6-h"><div class="ap-ht"><h3><?php esc_html_e('Share & Promote', 'default'); ?></h3></div></header>
+                                <div class="hw-an-promo">
+                                    <div class="hw-an-promo__row">
+                                        <label class="ap-sel">
+                                            <span class="screen-reader-text"><?php esc_html_e('Campaign source', 'default'); ?></span>
+                                            <select data-hw-promo-source>
+                                                <option value="reddit"><?php esc_html_e('Reddit', 'default'); ?></option>
+                                                <option value="discord"><?php esc_html_e('Discord', 'default'); ?></option>
+                                                <option value="x"><?php esc_html_e('X / Twitter', 'default'); ?></option>
+                                                <option value="tiktok"><?php esc_html_e('TikTok', 'default'); ?></option>
+                                                <option value="newsletter"><?php esc_html_e('Newsletter', 'default'); ?></option>
+                                                <option value="author_share"><?php esc_html_e('Direct share', 'default'); ?></option>
+                                            </select>
+                                        </label>
+                                        <button type="button" class="cbtn" data-hw-promo-copy-link><?php esc_html_e('Copy tracked link', 'default'); ?></button>
+                                        <button type="button" class="cbtn" data-hw-promo-copy-snippet data-snippet="<?php echo esc_attr($promo_snippet); ?>"><?php esc_html_e('Copy promo snippet', 'default'); ?></button>
+                                        <?php if ($promo_card_url !== '') : ?>
+                                            <a class="cbtn pri" href="<?php echo esc_url($promo_card_url); ?>" download><?php esc_html_e('Download promo card', 'default'); ?></a>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    <?php endif; ?>
                 <?php else :
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
                     echo hw_ad_render_analytics_workspace_tab($active, $ctx);

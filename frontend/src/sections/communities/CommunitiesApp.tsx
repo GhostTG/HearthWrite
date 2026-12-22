@@ -116,6 +116,8 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
             composer={mut.composer}
             onComposerChange={mut.setComposer}
             composerTags={mut.composerTags}
+            composerStory={mut.composerStory}
+            onComposerStoryChange={mut.setComposerStory}
             tagDraft={mut.tagDraft}
             onTagDraftChange={mut.setTagDraft}
             onAddTag={(tag) => {
@@ -154,6 +156,8 @@ export function CommunitiesApp({ boot }: CommunitiesAppProps) {
               nav.discovery?.categories.find((cat) => cat.key === nav.room!.community.category_key)?.label || ""
             }
             messagesUnread={nav.discovery?.messages_unread ?? 0}
+            myCommunities={nav.discovery?.my_communities || []}
+            onOpenCommunity={nav.openCommunity}
             showToast={showToast}
           />
         ) : null}

@@ -1,7 +1,18 @@
+import { useEffect, useMemo, useState } from "react";
+import { SocialSideNav } from "../../components/SocialSideNav";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { communityShortDate, parseCommunityTime } from "../../lib/formatCommunityActivity";
 import type { CommunitiesDiscoveryPayload, CommunityDTO, PopularTopic } from "../../types/social";
 import "./communities-browse.css";
+
+type CatalogBookSample = {
+  id: number;
+  title: string;
+  url: string;
+  cover: string;
+  genre: string;
+  chapters: number;
+};
 
 type HubTab = "discover" | "mine";
 
@@ -41,13 +52,6 @@ function initials(name: string): string {
   return `${first.slice(0, 1)}${second.slice(0, 1)}`.toUpperCase();
 }
 
-function lastPostLabel(iso?: string): string {
-  const stamp = shortStamp(iso);
-  if (!stamp) return "";
-  if (stamp === "now") return "Last post just now";
-  return `Last post ${stamp}`;
-}
-
 function genreName(name: string): string {
   const stripped = name.replace(/^#+/, "").trim();
   return stripped || name;
@@ -81,6 +85,45 @@ function Medallion({ community, large = false }: { community: CommunityDTO; larg
   );
 }
 
+function pickBookPair(
+  community: CommunityDTO,
+  idx: number,
+  books: CatalogBookSample[],
+): [string, string] | null {
+  const withCovers = books.filter((b) => b.cover);
+  if (!withCovers.length) return null;
+  const hay = `${community.name} ${community.description || ""}`.toLowerCase();
+  const matched = withCovers.filter((b) => b.genre && hay.includes(b.genre.toLowerCase()));
+  const pool = matched.length >= 2 ? matched : [...matched, ...withCovers];
+  const first = pool[idx % pool.length]?.cover || withCovers[0].cover;
+  const second = pool[(idx + 1) % pool.length]?.cover || withCovers[Math.min(1, withCovers.length - 1)].cover;
+  if (isCoverArt(community.cover)) {
+    return [second, community.cover];
+  }
+  return [first, second];
+}
+
+function BookFanEmblem({
+  community,
+  idx,
+  books,
+}: {
+  community: CommunityDTO;
+  idx: number;
+  books: CatalogBookSample[];
+}) {
+  const pair = pickBookPair(community, idx, books);
+  if (pair) {
+    return (
+      <span className="h-book-fan" aria-hidden="true">
+        <img src={pair[0]} alt="" loading="lazy" />
+        <img src={pair[1]} alt="" loading="lazy" />
+      </span>
+    );
+  }
+  return <Medallion community={community} large />;
+}
+
 function JoinButton({
   community,
   busy,
@@ -96,7 +139,7 @@ function JoinButton({
   return (
     <button
       type="button"
-      className={joined ? "cbtn sm on" : "cbtn pri sm"}
+      className={joined ? "cbtn sm h-join-quiet" : "cbtn sm"}
       disabled={busy}
       aria-label={
         busy && !joined ? `Joining ${community.name}` : `${joined ? "Open" : "Join"} ${community.name}`
@@ -106,7 +149,6 @@ function JoinButton({
         else onJoin(community);
       }}
     >
-      <i className={joined ? "ico ico-check" : "ico ico-plus"} aria-hidden="true" />
       {busy && !joined ? "Joining…" : joined ? "Joined" : "Join"}
     </button>
   );
@@ -159,9 +201,6 @@ export function DiscoveryView({
   const directoryLoaded = discovery.communities.length;
   const siteTotal = stats?.communities ?? directoryLoaded;
   const directoryCapped = directoryLoaded < siteTotal;
-  const allBadge = directoryCapped
-    ? `${directoryLoaded.toLocaleString()} of ${siteTotal.toLocaleString()}`
-    : compactCount(siteTotal);
   const mineCount = discovery.my_communities.length;
   const listFiltered = category !== "all" || search.trim() !== "";
   const shownOf =
@@ -176,62 +215,88 @@ export function DiscoveryView({
     if (category !== "all") return "No communities in that category.";
     return "No communities yet.";
   })();
+  const [catalogBooks, setCatalogBooks] = useState<CatalogBookSample[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const base = String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/");
+    void fetch(`${base}hw/v1/explore/stories?per_page=12`, { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            items?: Array<{
+              id?: number;
+              title?: string;
+              url?: string;
+              chapter_count?: number;
+              card?: { cover?: string; genre?: string; chapters?: number; url?: string };
+            }>;
+          } | null,
+        ) => {
+          if (cancelled || !data?.items) return;
+          const mapped = data.items
+            .filter((it) => Number(it.id) > 0 && it.title)
+            .map((it) => ({
+              id: Number(it.id),
+              title: String(it.title || ""),
+              url: String(it.card?.url || it.url || "#"),
+              cover: String(it.card?.cover || ""),
+              genre: String(it.card?.genre || ""),
+              chapters: Math.max(0, Number(it.chapter_count || it.card?.chapters || 0)),
+            }));
+          setCatalogBooks(mapped);
+        },
+      )
+      .catch(() => {
+        /* fallback gracefully to community emblems */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [boot.restUrl]);
+
+  const discussStories = useMemo(() => catalogBooks.filter((b) => b.cover).slice(0, 3), [catalogBooks]);
+  const arenaHref = `${String(boot.homeUrl || "/").replace(/\/?$/, "/")}writing-arena/`;
   const unread = discovery.messages_unread ?? 0;
   const title = discovery.hero?.title || "Communities";
-  const nav = [
-    { key: "activity", label: "Activity", href: boot.feedUrl || "/social/" },
-    { key: "communities", label: "Communities", href: boot.communitiesUrl || "/communities/" },
-    { key: "messages", label: "Messages", href: boot.messagesUrl || "/messages/" },
-    { key: "profile", label: "Profile", href: boot.profileUrl || "/profile/" },
-  ] as const;
 
   return (
-    <div className="hw-co" data-hw-section="communities.discovery">
-      <div className="lib-top">
-        <h1 className="lib-h1">{title}</h1>
-        <div className="lib-top-r">
-          <label className="md-search h-tsearch">
-            <i className="ico ico-search" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search communities…"
-              aria-label="Search communities"
-              value={search}
-              onChange={(e) => onSearch(e.target.value)}
-            />
-          </label>
-          {canCreate ? (
-            <button type="button" className="cbtn pri" onClick={onOpenCreate}>
-              <i className="ico ico-plus" aria-hidden="true" />
-              Create a community
-            </button>
-          ) : null}
-        </div>
-      </div>
+    <div className="hw-co hw-co--unified" data-hw-section="communities.discovery">
+      <div className="h-cols h-cols--hall h-cols--unified">
+        <SocialSideNav
+          boot={boot}
+          active="communities"
+          myCommunities={discovery.my_communities || []}
+          messagesUnread={unread}
+          onOpenCommunity={onOpen}
+        />
 
-      <div className="h-cols">
-        <aside className="m2-rail h-left">
-          <section className="lib-slab">
-            <nav className="m2f-nav" aria-label="Social">
-              {nav.map((item) => (
-                <a
-                  key={item.key}
-                  className={item.key === "communities" ? "m2f-nv on" : "m2f-nv"}
-                  href={item.href}
-                  aria-current={item.key === "communities" ? "page" : undefined}
-                >
-                  <NavIcon name={item.key} />
-                  {item.label}
-                  {item.key === "messages" && unread > 0 ? (
-                    <b className="h-nb">{unread > 99 ? "99+" : unread}</b>
-                  ) : null}
-                </a>
-              ))}
-            </nav>
-          </section>
+        <div className="h-mid">
+          <div className="h-hall-top">
+            <h1 className="h-hall-title">{title}</h1>
+            <div className="h-hall-top-r">
+              <label className="md-search h-tsearch">
+                <i className="ico ico-search" aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder="Search communities…"
+                  aria-label="Search communities"
+                  value={search}
+                  onChange={(e) => onSearch(e.target.value)}
+                />
+              </label>
+              {canCreate ? (
+                <button type="button" className="cbtn pri sm" onClick={onOpenCreate}>
+                  <i className="ico ico-plus" aria-hidden="true" />
+                  Create
+                </button>
+              ) : null}
+            </div>
+          </div>
 
           {discovery.pending_invites.length > 0 ? (
-            <section className="lib-slab" aria-label="Invites">
+            <section className="lib-slab h-invs-bar" aria-label="Invites">
               <header className="csh">
                 <h2 className="cst">Invites</h2>
                 <div className="cshr">
@@ -280,127 +345,46 @@ export function DiscoveryView({
             </section>
           ) : null}
 
-          {discovery.popular_topics.length > 0 ? (
-            <section className="lib-slab" aria-label="Genres">
-              <header className="csh">
-                <h2 className="cst">Genres</h2>
-              </header>
-              <div className="md-well m2f-cms">
-                {discovery.popular_topics.map((topic) => (
-                  <TopicRow key={topic.id} topic={topic} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </aside>
-
-        <div className="h-mid">
-          <section className="lib-slab h-hero" aria-label="Communities">
-            <div className="h-hstats">
-              <Stat
-                label="Communities"
-                value={compactCount(siteTotal)}
-                icon="communities"
-              />
-              <Stat label="People" value={compactCount(stats?.members ?? 0)} icon="members" />
-              <Stat
-                label="Open prompts"
-                value={compactCount(stats?.open_prompts ?? 0)}
-                icon="prompts"
-              />
-            </div>
-            {discovery.featured.length > 0 ? (
-              <div className="h-feats">
-                {discovery.featured.slice(0, 3).map((community) => {
-                  const lastLabel = lastPostLabel(community.last_active_at);
-                  const blurb = community.description.trim();
-                  return (
-                    <article key={community.id} className="md-well h-feat">
-                      <div className="h-fh">
-                        <Medallion community={community} large />
-                        <div>
-                          <h3>
-                            <a
-                              href={community.url}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                onOpen(community);
-                              }}
-                            >
-                              {community.name}
-                            </a>
-                          </h3>
-                        </div>
-                      </div>
-                      {blurb ? <p>{blurb}</p> : null}
-                      <div className="h-fs">
-                        <span>
-                          <b>{compactCount(community.member_count)}</b> members
-                        </span>
-                        <span>
-                          <b>{compactCount(community.posts_week ?? 0)}</b> posts / wk
-                        </span>
-                        <span>
-                          <b>{compactCount(community.open_prompts ?? 0)}</b> open prompts
-                        </span>
-                      </div>
-                      <div className="h-ff">
-                        {lastLabel ? <span className="h-last">{lastLabel}</span> : <span />}
-                        <JoinButton
-                          community={community}
-                          busy={busyId === `community:${community.id}`}
-                          onJoin={onJoin}
-                          onOpen={onOpen}
-                        />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : null}
-          </section>
-
-          <section className="lib-slab" aria-label={hubTab === "mine" ? "Your communities" : "All communities"}>
-            <div className="h-dirh">
-              <div className="lib-tabs" aria-label="Community views">
+          <section className="h-hall-main" aria-label={hubTab === "mine" ? "Your communities" : "All communities"}>
+            <div className="h-dirh h-dirh--v3">
+              <div className="h-cat-bar" role="tablist" aria-label="Community categories">
                 <button
                   type="button"
-                  className={hubTab === "discover" ? "lib-tab on" : "lib-tab"}
-                  aria-pressed={hubTab === "discover"}
-                  onClick={() => onHubTab("discover")}
+                  className={hubTab === "discover" && category === "all" ? "h-cat on" : "h-cat"}
+                  onClick={() => {
+                    onHubTab("discover");
+                    onCategory("all");
+                  }}
                 >
-                  <span className="lt">All</span>
-                  <b className="ln">{allBadge}</b>
+                  All
                 </button>
-                <button
-                  type="button"
-                  className={hubTab === "mine" ? "lib-tab on" : "lib-tab"}
-                  aria-pressed={hubTab === "mine"}
-                  onClick={() => onHubTab("mine")}
-                >
-                  <span className="lt">Mine</span>
-                  <b className="ln">{mineCount}</b>
-                </button>
+                {mineCount > 0 ? (
+                  <button
+                    type="button"
+                    className={hubTab === "mine" ? "h-cat on" : "h-cat"}
+                    onClick={() => onHubTab("mine")}
+                  >
+                    Mine ({mineCount})
+                  </button>
+                ) : null}
+                {discovery.categories
+                  .filter((cat) => cat.key !== "all")
+                  .slice(0, 5)
+                  .map((cat) => (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      className={hubTab === "discover" && category === cat.key ? "h-cat on" : "h-cat"}
+                      onClick={() => {
+                        onHubTab("discover");
+                        onCategory(cat.key);
+                      }}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
               </div>
               <div className="md-tools">
-                <label className="lib-sort">
-                  <span>Category</span>
-                  <select
-                    aria-label="Category"
-                    value={category}
-                    onChange={(e) => onCategory(e.target.value)}
-                  >
-                    <option value="all">All categories</option>
-                    {discovery.categories
-                      .filter((cat) => cat.key !== "all")
-                      .map((cat) => (
-                        <option key={cat.key} value={cat.key}>
-                          {cat.label}
-                        </option>
-                      ))}
-                  </select>
-                  <Caret />
-                </label>
                 <label className="lib-sort">
                   <span>Sort</span>
                   <select
@@ -420,55 +404,57 @@ export function DiscoveryView({
             {communities.length === 0 ? (
               <p className="hw-co__empty">{emptyCopy}</p>
             ) : (
-              <ul className="md-well h-rows">
-                {communities.map((community) => {
+              <div className="h-rooms-v3">
+                {communities.map((community, idx) => {
                   const chip = categoryLabelFor(community);
                   const blurb = community.description.trim();
-                  const last = shortStamp(community.last_active_at);
+                  const memberText =
+                    community.member_count > 1
+                      ? `${compactCount(community.member_count)} members`
+                      : chip || "Open to all writers";
+                  const subtitle = chip || "Writer salon";
                   return (
-                    <li key={community.id} className="h-crow">
-                      <Medallion community={community} />
-                      <div className="h-ct">
-                        <h3>
-                          <a
-                            href={community.url}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onOpen(community);
-                            }}
-                          >
-                            {community.name}
-                          </a>
-                        </h3>
-                        {blurb ? <p>{blurb}</p> : null}
+                    <article key={community.id} className="h-room-v3">
+                      <div className="h-room-v3__top">
+                        <a
+                          href={community.url}
+                          className="h-room-v3__emblem"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onOpen(community);
+                          }}
+                        >
+                          <BookFanEmblem community={community} idx={idx} books={catalogBooks} />
+                        </a>
+                        <div className="h-room-v3__id">
+                          <h3>
+                            <a
+                              href={community.url}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onOpen(community);
+                              }}
+                            >
+                              {community.name}
+                            </a>
+                          </h3>
+                          <span className="h-room-v3__sub">{subtitle}</span>
+                        </div>
                       </div>
-                      <div className="h-cm">{chip ? <span className="md-chip">{chip}</span> : null}</div>
-                      <div className="h-cn">
-                        <b>{compactCount(community.member_count)}</b>
-                        <span>members</span>
+                      {blurb ? <p className="h-room-v3__desc">{blurb}</p> : null}
+                      <div className="h-room-v3__foot">
+                        <span className="h-room-v3__meta">{memberText}</span>
+                        <JoinButton
+                          community={community}
+                          busy={busyId === `community:${community.id}`}
+                          onJoin={onJoin}
+                          onOpen={onOpen}
+                        />
                       </div>
-                      <div className="h-cn">
-                        <b>{compactCount(community.posts_week ?? 0)}</b>
-                        <span>posts / wk</span>
-                      </div>
-                      <div className="h-cn">
-                        <b>{compactCount(community.open_prompts ?? 0)}</b>
-                        <span>prompts</span>
-                      </div>
-                      <div className="h-cn act">
-                        {last ? <b>{last}</b> : null}
-                        {last ? <span>last post</span> : null}
-                      </div>
-                      <JoinButton
-                        community={community}
-                        busy={busyId === `community:${community.id}`}
-                        onJoin={onJoin}
-                        onOpen={onOpen}
-                      />
-                    </li>
+                    </article>
                   );
                 })}
-              </ul>
+              </div>
             )}
             <div className="m2c-pager">
               <span className="m2c-shown">
@@ -477,6 +463,55 @@ export function DiscoveryView({
             </div>
           </section>
         </div>
+
+        <aside className="m2-rail h-right-v3" aria-label="Community highlights">
+          <section className="lib-slab h-prompt-v3">
+            <span className="h-prompt-v3__label">Weekly Prompt</span>
+            <h2 className="h-prompt-v3__title">Join this week’s writing prompt</h2>
+            <p className="h-prompt-v3__desc">
+              Write a standalone piece or tie it into your active serial. Featured entries appear on the homepage shelf.
+            </p>
+            <a className="cbtn pri sm h-prompt-v3__cta" href={arenaHref}>
+              Open Weekly Prompts
+            </a>
+          </section>
+
+          {discussStories.length > 0 ? (
+            <section className="lib-slab h-discuss-v3" aria-label="Stories to discuss">
+              <header className="csh">
+                <h2 className="cst">Stories to Discuss</h2>
+              </header>
+              <div className="h-discuss-v3__list">
+                {discussStories.map((story) => (
+                  <a key={story.id} className="h-discuss-v3__item" href={story.url}>
+                    <img src={story.cover} alt="" className="h-discuss-v3__cov" loading="lazy" />
+                    <div className="h-discuss-v3__meta">
+                      <b>{story.title}</b>
+                      <span>
+                        {[story.genre, story.chapters > 0 ? `${story.chapters} ch` : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {discovery.popular_topics.length > 0 ? (
+            <section className="lib-slab" aria-label="Genres">
+              <header className="csh">
+                <h2 className="cst">Genres</h2>
+              </header>
+              <div className="md-well m2f-cms">
+                {discovery.popular_topics.map((topic) => (
+                  <TopicRow key={topic.id} topic={topic} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </aside>
       </div>
     </div>
   );
@@ -484,23 +519,4 @@ export function DiscoveryView({
 
 function Caret() {
   return <i className="ico ico-caret" aria-hidden="true" />;
-}
-
-function Stat({ label, value, icon }: { label: string; value: string; icon: "communities" | "members" | "prompts" }) {
-  return (
-    <div className="jc-stat">
-      <span className="jc-si">
-        <NavIcon name={icon} />
-      </span>
-      <div>
-        <b>{value}</b>
-        <span>{label}</span>
-      </div>
-    </div>
-  );
-}
-
-function NavIcon({ name }: { name: "activity" | "communities" | "messages" | "profile" | "members" | "prompts" }) {
-  const id = name === "profile" || name === "members" ? "people" : name;
-  return <i className={`ico ico-${id}`} aria-hidden="true" />;
 }

@@ -1,6 +1,6 @@
 .hw-communities-app {
-  --hw-stage-usable: var(--hw-layout-content);
-  --hw-section-gap: clamp(1.35rem, 2vw, 2.25rem);
+  --hw-stage-usable: 1360px;
+  --hw-section-gap: 18px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -9,12 +9,9 @@
   width: 100%;
   max-width: none;
   margin-inline: auto;
-  padding:
-    calc(var(--hw-global-nav-h, 4.5rem) + var(--hw-space-sm))
-    0
-    var(--hw-space-3xl);
+  padding: calc(var(--hw-global-nav-h, 64px) + 18px) 28px 48px;
   background: transparent;
-  color: var(--hw-text);
+  color: var(--text);
   min-height: 100vh;
 }
 
@@ -61,7 +58,8 @@
 }
 
 .hw-communities-app .hw-social-side-nav {
-  position: static;
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 64px) + 18px);
   min-height: 0;
 }
 

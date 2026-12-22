@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_MESSAGES_DB_VERSION')) {
-    define('HW_MESSAGES_DB_VERSION', '1.0.0');
+    define('HW_MESSAGES_DB_VERSION', '1.1.0');
 }
 
 if (!defined('HW_DM_BODY_MAX')) {
@@ -56,6 +56,7 @@ if (!function_exists('hw_messages_install')) {
             sender_id BIGINT UNSIGNED NOT NULL,
             body TEXT NOT NULL,
             deleted_by_sender TINYINT(1) NOT NULL DEFAULT 0,
+            edited_at DATETIME NULL DEFAULT NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             KEY idx_conv_id (conversation_id, id)
@@ -312,16 +313,137 @@ if (!function_exists('hw_dm_send_message')) {
     }
 }
 
+if (!function_exists('hw_dm_ensure_edited_column')) {
+    function hw_dm_ensure_edited_column() {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        global $wpdb;
+        $tbl = hw_messages_table('hw_dm_messages');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $col = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM %i LIKE %s", $tbl, 'edited_at'));
+        if (!$col) {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $wpdb->query("ALTER TABLE {$tbl} ADD COLUMN edited_at DATETIME NULL DEFAULT NULL AFTER deleted_by_sender");
+        }
+    }
+}
+
+if (!function_exists('hw_dm_edit_message')) {
+    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    function hw_dm_edit_message($user_id, $message_id, $body) {
+        global $wpdb;
+        hw_dm_ensure_edited_column();
+        $user_id = absint($user_id);
+        $message_id = absint($message_id);
+        $body = trim(sanitize_textarea_field((string) $body));
+        if ($user_id <= 0 || $message_id <= 0) {
+            return ['ok' => false, 'error' => __('Invalid message.', 'default')];
+        }
+        if ($body === '') {
+            return ['ok' => false, 'error' => __('Message cannot be empty.', 'default')];
+        }
+        if (mb_strlen($body) > HW_DM_BODY_MAX) {
+            return ['ok' => false, 'error' => __('Message is too long.', 'default')];
+        }
+        $tbl = hw_messages_table('hw_dm_messages');
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $tbl, $message_id), ARRAY_A);
+        if (!$row || (int) ($row['sender_id'] ?? 0) !== $user_id) {
+            return ['ok' => false, 'error' => __('Not allowed.', 'default')];
+        }
+        if (!empty($row['deleted_by_sender'])) {
+            return ['ok' => false, 'error' => __('Cannot edit a deleted message.', 'default')];
+        }
+        $now = current_time('mysql');
+        $wpdb->update(
+            $tbl,
+            ['body' => $body, 'edited_at' => $now],
+            ['id' => $message_id],
+            ['%s', '%s'],
+            ['%d']
+        );
+        $conv_id = (int) ($row['conversation_id'] ?? 0);
+        if ($conv_id > 0) {
+            $latest_id = (int) $wpdb->get_var($wpdb->prepare("SELECT MAX(id) FROM %i WHERE conversation_id=%d", $tbl, $conv_id));
+            if ($latest_id === $message_id) {
+                $conv_tbl = hw_messages_table('hw_dm_conversations');
+                $wpdb->update(
+                    $conv_tbl,
+                    ['last_message_preview' => hw_dm_message_preview($body)],
+                    ['id' => $conv_id],
+                    ['%s'],
+                    ['%d']
+                );
+            }
+        }
+        return ['ok' => true, 'conversation_id' => $conv_id, 'message_id' => $message_id];
+    }
+}
+
+if (!function_exists('hw_dm_delete_message')) {
+    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    function hw_dm_delete_message($user_id, $message_id) {
+        global $wpdb;
+        $user_id = absint($user_id);
+        $message_id = absint($message_id);
+        if ($user_id <= 0 || $message_id <= 0) {
+            return ['ok' => false, 'error' => __('Invalid message.', 'default')];
+        }
+        $tbl = hw_messages_table('hw_dm_messages');
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1", $tbl, $message_id), ARRAY_A);
+        if (!$row || (int) ($row['sender_id'] ?? 0) !== $user_id) {
+            return ['ok' => false, 'error' => __('Not allowed.', 'default')];
+        }
+        $wpdb->update(
+            $tbl,
+            ['deleted_by_sender' => 1],
+            ['id' => $message_id],
+            ['%d'],
+            ['%d']
+        );
+        $conv_id = (int) ($row['conversation_id'] ?? 0);
+        if ($conv_id > 0) {
+            $latest_id = (int) $wpdb->get_var($wpdb->prepare("SELECT MAX(id) FROM %i WHERE conversation_id=%d", $tbl, $conv_id));
+            if ($latest_id === $message_id) {
+                $conv_tbl = hw_messages_table('hw_dm_conversations');
+                $wpdb->update(
+                    $conv_tbl,
+                    ['last_message_preview' => __('Message deleted', 'default')],
+                    ['id' => $conv_id],
+                    ['%s'],
+                    ['%d']
+                );
+            }
+        }
+        return ['ok' => true, 'conversation_id' => $conv_id, 'message_id' => $message_id];
+    }
+}
+
 if (!function_exists('hw_dm_messages_list')) {
     /** @return list<array<string,mixed>> */
     function hw_dm_messages_list($conversation_id, $user_id, $before_id = 0, $limit = 40) {
         global $wpdb;
+        hw_dm_ensure_edited_column();
         $conversation_id = absint($conversation_id);
         $user_id = absint($user_id);
         $before_id = absint($before_id);
         $limit = max(1, min(80, (int) $limit));
         if (!hw_dm_can_participate($user_id, $conversation_id)) {
             return [];
+        }
+        $conv = hw_dm_conversation_get($conversation_id);
+        $other_id = $conv ? hw_dm_other_user($conv, $user_id) : 0;
+        $other_last_read = 0;
+        if ($other_id > 0) {
+            $read_tbl = hw_messages_table('hw_dm_read_state');
+            $other_last_read = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT last_read_message_id FROM %i WHERE conversation_id=%d AND user_id=%d LIMIT 1",
+                $read_tbl,
+                $conversation_id,
+                $other_id
+            ));
         }
         $tbl = hw_messages_table('hw_dm_messages');
         if ($before_id > 0) {
@@ -344,16 +466,22 @@ if (!function_exists('hw_dm_messages_list')) {
         }
         $out = [];
         foreach (array_reverse($rows ?: []) as $row) {
+            $msg_id = (int) ($row['id'] ?? 0);
             $sender_id = (int) ($row['sender_id'] ?? 0);
-            $deleted = !empty($row['deleted_by_sender']) && $sender_id === $user_id;
+            $mine = ($sender_id === $user_id);
+            $deleted = !empty($row['deleted_by_sender']);
             $created = (string) ($row['created_at'] ?? '');
+            $edited_at = (string) ($row['edited_at'] ?? '');
             $ts = $created !== '' ? strtotime($created) : false;
             $out[] = [
-                'id' => (int) ($row['id'] ?? 0),
+                'id' => $msg_id,
                 'sender_id' => $sender_id,
                 'body' => $deleted ? '' : (string) ($row['body'] ?? ''),
                 'deleted' => $deleted,
-                'mine' => $sender_id === $user_id,
+                'edited' => !$deleted && $edited_at !== '',
+                'edited_at' => $edited_at,
+                'mine' => $mine,
+                'status' => ($mine && !$deleted) ? ($msg_id <= $other_last_read ? 'read' : 'delivered') : '',
                 'created_at' => $created,
                 'created_at_relative' => $created !== '' && function_exists('hw_messages_format_thread_time')
                     ? hw_messages_format_thread_time($created)
@@ -597,6 +725,39 @@ add_action('wp_ajax_hw_dm_start', static function () {
     wp_send_json_success([
         'conversation_id' => (int) $conv['id'],
         'other' => function_exists('hw_social_user_card') ? hw_social_user_card($target) : ['id' => $target],
+    ]);
+});
+
+add_action('wp_ajax_hw_dm_edit', static function () {
+    $uid = hw_messages_ajax_require();
+    $msg_id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
+    $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
+    $res = hw_dm_edit_message($uid, $msg_id, $body);
+    if (empty($res['ok'])) {
+        wp_send_json_error(['message' => (string) ($res['error'] ?? __('Could not edit.', 'default'))], 400);
+    }
+    $cid = (int) ($res['conversation_id'] ?? 0);
+    wp_send_json_success([
+        'ok' => true,
+        'conversation_id' => $cid,
+        'messages' => $cid > 0 ? hw_dm_messages_list($cid, $uid, 0, 50) : [],
+        'threads' => hw_dm_threads_for_user($uid, 40),
+    ]);
+});
+
+add_action('wp_ajax_hw_dm_delete', static function () {
+    $uid = hw_messages_ajax_require();
+    $msg_id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
+    $res = hw_dm_delete_message($uid, $msg_id);
+    if (empty($res['ok'])) {
+        wp_send_json_error(['message' => (string) ($res['error'] ?? __('Could not delete.', 'default'))], 400);
+    }
+    $cid = (int) ($res['conversation_id'] ?? 0);
+    wp_send_json_success([
+        'ok' => true,
+        'conversation_id' => $cid,
+        'messages' => $cid > 0 ? hw_dm_messages_list($cid, $uid, 0, 50) : [],
+        'threads' => hw_dm_threads_for_user($uid, 40),
     ]);
 });
 

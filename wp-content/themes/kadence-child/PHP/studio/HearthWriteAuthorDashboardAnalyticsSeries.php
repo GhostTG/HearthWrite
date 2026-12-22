@@ -170,16 +170,30 @@ if (!function_exists('hw_ad_build_unique_readers_chart_data')) {
         }
 
         $events_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_events') : '';
-        $days = max(7, min(90, (int) ($range['days'] ?? 30)));
+        $raw_days = (int) ($range['days'] ?? 30);
+        $is_all_time = ($raw_days === 0 || !empty($range['all_time']));
+        $series_start_ts = (int) ($range['start'] ?? 0);
+        $series_end_ts = (int) ($range['end'] ?? current_time('timestamp'));
+        if ($is_all_time) {
+            $pub_ts = (int) get_post_time('U', false, $story_id);
+            if ($pub_ts > 0 && $pub_ts < $series_end_ts) {
+                $series_start_ts = $pub_ts;
+            } else {
+                $series_start_ts = max(0, $series_end_ts - (90 * DAY_IN_SECONDS));
+            }
+            $days = max(7, (int) ceil(($series_end_ts - $series_start_ts) / DAY_IN_SECONDS));
+        } else {
+            $days = max(7, min(90, $raw_days));
+        }
         $series = [];
-        $step = max(1, (int) floor($days / 14));
+        $step = max(1, (int) ceil($days / 14));
         $has_signal = false;
         $metrics_available = ['readers' => false, 'views' => false, 'followers' => false, 'fan_score' => false];
         $metrics_historical_unavailable = ['followers' => true, 'fan_score' => true];
 
         for ($i = 0; $i < $days; $i += $step) {
-            $day_start_ts = (int) $range['start'] + ($i * DAY_IN_SECONDS);
-            $day_end_ts = min((int) $range['end'], $day_start_ts + ($step * DAY_IN_SECONDS));
+            $day_start_ts = $series_start_ts + ($i * DAY_IN_SECONDS);
+            $day_end_ts = min($series_end_ts, $day_start_ts + ($step * DAY_IN_SECONDS));
             $start = hw_ad_ts_to_mysql($day_start_ts);
             $end = hw_ad_ts_to_mysql($day_end_ts);
 

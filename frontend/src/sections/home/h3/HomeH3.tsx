@@ -24,6 +24,7 @@ import "../../../tokens/h3-home.css";
 import "./home-h3.css";
 import "./home-cinematic.css";
 import "./home-cinematic-rails.css";
+import "./home-shelf-scenes.css";
 
 export { ContinueReadingRow } from "./ContinueReadingRow";
 export { BrowseByGenre } from "./BrowseByGenreSection";

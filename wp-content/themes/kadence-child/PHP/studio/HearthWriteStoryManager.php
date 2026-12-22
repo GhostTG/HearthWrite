@@ -212,7 +212,7 @@ if (!function_exists('hw_story_manager_kinds')) {
 
 if (!function_exists('hw_story_manager_entity_types')) {
     function hw_story_manager_entity_types() {
-        return ['character', 'location', 'plot_thread', 'outline_stage', 'outline_item', 'world_entry', 'timeline_event', 'map', 'map_marker'];
+        return ['character', 'location', 'plot_thread', 'outline_stage', 'outline_item', 'world_entry', 'timeline_event', 'map', 'map_marker', 'piece_folder'];
     }
 }
 

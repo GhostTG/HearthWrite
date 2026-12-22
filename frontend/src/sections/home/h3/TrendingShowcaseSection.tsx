@@ -4,6 +4,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
 import { Book, formatCompact, Lnk } from "../../../shared/h3/shelf";
 import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "./HomeShelfSceneOverlay";
 
 export function TrendingShowcase({
   title,
@@ -39,6 +40,7 @@ export function TrendingShowcase({
         <Lnk href={href} label="See all" />
       </div>
       <div className="tr1-well">
+        <HomeShelfCorners />
         <div className="tr1-stage">
           <div className="tr1-lead">
             <Book card={lead} w={204} cls="tr1-lead-cov" dramaticEmbers={ranked} />
@@ -71,7 +73,9 @@ export function TrendingShowcase({
             {rest.map((s) => <Book key={s.id} card={s} w={173} cls="tr1-cov" />)}
           </div>
         </div>
-        <Plank l={1} lx="30%" className="cplank tr1-plank" />
+        <Plank l={1} lx="30%" className="cplank tr1-plank">
+          <HomeShelfLedgeDecor />
+        </Plank>
         <div className="tr1-under">
           <div className="tr1-lead-under" aria-hidden="true" />
           <div className="tr1-rest-meta">

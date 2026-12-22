@@ -3,6 +3,52 @@
  * Consume clay tokens only (see hw-clay.css). No theme-hardcoded paint.
  */
 
+/* Cross-page smooth View Transitions across WordPress PHP templates & React islands */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes hw-clay-vt-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@keyframes hw-clay-vt-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+::view-transition-old(root) {
+  animation: hw-clay-vt-out 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: hw-clay-vt-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Unified Clay scrollbars & crisp warm focus rings */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--control) transparent;
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
+
 /* Raised slab / recessed well */
 .lib-slab,
 .md-slab {
@@ -54,6 +100,13 @@
   cursor: pointer;
   white-space: nowrap;
   font-family: var(--ui);
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.lib-tab:hover {
+  color: var(--text);
+}
+.lib-tab:active {
+  transform: scale(0.975);
 }
 .lib-tab .lt {
   font: 600 22px/1 var(--disp);
@@ -108,6 +161,18 @@
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.lib-seg button:hover,
+.lib-seg a:hover,
+.lib-seg [role="tab"]:hover,
+.seg.clay > *:hover {
+  color: var(--text);
+}
+.lib-seg button:active,
+.lib-seg a:active,
+.seg.clay > *:active {
+  transform: scale(0.97);
 }
 .lib-seg button.on,
 .lib-seg a.on,
@@ -362,57 +427,6 @@ a.clink:hover {
   margin-inline: 0;
   gap: 16px;
 }
-.hw-messages-app .hw-messages-app__shell {
-  grid-template-columns: 230px minmax(0, 1fr);
-  gap: 24px;
-}
-.hw-messages-app .hw-messages-app__hero h1 {
-  color: var(--text);
-  font-family: var(--disp);
-  font-size: clamp(44px, 5vw, 62px);
-  font-weight: 600;
-  line-height: 1;
-}
-.hw-messages-app .hw-messages-app__layout {
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-  gap: 16px;
-  min-height: min(40rem, calc(100vh - 11rem));
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-.hw-messages-app .hw-social-side-nav {
-  position: sticky;
-  top: calc(var(--hw-global-nav-h, 64px) + 16px);
-  align-self: start;
-  padding: 12px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--raised);
-}
-.hw-messages-app .hw-social-side-nav__link {
-  min-height: 44px;
-  border-radius: var(--radius);
-  color: var(--muted);
-  font: 700 14px/1 var(--ui);
-  box-shadow: none;
-}
-.hw-messages-app .hw-social-side-nav__link.is-active {
-  color: var(--text);
-  background: var(--control);
-  box-shadow: var(--clay-press);
-}
-.hw-messages-app .hw-messages-app__threads,
-.hw-messages-app .hw-messages-app__pane {
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--raised);
-  min-height: min(40rem, calc(100vh - 11rem));
-  max-height: min(40rem, calc(100vh - 11rem));
-}
 
 /* ==========================================================================
    Sitewide Modern Polish: Frosted Glass Navbar + Specular Primary CTA Shine
@@ -617,7 +631,181 @@ body,
 .hw-fx-sparkles__glint:nth-child(3) { bottom: 18%; right: -3px; width: 7px; height: 7px; background: var(--flame); animation-delay: 1.85s; animation-duration: 2.5s; }
 .hw-fx-sparkles__glint:nth-child(4) { top: -3px; left: 16%; width: 7px; height: 7px; animation-delay: 1.4s; animation-duration: 3.5s; }
 
+/* ==========================================================================
+   Display pills (tags, counts, status) — single sitewide "soft capsule" look.
+   Buttons/links (.section-link, .cbtn, <a>, <button>) keep their button styling.
+   Boosted specificity (html body … :not()) so this one rule wins over the old
+   page-scoped .clay-pill / .jb-* forks. Change display pills HERE only.
+   ========================================================================== */
+html body :is(span, b, em, small).clay-pill:not(.section-link):not(.cbtn):not(button):not(.side-comm-ini) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--clink) 11%, transparent);
+  background-image: none;
+  box-shadow: none;
+  color: var(--clink);
+  font: 600 12px/1 var(--ui);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+html body :is(span, b, em, small).clay-pill:not(.section-link):not(.cbtn):not(button):not(.side-comm-ini) svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+/* Counts: neutral round serif numerals */
+html body :is(span, b, em, small).clay-pill.lib-count:not(.section-link):not(.cbtn):not(button) {
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--muted);
+  font: 600 16px/1 var(--disp);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Totals / timers / recessed stats: neutral capsule, value set in display serif */
+html body :is(span, b, em, small).clay-pill:is(.lib-total, .recess):not(.section-link):not(.cbtn):not(button):not(.side-comm-ini) {
+  min-height: 28px;
+  padding: 0 13px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--muted);
+  font: 500 13px/1 var(--ui);
+}
+html body :is(span, b, em, small).clay-pill:is(.lib-total, .recess):not(.section-link):not(.cbtn):not(button):not(.side-comm-ini) b {
+  color: var(--text);
+  font: 600 16px/1 var(--disp);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Job Board discipline + status tags (colour comes from each tag's modifier) */
+html body .hw-qb :is(.jb-cat-pill, .jb-badge):not(.cbtn):not(button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  background-image: none;
+  box-shadow: none;
+  font: 600 11.5px/1 var(--ui);
+  letter-spacing: 0.01em;
+}
+
+/* Liquid Polish: tactile spring hover/press & primary CTA light sheen + blur-dissolve panels */
+@keyframes hw-clay-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hw-clay-sheen {
+  from {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  }
+  to {
+    transform: translate3d(230%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes hw-clay-skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+:is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri) {
+  position: relative;
+  overflow: hidden;
+  transition: transform 160ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+
+:is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 24%, transparent), transparent);
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+}
+
+:is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri):hover {
+  transform: translateY(-1px);
+}
+
+:is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri):hover::after {
+  animation: hw-clay-sheen 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+:is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri):active {
+  transform: translateY(0) scale(0.975);
+}
+
+/* Smooth blur-dissolve entrance for dropdowns, panels, and Story Manager main views */
+:is(.wnav-flyout, .hw-author-dash__panel, .hw-sm-desk .hw-sm-view, .atlas-studio) {
+  animation: hw-clay-blur-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Shimmering Clay skeleton loader utility */
+.hw-skeleton {
+  border-radius: var(--radius);
+  background: linear-gradient(
+    110deg,
+    var(--well) 25%,
+    color-mix(in srgb, var(--control) 75%, var(--paper) 8%) 50%,
+    var(--well) 75%
+  );
+  background-size: 200% 100%;
+  animation: hw-clay-skeleton 1.6s ease-in-out infinite;
+}
+
+/* Tactile sitewide paper/linen grain for WordPress PHP pages */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  background-repeat: repeat;
+}
+
+html[data-theme="light"] body::after,
+html[data-hw-palette="light"] body::after,
+html[data-hw-scheme="light"] body::after {
+  opacity: 0.022;
+  mix-blend-mode: multiply;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+  :is(.btn.pri, .cbtn, .lib-pri, .hw-btn-pri)::after,
+  :is(.hw-sm-desk .hw-sm-view, .atlas-studio, .hw-skeleton) {
+    animation: none !important;
+  }
   html,
   body,
   .wnav,

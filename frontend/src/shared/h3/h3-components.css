@@ -269,17 +269,17 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 .hw-h3 .ssi{position:relative;flex:none;display:flex;align-items:flex-end;width:var(--w);height:var(--h);cursor:pointer;outline:none;
  transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .hw-h3 .ssi::after{content:"";position:absolute;left:-6%;width:calc(var(--w) * 1.3);bottom:-4px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1;transition:width .5s,opacity .2s}
-.hw-h3 .ssi .turn{position:relative;flex:none;width:var(--w);height:var(--h);perspective:700px;transition:width .5s cubic-bezier(.2,.7,.2,1),translate .22s ease,filter .22s}
+.hw-h3 .ssi .turn{position:relative;flex:none;width:var(--w);height:var(--h);perspective:700px;transition:width .5s cubic-bezier(.2,.7,.2,1),translate 240ms cubic-bezier(.22,1.35,.36,1),filter 240ms ease}
 .hw-h3 .ssi .spf,.hw-h3 .ssi .cvf{position:absolute;left:0;bottom:0;transform-origin:0 50%;backface-visibility:hidden}
 .hw-h3 .ssi .spf{transition:transform .32s ease-in,opacity .2s .12s}
 .hw-h3 .ssi .cvf{display:block;pointer-events:none;width:var(--cw);height:var(--h);transform:rotateY(90deg);opacity:0;transition:transform .36s ease-out,opacity .1s}
 .hw-h3 .ssi .cvf img{width:100%;height:100%;object-fit:contain;display:block;border-radius:1px 3px 3px 1px;box-shadow:0 0 0 1px rgba(0,0,0,.25),6px 0 16px -8px rgba(0,0,0,.6)}
 .hw-h3 .ssi .cvf .drib{position:absolute;top:-3px;left:12px;width:8px;height:34px;background:linear-gradient(180deg,#e58a5f,#b85c3a 60%,#9a4626);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.hw-h3 .ssi:not(.open):hover .turn,.hw-h3 .ssi:not(.open):focus-visible .turn{translate:0 -8px;filter:drop-shadow(0 12px 10px rgba(0,0,0,.35))}
-.hw-h3 .ssi:not(.open):hover::after{opacity:.55}
+.hw-h3 .ssi:not(.open):hover .turn,.hw-h3 .ssi:not(.open):focus-visible .turn{translate:0 -14px;filter:drop-shadow(0 16px 14px color-mix(in srgb,var(--shade-clay) 70%,transparent))}
+.hw-h3 .ssi:not(.open):hover::after{opacity:.48}
 .hw-h3 .ssi.open{width:var(--cw);cursor:pointer}
-.hw-h3 .ssi.open .turn{width:var(--cw)}
-.hw-h3 .ssi.open::after{width:calc(var(--cw) * 1.15)}
+.hw-h3 .ssi.open .turn{width:var(--cw);translate:0 -16px;filter:drop-shadow(0 18px 16px color-mix(in srgb,var(--shade-clay) 76%,transparent))}
+.hw-h3 .ssi.open::after{width:calc(var(--cw) * 1.15);opacity:.42}
 .hw-h3 .ssi.open .spf{transform:rotateY(-90deg);opacity:0;transition:transform .3s ease-in,opacity .1s .2s}
 .hw-h3 .ssi.open .cvf{transform:none;opacity:1;transition:transform .38s .26s cubic-bezier(.2,.7,.2,1),opacity .05s .26s}
 .hw-h3 .ssi.open .cvf{pointer-events:auto;cursor:pointer}
@@ -549,7 +549,7 @@ html.hw-h3-home .hw-h3 .shelf-band > .rail-frame { flex: 1 1 auto; min-width: 0;
 html.hw-h3-home .hw-h3 .shelf.clay-rail .rail { padding: 0; border-radius: var(--r-shelf); background-color: var(--well); background-image: none; backdrop-filter: none; box-shadow: var(--recess); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books,
 html.hw-h3-home .hw-h3 .shelf.clay-rail .caps { padding-left: 0; padding-right: 0; }
-html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track { position: relative; width: max-content; min-width: 0; box-sizing: content-box; padding: 13px 14px 15px; }
+html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track { position: relative; width: max-content; min-width: 100%; box-sizing: border-box; padding: 13px 14px 15px; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin { align-items: flex-start; padding-top: 0; transform: none; gap: max(12px, calc((100cqw - 28px - 7 * var(--cw, 156px)) / 6)); }
 html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) { width: 100%; flex: none; display: block; padding: calc(var(--ledge-height, 16px) + 5px) 2px 0; overflow: visible; }
 html.hw-h3-home .hw-h3 .books--cin .cap-stats { flex-wrap: nowrap; gap: 7px; margin-top: 6px; }
@@ -558,7 +558,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .top { height: var(--pt); backgr
 html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .lip { top: var(--pt); bottom: 0; height: auto; background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop)); border-radius: 0 0 var(--r-plank) var(--r-plank); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 24%, transparent), 0 8px 16px var(--shade-clay); }
 html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track > .cplank { position: absolute; left: 0; right: 0; top: calc(13px + (var(--cw, 156px) * 3 / 2)); bottom: auto; width: auto; max-width: none; min-width: 0; z-index: 1; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .books--cin { position: relative; z-index: 2; }
-html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .cspr { padding: 10px 7px 0; margin: 0; }
+html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .cspr { padding: 24px 7px 0; margin: 0; }
 html.hw-h3-home .hw-h3 .shelf.ssh .rail-frame > .cplank { position: relative; left: auto; right: auto; width: 100%; max-width: none; flex: none; }
 html.hw-h3-home .hw-h3 .books--cin .cap .t,
 html.hw-h3-home .hw-h3 .books--cin .cap .t a { display: -webkit-box; white-space: normal; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }

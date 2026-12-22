@@ -9,3 +9,12 @@ export const ImportPanel = lazy(() => import("./views/ImportPanel").then((m) => 
 export const DeskRail = lazy(() => import("./DeskRail").then((m) => ({ default: m.DeskRail })));
 export const DeskSearch = lazy(() => import("./DeskSearch").then((m) => ({ default: m.DeskSearch })));
 export const StoryPieces = lazy(() => import("./views/StoryPieces").then((m) => ({ default: m.StoryPieces })));
+
+const prefetchedModes = new Set<string>();
+export function prefetchDeskMode(mode: string): void {
+  if (prefetchedModes.has(mode)) return;
+  prefetchedModes.add(mode);
+  if (mode === "write") void import("./ChapterEditor");
+  else if (mode === "map") void import("./views/MapView");
+  else if (mode === "pieces") void import("./views/StoryPieces");
+}

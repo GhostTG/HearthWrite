@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { StoryTagPicker, type TaggedStoryOption } from "../../components/StoryTagPicker";
 
 const COMPOSER_TYPES: Array<[string, string]> = [
   ["writing_update", "Writing update"],
@@ -8,23 +9,29 @@ const COMPOSER_TYPES: Array<[string, string]> = [
 ];
 
 type FeedComposerProps = {
+  restUrl?: string;
   mine: string;
   fieldRef: RefObject<HTMLTextAreaElement | null>;
   body: string;
   onBodyChange: (value: string) => void;
   type: string;
   onTypeChange: (value: string) => void;
+  story: TaggedStoryOption | null;
+  onStoryChange: (story: TaggedStoryOption | null) => void;
   posting: boolean;
   onSubmit: () => void;
 };
 
 export function FeedComposer({
+  restUrl,
   mine,
   fieldRef,
   body,
   onBodyChange,
   type,
   onTypeChange,
+  story,
+  onStoryChange,
   posting,
   onSubmit,
 }: FeedComposerProps) {
@@ -55,6 +62,7 @@ export function FeedComposer({
               {label}
             </button>
           ))}
+          <StoryTagPicker restUrl={restUrl} value={story} onChange={onStoryChange} />
         </div>
       </div>
       <button

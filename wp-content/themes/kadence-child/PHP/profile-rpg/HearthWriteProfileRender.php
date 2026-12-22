@@ -542,13 +542,24 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $cosmetic_uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
         $cosmetic_exclusive = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['exclusive_label'] ?? '') : '';
 
+        $box_layout = function_exists('hw_profile_box_layout_get')
+            ? hw_profile_box_layout_get($uid)
+            : [
+                'reader' => ['featured', 'streak', 'genres', 'favorites', 'quote', 'seals', 'reading'],
+                'author' => ['featured', 'streak', 'latest', 'published', 'note', 'seals', 'prompts'],
+                'hidden' => [],
+            ];
+        $banner_has_media = !empty($banner['has_media']) && !empty($banner['url']);
+        $banner_veil = sanitize_html_class((string) ($banner['veil'] ?? 'medium'));
+
         ob_start();
         ?>
         <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
-        <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>">
-            <?php if (!empty($banner['has_media']) && !empty($banner['url'])) : ?>
+        <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?><?php echo $banner_has_media ? ' has-media' : ''; ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>" data-banner-veil="<?php echo esc_attr($banner_veil); ?>">
+            <?php if ($banner_has_media) : ?>
                 <img class="steam-bg-media" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
             <?php else : ?>
+                <img class="steam-bg-media" src="" alt="" hidden>
                 <div class="steam-bg-art" aria-hidden="true">
                     <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
                         <g fill="none" stroke="currentColor" stroke-width="0.85">
@@ -592,6 +603,24 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             <?php if ($bio !== '') : ?>
                                 <div class="steam-head__bio"><?php echo wp_kses_post(wpautop(esc_html($bio))); ?></div>
                             <?php endif; ?>
+                            <div class="steam-head__stats" aria-label="<?php esc_attr_e('Profile stats', 'default'); ?>">
+                                <span class="steam-head__stat">
+                                    <b><?php echo esc_html(hw_profile_format_count($followers)); ?></b>
+                                    <span><?php esc_html_e('Followers', 'default'); ?></span>
+                                </span>
+                                <span class="steam-head__stat">
+                                    <b><?php echo esc_html(hw_profile_format_count($following_n)); ?></b>
+                                    <span><?php esc_html_e('Following', 'default'); ?></span>
+                                </span>
+                                <span class="steam-head__stat" data-hw-mode-pane="reader">
+                                    <b><?php echo esc_html(hw_profile_format_count($stories_read)); ?></b>
+                                    <span><?php esc_html_e('Stories read', 'default'); ?></span>
+                                </span>
+                                <span class="steam-head__stat" data-hw-mode-pane="author">
+                                    <b><?php echo esc_html(hw_profile_format_count($published_n)); ?></b>
+                                    <span><?php esc_html_e('Stories written', 'default'); ?></span>
+                                </span>
+                            </div>
                             <div class="steam-head__actions" data-hw-social-actions data-profile-user="<?php echo esc_attr((string) $uid); ?>">
                                 <nav class="p2c-seg steam-seg" role="group" aria-label="<?php esc_attr_e('Profile side', 'default'); ?>">
                                     <button type="button" class="p2c-sg<?php echo $is_reader_view ? ' on' : ''; ?>" data-hw-profile-mode="reader" aria-pressed="<?php echo $is_reader_view ? 'true' : 'false'; ?>"><?php esc_html_e('Reader', 'default'); ?></button>
@@ -603,6 +632,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <?php endif; ?>
                                 <?php if ($is_self) : ?>
                                     <button type="button" class="cbtn sm" data-hw-profile-toggle-customize><?php echo $edit_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e('Customize', 'default'); ?></button>
+                                    <button type="button" class="cbtn sm" data-hw-profile-edit-layout aria-pressed="false"><?php esc_html_e('Edit layout', 'default'); ?></button>
                                 <?php endif; ?>
                                 <button type="button" class="cbtn sm pf-share steam-icon-btn" data-hw-profile-share data-profile-url="<?php echo esc_url($profile_url); ?>" aria-label="<?php esc_attr_e('Share profile', 'default'); ?>"><?php echo $share_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                             </div>
@@ -635,10 +665,30 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                     <!-- Hybrid Two-Zone Body: 3-Col Bento Mosaic (Left) + Steam Stats Utility Rail (Right) -->
                     <div class="hybrid-cols">
                         <div class="hybrid-main">
+                            <?php if ($is_self) : ?>
+                                <div class="pf-layout-bar" data-hw-layout-bar hidden>
+                                    <span class="pf-layout-bar__label"><?php esc_html_e('Editing layout', 'default'); ?></span>
+                                    <div class="pf-layout-bar__actions">
+                                        <button type="button" class="cbtn sm" data-hw-layout-cancel><?php esc_html_e('Cancel', 'default'); ?></button>
+                                        <button type="button" class="cbtn pri sm" data-hw-layout-save><?php esc_html_e('Save layout', 'default'); ?></button>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                             <!-- READER MODE BENTO CANVAS -->
-                            <div class="bento-grid" data-hw-mode-pane="reader">
+                            <div class="bento-grid" data-hw-mode-pane="reader" data-hw-bento-grid="reader">
+                                <?php
+                                $reader_hidden = $box_layout['hidden'] ?? [];
+                                $reader_order = $box_layout['reader'] ?? ['featured', 'streak', 'genres', 'favorites', 'quote', 'seals', 'reading'];
+                                foreach ($reader_order as $r_box) :
+                                    $r_is_hidden = !empty($reader_hidden['reader_' . $r_box]);
+                                    if ($r_is_hidden && !$is_self) {
+                                        continue;
+                                    }
+                                    $r_hide_attr = $r_is_hidden ? ' data-hw-box-hidden="1"' : '';
+                                    $r_hide_cls = $r_is_hidden ? ' is-layout-hidden' : '';
+                                    if ($r_box === 'featured') : ?>
                                 <!-- 2x2 Sunken Featured Spotlight -->
-                                <article class="bento-tile is-sunken span-2 row-2" aria-label="<?php esc_attr_e('Featured spotlight', 'default'); ?>">
+                                <article class="bento-tile is-sunken span-2 row-2<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="featured" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> aria-label="<?php esc_attr_e('Featured spotlight', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst"><?php esc_html_e('Featured spotlight', 'default'); ?></h2>
                                         <?php if ($fid > 0) : ?>
@@ -668,9 +718,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($r_box === 'streak') : ?>
                                 <!-- 1x1 Read Streak -->
-                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Read streak', 'default'); ?>">
+                                <article class="bento-tile bento-tile--between<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="streak" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> aria-label="<?php esc_attr_e('Read streak', 'default'); ?>">
                                     <header class="csh csh--tight">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Read streak', 'default'); ?></h2>
                                     </header>
@@ -679,9 +729,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <div class="bento-sub"><?php echo esc_html(sprintf(_n('Best: %d day', 'Best: %d days', $best_streak, 'default'), $best_streak)); ?></div>
                                     </div>
                                 </article>
-
+                                <?php elseif ($r_box === 'genres') : ?>
                                 <!-- 1x1 Top Genres -->
-                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Top genres', 'default'); ?>">
+                                <article class="bento-tile bento-tile--between<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="genres" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> aria-label="<?php esc_attr_e('Top genres', 'default'); ?>">
                                     <header class="csh csh--tight">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Top genres', 'default'); ?></h2>
                                     </header>
@@ -698,9 +748,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <?php endif; ?>
                                     </div>
                                 </article>
-
+                                <?php elseif ($r_box === 'favorites') : ?>
                                 <!-- 3x1 Favorite Stories Flush-Plank Shelf (Covers / Spines toggle) -->
-                                <article class="bento-tile span-3" data-hw-fav-shelf data-fav-mode="covers" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
+                                <article class="bento-tile span-3<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="favorites" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> data-hw-fav-shelf data-fav-mode="covers" aria-label="<?php esc_attr_e('Favorite stories', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst"><?php esc_html_e('Favorite stories', 'default'); ?></h2>
                                         <div class="fav-head-tools">
@@ -752,9 +802,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($r_box === 'quote') : ?>
                                 <!-- 1x2 Tall Pinned Quote / Note -->
-                                <article class="bento-tile is-sunken row-2" aria-label="<?php esc_attr_e('Pinned quote', 'default'); ?>">
+                                <article class="bento-tile is-sunken row-2<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="quote" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> aria-label="<?php esc_attr_e('Pinned quote', 'default'); ?>">
                                     <header class="csh"><h2 class="cst cst--sm"><?php esc_html_e('Pinned quote', 'default'); ?></h2></header>
                                     <?php if ($note !== '') : ?>
                                         <div class="quote-tall">
@@ -775,12 +825,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <p class="pf-empty"><?php esc_html_e('No pinned quote yet.', 'default'); ?></p>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($r_box === 'seals') : ?>
                                 <!-- 2x1 Seals -->
                                 <?php $render_seals_tile($reader_badges, 'reader'); ?>
-
+                                <?php elseif ($r_box === 'reading') : ?>
                                 <!-- 2x1 Currently Reading -->
-                                <article class="bento-tile span-2" aria-label="<?php esc_attr_e('Currently reading', 'default'); ?>">
+                                <article class="bento-tile span-2<?php echo esc_attr($r_hide_cls); ?>" data-hw-box="reading" data-hw-box-mode="reader"<?php echo $r_hide_attr; ?> aria-label="<?php esc_attr_e('Currently reading', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Currently reading', 'default'); ?></h2>
                                         <span class="clay-pill recess"><b><?php echo esc_html((string) count($reading_cards)); ?></b></span>
@@ -808,6 +858,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
+                                <?php endif; endforeach; ?>
 
                                 <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
                                     <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Streak & graces', 'default'); ?>">
@@ -817,9 +868,19 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             </div>
 
                             <!-- AUTHOR MODE BENTO CANVAS -->
-                            <div class="bento-grid" data-hw-mode-pane="author">
+                            <div class="bento-grid" data-hw-mode-pane="author" data-hw-bento-grid="author">
+                                <?php
+                                $author_order = $box_layout['author'] ?? ['featured', 'streak', 'latest', 'published', 'note', 'seals', 'prompts'];
+                                foreach ($author_order as $a_box) :
+                                    $a_is_hidden = !empty($reader_hidden['author_' . $a_box]);
+                                    if ($a_is_hidden && !$is_self) {
+                                        continue;
+                                    }
+                                    $a_hide_attr = $a_is_hidden ? ' data-hw-box-hidden="1"' : '';
+                                    $a_hide_cls = $a_is_hidden ? ' is-layout-hidden' : '';
+                                    if ($a_box === 'featured') : ?>
                                 <!-- 2x2 Sunken Featured Work -->
-                                <article class="bento-tile is-sunken span-2 row-2" aria-label="<?php esc_attr_e('Featured work', 'default'); ?>">
+                                <article class="bento-tile is-sunken span-2 row-2<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="featured" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Featured work', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst"><?php esc_html_e('Featured work', 'default'); ?></h2>
                                         <?php if ($fid > 0) : ?>
@@ -849,9 +910,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($a_box === 'streak') : ?>
                                 <!-- 1x1 Writing Streak -->
-                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Writing streak', 'default'); ?>">
+                                <article class="bento-tile bento-tile--between<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="streak" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Writing streak', 'default'); ?>">
                                     <header class="csh csh--tight">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Write streak', 'default'); ?></h2>
                                     </header>
@@ -860,9 +921,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <div class="bento-sub"><?php echo esc_html(sprintf(__('%s total reads', 'default'), hw_profile_format_count((int) ($stats['reads'] ?? 0)))); ?></div>
                                     </div>
                                 </article>
-
+                                <?php elseif ($a_box === 'latest') : ?>
                                 <!-- 1x1 Latest Chapter -->
-                                <article class="bento-tile bento-tile--between" aria-label="<?php esc_attr_e('Latest chapter', 'default'); ?>">
+                                <article class="bento-tile bento-tile--between<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="latest" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Latest chapter', 'default'); ?>">
                                     <header class="csh csh--tight"><h2 class="cst cst--sm"><?php esc_html_e('Latest chapter', 'default'); ?></h2></header>
                                     <?php if (!$chapters) : ?>
                                         <p class="pf-empty"><?php esc_html_e('No chapters yet.', 'default'); ?></p>
@@ -874,9 +935,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($a_box === 'published') : ?>
                                 <!-- 3x1 Published Works Flush-Plank Shelf -->
-                                <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Published works', 'default'); ?>">
+                                <article class="bento-tile span-3<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="published" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Published works', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst"><?php esc_html_e('Published works', 'default'); ?></h2>
                                         <span class="clay-pill recess"><b><?php echo esc_html((string) count($pub_stories)); ?></b></span>
@@ -906,9 +967,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($a_box === 'note') : ?>
                                 <!-- 1x2 Author's Note -->
-                                <article class="bento-tile is-sunken row-2" aria-label="<?php esc_attr_e('Author’s note', 'default'); ?>">
+                                <article class="bento-tile is-sunken row-2<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="note" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Author’s note', 'default'); ?>">
                                     <header class="csh"><h2 class="cst cst--sm"><?php esc_html_e('Author’s note', 'default'); ?></h2></header>
                                     <?php if ($note !== '') : ?>
                                         <div class="quote-tall"><p>&ldquo;<?php echo esc_html($note); ?>&rdquo;</p></div>
@@ -916,12 +977,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         <p class="pf-empty"><?php esc_html_e('No author’s note yet.', 'default'); ?></p>
                                     <?php endif; ?>
                                 </article>
-
+                                <?php elseif ($a_box === 'seals') : ?>
                                 <!-- 2x1 Author Seals -->
                                 <?php $render_seals_tile($author_badges, 'author'); ?>
-
+                                <?php elseif ($a_box === 'prompts') : ?>
                                 <!-- 2x1 Weekly Prompt Entries -->
-                                <article class="bento-tile span-2" aria-label="<?php esc_attr_e('Weekly Prompt entries', 'default'); ?>">
+                                <article class="bento-tile span-2<?php echo esc_attr($a_hide_cls); ?>" data-hw-box="prompts" data-hw-box-mode="author"<?php echo $a_hide_attr; ?> aria-label="<?php esc_attr_e('Weekly Prompt entries', 'default'); ?>">
                                     <header class="csh">
                                         <h2 class="cst cst--sm"><?php esc_html_e('Weekly Prompt entries', 'default'); ?></h2>
                                         <div class="cshr">
@@ -949,6 +1010,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
+                                <?php endif; endforeach; ?>
                             </div>
                         </div>
 
@@ -1049,7 +1111,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                 is_array($featured) ? $featured : [],
                 is_array($hearth_fields) ? $hearth_fields : [],
                 is_array($hero_stats_picks) ? $hero_stats_picks : [],
-                ($footer_quote === hw_profile_default_footer_quote()) ? '' : (string) $footer_quote
+                ($footer_quote === hw_profile_default_footer_quote()) ? '' : (string) $footer_quote,
+                (string) $avatar,
+                (string) $initials
             );
         }
         if (function_exists('hw_progression_render_path_modal')) {

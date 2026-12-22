@@ -483,3 +483,6 @@ body.hw-wallet-page article.page {
     .hw-wallet .m2w-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 }
+@media (max-width: 560px) {
+  .hw-wallet .m2w-packs { grid-template-columns: minmax(0, 1fr); }
+}

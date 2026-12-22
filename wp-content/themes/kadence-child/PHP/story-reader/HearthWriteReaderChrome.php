@@ -380,6 +380,10 @@ if (!function_exists('hw_reader_display_html')) {
 
         $behavior = '<div class="hw-rd-row"><span class="hw-rd-row__l" id="hw-rd-l-auto">' . esc_html__('Auto-advance', 'default') . '</span>';
         $behavior .= '<button type="button" class="hw-rd-switch" role="switch" aria-checked="false" aria-pressed="false" aria-labelledby="hw-rd-l-auto" data-hw-auto-advance-toggle><span class="hw-rd-switch__rail" aria-hidden="true"><span class="hw-rd-switch__thumb"></span></span></button></div>';
+        $behavior .= '<div class="hw-rd-row"><span class="hw-rd-row__l">' . esc_html__('Listen (Audio)', 'default') . '</span>';
+        $behavior .= '<span class="hw-rd-row__acts"><button type="button" class="hw-rd-reset__btn" data-hw-tts-toggle aria-pressed="false">' . esc_html__('Play', 'default') . '</button> <button type="button" class="hw-rd-reset__btn" data-hw-tts-rate>1.0×</button></span></div>';
+        $behavior .= '<div class="hw-rd-row"><span class="hw-rd-row__l">' . esc_html__('Offline reading', 'default') . '</span>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-offline-save data-sw-url="' . esc_url(rest_url('hearthwrite/v1/sw.js')) . '">' . esc_html__('Save chapter', 'default') . '</button></div>';
 
         $html = '<div class="hw-rd-acc">';
         $html .= hw_reader_display_group_html('text', __('Text', 'default'), $fonts, true);
@@ -606,8 +610,25 @@ if (!function_exists('hw_reader_caught_up_card_html')) {
                 <?php if ($story_url !== '') : ?>
                     <a class="hw-rd-caught-up__btn" href="<?php echo esc_url($story_url . '#reviews'); ?>"><?php esc_html_e('Leave a review', 'default'); ?></a>
                     <a class="hw-rd-caught-up__btn" href="<?php echo esc_url($story_url . '#support'); ?>"><?php esc_html_e('Boost story', 'default'); ?></a>
+                    <button
+                        type="button"
+                        class="hw-rd-caught-up__btn"
+                        data-hw-caughtup-share
+                        data-share-url="<?php echo esc_url(add_query_arg('ref', 'chapter_end', $story_url)); ?>"
+                    >
+                        <span data-hw-caughtup-share-label><?php esc_html_e('Share story', 'default'); ?></span>
+                    </button>
                 <?php endif; ?>
             </div>
+            <?php
+            /**
+             * Extension hook for end-of-latest-chapter recommendations (Hearth Recommendations / More by author).
+             *
+             * @param int $story_id
+             * @param int $chapter_id
+             */
+            do_action('hw_reader_caught_up_after_actions', $story_id, $chapter_id);
+            ?>
         </aside>
         <?php
         return (string) ob_get_clean();

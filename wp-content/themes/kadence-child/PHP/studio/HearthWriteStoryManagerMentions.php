@@ -22,6 +22,19 @@ if (!function_exists('hw_story_manager_mention_allowed_html')) {
         $allowed['span']['class'] = true;
         $allowed['span']['data-hw-mention'] = true;
         $allowed['span']['data-hw-kind'] = true;
+        foreach (['p', 'h1', 'h2', 'h3', 'h4'] as $block_tag) {
+            if (!isset($allowed[$block_tag]) || !is_array($allowed[$block_tag])) {
+                $allowed[$block_tag] = [];
+            }
+            $allowed[$block_tag]['data-indent'] = true;
+            $allowed[$block_tag]['data-align'] = true;
+            $allowed[$block_tag]['style'] = true;
+        }
+        if (!isset($allowed['mark']) || !is_array($allowed['mark'])) {
+            $allowed['mark'] = [];
+        }
+        $allowed['mark']['data-hw-hl'] = true;
+        $allowed['mark']['class'] = true;
         return $allowed;
     }
 }

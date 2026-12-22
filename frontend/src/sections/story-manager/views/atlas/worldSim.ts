@@ -314,40 +314,40 @@ function buildSingleContinentSkeleton(rand: () => number): SingleContinentSkelet
 }
 
 function buildTectonicPlates(rand: () => number): { plates: TectonicPlate[]; seeds: LandmassSeed[] } {
-  // 3 to 4 distinct multi-lobed continental masses + a major open-ocean gyre basin (Pacific-style asymmetry)
-  const continentCount = 3 + Math.floor(rand() * 2);
-  const oceanCount = 4 + Math.floor(rand() * 3);
+  // 2 to 5 genuinely separated continental landmasses + explicit oceanic trenches between them!
+  const continentCount = 2 + Math.floor(rand() * 4);
+  const oceanCount = 5 + Math.floor(rand() * 3);
   const plates: TectonicPlate[] = [];
   const seeds: LandmassSeed[] = [];
   const centers: Array<{ x: number; y: number; group: number }> = [];
 
-  // Place one major open-ocean basin off-center so continents never form a uniform 360-deg ring
+  // Place one major open-ocean gyre basin off-center for dramatic hemispheric asymmetry
   const gyreAng = rand() * Math.PI * 2;
-  const gyreX = 0.5 + Math.cos(gyreAng) * 0.25;
-  const gyreY = 0.5 + Math.sin(gyreAng) * 0.23;
+  const gyreX = 0.5 + Math.cos(gyreAng) * (0.20 + rand() * 0.12);
+  const gyreY = 0.5 + Math.sin(gyreAng) * (0.18 + rand() * 0.10);
   plates.push({
     x: gyreX,
     y: gyreY,
     land: false,
     group: 0,
-    bias: -0.58 - rand() * 0.18,
+    bias: -0.62 - rand() * 0.18,
     vx: -Math.sin(gyreAng),
     vy: Math.cos(gyreAng),
-    scale: 0.96,
+    scale: 1.0,
   });
 
   let tries = 0;
-  while (centers.length < continentCount && tries < 240) {
+  while (centers.length < continentCount && tries < 280) {
     tries++;
-    const x = 0.20 + rand() * 0.60;
-    const y = 0.21 + rand() * 0.58;
-    if (Math.hypot((x - gyreX) * ASPECT_X, y - gyreY) < 0.27) continue;
-    const minDist = 0.30;
+    const x = 0.17 + rand() * 0.66;
+    const y = 0.18 + rand() * 0.64;
+    if (Math.hypot((x - gyreX) * ASPECT_X, y - gyreY) < 0.25) continue;
+    const minDist = continentCount >= 4 ? 0.28 : 0.36;
     if (centers.every((p) => Math.hypot((p.x - x) * ASPECT_X, p.y - y) > minDist)) {
       const group = centers.length + 1;
       centers.push({ x, y, group });
       const a = rand() * Math.PI * 2;
-      const scale = 0.42 + rand() * 0.40;
+      const scale = (continentCount === 2 ? 0.52 : 0.36) + rand() * 0.34;
       plates.push({
         x,
         y,
@@ -358,25 +358,35 @@ function buildTectonicPlates(rand: () => number): { plates: TectonicPlate[]; see
         vy: Math.sin(a),
         scale,
       });
-      // Add 1 to 2 articulated companion craton / peninsula sub-plates belonging to the SAME continent group
-      const subCount = 1 + (rand() < 0.65 ? 1 : 0);
+      // Add 1 to 2 articulated companion peninsula sub-plates
+      const subCount = 1 + (rand() < 0.6 ? 1 : 0);
       for (let s = 0; s < subCount; s++) {
         const sa = rand() * Math.PI * 2;
-        const sr = 0.075 + rand() * 0.065;
-        const sx = clampInterior(x + (Math.cos(sa) * sr) / ASPECT_X, 0.20);
-        const sy = clampInterior(y + Math.sin(sa) * sr, 0.21);
+        const sr = 0.065 + rand() * 0.055;
+        const sx = clampInterior(x + (Math.cos(sa) * sr) / ASPECT_X, 0.18);
+        const sy = clampInterior(y + Math.sin(sa) * sr, 0.19);
         plates.push({
           x: sx,
           y: sy,
           land: true,
           group,
-          bias: 0.24 + rand() * 0.15,
+          bias: 0.24 + rand() * 0.14,
           vx: Math.cos(a + 0.4),
           vy: Math.sin(a + 0.4),
-          scale: scale * (0.54 + rand() * 0.22),
+          scale: scale * (0.50 + rand() * 0.22),
         });
       }
       seeds.push({ x, y, area: scale * 0.07 });
+    }
+  }
+
+  // Place explicit oceanic rift trenches midway between distinct continent centers so they separate cleanly!
+  for (let i = 0; i < centers.length; i++) {
+    for (let j = i + 1; j < centers.length; j++) {
+      const mx = (centers[i].x + centers[j].x) * 0.5 + (rand() - 0.5) * 0.04;
+      const my = (centers[i].y + centers[j].y) * 0.5 + (rand() - 0.5) * 0.04;
+      const a = rand() * Math.PI * 2;
+      plates.push({ x: mx, y: my, land: false, group: 0, bias: -0.52 - rand() * 0.16, vx: Math.cos(a), vy: Math.sin(a), scale: 0.62 });
     }
   }
 
@@ -423,7 +433,8 @@ export function simulateWorld(
   const cached = SIM_CACHE.get(key);
   if (cached) return cached;
 
-  const rand = random(`${seed}:${style}:atlas-p3`);
+  const rand = random(`${seed}:${style}:atlas-p4`);
+  for (let i = 0; i < 8; i++) rand();
   const warpA = noise2D(`${seed}:warpA-p3`);
   const warpB = noise2D(`${seed}:warpB-p3`);
   const macroNoise = noise2D(`${seed}:macro-p3`);

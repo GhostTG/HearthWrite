@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Inspector } from "../../../shared/h3/Inspector";
-import { TextAreaField, TextField } from "../../../shared/h3/FieldSet";
-import { chapterStatusLabel, formatWords, kindLabel, linkedTo } from "../format";
+import { TextAreaField } from "../../../shared/h3/FieldSet";
+import { chapterStatusLabel, linkedTo } from "../format";
 import type { ChapterMetaExtras, ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
 import { ChapterNotes } from "./ChapterNotes";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
@@ -26,11 +26,6 @@ export type ChapterInspectorProps = {
   onLink: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => void;
   onUnlink: (id: number) => void;
 };
-
-function placeKind(kind: string) {
-  if (kind === "location") return "Place";
-  return kindLabel(kind);
-}
 
 function whenLabel(entity: EntityRow | undefined) {
   if (!entity) return "";
@@ -68,34 +63,6 @@ function MetaArea({
     }, 700);
   }
   return <TextAreaField bare={bare} label={label} value={text} onChange={edit} />;
-}
-
-function MetaLine({
-  label,
-  value,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  onCommit: (next: string) => void;
-}) {
-  const [text, setText] = useState(value);
-  const [echo, setEcho] = useState(value);
-  const timer = useRef(0);
-  if (text === echo && value !== echo) {
-    setEcho(value);
-    setText(value);
-  }
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  function edit(next: string) {
-    setText(next);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setEcho(next);
-      onCommit(next);
-    }, 700);
-  }
-  return <TextField label={label} value={text} onChange={edit} />;
 }
 
 export function ChapterInspector({
@@ -158,42 +125,9 @@ export function ChapterInspector({
   }
 
   const refs = chapter ? linkedTo(links, "chapter", chapter.id, chapters, entities, notes) : [];
-  const codex = refs.filter((ref) => ref.kind !== "note" && ref.kind !== "timeline_event" && ref.kind !== "chapter");
   const events = refs.filter((ref) => ref.kind === "timeline_event");
   const linkedIds = new Set(refs.map((ref) => `${ref.kind}:${ref.id}`));
 
-  const codexRows: LinkRow[] = codex.map((ref) => ({
-    key: `${ref.kind}-${ref.id}-${ref.role || ""}`,
-    label: ref.title,
-    kind: placeKind(ref.kind),
-    mention: ref.role === "appears",
-    openKind: ref.kind,
-    openId: ref.id,
-    linkKind: "entity",
-  }));
-  const mentioned = codex.filter((ref) => ref.role === "appears");
-  const appearanceRows: LinkRow[] = [];
-  const seenChapters = new Set<number>();
-  for (const ref of mentioned) {
-    for (const row of chapters) {
-      const linked = links.some((link) => {
-        if (link.link_role !== "appears") return false;
-        const chapterId = link.from_kind === "chapter" ? link.from_id : link.to_kind === "chapter" ? link.to_id : 0;
-        const entityId = link.from_kind === "entity" ? link.from_id : link.to_kind === "entity" ? link.to_id : 0;
-        return chapterId === row.id && entityId === ref.id;
-      });
-      if (!linked || seenChapters.has(row.id)) continue;
-      seenChapters.add(row.id);
-      appearanceRows.push({
-        key: `app-${row.id}`,
-        label: row.title || "Untitled chapter",
-        kind: chapter && row.id === chapter.id ? "This chapter" : ref.title,
-        openKind: "chapter",
-        openId: row.id,
-        linkKind: "chapter",
-      });
-    }
-  }
   const eventRows: LinkRow[] = events.map((ref) => ({
     key: `event-${ref.id}`,
     label: ref.title,
@@ -203,10 +137,6 @@ export function ChapterInspector({
     linkKind: "entity",
   }));
 
-  const entryOptions = entities
-    .filter((row) => row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage" && row.attrs?.kind !== "axis_scale")
-    .filter((row) => !linkedIds.has(`${row.entity_type}:${row.id}`))
-    .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
   const eventOptions = entities
     .filter((row) => row.entity_type === "timeline_event" && row.attrs?.kind !== "axis_scale")
     .filter((row) => !linkedIds.has(`timeline_event:${row.id}`))
@@ -238,64 +168,7 @@ export function ChapterInspector({
       badge={chapterStatusLabel(chapter.status)}
       sections={[
         { id: "summary", title: "Summary", children: <MetaArea key={`${chapter.id}-summary`} label="Summary" value={chapter.summary || ""} onCommit={(next) => commit("summary", next)} /> },
-        {
-          id: "author-notes",
-          title: "Author notes & poll",
-          children: (
-            <>
-              <MetaArea
-                key={`${chapter.id}-pre-note`}
-                bare={false}
-                label="Pre-chapter note"
-                value={chapter.pre_note || ""}
-                onCommit={(next) => commit("pre_note", next)}
-              />
-              <MetaArea
-                key={`${chapter.id}-post-note`}
-                bare={false}
-                label="Post-chapter afterword"
-                value={chapter.post_note || ""}
-                onCommit={(next) => commit("post_note", next)}
-              />
-              <MetaLine
-                key={`${chapter.id}-poll-q`}
-                label="Poll question"
-                value={chapter.poll_question || ""}
-                onCommit={(next) => commit("poll_question", next)}
-              />
-              <MetaArea
-                key={`${chapter.id}-poll-opts`}
-                bare={false}
-                label="Poll choices (one per line)"
-                value={chapter.poll_options || ""}
-                onCommit={(next) => commit("poll_options", next)}
-              />
-            </>
-          ),
-        },
         { id: "notes", title: "Notes", children: notesBlock },
-        {
-          id: "links",
-          title: "Links",
-          children: (
-            <>
-              <LinkRows ownerKind="chapter" ownerId={chapter.id} items={codexRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
-              <LinkPicker
-                label="Link an entry"
-                options={entryOptions}
-                onPick={(id) => onLink("chapter", chapter.id, "entity", Number(id), "related")}
-              />
-            </>
-          ),
-        },
-        ...(appearanceRows.length ? [{
-          id: "appearances",
-          title: "Appearances",
-          count: appearanceRows.length,
-          children: (
-            <LinkRows ownerKind="chapter" ownerId={chapter.id} items={appearanceRows} links={links} onOpen={onOpen} onUnlink={onUnlink} />
-          ),
-        }] : []),
         {
           id: "events",
           title: "Timeline events",
@@ -311,13 +184,6 @@ export function ChapterInspector({
           ),
         },
       ]}
-    >
-      {typeof chapter.word_count === "number" ? (
-        <div className="stat">
-          <b>{formatWords(chapter.word_count)}</b>
-          <span>Words</span>
-        </div>
-      ) : null}
-    </Inspector>
+    />
   );
 }

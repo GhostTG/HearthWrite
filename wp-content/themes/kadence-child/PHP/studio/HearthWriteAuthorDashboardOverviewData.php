@@ -751,24 +751,55 @@ if (!function_exists('hw_author_dashboard_get_overview_bundle')) {
 
 if (!function_exists('hw_ad_studio_range_days')) {
     /**
+     * Allowed Studio timeframe windows. `0` represents All time.
+     *
      * @return list<int>
      */
     function hw_ad_studio_range_days(): array {
-        return [30, 60, 90];
+        return [30, 60, 90, 0];
     }
 }
 
 if (!function_exists('hw_ad_studio_range_day')) {
     function hw_ad_studio_range_day(mixed $raw): int {
+        if (is_string($raw)) {
+            $norm = strtolower(trim($raw));
+            if ($norm === 'all' || $norm === 'all_time' || $norm === '0') {
+                return 0;
+            }
+        } elseif ($raw === 0) {
+            return 0;
+        }
         $days = is_scalar($raw) ? absint($raw) : 0;
         return in_array($days, hw_ad_studio_range_days(), true) ? $days : 30;
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_label')) {
+    function hw_ad_studio_range_label(int $days): string {
+        $days = hw_ad_studio_range_day($days);
+        if ($days === 0) {
+            return __('All time', 'default');
+        }
+        return sprintf(
+            /* translators: %d: day count */
+            __('%d days', 'default'),
+            $days
+        );
+    }
+}
+
+if (!function_exists('hw_ad_studio_range_param')) {
+    function hw_ad_studio_range_param(int $days): string {
+        $days = hw_ad_studio_range_day($days);
+        return $days === 0 ? 'all' : (string) $days;
     }
 }
 
 if (!function_exists('hw_ad_studio_range_raw_from_args')) {
     /** @param array<string,mixed> $args */
     function hw_ad_studio_range_raw_from_args(array $args): mixed {
-        if (!empty($args['range_days'])) {
+        if (array_key_exists('range_days', $args) && $args['range_days'] !== null && $args['range_days'] !== '') {
             return $args['range_days'];
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only timeframe filter query param.
@@ -777,17 +808,28 @@ if (!function_exists('hw_ad_studio_range_raw_from_args')) {
 }
 
 if (!function_exists('hw_ad_studio_range_payload')) {
-    /** @return array{days:int,start:int,end:int,custom:bool,label:string,query:array<string,string>,start_mysql:string,end_mysql:string,bucket:string} */
+    /** @return array{days:int,start:int,end:int,custom:bool,all_time:bool,label:string,query:array<string,string>,start_mysql:string,end_mysql:string,bucket:string} */
     function hw_ad_studio_range_payload(int $days, int $start_ts, int $end_ts, bool $custom): array {
-        $label = mysql2date('M j', gmdate('Y-m-d H:i:s', $start_ts)) . ' – ' . mysql2date('M j, Y', gmdate('Y-m-d H:i:s', $end_ts));
-        $query = ['hw_range' => (string) $days];
+        $all_time = ($days === 0 && !$custom);
+        $label = $all_time
+            ? __('All time', 'default')
+            : (mysql2date('M j', gmdate('Y-m-d H:i:s', $start_ts)) . ' – ' . mysql2date('M j, Y', gmdate('Y-m-d H:i:s', $end_ts)));
+        $query = ['hw_range' => $all_time ? 'all' : (string) $days];
         if ($custom) {
             $query['hw_start'] = gmdate('Y-m-d', $start_ts);
             $query['hw_end'] = gmdate('Y-m-d', $end_ts);
         }
         return [
-            'days' => $days, 'start' => $start_ts, 'end' => $end_ts, 'custom' => $custom, 'label' => $label, 'query' => $query,
-            'start_mysql' => hw_ad_ts_to_mysql($start_ts), 'end_mysql' => hw_ad_ts_to_mysql($end_ts), 'bucket' => 'day',
+            'days' => $days,
+            'start' => $start_ts,
+            'end' => $end_ts,
+            'custom' => $custom,
+            'all_time' => $all_time,
+            'label' => $label,
+            'query' => $query,
+            'start_mysql' => hw_ad_ts_to_mysql($start_ts),
+            'end_mysql' => hw_ad_ts_to_mysql($end_ts),
+            'bucket' => $all_time ? 'month' : 'day',
         ];
     }
 }
@@ -799,6 +841,7 @@ if (!function_exists('hw_ad_studio_fixed_range')) {
     function hw_ad_studio_fixed_range(mixed $raw = 30): array {
         $days = hw_ad_studio_range_day($raw);
         $end_ts = (int) current_time('timestamp');
-        return hw_ad_studio_range_payload($days, $end_ts - ($days * DAY_IN_SECONDS), $end_ts, false);
+        $span_days = $days === 0 ? 3650 : $days;
+        return hw_ad_studio_range_payload($days, max(0, $end_ts - ($span_days * DAY_IN_SECONDS)), $end_ts, false);
     }
 }

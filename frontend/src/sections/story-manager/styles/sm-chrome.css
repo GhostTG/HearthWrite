@@ -228,7 +228,10 @@ body.admin-bar .hw-sm.hw-sm-desk.hw-sm--focus { height: calc(100dvh - 32px); }
   margin-left: 0;
 }
 
-.hw-sm-spatial { display: contents; }
+.hw-sm-spatial,
+.hw-sm-surface-slot { display: contents; }
+.hw-sm-spatial[hidden],
+.hw-sm-surface-slot[hidden] { display: none !important; }
 
 .hw-sm-atlas-split {
   display: grid;
