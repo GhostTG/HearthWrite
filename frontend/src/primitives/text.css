@@ -41,7 +41,7 @@
   font-weight: 600;
   letter-spacing: var(--hw-tracking-kicker);
   text-transform: uppercase;
-  color: var(--hw-accent);
+  color: var(--hw-accent-strong);
 }
 
 /* Retired: Text variant=kicker removed (Slice 1 AI-feel). */
