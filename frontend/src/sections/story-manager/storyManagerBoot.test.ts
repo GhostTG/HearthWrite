@@ -74,6 +74,27 @@ describe("deskShellExit", () => {
     });
     expect(target).toBe("/studio/write/?story_id=12&mode=write&chapter_id=34");
   });
+
+  it("stays in focus shell when switching to Home (overview) so Story Details renders", () => {
+    vi.stubGlobal("window", {
+      location: {
+        origin: "https://hearthwrite.com",
+        pathname: "/studio/write/",
+        search: "?story_id=12&mode=write&chapter_id=34",
+      },
+    });
+    const target = deskShellExit({
+      shell: "focus",
+      focusEnabled: true,
+      focusUrl: "https://hearthwrite.com/studio/write/?story_id=12",
+      manageUrl: "https://hearthwrite.com/studio/?hw_dashboard=manage&story_id=12",
+      mode: "overview",
+      chapterId: 34,
+      entryId: null,
+      utility: null,
+    });
+    expect(target).toBe("");
+  });
 });
 
 describe("postManager", () => {
