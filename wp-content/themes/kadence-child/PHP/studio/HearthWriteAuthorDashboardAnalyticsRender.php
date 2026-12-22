@@ -865,24 +865,26 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="v7-sig">
-                                        <?php if ($lead !== '') : ?>
-                                            <div class="v7-lead">
-                                                <?php hw_ad_an_icon('target'); ?>
-                                                <span><?php echo esc_html($lead); ?></span>
-                                                <?php if ($lead_link) : ?>
-                                                    <a class="ap-link" href="<?php echo esc_url(hw_ad_an_url($story_id, $days, 'retention')); ?>"><?php esc_html_e('Retention', 'default'); ?></a>
-                                                <?php endif; ?>
-                                            </div>
-                                        <?php endif; ?>
-                                        <?php if ($signals !== []) : ?>
-                                            <ul>
-                                                <?php foreach ($signals as $signal) : ?>
-                                                    <li><?php hw_ad_an_icon('fire'); ?><span><?php echo esc_html($signal); ?></span></li>
-                                                <?php endforeach; ?>
-                                            </ul>
-                                        <?php endif; ?>
-                                    </div>
+                                    <?php if ($lead !== '' || $signals !== []) : ?>
+                                        <div class="v7-sig">
+                                            <?php if ($lead !== '') : ?>
+                                                <div class="v7-lead">
+                                                    <?php hw_ad_an_icon('target'); ?>
+                                                    <span><?php echo esc_html($lead); ?></span>
+                                                    <?php if ($lead_link) : ?>
+                                                        <a class="ap-link" href="<?php echo esc_url(hw_ad_an_url($story_id, $days, 'retention')); ?>"><?php esc_html_e('Retention', 'default'); ?></a>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <?php if ($signals !== []) : ?>
+                                                <ul>
+                                                    <?php foreach ($signals as $signal) : ?>
+                                                        <li><?php hw_ad_an_icon('fire'); ?><span><?php echo esc_html($signal); ?></span></li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             <?php endif; ?>
                         </div>
