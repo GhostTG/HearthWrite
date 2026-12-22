@@ -2726,13 +2726,20 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 .pf-edit-mini:hover {
   background: var(--ledge);
 }
+.hw-prog-aside-card,
+.hw-prog-freezes {
+  background: var(--well) !important;
+  border: 1px solid var(--cline) !important;
+  box-shadow: var(--recess) !important;
+  color: var(--text) !important;
+}
 .hw-prog-aside-card h4,
 .hw-prog-freezes h4 {
   color: var(--text) !important;
 }
 .hw-prog-freezes__count {
-  color: var(--text);
+  color: var(--text) !important;
 }
 .hw-prog-freezes__meta {
-  color: var(--muted);
+  color: var(--muted) !important;
 }

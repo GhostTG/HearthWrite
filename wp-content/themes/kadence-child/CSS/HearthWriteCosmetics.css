@@ -800,10 +800,14 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   /* Compact Equipped summary + 3-column stat row so Shop catalog starts near fold */
   .hw-cosmetics .m2c-hero {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .hw-cosmetics .m2c-own {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px;
   }
-  .hw-cosmetics .m2c-hero > :first-child { grid-column: 1 / -1; }
   .hw-cosmetics .m2c-hero .jc-stat {
     padding: 10px 6px;
     min-height: 0;

@@ -481,6 +481,22 @@ body.hw-wallet-page article.page {
     gap: 8px;
   }
   .hw-wallet .m2w-stats > :nth-child(3) { grid-column: 1 / -1; }
+  .hw-wallet .m2w-stats .jc-stat {
+    gap: 10px;
+    padding: 12px;
+  }
+  .hw-wallet .m2w-stats .jc-si {
+    width: 36px;
+    height: 36px;
+  }
+  .hw-wallet .m2w-stats .jc-si .hw-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .hw-wallet .m2w-stats .jc-stat b {
+    font-size: 24px;
+    white-space: nowrap;
+  }
   .hw-wallet .section-link { min-height: 44px; }
   .hw-wallet .hw-wallet__confirm { align-items: center; min-height: 44px; }
   .hw-wallet .hw-wallet__currency-opt { position: relative; }

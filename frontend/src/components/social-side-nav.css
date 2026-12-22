@@ -114,47 +114,6 @@
   border-top: 1px solid var(--cline);
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  .hw-social-side-nav {
-    position: static;
-    padding: 4px;
-    gap: 0;
-    border-radius: var(--radius);
-  }
-  .hw-social-side-nav__list {
-    flex-direction: row;
-    gap: 4px;
-  }
-  .hw-social-side-nav__list > li {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  /* Hide redundant Profile tab on mobile (already in top-right avatar) */
-  .hw-social-side-nav__list > li:last-child {
-    display: none;
-  }
-  .hw-social-side-nav__link {
-    flex-direction: row !important;
-    justify-content: center;
-    gap: 6px;
-    min-height: 40px;
-    padding: 0 8px;
-    font-size: 13px;
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .hw-social-side-nav__icon {
-    width: 15px;
-    height: 15px;
-  }
-  .hw-social-side-nav__label {
-    flex: 0 1 auto;
-  }
-  .hw-social-side-nav__mine {
-    display: none;
-  }
-}
-
 .hw-social-side-nav__mine-head {
   display: flex;
   align-items: baseline;
@@ -348,5 +307,46 @@
 
   .hw-social-side-nav__list {
     gap: 0.1rem;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-social-side-nav {
+    position: static;
+    padding: 0;
+    gap: 0;
+  }
+  .hw-social-side-nav__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+  /* Hide redundant Profile tab on mobile (already in top-right avatar) */
+  .hw-social-side-nav__list > li:last-child {
+    display: none;
+  }
+  .hw-social-side-nav__link {
+    flex-direction: row !important;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 0 6px;
+  }
+  .hw-social-side-nav__icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .hw-social-side-nav__label {
+    flex: 0 1 auto;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .hw-social-side-nav__mine {
+    display: none;
   }
 }

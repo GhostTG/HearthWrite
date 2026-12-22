@@ -679,19 +679,26 @@
   .hw-library-progress-card__menu { top: 44px; }
   .hw-library-progress-card__menu.is-up { bottom: 44px; }
 
-  /* Retire legacy pre-Clay arch illustration & marketing copy on phone; keep a compact Clay action bar. */
+  /* Retire legacy pre-Clay arch illustration & helper copy on phone; keep a compact Clay action bar. */
   .hw-library-list-cta {
-    padding: 12px 14px;
+    margin-top: 12px;
+    padding: 0;
+  }
+  .hw-library-list-cta__card {
+    min-height: 0;
+    padding: 14px 16px;
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--raised);
   }
   .hw-library-list-cta__art,
-  .hw-library-list-cta__copy {
+  .hw-library-list-cta__sub {
     display: none !important;
   }
-  .hw-library-list-cta__body {
+  .hw-library-list-cta__copy {
+    display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -699,8 +706,11 @@
     max-width: none;
   }
   .hw-library-list-cta__title {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     margin: 0;
+  }
+  .hw-library-list-cta__btn {
+    margin-top: 0;
   }
 }
 
