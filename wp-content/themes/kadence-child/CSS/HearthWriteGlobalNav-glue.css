@@ -595,7 +595,8 @@ button.wnav-av.has-avatar {
     align-items: center;
     justify-content: space-evenly;
     gap: 0;
-    background: var(--hw-phone-dock-fill);
+    background: var(--surface, var(--room, var(--h3-bg))) !important;
+    background-color: var(--surface, var(--room, var(--h3-bg))) !important;
     border: 0 !important;
     border-top: 1px solid var(--cline-soft, var(--cline)) !important;
     border-radius: 0 !important;
