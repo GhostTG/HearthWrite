@@ -11,7 +11,6 @@ function resolveRoomTheme(): RoomThemeKey {
 function useRoomTheme(): RoomThemeKey {
   const [theme, setTheme] = useState<RoomThemeKey>(resolveRoomTheme);
   useEffect(() => {
-    setTheme(resolveRoomTheme());
     const obs = new MutationObserver(() => setTheme(resolveRoomTheme()));
     obs.observe(document.documentElement, {
       attributes: true,

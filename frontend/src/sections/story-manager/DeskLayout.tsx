@@ -13,7 +13,8 @@ import { DESK_MODES } from "./types";
 import { roundAxis } from "./views/storyMapMarkers";
 import { DeskInspectorNode } from "./deskInspectorNode";
 import { saveLabel, type DeskScope } from "./deskScope";
-import { hasSeenTabGuide, markTabGuideSeen, TabGuideModal } from "./TabGuideModal";
+import { TabGuideModal } from "./TabGuideModal";
+import { hasSeenTabGuide, markTabGuideSeen } from "./tabGuideStorage";
 import {
   OutlineSurface,
   OverviewSurface,
@@ -41,13 +42,8 @@ export function DeskLayout() {
   const [piecesEpoch, setPiecesEpoch] = useState(0);
   const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "snapshots">("chapter");
   const [restorePayload, setRestorePayload] = useState<{ key: number; title: string; html: string } | null>(null);
-  const [guideOpenMode, setGuideOpenMode] = useState<typeof mode | null>(null);
-  const closeGuide = useCallback(() => {
-    setGuideOpenMode((prev) => {
-      if (prev) markTabGuideSeen(prev);
-      return null;
-    });
-  }, []);
+  const [dismissedGuides, setDismissedGuides] = useState<Set<string>>(() => new Set());
+  const [manualGuideMode, setManualGuideMode] = useState<typeof mode | null>(null);
   const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
     t = roundAxis(t);
@@ -70,11 +66,17 @@ export function DeskLayout() {
   const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys(newCategory !== null);
   const activeUtility = utility === "publishing" ? null : utility;
-  useEffect(() => {
-    if (!zen && !activeUtility && !hasSeenTabGuide(mode)) {
-      setGuideOpenMode(mode);
-    }
-  }, [mode, zen, activeUtility]);
+  const guideOpenMode = manualGuideMode ?? (!zen && !activeUtility && !dismissedGuides.has(mode) && !hasSeenTabGuide(mode) ? mode : null);
+  const closeGuide = useCallback(() => {
+    setManualGuideMode(null);
+    if (!guideOpenMode) return;
+    markTabGuideSeen(guideOpenMode);
+    setDismissedGuides((prev) => {
+      const next = new Set(prev);
+      next.add(guideOpenMode);
+      return next;
+    });
+  }, [guideOpenMode]);
   const spatialMode = mode === "timeline" || mode === "map";
   const canSplit = spatialMode && !phone && !activeUtility;
   const isSplit = canSplit && split;
@@ -115,18 +117,15 @@ export function DeskLayout() {
   };
 
   const [visitedModes, setVisitedModes] = useState<Set<string>>(() => new Set([mode]));
-  useEffect(() => {
-    setVisitedModes((prev) => {
-      if (prev.has(mode) && (!isSplit || (prev.has("map") && prev.has("timeline")))) return prev;
-      const next = new Set(prev);
-      next.add(mode);
-      if (isSplit) {
-        next.add("map");
-        next.add("timeline");
-      }
-      return next;
-    });
-  }, [mode, isSplit]);
+  if (!visitedModes.has(mode) || (isSplit && (!visitedModes.has("map") || !visitedModes.has("timeline")))) {
+    const next = new Set(visitedModes);
+    next.add(mode);
+    if (isSplit) {
+      next.add("map");
+      next.add("timeline");
+    }
+    setVisitedModes(next);
+  }
 
   const showWrite = !activeUtility && mode === "write";
   const showOutline = !activeUtility && mode === "outline";
@@ -307,7 +306,7 @@ export function DeskLayout() {
               className="btn hw-sm-help-btn"
               aria-label="Tab guide"
               title="Tab guide"
-              onClick={() => setGuideOpenMode(mode)}
+              onClick={() => setManualGuideMode(mode)}
             >
               ?
             </button>

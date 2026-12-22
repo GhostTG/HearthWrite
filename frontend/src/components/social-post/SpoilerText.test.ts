@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tokenizeSpoilers } from "./SpoilerText";
+import { tokenizeSpoilers } from "./spoilerTokens";
 
 describe("tokenizeSpoilers", () => {
   it("leaves plain text untouched when no spoiler markers exist", () => {

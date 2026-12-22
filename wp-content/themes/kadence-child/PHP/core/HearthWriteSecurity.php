@@ -25,6 +25,8 @@ if (!function_exists('hw_secret_catalog')) {
             'HW_STRIPE_PUBLISHABLE_KEY' => ['client' => true],
             'HW_TURNSTILE_SECRET_KEY' => ['client' => false],
             'HW_TURNSTILE_SITE_KEY' => ['client' => true],
+            'HW_GOOGLE_CLIENT_ID' => ['client' => false],
+            'HW_GOOGLE_CLIENT_SECRET' => ['client' => false],
             'HW_ART_MODERATION_API_SECRET' => ['client' => false],
             'HW_ART_MODERATION_API_USER' => ['client' => false],
             'HW_ART_MODERATION_URL' => ['client' => false],
@@ -88,6 +90,7 @@ if (!function_exists('hw_security_secret_value_patterns')) {
             '/sk_live_[0-9a-zA-Z]{10,}/',
             '/sk_test_[0-9a-zA-Z]{10,}/',
             '/whsec_[0-9a-zA-Z]{8,}/',
+            '/GOCSPX-[0-9a-zA-Z_\-]{10,}/',
             '/eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/',
         ];
     }

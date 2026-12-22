@@ -40,7 +40,7 @@ export const Planning: Story = {
       await expect(canvas.getByRole("button", { name: "Collapse Volume I" })).toBeVisible();
       await expect(canvas.getByRole("button", { name: "Collapse The Gate" })).toBeVisible();
       await userEvent.click(canvas.getByRole("button", { name: "Pieces" }));
-      await userEvent.click(await canvas.findByRole("button", { name: "Main cast · 1" }));
+      await userEvent.click(await canvas.findByRole("button", { name: "Main cast 1 item" }));
       await expect(canvas.getByRole("region", { name: "Main cast" })).toHaveTextContent("Mara");
       await expect(canvas.queryByRole("region", { name: "Chapters" })).not.toBeInTheDocument();
       await userEvent.click(canvas.getByRole("region", { name: "Main cast" }).querySelector("button")!);
@@ -49,7 +49,7 @@ export const Planning: Story = {
       await userEvent.click(mentionsToggle);
       await expect(canvas.getByRole("button", { name: /Ash on the stones/i })).toBeVisible();
       await expect(canvas.getAllByRole("textbox", { name: /^Name$/ })).toHaveLength(1);
-      await userEvent.click(canvas.getByRole("button", { name: "Notes · 1" }));
+      await userEvent.click(canvas.getByRole("button", { name: /Notes/ }));
       await userEvent.click(canvas.getByRole("button", { name: /Gate revelation/ }));
       await expect(await canvas.findByRole("textbox", { name: "Note body" })).toHaveTextContent("A sealed gate");
       await expect(canvas.getByRole("textbox", { name: "Note body" })).not.toHaveTextContent("<strong>");

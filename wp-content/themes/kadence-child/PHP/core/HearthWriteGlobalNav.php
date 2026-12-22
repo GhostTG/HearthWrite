@@ -22,6 +22,53 @@ if (!function_exists('hw_user_is_creator')) {
         return user_can($user_id, 'edit_posts') || user_can($user_id, 'publish_posts');
     }
 }
+if (!function_exists('hw_prime_page_urls_by_slugs')) {
+    /**
+     * Batch-prime published top-level page lookup cache for hw_get_page_url_by_path().
+     *
+     * @param string[] $slugs
+     * @param bool     $reset Internal test helper to clear static cache.
+     * @return array<string,WP_Post|false>
+     */
+    function hw_prime_page_urls_by_slugs(array $slugs = [], $reset = false) {
+        static $by_slug = [];
+        if ($reset) {
+            $by_slug = [];
+            return $by_slug;
+        }
+        $missing = [];
+        foreach ($slugs as $slug) {
+            $s = trim((string) $slug, '/');
+            if ($s === '' || strpos($s, '/') !== false || array_key_exists($s, $by_slug)) {
+                continue;
+            }
+            $missing[$s] = true;
+        }
+        if (!empty($missing)) {
+            $want = array_keys($missing);
+            foreach ($want as $s) {
+                $by_slug[$s] = false;
+            }
+            $pages = get_posts([
+                'post_type' => 'page',
+                'post_status' => 'publish',
+                'post_parent' => 0,
+                'post_name__in' => $want,
+                'posts_per_page' => count($want),
+                'no_found_rows' => true,
+                'update_post_term_cache' => false,
+                'update_post_meta_cache' => false,
+            ]);
+            foreach ((array) $pages as $p) {
+                if ($p instanceof WP_Post && !empty($p->post_name)) {
+                    $by_slug[(string) $p->post_name] = $p;
+                }
+            }
+        }
+        return $by_slug;
+    }
+}
+
 if (!function_exists('hw_get_page_url_by_path')) {
     /**
      * Resolve a WordPress page permalink by path (supports nested paths).
@@ -30,27 +77,41 @@ if (!function_exists('hw_get_page_url_by_path')) {
      * @param string $fallback Fallback path passed to home_url() when no page is found.
      */
     function hw_get_page_url_by_path($path, $fallback = '/') {
+        static $url_cache = [];
         $path = trim((string) $path, '/');
         if ($path === '') {
             return home_url('/');
+        }
+        $cache_key = $path . '|' . (string) $fallback;
+        if (isset($url_cache[$cache_key])) {
+            return $url_cache[$cache_key];
         }
         $legacy_paths = [];
         if ($path === 'collections') {
             $legacy_paths = apply_filters('hw_get_page_url_legacy_paths', ['forums'], $path);
         }
         $candidates = array_merge([$path], array_map('strval', (array) $legacy_paths));
+        $primed = hw_prime_page_urls_by_slugs([]);
         foreach ($candidates as $candidate) {
             $candidate = trim($candidate, '/');
             if ($candidate === '') {
                 continue;
             }
-            $page = get_page_by_path($candidate, OBJECT, 'page');
+            if (strpos($candidate, '/') === false && array_key_exists($candidate, $primed)) {
+                $page = $primed[$candidate];
+            } else {
+                $page = get_page_by_path($candidate, OBJECT, 'page');
+            }
             if ($page instanceof WP_Post && $page->post_status === 'publish') {
-                return get_permalink($page);
+                $url = (string) get_permalink($page);
+                $url_cache[$cache_key] = $url;
+                return $url;
             }
         }
         $fallback_path = '/' . trim((string) $fallback, '/') . '/';
-        return home_url($fallback_path);
+        $url = (string) home_url($fallback_path);
+        $url_cache[$cache_key] = $url;
+        return $url;
     }
 }
 if (!function_exists('hw_global_nav_urls')) {
@@ -84,6 +145,12 @@ if (!function_exists('hw_global_nav_urls')) {
             'settings' => ['path' => 'settings', 'fallback' => '/settings/'],
             'search' => ['path' => 'search', 'fallback' => '/search/'],
         ];
+
+        $prime_slugs = ['forums', 'quest-board'];
+        foreach ($page_map as $cfg) {
+            $prime_slugs[] = $cfg['path'];
+        }
+        hw_prime_page_urls_by_slugs($prime_slugs);
 
         $urls = ['home' => home_url('/')];
         foreach ($page_map as $slug => $cfg) {

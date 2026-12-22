@@ -277,9 +277,10 @@ add_action('wp_ajax_hw_author_export_optin_emails', static function () {
     global $wpdb;
     $inter = function_exists('hw_table_name') ? hw_table_name('hw_reader_interactions') : ($wpdb->prefix . 'hw_reader_interactions');
     $keys = $wpdb->get_col($wpdb->prepare(
-        "SELECT DISTINCT reader_key FROM %i WHERE story_id = %d AND interaction_type = 'follow' AND reader_key LIKE 'user_%%' LIMIT 5000",
+        "SELECT DISTINCT reader_key FROM %i WHERE story_id = %d AND interaction_type = 'follow' AND reader_key LIKE %s LIMIT 5000",
         $inter,
-        $story_id
+        $story_id,
+        $wpdb->esc_like('user_') . '%'
     ));
     $rows = [];
     foreach ((array) $keys as $rk) {
