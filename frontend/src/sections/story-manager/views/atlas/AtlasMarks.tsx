@@ -20,7 +20,7 @@ function routeDashArray(lineStyle: "solid" | "dashed" | "dotted"): string | unde
   return undefined;
 }
 
-export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, start, startVertex, removeVertex }: {
+export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, start, startVertex, insertVertex, removeVertex, finish }: {
   preset: string;
   layers: Layers;
   visible: (id: keyof Layers) => boolean;
@@ -38,7 +38,9 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
   mapWidthKm?: number;
   start: (event: PointerEvent, marker?: EntityRow) => void;
   startVertex: (event: PointerEvent, marker: EntityRow, vertexIndex: number) => void;
+  insertVertex: (event: PointerEvent, marker: EntityRow, afterIndex: number, midPoint: MapPoint) => void;
   removeVertex: (marker: EntityRow, vertexIndex: number) => void;
+  finish: () => void;
 }) {
   const desk = useDesk();
   const [hoveredRouteId, setHoveredRouteId] = useState<number | null>(null);
@@ -84,22 +86,74 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
                 onPointerEnter={() => setHoveredRouteId(row.id)}
                 onPointerLeave={() => setHoveredRouteId((prev) => (prev === row.id ? null : prev))}
               />}
-            {isSelected && tool === "select" && !temporal && shape.points.map(([vx, vy], idx) => (
-              <circle
-                key={idx}
-                className="atlas-vertex"
-                cx={vx}
-                cy={vy}
-                r={1.15}
+          </g>;
+        })}
+        {pathTool && preview.length > 0 ? (
+          tool === "region" && preview.length >= 3
+            ? <polygon className="atlas-draft is-region" points={pointString(preview)} />
+            : <polyline className={`atlas-draft ${tool === "region" ? "is-region" : ""}`} points={pointString(preview)} />
+        ) : null}
+      </svg>
+      {/* Precision zoom-compensated circular vertex handles & midpoint inserters (never stretched into ovals) */}
+      {tool === "select" && !temporal ? markers.map(({ row, point, shown }) => {
+        if (!shown || (point.kind !== "region" && point.kind !== "route") || desk.entityId !== row.id) return null;
+        if (!visible(point.kind === "region" ? "realms" : "routes")) return null;
+        const shape = live?.id === row.id ? live.geometry : point;
+        const pts = shape.points;
+        const isRegion = point.kind === "region";
+        const edgeCount = isRegion ? pts.length : Math.max(0, pts.length - 1);
+        return (
+          <Fragment key={`handles-${row.id}`}>
+            {pts.length < 200 ? Array.from({ length: edgeCount }, (_, idx) => {
+              const a = pts[idx];
+              const b = pts[(idx + 1) % pts.length];
+              const mx = Math.round(((a[0] + b[0]) / 2) * 100) / 100;
+              const my = Math.round(((a[1] + b[1]) / 2) * 100) / 100;
+              return (
+                <button
+                  key={`mid-${idx}`}
+                  type="button"
+                  className="atlas-vertex-mid"
+                  style={{ left: `${mx}%`, top: `${my}%` }}
+                  aria-label="Insert vertex"
+                  onPointerDown={(event) => insertVertex(event, row, idx, [mx, my])}
+                />
+              );
+            }) : null}
+            {pts.map(([vx, vy], idx) => (
+              <button
+                key={`vtx-${idx}`}
+                type="button"
+                className="atlas-vertex-handle"
+                style={{ left: `${vx}%`, top: `${vy}%` }}
+                aria-label={`Move vertex ${idx + 1}`}
                 onPointerDown={(event) => startVertex(event, row, idx)}
                 onDoubleClick={(event) => { event.stopPropagation(); removeVertex(row, idx); }}
               />
             ))}
-          </g>;
-        })}
-        {pathTool && preview.length > 0 ? <polyline className={`atlas-draft ${tool === "region" ? "is-region" : ""}`} points={pointString(preview)} /> : null}
-        {pathTool ? vertices.map(([x, y], i) => <path key={i} className="atlas-node" d={`M ${x},${y} h .1`} />) : null}
-      </svg>
+          </Fragment>
+        );
+      }) : null}
+      {pathTool ? vertices.map(([x, y], i) => {
+        const canClose = tool === "region" && i === 0 && vertices.length >= 3;
+        return canClose ? (
+          <button
+            key={`node-${i}`}
+            type="button"
+            className="atlas-draft-node is-close-target"
+            style={{ left: `${x}%`, top: `${y}%` }}
+            aria-label="Close region"
+            onPointerDown={(event) => { event.stopPropagation(); finish(); }}
+          />
+        ) : (
+          <span
+            key={`node-${i}`}
+            className={`atlas-draft-node${i === vertices.length - 1 ? " is-latest" : ""}`}
+            style={{ left: `${x}%`, top: `${y}%` }}
+            aria-hidden="true"
+          />
+        );
+      }) : null}
       {visible("labels") ? sketches.filter((shape) => shape.type === "label").map((shape, i) => (
         <span className={`atlas-label sw-${shape.swatch}`} key={i} style={{ left: `${shape.x}%`, top: `${shape.y}%`, opacity: layers.labels.opacity }}>{shape.text}</span>
       )) : null}

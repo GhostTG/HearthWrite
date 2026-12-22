@@ -442,9 +442,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     return { x, y };
   }
 
-  function pickTerrainAt(x: number, y: number) {
+  const worldSimCacheRef = useRef<{ key: string; sim: ReturnType<typeof simulateWorld> } | null>(null);
+  function getLiveWorldSim() {
+    const ops = sculptOpsRef.current;
+    const key = `${seed}|${mapStyle || "continents"}|${worldClimate}|${worldSeaLevel}|${ops.length}|${ops.length ? (ops[ops.length - 1].id ?? ops[ops.length - 1].x) : ""}`;
+    if (worldSimCacheRef.current?.key === key) return worldSimCacheRef.current.sim;
     const baseSim = simulateWorld(seed, (mapStyle || "continents") as WorldStyle, 280, 175, 960, 600, worldClimate, worldSeaLevel);
-    const liveSim = sculptOpsRef.current.length ? applySculptOps(baseSim, sculptOpsRef.current) : baseSim;
+    const liveSim = ops.length ? applySculptOps(baseSim, ops) : baseSim;
+    worldSimCacheRef.current = { key, sim: liveSim };
+    return liveSim;
+  }
+
+  function pickTerrainAt(x: number, y: number) {
+    const liveSim = getLiveWorldSim();
     const sampled = sampleBiomeAt(liveSim, x, y);
     if (sculptBrush === "raise") setSculptRaiseBiome(sampled);
     else setSculptBiome(sampled);
@@ -721,7 +731,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
     if (sculptMode && activeToolKind === "builder" && canEditMap && event.button === 0) {
       // Allow direct interaction with SVG map pins/markers when in Select mode
-      if (editMode === "select_obj" && (event.target as Element | null)?.closest(".atlas-mark, .atlas-pin, .atlas-vertex")) {
+      if (editMode === "select_obj" && (event.target as Element | null)?.closest(".atlas-mark, .atlas-pin, .pin, .atlas-vertex-handle, .atlas-vertex-mid")) {
         start(event);
         return;
       }
@@ -1152,15 +1162,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     }
   }
 
-  const { finish, start, startVertex, removeVertex, move, end, drop, onKey } = useAtlasGestures({
+  const { finish, start, startVertex, insertVertex, removeVertex, move, end, drop, onKey } = useAtlasGestures({
     map, stage, viewport, frame, markers, entities, tool, setTool: handleGestureSetTool, routeStyle, routeCurved, temporal, playhead, setPlaying, onDraft,
     persist, saveMap, saving, lastVertex, resetDraft, vertices, setVertices, setHover, setTrace, setLive, setDrawing,
     label, setLabel, sketches, pathTool, minimum,
-    snapPoint: preset === "world" && snapBorders ? (pt) => {
-      const baseSim = simulateWorld(seed, (mapStyle || "continents") as WorldStyle, 280, 175, 960, 600, worldClimate, worldSeaLevel);
-      const liveSim = sculptOpsRef.current.length ? applySculptOps(baseSim, sculptOpsRef.current) : baseSim;
-      return snapVertexToGeography(liveSim, pt[0], pt[1]);
-    } : undefined,
+    snapPoint: preset === "world" && snapBorders ? (pt) => snapVertexToGeography(getLiveWorldSim(), pt[0], pt[1]) : undefined,
   });
 
   const visible = (id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0;
@@ -1333,12 +1339,19 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             onPointerLeave={() => { setHover(null); setHoveredOpId(null); if (!sculptingRef.current) setPreviewOp(null); }}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
             <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
-              <div className="map-stage" ref={stage}>
+              <div
+                className="map-stage"
+                ref={stage}
+                style={{
+                  "--atlas-zoom": String(frame.scale),
+                  "--atlas-inv-zoom": String(Math.max(0.28, Math.min(1.25, 1 / Math.max(0.5, frame.scale)))),
+                } as React.CSSProperties}
+              >
                 {preset === "image" && image && visible("terrain") ? <img className="base" alt="" src={image} style={{ opacity: layers.terrain.opacity }} draggable={false} /> : null}
                 {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} setting={mapSetting} lighting={lightingMood} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} scaleKm={mapWidthKm} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={canvasOps} selectedOpId={selectedOpId} hoveredOpId={hoveredOpId} previewOp={previewOp} zoomScale={frame.scale} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
-                  mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} removeVertex={removeVertex} />
+                  mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} insertVertex={insertVertex} removeVertex={removeVertex} finish={finish} />
               </div>
             </div>
             {submapMenu ? (

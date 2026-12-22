@@ -80,10 +80,12 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     if (!canvas || !ctx || !sampler || !canvas.clientWidth || !canvas.clientHeight) return;
 
     const p = propsRef.current;
-    const baseDpr = Math.min(2, window.devicePixelRatio || 1);
-    // Scale backing buffer dynamically with 2D zoom so zooming in 2x-4x stays razor-sharp!
-    const zoomBoost = p.preview ? 1 : Math.min(2.6, Math.max(1, p.zoomScale || 1));
-    const maxW = 3840;
+    // During active sculpting/dragging, render at fast 1x interactive resolution (up to 16x fewer pixels)
+    // and automatically sharpen back to full hi-DPI zoom resolution the moment the stroke ends.
+    const fastInteractive = Boolean(p.interactive) && !p.preview;
+    const baseDpr = fastInteractive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const zoomBoost = p.preview || fastInteractive ? 1 : Math.min(2.6, Math.max(1, p.zoomScale || 1));
+    const maxW = fastInteractive ? 960 : 3840;
     const rawW = Math.round(canvas.clientWidth * baseDpr * zoomBoost);
     const scaleClamp = rawW > maxW ? maxW / rawW : 1;
     const nextW = Math.max(1, Math.round(rawW * scaleClamp));

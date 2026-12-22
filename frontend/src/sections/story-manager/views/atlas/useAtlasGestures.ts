@@ -100,6 +100,26 @@ export function useAtlasGestures(p: AtlasGestureParams) {
     }, false));
   }
 
+  function insertVertex(event: PointerEvent, marker: EntityRow, afterIndex: number, midPoint: MapPoint) {
+    if (!event.isPrimary || event.button !== 0 || saving.current || tool !== "select") return;
+    event.stopPropagation();
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (!pt || pt.points.length >= 200) return;
+    const nextPoints = [
+      ...pt.points.slice(0, afterIndex + 1),
+      midPoint,
+      ...pt.points.slice(afterIndex + 1),
+    ];
+    const [x, y] = nextPoints.reduce(([a, b], [u, v]) => [a + u / nextPoints.length, b + v / nextPoints.length], [0, 0]);
+    const nextGeom: Geometry = { x: roundCoord(x), y: roundCoord(y), points: nextPoints };
+    viewport.current?.setPointerCapture(event.pointerId);
+    setLive({ id: marker.id, geometry: nextGeom });
+    gesture.current = {
+      pointer: event.pointerId, x: event.clientX, y: event.clientY, origin: frame.origin,
+      trace: [midPoint], moved: true, marker, geometry: nextGeom, vertexIndex: afterIndex + 1,
+    };
+  }
+
   function start(event: PointerEvent, marker?: EntityRow) {
     if (!event.isPrimary || event.button !== 0 || saving.current || (marker && tool !== "select")) return;
     if (!marker && !stage.current?.contains(event.target as Node) && tool !== "select") return;
@@ -217,8 +237,17 @@ export function useAtlasGestures(p: AtlasGestureParams) {
         return;
       }
       const snapped = tool === "region" && snapPoint ? snapPoint(point) : point;
+      // Clicking back on the first vertex closes and finishes the region cleanly (like Figma / Mapbox Draw).
+      if (tool === "region" && vertices.length >= 3) {
+        const first = vertices[0];
+        const closeRadius = 2.0 / Math.max(0.75, frame.scale);
+        if (Math.hypot(point[0] - first[0], point[1] - first[1]) <= closeRadius) {
+          finish();
+          return;
+        }
+      }
       const last = vertices[vertices.length - 1];
-      if (vertices.length < 200 && (!last || Math.hypot(snapped[0] - last[0], snapped[1] - last[1]) > .6)) setVertices(vertices.concat([snapped]));
+      if (vertices.length < 200 && (!last || Math.hypot(snapped[0] - last[0], snapped[1] - last[1]) > .4)) setVertices(vertices.concat([snapped]));
     } else if (tool === "label" && label.trim()) {
       const text = label.trim();
       void persist(async () => {
@@ -241,5 +270,5 @@ export function useAtlasGestures(p: AtlasGestureParams) {
     else frame.onKeyDown(event);
   }
 
-  return { createMarker, finish, coords, startVertex, removeVertex, start, move, end, drop, onKey };
+  return { createMarker, finish, coords, startVertex, insertVertex, removeVertex, start, move, end, drop, onKey };
 }
