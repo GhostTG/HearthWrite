@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
@@ -1485,7 +1486,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }}
         onCharacter={setCharacter}
         onCompare={() => { setPlaying(false); setCompare(compare === null ? playhead : null); }} /> : null}
-      {warn3dOpen ? (
+      {warn3dOpen && typeof document !== "undefined" ? createPortal(
         <div
           className="atlas-3d-warn-backdrop"
           role="dialog"
@@ -1500,7 +1501,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               <h3 id="atlas-3d-warn-title">Experimental 3D View</h3>
               <button
                 type="button"
-                className="btn sm"
+                className="atlas-3d-warn-close"
                 aria-label="Dismiss warning"
                 onClick={() => setWarn3dOpen(false)}
               >
@@ -1511,12 +1512,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               3D view is currently experimental and has not yet been optimized for maps other than World and Solar System maps. Layouts, lighting, and performance may vary.
             </p>
             <div className="atlas-3d-warn-actions">
-              <button type="button" className="btn sm" onClick={() => setWarn3dOpen(false)}>
+              <button type="button" className="atlas-3d-warn-btn" onClick={() => setWarn3dOpen(false)}>
                 Stay in 2D
               </button>
               <button
                 type="button"
-                className="btn sm pri"
+                className="atlas-3d-warn-btn is-primary"
                 onClick={() => {
                   setWarn3dOpen(false);
                   setViewMode("3d");
@@ -1528,7 +1529,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
