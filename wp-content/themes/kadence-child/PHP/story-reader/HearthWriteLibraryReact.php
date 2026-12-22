@@ -474,15 +474,21 @@ if (!function_exists('hw_library_build_activity_history')) {
         $comm_tbl = $wpdb->prefix . 'hw_social_communities';
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $posts_tbl)) === $posts_tbl) {
             $has_comm = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $comm_tbl)) === $comm_tbl);
-            $sql = $has_comm
-                ? "SELECT p.id, p.body, p.community_id, p.created_at, c.name AS comm_name, c.slug AS comm_slug
-                   FROM %i p LEFT JOIN %i c ON c.id = p.community_id
-                   WHERE p.author_id = %d AND p.status = 'visible' ORDER BY p.created_at DESC LIMIT 30"
-                : "SELECT id, body, community_id, created_at FROM %i
-                   WHERE author_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30";
             $prows = $has_comm
-                ? $wpdb->get_results($wpdb->prepare($sql, $posts_tbl, $comm_tbl, $uid), ARRAY_A)
-                : $wpdb->get_results($wpdb->prepare($sql, $posts_tbl, $uid), ARRAY_A);
+                ? $wpdb->get_results($wpdb->prepare(
+                    "SELECT p.id, p.body, p.community_id, p.created_at, c.name AS comm_name, c.slug AS comm_slug
+                     FROM %i p LEFT JOIN %i c ON c.id = p.community_id
+                     WHERE p.author_id = %d AND p.status = 'visible' ORDER BY p.created_at DESC LIMIT 30",
+                    $posts_tbl,
+                    $comm_tbl,
+                    $uid
+                ), ARRAY_A)
+                : $wpdb->get_results($wpdb->prepare(
+                    "SELECT id, body, community_id, created_at FROM %i
+                     WHERE author_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30",
+                    $posts_tbl,
+                    $uid
+                ), ARRAY_A);
             foreach ($prows ?: [] as $p) {
                 $pid = (int) ($p['id'] ?? 0);
                 $cname = trim((string) ($p['comm_name'] ?? ''));

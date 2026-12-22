@@ -124,24 +124,6 @@ const TAB_TIPS: Record<DeskMode, AnchoredTip[]> = {
   ],
 };
 
-const STORAGE_PREFIX = "hw-sm-tab-guide-v2:";
-
-export function hasSeenTabGuide(mode: DeskMode): boolean {
-  try {
-    return window.localStorage.getItem(`${STORAGE_PREFIX}${mode}`) === "1";
-  } catch {
-    return true;
-  }
-}
-
-export function markTabGuideSeen(mode: DeskMode): void {
-  try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${mode}`, "1");
-  } catch {
-    /* ignore storage failures */
-  }
-}
-
 type BoxRect = { top: number; left: number; width: number; height: number };
 
 function findTargetRect(selector: string): BoxRect | null {
@@ -207,12 +189,16 @@ function computeCardPos(rect: BoxRect | null): { top: number; left: number } {
 
 export function TabGuideModal({ mode, onClose }: { mode: DeskMode; onClose: () => void }) {
   const tips = TAB_TIPS[mode] || TAB_TIPS.write;
-  const [step, setStep] = useState(0);
-  const [rect, setRect] = useState<BoxRect | null>(null);
-
-  useEffect(() => {
-    setStep(0);
+  const [stepState, setStepState] = useState<{ mode: DeskMode; step: number }>({ mode, step: 0 });
+  const step = stepState.mode === mode ? stepState.step : 0;
+  const setStep = useCallback((next: number | ((prev: number) => number)) => {
+    setStepState((prev) => {
+      const current = prev.mode === mode ? prev.step : 0;
+      const resolved = typeof next === "function" ? next(current) : next;
+      return { mode, step: resolved };
+    });
   }, [mode]);
+  const [rect, setRect] = useState<BoxRect | null>(null);
 
   const tip = tips[step] || tips[0];
 
@@ -221,12 +207,13 @@ export function TabGuideModal({ mode, onClose }: { mode: DeskMode; onClose: () =
   }, [tip.selector]);
 
   useEffect(() => {
-    measure();
+    const raf = window.requestAnimationFrame(measure);
     const t1 = window.setTimeout(measure, 180);
     const t2 = window.setTimeout(measure, 500);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
+      window.cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.removeEventListener("resize", measure);
@@ -250,7 +237,7 @@ export function TabGuideModal({ mode, onClose }: { mode: DeskMode; onClose: () =
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, step, tips.length]);
+  }, [onClose, setStep, step, tips.length]);
 
   const cardPos = computeCardPos(rect);
 

@@ -249,6 +249,31 @@ function hw_is_valid_rating_value($value) {
 }
 
 /**
+ * Request-scoped memo store for hw_db_get_interaction().
+ *
+ * @param string $op    'get'|'set'|'delete'|'flush'
+ * @param string $key
+ * @param mixed  $value
+ * @return mixed
+ */
+function hw_db_interaction_memo($op, $key = '', $value = null) {
+    static $memo = [];
+    if ($op === 'flush') {
+        $memo = [];
+        return null;
+    }
+    if ($op === 'delete') {
+        unset($memo[$key]);
+        return null;
+    }
+    if ($op === 'set') {
+        $memo[$key] = $value;
+        return $value;
+    }
+    return array_key_exists($key, $memo) ? $memo[$key] : '__HW_MISS__';
+}
+
+/**
  * @param mixed $reader_key
  * @param mixed $story_id
  * @param mixed $type
@@ -256,17 +281,26 @@ function hw_is_valid_rating_value($value) {
  */
 function hw_db_get_interaction($story_id, $type, $reader_key) {
     global $wpdb;
+    $sid = (int) $story_id;
+    $t = sanitize_text_field($type);
+    $rk = sanitize_text_field($reader_key);
+    $cache_key = $sid . '|' . $t . '|' . $rk;
+    $cached = hw_db_interaction_memo('get', $cache_key);
+    if ($cached !== '__HW_MISS__') {
+        return $cached;
+    }
     $table = hw_table_name('hw_reader_interactions');
-    return $wpdb->get_row(
+    $row = $wpdb->get_row(
         $wpdb->prepare(
             "SELECT * FROM %i WHERE story_id = %d AND interaction_type = %s AND reader_key = %s LIMIT 1",
             $table,
-            (int) $story_id,
-            sanitize_text_field($type),
-            sanitize_text_field($reader_key)
+            $sid,
+            $t,
+            $rk
         ),
         ARRAY_A
     );
+    return hw_db_interaction_memo('set', $cache_key, $row);
 }
 
 /**
@@ -358,6 +392,7 @@ function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $p
             $now
         )
     );
+    hw_db_interaction_memo('delete', (int) $story_id . '|' . sanitize_text_field($type) . '|' . sanitize_text_field($reader_key));
 }
 
 /**
@@ -369,16 +404,42 @@ function hw_db_upsert_interaction($story_id, $type, $reader_key, $value = '', $p
 function hw_db_delete_interaction($story_id, $type, $reader_key) {
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
-    return (int) $wpdb->delete(
+    $sid = (int) $story_id;
+    $t = sanitize_text_field($type);
+    $rk = sanitize_text_field($reader_key);
+    $deleted = (int) $wpdb->delete(
         $table,
         [
-            'story_id' => (int) $story_id,
-            'interaction_type' => sanitize_text_field($type),
-            'reader_key' => sanitize_text_field($reader_key),
+            'story_id' => $sid,
+            'interaction_type' => $t,
+            'reader_key' => $rk,
         ],
         ['%d', '%s', '%s']
     );
+    hw_db_interaction_memo('delete', $sid . '|' . $t . '|' . $rk);
+    return $deleted;
 }
+
+/**
+ * Prevent orphan hw_reader_interactions rows when a story post is permanently deleted.
+ *
+ * @param int $post_id
+ * @return void
+ */
+function hw_db_cleanup_story_interactions_on_delete($post_id) {
+    $post_id = absint($post_id);
+    if ($post_id <= 0 || get_post_type($post_id) !== 'story') {
+        return;
+    }
+    global $wpdb;
+    $table = hw_table_name('hw_reader_interactions');
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        return;
+    }
+    $wpdb->delete($table, ['story_id' => $post_id], ['%d']);
+    hw_db_interaction_memo('flush');
+}
+add_action('before_delete_post', 'hw_db_cleanup_story_interactions_on_delete');
 
 /**
  * @param mixed $story_id

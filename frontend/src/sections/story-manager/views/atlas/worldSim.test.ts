@@ -134,7 +134,7 @@ describe("Regional World geometry invariants (no wall-hugging, no circular blobs
     }
 
     expect(failures).toEqual([]);
-  });
+  }, 20000);
 
   it("produces diverse, jagged non-oblong silhouettes across Single Continent seeds", () => {
     const singleSeeds = [

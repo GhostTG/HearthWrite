@@ -42,7 +42,7 @@ function hw_cp_make_fixtures(string $dir): array {
         $color = imagecolorallocate($im, $rgb[0], $rgb[1], $rgb[2]);
         imagefilledrectangle($im, 0, 0, 95, 143, $color);
         imagepng($im, $path);
-        imagedestroy($im);
+        unset($im);
         $paths[$name] = $path;
     }
     $split = $dir . DIRECTORY_SEPARATOR . 'two-tone.png';
@@ -56,7 +56,7 @@ function hw_cp_make_fixtures(string $dir): array {
     imagefilledrectangle($im, 0, 0, $cut - 1, 143, $left);
     imagefilledrectangle($im, $cut, 0, 95, 143, $right);
     imagepng($im, $split);
-    imagedestroy($im);
+    unset($im);
     $paths['two-tone'] = $split;
     return $paths;
 }

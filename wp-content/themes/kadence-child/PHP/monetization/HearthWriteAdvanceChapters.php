@@ -83,6 +83,67 @@ if (!function_exists('hw_author_membership_user_is_active')) {
     }
 }
 
+if (!function_exists('hw_author_membership_active_row')) {
+    /**
+     * Fetch the active membership row for ($user_id, $author_id), or null.
+     *
+     * @return array{id:int,tier_slug:string,embers_per_month:int,renews_at:string}|null
+     */
+    function hw_author_membership_active_row(int $user_id, int $author_id): ?array {
+        if ($user_id <= 0 || $author_id <= 0) {
+            return null;
+        }
+        global $wpdb;
+        $table = hw_author_memberships_table();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return null;
+        }
+        $now = current_time('mysql');
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, tier_slug, embers_per_month, renews_at FROM %i
+             WHERE author_id = %d AND member_user_id = %d AND status = 'active' AND renews_at >= %s
+             LIMIT 1",
+            $table,
+            $author_id,
+            $user_id,
+            $now
+        ), ARRAY_A);
+        if (!is_array($row) || empty($row['id'])) {
+            return null;
+        }
+        return [
+            'id' => (int) $row['id'],
+            'tier_slug' => sanitize_key((string) ($row['tier_slug'] ?? '')),
+            'embers_per_month' => absint($row['embers_per_month'] ?? 0),
+            'renews_at' => (string) ($row['renews_at'] ?? ''),
+        ];
+    }
+}
+
+if (!function_exists('hw_author_membership_has_advance_access')) {
+    /**
+     * True when $user_id has an active membership with $author_id whose tier grants advance_access.
+     */
+    function hw_author_membership_has_advance_access(int $user_id, int $author_id): bool {
+        if ($user_id <= 0 || $author_id <= 0) {
+            return false;
+        }
+        if ($user_id === $author_id) {
+            return true;
+        }
+        $row = hw_author_membership_active_row($user_id, $author_id);
+        if (!$row || $row['tier_slug'] === '') {
+            return false;
+        }
+        foreach (hw_author_membership_get_tiers($author_id) as $tier) {
+            if ($tier['slug'] === $row['tier_slug']) {
+                return !empty($tier['advance_access']);
+            }
+        }
+        return false;
+    }
+}
+
 if (!function_exists('hw_author_membership_get_tiers')) {
     /**
      * @return list<array{slug:string,title:string,embers:int,perk:string,advance_access:bool}>
@@ -231,6 +292,9 @@ add_action('wp_ajax_hw_chapter_set_advance_gate', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     $uid = get_current_user_id();
     $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    if ($chapter_id <= 0 || get_post_type($chapter_id) !== 'chapter') {
+        wp_send_json_error(['message' => __('Invalid chapter.', 'default')], 400);
+    }
     $story_id = function_exists('hw_chapter_get_story_id')
         ? (int) hw_chapter_get_story_id($chapter_id)
         : (int) get_post_meta($chapter_id, 'story', true);
@@ -239,7 +303,10 @@ add_action('wp_ajax_hw_chapter_set_advance_gate', static function () {
     }
     $enabled = !empty($_POST['enabled']) ? '1' : '0';
     $price = max(10, min(5000, absint($_POST['price_embers'] ?? 50)));
-    $release = isset($_POST['public_release_at']) ? sanitize_text_field(wp_unslash((string) $_POST['public_release_at'])) : '';
+    $release = isset($_POST['public_release_at']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['public_release_at']))) : '';
+    if ($release !== '' && strtotime($release) === false) {
+        wp_send_json_error(['message' => __('Invalid public release date.', 'default')], 400);
+    }
     update_post_meta($chapter_id, 'hw_chapter_paid_gate', $enabled);
     update_post_meta($chapter_id, 'hw_chapter_ember_price', $price);
     update_post_meta($chapter_id, 'hw_chapter_public_release_at', $release);
@@ -253,18 +320,23 @@ add_action('wp_ajax_hw_unlock_advance_chapter', static function () {
     if ($uid <= 0 || $chapter_id <= 0) {
         wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
     }
+    if (get_post_type($chapter_id) !== 'chapter' || get_post_status($chapter_id) !== 'publish') {
+        wp_send_json_error(['message' => __('Chapter is not available to unlock.', 'default')], 404);
+    }
     if (function_exists('hw_can_read_chapter') && hw_can_read_chapter($chapter_id, $uid)) {
         wp_send_json_success(['unlocked' => true]);
     }
     $info = hw_chapter_advance_gate_info($chapter_id);
+    if (empty($info['gated'])) {
+        wp_send_json_success(['unlocked' => true]);
+    }
     $price = (int) $info['price_embers'];
     $author_id = (int) $info['author_id'];
-    if ($author_id <= 0 || !function_exists('hw_monetization_ledger_append') || !function_exists('hw_monetization_balance')) {
-        wp_send_json_error(['message' => __('Wallet ledger unavailable.', 'default')], 500);
+    if ($author_id <= 0 || $author_id === $uid) {
+        wp_send_json_error(['message' => __('Invalid chapter unlock target.', 'default')], 400);
     }
-    $balance = (int) hw_monetization_balance($uid, 'embers');
-    if ($balance < $price) {
-        wp_send_json_error(['message' => __('Not enough Embers. Top up in your Wallet.', 'default')], 402);
+    if (!function_exists('hw_embers_spend') || !function_exists('hw_ledger_write')) {
+        wp_send_json_error(['message' => __('Wallet ledger unavailable.', 'default')], 500);
     }
 
     $bps = function_exists('hw_monetization_fee_bps_advance_chapters') ? hw_monetization_fee_bps_advance_chapters() : 2000;
@@ -273,35 +345,56 @@ add_action('wp_ajax_hw_unlock_advance_chapter', static function () {
         : ['creator' => (int) round($price * 0.8), 'platform' => $price - (int) round($price * 0.8)];
     $idem = 'adv_unlock:' . $uid . ':' . $chapter_id;
 
-    $debit = hw_monetization_ledger_append([
-        'user_id' => $uid,
-        'account_type' => 'embers',
-        'currency' => 'EMB',
-        'entry_type' => 'spend',
-        'amount' => -$price,
-        'reason' => 'advance_chapter_unlock',
-        'idempotency_key' => $idem . ':debit',
-        'meta' => ['chapter_id' => $chapter_id, 'story_id' => $info['story_id']],
+    $debit = hw_embers_spend($uid, $price, 'advance_chapter_unlock', $idem . ':debit', [
+        'chapter_id' => $chapter_id,
+        'story_id' => (int) $info['story_id'],
+        'author_id' => $author_id,
     ]);
-    if (is_wp_error($debit)) {
-        wp_send_json_error(['message' => $debit->get_error_message()], 400);
+    if (empty($debit['ok'])) {
+        $status_code = ((string) ($debit['error'] ?? '') === 'insufficient_funds') ? 402 : 400;
+        wp_send_json_error(['message' => (string) ($debit['message'] ?? __('Not enough Embers. Top up in your Wallet.', 'default'))], $status_code);
     }
 
-    hw_monetization_ledger_append([
-        'user_id' => $author_id,
-        'account_type' => 'embers',
-        'currency' => 'EMB',
-        'entry_type' => 'credit',
-        'amount' => (int) ($split['creator'] ?? 0),
-        'reason' => 'advance_chapter_earning',
-        'idempotency_key' => $idem . ':credit',
-        'meta' => ['chapter_id' => $chapter_id, 'story_id' => $info['story_id'], 'buyer_id' => $uid],
-    ]);
+    if (empty($debit['duplicate'])) {
+        $creator_share = max(0, (int) ($split['creator'] ?? 0));
+        if ($creator_share > 0) {
+            hw_ledger_write([
+                'account_type' => 'embers',
+                'account_id' => $author_id,
+                'entry_type' => 'advance_chapter_credit',
+                'amount' => $creator_share,
+                'currency' => 'EMB',
+                'key' => $idem . ':credit',
+                'meta' => [
+                    'chapter_id' => $chapter_id,
+                    'story_id' => (int) $info['story_id'],
+                    'buyer_id' => $uid,
+                    'hard' => true,
+                ],
+            ]);
+        }
+        $platform_share = max(0, (int) ($split['platform'] ?? 0));
+        if ($platform_share > 0) {
+            hw_ledger_write([
+                'account_type' => 'platform',
+                'account_id' => 0,
+                'entry_type' => 'fee_share',
+                'amount' => $platform_share,
+                'currency' => 'EMB',
+                'key' => $idem . ':fee',
+                'meta' => [
+                    'chapter_id' => $chapter_id,
+                    'story_id' => (int) $info['story_id'],
+                    'buyer_id' => $uid,
+                ],
+            ]);
+        }
+    }
 
     global $wpdb;
     $ent_table = hw_monetization_table('hw_chapter_entitlements');
     $wpdb->query($wpdb->prepare(
-        "INSERT IGNORE INTO %i (user_id, chapter_id, source, created_at) VALUES (%d, %d, %s, %s)",
+        "INSERT IGNORE INTO %i (user_id, chapter_id, source, granted_at) VALUES (%d, %d, %s, %s)",
         $ent_table,
         $uid,
         $chapter_id,
@@ -318,7 +411,9 @@ add_action('wp_ajax_hw_author_membership_save_tiers', static function () {
     if ($uid <= 0) {
         wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
     }
-    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers']) ? wp_unslash($_POST['tiers']) : [];
+    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers'])
+        ? map_deep(wp_unslash($_POST['tiers']), 'sanitize_text_field')
+        : [];
     $clean = [];
     foreach (array_slice($raw_tiers, 0, 3) as $idx => $t) {
         if (!is_array($t)) {
@@ -359,44 +454,74 @@ add_action('wp_ajax_hw_author_membership_subscribe', static function () {
     if (!$picked) {
         wp_send_json_error(['message' => __('Tier not found.', 'default')], 404);
     }
-    if (!function_exists('hw_monetization_ledger_append') || !function_exists('hw_monetization_balance')) {
+    if (!function_exists('hw_embers_spend') || !function_exists('hw_ledger_write')) {
         wp_send_json_error(['message' => __('Wallet ledger unavailable.', 'default')], 500);
     }
     $price = (int) $picked['embers'];
-    if ((int) hw_monetization_balance($uid, 'embers') < $price) {
-        wp_send_json_error(['message' => __('Not enough Embers. Top up in your Wallet.', 'default')], 402);
+    $active_row = hw_author_membership_active_row($uid, $author_id);
+    if ($active_row !== null && $active_row['tier_slug'] === $tier_slug) {
+        wp_send_json_error(['message' => __('You already have an active membership on this tier.', 'default')], 409);
     }
+    if ($active_row !== null && $active_row['embers_per_month'] >= $price) {
+        wp_send_json_error(['message' => __('You already have an active membership at this level or higher.', 'default')], 409);
+    }
+
     $bps = function_exists('hw_monetization_fee_bps_author_memberships') ? hw_monetization_fee_bps_author_memberships() : 1000;
     $split = function_exists('hw_monetization_split_amount')
         ? hw_monetization_split_amount($price, $bps)
         : ['creator' => (int) round($price * 0.9), 'platform' => $price - (int) round($price * 0.9)];
     $month_key = gmdate('Y-m');
-    $idem = 'author_mem:' . $uid . ':' . $author_id . ':' . $month_key;
+    $idem = 'author_mem:' . $uid . ':' . $author_id . ':' . $tier_slug . ':' . $month_key;
 
-    $debit = hw_monetization_ledger_append([
-        'user_id' => $uid,
-        'account_type' => 'embers',
-        'currency' => 'EMB',
-        'entry_type' => 'spend',
-        'amount' => -$price,
-        'reason' => 'author_membership_join',
-        'idempotency_key' => $idem . ':debit',
-        'meta' => ['author_id' => $author_id, 'tier' => $tier_slug],
+    $debit = hw_embers_spend($uid, $price, 'author_membership_join', $idem . ':debit', [
+        'author_id' => $author_id,
+        'tier' => $tier_slug,
     ]);
-    if (is_wp_error($debit)) {
-        wp_send_json_error(['message' => $debit->get_error_message()], 400);
+    if (empty($debit['ok'])) {
+        $status_code = ((string) ($debit['error'] ?? '') === 'insufficient_funds') ? 402 : 400;
+        wp_send_json_error(['message' => (string) ($debit['message'] ?? __('Not enough Embers. Top up in your Wallet.', 'default'))], $status_code);
     }
 
-    hw_monetization_ledger_append([
-        'user_id' => $author_id,
-        'account_type' => 'embers',
-        'currency' => 'EMB',
-        'entry_type' => 'credit',
-        'amount' => (int) ($split['creator'] ?? 0),
-        'reason' => 'author_membership_earning',
-        'idempotency_key' => $idem . ':credit',
-        'meta' => ['member_id' => $uid, 'tier' => $tier_slug],
-    ]);
+    if (!empty($debit['duplicate'])) {
+        wp_send_json_success([
+            'active' => true,
+            'duplicate' => true,
+            'renews_at' => $active_row ? $active_row['renews_at'] : '',
+        ]);
+    }
+
+    $creator_share = max(0, (int) ($split['creator'] ?? 0));
+    if ($creator_share > 0) {
+        hw_ledger_write([
+            'account_type' => 'embers',
+            'account_id' => $author_id,
+            'entry_type' => 'membership_credit',
+            'amount' => $creator_share,
+            'currency' => 'EMB',
+            'key' => $idem . ':credit',
+            'meta' => [
+                'member_id' => $uid,
+                'tier' => $tier_slug,
+                'hard' => true,
+            ],
+        ]);
+    }
+    $platform_share = max(0, (int) ($split['platform'] ?? 0));
+    if ($platform_share > 0) {
+        hw_ledger_write([
+            'account_type' => 'platform',
+            'account_id' => 0,
+            'entry_type' => 'fee_share',
+            'amount' => $platform_share,
+            'currency' => 'EMB',
+            'key' => $idem . ':fee',
+            'meta' => [
+                'member_id' => $uid,
+                'author_id' => $author_id,
+                'tier' => $tier_slug,
+            ],
+        ]);
+    }
 
     global $wpdb;
     $table = hw_author_memberships_table();
