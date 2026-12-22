@@ -188,6 +188,10 @@ if (!function_exists('hw_auth_enqueue_assets')) {
         if (is_readable($css)) {
             wp_enqueue_style('hw-auth', $uri . 'CSS/HearthWriteAuth.css', $deps, (string) filemtime($css));
         }
+        $js = $dir . 'JS/HearthWriteAuth.js';
+        if (hw_auth_is_page() && is_readable($js)) {
+            wp_enqueue_script('hw-auth', $uri . 'JS/HearthWriteAuth.js', [], (string) filemtime($js), true);
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_auth_enqueue_assets', 45);
@@ -263,6 +267,12 @@ if (!function_exists('hw_auth_login_shortcode')) {
                 </p>
             <?php endif; ?>
 
+            <?php
+            if (function_exists('hw_auth_google_button_markup')) {
+                echo hw_auth_google_button_markup('login', $redirect); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
+            ?>
+
             <form class="hw-auth__form" id="hw-auth-login-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="hw_login">
                 <input type="hidden" name="redirect_to" value="<?php echo esc_url($redirect); ?>">
@@ -275,7 +285,13 @@ if (!function_exists('hw_auth_login_shortcode')) {
                 <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-auth-pass"><?php esc_html_e('Password', 'default'); ?></label>
                     <a class="hw-auth__link hw-auth__forgot" href="<?php echo esc_url(hw_auth_lostpassword_url()); ?>"><?php esc_html_e('Forgot password', 'default'); ?></a>
-                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-auth-pass" placeholder="<?php esc_attr_e('Your password', 'default'); ?>" autocomplete="current-password" required>
+                    <span class="hw-auth__pass-wrap">
+                        <input class="hw-auth__input hw-auth__input--pass" type="password" name="user_pass" id="hw-auth-pass" placeholder="<?php esc_attr_e('Your password', 'default'); ?>" autocomplete="current-password" required>
+                        <button class="hw-auth__pass-toggle" type="button" data-hw-pass-toggle aria-label="<?php esc_attr_e('Show password', 'default'); ?>" aria-pressed="false">
+                            <svg class="hw-auth__eye hw-auth__eye--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="hw-auth__eye hw-auth__eye--hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                        </button>
+                    </span>
                 </p>
                 <p class="hw-auth__field hw-auth__remember">
                     <label class="hw-auth__check" for="hw-auth-remember">
@@ -311,15 +327,62 @@ if (!function_exists('hw_auth_register_shortcode')) {
         $login_url = hw_auth_login_url();
         $redirect = hw_auth_requested_redirect('get');
         $error = sanitize_key(hw_auth_public_query('error'));
+        $step = sanitize_key(hw_auth_public_query('step'));
 
         $messages = [
-            'email'        => __('That email doesn’t look right.', 'default'),
-            'username'     => __('That username isn’t available.', 'default'),
-            'password'     => __('Password must be at least 8 characters.', 'default'),
-            'rate_limited' => __('Too many attempts. Please wait a moment and try again.', 'default'),
-            'failed'       => __('We couldn’t create the account. Try again.', 'default'),
+            'email'              => __('That email doesn’t look right.', 'default'),
+            'username'           => __('That username isn’t available (use 3–60 characters).', 'default'),
+            'password'           => __('Password must be at least 8 characters.', 'default'),
+            'rate_limited'       => __('Too many attempts. Please wait a moment and try again.', 'default'),
+            'google_cancelled'   => __('Google sign-in was cancelled.', 'default'),
+            'google_failed'      => __('We couldn’t sign you in with Google. Try again.', 'default'),
+            'google_unverified'  => __('Your Google account email must be verified to continue.', 'default'),
+            'google_expired'     => __('Your Google sign-up session expired. Please continue with Google again.', 'default'),
+            'google_unavailable' => __('Google sign-in isn’t available right now.', 'default'),
+            'failed'             => __('We couldn’t create the account. Try again.', 'default'),
         ];
         $notice = isset($messages[$error]) ? $messages[$error] : '';
+
+        if ($step === 'choose_username' && function_exists('hw_auth_google_pending_get')) {
+            $pending = hw_auth_google_pending_get();
+            if ($pending) {
+                $cancel_url = add_query_arg('action', 'hw_google_cancel', admin_url('admin-post.php'));
+                ob_start();
+                ?>
+                <section class="hw-auth hw-auth--register hw-auth--choose-username" aria-label="<?php esc_attr_e('Choose your username', 'default'); ?>">
+                    <header class="hw-auth__head">
+                        <h1 class="hw-auth__title"><?php esc_html_e('Choose your username', 'default'); ?></h1>
+                    </header>
+
+                    <div class="hw-auth__oauth-pill" aria-label="<?php esc_attr_e('Verified Google email', 'default'); ?>">
+                        <span class="hw-auth__oauth-email"><?php echo esc_html($pending['email']); ?></span>
+                        <a class="hw-auth__link" href="<?php echo esc_url($cancel_url); ?>"><?php esc_html_e('Switch', 'default'); ?></a>
+                    </div>
+
+                    <?php if ($notice !== '') : ?>
+                        <p class="hw-auth__notice hw-auth__notice--err" role="alert"><?php echo esc_html($notice); ?></p>
+                    <?php endif; ?>
+
+                    <form class="hw-auth__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <input type="hidden" name="action" value="hw_google_complete">
+                        <?php wp_nonce_field('hw_google_complete', 'hw_google_complete_nonce'); ?>
+
+                        <p class="hw-auth__field">
+                            <label class="hw-auth__label" for="hw-google-username"><?php esc_html_e('Username', 'default'); ?></label>
+                            <input class="hw-auth__input" type="text" name="user_login" id="hw-google-username" value="<?php echo esc_attr($pending['suggested_username']); ?>" placeholder="mara-bell" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="60" required autofocus>
+                        </p>
+
+                        <button class="hw-auth__submit" type="submit"><?php esc_html_e('Create account', 'default'); ?></button>
+                        <p class="hw-auth__terms"><?php esc_html_e('By creating an account you agree to the', 'default'); ?> <a class="hw-auth__link" href="<?php echo esc_url(home_url('/terms/')); ?>"><?php esc_html_e('Terms', 'default'); ?></a> <?php esc_html_e('and', 'default'); ?> <a class="hw-auth__link" href="<?php echo esc_url(home_url('/privacy/')); ?>"><?php esc_html_e('Privacy Policy', 'default'); ?></a>.</p>
+                    </form>
+                </section>
+                <?php
+                return (string) ob_get_clean();
+            }
+            if ($notice === '') {
+                $notice = $messages['google_expired'];
+            }
+        }
 
         ob_start();
         ?>
@@ -331,6 +394,12 @@ if (!function_exists('hw_auth_register_shortcode')) {
             <?php if ($notice !== '') : ?>
                 <p class="hw-auth__notice hw-auth__notice--err" role="alert"><?php echo esc_html($notice); ?></p>
             <?php endif; ?>
+
+            <?php
+            if (function_exists('hw_auth_google_button_markup')) {
+                echo hw_auth_google_button_markup('register', $redirect); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
+            ?>
 
             <form class="hw-auth__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="hw_register">
@@ -350,16 +419,22 @@ if (!function_exists('hw_auth_register_shortcode')) {
                 </div>
 
                 <p class="hw-auth__field">
-                    <label class="hw-auth__label" for="hw-register-user"><?php esc_html_e('Username', 'default'); ?></label>
-                    <input class="hw-auth__input" type="text" name="user_login" id="hw-register-user" placeholder="mara-bell" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-                </p>
-                <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-email"><?php esc_html_e('Email', 'default'); ?></label>
                     <input class="hw-auth__input" type="email" name="user_email" id="hw-register-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
                 </p>
                 <p class="hw-auth__field">
+                    <label class="hw-auth__label" for="hw-register-user"><?php esc_html_e('Username', 'default'); ?></label>
+                    <input class="hw-auth__input" type="text" name="user_login" id="hw-register-user" placeholder="mara-bell" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="60" required>
+                </p>
+                <p class="hw-auth__field">
                     <label class="hw-auth__label" for="hw-register-pass"><?php esc_html_e('Password', 'default'); ?></label>
-                    <input class="hw-auth__input" type="password" name="user_pass" id="hw-register-pass" placeholder="<?php esc_attr_e('At least 8 characters', 'default'); ?>" autocomplete="new-password" minlength="8" required>
+                    <span class="hw-auth__pass-wrap">
+                        <input class="hw-auth__input hw-auth__input--pass" type="password" name="user_pass" id="hw-register-pass" placeholder="<?php esc_attr_e('At least 8 characters', 'default'); ?>" autocomplete="new-password" minlength="8" required>
+                        <button class="hw-auth__pass-toggle" type="button" data-hw-pass-toggle aria-label="<?php esc_attr_e('Show password', 'default'); ?>" aria-pressed="false">
+                            <svg class="hw-auth__eye hw-auth__eye--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="hw-auth__eye hw-auth__eye--hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                        </button>
+                    </span>
                 </p>
 
                 <button class="hw-auth__submit" type="submit"><?php esc_html_e('Create account', 'default'); ?></button>
@@ -746,6 +821,18 @@ if (!function_exists('hw_auth_login_notice')) {
         }
         if ($login === 'failed') {
             return ['text' => __('That email or password didn’t match. Try again.', 'default'), 'tone' => 'err'];
+        }
+        if ($login === 'google_cancelled') {
+            return ['text' => __('Google sign-in was cancelled.', 'default'), 'tone' => 'err'];
+        }
+        if ($login === 'google_failed') {
+            return ['text' => __('We couldn’t sign you in with Google. Try again.', 'default'), 'tone' => 'err'];
+        }
+        if ($login === 'google_unverified') {
+            return ['text' => __('Your Google account email must be verified to continue.', 'default'), 'tone' => 'err'];
+        }
+        if ($login === 'google_unavailable') {
+            return ['text' => __('Google sign-in isn’t available right now.', 'default'), 'tone' => 'err'];
         }
         return ['text' => '', 'tone' => 'ok'];
     }

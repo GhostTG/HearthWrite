@@ -17,6 +17,8 @@ They are never stored in `wp_options`, user meta, or theme files.
 | `HW_TURNSTILE_SITE_KEY` | yes | Widget |
 | `HW_TURNSTILE_SECRET_KEY` | no | Server verify |
 | `HW_ART_MODERATION_*` | no | Sightengine-style screen |
+| `HW_GOOGLE_CLIENT_ID` | no | Google OAuth 2.0 sign-in / sign-up |
+| `HW_GOOGLE_CLIENT_SECRET` | no | Server Google OAuth token exchange |
 
 Read them through `hw_secret( $name )` in [`HearthWriteSecurity.php`](../wp-content/themes/kadence-child/PHP/HearthWriteSecurity.php). Client-safe values go through `hw_secret_client_value()`.
 

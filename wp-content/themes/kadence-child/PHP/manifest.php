@@ -33,6 +33,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteAjaxRegistry.php' => 'core/HearthWriteAjaxRegistry.php',
             'HearthWriteAjaxRestBridge.php' => 'core/HearthWriteAjaxRestBridge.php',
             'HearthWriteAuth.php' => 'core/HearthWriteAuth.php',
+            'HearthWriteAuthGoogle.php' => 'core/HearthWriteAuthGoogle.php',
             'HearthWriteBuildLock.php' => 'core/HearthWriteBuildLock.php',
             'HearthWriteCoreAggregates.php' => 'core/HearthWriteCoreAggregates.php',
             'HearthWriteCoreAjax.php' => 'core/HearthWriteCoreAjax.php',
