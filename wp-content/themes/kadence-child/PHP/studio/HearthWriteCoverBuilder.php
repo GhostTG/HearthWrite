@@ -70,7 +70,9 @@ if (!function_exists('hw_cover_builder_render_png')) {
         $f_sans = function_exists('hw_seo_find_ttf_font') ? hw_seo_find_ttf_font('sans_bold') : $f_bold;
 
         if ($f_bold === '' || !is_readable($f_bold)) {
-            imagedestroy($im);
+            if (PHP_VERSION_ID < 80000) {
+                imagedestroy($im);
+            }
             return new WP_Error('no_font', __('No readable serif font found on server.', 'default'));
         }
 
@@ -120,13 +122,18 @@ if (!function_exists('hw_cover_builder_render_png')) {
         ob_start();
         imagepng($im, null, 6);
         $png = (string) ob_get_clean();
-        imagedestroy($im);
+        if (PHP_VERSION_ID < 80000) {
+            imagedestroy($im);
+        }
         return $png;
     }
 }
 
 add_action('wp_ajax_hw_story_generate_typographic_cover', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
+    $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['nonce'])) : '';
+    if ($nonce === '' || (!wp_verify_nonce($nonce, 'hw_story_manager') && !wp_verify_nonce($nonce, 'hw_story_nonce'))) {
+        wp_send_json_error(['message' => __('Session expired. Refresh and try again.', 'default')], 403);
+    }
     $uid = get_current_user_id();
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $palette = isset($_POST['palette']) ? sanitize_key((string) wp_unslash($_POST['palette'])) : 'walnut';
@@ -179,7 +186,10 @@ add_action('wp_ajax_hw_story_generate_typographic_cover', static function () {
 ============================================================ */
 
 add_action('wp_ajax_hw_story_manager_upload_image', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
+    $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['nonce'])) : '';
+    if ($nonce === '' || (!wp_verify_nonce($nonce, 'hw_story_manager') && !wp_verify_nonce($nonce, 'hw_story_nonce'))) {
+        wp_send_json_error(['message' => __('Session expired. Refresh and try again.', 'default')], 403);
+    }
     $uid = get_current_user_id();
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $post = get_post($story_id);
