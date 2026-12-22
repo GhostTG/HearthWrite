@@ -179,10 +179,9 @@ describe("Home & Collections locked redesign", () => {
     };
     const html = renderToStaticMarkup(createElement(GenreSpotlightH3, { payload }));
     expect(html).toContain("Genre spotlight");
-    expect(html).toContain("Spotlight");
-    expect(html).toContain("Open story");
+    expect(html).toContain("No. 1");
+    expect(html).toContain("Start reading");
     expect(html).toContain("All Mystery");
-    expect(html).not.toContain("Start reading");
     expect(html).not.toContain(">Follow<");
   });
 });

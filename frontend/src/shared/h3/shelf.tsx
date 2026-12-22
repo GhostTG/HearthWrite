@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- shared H3 shelf primitives for Home + Collections */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SHELF_COVER_W, SHELF_VARS } from "./shelfVars";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
@@ -498,15 +499,4 @@ export function ShelfRail({
   );
 }
 
-export const SHELF_COVER_W = 144;
-export const SHELF_VARS = {
-  ["--cw" as string]: `${SHELF_COVER_W}px`,
-  ["--sg" as string]: "30px",
-  ["--sg-min" as string]: "24px",
-  /*
-   * Side pad must stay <= the carousel gap. fitShelfGap floors --sg at pad so
-   * cover n+1 never peeks; a 48px pin forced ~48–70px gaps (Trending looked sparse).
-   * 30px matches --sg and still clears most of the 36px overlay snav.
-   */
-  ["--pin" as string]: "30px",
-} as CSSProperties;
+export { SHELF_COVER_W, SHELF_VARS };
