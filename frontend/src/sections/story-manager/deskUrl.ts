@@ -94,8 +94,6 @@ export function deskShellExit(input: {
       entryId: input.entryId,
       utility,
     });
-  } else if (!embedded && input.mode === "overview" && !utility && input.manageUrl) {
-    target = input.manageUrl;
   }
   if (!target || typeof window === "undefined") return target;
   try {
