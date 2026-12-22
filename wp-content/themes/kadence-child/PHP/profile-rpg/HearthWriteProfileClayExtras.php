@@ -171,14 +171,45 @@ if (!function_exists('hw_profile_box_catalog')) {
     }
 }
 
+if (!function_exists('hw_profile_box_default_spans')) {
+    /**
+     * Default column span (1, 2, or 3) per Bento box for Reader and Author modes.
+     *
+     * @return array{reader:array<string,int>,author:array<string,int>}
+     */
+    function hw_profile_box_default_spans(): array {
+        return [
+            'reader' => [
+                'featured' => 2,
+                'streak' => 1,
+                'genres' => 1,
+                'favorites' => 3,
+                'quote' => 1,
+                'seals' => 2,
+                'reading' => 2,
+            ],
+            'author' => [
+                'featured' => 2,
+                'streak' => 1,
+                'latest' => 1,
+                'published' => 3,
+                'note' => 1,
+                'seals' => 2,
+                'prompts' => 2,
+            ],
+        ];
+    }
+}
+
 if (!function_exists('hw_profile_box_layout_get')) {
     /**
-     * Saved Bento box order and hidden box keys for a user.
+     * Saved Bento box order, hidden box keys, and per-box column spans for a user.
      *
-     * @return array{reader:list<string>,author:list<string>,hidden:array<string,bool>}
+     * @return array{reader:list<string>,author:list<string>,hidden:array<string,bool>,spans:array{reader:array<string,int>,author:array<string,int>}}
      */
     function hw_profile_box_layout_get(int $uid): array {
         $cat = hw_profile_box_catalog();
+        $default_spans = hw_profile_box_default_spans();
         $resolve = static function (string $meta_key, array $defaults) use ($uid): array {
             $saved = get_user_meta($uid, $meta_key, true);
             $order = [];
@@ -207,11 +238,171 @@ if (!function_exists('hw_profile_box_layout_get')) {
                 }
             }
         }
+        $spans = $default_spans;
+        $spans_raw = get_user_meta($uid, 'hw_profile_box_spans', true);
+        if (is_array($spans_raw)) {
+            foreach (['reader', 'author'] as $mode) {
+                if (!empty($spans_raw[$mode]) && is_array($spans_raw[$mode])) {
+                    foreach ($spans_raw[$mode] as $box_key => $val) {
+                        $box_key = sanitize_key((string) $box_key);
+                        $n = (int) $val;
+                        if (isset($cat[$mode][$box_key]) && in_array($n, [1, 2, 3], true)) {
+                            $spans[$mode][$box_key] = $n;
+                        }
+                    }
+                }
+            }
+        }
         return [
             'reader' => $resolve('hw_profile_box_order_reader', $cat['reader']),
             'author' => $resolve('hw_profile_box_order_author', $cat['author']),
             'hidden' => $hidden,
+            'spans' => $spans,
         ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_catalog')) {
+    /**
+     * Curated allowlist of non-redundant right-rail User Stats.
+     * Excludes Followers, Following, and Stories read/written (already in header).
+     *
+     * @return array<string,string>
+     */
+    function hw_profile_user_stats_catalog(): array {
+        return [
+            'chapters_read' => __('Chapters read', 'default'),
+            'reviews_written' => __('Reviews written', 'default'),
+            'published_works' => __('Published works', 'default'),
+            'words_written' => __('Words written', 'default'),
+            'best_streak' => __('Best streak', 'default'),
+            'seals_earned' => __('Seals earned', 'default'),
+            'chapters_published' => __('Chapters published', 'default'),
+            'total_reads' => __('Total story reads', 'default'),
+            'favorites_count' => __('Favorite stories', 'default'),
+            'prompt_entries' => __('Prompt entries', 'default'),
+            'communities_joined' => __('Communities', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_defaults')) {
+    /**
+     * @return list<string>
+     */
+    function hw_profile_user_stats_defaults(): array {
+        return [
+            'chapters_read',
+            'reviews_written',
+            'published_works',
+            'words_written',
+            'best_streak',
+            'seals_earned',
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_get')) {
+    /**
+     * @return list<string>
+     */
+    function hw_profile_user_stats_get(int $uid): array {
+        $catalog = hw_profile_user_stats_catalog();
+        $defaults = hw_profile_user_stats_defaults();
+        $saved = get_user_meta(absint($uid), 'hw_profile_selected_stats', true);
+        if (!is_array($saved) || empty($saved)) {
+            return $defaults;
+        }
+        $clean = [];
+        foreach ($saved as $k) {
+            $k = sanitize_key((string) $k);
+            if (isset($catalog[$k]) && !in_array($k, $clean, true)) {
+                $clean[] = $k;
+            }
+            if (count($clean) >= 6) {
+                break;
+            }
+        }
+        if (count($clean) < 3) {
+            foreach ($defaults as $d) {
+                if (!in_array($d, $clean, true)) {
+                    $clean[] = $d;
+                }
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+        }
+        return $clean;
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_save')) {
+    /**
+     * @param list<string> $keys
+     * @return list<string>
+     */
+    function hw_profile_user_stats_save(int $uid, array $keys): array {
+        $uid = absint($uid);
+        $catalog = hw_profile_user_stats_catalog();
+        $defaults = hw_profile_user_stats_defaults();
+        $clean = [];
+        foreach ($keys as $k) {
+            $k = sanitize_key((string) $k);
+            if (isset($catalog[$k]) && !in_array($k, $clean, true)) {
+                $clean[] = $k;
+            }
+            if (count($clean) >= 6) {
+                break;
+            }
+        }
+        if (count($clean) < 3) {
+            foreach ($defaults as $d) {
+                if (!in_array($d, $clean, true)) {
+                    $clean[] = $d;
+                }
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+        }
+        update_user_meta($uid, 'hw_profile_selected_stats', $clean);
+        return $clean;
+    }
+}
+
+if (!function_exists('hw_profile_user_total_words_written')) {
+    /**
+     * Total words across an author's published stories.
+     *
+     * @param list<int> $story_ids
+     */
+    function hw_profile_user_total_words_written(int $uid, array $story_ids = []): int {
+        $uid = absint($uid);
+        if ($uid <= 0) {
+            return 0;
+        }
+        $total = 0;
+        foreach ($story_ids as $sid) {
+            $sid = absint($sid);
+            if ($sid <= 0) {
+                continue;
+            }
+            $wc = (int) get_post_meta($sid, 'hw_story_word_count', true);
+            if ($wc <= 0) {
+                $wc = (int) get_post_meta($sid, 'word_count', true);
+            }
+            if ($wc > 0) {
+                $total += $wc;
+            }
+        }
+        if ($total <= 0) {
+            $meta_total = (int) get_user_meta($uid, 'hw_author_words_written', true);
+            if ($meta_total > 0) {
+                $total = $meta_total;
+            }
+        }
+        return max(0, $total);
     }
 }
 
@@ -239,6 +430,8 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
         $author_stats = isset($hero_stats['author']) && is_array($hero_stats['author']) ? array_values($hero_stats['author']) : [];
         $box_catalog = hw_profile_box_catalog();
         $box_layout = hw_profile_box_layout_get($uid);
+        $user_stats_catalog = hw_profile_user_stats_catalog();
+        $selected_user_stats = hw_profile_user_stats_get($uid);
         $owned_frames = [];
         if (function_exists('hw_cosmetics_inventory_list')) {
             foreach (hw_cosmetics_inventory_list($uid) as $inv_item) {
@@ -266,6 +459,7 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                 <button type="button" class="pf-customize-tab is-active" role="tab" aria-selected="true" data-hw-customize-section="identity"><?php esc_html_e('Identity', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="borders"><?php esc_html_e('Borders', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="banner"><?php esc_html_e('Banner', 'default'); ?></button>
+                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="stats"><?php esc_html_e('Stats', 'default'); ?></button>
             </div>
             <form class="pf-banner-edit__form" data-hw-profile-bio>
                 <input type="hidden" name="location" value="<?php echo esc_attr((string) ($cx['location'] ?? '')); ?>">
@@ -391,6 +585,19 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
 
                 <div class="pf-customize-panel" data-hw-customize-panel="banner" hidden>
                     <?php hw_profile_render_banner_customize_fieldset($config); ?>
+                </div>
+
+                <div class="pf-customize-panel" data-hw-customize-panel="stats" hidden>
+                    <div class="pf-customize-toggles pf-stats-picker-grid" data-hw-customize-stats-group>
+                        <?php foreach ($user_stats_catalog as $stat_key => $stat_label) :
+                            $is_checked = in_array($stat_key, $selected_user_stats, true);
+                        ?>
+                            <label class="pf-customize-toggle">
+                                <input type="checkbox" name="selected_stats[]" value="<?php echo esc_attr($stat_key); ?>"<?php checked($is_checked); ?> data-hw-stat-opt />
+                                <span><?php echo esc_html($stat_label); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
 
                 <div class="pf-customize-modal__foot">
