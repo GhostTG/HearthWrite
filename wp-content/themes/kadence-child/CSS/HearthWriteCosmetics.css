@@ -776,11 +776,60 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.hw-cosmetics-page .entry-content-wrap { padding-top: 0 !important; }
-  .hw-cosmetics.lib.md { padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem); }
-  .hw-cosmetics .lib-top { margin: 0 0 12px; gap: 8px; }
+  .hw-cosmetics.lib.md { padding: 12px 14px calc(var(--hw-phone-tab-h, 3.75rem) + 1rem); }
+  .hw-cosmetics .lib-top { margin: 0 0 10px; gap: 8px; }
   .hw-cosmetics .lib-top-r { gap: 8px; }
-  .hw-cosmetics .lib-h1 { font-size: 32px; }
+  .hw-cosmetics .lib-h1 { font-size: 30px; }
+  /* Single-row non-wrapping tabs (Shop | Loadout | Inventory) */
+  .hw-cosmetics .lib-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 4px;
+  }
+  .hw-cosmetics .lib-tabs::-webkit-scrollbar { display: none; }
+  .hw-cosmetics .lib-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .hw-cosmetics .lib-tab .lt { font-size: 17px; }
+  /* Compact Equipped summary + 3-column stat row so Shop catalog starts near fold */
+  .hw-cosmetics .m2c-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .hw-cosmetics .m2c-own {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+  .hw-cosmetics .m2c-hero .jc-stat {
+    padding: 10px 6px;
+    min-height: 0;
+    text-align: center;
+    justify-content: center;
+  }
+  .hw-cosmetics .m2c-hero .jc-stat b { font-size: 22px; }
+  .hw-cosmetics .m2c-hero .jc-stat span { font-size: 11.5px; }
+  /* 2-column mobile grid for avatar frames & compact flair cards */
+  .hw-cosmetics .m2c-grid--frames {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
   .hw-cosmetics :is(.cbtn.sm, select) { min-height: 44px; }
-  .hw-cosmetics .m2c-filters { flex-wrap: nowrap; overflow-x: auto; padding: 2px 18px 4px 2px; }
+  .hw-cosmetics .m2c-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 22px 4px 2px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
+  .hw-cosmetics .m2c-filters::-webkit-scrollbar { display: none; }
   .hw-cosmetics .m2c-filters select { flex: 0 0 auto; }
 }

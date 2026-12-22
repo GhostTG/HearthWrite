@@ -678,31 +678,59 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
   .hw-feed-app .lib-top-r { gap: 6px; }
   .hw-feed-app :is(.lib-top-r, .m2f-comp) .cbtn { padding-inline: 9px; font-size: 13px; }
   .hw-feed-app .m2f-mid { gap: 8px; }
-  .hw-feed-app .m2f-comp {
+  .hw-feed-app .m2f-comp.m2f-comp--collapsed {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 10px;
+    border: 1px solid var(--cline);
+    border-radius: var(--radius);
+    text-align: left;
+    cursor: pointer;
+  }
+  .hw-feed-app .m2f-comp--collapsed .md-ini { width: 34px; height: 34px; font-size: 12px; }
+  .hw-feed-app .m2f-comp__prompt {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--faint);
+    font: 500 14.5px/1.2 var(--ui);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hw-feed-app .m2f-comp__cta { min-height: 34px; padding: 0 12px; font-size: 12.5px; pointer-events: none; }
+  .hw-feed-app .m2f-comp.m2f-comp--expanded {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 36px minmax(0, 1fr);
     align-items: start;
     gap: 10px;
     padding: 12px;
   }
-  .hw-feed-app .m2f-comp > div { display: contents; }
-  .hw-feed-app .m2f-comp label { grid-column: 2 / -1; min-width: 0; }
-  .hw-feed-app .m2f-comp .m2-chips {
+  .hw-feed-app .m2f-comp--expanded > div:first-of-type { display: contents; }
+  .hw-feed-app .m2f-comp--expanded label { grid-column: 2 / -1; min-width: 0; }
+  .hw-feed-app .m2f-comp--expanded .m2-chips {
     grid-column: 1 / -1;
     min-width: 0;
-    padding: 2px 0;
+    padding: 2px 16px 2px 0;
     display: flex;
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 6px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
-  .hw-feed-app .m2f-comp > .cbtn.pri,
-  .hw-feed-app .m2f-comp > div > .cbtn.pri {
+  .hw-feed-app .m2f-comp--expanded .m2-chips::-webkit-scrollbar { display: none; }
+  .hw-feed-app .m2f-comp__actions {
     grid-column: 1 / -1;
-    width: 100%;
-    min-height: 44px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
   }
-  .hw-feed-app .m2f-comp textarea.e-in { min-height: 60px; padding: 10px 12px; font-size: 16px; }
+  .hw-feed-app .m2f-comp__actions .cbtn { min-height: 42px; padding-inline: 16px; }
+  .hw-feed-app .m2f-comp textarea.e-in { min-height: 76px; padding: 10px 12px; font-size: 16px; }
   .hw-feed-app .m2f-att { flex-wrap: wrap; grid-column: 1 / -1; }
   .hw-feed-app .m2f-att .cbtn { width: 100%; }
   .hw-feed-app .lib-tabs {

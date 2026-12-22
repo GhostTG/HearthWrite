@@ -1,5 +1,6 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { StoryTagPicker, type TaggedStoryOption } from "../../components/StoryTagPicker";
+import { useMediaMax } from "../../lib/useSwipeNav";
 
 const COMPOSER_TYPES: Array<[string, string]> = [
   ["writing_update", "Writing update"],
@@ -35,8 +36,29 @@ export function FeedComposer({
   posting,
   onSubmit,
 }: FeedComposerProps) {
+  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const [expanded, setExpanded] = useState(false);
+
+  if (phone && !expanded && !body.trim() && !story) {
+    return (
+      <button
+        type="button"
+        className="md-well m2f-comp m2f-comp--collapsed"
+        aria-label="Share a writing update"
+        onClick={() => {
+          setExpanded(true);
+          window.setTimeout(() => fieldRef.current?.focus(), 30);
+        }}
+      >
+        <span className="md-ini" aria-hidden="true">{mine || ""}</span>
+        <span className="m2f-comp__prompt">Share a writing update…</span>
+        <span className="cbtn pri sm m2f-comp__cta" aria-hidden="true">Post</span>
+      </button>
+    );
+  }
+
   return (
-    <div className="md-well m2f-comp" aria-label="Create a post">
+    <div className={`md-well m2f-comp${phone ? " m2f-comp--expanded" : ""}`} aria-label="Create a post">
       {mine ? <span className="md-ini" aria-hidden="true">{mine}</span> : <span className="md-ini" aria-hidden="true" />}
       <div>
         <label>
@@ -47,7 +69,7 @@ export function FeedComposer({
             value={body}
             onChange={(event) => onBodyChange(event.target.value)}
             placeholder="Share a writing update…"
-            rows={2}
+            rows={phone ? 3 : 2}
           />
         </label>
         <div className="m2-chips" role="group" aria-label="Post type">
@@ -65,14 +87,25 @@ export function FeedComposer({
           <StoryTagPicker restUrl={restUrl} value={story} onChange={onStoryChange} />
         </div>
       </div>
-      <button
-        type="button"
-        className="cbtn pri"
-        disabled={posting || !body.trim()}
-        onClick={onSubmit}
-      >
-        {posting ? "Posting…" : "Post"}
-      </button>
+      <div className="m2f-comp__actions">
+        {phone ? (
+          <button
+            type="button"
+            className="cbtn sm"
+            onClick={() => setExpanded(false)}
+          >
+            Cancel
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="cbtn pri"
+          disabled={posting || !body.trim()}
+          onClick={onSubmit}
+        >
+          {posting ? "Posting…" : "Post"}
+        </button>
+      </div>
     </div>
   );
 }

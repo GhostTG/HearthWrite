@@ -5,7 +5,7 @@
  * Alcove (top-left pill pager, standing book spines, right-flush rainy-night arched window &
  * stoneware incense censer resting on a pronounced 3D brass-rimmed shelf).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import type { ReadingRitualDTO } from "../../../types/home";
 import { Arrow, FollowGlyph, FollowingGlyph } from "../../../shared/h3/icons";
 import { OpenBookIcon as BookIcon } from "../../../shared/h3/discoveryIcons";
@@ -71,6 +71,7 @@ export function HeroCinematic({ stories, meta }: Props) {
   const [index, setIndex] = useState(0);
   const [spineCap, setSpineCap] = useState(7);
   const rootRef = useRef<HTMLElement | null>(null);
+  const touchStartX = useRef<number | null>(null);
   const kit = useWantToReadKit();
   const [reduce, setReduce] = useState(() => {
     if (typeof document !== "undefined") {
@@ -150,6 +151,19 @@ export function HeroCinematic({ stories, meta }: Props) {
 
   const step = useCallback((d: number) => go(cur + d), [cur, go]);
 
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null || n <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const dx = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) >= 42) {
+      step(dx < 0 ? 1 : -1);
+    }
+  };
+
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -182,7 +196,7 @@ export function HeroCinematic({ stories, meta }: Props) {
       tabIndex={0}
     >
       {/* Left Card: Soft Ambient Story Spotlight (Locked Mockup 44 / 39) */}
-      <div className="reading">
+      <div className="reading" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="fcv chcv" key={`cov-${story.id}`} aria-hidden={false}>
           <div className="cov">
             <CoverFace s={story} w={214} />
@@ -246,6 +260,21 @@ export function HeroCinematic({ stories, meta }: Props) {
                 {inLibrary ? <FollowingGlyph /> : <FollowGlyph />}
               </button>
             </div>
+            {n > 1 ? (
+              <div className="hero-phone-dots" role="tablist" aria-label="Featured stories">
+                {Array.from({ length: n }).map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === cur}
+                    aria-label={`Story ${i + 1} of ${n}`}
+                    className={`hero-phone-dot${i === cur ? " is-on" : ""}`}
+                    onClick={() => go(i)}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

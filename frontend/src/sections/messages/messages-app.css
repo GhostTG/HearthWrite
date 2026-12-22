@@ -357,12 +357,12 @@
 @media (max-width: 960px) {
   .hw-messages-app__shell {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
   .hw-messages-app--modern .hw-messages-app__layout--unified {
     grid-template-columns: 1fr;
     height: auto;
-    min-height: 520px;
+    min-height: 0;
   }
 }
 

@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
+import { useMediaMax } from "../../../lib/useSwipeNav";
 import type {
   CollectionsH3Payload,
   CollectionsH3Section,
@@ -214,6 +215,7 @@ function pickSpotlightGenreSlug(
  * and `Open story →` sits right-aligned on #1's stats row.
  */
 export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
+  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
   const spot = payload.genre_spotlight;
   const genres = useMemo(() => {
     return (spot?.genres || [])
@@ -342,7 +344,7 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
             </div>
           </div>
 
-          {companions.length ? (
+          {companions.length && !phone ? (
             <div className="gs-rest">
               {companions.map((s) => (
                 <a className="gs-cov" href={s.url || "#"} key={s.id} aria-label={decode(s.title)}>
@@ -353,9 +355,23 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
           ) : null}
         </div>
 
-        <Plank l={1} lx="30%" className="cplank gs-plank" />
+        {!phone ? <Plank l={1} lx="30%" className="cplank gs-plank" /> : null}
 
-        {companions.length ? (
+        {companions.length && phone ? (
+          <div className="gs-phone-rail" aria-label={`More in ${panel.label}`}>
+            {companions.map((s) => (
+              <a className="gs-phone-card" href={s.url || "#"} key={s.id}>
+                <span className="gs-phone-cov">
+                  <CoverFace s={s} w={128} />
+                </span>
+                <b className="gs-phone-title">{decode(s.title)}</b>
+                <CapStats card={s} />
+              </a>
+            ))}
+          </div>
+        ) : null}
+
+        {companions.length && !phone ? (
           <div className="gs-under">
             <div className="gs-under-spacer" aria-hidden="true" />
             <div className="gs-a-meta">

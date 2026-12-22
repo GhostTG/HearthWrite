@@ -649,5 +649,8 @@ html.hw-h3-home .hw-h3 #upd .lnk {
   html.hw-h3-home .hw-h3 .books--cin .cap .t a {
     font-size: 15px;
     line-height: 1.18;
+    max-height: 2.4em;
+    min-height: 0 !important;
+    overflow: hidden;
   }
 }

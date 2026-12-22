@@ -365,6 +365,83 @@
   .hw-h3 :is(.ch-lead .ch-tl, .gs-lead-copy h3) { font-size: clamp(1.35rem, 6.2vw, 1.75rem); line-height: 1.05; }
   .hw-h3 .ch-blurb { max-width: none; }
   .hw-h3 .ch-acts .ch-btn { padding-inline: 12px; }
+  /* Unified touch-scroll Clay rails for Collections Hero (#2-#7) & Genre Spotlight companions */
+  .hw-h3 .ch-phone-rail,
+  .hw-h3 .gs-phone-rail {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 12px;
+    padding: 4px 2px 2px;
+    border-top: 1px solid var(--cline-soft);
+    padding-top: 14px;
+  }
+  .hw-h3 .ch-phone-rail::-webkit-scrollbar,
+  .hw-h3 .gs-phone-rail::-webkit-scrollbar { display: none; }
+  .hw-h3 .ch-phone-card,
+  .hw-h3 .gs-phone-card {
+    flex: 0 0 124px;
+    width: 124px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scroll-snap-align: start;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .hw-h3 .ch-phone-cov,
+  .hw-h3 .gs-phone-cov {
+    position: relative;
+    display: block;
+    width: 124px;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--jacket);
+    overflow: hidden;
+    box-shadow: var(--clay-cover);
+    background: var(--well);
+  }
+  .hw-h3 .ch-phone-cov :is(img, .ccov),
+  .hw-h3 .gs-phone-cov :is(img, .ccov) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hw-h3 .ch-phone-rk {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 0 0 var(--jacket) 0;
+    background: var(--cbtn);
+    color: var(--pri-ink);
+    font: 700 12px / 1 var(--ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .hw-h3 .ch-phone-title,
+  .hw-h3 .gs-phone-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font: 600 14.5px / 1.2 var(--disp);
+    max-height: 2.42em;
+    color: var(--text);
+  }
+  .hw-h3 :is(.ch-phone-card, .gs-phone-card) .cap-stats {
+    gap: 8px;
+    margin-top: 0;
+  }
 }
 @media (max-width: 640px) {
   .hw-h3 .ch-mini-grid {
