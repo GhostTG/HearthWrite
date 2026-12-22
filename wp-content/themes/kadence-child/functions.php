@@ -951,6 +951,7 @@ if (!function_exists('kchw_hw_load_auth')) {
             return;
         }
         kchw_hw_require_child_php('HearthWriteAuth.php');
+        kchw_hw_require_child_php('HearthWriteAuthGoogle.php');
         $loaded = true;
     }
 }
