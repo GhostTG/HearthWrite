@@ -597,11 +597,6 @@ if (!function_exists('hw_render_global_nav')) {
     kchw_hw_require_child_php('HearthWriteGlobalNav.php');
 }
 
-add_action('wp_enqueue_scripts', static function () {
-    $script = 'JS/HearthWriteCursorFx.js';
-    wp_enqueue_script('hw-cursor-fx', kchw_hw_child_asset_uri($script), [], kchw_hw_child_asset_ver($script), true);
-}, 99);
-
 if (!function_exists('hw_frontend_enqueue_island')) {
     kchw_hw_require_child_php('HearthWriteFrontendAssets.php');
 }

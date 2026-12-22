@@ -613,6 +613,55 @@
   pointer-events: none;
 }
 
+.hw-desk .atlas-3d-warn-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--room) 76%, transparent);
+}
+
+.hw-desk .atlas-3d-warn-modal {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--desk-line);
+  box-shadow: var(--raised);
+  color: var(--hw-rp-text, var(--text));
+  font-family: var(--ui);
+}
+
+.hw-desk .atlas-3d-warn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hw-desk .atlas-3d-warn-head h3 {
+  margin: 0;
+  font: 600 22px/1.15 var(--disp);
+  color: var(--hw-rp-text, var(--text));
+}
+
+.hw-desk .atlas-3d-warn-copy {
+  margin: 0;
+  color: var(--desk-muted);
+  font: 500 14px/1.5 var(--ui);
+}
+
+.hw-desk .atlas-3d-warn-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
 .hw-desk .atlas-3d-loading,
 .hw-desk .atlas-3d-fallback {
   display: grid;

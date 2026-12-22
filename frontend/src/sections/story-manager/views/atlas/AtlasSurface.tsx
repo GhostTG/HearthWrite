@@ -90,6 +90,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [hoveredOpId, setHoveredOpId] = useState<string | null>(null);
   const [previewOp, setPreviewOp] = useState<SculptOp | null>(null);
   const [spacePanning, setSpacePanning] = useState(false);
+  const [warn3dOpen, setWarn3dOpen] = useState(false);
   const [submapMenu, setSubmapMenu] = useState<{ left: number; top: number; xPct: number; yPct: number } | null>(null);
   const rightClickRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const savedSculptOps = useMemo(() => parseSculptOps(map.attrs.sculpt_ops), [map.attrs.sculpt_ops]);
@@ -1187,6 +1188,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               className={viewMode === mode ? "on" : undefined}
               aria-pressed={viewMode === mode}
               onClick={() => {
+                if (mode !== "2d" && viewMode === "2d" && preset !== "world" && preset !== "orbital") {
+                  setWarn3dOpen(true);
+                  return;
+                }
                 setViewMode(mode);
                 if (mode !== "2d") {
                   setSculptMode(false);
@@ -1480,6 +1485,51 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }}
         onCharacter={setCharacter}
         onCompare={() => { setPlaying(false); setCompare(compare === null ? playhead : null); }} /> : null}
+      {warn3dOpen ? (
+        <div
+          className="atlas-3d-warn-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="atlas-3d-warn-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setWarn3dOpen(false);
+          }}
+        >
+          <div className="atlas-3d-warn-modal">
+            <div className="atlas-3d-warn-head">
+              <h3 id="atlas-3d-warn-title">Experimental 3D View</h3>
+              <button
+                type="button"
+                className="btn sm"
+                aria-label="Dismiss warning"
+                onClick={() => setWarn3dOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="atlas-3d-warn-copy">
+              3D view is currently experimental and has not yet been optimized for maps other than World and Solar System maps. Layouts, lighting, and performance may vary.
+            </p>
+            <div className="atlas-3d-warn-actions">
+              <button type="button" className="btn sm" onClick={() => setWarn3dOpen(false)}>
+                Stay in 2D
+              </button>
+              <button
+                type="button"
+                className="btn sm pri"
+                onClick={() => {
+                  setWarn3dOpen(false);
+                  setViewMode("3d");
+                  setSculptMode(false);
+                  setList(false);
+                }}
+              >
+                Continue to 3D
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
