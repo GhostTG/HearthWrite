@@ -560,7 +560,7 @@ function hw_cp_load_rgba_gd(string $path): ?array {
             ];
         }
     }
-    imagedestroy($im);
+    unset($im);
     return [$w, $h, $px];
 }
 

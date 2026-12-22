@@ -346,7 +346,11 @@ if (!function_exists('hw_auth_register_shortcode')) {
         if ($step === 'choose_username' && function_exists('hw_auth_google_pending_get')) {
             $pending = hw_auth_google_pending_get();
             if ($pending) {
-                $cancel_url = add_query_arg('action', 'hw_google_cancel', admin_url('admin-post.php'));
+                $cancel_url = wp_nonce_url(
+                    add_query_arg('action', 'hw_google_cancel', admin_url('admin-post.php')),
+                    'hw_google_cancel',
+                    'hw_google_cancel_nonce'
+                );
                 ob_start();
                 ?>
                 <section class="hw-auth hw-auth--register hw-auth--choose-username" aria-label="<?php esc_attr_e('Choose your username', 'default'); ?>">

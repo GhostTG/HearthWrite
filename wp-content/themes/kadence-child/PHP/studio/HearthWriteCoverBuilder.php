@@ -189,8 +189,9 @@ add_action('wp_ajax_hw_story_manager_upload_image', static function () {
     if (empty($_FILES['image']) || !is_array($_FILES['image'])) {
         wp_send_json_error(['message' => __('No image file received.', 'default')], 400);
     }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via is_uploaded_file() and wp_handle_upload().
     $file = $_FILES['image'];
-    if (!empty($file['error'])) {
+    if (!empty($file['error']) || empty($file['tmp_name']) || !is_uploaded_file((string) $file['tmp_name'])) {
         wp_send_json_error(['message' => __('Image upload failed.', 'default')], 400);
     }
     $size = isset($file['size']) ? (int) $file['size'] : 0;

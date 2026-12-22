@@ -278,10 +278,11 @@ add_action('wp_ajax_hw_author_announcement_publish', static function () {
     if (function_exists('hw_notifications_insert') && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $inter_table)) === $inter_table) {
         $follower_keys = $wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT reader_key FROM %i
-             WHERE story_id = %d AND interaction_type = 'follow' AND reader_key LIKE 'user_%%'
+             WHERE story_id = %d AND interaction_type = 'follow' AND reader_key LIKE %s
              LIMIT 1000",
             $inter_table,
-            $story_id
+            $story_id,
+            $wpdb->esc_like('user_') . '%'
         ));
         $story_title = (string) get_the_title($story_id);
         $story_url = (string) get_permalink($story_id);

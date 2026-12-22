@@ -318,7 +318,9 @@ add_action('wp_ajax_hw_author_membership_save_tiers', static function () {
     if ($uid <= 0) {
         wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
     }
-    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers']) ? wp_unslash($_POST['tiers']) : [];
+    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers'])
+        ? map_deep(wp_unslash($_POST['tiers']), 'sanitize_text_field')
+        : [];
     $clean = [];
     foreach (array_slice($raw_tiers, 0, 3) as $idx => $t) {
         if (!is_array($t)) {
