@@ -184,6 +184,19 @@ if (!function_exists('hw_story_clay_related_html')) {
         if (empty($ids)) {
             return '';
         }
+        if (function_exists('_prime_post_caches')) {
+            _prime_post_caches($ids, true, true);
+            $thumb_ids = [];
+            foreach ($ids as $rid) {
+                $tid = (int) get_post_meta($rid, '_thumbnail_id', true);
+                if ($tid > 0) {
+                    $thumb_ids[] = $tid;
+                }
+            }
+            if (!empty($thumb_ids)) {
+                _prime_post_caches(array_values(array_unique($thumb_ids)), false, true);
+            }
+        }
         $cards = '';
         foreach ($ids as $rid) {
             $cover = get_the_post_thumbnail_url($rid, 'medium');
