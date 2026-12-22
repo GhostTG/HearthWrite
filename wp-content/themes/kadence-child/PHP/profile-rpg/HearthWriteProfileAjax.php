@@ -303,6 +303,18 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
         }
     }
 
+    if (function_exists('hw_profile_user_stats_save')) {
+        if (isset($_POST['selected_stats']) && is_array($_POST['selected_stats'])) {
+            $sel_stats = array_map('sanitize_key', wp_unslash($_POST['selected_stats']));
+            hw_profile_user_stats_save($uid, $sel_stats);
+        } elseif (isset($_POST['selected_stats_csv'])) {
+            $sel_stats = array_filter(array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['selected_stats_csv'])))));
+            if (!empty($sel_stats)) {
+                hw_profile_user_stats_save($uid, $sel_stats);
+            }
+        }
+    }
+
     wp_send_json_success([
         'bio' => $bio,
         'tagline' => $tagline,
@@ -350,7 +362,71 @@ add_action('wp_ajax_hw_profile_save_layout', static function () {
         }
         update_user_meta($uid, 'hw_profile_hidden_boxes', array_values(array_unique($valid_h)));
     }
+    if (isset($_POST['box_spans'])) {
+        $raw_spans = wp_unslash((string) $_POST['box_spans']);
+        $decoded = json_decode($raw_spans, true);
+        $clean_spans = ['reader' => [], 'author' => []];
+        $allowed_map = [
+            'reader' => $reader_allowed,
+            'author' => $author_allowed,
+        ];
+        if (is_array($decoded)) {
+            foreach (['reader', 'author'] as $mode) {
+                if (!empty($decoded[$mode]) && is_array($decoded[$mode])) {
+                    foreach ($decoded[$mode] as $k => $v) {
+                        $k = sanitize_key((string) $k);
+                        $n = absint($v);
+                        if (in_array($k, $allowed_map[$mode], true) && in_array($n, [1, 2, 3], true)) {
+                            $clean_spans[$mode][$k] = $n;
+                        }
+                    }
+                }
+            }
+        }
+        update_user_meta($uid, 'hw_profile_box_spans', $clean_spans);
+    }
     wp_send_json_success(['ok' => true]);
+});
+
+add_filter('hw_ajax_action_registry', static function (array $registry): array {
+    $registry['hw_profile_save_selected_stats'] = ['limit' => 30];
+    return $registry;
+});
+
+add_action('wp_ajax_hw_profile_save_selected_stats', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('profile_save_selected_stats', 30, 300);
+    }
+    if (!function_exists('hw_profile_user_stats_save') || !function_exists('hw_profile_user_stats_catalog')) {
+        wp_send_json_error(['message' => __('Stats customization unavailable.', 'default')], 500);
+    }
+    $uid = get_current_user_id();
+    $raw = [];
+    if (isset($_POST['stats']) && is_array($_POST['stats'])) {
+        $raw = array_map('sanitize_key', wp_unslash($_POST['stats']));
+    } elseif (isset($_POST['stats_csv'])) {
+        $raw = array_filter(array_map('sanitize_key', explode(',', sanitize_text_field(wp_unslash((string) $_POST['stats_csv'])))));
+    }
+    $catalog = hw_profile_user_stats_catalog();
+    $valid = [];
+    foreach ($raw as $k) {
+        if (isset($catalog[$k]) && !in_array($k, $valid, true)) {
+            $valid[] = $k;
+        }
+    }
+    if (count($valid) < 3 || count($valid) > 6) {
+        wp_send_json_error(['message' => __('Choose between 3 and 6 stats to display.', 'default')], 400);
+    }
+    $saved = hw_profile_user_stats_save($uid, $valid);
+    wp_send_json_success([
+        'ok' => true,
+        'stats' => $saved,
+        'message' => __('Stats updated.', 'default'),
+    ]);
 });
 
 add_action('wp_ajax_hw_profile_set_display_mode', static function () {
@@ -423,7 +499,10 @@ add_action('wp_ajax_hw_profile_upload_banner', static function () {
     }
     $upload = hw_profile_handle_banner_upload();
     if (empty($upload['ok'])) {
-        wp_send_json_error(['message' => (string) ($upload['error'] ?? __('Could not upload banner.', 'default'))]);
+        wp_send_json_error([
+            'message' => (string) ($upload['error'] ?? __('Could not upload banner.', 'default')),
+            'held' => !empty($upload['held']),
+        ]);
     }
     $attachment_id = (int) ($upload['attachment_id'] ?? 0);
     $prev = hw_profile_banner_attachment_id($uid);
@@ -443,7 +522,8 @@ add_action('wp_ajax_hw_profile_upload_banner', static function () {
     wp_send_json_success([
         'attachment_id' => $attachment_id,
         'url' => (string) ($upload['url'] ?? ''),
-        'message' => __('Banner uploaded.', 'default'),
+        'approved' => !empty($upload['approved']),
+        'message' => (string) ($upload['message'] ?? __('Banner approved and applied.', 'default')),
     ]);
 });
 

@@ -278,9 +278,189 @@ if (!function_exists('hw_profile_banner_hero_attrs')) {
     }
 }
 
+if (!function_exists('hw_profile_banner_local_nsfw_check')) {
+    /**
+     * Lightweight local safety heuristic for profile banners when no external
+     * moderation API is configured. Flags obvious NSFW filenames/metadata or
+     * extreme close-up skin-tone dominance while auto-approving normal banners.
+     *
+     * @return array{flagged:bool,reason:string}
+     */
+    function hw_profile_banner_local_nsfw_check(string $file_path, string $original_name, string $mime): array {
+        $block_pattern = '/\b(nsfw|porn|porno|xxx|hentai|nude|nudes|nudity|explicit|erotica|gore|r34|rule34|lewd|fetish|ecchi)\b/i';
+        $normalized_name = str_replace(['_', '-', '.'], ' ', $original_name);
+        if ($normalized_name !== '' && preg_match($block_pattern, $normalized_name)) {
+            return ['flagged' => true, 'reason' => 'filename_policy'];
+        }
+
+        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($file_path, 'IFD0,COMMENT', true);
+            if (is_array($exif)) {
+                $flat = wp_json_encode($exif);
+                if (is_string($flat) && preg_match($block_pattern, str_replace(['_', '-'], ' ', $flat))) {
+                    return ['flagged' => true, 'reason' => 'metadata_policy'];
+                }
+            }
+        }
+
+        if (!function_exists('imagecreatetruecolor') || !function_exists('imagecopyresampled')) {
+            return ['flagged' => false, 'reason' => ''];
+        }
+
+        $src = null;
+        if ($mime === 'image/jpeg' && function_exists('imagecreatefromjpeg')) {
+            $src = @imagecreatefromjpeg($file_path);
+        } elseif ($mime === 'image/png' && function_exists('imagecreatefrompng')) {
+            $src = @imagecreatefrompng($file_path);
+        } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+            $src = @imagecreatefromwebp($file_path);
+        }
+        if (!$src) {
+            return ['flagged' => false, 'reason' => ''];
+        }
+
+        $src_w = imagesx($src);
+        $src_h = imagesy($src);
+        if ($src_w <= 0 || $src_h <= 0) {
+            imagedestroy($src);
+            return ['flagged' => false, 'reason' => ''];
+        }
+
+        $sample_w = 96;
+        $sample_h = 48;
+        $thumb = imagecreatetruecolor($sample_w, $sample_h);
+        if (!$thumb) {
+            imagedestroy($src);
+            return ['flagged' => false, 'reason' => ''];
+        }
+        imagecopyresampled($thumb, $src, 0, 0, 0, 0, $sample_w, $sample_h, $src_w, $src_h);
+        imagedestroy($src);
+
+        $total_px = $sample_w * $sample_h;
+        $skin_px = 0;
+        $center_total = 0;
+        $center_skin = 0;
+        $y_sum = 0.0;
+        $y_sq_sum = 0.0;
+
+        $cx0 = (int) floor($sample_w * 0.2);
+        $cx1 = (int) ceil($sample_w * 0.8);
+        $cy0 = (int) floor($sample_h * 0.2);
+        $cy1 = (int) ceil($sample_h * 0.8);
+
+        for ($y = 0; $y < $sample_h; $y++) {
+            for ($x = 0; $x < $sample_w; $x++) {
+                $rgb = imagecolorat($thumb, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+
+                $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
+                $cb = 128.0 - 0.168736 * $r - 0.331264 * $g + 0.5 * $b;
+                $cr = 128.0 + 0.5 * $r - 0.418688 * $g - 0.081312 * $b;
+
+                $y_sum += $lum;
+                $y_sq_sum += $lum * $lum;
+
+                $is_skin = (
+                    $lum > 45.0 && $lum < 235.0
+                    && $cb >= 77.0 && $cb <= 127.0
+                    && $cr >= 133.0 && $cr <= 173.0
+                    && $r > 95 && $g > 40 && $b > 20
+                    && $r > $g && $r > $b
+                    && abs($r - $g) > 15
+                );
+
+                if ($is_skin) {
+                    $skin_px++;
+                }
+                if ($x >= $cx0 && $x < $cx1 && $y >= $cy0 && $y < $cy1) {
+                    $center_total++;
+                    if ($is_skin) {
+                        $center_skin++;
+                    }
+                }
+            }
+        }
+        imagedestroy($thumb);
+
+        $mean_y = $y_sum / max(1, $total_px);
+        $variance_y = max(0.0, ($y_sq_sum / max(1, $total_px)) - ($mean_y * $mean_y));
+        $std_y = sqrt($variance_y);
+
+        $skin_ratio = $skin_px / max(1, $total_px);
+        $center_ratio = $center_skin / max(1, $center_total);
+
+        // Require meaningful tonal variance (avoids flagging flat terracotta/walnut gradients)
+        // and high skin-tone dominance across both the full banner and central region.
+        if ($std_y >= 12.0 && $skin_ratio >= 0.58 && $center_ratio >= 0.62) {
+            return ['flagged' => true, 'reason' => 'explicit_content_heuristic'];
+        }
+
+        return ['flagged' => false, 'reason' => ''];
+    }
+}
+
+if (!function_exists('hw_profile_banner_strip_and_reencode')) {
+    /**
+     * Re-encode an uploaded banner to strip EXIF metadata and trailing payloads.
+     */
+    function hw_profile_banner_strip_and_reencode(string $file_path, string $mime): bool {
+        if ($file_path === '' || !is_readable($file_path) || !is_writable($file_path)) {
+            return false;
+        }
+        if (class_exists('Imagick')) {
+            try {
+                $im = new Imagick($file_path);
+                $im->stripImage();
+                if ($mime === 'image/jpeg') {
+                    $im->setImageCompressionQuality(88);
+                } elseif ($mime === 'image/webp') {
+                    $im->setImageCompressionQuality(86);
+                }
+                $ok = $im->writeImage($file_path);
+                $im->clear();
+                $im->destroy();
+                return (bool) $ok;
+            } catch (Exception $e) {
+                // Fall through to GD.
+            }
+        }
+
+        if ($mime === 'image/jpeg' && function_exists('imagecreatefromjpeg') && function_exists('imagejpeg')) {
+            $img = @imagecreatefromjpeg($file_path);
+            if ($img) {
+                $ok = @imagejpeg($img, $file_path, 88);
+                imagedestroy($img);
+                return (bool) $ok;
+            }
+        } elseif ($mime === 'image/png' && function_exists('imagecreatefrompng') && function_exists('imagepng')) {
+            $img = @imagecreatefrompng($file_path);
+            if ($img) {
+                imagealphablending($img, false);
+                imagesavealpha($img, true);
+                $ok = @imagepng($img, $file_path, 6);
+                imagedestroy($img);
+                return (bool) $ok;
+            }
+        } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp') && function_exists('imagewebp')) {
+            $img = @imagecreatefromwebp($file_path);
+            if ($img) {
+                imagealphablending($img, false);
+                imagesavealpha($img, true);
+                $ok = @imagewebp($img, $file_path, 86);
+                imagedestroy($img);
+                return (bool) $ok;
+            }
+        }
+
+        return false;
+    }
+}
+
 if (!function_exists('hw_profile_handle_banner_upload')) {
     /**
-     * @return array{ok:bool,attachment_id?:int,url?:string,error?:string}
+     * @return array{ok:bool,approved?:bool,held?:bool,attachment_id?:int,url?:string,message?:string,error?:string}
      */
     function hw_profile_handle_banner_upload() {
         check_ajax_referer('hw_story_nonce', 'nonce');
@@ -295,33 +475,80 @@ if (!function_exists('hw_profile_handle_banner_upload')) {
             'name' => isset($_FILES['banner']['name']) ? sanitize_file_name(wp_unslash((string) $_FILES['banner']['name'])) : '',
         ];
         $max_bytes = 3 * 1024 * 1024;
-        if ((int) ($file['size'] ?? 0) > $max_bytes) {
+        if ((int) ($file['size'] ?? 0) <= 0 || (int) ($file['size'] ?? 0) > $max_bytes) {
             return ['ok' => false, 'error' => __('Banner must be 3MB or smaller.', 'default')];
         }
 
         $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
+        $finfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
+        $mime = $finfo ? (string) finfo_file($finfo, $file['tmp_name']) : '';
         if ($finfo) {
             finfo_close($finfo);
         }
-        if (!in_array($mime, $allowed, true)) {
+        $checked_type = wp_check_filetype_and_ext($file['tmp_name'], $file['name'], [
+            'jpg|jpeg|jpe' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+        ]);
+        $ext_mime = is_array($checked_type) ? (string) ($checked_type['type'] ?? '') : '';
+        if ($mime === '' && $ext_mime !== '') {
+            $mime = $ext_mime;
+        }
+        if (!in_array($mime, $allowed, true) || ($ext_mime !== '' && $ext_mime !== $mime)) {
             return ['ok' => false, 'error' => __('Banner must be JPG, PNG, or WebP.', 'default')];
         }
 
         $size = @getimagesize($file['tmp_name']);
-        if (is_array($size)) {
-            $width = (int) ($size[0] ?? 0);
-            $height = (int) ($size[1] ?? 0);
-            if ($width < 900 || $height < 280) {
-                return ['ok' => false, 'error' => __('Banner should be at least 900×280 pixels.', 'default')];
-            }
+        if (!is_array($size) || empty($size[0]) || empty($size[1])) {
+            return ['ok' => false, 'error' => __('Banner image could not be verified.', 'default')];
+        }
+        $width = (int) $size[0];
+        $height = (int) $size[1];
+        if ($width < 900 || $height < 280) {
+            return ['ok' => false, 'error' => __('Banner should be at least 900×280 pixels.', 'default')];
+        }
+        if ($width > 8000 || $height > 8000) {
+            return ['ok' => false, 'error' => __('Banner dimensions are too large.', 'default')];
         }
 
         $screen = function_exists('hw_media_screen_file')
             ? hw_media_screen_file((string) $file['tmp_name'], 'banner')
             : ['pass' => true, 'flagged' => false, 'held' => false, 'reason' => '', 'provider' => 'none'];
-        $held = function_exists('hw_media_screen_failed') && hw_media_screen_failed($screen);
+
+        $provider = (string) ($screen['provider'] ?? 'none');
+        $reason = (string) ($screen['reason'] ?? '');
+
+        // Respect an active remote moderation API verdict. When unconfigured/local,
+        // run our lightweight local NSFW safety filter so clean banners auto-approve
+        // immediately instead of always being held in unscreened_hold.
+        if ($provider === 'remote') {
+            $held = function_exists('hw_media_screen_failed') && hw_media_screen_failed($screen);
+        } elseif ($reason === 'invalid_image' || $reason === 'too_small') {
+            return ['ok' => false, 'error' => __('Banner image failed validation.', 'default')];
+        } else {
+            $local_check = hw_profile_banner_local_nsfw_check((string) $file['tmp_name'], (string) $file['name'], $mime);
+            if (!empty($local_check['flagged'])) {
+                $screen = [
+                    'pass' => false,
+                    'flagged' => true,
+                    'held' => true,
+                    'reason' => (string) ($local_check['reason'] ?? 'local_safety'),
+                    'provider' => 'local_banner_safety',
+                    'context' => 'banner',
+                ];
+                $held = true;
+            } else {
+                $screen = [
+                    'pass' => true,
+                    'flagged' => false,
+                    'held' => false,
+                    'reason' => '',
+                    'provider' => 'local_banner_safety',
+                    'context' => 'banner',
+                ];
+                $held = false;
+            }
+        }
 
         require_once ABSPATH . 'wp-admin/includes/file.php';
         require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -346,10 +573,17 @@ if (!function_exists('hw_profile_handle_banner_upload')) {
             }
             return [
                 'ok' => false,
+                'approved' => false,
                 'held' => true,
                 'attachment_id' => (int) $attachment_id,
-                'error' => __('Banner held for platform review and was not applied.', 'default'),
+                'error' => __('Banner was flagged by our safety filter and held for moderator review.', 'default'),
             ];
+        }
+
+        // Re-encode approved banner to strip EXIF and embedded payloads.
+        $attached_path = get_attached_file((int) $attachment_id);
+        if (is_string($attached_path) && $attached_path !== '') {
+            hw_profile_banner_strip_and_reencode($attached_path, $mime);
         }
 
         $url = wp_get_attachment_image_url((int) $attachment_id, 'large');
@@ -359,8 +593,11 @@ if (!function_exists('hw_profile_handle_banner_upload')) {
 
         return [
             'ok' => true,
+            'approved' => true,
+            'held' => false,
             'attachment_id' => (int) $attachment_id,
             'url' => $url ? (string) $url : '',
+            'message' => __('Banner approved and applied.', 'default'),
         ];
     }
 }
