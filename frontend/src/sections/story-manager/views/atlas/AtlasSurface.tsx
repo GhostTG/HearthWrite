@@ -84,7 +84,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [sculptStamp, setSculptStamp] = useState<StampKind>("peak");
   const [autoCycleVariants, setAutoCycleVariants] = useState(true);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
-  const [snapBorders, setSnapBorders] = useState(true);
+  const [snapBorders, setSnapBorders] = useState(false);
   const [sculptPicking, setSculptPicking] = useState(false);
   const [isSculpting, setIsSculpting] = useState(false);
   const [selectedOpId, setSelectedOpId] = useState<string | null>(null);
@@ -755,6 +755,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           setSelectedOpId(hit.id ?? null);
           event.currentTarget.setPointerCapture(event.pointerId);
           sculptingRef.current = true;
+          setIsSculpting(true);
           dragObjRef.current = {
             id: hit.id ?? "",
             startX: rawPt.x,
@@ -775,6 +776,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       if (editMode === "erase") {
         event.currentTarget.setPointerCapture(event.pointerId);
         sculptingRef.current = true;
+        setIsSculpting(true);
         const hitIdx = hitTestSculptOp(canvasOpsRef.current, rawPt.x, rawPt.y, frame.scale);
         if (hitIdx >= 0) {
           const hit = canvasOpsRef.current[hitIdx];
@@ -790,39 +792,20 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // 3. SINGLE-CLICK ASSET PLACEMENT (never sprays on drag, prevents duplicate stacking/clipping!)
+      // 3. SINGLE-CLICK ASSET PLACEMENT (lands at exact clicked coordinate matching preview ghost 1:1)
       if (activeDef.mode === "asset") {
-        let placeX = pt.x;
-        let placeY = pt.y;
-        const baseOps = sculptOpsRef.current.filter((existing) => {
-          if (existing.k === "blank" || existing.k === "clear_zone" || existing.pts || existing.w) return true;
-          // If clicking almost the exact center of an existing asset (< 1.1% map width), replace it cleanly instead of stacking
-          return Math.hypot(placeX - existing.x, placeY - existing.y) >= 0.011;
-        });
-        // Gently separate from immediate overlapping neighbors so 2D/3D meshes don't clip through each other
-        for (const existing of baseOps) {
-          if (existing.k === "blank" || existing.k === "clear_zone" || existing.pts || existing.w) continue;
-          const minDist = (sculptRadius + existing.r) * 0.36;
-          const dx = placeX - existing.x;
-          const dy = placeY - existing.y;
-          const d = Math.hypot(dx, dy);
-          if (d > 0.001 && d < minDist) {
-            placeX = Math.max(0.02, Math.min(0.98, existing.x + (dx / d) * minDist));
-            placeY = Math.max(0.02, Math.min(0.98, existing.y + (dy / d) * minDist));
-          }
-        }
         const op: SculptOp = {
           id: nextOpId("asset"),
           k: effectiveBrush,
-          x: placeX,
-          y: placeY,
+          x: pt.x,
+          y: pt.y,
           r: sculptRadius,
           s: 1,
           ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
           ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
           ...(activeVariant ? { a: activeVariant.id } : {}),
         };
-        commitOps([...baseOps, op]);
+        commitOps([...sculptOpsRef.current, op]);
         if (autoCycleVariants && activeVariants.length > 1) {
           setSelectedVariantIdx((idx) => (idx + 1) % activeVariants.length);
         }
@@ -985,9 +968,9 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      // Area brush drag
+      // Area brush drag (spacing scales with brush radius to prevent redundant dab floods)
       if (activeDef.mode === "area") {
-        const step = 0.022;
+        const step = Math.max(0.014, sculptRadius * 0.35);
         if (!lastSculptPt.current || Math.hypot(pt.x - lastSculptPt.current.x, pt.y - lastSculptPt.current.y) >= step) {
           applyAreaBrushAt(pt.x, pt.y);
         }

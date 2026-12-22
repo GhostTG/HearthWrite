@@ -36,10 +36,12 @@ const WORLD_BASE_OP_KINDS = new Set([
   "raise", "lower", "smooth", "water", "biome", "stamp", "blank", "clear_zone",
 ]);
 
-function baseOpsSignature(preset: AtlasBase, ops?: SculptOp[]): string {
+function baseOpsSignature(preset: AtlasBase, ops?: SculptOp[], interactive = false): string {
   if (!ops?.length) return "";
   const parts: string[] = [];
-  const bakesOpsIntoBase = preset === "city" || preset === "floorplan" || preset === "dungeon";
+  // During active drag/sculpt on procedural maps, skip re-baking user ops into the base canvas
+  // so moving/placing objects stays 60fps; full pre-lighting bake runs once on pointerUp.
+  const bakesOpsIntoBase = !interactive && (preset === "city" || preset === "floorplan" || preset === "dungeon");
   for (let i = 0; i < ops.length; i++) {
     const o = ops[i];
     if (preset === "world") {
@@ -122,7 +124,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
       p.interactive ? "1" : "0",
       hiRes ? "hi" : "lo",
       paletteSignature(palette),
-      baseOpsSignature(p.preset, p.sculptOps),
+      baseOpsSignature(p.preset, p.sculptOps, Boolean(p.interactive)),
     ].join("||");
 
     let baseCanvas = baseCacheRef.current?.key === cacheKey ? baseCacheRef.current.canvas : null;
@@ -171,7 +173,10 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
         } else if (hasBlankOp(p.sculptOps)) {
           renderBlankBase2D(bctx, p.preset);
         } else {
-          renderers[p.preset](scene);
+          const baseScene = p.interactive && (p.preset === "city" || p.preset === "floorplan" || p.preset === "dungeon")
+            ? { ...scene, sculptOps: p.sculptOps?.filter((o) => o.k === "blank" || o.k === "clear_zone") }
+            : scene;
+          renderers[p.preset](baseScene);
         }
         baseCacheRef.current = { key: cacheKey, canvas: baseCanvas };
       }
@@ -185,6 +190,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     if (p.preset !== "image" && p.preset !== "sketch") {
       const bakedPreLighting =
+        !p.interactive &&
         !hasBlankOp(p.sculptOps) &&
         (p.preset === "city" || p.preset === "floorplan" || p.preset === "dungeon");
       if (bakedPreLighting) {

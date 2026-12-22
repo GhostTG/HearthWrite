@@ -678,7 +678,7 @@ export function snapVertexToGeography(
   sim: WorldSimulation,
   xPct: number,
   yPct: number,
-  maxSearchPct = 4.5,
+  maxSearchPct = 1.8,
 ): [number, number] {
   const { cols, rows, heights, riverMask, ridges } = sim;
   const cx = Math.max(1, Math.min(cols - 2, Math.round((xPct / 100) * (cols - 1))));

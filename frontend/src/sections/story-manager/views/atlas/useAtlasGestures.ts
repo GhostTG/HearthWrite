@@ -141,7 +141,10 @@ export function useAtlasGestures(p: AtlasGestureParams) {
   function move(event: PointerEvent) {
     const current = gesture.current;
     if (!current) {
-      if (pathTool && event.pointerType !== "touch") setHover(coords(event));
+      if (pathTool && event.pointerType !== "touch") {
+        const pt = coords(event);
+        setHover(tool === "region" && snapPoint ? snapPoint(pt) : pt);
+      }
       return;
     }
     if (current.pointer !== event.pointerId) return;
