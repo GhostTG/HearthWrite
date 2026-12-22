@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { publicationLabel } from "../format";
 import type { StoryDetails } from "../types";
 
@@ -20,6 +20,42 @@ type DetailsViewProps = {
     removeCover: boolean;
   }) => void;
 };
+
+type PickerChoice = {
+  id: string;
+  name: string;
+  group?: string;
+};
+
+type GroupRule = {
+  label: string;
+  match: RegExp;
+};
+
+const GENRE_GROUP_RULES: GroupRule[] = [
+  { label: "Fantasy & Magic", match: /fantasy|magic|arcane|myth|fairy|fae|urban|isekai|portal|sword|sorcery|dark fantasy|epic|wuxia|xianxia/i },
+  { label: "Sci-Fi & Speculative", match: /sci-?fi|science|cyber|space|mech|post-?apoc|dystop|utop|time|steampunk|solarpunk|alien|future|speculative/i },
+  { label: "Progression & GameLit", match: /litrpg|gamelit|progression|cultivat|dungeon|system|tower|level/i },
+  { label: "Mystery, Thriller & Horror", match: /mystery|thriller|horror|crime|detective|suspense|noir|gothic|supernatural|paranormal|occult|psycholog/i },
+  { label: "Romance & Drama", match: /romance|drama|tragedy|melodrama|relationship|love|harem|yaoi|yuri|bl|gl/i },
+  { label: "Action, Adventure & Historical", match: /action|adventure|histor|war|military|pirate|western|martial|survival|comedy|satire|slice of life|cozy|literary|contemporary|school|academy/i },
+];
+
+const TAG_GROUP_RULES: GroupRule[] = [
+  { label: "Protagonist & Cast", match: /lead|protagonist|mc|hero|anti-?hero|villain|ensemble|found family|mentor|orphan|royal|noble|assassin|mage|knight|monster|non-?human|reincarn|transmigr/i },
+  { label: "Magic, Power & Systems", match: /magic|power|system|level|stat|skill|craft|alchem|enchant|cultivat|rune|spell|dungeon|mana|summon|necroman|dragon|class|build|op|weak to strong/i },
+  { label: "World & Setting", match: /academy|school|kingdom|empire|city|world|realm|island|space|ship|medieval|victorian|modern|apocal|frontier|guild|tavern|forest|ocean|sea|underground/i },
+  { label: "Plot & Pacing", match: /slow burn|fast|mystery|conspiracy|revenge|survival|heist|tournament|war|politic|intrigue|quest|journey|time loop|regression|kingdom building|slice of life|mystery/i },
+  { label: "Tone & Themes", match: /cozy|dark|grim|humor|comedy|wholesome|angst|hopeful|bittersweet|philosoph|psycholog|satire|gritty|atmospher|lyrical|fluff|tragic/i },
+  { label: "Relationships", match: /romance|friends|enemies|lovers|rivals|family|sibling|found family|platonic|lgbt|queer|queernorm|slowburn|triangle/i },
+];
+
+function classifyChoice(name: string, rules: GroupRule[], fallback: string): string {
+  for (const rule of rules) {
+    if (rule.match.test(name)) return rule.label;
+  }
+  return fallback;
+}
 
 export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: DetailsViewProps) {
   const [title, setTitle] = useState(details.title);
@@ -52,8 +88,30 @@ export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: Det
     setRemoveCover(false);
   }
 
-  const genreChoices = details.genre_options.length ? details.genre_options : details.genres;
-  const tagChoices = details.tag_options.length ? details.tag_options : details.tags;
+  const genreChoices = useMemo<PickerChoice[]>(() => {
+    const source = details.genre_options.length ? details.genre_options : details.genres;
+    return source.map((term) => ({
+      id: String(term.id),
+      name: term.name,
+      group: classifyChoice(term.name, GENRE_GROUP_RULES, "More genres"),
+    }));
+  }, [details.genre_options, details.genres]);
+
+  const tagChoices = useMemo<PickerChoice[]>(() => {
+    const source = details.tag_options.length ? details.tag_options : details.tags;
+    return source.map((term) => ({
+      id: String(term.id),
+      name: term.name,
+      group: classifyChoice(term.name, TAG_GROUP_RULES, "General tags"),
+    }));
+  }, [details.tag_options, details.tags]);
+
+  const warningChoices = useMemo<PickerChoice[]>(() => [
+    ...details.warning_presets.map((preset) => ({ id: preset, name: preset })),
+    ...warnings
+      .filter((warning) => !details.warning_presets.includes(warning))
+      .map((warning) => ({ id: warning, name: warning })),
+  ], [details.warning_presets, warnings]);
 
   return (
     <form
@@ -136,26 +194,29 @@ export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: Det
 
       <section>
         <h2>Discovery</h2>
-        <ChoiceList
+        <TaxonomyPicker
           legend="Genres"
+          searchPlaceholder="Search genres…"
           empty="No genres are available."
-          choices={genreChoices.map((term) => ({ id: String(term.id), name: term.name }))}
+          choices={genreChoices}
           selected={genres.map(String)}
           onToggle={(id, checked) => {
             const next = Number(id);
-            setGenres((current) => checked ? [...current, next] : current.filter((item) => item !== next));
+            setGenres((current) => checked ? (current.includes(next) ? current : [...current, next]) : current.filter((item) => item !== next));
           }}
+          onClear={() => setGenres([])}
         />
-        <ChoiceList
+        <TaxonomyPicker
           legend="Tags"
-          searchLabel="Search tags"
+          searchPlaceholder="Search tags…"
           empty="No tags are available."
-          choices={tagChoices.map((term) => ({ id: String(term.id), name: term.name }))}
+          choices={tagChoices}
           selected={tags.map(String)}
           onToggle={(id, checked) => {
             const next = Number(id);
-            setTags((current) => checked ? [...current, next] : current.filter((item) => item !== next));
+            setTags((current) => checked ? (current.includes(next) ? current : [...current, next]) : current.filter((item) => item !== next));
           }}
+          onClear={() => setTags([])}
         />
       </section>
 
@@ -170,21 +231,24 @@ export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: Det
             ))}
           </select>
         </label>
-        <div>
-          <ChoiceList
+        <div className="hw-sm-warnings-wrap">
+          <TaxonomyPicker
             legend="Content warnings"
-            searchLabel={details.warning_presets.length > 12 ? "Search warnings" : undefined}
-            choices={[
-              ...details.warning_presets.map((preset) => ({ id: preset, name: preset })),
-              ...warnings.filter((warning) => !details.warning_presets.includes(warning)).map((warning) => ({ id: warning, name: warning })),
-            ]}
+            searchPlaceholder={warningChoices.length > 6 ? "Search warnings…" : undefined}
+            choices={warningChoices}
             selected={warnings}
             onToggle={(id, checked) => {
-              setWarnings((current) => checked ? [...current, id] : current.filter((item) => item !== id));
+              setWarnings((current) => checked ? (current.includes(id) ? current : [...current, id]) : current.filter((item) => item !== id));
             }}
+            onClear={() => setWarnings([])}
           />
           <div className="hw-sm-inline">
-            <input value={customWarning} aria-label="Custom warning" onChange={(event) => setCustomWarning(event.target.value)} />
+            <input
+              value={customWarning}
+              placeholder="Add custom warning…"
+              aria-label="Custom warning"
+              onChange={(event) => setCustomWarning(event.target.value)}
+            />
             <button
               type="button"
               className="hw-sm-btn"
@@ -203,7 +267,6 @@ export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: Det
 
       <section className="hw-sm-publish">
         <h2>Publication</h2>
-        <p className="hw-sm-meta">Story status describes the work. Publication controls who can see it.</p>
         <label className="hw-sm-field">
           <span>Story status</span>
           <select value={storyStatus} onChange={(event) => setStoryStatus(event.target.value)}>
@@ -231,64 +294,184 @@ export function DetailsView({ details, publicUrl, onGenerateCover, onSave }: Det
   );
 }
 
-function ChoiceList({
+function TaxonomyPicker({
   legend,
-  searchLabel,
+  searchPlaceholder,
   empty,
   choices,
   selected,
   onToggle,
+  onClear,
 }: {
   legend: string;
-  searchLabel?: string;
+  searchPlaceholder?: string;
   empty?: string;
-  choices: { id: string; name: string }[];
+  choices: PickerChoice[];
   selected: string[];
   onToggle: (id: string, checked: boolean) => void;
+  onClear?: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [activeGroup, setActiveGroup] = useState("all");
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const needle = query.trim().toLowerCase();
-  const visible = needle ? choices.filter((choice) => choice.name.toLowerCase().includes(needle)) : choices;
-  const picked = choices.filter((choice) => selected.includes(choice.id));
+
+  const picked = useMemo(
+    () => choices.filter((choice) => selectedSet.has(choice.id)),
+    [choices, selectedSet],
+  );
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, PickerChoice[]>();
+    for (const choice of choices) {
+      const key = choice.group || "";
+      const list = map.get(key) || [];
+      list.push(choice);
+      map.set(key, list);
+    }
+    return [...map.entries()].filter(([key, list]) => key !== "" && list.length > 0);
+  }, [choices]);
+
+  const useGroups = grouped.length >= 2 && choices.length > 8;
+  const resolvedGroup = useGroups && activeGroup !== "all" && !grouped.some(([label]) => label === activeGroup)
+    ? "all"
+    : activeGroup;
+
+  const filteredSections = useMemo(() => {
+    if (needle) {
+      const matches = choices.filter((choice) => choice.name.toLowerCase().includes(needle));
+      return matches.length ? [{ label: "", items: matches }] : [];
+    }
+    if (!useGroups) {
+      return choices.length ? [{ label: "", items: choices }] : [];
+    }
+    if (resolvedGroup !== "all") {
+      const found = grouped.find(([label]) => label === resolvedGroup);
+      return found ? [{ label: "", items: found[1] }] : [];
+    }
+    return grouped.map(([label, items]) => ({ label, items }));
+  }, [choices, grouped, needle, resolvedGroup, useGroups]);
 
   return (
-    <fieldset className="hw-sm-terms">
-      <legend>{legend}</legend>
-      {choices.length === 0 && empty ? <p className="hw-sm-meta">{empty}</p> : null}
-      {searchLabel ? (
-        <input
-          className="hw-sm-term-search"
-          value={query}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      ) : null}
+    <fieldset className="hw-sm-picker">
+      <div className="hw-sm-picker-head">
+        <legend>{legend}</legend>
+        <div className="hw-sm-picker-meta">
+          <span className={`hw-sm-picker-count${picked.length > 0 ? " has-picks" : ""}`}>
+            {picked.length} selected
+          </span>
+          {picked.length > 0 && onClear ? (
+            <button type="button" className="hw-sm-textbtn hw-sm-picker-clear" onClick={onClear}>
+              Clear
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       {picked.length > 0 ? (
-        <ul className="hw-sm-term-picks" aria-label={`Selected ${legend.toLowerCase()}`}>
+        <ul className="hw-sm-picker-chips" aria-label={`Selected ${legend.toLowerCase()}`}>
           {picked.map((choice) => (
             <li key={choice.id}>
-              <button type="button" aria-label={`Remove ${choice.name}`} onClick={() => onToggle(choice.id, false)}>
-                {choice.name}
-                <span aria-hidden="true">×</span>
+              <button
+                type="button"
+                className="hw-sm-picker-chip"
+                aria-label={`Remove ${choice.name}`}
+                onClick={() => onToggle(choice.id, false)}
+              >
+                <span>{choice.name}</span>
+                <span className="hw-sm-picker-chip-x" aria-hidden="true">×</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      {needle && visible.length === 0 ? <p className="hw-sm-meta">Nothing matches that search.</p> : null}
-      <div className="hw-sm-checks">
-        {visible.map((choice) => (
-          <label key={choice.id}>
-            <input
-              type="checkbox"
-              checked={selected.includes(choice.id)}
-              onChange={(event) => onToggle(choice.id, event.target.checked)}
-            />
-            {choice.name}
-          </label>
-        ))}
-      </div>
+
+      {choices.length === 0 && empty ? (
+        <p className="hw-sm-meta">{empty}</p>
+      ) : (
+        <div className="hw-sm-picker-body">
+          {searchPlaceholder ? (
+            <div className="hw-sm-picker-search">
+              <input
+                type="search"
+                value={query}
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query ? (
+                <button
+                  type="button"
+                  className="hw-sm-picker-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {useGroups && !needle ? (
+            <div className="hw-sm-picker-cats" role="tablist" aria-label={`${legend} categories`}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedGroup === "all"}
+                className={resolvedGroup === "all" ? "is-on" : undefined}
+                onClick={() => setActiveGroup("all")}
+              >
+                All <small>{choices.length}</small>
+              </button>
+              {grouped.map(([label, items]) => {
+                const pickedInGroup = items.filter((item) => selectedSet.has(item.id)).length;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="tab"
+                    aria-selected={resolvedGroup === label}
+                    className={resolvedGroup === label ? "is-on" : undefined}
+                    onClick={() => setActiveGroup(label)}
+                  >
+                    {label}
+                    <small>{pickedInGroup > 0 ? `${pickedInGroup}/${items.length}` : items.length}</small>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {needle && filteredSections.length === 0 ? (
+            <p className="hw-sm-meta">Nothing matches “{query.trim()}”.</p>
+          ) : (
+            <div className="hw-sm-picker-groups">
+              {filteredSections.map((section) => (
+                <div key={section.label || "all"} className="hw-sm-picker-group">
+                  {section.label ? <h3 className="hw-sm-picker-group-label">{section.label}</h3> : null}
+                  <div className="hw-sm-picker-pills">
+                    {section.items.map((choice) => {
+                      const active = selectedSet.has(choice.id);
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          className={`hw-sm-picker-pill${active ? " is-selected" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => onToggle(choice.id, !active)}
+                        >
+                          {active ? <span className="hw-sm-picker-check" aria-hidden="true">✓</span> : null}
+                          <span>{choice.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </fieldset>
   );
 }
