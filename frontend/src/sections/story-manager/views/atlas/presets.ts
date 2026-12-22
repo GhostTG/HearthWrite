@@ -1,9 +1,9 @@
 export const PRESETS = [
   { id: "image", name: "Image Upload" },
-  { id: "city", name: "City" },
-  { id: "world", name: "Regional World" },
-  { id: "floorplan", name: "Floorplan" },
-  { id: "dungeon", name: "Cave" },
+  { id: "city", name: "City & Settlement" },
+  { id: "world", name: "World & Regional" },
+  { id: "floorplan", name: "Interiors" },
+  { id: "dungeon", name: "Environment & Wilds" },
   { id: "orbital", name: "Solar System" },
 ] as const;
 
@@ -53,18 +53,35 @@ export const WORLD_SEA_LEVELS = [
 ] as const;
 
 export const CITY_STYLES = [
-  ["river_port", "River Port"],
-  ["walled_radial", "Walled Old Town"],
-  ["coastal_bay", "Coastal Bay"],
-  ["crossroads", "Crossroads Town"],
-  ["canal_city", "Canal City"],
+  ["river_port", "River Settlement"],
+  ["walled_radial", "Organic Medieval"],
+  ["coastal_bay", "Coastal Port"],
+  ["crossroads", "Rural Village"],
+  ["canal_city", "Canal & Colonial"],
+  ["planned_grid", "Planned Grid"],
+  ["hillside", "Hillside Terrace"],
+  ["fortress", "Fortress Citadel"],
+  ["metropolitan", "Dense Metropolitan"],
 ] as const;
 
 export const FLOORPLAN_STYLES = [
-  ["tavern", "Tavern / Inn"],
-  ["manor", "Manor House"],
+  ["manor", "Manor / Estate"],
+  ["tavern", "Tavern / Commercial"],
   ["temple", "Temple / Cathedral"],
   ["keep", "Keep / Fortress"],
+  ["bunker", "Underground Facility"],
+  ["station", "Starship / Station"],
+] as const;
+
+export const ENVIRONMENT_PRESET_STYLES = [
+  ["crystal_grotto", "Crystal River Cavern"],
+  ["mine_network", "Subterranean Mine"],
+  ["forest_glade", "Forest Ruins & River"],
+  ["mountain_pass", "Highland Pass"],
+  ["desert_oasis", "Desert Oasis & Ruins"],
+  ["battlefield", "Shattered Battlefield"],
+  ["coastline", "Rocky Coastline"],
+  ["industrial", "Abandoned Works"],
 ] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
@@ -73,7 +90,8 @@ export type WorldClimate = typeof WORLD_CLIMATES[number][0];
 export type WorldSeaLevel = typeof WORLD_SEA_LEVELS[number][0];
 export type CityStyle = typeof CITY_STYLES[number][0];
 export type FloorplanPresetStyle = typeof FLOORPLAN_STYLES[number][0];
-export type MapStyle = WorldStyle | CityStyle | FloorplanPresetStyle;
+export type EnvironmentPresetStyle = typeof ENVIRONMENT_PRESET_STYLES[number][0];
+export type MapStyle = WorldStyle | CityStyle | FloorplanPresetStyle | EnvironmentPresetStyle;
 
 export function worldThemeOf(raw: string | undefined): WorldTheme {
   return WORLD_THEMES.find(([id]) => id === raw)?.[0] ?? "biome";
@@ -91,6 +109,7 @@ export function stylesForPreset(preset: AtlasBase): readonly (readonly [string, 
   if (preset === "world") return WORLD_STYLES;
   if (preset === "city") return CITY_STYLES;
   if (preset === "floorplan") return FLOORPLAN_STYLES;
+  if (preset === "dungeon") return ENVIRONMENT_PRESET_STYLES;
   return [];
 }
 

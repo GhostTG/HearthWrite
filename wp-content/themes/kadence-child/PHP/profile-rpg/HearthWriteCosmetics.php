@@ -85,6 +85,7 @@ if (!function_exists('hw_cosmetics_acquisition_labels')) {
             'earned' => __('Earned', 'default'),
             'creator' => __('Creator flair', 'default'),
             'grant' => __('Grant', 'default'),
+            'free' => __('Free', 'default'),
         ];
     }
 }
@@ -230,15 +231,133 @@ if (!function_exists('hw_cosmetics_install')) {
 if (!function_exists('hw_cosmetics_seed_catalog')) {
     /**
      * Catalog seeder (v2). Legacy starter items were purged on 2026-12-15;
-     * new modular v2 items will be seeded as collections are approved.
+     * new modular v2 items are seeded idempotently as collections are approved.
      */
-    function hw_cosmetics_seed_catalog() {
-        if ((int) get_option('hw_cosmetics_seed_v', 0) >= 2) {
+    function hw_cosmetics_seed_catalog($force = false) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 3) {
             return;
         }
-        update_option('hw_cosmetics_seed_v', 2, false);
+        global $wpdb;
+        hw_cosmetics_ensure_tables();
+        $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $now = current_time('mysql');
+
+        $items = [
+            [
+                'slug' => 'key-to-the-archive',
+                'name' => __('Key to the Archive', 'default'),
+                'category' => 'avatar_frame',
+                'rarity' => 'epic',
+                'source_type' => 'free',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'standard',
+                'acquisition_badge' => 'free',
+                'asset_key' => 'key-to-the-archive',
+                'meta_json' => wp_json_encode([
+                    'asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp',
+                    'frame_scale' => 1.76,
+                ]),
+                'sort_order' => 10,
+            ],
+            [
+                'slug' => 'cathedral-rose-mosaic',
+                'name' => __('Cathedral Rose Mosaic', 'default'),
+                'category' => 'avatar_frame',
+                'rarity' => 'rare',
+                'source_type' => 'free',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'standard',
+                'acquisition_badge' => 'free',
+                'asset_key' => 'cathedral-rose-mosaic',
+                'meta_json' => wp_json_encode([
+                    'asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp',
+                    'frame_scale' => 1.66,
+                ]),
+                'sort_order' => 20,
+            ],
+            [
+                'slug' => 'solstice-repousse',
+                'name' => __('Solstice Repoussé', 'default'),
+                'category' => 'avatar_frame',
+                'rarity' => 'epic',
+                'source_type' => 'free',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'standard',
+                'acquisition_badge' => 'free',
+                'asset_key' => 'solstice-repousse',
+                'meta_json' => wp_json_encode([
+                    'asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp',
+                    'frame_scale' => 1.72,
+                ]),
+                'sort_order' => 30,
+            ],
+            [
+                'slug' => 'sovereign-imperial-laurel',
+                'name' => __('Sovereign Imperial Laurel', 'default'),
+                'category' => 'avatar_frame',
+                'rarity' => 'legendary',
+                'source_type' => 'free',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'standard',
+                'acquisition_badge' => 'free',
+                'asset_key' => 'sovereign-imperial-laurel',
+                'meta_json' => wp_json_encode([
+                    'asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp',
+                    'frame_scale' => 1.86,
+                ]),
+                'sort_order' => 40,
+            ],
+        ];
+
+        foreach ($items as $it) {
+            $existing = hw_cosmetics_get_item_by_slug($it['slug']);
+            if ($existing) {
+                $wpdb->update(
+                    $tbl,
+                    [
+                        'name' => $it['name'],
+                        'category' => $it['category'],
+                        'rarity' => $it['rarity'],
+                        'source_type' => $it['source_type'],
+                        'currency_type' => $it['currency_type'],
+                        'price' => $it['price'],
+                        'acquisition_badge' => $it['acquisition_badge'],
+                        'asset_key' => $it['asset_key'],
+                        'meta_json' => $it['meta_json'],
+                        'is_active' => 1,
+                        'sort_order' => $it['sort_order'],
+                    ],
+                    ['id' => (int) $existing['id']],
+                    ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d'],
+                    ['%d']
+                );
+            } else {
+                $wpdb->insert(
+                    $tbl,
+                    array_merge($it, [
+                        'is_seasonal' => 0,
+                        're_earnable' => 0,
+                        'season_key' => '',
+                        'is_active' => 1,
+                        'created_at' => $now,
+                    ]),
+                    ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%d', '%s']
+                );
+            }
+        }
+
+        update_option('hw_cosmetics_seed_v', 3, false);
     }
 }
+add_action('init', static function () {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 3 && function_exists('hw_cosmetics_seed_catalog')) {
+        hw_cosmetics_seed_catalog();
+    }
+}, 20);
 
 if (!function_exists('hw_cosmetics_normalize_item')) {
     /**
@@ -259,11 +378,18 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         }
         $acq = sanitize_key((string) ($row['acquisition_badge'] ?? 'purchased'));
         $labels = hw_cosmetics_acquisition_labels();
+        $category = (string) ($row['category'] ?? '');
+        if (!empty($meta['asset_path']) && empty($meta['image_url'])) {
+            $meta['image_url'] = trailingslashit(get_stylesheet_directory_uri()) . ltrim((string) $meta['asset_path'], '/');
+        }
+        $frame_url = (in_array($category, ['avatar_frame', 'border'], true) && !empty($meta['image_url']))
+            ? (string) $meta['image_url']
+            : '';
         return [
             'id' => (int) ($row['id'] ?? 0),
             'slug' => (string) ($row['slug'] ?? ''),
             'name' => (string) ($row['name'] ?? ''),
-            'category' => (string) ($row['category'] ?? ''),
+            'category' => $category,
             'rarity' => (string) ($row['rarity'] ?? 'common'),
             'source_type' => (string) ($row['source_type'] ?? 'purchase'),
             'currency_type' => (string) ($row['currency_type'] ?? 'none'),
@@ -275,6 +401,7 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
             're_earnable' => !empty($row['re_earnable']),
             'season_key' => (string) ($row['season_key'] ?? ''),
             'asset_key' => (string) ($row['asset_key'] ?? ''),
+            'frame_url' => $frame_url,
             'meta' => $meta,
             'is_active' => !empty($row['is_active']),
             'sort_order' => (int) ($row['sort_order'] ?? 0),
@@ -341,7 +468,11 @@ if (!function_exists('hw_cosmetics_item_purchasable')) {
         if (empty($item['is_active'])) {
             return false;
         }
-        if (($item['source_type'] ?? '') !== 'purchase') {
+        $source = (string) ($item['source_type'] ?? '');
+        if ($source === 'free') {
+            return hw_cosmetics_item_in_season($item);
+        }
+        if ($source !== 'purchase') {
             return false;
         }
         if (!in_array(($item['currency_type'] ?? ''), ['site_currency', 'real_money'], true)) {
@@ -470,6 +601,17 @@ if (!function_exists('hw_cosmetics_purchase')) {
 
         $price = (int) $item['price'];
         $currency = (string) $item['currency_type'];
+        if (($item['source_type'] ?? '') === 'free' && $price <= 0) {
+            $grant = hw_cosmetics_grant($user_id, (int) $item['id'], 'free');
+            if (empty($grant['ok'])) {
+                return ['ok' => false, 'message' => (string) ($grant['message'] ?? __('Claim failed.', 'default'))];
+            }
+            return [
+                'ok' => true,
+                'item' => $item,
+                'balance' => null,
+            ];
+        }
         $ref = function_exists('hw_ledger_key')
             ? hw_ledger_key(['cosmetic', $user_id, (int) $item['id'], $item['slug']])
             : 'cosmetic_' . $user_id . '_' . (int) $item['id'];
@@ -1069,14 +1211,17 @@ if (!function_exists('hw_cosmetics_shell_class')) {
 
 if (!function_exists('hw_cosmetics_username_effect')) {
     function hw_cosmetics_username_effect($user_id) {
+        $item = hw_cosmetics_equipped_item($user_id, 'username_fx');
+        if (!$item) {
+            $item = hw_cosmetics_equipped_item($user_id, 'username_effect');
+        }
+        if ($item && !empty($item['asset_key'])) {
+            return sanitize_key((string) $item['asset_key']);
+        }
         if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== '') {
             return function_exists('hw_cosmetic_pack_username_effect')
                 ? hw_cosmetic_pack_username_effect($user_id)
                 : '';
-        }
-        $item = hw_cosmetics_equipped_item($user_id, 'username_effect');
-        if ($item && !empty($item['asset_key'])) {
-            return sanitize_key((string) $item['asset_key']);
         }
         return '';
     }
@@ -1084,33 +1229,34 @@ if (!function_exists('hw_cosmetics_username_effect')) {
 
 if (!function_exists('hw_cosmetics_render_badge')) {
     function hw_cosmetics_render_badge($user_id) {
-        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
-            && function_exists('hw_cosmetic_pack_render_badge')) {
-            return hw_cosmetic_pack_render_badge($user_id);
+        $item = hw_cosmetics_equipped_item($user_id, 'badge');
+        if (!$item) {
+            if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
+                && function_exists('hw_cosmetic_pack_render_badge')) {
+                return hw_cosmetic_pack_render_badge($user_id);
+            }
+            return '';
         }
         $html = '';
-        $item = hw_cosmetics_equipped_item($user_id, 'badge');
-        if ($item) {
-            $label = (string) ($item['name'] ?? __('Cosmetic badge', 'default'));
-            $key = sanitize_html_class((string) ($item['asset_key'] ?? 'badge'));
-            $url = '';
-            if (!empty($item['meta']['image_url'])) {
-                $url = esc_url((string) $item['meta']['image_url']);
-            }
-            if ($url !== '') {
-                $html .= sprintf(
-                    '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s" title="%2$s"><img class="hw-cosmetic-badge__img" src="%3$s" alt="" width="22" height="22" loading="lazy" decoding="async" /><span class="screen-reader-text">%2$s</span></span>',
-                    $key,
-                    esc_attr($label),
-                    $url
-                );
-            } else {
-                $html .= sprintf(
-                    '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--glyph" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
-                    $key,
-                    esc_html($label)
-                );
-            }
+        $label = (string) ($item['name'] ?? __('Cosmetic badge', 'default'));
+        $key = sanitize_html_class((string) ($item['asset_key'] ?? 'badge'));
+        $url = '';
+        if (!empty($item['meta']['image_url'])) {
+            $url = esc_url((string) $item['meta']['image_url']);
+        }
+        if ($url !== '') {
+            $html .= sprintf(
+                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s" title="%2$s"><img class="hw-cosmetic-badge__img" src="%3$s" alt="" width="22" height="22" loading="lazy" decoding="async" /><span class="screen-reader-text">%2$s</span></span>',
+                $key,
+                esc_attr($label),
+                $url
+            );
+        } else {
+            $html .= sprintf(
+                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--glyph" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+                $key,
+                esc_html($label)
+            );
         }
         return $html;
     }
@@ -1118,21 +1264,27 @@ if (!function_exists('hw_cosmetics_render_badge')) {
 
 if (!function_exists('hw_cosmetics_render_frame')) {
     function hw_cosmetics_render_frame($user_id) {
-        if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
-            && function_exists('hw_cosmetic_pack_render_frame')) {
-            return hw_cosmetic_pack_render_frame($user_id);
+        $item = hw_cosmetics_equipped_item($user_id, 'avatar_frame');
+        if (!$item) {
+            if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
+                && function_exists('hw_cosmetic_pack_render_frame')) {
+                return hw_cosmetic_pack_render_frame($user_id);
+            }
+            $item = hw_cosmetics_equipped_item($user_id, 'border');
         }
-        $item = hw_cosmetics_equipped_item($user_id, 'border');
         if ($item) {
             $label = (string) ($item['name'] ?? __('Profile frame', 'default'));
             $key = sanitize_html_class((string) ($item['asset_key'] ?? 'border'));
             $url = !empty($item['meta']['image_url']) ? esc_url((string) $item['meta']['image_url']) : '';
             if ($url !== '') {
+                $scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
+                $style = sprintf('--hw-frame-scale:%.2f;', max(1.0, min(2.4, $scale)));
                 return sprintf(
-                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /></span><span class="screen-reader-text">%3$s</span>',
+                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" style="%4$s" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /></span><span class="screen-reader-text">%3$s</span>',
                     $key,
                     $url,
-                    esc_html($label)
+                    esc_html($label),
+                    esc_attr($style)
                 );
             }
             return sprintf(
@@ -1213,14 +1365,21 @@ if (!function_exists('hw_cosmetics_author_flair')) {
             : null;
         $badge_item = hw_cosmetics_equipped_item($user_id, 'badge');
         $badge_url = '';
-        if (is_array($pack) && !empty($pack['badge']['url'])) {
-            $badge_url = (string) $pack['badge']['url'];
-        } elseif ($badge_item && !empty($badge_item['meta']['image_url'])) {
+        if ($badge_item && !empty($badge_item['meta']['image_url'])) {
             $badge_url = (string) $badge_item['meta']['image_url'];
+        } elseif (is_array($pack) && !empty($pack['badge']['url'])) {
+            $badge_url = (string) $pack['badge']['url'];
         }
-        $badge_key = $pack_id !== ''
-            ? $pack_id
-            : ($badge_item ? sanitize_key((string) ($badge_item['asset_key'] ?? '')) : '');
+        $badge_key = $badge_item
+            ? sanitize_key((string) ($badge_item['asset_key'] ?? ''))
+            : $pack_id;
+        $frame_item = hw_cosmetics_equipped_item($user_id, 'avatar_frame');
+        $frame_url = '';
+        if ($frame_item && !empty($frame_item['meta']['image_url'])) {
+            $frame_url = (string) $frame_item['meta']['image_url'];
+        } elseif (is_array($pack) && !empty($pack['frame']['url'])) {
+            $frame_url = (string) $pack['frame']['url'];
+        }
         $cache[$user_id] = [
             'badge_html' => hw_cosmetics_render_badge($user_id),
             'username_effect' => hw_cosmetics_username_effect($user_id),
@@ -1228,7 +1387,7 @@ if (!function_exists('hw_cosmetics_author_flair')) {
             'badge_url' => $badge_url,
             'pack_id' => $pack_id,
             'frame_html' => hw_cosmetics_render_frame($user_id),
-            'frame_url' => (is_array($pack) && !empty($pack['frame']['url'])) ? (string) $pack['frame']['url'] : '',
+            'frame_url' => $frame_url,
         ];
         return $cache[$user_id];
     }

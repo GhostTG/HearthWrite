@@ -216,12 +216,16 @@ function hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key = '')
 }
 
 /**
- * Soft engagement curve — early readers still count (0.75 floor).
+ * Soft engagement curve — verified readers carry full weight; true 0-chapter
+ * drive-by ratings are steeply dampened (0.30 floor; 0.40 with written review).
  */
-function hw_ratings_engagement_modifier_from_ratio($ratio) {
+function hw_ratings_engagement_modifier_from_ratio($ratio, $has_written = false) {
     $r = hw_ratings_clamp($ratio, 0.0, 1.0);
+    if ($r <= 0.0) {
+        return $has_written ? 0.40 : 0.30;
+    }
     if ($r <= 0.05) {
-        return 0.75;
+        return 0.70;
     }
     if ($r <= 0.10) {
         return 0.85;
@@ -298,7 +302,8 @@ function hw_get_reviewer_trust_score($user_id) {
 
     hw_ratings_ensure_reviewer_profile($user_id);
     $row = hw_ratings_get_reviewer_profile_row($user_id);
-    if (!empty($row['reviewer_trust_score'])) {
+    // Only trust the cached column after hw_recalculate_reviewer_profile() has populated it.
+    if (!empty($row['last_recalculated']) && !empty($row['reviewer_trust_score'])) {
         return hw_ratings_clamp((float) $row['reviewer_trust_score'], 0.50, 1.50);
     }
 
@@ -406,21 +411,35 @@ function hw_calculate_anti_spam_modifier($review_id, $story_id, $user_id) {
 
     if ($user_id > 0) {
         global $wpdb;
-        $table = hw_table_name('hw_reader_interactions');
-        $recent = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM %i
-             WHERE reader_key = %s AND interaction_type = 'review' AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)",
-            $table,
-            'user_' . $user_id
-        ));
+        $recent = 0;
+        if (function_exists('hw_review_store_table')) {
+            $rev_table = hw_review_store_table();
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rev_table)) === $rev_table) {
+                $recent = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT COUNT(*) FROM %i
+                     WHERE user_id = %d AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)",
+                    $rev_table,
+                    $user_id
+                ));
+            }
+        }
+        if ($recent === 0 && function_exists('hw_table_name')) {
+            $table = hw_table_name('hw_reader_interactions');
+            $recent = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM %i
+                 WHERE reader_key = %s AND interaction_type = 'review' AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR)",
+                $table,
+                'user_' . $user_id
+            ));
+        }
         if ($recent >= 8) {
-            $modifier *= 0.75;
+            $modifier *= 0.60;
         } elseif ($recent >= 5) {
-            $modifier *= 0.88;
+            $modifier *= 0.80;
         }
     }
 
-    return hw_ratings_clamp($modifier, 0.50, 1.00);
+    return hw_ratings_clamp($modifier, 0.35, 1.00);
 }
 
 /**
@@ -437,20 +456,29 @@ function hw_calculate_review_weight($review_id, $story_id, $user_id) {
     }
 
     $reader_key = sanitize_text_field((string) hw_review_field($review_id, 'hw_reader_key'));
-    $has_written = trim((string) hw_review_field($review_id, 'interaction_review')) !== '';
+    $written_text = trim(wp_strip_all_tags((string) hw_review_field($review_id, 'interaction_review')));
+    $has_written = strlen($written_text) >= 40;
 
     $progress = hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key);
-    if ($progress <= 0) {
-        $progress = $has_written ? 0.25 : 0.10;
-    }
 
-    $engagement_modifier = hw_ratings_engagement_modifier_from_ratio($progress);
+    $engagement_modifier = hw_ratings_engagement_modifier_from_ratio($progress, $has_written);
     $trust_score = hw_get_reviewer_trust_score($user_id);
     $review_quality_modifier = hw_ratings_review_quality_modifier($review_id);
     $consistency_modifier = hw_calculate_consistency_modifier($user_id);
     $anti_spam_modifier = hw_calculate_anti_spam_modifier($review_id, $story_id, $user_id);
 
-    $final = $trust_score * $engagement_modifier * $review_quality_modifier * $consistency_modifier * $anti_spam_modifier;
+    // Mild recency modifier (1.00 within 180d, tapering gently to 0.85 past 365d).
+    $recency_modifier = 1.0;
+    $created_raw = (string) hw_review_field($review_id, 'created_at');
+    $created_ts = $created_raw !== '' ? strtotime($created_raw) : 0;
+    if ($created_ts > 0) {
+        $age_days = max(0.0, (time() - $created_ts) / DAY_IN_SECONDS);
+        if ($age_days > 180.0) {
+            $recency_modifier = max(0.85, 1.0 - (($age_days - 180.0) / 185.0) * 0.15);
+        }
+    }
+
+    $final = $trust_score * $engagement_modifier * $review_quality_modifier * $consistency_modifier * $anti_spam_modifier * $recency_modifier;
     $final = hw_ratings_clamp($final, HW_RATINGS_WEIGHT_MIN, HW_RATINGS_WEIGHT_MAX);
 
     return [
@@ -460,6 +488,7 @@ function hw_calculate_review_weight($review_id, $story_id, $user_id) {
         'review_quality_modifier' => round($review_quality_modifier, 4),
         'consistency_modifier' => round($consistency_modifier, 4),
         'anti_spam_modifier' => round($anti_spam_modifier, 4),
+        'recency_modifier' => round($recency_modifier, 4),
         'debug' => [
             'progress_ratio' => round($progress, 4),
             'user_id' => $user_id,
@@ -580,12 +609,48 @@ function hw_recalculate_story_ratings($story_id) {
     $written_review_count = 0;
     $rating_count = 0;
 
-    foreach (hw_ratings_story_review_ids($story_id) as $review_id) {
+    $review_ids = hw_ratings_story_review_ids($story_id);
+
+    // Burst / brigading anomaly detection: >= 5 suspicious ratings (young account < 7d or 0 chapters read) in 2h.
+    $burst_cutoff = time() - (2 * HOUR_IN_SECONDS);
+    $burst_suspect_ids = [];
+    foreach ($review_ids as $cand_rid) {
+        if (hw_ratings_review_is_quarantined($cand_rid, $story_id)) {
+            continue;
+        }
+        $c_at = (string) hw_review_field($cand_rid, 'created_at');
+        $c_ts = $c_at !== '' ? strtotime($c_at) : 0;
+        if ($c_ts < $burst_cutoff) {
+            continue;
+        }
+        $c_uid = hw_ratings_review_user_id($cand_rid);
+        $c_rk = sanitize_text_field((string) hw_review_field($cand_rid, 'hw_reader_key'));
+        $young = false;
+        if ($c_uid > 0) {
+            $u_obj = get_userdata($c_uid);
+            if ($u_obj && !empty($u_obj->user_registered)) {
+                $young = ((time() - strtotime($u_obj->user_registered)) < (7 * DAY_IN_SECONDS));
+            }
+        } else {
+            $young = true;
+        }
+        $zero_read = (hw_get_user_story_progress_ratio($c_uid, $story_id, $c_rk) <= 0.0);
+        if ($young || $zero_read) {
+            $burst_suspect_ids[$cand_rid] = true;
+        }
+    }
+    $burst_active = (count($burst_suspect_ids) >= 5);
+    if ($burst_active) {
+        update_post_meta($story_id, 'hw_rating_burst_flagged_at', current_time('mysql'));
+    }
+
+    foreach ($review_ids as $review_id) {
         if (hw_ratings_review_is_quarantined($review_id, $story_id)) {
             continue;
         }
         $map = hw_ratings_category_meta_map();
-        $overall_val = (float) get_post_meta($review_id, $map['overall'], true);
+        // Use hw_review_field() so table-backed hw_story_reviews rows are always read accurately.
+        $overall_val = (float) hw_review_field($review_id, $map['overall']);
         $has_overall = function_exists('hw_is_valid_rating_value')
             ? hw_is_valid_rating_value($overall_val)
             : ($overall_val > 0);
@@ -593,7 +658,7 @@ function hw_recalculate_story_ratings($story_id) {
         $recommend = hw_review_field($review_id, 'interaction_recommend');
         if ($recommend === '1' || $recommend === 1 || $recommend === true || $recommend === 'yes') {
             $recommend_count++;
-        } elseif ($recommend !== '') {
+        } elseif ($recommend !== '' && $recommend !== -1 && $recommend !== '-1') {
             $not_recommend_count++;
         }
 
@@ -609,9 +674,12 @@ function hw_recalculate_story_ratings($story_id) {
         $user_id = hw_ratings_review_user_id($review_id);
         $weight_data = hw_calculate_review_weight($review_id, $story_id, $user_id);
         $w = (float) $weight_data['final_weight'];
+        if ($burst_active && isset($burst_suspect_ids[$review_id])) {
+            $w = max(0.10, $w * 0.25);
+        }
 
         foreach ($categories as $slug) {
-            $val = (float) get_post_meta($review_id, $map[$slug], true);
+            $val = (float) hw_review_field($review_id, $map[$slug]);
             if ($slug !== 'overall' && !function_exists('hw_is_valid_rating_value')) {
                 if ($val <= 0) {
                     continue;
@@ -645,7 +713,13 @@ function hw_recalculate_story_ratings($story_id) {
 
     $overall_weighted_avg = (float) ($breakdown['overall']['weighted'] ?? 0);
     $weighted_count = (float) $weighted_weight_totals['overall'];
-    $m = (float) HW_RATINGS_BAYES_M;
+    // Dynamic Bayesian M: scales from 8 in early catalog up to HW_RATINGS_BAYES_M (20) at maturity.
+    $site_rc_p50 = function_exists('hw_ranking_site_metric_percentile_value')
+        ? (float) hw_ranking_site_metric_percentile_value('rating_count', 'p50')
+        : 0.0;
+    $m = $site_rc_p50 > 0
+        ? min((float) HW_RATINGS_BAYES_M, max(8.0, round($site_rc_p50 * 1.5, 1)))
+        : 8.0;
     $prior = hw_get_sitewide_rating_average();
 
     if ($weighted_count > 0) {

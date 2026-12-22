@@ -42,6 +42,7 @@ export type CommunityDTO = {
   description: string;
   category_key: string;
   cover: string;
+  banner?: string;
   icon: string;
   member_count: number;
   featured: boolean;
@@ -257,6 +258,9 @@ export type DirectMessage = {
   sender_id: number;
   body: string;
   deleted?: boolean;
+  edited?: boolean;
+  edited_at?: string;
+  status?: "delivered" | "read" | "";
   mine: boolean;
   created_at?: string;
   created_at_iso?: string;

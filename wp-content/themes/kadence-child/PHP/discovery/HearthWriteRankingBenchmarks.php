@@ -128,8 +128,8 @@ if (!function_exists('hw_ranking_list_composite_score')) {
         $p = hw_ranking_percentile_rank_0_100($s, $sorted_metric_asc);
         $w = (float) apply_filters('hw_ranking_list_composite_stored_weight', 0.52, $sorted_metric_asc);
         $w = max(0.0, min(1.0, $w));
-        $p_adj = 99.0 * sqrt(max(0.0, min(100.0, $p)) / 100.0);
-        return $w * $s + (1.0 - $w) * $p_adj;
+        // Linear percentile avoids double sqrt() compression in the top quartile.
+        return $w * $s + (1.0 - $w) * max(0.0, min(100.0, $p));
     }
 }
 

@@ -157,7 +157,6 @@ if (!function_exists('hw_reader_keyed_stores')) {
                     'user_id' => 'positive',
                     'updated_at' => 'newer',
                 ],
-                'note' => 'One vote per reader per chapter poll (uniq_poll_reader); the newer choice wins.',
             ],
 
             'hw_tracking_marks' => [

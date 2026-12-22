@@ -4,6 +4,7 @@ import { exploreUrl } from "./homeH3Urls";
 import { Plank } from "../../../shared/h3/icons";
 import { ShelfSpine } from "../../../shared/h3/spine";
 import { Lnk, ShelfRail } from "../../../shared/h3/shelf";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "./HomeShelfSceneOverlay";
 
 const SHELF_OPEN = "hw-h3-shelf-open";
 type SortMode = "date" | "readers" | "genre";
@@ -67,7 +68,16 @@ export function StoryShelf({ h3, opened }: { h3: H3Payload; opened: Set<number> 
         </div>
       </div>
       <div className="shelf ssh clay-rail">
-        <ShelfRail label="Story shelf spines" className="rail ssclip cspr" ledge={<Plank l={0.42} lx="50%" className="cplank full" />}>
+        <ShelfRail
+          label="Story shelf spines"
+          className="rail ssclip cspr"
+          decor={<HomeShelfCorners />}
+          ledge={
+            <Plank l={0.42} lx="50%" className="cplank full">
+              <HomeShelfLedgeDecor />
+            </Plank>
+          }
+        >
           <div className="ssrow">
             {items.map(({ s, w, h, cw }) => (
               <ShelfSpine key={s.id} s={s} w={w} h={h} cw={cw} isOpen={openId === s.id} rib={opened.has(s.id)} onOpen={() => setOpenId(s.id)} onClose={() => setOpenId(0)} />

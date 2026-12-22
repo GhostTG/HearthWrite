@@ -226,7 +226,7 @@ body.hw-feature-promo-active .hw-collection-archive {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-collection-archive {
     padding-inline: 16px;
   }
@@ -245,7 +245,55 @@ body.hw-feature-promo-active .hw-collection-archive {
     flex-basis: auto;
   }
 
-  .hw-ca__shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hw-ca__shelf { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hw-ca__card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 4px 12px;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--cline-soft);
   }
+  .hw-ca__book { grid-row: 1 / -1; align-self: center; }
+  .hw-ca .hw-ca__cover { padding: 0; border-radius: var(--jacket); box-shadow: var(--clay-cover); }
+  .hw-ca__card:has(.is-cloth) { grid-template-columns: 44px minmax(0, 1fr); }
+  .hw-ca .hw-ca__cover.is-cloth { display: grid; place-items: center; aspect-ratio: 1; background: none; box-shadow: none; }
+  .hw-ca .is-cloth .hw-ca__rank { position: static; }
+  .hw-ca__vessel,
+  .hw-ca__plank { display: none; }
+  .hw-ca .hw-ca__rank {
+    top: 0;
+    left: 0;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 4px;
+    border-radius: 0 0 var(--jacket) 0;
+    font-size: 12px;
+  }
+  .hw-ca .hw-ca__title {
+    align-self: end;
+    margin: 0;
+    font-size: 20px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .hw-ca__by {
+    grid-column: 2;
+    align-self: start;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hw-ca__title:last-child { grid-row: 1 / -1; align-self: center; }
+  .hw-ca__title a { display: flex; align-items: end; min-height: 44px; }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-feature-promo-active .hw-collection-archive { padding-top: 8px; }
+  .hw-ca__tray { flex-direction: row; margin-bottom: 8px; padding-block: 6px; }
+  .hw-ca__sort { flex-basis: min(220px, 40%); }
 }

@@ -3884,6 +3884,38 @@
         }
         discSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+      return;
+    }
+
+    // Caught-up card: Share story link (?ref=chapter_end)
+    var cuShare = ev.target.closest('[data-hw-caughtup-share]');
+    if (cuShare) {
+      ev.preventDefault();
+      var shareUrl = String(cuShare.getAttribute('data-share-url') || window.location.href);
+      var lbl = cuShare.querySelector('[data-hw-caughtup-share-label]');
+      var prev = lbl ? lbl.textContent : '';
+      var done = function () {
+        if (lbl) {
+          lbl.textContent = 'Link copied';
+          window.setTimeout(function () {
+            lbl.textContent = prev || 'Share story';
+          }, 2200);
+        }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(shareUrl).then(done).catch(function () {});
+      } else {
+        try {
+          var tmp = document.createElement('input');
+          tmp.value = shareUrl;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+          done();
+        } catch (e) {}
+      }
+      return;
     }
   });
 

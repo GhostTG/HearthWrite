@@ -48,10 +48,10 @@ function hw_story_hero_shortcode_html($atts = []) {
     $summary_is_long = mb_strlen($summary_full) > 160;
 
     $cover_url = get_the_post_thumbnail_url($story_id, 'large');
-    if (!$cover_url) {
+    $has_cover = (bool) $cover_url;
+    if (!$has_cover) {
         $cover_url = 'https://via.placeholder.com/520x780?text=Hearthwrite';
     }
-
     $latest_chapter = hw_hero_get_latest_chapter($story_id);
     $first_chapter = hw_hero_get_first_chapter($story_id);
 
@@ -243,7 +243,7 @@ function hw_story_hero_shortcode_html($atts = []) {
     data-story-id="<?php echo esc_attr($story_id); ?>"
     data-hw-story-root
 >
-    <header class="hw-story-hero lib-slab">
+    <header class="hw-story-hero lib-slab<?php echo $has_cover ? '' : ' hw-story-hero--coverless'; ?>">
         <div class="hw-story-hero__side">
             <div class="hw-story-hero__cover md-well">
                 <button

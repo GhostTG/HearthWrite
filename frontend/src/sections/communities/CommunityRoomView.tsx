@@ -1,3 +1,5 @@
+import { SocialSideNav } from "../../components/SocialSideNav";
+import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import type {
   CommunityDTO,
@@ -31,6 +33,8 @@ type CommunityRoomViewProps = {
   composer: string;
   onComposerChange: (v: string) => void;
   composerTags: string[];
+  composerStory: TaggedStoryOption | null;
+  onComposerStoryChange: (s: TaggedStoryOption | null) => void;
   tagDraft: string;
   onTagDraftChange: (v: string) => void;
   onAddTag: (tag: string) => void;
@@ -56,6 +60,8 @@ type CommunityRoomViewProps = {
   loginUrl?: string;
   categoryLabel: string;
   messagesUnread: number;
+  myCommunities?: CommunityDTO[];
+  onOpenCommunity?: (c: CommunityDTO) => void;
   showToast: (message: string, tone?: "ok" | "err") => void;
 };
 
@@ -70,6 +76,8 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
     composer,
     onComposerChange,
     composerTags,
+    composerStory,
+    onComposerStoryChange,
     tagDraft,
     onTagDraftChange,
     onAddTag,
@@ -95,6 +103,8 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
     loginUrl,
     categoryLabel,
     messagesUnread,
+    myCommunities = [],
+    onOpenCommunity,
     showToast,
   } = props;
   const c = room.community;
@@ -151,143 +161,140 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
   const me = room.members.find((member) => member.id === currentUserId);
   const myMark = me ? initials(me.name) : "";
 
-  const nav = [
-    { key: "activity", label: "Activity", href: boot.feedUrl || "/social/", icon: "ico-activity" },
-    { key: "communities", label: "Communities", href: boot.communitiesUrl || "/communities/", icon: "ico-communities" },
-    { key: "messages", label: "Messages", href: boot.messagesUrl || "/messages/", icon: "ico-messages" },
-    { key: "profile", label: "Profile", href: boot.profileUrl || "/profile/", icon: "ico-people" },
-  ] as const;
-
   return (
-    <div className="hw-co hw-communities-room" data-hw-section="communities.room">
-      <div className="lib-top">
-        <h1 className="lib-h1">{c.name}</h1>
-        <div className="lib-top-r">
-          {canInvite ? (
-            <button type="button" className="cbtn" onClick={() => onManage("members")}>
-              <i className="ico ico-plus" aria-hidden="true" />
-              Invite
-            </button>
-          ) : null}
-          {canManage ? (
-            <button type="button" className="cbtn" onClick={() => onManage()}>
-              Manage
-            </button>
-          ) : null}
-          {c.joined ? (
-            <button type="button" className="cbtn on" onClick={() => onRequestLeave(c)}>
-              <i className="ico ico-check" aria-hidden="true" />
-              Joined
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="cbtn pri"
-              disabled={busyId === `community:${c.id}`}
-              onClick={() => onJoin(c)}
-            >
-              <i className="ico ico-plus" aria-hidden="true" />
-              {busyId === `community:${c.id}` ? "Joining…" : "Join"}
-            </button>
-          )}
-        </div>
-      </div>
+    <div className="hw-co hw-communities-room hw-communities-room--reddit" data-hw-section="communities.room">
+      <div className="h-room-shell">
+        <SocialSideNav
+          boot={boot}
+          active="communities"
+          myCommunities={myCommunities}
+          activeCommunitySlug={c.slug}
+          messagesUnread={messagesUnread}
+          onOpenCommunity={onOpenCommunity}
+        />
 
-      <section className="lib-slab h-rhero">
-        <div className="h-rid">
-          <span className={`h-cmed xl${isCoverArt(c.cover) ? " is-cover" : ""}`}>
-            {isCoverArt(c.cover) || c.icon ? (
-              <img src={isCoverArt(c.cover) ? c.cover : c.icon} alt="" />
-            ) : (
-              initials(c.name)
-            )}
-          </span>
-          <div>
-            {badges.length ? (
-              <div className="m2-chips">
-                {categoryLabel ? <span className="md-chip">{categoryLabel}</span> : null}
-                {staff ? <span className="md-chip ember">{staff}</span> : null}
+        <div className="h-room-workspace">
+          <section className="lib-slab h-rhero h-rhero--banner h-rhero--reddit">
+            <div className="h-rhero-banner" aria-hidden="true">
+              {c.banner ? (
+                <img className="h-rhero-banner__img" src={c.banner} alt="" />
+              ) : (
+                <svg className="h-rhero-banner__svg" viewBox="0 0 900 160" preserveAspectRatio="xMidYMid slice">
+                  <g fill="none" stroke="currentColor" strokeWidth="0.9">
+                    <circle cx="140" cy="80" r="95" opacity="0.4" />
+                    <circle cx="140" cy="80" r="64" strokeDasharray="4 6" opacity="0.45" />
+                    <circle cx="760" cy="70" r="115" opacity="0.32" />
+                    <path d="M0 128 Q300 42 620 112 T900 58" opacity="0.4" />
+                  </g>
+                </svg>
+              )}
+            </div>
+            <div className="h-rhero-foot">
+              <div className="h-rid">
+                <span className={`h-cmed xl${isCoverArt(c.cover) ? " is-cover" : ""}`}>
+                  {isCoverArt(c.cover) || c.icon ? (
+                    <img src={isCoverArt(c.cover) ? c.cover : c.icon} alt="" />
+                  ) : (
+                    initials(c.name)
+                  )}
+                </span>
+                <div className="h-rid-copy">
+                  <div className="h-rid-title-row">
+                    <h1 className="h-rtitle">{c.name}</h1>
+                    {badges.length ? (
+                      <div className="m2-chips">
+                        {categoryLabel ? <span className="md-chip">{categoryLabel}</span> : null}
+                        {staff ? <span className="md-chip ember">{staff}</span> : null}
+                      </div>
+                    ) : null}
+                  </div>
+                  {c.description ? <p className="h-rdesc">{c.description}</p> : null}
+                  <div className="h-rinline-stats">
+                    {stats.map((stat) => (
+                      <span key={stat.key} className="h-rinline-stat">
+                        <b>{stat.value.toLocaleString()}</b> {stat.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
-            ) : null}
-            {c.description ? <p className="h-rdesc">{c.description}</p> : null}
-          </div>
-        </div>
-        <div className="h-hstats">
-          {stats.map((stat) => (
-            <div key={stat.key} className="jc-stat">
-              <span className="jc-si">
-                <i className={`ico ${stat.icon}`} aria-hidden="true" />
-              </span>
-              <div>
-                <b>{stat.value.toLocaleString()}</b>
-                <span>{stat.label}</span>
+              <div className="h-rhero-actions">
+                {canInvite ? (
+                  <button type="button" className="cbtn sm" onClick={() => onManage("members")}>
+                    <i className="ico ico-plus" aria-hidden="true" />
+                    Invite
+                  </button>
+                ) : null}
+                {canManage ? (
+                  <button type="button" className="cbtn sm" onClick={() => onManage()}>
+                    Manage
+                  </button>
+                ) : null}
+                {c.joined ? (
+                  <button type="button" className="cbtn sm on" onClick={() => onRequestLeave(c)}>
+                    <i className="ico ico-check" aria-hidden="true" />
+                    Joined
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="cbtn pri sm"
+                    disabled={busyId === `community:${c.id}`}
+                    onClick={() => onJoin(c)}
+                  >
+                    <i className="ico ico-plus" aria-hidden="true" />
+                    {busyId === `community:${c.id}` ? "Joining…" : "Join"}
+                  </button>
+                )}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="h-cols3">
-        <aside className="m2-rail h-left">
-          <section className="lib-slab">
-            <nav className="m2f-nav" aria-label="Social">
-              {nav.map((item) => (
-                <a
-                  key={item.key}
-                  className={item.key === "communities" ? "m2f-nv on" : "m2f-nv"}
-                  href={item.href}
-                  aria-current={item.key === "communities" ? "page" : undefined}
-                >
-                  <i className={`ico ${item.icon}`} aria-hidden="true" />
-                  {item.label}
-                  {item.key === "messages" && messagesUnread > 0 ? (
-                    <b className="h-nb">{messagesUnread > 99 ? "99+" : messagesUnread}</b>
-                  ) : null}
-                </a>
-              ))}
-            </nav>
           </section>
-        </aside>
 
-        <div className="m2f-mid">
-          <div className="h-dirh">
-            <div className="lib-tabs" role="tablist" aria-label="Room sections">
-              {tabs.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  className={roomTab === tab ? "lib-tab on" : "lib-tab"}
-                  aria-selected={roomTab === tab}
-                  onClick={() => onRoomTab(tab)}
-                >
-                  <span className="lt">{TAB_LABELS[tab]}</span>
-                  <b className="ln">{tabCount[tab].toLocaleString()}</b>
-                </button>
-              ))}
-            </div>
-            <div className="lib-seg" role="group" aria-label="Sort threads">
-              {(["hot", "new"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={threadSort === value ? "on" : undefined}
-                  aria-pressed={threadSort === value}
-                  onClick={() => onThreadSort(value)}
-                >
-                  {value === "hot" ? "Hot" : "New"}
-                </button>
-              ))}
-            </div>
-          </div>
+          <div className="h-room-body">
+            <div className="m2f-mid h-room-stream">
+              <div className="h-room-stream-head">
+                <div className="h-room-stream-tabs" role="tablist" aria-label="Room sections">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      className={roomTab === tab ? "h-room-stream-tab is-active" : "h-room-stream-tab"}
+                      aria-selected={roomTab === tab}
+                      onClick={() => onRoomTab(tab)}
+                    >
+                      <span>{TAB_LABELS[tab]}</span>
+                      <b>{tabCount[tab].toLocaleString()}</b>
+                    </button>
+                  ))}
+                </div>
+                <div className="lib-seg" role="group" aria-label="Sort threads">
+                  {(["hot", "new"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={threadSort === value ? "on" : undefined}
+                      aria-pressed={threadSort === value}
+                      onClick={() => onThreadSort(value)}
+                    >
+                      {value === "hot" ? "Hot" : "New"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="h-room-stream-content">
 
           {roomTab === "discussion" ? (
             <RoomDiscussionTab
+              restUrl={boot.restUrl}
               community={c}
               discussion={discussion}
               composer={composer}
               onComposerChange={onComposerChange}
               composerTags={composerTags}
+              composerStory={composerStory}
+              onComposerStoryChange={onComposerStoryChange}
               tagDraft={tagDraft}
               onTagDraftChange={onTagDraftChange}
               onAddTag={onAddTag}
@@ -324,29 +331,32 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
             />
           ) : null}
 
-          {roomTab === "events" ? (
-            <RoomEventsTab room={room} events={events} canManage={canManage} onManage={onManage} />
-          ) : null}
-        </div>
+              {roomTab === "events" ? (
+                <RoomEventsTab room={room} events={events} canManage={canManage} onManage={onManage} />
+              ) : null}
+              </div>
+            </div>
 
-        <RoomRightRail
-          boot={boot}
-          room={room}
-          community={c}
-          tabs={tabs}
-          rules={rules}
-          openPrompts={openPrompts}
-          scheduled={scheduled}
-          promptCount={promptCount}
-          eventCount={eventCount}
-          currentUserId={currentUserId}
-          loggedIn={loggedIn}
-          loginUrl={loginUrl}
-          busyId={busyId}
-          onRoomTab={onRoomTab}
-          onPromptRespondId={onPromptRespondId}
-          showToast={showToast}
-        />
+            <RoomRightRail
+              boot={boot}
+              room={room}
+              community={c}
+              tabs={tabs}
+              rules={rules}
+              openPrompts={openPrompts}
+              scheduled={scheduled}
+              promptCount={promptCount}
+              eventCount={eventCount}
+              currentUserId={currentUserId}
+              loggedIn={loggedIn}
+              loginUrl={loginUrl}
+              busyId={busyId}
+              onRoomTab={onRoomTab}
+              onPromptRespondId={onPromptRespondId}
+              showToast={showToast}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

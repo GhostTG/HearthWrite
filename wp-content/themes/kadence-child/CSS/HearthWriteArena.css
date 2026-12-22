@@ -1,7 +1,7 @@
 /**
  * Weekly Prompt — write panel, podium, rankings list, empty states, entry comments (clay).
- * Hub / entry header / archive / leaderboard layout live in the Vite weekly-prompt island
- * (frontend/src/sections/weekly-prompt/weekly-prompt.css). Clay tokens only — no hex.
+ * The Vite weekly-prompt island owns the base page layout; phone view adaptations
+ * live here alongside the write and reader controls. Clay tokens only.
  */
 
 /* Kadence page title is not inside .entry-header; hide the heading itself. */
@@ -545,7 +545,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   font-style: normal;
 }
 
-/* ---------- Phone ---------- */
+/* ---------- Tablet ---------- */
 @media (max-width: 900px) {
   .wp2 .hw-arena-podium__list {
     grid-template-columns: 1fr;
@@ -559,17 +559,131 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   }
 }
 
-@media (max-width: 720px) {
+/* ---------- Phone ---------- */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-arena-page #primary.content-area { margin-block-start: 0; }
+  body.hw-arena-page .content-container.site-container { padding-inline: 0; }
+  .wp2-hub .wp2-cols {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  }
+  .wp2 .wp2-cols { margin-top: 12px; }
+  .wp2 :is(.wp2-cols, .wp2-aside, .wp2-arch, .wp2-arch__top) { gap: 12px; }
+  .wp2 .wp2-aside { grid-template-columns: minmax(0, 1fr); }
+  .wp2 :is(.wp2-hero, .wp2-ehead) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 0;
+  }
+  .wp2 :is(.wp2-hero, .wp2-ehead, .wp2-card) { padding: 12px 14px; }
+  .wp2 :is(.wp2-hero__title, .wp2-ehead__title) { margin-block: 8px; font-size: 36px; }
+  .wp2 .wp2-hero__body { font-size: 16px; }
+  .wp2 .wp2-hero__actions { gap: 8px; margin-top: 12px; }
+  .wp2 .cbtn { padding-inline: 12px; }
+  .wp2 .wp2-hero__clock {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .wp2 .wp2-clock { gap: 4px; }
+  .wp2 .wp2-clock > div { display: flex; align-items: baseline; padding: 6px; }
+  .wp2 .wp2-clock b { font-size: 20px; }
+  .wp2 .wp2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp2 :is(.wp2-facts, .wp2-stats) { gap: 8px; }
+  .wp2 :is(.wp2-facts, .wp2-stats) > div { padding: 8px; }
+  .wp2 :is(.wp2-facts, .wp2-stats) .v { font-size: 22px; }
+  .wp2 :is(.wp2-used, .wp2-used .pips, .wp2-sec .sh, .wp2-card .sh, .wp2-now, .wp2-pg) { flex-wrap: wrap; }
+  .wp2 .wp2-sec { margin-top: 14px; }
+  .wp2 .wp2-ehead__side { flex-flow: row wrap; align-items: center; }
+  .wp2 .wp2-prose { min-width: 0; padding: 16px; font-size: 16.5px; }
+  .wp2 .wp2-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .wp2 .wp2-ra { grid-column: 2; }
+  .wp2 .wp2-rt .ut { font-size: 21px; }
+  .wp2 .wp2-arow { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; }
+  .wp2 .wp2-arow__no { width: 40px; height: 40px; }
+  .wp2 :is(.wp2-arow__n, .wp2-arow__open) { grid-column: 2; }
+  .wp2 .wp2-arow__title { font-size: 21px; }
+  .wp2 .wp2-search { min-width: 0; max-width: none; }
+  .wp2 .wp2-search input::placeholder { color: var(--muted); opacity: 1; }
+  .wp2 .hw-arena-lb li { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; }
+  .wp2 :is(.wp2-list .rw :is(.nm, .rd), .wp2-mini__txt .nm) {
+    overflow: visible;
+    white-space: normal;
+  }
+  .wp2 :is(.wp2-arch, .wp2-row, .wp2-ehead, .wp2-hero, .wp2-prose, .hw-arena-podium__title) {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .wp2 :is(.lnk, .btn, .hw-arena-btn, .wp2-sec .seg a, .wp2-search input, .wp2-link-btn, a.wp2-pill,
+    a.wp2-now__title, .wp2-arow__title, .wp2-rt .ut, .wp2-list .rw a.nm, .wp2-mini__txt a.nm,
+    a.wp2-ehead__name, .wp2-crumb a, a.hw-arena-lb__title, a.hw-arena-podium__title) {
+    min-height: 44px;
+    align-content: center;
+  }
+  .wp2 :is(a.hw-arena-lb__title, a.wp2-now__title, .wp2-crumb a, .wp2-arow__title, .wp2-rt .ut, .hw-arena-empty a) {
+    display: inline-grid;
+    align-content: center;
+    min-height: 44px;
+  }
+  .wp2 .wp2-link-btn { min-width: 44px; }
+  .wp2 .wp2-op { display: block; overflow: visible; }
+  .wp2 .wp2-op a { display: inline-grid; min-height: 44px; align-content: center; }
+  .wp2 :is(.wp2-vr__b, .wp2-mini .wp2-vr__b) { width: 44px; height: 44px; }
+  .wp2 .hw-arena-podium__list { gap: 8px; }
+  .wp2 .hw-arena-podium__item {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .wp2 .hw-arena-podium__place,
+  .wp2 .hw-arena-podium__item--1 .hw-arena-podium__place {
+    color: var(--clink);
+    font-size: 24px;
+  }
+  .wp2 .hw-arena-podium__by { grid-column: 2; }
+  .wp2 .hw-arena-podium__title { display: inline-grid; }
+  .wp2 .hw-arena-entry-comments :is(.hw-community__post, .hw-community__post--op) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .wp2 .hw-arena-entry-comments :is(.hw-community__reply-actions, .hw-community__composer--reply) :is(button[type="submit"], button.hw-btn) {
+    min-height: 44px !important;
+  }
+  .wp2 .wp2-tabs,
+  .wp2 .lib-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .wp2 .wp2-tabs::-webkit-scrollbar,
+  .wp2 .lib-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .wp2 .wp2-tabs > *,
+  .wp2 .lib-tabs > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .wp2 .wp2-ptl,
+  .wp2 .hw-arena-prompt-title {
+    margin-top: 10px;
+  }
   .wp2 .hw-arena-write {
-    padding: 18px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 14px;
   }
 
   .wp2 .hw-arena-write__chip {
     display: block;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border-radius: calc(var(--radius) - 8px);
     background: var(--well);
     box-shadow: var(--recess);
@@ -579,14 +693,56 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
     display: none;
   }
 
-  .wp2 .hw-arena-write__toolbar {
-    position: sticky;
-    bottom: calc(var(--hw-phone-tab-h, 4rem) + 8px);
-    z-index: 2;
-    padding: 10px 12px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--raised);
+  .wp2 .hw-arena-write__form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wp2 .hw-arena-field input { min-height: 44px; padding: 8px 12px; }
+  .wp2 .hw-arena-field textarea { height: clamp(6rem, 24vh, 12rem); min-height: 6rem; }
+
+  @media (min-width: 721px) {
+    .wp2-hub .wp2-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }
+    .wp2 .wp2-hero__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+    .wp2 .wp2-hero__main > :not(.wp2-hero__actions) { grid-column: 1; }
+    .wp2 .wp2-hero__actions { grid-area: 1 / 2 / span 3; align-content: start; flex-direction: column; margin-top: 0; }
+    .wp2 :is(.hw-arena-archive-panel:has(.wp2-arch__list), .hw-arena-archive-week) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      reading-flow: grid-rows;
+    }
+    .wp2 .wp2-arch > .wp2-crumb { grid-column: 1 / -1; }
+    .wp2 .wp2-arch__list { grid-area: 2 / 1; }
+    .wp2 .wp2-arch__top { grid-area: 2 / 2; }
+    .wp2 .hw-arena-archive-week .wp2-sec { margin-top: 0; }
+    .wp2 .wp2-arch__bar { margin-bottom: 4px; }
+    .wp2 .wp2-now { padding: 4px 8px; }
+    .wp2 .wp2-ehead { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+    .wp2 .wp2-ehead__title { font-size: 30px; margin-block: 4px; }
+    .wp2 .wp2-ehead__by { margin-top: 4px; }
+    .wp2 .wp2-ehead__who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .wp2 .wp2-ehead__side { flex-direction: row; }
+    .wp2 .wp2-ehead__side .wp2-vr { flex-direction: row; }
+    .wp2 .wp2-cols--entry .wp2-prose { padding-block: 8px; }
+    .wp2 .wp2-crumb { margin-block: 0; }
+    .wp2 .wp2-lbhead { margin-block-start: 0; }
+    .wp2 .hw-arena-podium__list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+    .wp2 .hw-arena-podium__title { font-size: 19px; }
+    .wp2 .hw-arena-write {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: start;
+    }
+    .wp2 .hw-arena-write__form { gap: 6px; }
+    .wp2 .hw-arena-field span { margin-bottom: 4px; }
+    .wp2 .hw-arena-field textarea { height: 3.75rem; min-height: 3.75rem; padding-block: 8px; }
+    .wp2 .hw-arena-write__toolbar { gap: 4px 8px; }
+  }
+
+  @media (max-width: 720px) {
+    .wp2-hub .wp2-cols:has(.wp2-card--you) {
+      grid-template-columns: minmax(0, 1fr);
+      reading-flow: grid-rows;
+    }
+    .wp2-hub .wp2-cols:has(.wp2-card--you) > :is(.wp2-main, .wp2-aside) { display: contents; }
+    .wp2-hub .wp2-hero { grid-row: 1; }
+    .wp2-hub .wp2-card--you { grid-row: 2; }
   }
 }
 
@@ -594,4 +750,70 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 .hw-arena-btn {
     transition: none;
   }
+}
+
+.wp2 .hw-arena-author-serial {
+  margin-top: 20px;
+}
+
+.wp2 .hw-arena-author-serial__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.wp2 .hw-arena-author-serial__cover {
+  flex: 0 0 72px;
+  aspect-ratio: 2 / 3;
+  border-radius: calc(var(--radius) - 8px);
+  overflow: hidden;
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.wp2 .hw-arena-author-serial__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wp2 .hw-arena-author-serial__body {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.wp2 .hw-arena-author-serial__title {
+  margin: 0;
+  font: 600 24px/1.15 var(--disp);
+  color: var(--text);
+}
+
+.wp2 .hw-arena-author-serial__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wp2 .hw-arena-author-serial__title a:hover {
+  color: var(--clink);
+}
+
+.wp2 .hw-arena-author-serial__meta {
+  margin: 0;
+  font: 600 12.5px/1.3 var(--ui);
+  color: var(--faint);
+}
+
+.wp2 .hw-arena-author-serial__desc {
+  margin: 0;
+  font: 400 14.5px/1.5 var(--acc);
+  color: var(--muted);
+}
+
+.wp2 .hw-arena-author-serial__cta {
+  flex: 0 0 auto;
 }

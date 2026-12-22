@@ -875,14 +875,47 @@ body.hw-profile-page article.type-page {
   overflow-x: clip !important;
 }
 
+.hw-profile-hybrid .steam-backdrop[data-banner-preset="ember"] {
+  background: radial-gradient(ellipse 80% 420px at 50% 0%, color-mix(in srgb, var(--cbtn) 34%, var(--room)), var(--room) 74%);
+}
+
+.hw-profile-hybrid .steam-backdrop[data-banner-preset="moss"] {
+  background: radial-gradient(ellipse 80% 420px at 50% 0%, color-mix(in srgb, var(--ok) 26%, var(--room)), var(--room) 74%);
+}
+
+.hw-profile-hybrid .steam-backdrop[data-banner-preset="walnut"] {
+  background: radial-gradient(ellipse 80% 420px at 50% 0%, color-mix(in srgb, var(--ledge-edge) 18%, var(--room)), var(--room) 74%);
+}
+
+.hw-profile-hybrid .steam-backdrop[data-banner-preset="herringbone"] {
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent) 0 1px, transparent 1px 18px),
+    var(--room);
+}
+
 .hw-profile-hybrid .steam-bg-media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.28;
+  opacity: 0.34;
   pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.hw-profile-hybrid .steam-backdrop[data-banner-veil="low"] .steam-bg-media {
+  opacity: 0.56;
+}
+
+.hw-profile-hybrid .steam-backdrop[data-banner-veil="high"] .steam-bg-media {
+  opacity: 0.16;
+}
+
+.hw-profile-hybrid .steam-bg-media[hidden],
+.hw-profile-hybrid .steam-bg-art[hidden] {
+  display: none;
 }
 
 .hw-profile-hybrid .steam-bg-art {
@@ -1297,12 +1330,14 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 .hw-profile-hybrid .id-tag {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  border-radius: var(--jacket);
-  background: var(--well);
-  box-shadow: var(--recess);
-  border: 1px solid color-mix(in srgb, var(--cline) 60%, transparent);
-  font: 600 11px/1 var(--ui);
+  min-height: 24px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  box-shadow: none;
+  font: 600 11.5px/1 var(--ui);
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -2340,4 +2375,343 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 }
 .pf-customize-modal__foot .hw-profile__hint {
   margin-right: auto;
+}
+
+/* Profile Header Stats Row */
+.hw-profile-hybrid .steam-head__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+
+.hw-profile-hybrid .steam-head__stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: 500 13px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.hw-profile-hybrid .steam-head__stat b {
+  font: 700 15px/1.1 var(--ui);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-profile-hybrid.hw-profile--reader .steam-head__stat[data-hw-mode-pane="author"],
+.hw-profile-hybrid.hw-profile--author .steam-head__stat[data-hw-mode-pane="reader"] {
+  display: none;
+}
+
+/* Customize Modal: Avatar Uploader */
+.pf-avatar-edit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.pf-avatar-edit__preview {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: var(--hw-radius-pill);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 18px/1 var(--disp);
+  box-shadow: var(--raised);
+}
+
+.pf-avatar-edit__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pf-avatar-edit__preview img[hidden],
+.pf-avatar-edit__preview span[hidden] {
+  display: none;
+}
+
+.pf-avatar-edit__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pf-avatar-edit__label {
+  font: 600 13px/1.2 var(--ui);
+  color: var(--text);
+}
+
+.pf-avatar-edit__btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Customize Modal: Box Order & Visibility */
+.pf-box-order-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .pf-box-order-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pf-box-order-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-box-order-col__title {
+  margin: 0;
+  font: 600 13px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.pf-box-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.pf-box-order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.pf-box-order-item__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 500 13px/1.2 var(--ui);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pf-box-order-item__check input {
+  accent-color: var(--cbtn);
+  margin: 0;
+}
+
+.pf-box-order-item__moves {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.pf-box-move-btn {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--control);
+  color: var(--text);
+  font: 600 12px/1 var(--ui);
+  cursor: pointer;
+}
+
+.pf-box-move-btn:hover {
+  background: var(--ledge);
+}
+
+/* Profile Customize — Borders picker */
+.pf-border-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pf-border-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 12px;
+  border-radius: var(--radius);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  cursor: pointer;
+  text-align: center;
+}
+.pf-border-opt input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pf-border-opt.is-selected {
+  border-color: var(--cbtn);
+  box-shadow: 0 0 0 1px var(--cbtn);
+  background: var(--control);
+}
+.pf-border-opt__stage {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+}
+.pf-border-opt__av {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 16px/1 var(--disp);
+}
+.pf-border-opt__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pf-border-opt__frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%) scale(var(--hw-frame-scale, 1.72));
+  object-fit: contain;
+  pointer-events: none;
+}
+.pf-border-opt__name {
+  font: 600 13px/1.2 var(--ui);
+  color: var(--text);
+}
+
+/* Profile Inline Layout Edit Mode */
+.pf-layout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  background: var(--control);
+  border: 1px solid var(--cbtn);
+  box-shadow: var(--clay-shadow);
+}
+.pf-layout-bar[hidden] {
+  display: none;
+}
+.pf-layout-bar__label {
+  font: 600 13px/1.2 var(--ui);
+  color: var(--text);
+}
+.pf-layout-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bento-tile.is-layout-hidden {
+  display: none;
+}
+.is-editing-layout .bento-tile[data-hw-box] {
+  position: relative;
+  cursor: grab;
+  outline: 1px dashed var(--cline);
+  outline-offset: -1px;
+  transition: transform 0.14s ease, outline-color 0.14s ease, opacity 0.14s ease;
+}
+.is-editing-layout .bento-tile[data-hw-box]:hover {
+  outline-color: var(--cbtn);
+}
+.is-editing-layout .bento-tile.is-layout-hidden {
+  display: flex;
+  opacity: 0.48;
+}
+.is-editing-layout .bento-tile.is-dragging {
+  opacity: 0.35;
+  cursor: grabbing;
+}
+.is-editing-layout .bento-tile.is-drop-target {
+  outline: 2px solid var(--cbtn);
+  outline-offset: -2px;
+}
+.pf-edit-handle-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: -6px -6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  font: 600 12px/1 var(--ui);
+  color: var(--muted);
+}
+.is-editing-layout .pf-edit-handle-bar {
+  display: flex;
+}
+.pf-edit-grip {
+  letter-spacing: -1px;
+  color: var(--clink);
+  cursor: grab;
+}
+.pf-edit-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.pf-edit-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pf-edit-mini {
+  appearance: none;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--cline);
+  background: var(--control);
+  color: var(--text);
+  font: 600 11px/1 var(--ui);
+  cursor: pointer;
+}
+.pf-edit-mini:hover {
+  background: var(--ledge);
 }

@@ -150,12 +150,20 @@ export function TimelineSurface({ scope: s }: { scope: DeskScope }) {
   );
 }
 
-export function UtilitySurface({ scope: s }: { scope: DeskScope }) {
-  const { desk, boot, payload, chapters, utility } = s;
-  return utility === "details" ? (
+function StoryDetailsEditor({ scope: s }: { scope: DeskScope }) {
+  const { desk, boot, payload } = s;
+  return (
     <DetailsView
       details={payload.details}
       publicUrl={payload.exits.public}
+      onGenerateCover={(palette) => {
+        void postManager(boot, "hw_story_generate_typographic_cover", { palette })
+          .then(async () => {
+            await desk.refresh();
+            desk.patch({ notice: "Typographic cover generated." });
+          })
+          .catch(desk.fail);
+      }}
       onSave={(fields) => {
         const body: Record<string, string | string[] | File> = {
           title: fields.title,
@@ -178,6 +186,13 @@ export function UtilitySurface({ scope: s }: { scope: DeskScope }) {
           .catch(desk.fail);
       }}
     />
+  );
+}
+
+export function UtilitySurface({ scope: s }: { scope: DeskScope }) {
+  const { desk, boot, payload, chapters, utility } = s;
+  return utility === "details" ? (
+    <StoryDetailsEditor scope={s} />
   ) : utility === "import" ? (
     <ImportPanel
       boot={boot}
@@ -202,8 +217,16 @@ export function UtilitySurface({ scope: s }: { scope: DeskScope }) {
 }
 
 export function OverviewSurface({ scope: s }: { scope: DeskScope }) {
-  const { desk, payload, chapters, storyTitle, storyId, focusUrl, notice } = s;
+  const { desk, boot, payload, chapters, storyTitle, storyId, focusUrl, notice } = s;
   const lastChapterId = readLastChapter(storyId);
+
+  if (boot.shell === "focus") {
+    return (
+      <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading story details…</p>}>
+        <StoryDetailsEditor scope={s} />
+      </Suspense>
+    );
+  }
 
   return (
     <Overview

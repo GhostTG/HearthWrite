@@ -67,8 +67,7 @@ export function focusDeskHref(
   } catch {
     return "";
   }
-  const mode = loc.mode === "overview" ? "write" : loc.mode;
-  const qs = writeDeskLocation(url.search, { ...loc, mode });
+  const qs = writeDeskLocation(url.search, { ...loc, mode: loc.mode });
   return `${url.pathname}?${qs}${url.hash}`;
 }
 

@@ -21,7 +21,10 @@ if (!function_exists('hw_ad_analytics_active_readers_for_range')) {
         }
 
         $days = (int) ($range['days'] ?? 30);
-        if ($days <= 7 && metadata_exists('post', $story_id, 'hw_recent_unique_reader_count_7d')) {
+        if ($days === 0 && metadata_exists('post', $story_id, 'hw_story_unique_reader_count')) {
+            return max(0, (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true));
+        }
+        if ($days > 0 && $days <= 7 && metadata_exists('post', $story_id, 'hw_recent_unique_reader_count_7d')) {
             return max(0, (int) get_post_meta($story_id, 'hw_recent_unique_reader_count_7d', true));
         }
 
@@ -535,5 +538,242 @@ if (!function_exists('hw_ad_analytics_retention_rate_in_range')) {
         }
 
         return ($two_plus / $any) * 100;
+    }
+}
+
+if (!function_exists('hw_ad_analytics_rating_history')) {
+    /**
+     * Chronological cumulative average rating + review volume across the selected Studio range.
+     * Derived from hw_story_reviews (rating_overall > 0, ordered by created_at ASC).
+     *
+     * @param int                 $story_id
+     * @param array<string,mixed> $range
+     * @return array<string,mixed>
+     */
+    function hw_ad_analytics_rating_history(int $story_id, array $range): array {
+        $empty = [
+            'points' => [],
+            'current_avg' => null,
+            'period_delta' => null,
+            'new_in_window' => 0,
+            'total_ratings' => 0,
+            'all_time' => !empty($range['all_time']) || (int) ($range['days'] ?? 30) === 0,
+        ];
+        if ($story_id <= 0 || !function_exists('hw_review_store_table')) {
+            return $empty;
+        }
+        global $wpdb;
+        $table = hw_review_store_table();
+        if (!$table || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return $empty;
+        }
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT rating_overall, created_at FROM %i
+             WHERE story_id = %d AND rating_overall > 0 AND created_at IS NOT NULL
+             ORDER BY created_at ASC",
+            $table,
+            $story_id
+        ), ARRAY_A);
+        if (!is_array($rows) || empty($rows)) {
+            return $empty;
+        }
+
+        $all_time = !empty($range['all_time']) || (int) ($range['days'] ?? 30) === 0;
+        $start_ts = $all_time ? 0 : (int) ($range['start'] ?? 0);
+        $end_ts = (int) ($range['end'] ?? current_time('timestamp'));
+
+        $cum_sum = 0.0;
+        $cum_cnt = 0;
+        $baseline_avg = null;
+        $in_window = [];
+
+        foreach ($rows as $row) {
+            $val = (float) ($row['rating_overall'] ?? 0);
+            $ts = strtotime((string) ($row['created_at'] ?? ''));
+            if ($val <= 0 || !$ts) {
+                continue;
+            }
+            if ($ts > $end_ts) {
+                continue;
+            }
+            $cum_sum += $val;
+            $cum_cnt++;
+            $avg = $cum_sum / $cum_cnt;
+
+            if (!$all_time && $ts < $start_ts) {
+                $baseline_avg = $avg;
+                continue;
+            }
+            $in_window[] = [
+                'ts' => $ts,
+                'val' => $val,
+                'avg' => $avg,
+                'cum_cnt' => $cum_cnt,
+            ];
+        }
+
+        if ($cum_cnt <= 0 || empty($in_window)) {
+            return [
+                'points' => [],
+                'current_avg' => $cum_cnt > 0 ? round($cum_sum / $cum_cnt, 2) : null,
+                'period_delta' => null,
+                'new_in_window' => 0,
+                'total_ratings' => $cum_cnt,
+                'all_time' => $all_time,
+            ];
+        }
+
+        $first_ts = (int) $in_window[0]['ts'];
+        $span_days = max(1, (int) ceil(($end_ts - $first_ts) / DAY_IN_SECONDS));
+        $bucket_fmt = ($all_time && $span_days > 180) ? 'Y-m' : (($span_days > 75) ? 'o-\WW' : 'Y-m-d');
+        $label_fmt = ($bucket_fmt === 'Y-m') ? 'M Y' : 'M j';
+
+        $buckets = [];
+        foreach ($in_window as $item) {
+            $key = gmdate($bucket_fmt, (int) $item['ts']);
+            if (!isset($buckets[$key])) {
+                $buckets[$key] = [
+                    'key' => $key,
+                    'label' => mysql2date($label_fmt, gmdate('Y-m-d H:i:s', (int) $item['ts'])),
+                    'avg' => (float) $item['avg'],
+                    'new_count' => 0,
+                    'cum_count' => (int) $item['cum_cnt'],
+                ];
+            }
+            $buckets[$key]['avg'] = round((float) $item['avg'], 2);
+            $buckets[$key]['new_count']++;
+            $buckets[$key]['cum_count'] = (int) $item['cum_cnt'];
+        }
+
+        $points = array_values($buckets);
+        if (count($points) > 48) {
+            $step = (int) ceil(count($points) / 48);
+            $sampled = [];
+            foreach ($points as $idx => $pt) {
+                if ($idx === 0 || $idx === count($points) - 1 || ($idx % $step) === 0) {
+                    $sampled[] = $pt;
+                }
+            }
+            $points = $sampled;
+        }
+
+        $current_avg = round($cum_sum / $cum_cnt, 2);
+        $delta = null;
+        if (!$all_time && $baseline_avg !== null) {
+            $delta = round($current_avg - $baseline_avg, 2);
+        } elseif (!$all_time && count($points) >= 2) {
+            $delta = round($current_avg - (float) $points[0]['avg'], 2);
+        }
+
+        return [
+            'points' => $points,
+            'current_avg' => $current_avg,
+            'period_delta' => $delta,
+            'new_in_window' => count($in_window),
+            'total_ratings' => $cum_cnt,
+            'all_time' => $all_time,
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_funnel_diagnostics')) {
+    /**
+     * Plain-English, factual funnel diagnostics derived strictly from stored story meta.
+     * Never invents metrics or triggers below minimum sample floors.
+     *
+     * @param int                 $story_id
+     * @param array<string,mixed> $ctx
+     * @return list<array{tone:string,title:string,detail:string,cta_label:string,cta_url:string}>
+     */
+    function hw_ad_analytics_funnel_diagnostics(int $story_id, array $ctx = []): array {
+        if ($story_id <= 0) {
+            return [];
+        }
+        $out = [];
+        $manage_url = function_exists('hw_author_dashboard_tab_url')
+            ? hw_author_dashboard_tab_url('manage', ['story_id' => $story_id])
+            : '';
+        $promo_url = function_exists('hw_author_dashboard_tab_url')
+            ? hw_author_dashboard_tab_url('monetization', ['hw_mono_tab' => 'promotions'])
+            : '';
+        $arena_url = function_exists('hw_arena_url') ? (string) hw_arena_url() : home_url('/writing-arena/');
+
+        $has_cover = function_exists('hw_story_has_cover') ? (bool) hw_story_has_cover($story_id) : has_post_thumbnail($story_id);
+        $live_chapters = function_exists('hw_story_live_chapter_count')
+            ? (int) hw_story_live_chapter_count($story_id)
+            : (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true);
+        if (!$has_cover || $live_chapters <= 0) {
+            $missing = [];
+            if (!$has_cover) {
+                $missing[] = __('cover art', 'default');
+            }
+            if ($live_chapters <= 0) {
+                $missing[] = __('a published chapter', 'default');
+            }
+            $out[] = [
+                'tone' => 'warn',
+                'title' => __('Discovery gate incomplete', 'default'),
+                'detail' => sprintf(
+                    /* translators: %s: comma-separated missing items */
+                    __('Add %s so this story qualifies for Explore and Collections shelves.', 'default'),
+                    implode(__(' and ', 'default'), $missing)
+                ),
+                'cta_label' => __('Open Story Manager', 'default'),
+                'cta_url' => $manage_url,
+            ];
+        }
+
+        $views = max(0, (int) get_post_meta($story_id, 'total_views', true));
+        $uniques = max(0, (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true));
+        $ret3 = (float) get_post_meta($story_id, 'hw_retention_chapter_3_rate', true);
+        $follow_conv = (float) get_post_meta($story_id, 'hw_follow_conversion_rate', true);
+        $recent_7d = max(0, (int) get_post_meta($story_id, 'hw_recent_unique_reader_count_7d', true));
+
+        if ($views >= 30 && $uniques >= 0) {
+            $open_rate = $views > 0 ? ($uniques / $views) : 0.0;
+            if ($open_rate < 0.18) {
+                $out[] = [
+                    'tone' => 'info',
+                    'title' => __('Low story-page to Chapter 1 conversion', 'default'),
+                    'detail' => sprintf(
+                        /* translators: 1: unique readers, 2: views */
+                        __('%1$s readers started Chapter 1 from %2$s story views. Tightening your hook, synopsis, or cover usually lifts opens.', 'default'),
+                        number_format_i18n($uniques),
+                        number_format_i18n($views)
+                    ),
+                    'cta_label' => __('Edit story details', 'default'),
+                    'cta_url' => $manage_url,
+                ];
+            }
+        }
+
+        if ($uniques >= 10 && $ret3 >= 0.45 && $recent_7d < 15) {
+            $out[] = [
+                'tone' => 'good',
+                'title' => __('Strong retention, low reach', 'default'),
+                'detail' => sprintf(
+                    /* translators: %s: retention percentage */
+                    __('%s%% of readers reach Chapter 3, but recent 7-day traffic is quiet. Share your promo card, join a Weekly Prompt, or run a genre boost.', 'default'),
+                    number_format_i18n($ret3 * 100.0, 0)
+                ),
+                'cta_label' => $promo_url !== '' ? __('Start a promotion', 'default') : __('Join Weekly Prompt', 'default'),
+                'cta_url' => $promo_url !== '' ? $promo_url : $arena_url,
+            ];
+        } elseif ($uniques >= 15 && $follow_conv > 0 && $follow_conv < 0.08) {
+            $out[] = [
+                'tone' => 'info',
+                'title' => __('Readers are sampling without following', 'default'),
+                'detail' => sprintf(
+                    /* translators: %s: follow conversion percentage */
+                    __('Follow conversion is %s%%. Consistent chapter updates and a brief author note at the end of your latest chapter help turn samplers into followers.', 'default'),
+                    number_format_i18n($follow_conv * 100.0, 1)
+                ),
+                'cta_label' => __('Open Story Manager', 'default'),
+                'cta_url' => $manage_url,
+            ];
+        }
+
+        return array_slice($out, 0, 3);
     }
 }

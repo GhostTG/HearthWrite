@@ -6,6 +6,7 @@ import { decode } from "./h3data";
 import { CIN_SHELF_VARS, COVER_W, exploreUrl } from "./homeH3Urls";
 import { Plank } from "../../../shared/h3/icons";
 import { Book, Cap, Lnk, ShelfRail } from "../../../shared/h3/shelf";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "./HomeShelfSceneOverlay";
 
 type HomePromoItem = PromoCardDTO & {
   cta_label?: string;
@@ -98,7 +99,7 @@ export function NewThisWeek({ items, promos, first }: { items: CardDTO[]; promos
         <Lnk href={exploreUrl()} label="See all" />
       </div>
       <div className="shelf clay-rail" style={CIN_SHELF_VARS}>
-        <ShelfRail label="New this week">
+        <ShelfRail label="New this week" decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
           <div className="rail-track">
             <div className="books books--cin">
               {mixed.map((slot, i) => {

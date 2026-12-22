@@ -49,11 +49,7 @@ body.hw-global-nav-active.hw-nav-menu-open {
   width: 100%;
   margin: 0;
   transform: translateY(0);
-  /*
-   * Kill HomepageReactShell’s 72px header chrome under the clay face.
-   * Clay paints the bar itself (bevel layers are hidden); keep surface + shade
-   * so the sticky header stays opaque over page content.
-   */
+  /* Replace HomepageReactShell's header chrome with an opaque sticky clay face. */
   --hw-global-nav-h: 60px;
   --hw-nav-tuck: var(--hw-global-nav-h);
   height: auto !important;
@@ -67,7 +63,7 @@ body.hw-global-nav-active.hw-nav-menu-open {
 }
 @media (max-width: 767px) {
   .wnav.wnav--c.hw-site-header {
-    --hw-global-nav-h: 86px;
+    --hw-global-nav-h: 56px;
   }
 }
 @media (max-width: 720px) {
@@ -359,6 +355,52 @@ button.wnav-av {
   appearance: none;
   -webkit-appearance: none;
 }
+.wnav-account .wnav-av.has-avatar,
+button.wnav-av.has-avatar {
+  position: relative;
+  border-radius: 50%;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+.wnav-av__in {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.wnav-av__in img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.wnav-av.has-cosmetic-frame > .hw-cosmetic-frame,
+.wnav-acc-ava.has-cosmetic-frame > .hw-cosmetic-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(calc(var(--hw-frame-scale, 1.72) * 0.92));
+  pointer-events: none;
+  z-index: 3;
+}
+.wnav-av.has-cosmetic-frame > .hw-cosmetic-frame .hw-cosmetic-frame__img,
+.wnav-acc-ava.has-cosmetic-frame > .hw-cosmetic-frame .hw-cosmetic-frame__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.wnav-acc-ava.has-avatar {
+  position: relative;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
 .wnav-ib.bell {
   border: 0;
   background: transparent;
@@ -390,22 +432,17 @@ button.wnav-av {
 @media (min-width: 721px) and (min-height: 501px),
   (min-width: 721px) and (hover: hover),
   (min-width: 961px) {
-.hw-phone-tabbar,
-.hw-phone-tabbar__hump,
-.hw-phone-tab,
-.hw-phone-tab__studio-orb,
-.hw-phone-more {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
+  .hw-phone-tabbar,
+  .hw-phone-tabbar__hump,
+  .hw-phone-tab,
+  .hw-phone-tab__studio-orb,
+  .hw-phone-more {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
 }
 @media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  body.single-story.hw-global-nav-active {
-    --hw-phone-dock-fill: var(--hw-story-void, #070303);
-    --hw-phone-dock-ink: var(--hw-nav-text, #fff4e8);
-    --hw-phone-dock-ink-muted: var(--hw-nav-text-soft, #ead6c2);
-  }
   .hw-global-nav__inner,
   .hw-site-header__inner {
     max-width: none !important;
@@ -413,21 +450,57 @@ button.wnav-av {
     margin: 0 !important;
   }
   body.hw-global-nav-active:not(.single-chapter) {
-    --hw-phone-clear-h: calc(8rem + env(safe-area-inset-bottom, 0px));
-    display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden !important;
-    height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px)); max-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+    --hw-phone-clear-h: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    display: block;
+    box-sizing: border-box;
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
     padding-bottom: var(--hw-phone-clear-h);
+  }
+  html:has(body.hw-global-nav-active:not(.single-chapter):is(.is-phone-menu, .hw-nav-account-open, .hw-nav-notif-open, .hw-nav-menu-open, .hw-phone-more-open)) {
+    overflow: hidden;
   }
   body.hw-global-nav-active:not(.single-chapter) #wrapper.site,
   body.footer-on-bottom.hw-global-nav-active:not(.single-chapter) #wrapper.site,
   body.footer-on-bottom.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site {
-    flex: 1 1 auto; min-height: 0 !important; height: auto !important; max-height: none !important;
-    display: flex; flex-direction: column; overflow: hidden !important; padding-bottom: 0; box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 0;
+    box-sizing: border-box;
   }
-  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) { flex: 0 0 auto; position: relative; top: auto; }
+  body.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    flex: 0 0 auto;
+    position: sticky;
+    top: var(--wp-admin--admin-bar--height, 0px);
+    z-index: 9000;
+  }
+  body.admin-bar.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    top: var(--hw-admin-bar-live, var(--wp-admin--admin-bar--height, 0px));
+  }
+  body.hw-nav-account-open.hw-global-nav-active:not(.single-chapter) #wrapper.site > :is(.wnav, .hw-site-header) {
+    z-index: 12030;
+  }
   body.hw-global-nav-active:not(.single-chapter) #inner-wrap {
-    flex: 1 1 auto; min-height: 0; overflow-x: clip !important; overflow-y: auto !important;
-    padding-bottom: 2.75rem; scroll-padding: 0.35rem 0 2.75rem; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+    flex: 1 0 auto;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    padding-bottom: 1.25rem;
+  }
+  .wnav.wnav--c .wnav-tools {
+    gap: 6px;
+  }
+  .wnav.wnav--c :is(.wnav-switch, .wnav-ib, .wnav-av, .wnav-menu-btn, .wnav-q:not(:focus-within)) {
+    width: clamp(40px, 11vw, 44px);
+    height: 44px;
+  }
+  .wnav.wnav--c .wnav-logo {
+    gap: 4px;
   }
   .hw-global-nav__menu-toggle, .hw-global-nav__wallet { display: none; }
   .hw-global-nav__notif { display: inline-flex; }
@@ -476,6 +549,9 @@ button.wnav-av {
   }
 
   .hw-phone-tabbar {
+    --hw-phone-dock-fill: var(--surface, var(--room));
+    --hw-phone-dock-ink: var(--text);
+    --hw-phone-dock-ink-muted: var(--muted);
     /*
       Tight well: SVG R=26 @ cy=30/38, plate y=34.
       Tiny ease into the circular arc — circle owns the collar, not extra humps.
@@ -673,12 +749,7 @@ button.wnav-av {
     padding-bottom: 0;
   }
 }
-/* ============================================================
-   iterate K / P-PROFILE-MOBILE #79 - transparent header + readable wordmark
-   Keep the profile chrome transparent so the theme wash remains visible.
-   Keep the theme-aware wordmark/icon ink and existing control chrome.
-   Do not reintroduce overflow/min-width chrome hacks.
-============================================================ */
+/* Keep the profile wash visible under a transparent header with theme-aware ink. */
 .hw-site-header.hw-global-nav .hw-global-nav__brand,
 .hw-global-nav .hw-global-nav__brand {
   color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
@@ -690,7 +761,6 @@ button.wnav-av {
   color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
 }
 @media (max-width: 720px) {
-  /* Transparent phone header on profile; preserve theme-aware ink over the wash. */
   body.hw-profile-page.hw-global-nav-active .hw-site-header.hw-global-nav,
   body.hw-profile-page.hw-global-nav-active .hw-global-nav {
     background: transparent !important;
@@ -708,10 +778,7 @@ button.wnav-av {
   body.hw-profile-page.hw-global-nav-active .hw-global-nav__icon {
     color: var(--hw-nav-text, var(--hw-fe-text, #211b16)) !important;
   }
-}
-/* Account menu on phone — same sheet treatment as the notifications panel */
-@media (max-width: 720px) {
-  /* Dim page only — header stacking raised so the panel stays opaque above the scrim. */
+  /* Keep the account panel above the page scrim. */
   body.hw-nav-account-open::before {
     content: "";
     position: fixed;
@@ -727,122 +794,6 @@ button.wnav-av {
   body.hw-nav-account-open .hw-global-nav {
     overflow: visible;
     z-index: 12030;
-  }
-  .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif) {
-    position: fixed;
-    top: calc(var(--hw-global-nav-top, 0px) + var(--hw-global-nav-h, 56px) + 0.4rem);
-    left: max(0.65rem, env(safe-area-inset-left, 0px));
-    right: max(0.65rem, env(safe-area-inset-right, 0px));
-    width: auto;
-    max-width: none;
-    max-height: min(
-      32rem,
-      calc(
-        100dvh - var(--hw-global-nav-top, 0px) - var(--hw-global-nav-h, 56px) - var(--hw-phone-tab-h, 3.4rem) - 0.9rem
-      )
-    );
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    z-index: 12040;
-    padding: 0.75rem 0.75rem 0.55rem;
-    background:
-      radial-gradient(circle at 14% 12%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.07), transparent 42%),
-      radial-gradient(circle at 88% 92%, rgba(var(--hw-fe-accent-rgb, 184, 92, 58), 0.05), transparent 38%),
-      linear-gradient(
-        165deg,
-        var(--surface, var(--hw-fe-elevated, #fcfaf7)) 0%,
-        color-mix(in srgb, var(--surface, var(--hw-fe-elevated, #fcfaf7)) 88%, var(--well, var(--hw-fe-surface, #efe8dc))) 100%
-      );
-    color: var(--text, var(--hw-nav-text));
-    opacity: 1;
-    filter: none;
-  }
-  .hw-global-nav__account .hw-global-nav__dropdown:not(.hw-global-nav__dropdown--notif)[hidden] {
-    display: none !important;
-  }
-  .hw-global-nav__account .hw-global-nav__dropdown-header,
-  .hw-global-nav__account .hw-global-nav__mode-switch {
-    flex: 0 0 auto;
-  }
-  .hw-global-nav__account .hw-global-nav__dropdown-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .hw-global-nav__account .hw-global-nav__dropdown-footer {
-    flex: 0 0 auto;
-    position: sticky;
-    bottom: 0;
-    margin-top: 0.15rem;
-    padding: 0.55rem 0.35rem 0.15rem;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface, var(--hw-fe-elevated, #fcfaf7)) 0%, transparent) 0%,
-      var(--surface, var(--hw-fe-elevated, #fcfaf7)) 28%
-    );
-  }
-  .hw-global-nav__dropdown-item--desktop-studio {
-    display: none;
-  }
-  /* Reader / Author — HW track + sliding thumb (not OS toggle) */
-  .hw-global-nav__mode-switch {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-    margin: 0.2rem 0 0.75rem;
-    padding: 0.2rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--hw-fe-accent, #b85c3a) 22%, var(--hw-fe-border, #e4ded4));
-    background: color-mix(in srgb, var(--hw-fe-surface, #efe8dc) 82%, var(--hw-fe-elevated, #fcfaf7));
-    box-shadow: inset 0 1px 2px rgba(33, 27, 22, 0.06);
-  }
-  .hw-global-nav__mode-track {
-    position: absolute;
-    inset: 0.2rem;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .hw-global-nav__mode-thumb {
-    display: block;
-    width: calc(50% - 0.05rem);
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(
-      165deg,
-      var(--hw-fe-accent-light, #c9724f) 0%,
-      var(--hw-fe-accent, #b85c3a) 55%,
-      var(--hw-fe-accent-strong, #8f4027) 100%
-    );
-    box-shadow:
-      0 2px 6px rgba(143, 64, 39, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    transform: translateX(0);
-    transition: transform 0.22s ease;
-  }
-  .hw-global-nav__mode-switch[data-mode="author"] .hw-global-nav__mode-thumb {
-    transform: translateX(calc(100% + 0.1rem));
-  }
-  .hw-global-nav__mode-btn {
-    position: relative;
-    z-index: 1;
-    min-height: 2.35rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--hw-nav-text-soft, #5c564e);
-    font: inherit;
-    font-size: 0.84rem;
-    font-weight: 650;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-    transition: color 0.18s ease;
-  }
-  .hw-global-nav__mode-btn.is-active {
-    background: transparent;
-    color: #fff;
   }
   /* Opaque edge-flush plate — overlaps hump join so fill is continuous */
   .hw-phone-tabbar::before {
@@ -928,8 +879,7 @@ button.wnav-av {
   }
   .hw-phone-tab--studio > span:last-child {
     margin-top: 0;
-    /* Clear only the orb's dock overhang (most of the orb lives in the hump),
-       not the full orb height — this is what keeps the bar short. */
+    /* Clear only the orb's dock overhang to keep the bar short. */
     padding-top: 1.3rem;
     font-weight: 500;
     font-size: 0.62rem;
@@ -942,5 +892,51 @@ button.wnav-av {
   .hw-phone-tab--studio.is-active > span:last-child,
   .hw-phone-tab--studio[aria-current="page"] > span:last-child {
     color: var(--hw-nav-flame, var(--hw-fe-accent, #b85c3a));
+  }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .wnav.wnav--c.hw-site-header {
+    --wnav-face: 46px;
+    --hw-global-nav-h: var(--wnav-face);
+  }
+  .wnav.wnav--c .wnav-inner {
+    height: auto;
+    min-height: var(--wnav-face);
+  }
+  .wnav.wnav--c .wnav-q:focus-within {
+    top: 1px;
+  }
+  .hw-phone-tabbar {
+    --hw-phone-collar-rise: 0px;
+    --hw-phone-orb-d: 1.75rem;
+    min-height: 48px;
+    align-items: center;
+    padding-block: 0.25rem;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+  }
+  html:root body.hw-global-nav-active .hw-phone-tabbar[data-hw-phone-tabbar] {
+    background: var(--hw-phone-dock-fill, var(--room)) !important;
+    border-top: 1px solid color-mix(in srgb, var(--hw-phone-dock-ink, var(--text)) 14%, transparent) !important;
+  }
+  .hw-phone-tabbar .hw-phone-tabbar__hump {
+    display: none !important;
+  }
+  .hw-phone-tabbar::before {
+    content: none;
+  }
+  .hw-phone-tabbar .hw-phone-tab {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem;
+    padding-block: 0;
+  }
+  .hw-phone-tabbar .hw-phone-tab__studio-orb {
+    position: static;
+    transform: none;
+  }
+  .hw-phone-tabbar .hw-phone-tab--studio > span:last-child {
+    padding-top: 0;
   }
 }

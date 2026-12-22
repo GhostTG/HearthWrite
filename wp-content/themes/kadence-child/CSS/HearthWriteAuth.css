@@ -274,25 +274,48 @@ body.hw-auth-page :is(.entry-header, .entry-title, .entry-hero) {
   filter: brightness(1.12);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  body.hw-auth-page .content-area { margin-top: 0; }
+  body.hw-auth-page .entry-content-wrap { padding-top: 0 !important; }
   body.hw-auth-page .entry-content {
+    justify-content: flex-start;
     min-height: 0;
-    padding-top: 12px;
+    padding: 0 12px calc(var(--hw-phone-tab-h, 4rem) + 1rem);
   }
 
   .hw-auth {
     width: 100%;
     max-width: 460px;
-    margin-inline: 0;
-    padding: 24px 20px 22px;
+    margin: 8px 0 0;
+    padding: 12px 16px 16px;
   }
 
-  .hw-auth__title {
-    font-size: 44px;
+  .hw-auth__head { margin-bottom: 8px; }
+  .hw-auth__title { margin-bottom: 4px; font-size: 32px; }
+  .hw-auth__label,
+  .hw-auth__form label { margin: 4px 0; color: var(--muted); }
+  .hw-auth__form p { margin-bottom: 8px; }
+  .hw-auth__form .hw-auth__check,
+  .hw-auth__link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
   }
+  .hw-auth__submit { margin-top: 8px; }
 
   .hw-auth__input,
   .hw-auth__form input:is([type="text"], [type="password"], [type="email"]) {
     font-size: 16px; /* >=16px prevents iOS focus zoom */
+  }
+
+  @media (min-width: 640px) {
+    .hw-auth { max-width: 760px; }
+    .hw-auth--login .hw-auth__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .hw-auth__form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+    .hw-auth--register .hw-auth__form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hw-auth__form > :is(.hw-auth__terms, .hw-auth__notice) { grid-column: 1 / -1; }
+    .hw-auth--register .hw-auth__submit { grid-column: 1 / -1; }
+    .hw-auth--login .hw-auth__submit { margin-top: 0; }
   }
 }

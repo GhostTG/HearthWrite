@@ -363,6 +363,35 @@ function hw_explore_query_stories($filters = []) {
     if (!empty($filters['meta_query']) && is_array($filters['meta_query'])) {
         $args['meta_query'] = $filters['meta_query'];
     }
+    $active_lane = sanitize_key((string) ($lane !== '' ? $lane : $sort_by));
+    if ($active_lane === 'completed' && taxonomy_exists('story_status')) {
+        $tq = isset($args['tax_query']) && is_array($args['tax_query']) ? $args['tax_query'] : [];
+        $tq[] = ['taxonomy' => 'story_status', 'field' => 'slug', 'terms' => ['completed'], 'operator' => 'IN'];
+        if (count($tq) > 1 && !isset($tq['relation'])) {
+            $tq = array_merge(['relation' => 'AND'], $tq);
+        }
+        $args['tax_query'] = $tq;
+    } elseif ($active_lane === 'weekend_reads') {
+        if (taxonomy_exists('story_status')) {
+            $tq = isset($args['tax_query']) && is_array($args['tax_query']) ? $args['tax_query'] : [];
+            $tq[] = ['taxonomy' => 'story_status', 'field' => 'slug', 'terms' => ['completed'], 'operator' => 'IN'];
+            if (count($tq) > 1 && !isset($tq['relation'])) {
+                $tq = array_merge(['relation' => 'AND'], $tq);
+            }
+            $args['tax_query'] = $tq;
+        }
+        $mq = isset($args['meta_query']) && is_array($args['meta_query']) ? $args['meta_query'] : [];
+        $mq[] = [
+            'key' => 'hw_story_word_count_cached',
+            'value' => [10000, 60000],
+            'type' => 'NUMERIC',
+            'compare' => 'BETWEEN',
+        ];
+        if (count($mq) > 1 && !isset($mq['relation'])) {
+            $mq = array_merge(['relation' => 'AND'], $mq);
+        }
+        $args['meta_query'] = $mq;
+    }
     hw_explore_apply_sort_to_args($args, $sort_by, $sort_dir, $lane);
     return $args;
 }

@@ -34,6 +34,10 @@ export function DeskInspectorNode({ scope: s }: { scope: DeskScope }) {
             chapters={chapters}
             entities={payload.entities}
             notes={payload.notes}
+            links={payload.links}
+            onLink={(entityId) => void desk.linkPair("chapter", chapter.id, "entity", entityId, "related").catch(desk.fail)}
+            onUnlink={(linkId) => void desk.unlink(linkId).catch(desk.fail)}
+            onOpenChapter={(targetChapterId) => void desk.openChapter(targetChapterId).catch(desk.fail)}
             onOpenDossier={(kind, id) => {
               desk.goMode("pieces", { railTab: "codex" });
               desk.openRecord(kind, id);

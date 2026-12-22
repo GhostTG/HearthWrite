@@ -153,34 +153,52 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   :root {
-    --hw-feature-promo-min-h: 56px;
+    --hw-feature-promo-min-h: 48px;
   }
 
   .hw-feature-promo-strip__inner {
-    padding-top: 0.45rem;
-    padding-bottom: 0.45rem;
+    gap: 8px;
+    padding: 2px var(--hw-phone-pad, 16px);
   }
 
+  .hw-feature-promo-strip__copy { display: block; }
+  .hw-feature-promo-strip__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hw-feature-promo-strip__actions { gap: 4px; }
+  .hw-feature-promo-strip__kicker,
+  .hw-feature-promo-strip__desc,
   .hw-feature-promo-strip__meta {
     display: none;
+  }
+
+  .hw-feature-promo-strip .hw-feature-promo-strip__cta {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: var(--hw-radius-pill);
+    font-size: 13px;
+    white-space: nowrap;
   }
 
   .hw-feature-promo-strip__dismiss {
     width: 44px;
     height: 44px;
   }
-}
 
-@media (max-width: 720px) {
-  .hw-feature-promo-strip__cta {
-    min-width: 44px;
-    min-height: 44px;
+  body.hw-global-nav-active.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page):not(.hw-arena-page):not(.hw-suggestions-page):not(.hw-social-react-feed) .hw-site-header {
+    margin-bottom: var(--hw-feature-promo-h);
   }
 
-  body.hw-global-nav-active.hw-feature-promo-active:not(.single-chapter):not(.hw-homepage-bleed):not(.hw-collections-page):not(.hw-communities-page):not(.hw-homepage-react-shell):not(.hw-explore-react-shell):not(.hw-library-react-shell):not(.hw-profile-page):not(.hw-settings-page):not(.hw-author-dashboard-page):not(.hw-job-board-page):not(.hw-quest-board-page) .hw-site-header {
-    margin-bottom: var(--hw-feature-promo-h);
+  body.hw-global-nav-active.hw-feature-promo-active:is(.hw-arena-page, .hw-suggestions-page, .hw-social-react-feed) {
+    padding-top: 0;
+  }
+  body:is(.hw-arena-page, .hw-suggestions-page, .hw-social-react-feed) .hw-feature-promo-strip {
+    display: none;
   }
 }
 

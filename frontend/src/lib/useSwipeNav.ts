@@ -102,8 +102,8 @@ export function useSwipeNav(
   }, [ref, enabled, threshold, ignoreSelector, swallowClick]);
 }
 
-export function useMediaMax(px: number): boolean {
-  const query = `(max-width: ${px}px)`;
+export function useMediaMax(width: number | string): boolean {
+  const query = typeof width === "number" ? `(max-width: ${width}px)` : width;
   const [matches, setMatches] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia(query).matches : false,
   );

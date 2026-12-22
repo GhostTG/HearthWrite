@@ -101,3 +101,39 @@
 .hw-profile__name .hw-cosmetic-badge {
   margin-left: 0.35em;
 }
+
+/* Standalone modular avatar_frame overlay positioning (Profile Hero + Comments + Cosmetics Hub) */
+.steam-av.has-cosmetic-frame {
+  position: relative;
+  overflow: visible;
+}
+.steam-av.has-cosmetic-frame::before,
+.steam-av.has-cosmetic-frame::after {
+  display: none !important;
+}
+.steam-av.has-cosmetic-frame > .hw-cosmetic-frame,
+.hw-flair-avatar > .hw-cosmetic-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(var(--hw-frame-scale, 1.72));
+  pointer-events: none;
+  z-index: 3;
+  filter: var(--hw-fh-frame-shadow);
+}
+.steam-av.has-cosmetic-frame > .hw-cosmetic-frame .hw-cosmetic-frame__img,
+.hw-flair-avatar > .hw-cosmetic-frame .hw-cosmetic-frame__img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  display: block;
+}
+.m2c-item-frame-preview .m2c-pk-av__frame {
+  width: 100px;
+  height: 100px;
+  max-width: none;
+  object-fit: contain;
+}

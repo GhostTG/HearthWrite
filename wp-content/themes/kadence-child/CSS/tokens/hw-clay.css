@@ -84,49 +84,49 @@ a.skip-link {
   font-family: var(--ui);
 }
 
-/* Dark clay (locked W1c walnut). Default when theme attr missing. */
+/* Dark clay (Sleek Espresso Clay). Default when theme attr missing. */
 html,
 html[data-theme="dark"],
 html[data-hw-palette="dark"],
 html[data-hw-scheme="dark"] {
-  --room: #2b1a14;
-  --nav-bg: var(--surface);
+  --room: #140d0a;
+  --nav-bg: color-mix(in srgb, var(--room) 86%, transparent);
   --text: #fff4e6;
-  --muted: #e3c7b0;
-  --faint: #caa78d;
+  --muted: #cbb7a4;
+  --faint: #967e6c;
   --author-ink: var(--muted);
   --genre-ink: var(--muted);
   --quiet: var(--faint);
   --clink: #f29d6e;
-  --cline: color-mix(in srgb, var(--text) 10%, transparent);
+  --cline: color-mix(in srgb, var(--text) 8%, transparent);
   --cline-soft: color-mix(in srgb, var(--cline) 48%, transparent);
-  --surface: #2b1a14;
-  --well: #21120d;
-  --control: #3e261d;
-  --tray-bg: linear-gradient(160deg, color-mix(in srgb, var(--control) 36%, var(--surface)), color-mix(in srgb, var(--well) 24%, var(--surface)));
-  --row-tint: color-mix(in srgb, var(--control) 44%, transparent);
+  --surface: #1c120e;
+  --well: #100a07;
+  --control: #261812;
+  --tray-bg: linear-gradient(160deg, color-mix(in srgb, var(--control) 32%, var(--surface)), color-mix(in srgb, var(--well) 28%, var(--surface)));
+  --row-tint: color-mix(in srgb, var(--control) 40%, transparent);
   --prompt-bg: linear-gradient(155deg, var(--pri-top), var(--pri-bot));
-  --ledge: #4a2d21;
-  --ledge-edge: #d29a5b;
-  --ledge-shade: #361f16;
-  --ledge-drop: #1a0e09;
-  --adbg: #4a3326;
+  --ledge: #241610;
+  --ledge-edge: #9e6b48;
+  --ledge-shade: #180e0a;
+  --ledge-drop: #0c0705;
+  --adbg: #261812;
   --adfg: #f3d9bd;
-  --csurf: #fff4e809;
+  --csurf: #fff4e807;
   --paper: #ffefdc;
-  --lit-clay: #9c6a4e52;
-  --shade-clay: #190d09b3;
-  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), var(--clay-highlight), 0 16px 36px -6px color-mix(in srgb, var(--shade-clay) 76%, transparent), 0 2px 6px color-mix(in srgb, var(--shade-clay) 42%, transparent);
+  --lit-clay: #9c6a4e38;
+  --shade-clay: #080402cc;
+  --clay-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 12px 28px -12px color-mix(in srgb, var(--shade-clay) 82%, transparent);
   --raised: var(--clay-shadow);
-  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 3px 14px color-mix(in srgb, var(--shade-clay) 86%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 12px 26px -10px color-mix(in srgb, var(--shade-clay) 58%, transparent);
-  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 11%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --recess: 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent), inset 0 2px 6px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+  --clay-press: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shade-clay) 68%, transparent);
   --clay-recess: var(--recess);
-  --clay-plank: 0 -6px 10px -5px var(--shade-clay), 0 5px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
-  --clay-cover: -2px -2px 6px var(--lit-clay), 6px 7px 12px var(--shade-clay);
+  --clay-plank: 0 -4px 8px -4px var(--shade-clay), 0 4px 8px -4px var(--shade-clay), 0 1px 0 var(--ledge-drop);
+  --clay-cover: 0 18px 36px -10px var(--shade-clay), 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
   --clay-arrow: var(--clay-press);
-  --ledge-depth: inset 0 -3px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
-  --rank-rest: #26160f;
-  --rank-ink: #230e07;
+  --ledge-depth: inset 0 -2px 0 var(--ledge-shade), 0 3px 0 var(--ledge-drop);
+  --rank-rest: #160e0a;
+  --rank-ink: #120804;
   --lib-shine: var(--pri-shine);
   --lib-ember: var(--cbtn);
   color-scheme: dark;
@@ -296,7 +296,8 @@ html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme=
  */
 
 /* --- 1. Obsidian (True Dark) --- */
-html[data-hw-theme="obsidian"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="obsidian"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="obsidian"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #060608;
   --nav-bg: #0a0a0d;
   --surface: #101014;
@@ -331,17 +332,23 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-palette="0"]):not([data-theme=
   --hw-clay-shade: var(--shade-clay);
 }
 
-html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
+html[data-hw-theme-pattern="obsidian"]:not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme-pattern="obsidian"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.03), transparent 55%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0 L48 24 L24 48 L0 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.032' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf="0"]) .hw-h3 .ledge,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
+html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme-shelf="obsidian"] .hw-h3 .ledge,
+html[data-hw-theme-shelf="obsidian"] .hw-h3 .s-ledge,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
+html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 18px, transparent 18px 42px),
     linear-gradient(180deg, #2b2b33 0%, #19191f 36%, #0c0c10 100%);
@@ -349,7 +356,8 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
 }
 
 /* --- 2. Midnight Slate --- */
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e131b;
   --nav-bg: #121925;
   --surface: #161f2e;
@@ -384,8 +392,10 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"]):not([data-theme=
   --hw-clay-shade: var(--shade-clay);
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-theme="light"],
-html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+html[data-hw-theme-palette="midnight"][data-theme="light"],
+html[data-hw-theme-palette="midnight"][data-hw-palette="light"],
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
   --room: #e4eaf2;
   --nav-bg: #dce4ef;
   --surface: #edf2f8;
@@ -416,17 +426,23 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette="0"])[data-hw-palette=
   --hw-clay-line: var(--cline);
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
-html[data-hw-theme="midnight"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
+html[data-hw-theme-pattern="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme-pattern="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3,
+html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(ellipse 70% 45% at 80% 0%, rgba(97, 143, 209, 0.08), transparent 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 32 V0 H32' fill='none' stroke='%238cb0e6' stroke-opacity='0.042' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf="0"]) .hw-h3 .ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
+html[data-hw-theme-shelf="midnight"] .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme-shelf="midnight"] .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme-shelf="midnight"] .hw-h3 .ledge,
+html[data-hw-theme-shelf="midnight"] .hw-h3 .s-ledge,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
   background:
     linear-gradient(90deg, rgba(160, 196, 255, 0.07), transparent 35%, rgba(160, 196, 255, 0.06) 70%, transparent),
     linear-gradient(180deg, #334561 0%, #1e2a3d 34%, #101724 100%);
@@ -434,7 +450,8 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
 }
 
 /* --- 3. Botanical Study (Moss & Brass) --- */
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+html[data-hw-theme-palette="botanical"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e1713;
   --nav-bg: #121e19;
   --surface: #16241e;
@@ -469,8 +486,10 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"]):not([data-theme
   --hw-clay-shade: var(--shade-clay);
 }
 
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-theme="light"],
-html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette="light"] {
+html[data-hw-theme-palette="botanical"][data-theme="light"],
+html[data-hw-theme-palette="botanical"][data-hw-palette="light"],
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="botanical"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
   --room: #e7ede5;
   --nav-bg: #dde6db;
   --surface: #eef3ec;
@@ -499,17 +518,23 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette="0"])[data-hw-palette
   --hw-clay-line: var(--cline);
 }
 
-html[data-hw-theme="botanical"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
-html[data-hw-theme="botanical"]:not([data-hw-theme-pattern="0"]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
+html[data-hw-theme-pattern="botanical"]:not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme-pattern="botanical"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3,
+html[data-hw-theme="botanical"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme="botanical"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(ellipse 65% 45% at 25% 0%, rgba(207, 166, 102, 0.06), transparent 58%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 Q40 16 28 28 Q16 16 28 4 Z M28 28 Q40 40 28 52 Q16 40 28 28 Z' fill='none' stroke='%23cfa666' stroke-opacity='0.05' stroke-width='0.9'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .ledge,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
+html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme-shelf="botanical"] .hw-h3 .ledge,
+html[data-hw-theme-shelf="botanical"] .hw-h3 .s-ledge,
+html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
+html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
   background:
     repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.045) 0 24px, transparent 24px 56px),
     linear-gradient(180deg, #3c2a1c 0%, #2a1d13 38%, #160f0a 100%);
@@ -531,14 +556,6 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-shelf="0"]) .hw-h3 .s-ledge {
 }
 .hw-pack-icon--stat-rating {
   color: var(--hw-stat-star, var(--gold));
-}
-
-/* Phone gutters: desktop --gx is max(48px, …) which starves narrow layouts. */
-@media (max-width: 720px) {
-  html {
-    --gx: max(16px, env(safe-area-inset-left, 0px));
-    --hero-inset: var(--gx);
-  }
 }
 
 /*

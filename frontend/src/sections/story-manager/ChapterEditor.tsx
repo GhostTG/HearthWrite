@@ -1,11 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import { mergeAttributes } from "@tiptap/core";
 import type { StoryManagerBoot } from "../../islands/story-manager/bootstrap";
 import { postManager } from "./api";
-import { FormatBar } from "./FormatBar";
+import { FormatBar, type ProsePrefs } from "./FormatBar";
+import { DocHighlight, DocIndent, DocSubscript, DocSuperscript, DocTextAlign } from "./writing/docExtensions";
+import {
+  DocChart,
+  DocFontFamily,
+  DocImage,
+  DocTable,
+  DocTableCell,
+  DocTableHeader,
+  DocTableRow,
+  DocTextColor,
+} from "./writing/docRichExtensions";
 import { CodexMention } from "./mention";
 import { MentionCard, MentionMenu, type QuickCreateKind } from "./mention-ui";
 import { countWords } from "./format";
@@ -67,6 +78,23 @@ export function ChapterEditor({
   const [typewriter, setTypewriter] = useState(() => {
     try { return window.localStorage.getItem("hw-sm-typewriter") === "1"; } catch { return false; }
   });
+  const [prosePrefs, setProsePrefs] = useState<ProsePrefs>(() => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("hw-sm-prose-prefs") || "{}");
+      return {
+        font: raw.font === "sans" || raw.font === "display" ? raw.font : "lora",
+        size: Number.isFinite(raw.size) ? Math.max(14, Math.min(22, Number(raw.size))) : 16,
+        leading: Number.isFinite(raw.leading) ? Math.max(1.3, Math.min(2.3, Number(raw.leading))) : 1.85,
+        bookIndent: Boolean(raw.bookIndent),
+      };
+    } catch {
+      return { font: "lora", size: 16, leading: 1.85, bookIndent: false };
+    }
+  });
+  function updateProsePrefs(next: ProsePrefs) {
+    setProsePrefs(next);
+    try { window.localStorage.setItem("hw-sm-prose-prefs", JSON.stringify(next)); } catch { /* ignore */ }
+  }
   const [wordGoal, setWordGoal] = useState(() => {
     try { return Number(window.localStorage.getItem(`hw-sm-goal-${chapter.id}`) || 0) || 0; } catch { return 0; }
   });
@@ -84,12 +112,25 @@ export function ChapterEditor({
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] }, horizontalRule: false, link: { openOnClick: false } }),
+      StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, horizontalRule: false, link: { openOnClick: false } }),
       HorizontalRule.extend({
         renderHTML({ HTMLAttributes }) {
           return ["hr", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { class: "hw-scene-break" })];
         },
       }),
+      DocTextAlign,
+      DocIndent,
+      DocSubscript,
+      DocSuperscript,
+      DocHighlight,
+      DocFontFamily,
+      DocTextColor,
+      DocImage,
+      DocTable,
+      DocTableRow,
+      DocTableHeader,
+      DocTableCell,
+      DocChart,
       CodexMention,
     ],
     editorProps: {
@@ -224,6 +265,20 @@ export function ChapterEditor({
     setLinkOpen(true);
   }
 
+  async function handleUploadImage(file: File) {
+    try {
+      const data = await postManager(boot, "hw_story_manager_upload_image", { image: file });
+      const url = String(data.url || "").trim();
+      if (!url) {
+        onError?.("Image upload returned no URL.");
+        return;
+      }
+      editor?.chain().focus().insertDocImage({ src: url, alt: file.name.replace(/\.[^.]+$/, "") }).run();
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : "Could not upload image.");
+    }
+  }
+
   useEffect(() => {
     if (!typewriter || !editor || editor.isDestroyed) return;
     const centerCaret = () => {
@@ -290,7 +345,7 @@ export function ChapterEditor({
       }}
     >
       <div className="hw-sm-page-tools">
-        <FormatBar editor={editor} onLink={setLink} />
+        <FormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
         <div className="hw-sm-editor-toggles">
           <button type="button" className={`hw-sm-btn${findOpen ? " is-active" : ""}`} aria-pressed={findOpen} onClick={() => setFindOpen((v) => !v)}>
             <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
@@ -309,7 +364,16 @@ export function ChapterEditor({
         </div>
       ) : null}
       {findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
-      <div ref={canvasRef} className={`hw-sm-prose-canvas${typewriter ? " is-typewriter" : ""}`} onScroll={() => setCard(null)}>
+      <div
+        ref={canvasRef}
+        className={`hw-sm-prose-canvas${typewriter ? " is-typewriter" : ""}${prosePrefs.bookIndent ? " is-book-indent" : ""}`}
+        style={{
+          "--sm-prose-size": `${prosePrefs.size}px`,
+          "--sm-prose-leading": String(prosePrefs.leading),
+          "--sm-prose-font": prosePrefs.font === "sans" ? "var(--ui)" : prosePrefs.font === "display" ? "var(--disp)" : "var(--acc)",
+        } as CSSProperties}
+        onScroll={() => setCard(null)}
+      >
         <input
           className="hw-sm-page-title"
           value={title}

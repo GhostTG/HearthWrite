@@ -106,7 +106,7 @@ export function DeskSearch({
     };
     flattenChapters(desk.payload.tree).forEach((row) => push("chapter", row.id, row.title, `${row.summary || ""} ${row.purpose || ""}`));
     desk.payload.entities.forEach((row) => {
-      if (row.attrs?.kind === "axis_scale") return;
+      if (row.attrs?.kind === "axis_scale" || row.entity_type === "piece_folder") return;
       push(row.entity_type, row.id, row.name, row.summary || "");
     });
     desk.payload.notes.forEach((row) => push("note", row.id, row.title, row.body || ""));

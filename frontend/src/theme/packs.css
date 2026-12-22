@@ -10,21 +10,21 @@
  */
 html[data-hw-theme="ember"][data-hw-scheme="dark"],
 html[data-hw-theme="cinder"] {
-  --hw-bg: #1f140f;
-  --hw-bg-soft: #2a1810;
-  --hw-bg-deep: #160f0c;
-  --hw-stage-floor: #2a1810;
-  --hw-card: #2e1d15;
-  --hw-card-2: #3c261b;
-  --hw-elevated: #3c261b;
-  --hw-panel: rgba(46, 29, 21, 0.9);
-  --hw-panel-solid: #2e1d15;
-  --hw-panel-soft: rgba(60, 38, 27, 0.86);
-  --hw-panel-light: rgba(255, 244, 232, 0.04);
-  --hw-card-rgb: 46, 29, 21;
-  --hw-card-2-rgb: 60, 38, 27;
-  --hw-bg-deep-rgb: 22, 15, 12;
-  --hw-cinder: #5c4a32;
+  --hw-bg: var(--room, #140d0a);
+  --hw-bg-soft: color-mix(in srgb, var(--surface, #1c120e) 75%, var(--room, #140d0a));
+  --hw-bg-deep: var(--well, #100a07);
+  --hw-stage-floor: var(--room, #140d0a);
+  --hw-card: var(--surface, #1c120e);
+  --hw-card-2: var(--control, #261812);
+  --hw-elevated: var(--control, #261812);
+  --hw-panel: color-mix(in srgb, var(--surface, #1c120e) 92%, transparent);
+  --hw-panel-solid: var(--surface, #1c120e);
+  --hw-panel-soft: color-mix(in srgb, var(--control, #261812) 86%, transparent);
+  --hw-panel-light: color-mix(in srgb, var(--text, #fff4e6) 4%, transparent);
+  --hw-card-rgb: 28, 18, 14;
+  --hw-card-2-rgb: 38, 24, 18;
+  --hw-bg-deep-rgb: 14, 9, 7;
+  --hw-cinder: color-mix(in srgb, var(--control, #261812) 72%, var(--muted, #cbb7a4));
   --hw-text: #fff4e8;
   --hw-text-strong: #fff8ef;
   --hw-text-soft: #ead6c2;
@@ -60,9 +60,9 @@ html[data-hw-theme="cinder"] {
   --hw-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.48);
   --hw-shadow-fire: 0 10px 24px rgba(var(--hw-flame-rgb), 0.16);
   --hw-surface: var(--hw-card);
-  --hw-bg-rgb: 31, 20, 15;
-  --hw-bg-soft-rgb: 42, 24, 16;
-  --hw-elevated-rgb: 60, 38, 27;
+  --hw-bg-rgb: 20, 13, 10;
+  --hw-bg-soft-rgb: 24, 16, 12;
+  --hw-elevated-rgb: 38, 24, 18;
   --hw-card-face: linear-gradient(
     180deg,
     rgba(var(--hw-card-2-rgb), 0.88) 0%,

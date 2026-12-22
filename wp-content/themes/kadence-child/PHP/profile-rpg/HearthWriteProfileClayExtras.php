@@ -12,6 +12,17 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_profile_clay_guest_card')) {
+    function hw_profile_clay_guest_card(): string {
+        return '<p class="hw-profile__hint hw-profile__guest-hint">' . esc_html__('Log in to view your profile, or pass ?user=ID.', 'default') . '</p>'
+            . '<section class="hw-profile__guest" aria-labelledby="hw-profile-guest-title" hidden>'
+            . '<h1 id="hw-profile-guest-title">' . esc_html__('Your profile', 'default') . '</h1>'
+            . '<p>' . esc_html__('Sign in to see your reading and writing activity.', 'default') . '</p>'
+            . '<a class="cbtn pri" href="' . esc_url(wp_login_url(home_url('/profile/'))) . '">' . esc_html__('Sign in', 'default') . '</a>'
+            . '</section>';
+    }
+}
+
 if (!function_exists('hw_profile_clay_genre_shares')) {
     /**
      * Share of this reader's tracked stories per genre.
@@ -130,30 +141,120 @@ if (!function_exists('hw_profile_clay_reader_lists')) {
     }
 }
 
+if (!function_exists('hw_profile_box_catalog')) {
+    /**
+     * Canonical Bento box catalog for Reader and Author profile modes.
+     *
+     * @return array{reader:array<string,string>,author:array<string,string>}
+     */
+    function hw_profile_box_catalog(): array {
+        return [
+            'reader' => [
+                'featured' => __('Featured spotlight', 'default'),
+                'streak' => __('Read streak', 'default'),
+                'genres' => __('Top genres', 'default'),
+                'favorites' => __('Favorite stories', 'default'),
+                'quote' => __('Pinned quote', 'default'),
+                'seals' => __('Seals', 'default'),
+                'reading' => __('Currently reading', 'default'),
+            ],
+            'author' => [
+                'featured' => __('Featured work', 'default'),
+                'streak' => __('Write streak', 'default'),
+                'latest' => __('Latest chapter', 'default'),
+                'published' => __('Published works', 'default'),
+                'note' => __('Author’s note', 'default'),
+                'seals' => __('Seals', 'default'),
+                'prompts' => __('Weekly Prompt entries', 'default'),
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_box_layout_get')) {
+    /**
+     * Saved Bento box order and hidden box keys for a user.
+     *
+     * @return array{reader:list<string>,author:list<string>,hidden:array<string,bool>}
+     */
+    function hw_profile_box_layout_get(int $uid): array {
+        $cat = hw_profile_box_catalog();
+        $resolve = static function (string $meta_key, array $defaults) use ($uid): array {
+            $saved = get_user_meta($uid, $meta_key, true);
+            $order = [];
+            if (is_array($saved)) {
+                foreach ($saved as $k) {
+                    $k = sanitize_key((string) $k);
+                    if (isset($defaults[$k]) && !in_array($k, $order, true)) {
+                        $order[] = $k;
+                    }
+                }
+            }
+            foreach (array_keys($defaults) as $k) {
+                if (!in_array($k, $order, true)) {
+                    $order[] = $k;
+                }
+            }
+            return $order;
+        };
+        $hidden_raw = get_user_meta($uid, 'hw_profile_hidden_boxes', true);
+        $hidden = [];
+        if (is_array($hidden_raw)) {
+            foreach ($hidden_raw as $h) {
+                $h = sanitize_key((string) $h);
+                if ($h !== '') {
+                    $hidden[$h] = true;
+                }
+            }
+        }
+        return [
+            'reader' => $resolve('hw_profile_box_order_reader', $cat['reader']),
+            'author' => $resolve('hw_profile_box_order_author', $cat['author']),
+            'hidden' => $hidden,
+        ];
+    }
+}
+
 if (!function_exists('hw_profile_clay_banner_editor')) {
     /**
-     * Owner-only banner controls. Hidden fields repeat the current profile
-     * values the existing save handler would otherwise blank.
+     * Owner-only profile customization modal matching the live profile surface:
+     * avatar upload, single bio, optional pinned quote/currently writing,
+     * banner presets/upload/focal/veil, and Bento box visibility + reordering.
      *
      * @param array<string,mixed> $cx
      * @param list<string> $featured
      * @param array<string,mixed> $hearth
      * @param array<string,mixed> $hero_stats
      */
-    function hw_profile_clay_banner_editor(array $cx, string $bio, bool $digest_on, array $featured, array $hearth, array $hero_stats, string $footer_quote): void {
+    function hw_profile_clay_banner_editor(array $cx, string $bio, bool $digest_on, array $featured, array $hearth, array $hero_stats, string $footer_quote, string $avatar_url = '', string $initials = ''): void {
         if (!function_exists('hw_profile_render_banner_customize_fieldset')) {
             return;
         }
+        $uid = get_current_user_id();
         $config = isset($cx['banner_config']) && is_array($cx['banner_config']) ? $cx['banner_config'] : [];
         $social = isset($cx['social']) && is_array($cx['social']) ? $cx['social'] : [];
         $loves = isset($hearth['loves']) && is_array($hearth['loves']) ? $hearth['loves'] : [];
         $tags = isset($hearth['identity_tags']) && is_array($hearth['identity_tags']) ? $hearth['identity_tags'] : [];
         $reader_stats = isset($hero_stats['reader']) && is_array($hero_stats['reader']) ? array_values($hero_stats['reader']) : [];
         $author_stats = isset($hero_stats['author']) && is_array($hero_stats['author']) ? array_values($hero_stats['author']) : [];
+        $box_catalog = hw_profile_box_catalog();
+        $box_layout = hw_profile_box_layout_get($uid);
+        $owned_frames = [];
+        if (function_exists('hw_cosmetics_inventory_list')) {
+            foreach (hw_cosmetics_inventory_list($uid) as $inv_item) {
+                if (($inv_item['category'] ?? '') === 'avatar_frame' && !empty($inv_item['frame_url'])) {
+                    $owned_frames[] = $inv_item;
+                }
+            }
+        }
+        $equipped_frame_item = function_exists('hw_cosmetics_equipped_item')
+            ? hw_cosmetics_equipped_item($uid, 'avatar_frame')
+            : null;
+        $equipped_frame_id = is_array($equipped_frame_item) ? (int) ($equipped_frame_item['id'] ?? 0) : 0;
         $check = static function (string $name, bool $on): void {
             echo '<input type="checkbox" name="' . esc_attr($name) . '" value="1"' . ($on ? ' checked' : '') . ' hidden>';
         };
-        $cosmetics_url = home_url('/cosmetics/#inventory');
+        $cosmetics_url = home_url('/cosmetics/');
         ?>
         <div class="pf-customize-backdrop" data-hw-profile-customize-backdrop hidden></div>
         <div class="pf-customize-modal" data-hw-profile-customize role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Customize profile', 'default'); ?>" hidden>
@@ -163,11 +264,15 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
             </div>
             <div class="pf-customize-tabs" role="tablist" aria-label="<?php esc_attr_e('Customize sections', 'default'); ?>">
                 <button type="button" class="pf-customize-tab is-active" role="tab" aria-selected="true" data-hw-customize-section="identity"><?php esc_html_e('Identity', 'default'); ?></button>
+                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="borders"><?php esc_html_e('Borders', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="banner"><?php esc_html_e('Banner', 'default'); ?></button>
-                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="sections"><?php esc_html_e('Sections & Cosmetics', 'default'); ?></button>
             </div>
             <form class="pf-banner-edit__form" data-hw-profile-bio>
                 <input type="hidden" name="location" value="<?php echo esc_attr((string) ($cx['location'] ?? '')); ?>">
+                <input type="hidden" name="tagline" value="<?php echo esc_attr((string) ($cx['tagline'] ?? '')); ?>">
+                <input type="hidden" name="social_twitter" value="<?php echo esc_attr((string) ($social['twitter'] ?? '')); ?>">
+                <input type="hidden" name="social_instagram" value="<?php echo esc_attr((string) ($social['instagram'] ?? '')); ?>">
+                <input type="hidden" name="social_website" value="<?php echo esc_attr((string) ($social['website'] ?? '')); ?>">
                 <input type="radio" name="theme" value="<?php echo esc_attr((string) ($cx['theme'] ?? 'ember')); ?>" checked hidden>
                 <input type="radio" name="accent" value="<?php echo esc_attr((string) ($cx['accent'] ?? 'flame')); ?>" checked hidden>
                 <input type="radio" name="frame" value="<?php echo esc_attr((string) ($cx['frame'] ?? 'gold')); ?>" checked hidden>
@@ -178,9 +283,18 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                 <input type="hidden" name="identity_tags" value="<?php echo esc_attr(implode(',', array_map('strval', $tags))); ?>">
                 <input type="hidden" name="recommend_story_id" value="<?php echo esc_attr((string) (int) ($hearth['recommend_story_id'] ?? 0)); ?>">
                 <input type="hidden" name="featured_story_id" value="<?php echo esc_attr((string) (int) ($hearth['featured_story_id'] ?? 0)); ?>">
+                <input type="hidden" name="box_order_reader" value="<?php echo esc_attr(implode(',', $box_layout['reader'])); ?>" data-hw-box-order-input="reader">
+                <input type="hidden" name="box_order_author" value="<?php echo esc_attr(implode(',', $box_layout['author'])); ?>" data-hw-box-order-input="author">
+                <input type="hidden" name="hidden_boxes" value="<?php echo esc_attr(implode(',', array_keys($box_layout['hidden']))); ?>" data-hw-hidden-boxes-input>
                 <?php
                 $check('digest', (bool) $digest_on);
                 $check('show_shelf_public', !empty($hearth['show_shelf']));
+                $check('show_writing', !empty($cx['show_writing']));
+                $check('show_reading', !empty($cx['show_reading']));
+                $check('show_shelf', !empty($cx['show_shelf']));
+                $check('show_social', !empty($cx['show_social']));
+                $check('show_guestbook', !empty($hearth['show_guestbook']));
+                $check('show_progression_title', !empty($cx['show_progression_title']));
                 foreach ($featured as $family) {
                     $family = sanitize_key((string) $family);
                     if ($family === '') {
@@ -196,78 +310,87 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                 ?>
 
                 <div class="pf-customize-panel" data-hw-customize-panel="identity">
+                    <div class="pf-avatar-edit">
+                        <div class="pf-avatar-edit__preview" data-hw-avatar-preview>
+                            <?php if ($avatar_url !== '') : ?>
+                                <img src="<?php echo esc_url($avatar_url); ?>" alt="" data-hw-avatar-preview-img>
+                            <?php else : ?>
+                                <span data-hw-avatar-preview-initials><?php echo esc_html($initials); ?></span>
+                                <img src="" alt="" data-hw-avatar-preview-img hidden>
+                            <?php endif; ?>
+                        </div>
+                        <div class="pf-avatar-edit__actions">
+                            <span class="pf-avatar-edit__label"><?php esc_html_e('Profile picture', 'default'); ?></span>
+                            <div class="pf-avatar-edit__btns">
+                                <button type="button" class="cbtn sm" data-hw-avatar-pick><?php esc_html_e('Change picture', 'default'); ?></button>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" data-hw-avatar-file hidden>
+                            </div>
+                            <p class="hw-profile__hint" data-hw-avatar-msg hidden></p>
+                        </div>
+                    </div>
                     <label class="pf-customize-field">
-                        <span><?php esc_html_e('About me / Bio', 'default'); ?></span>
+                        <span><?php esc_html_e('Bio', 'default'); ?></span>
                         <textarea name="bio" rows="3" maxlength="360" placeholder="<?php esc_attr_e('Tell readers what you write or love reading…', 'default'); ?>"><?php echo esc_textarea($bio); ?></textarea>
                     </label>
                     <div class="pf-customize-grid2">
                         <label class="pf-customize-field">
-                            <span><?php esc_html_e('Tagline', 'default'); ?></span>
-                            <input type="text" name="tagline" maxlength="100" value="<?php echo esc_attr((string) ($cx['tagline'] ?? '')); ?>" placeholder="<?php esc_attr_e('Short line under your name', 'default'); ?>">
-                        </label>
-                        <label class="pf-customize-field">
                             <span><?php esc_html_e('Currently writing', 'default'); ?></span>
                             <input type="text" name="currently_writing" maxlength="100" value="<?php echo esc_attr((string) ($cx['currently_writing'] ?? '')); ?>" placeholder="<?php esc_attr_e('Working title or draft', 'default'); ?>">
                         </label>
+                        <label class="pf-customize-field">
+                            <span><?php esc_html_e('Pinned quote', 'default'); ?></span>
+                            <input type="text" name="footer_quote" maxlength="160" value="<?php echo esc_attr($footer_quote); ?>" placeholder="<?php esc_attr_e('Optional quote card', 'default'); ?>">
+                        </label>
                     </div>
-                    <label class="pf-customize-field">
-                        <span><?php esc_html_e('Footer quote', 'default'); ?></span>
-                        <input type="text" name="footer_quote" maxlength="160" value="<?php echo esc_attr($footer_quote); ?>" placeholder="<?php esc_attr_e('Optional closing line for your profile', 'default'); ?>">
-                    </label>
-                    <div class="pf-customize-grid3">
-                        <label class="pf-customize-field">
-                            <span><?php esc_html_e('X / Twitter', 'default'); ?></span>
-                            <input type="text" name="social_twitter" maxlength="80" value="<?php echo esc_attr((string) ($social['twitter'] ?? '')); ?>" placeholder="@handle">
+                </div>
+
+                <div class="pf-customize-panel" data-hw-customize-panel="borders" hidden>
+                    <div class="pf-border-grid" role="radiogroup" aria-label="<?php esc_attr_e('Profile border frames', 'default'); ?>">
+                        <label class="pf-border-opt<?php echo $equipped_frame_id === 0 ? ' is-selected' : ''; ?>">
+                            <input type="radio" name="avatar_frame_id" value="0"<?php checked($equipped_frame_id, 0); ?> data-hw-border-opt>
+                            <span class="pf-border-opt__stage">
+                                <span class="pf-border-opt__av">
+                                    <?php if ($avatar_url !== '') : ?>
+                                        <img src="<?php echo esc_url($avatar_url); ?>" alt="" width="48" height="48">
+                                    <?php else : ?>
+                                        <span><?php echo esc_html($initials); ?></span>
+                                    <?php endif; ?>
+                                </span>
+                            </span>
+                            <span class="pf-border-opt__name"><?php esc_html_e('None', 'default'); ?></span>
                         </label>
-                        <label class="pf-customize-field">
-                            <span><?php esc_html_e('Instagram', 'default'); ?></span>
-                            <input type="text" name="social_instagram" maxlength="80" value="<?php echo esc_attr((string) ($social['instagram'] ?? '')); ?>" placeholder="@handle">
-                        </label>
-                        <label class="pf-customize-field">
-                            <span><?php esc_html_e('Website', 'default'); ?></span>
-                            <input type="url" name="social_website" maxlength="200" value="<?php echo esc_attr((string) ($social['website'] ?? '')); ?>" placeholder="https://">
-                        </label>
+                        <?php foreach ($owned_frames as $of) :
+                            $of_id = (int) ($of['id'] ?? 0);
+                            $of_rarity = sanitize_html_class((string) ($of['rarity'] ?? 'common'));
+                            $of_scale = !empty($of['meta']['frame_scale']) ? (float) $of['meta']['frame_scale'] : 1.72;
+                        ?>
+                            <label class="pf-border-opt<?php echo $equipped_frame_id === $of_id ? ' is-selected' : ''; ?>">
+                                <input type="radio" name="avatar_frame_id" value="<?php echo esc_attr((string) $of_id); ?>"<?php checked($equipped_frame_id, $of_id); ?> data-hw-border-opt data-frame-url="<?php echo esc_url((string) $of['frame_url']); ?>" data-frame-scale="<?php echo esc_attr(sprintf('%.2f', $of_scale)); ?>">
+                                <span class="pf-border-opt__stage">
+                                    <span class="pf-border-opt__av">
+                                        <?php if ($avatar_url !== '') : ?>
+                                            <img src="<?php echo esc_url($avatar_url); ?>" alt="" width="48" height="48">
+                                        <?php else : ?>
+                                            <span><?php echo esc_html($initials); ?></span>
+                                        <?php endif; ?>
+                                    </span>
+                                    <img class="pf-border-opt__frame" src="<?php echo esc_url((string) $of['frame_url']); ?>" alt="" style="--hw-frame-scale:<?php echo esc_attr(sprintf('%.2f', $of_scale)); ?>;">
+                                </span>
+                                <span class="pf-border-opt__name"><?php echo esc_html((string) ($of['name'] ?? '')); ?></span>
+                                <span class="md-chip r-<?php echo esc_attr($of_rarity); ?>"><?php echo esc_html(ucfirst((string) ($of['rarity'] ?? ''))); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="pf-customize-cosmetics-cta">
+                        <div>
+                            <strong><?php esc_html_e('More Borders & Cosmetics', 'default'); ?></strong>
+                        </div>
+                        <a class="cbtn sm" href="<?php echo esc_url($cosmetics_url); ?>"><?php esc_html_e('Open Cosmetics →', 'default'); ?></a>
                     </div>
                 </div>
 
                 <div class="pf-customize-panel" data-hw-customize-panel="banner" hidden>
                     <?php hw_profile_render_banner_customize_fieldset($config); ?>
-                </div>
-
-                <div class="pf-customize-panel" data-hw-customize-panel="sections" hidden>
-                    <div class="pf-customize-toggles">
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_writing" value="1"<?php checked(!empty($cx['show_writing'])); ?>>
-                            <span><?php esc_html_e('Show writing & published works', 'default'); ?></span>
-                        </label>
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_reading" value="1"<?php checked(!empty($cx['show_reading'])); ?>>
-                            <span><?php esc_html_e('Show reading activity & streaks', 'default'); ?></span>
-                        </label>
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_shelf" value="1"<?php checked(!empty($cx['show_shelf'])); ?>>
-                            <span><?php esc_html_e('Show favorite stories shelf', 'default'); ?></span>
-                        </label>
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_social" value="1"<?php checked(!empty($cx['show_social'])); ?>>
-                            <span><?php esc_html_e('Show social links & communities', 'default'); ?></span>
-                        </label>
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_guestbook" value="1"<?php checked(!empty($hearth['show_guestbook'])); ?>>
-                            <span><?php esc_html_e('Show public guestbook', 'default'); ?></span>
-                        </label>
-                        <label class="pf-customize-toggle">
-                            <input type="checkbox" name="show_progression_title" value="1"<?php checked(!empty($cx['show_progression_title'])); ?>>
-                            <span><?php esc_html_e('Show Storyteller / Reader rank title', 'default'); ?></span>
-                        </label>
-                    </div>
-                    <div class="pf-customize-cosmetics-cta">
-                        <div>
-                            <strong><?php esc_html_e('Frames, Badges & Site Themes', 'default'); ?></strong>
-                            <span><?php esc_html_e('Equip avatar frames, gilded names, and room theme packs in Cosmetics.', 'default'); ?></span>
-                        </div>
-                        <a class="cbtn sm" href="<?php echo esc_url($cosmetics_url); ?>"><?php esc_html_e('Open Cosmetics →', 'default'); ?></a>
-                    </div>
                 </div>
 
                 <div class="pf-customize-modal__foot">

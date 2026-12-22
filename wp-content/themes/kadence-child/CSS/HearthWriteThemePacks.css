@@ -52,22 +52,22 @@ html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) {
    read as grey-black against this pack.
 ------------------------------------------------------------------ */
 html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] {
-  /* Structure — deep brown voids, lighter brown panels */
-  --hw-bg: #1f140f;
-  --hw-bg-soft: #2a1810;
-  --hw-bg-deep: #160f0c;
-  --hw-card: #2e1d15;
-  --hw-card-2: #3c261b;
-  --hw-elevated: #3c261b;
-  --hw-panel: rgba(46, 29, 21, 0.9);
-  --hw-panel-solid: #2e1d15;
-  --hw-panel-soft: rgba(60, 38, 27, 0.86);
-  --hw-panel-light: rgba(255, 244, 232, 0.04);
-  --hw-card-rgb: 46, 29, 21;
-  --hw-card-2-rgb: 60, 38, 27;
-  --hw-bg-deep-rgb: 22, 15, 12;
-  --hw-stage-floor: #2a1810;
-  --hw-cinder: #5c4a32;
+  /* Structure — derived directly from canonical Clay dark tokens (hw-clay.css) */
+  --hw-bg: var(--room);
+  --hw-bg-soft: color-mix(in srgb, var(--surface) 75%, var(--room));
+  --hw-bg-deep: var(--well);
+  --hw-card: var(--surface);
+  --hw-card-2: var(--control);
+  --hw-elevated: var(--control);
+  --hw-panel: color-mix(in srgb, var(--surface) 92%, transparent);
+  --hw-panel-solid: var(--surface);
+  --hw-panel-soft: color-mix(in srgb, var(--control) 86%, transparent);
+  --hw-panel-light: color-mix(in srgb, var(--text) 4%, transparent);
+  --hw-card-rgb: 28, 18, 14;
+  --hw-card-2-rgb: 38, 24, 18;
+  --hw-bg-deep-rgb: 14, 9, 7;
+  --hw-stage-floor: var(--room);
+  --hw-cinder: color-mix(in srgb, var(--control) 72%, var(--muted));
 
   /* Text — cream on dark */
   --hw-text: #fff4e8;
@@ -120,9 +120,9 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"]
     linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 52%, var(--hw-bg-deep) 100%);
 
   --hw-surface: var(--hw-card);
-  --hw-bg-rgb: 31, 20, 15;
-  --hw-bg-soft-rgb: 42, 24, 16;
-  --hw-elevated-rgb: 60, 38, 27;
+  --hw-bg-rgb: 20, 13, 10;
+  --hw-bg-soft-rgb: 24, 16, 12;
+  --hw-elevated-rgb: 38, 24, 18;
   --hw-border-soft: rgba(var(--hw-text-rgb), 0.08);
   --hw-card-face: linear-gradient(
     180deg,
@@ -142,7 +142,7 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"]
   --hw-search-border-focus: rgba(var(--hw-flame-rgb), 0.5);
   --hw-search-surface:
     radial-gradient(ellipse 120% 80% at 8% -20%, rgba(var(--hw-flame-rgb), 0.08), transparent 50%),
-    linear-gradient(168deg, rgba(60, 38, 27, 0.98) 0%, rgba(42, 24, 16, 0.99) 50%, rgba(22, 15, 12, 1) 100%);
+    linear-gradient(168deg, rgba(38, 24, 18, 0.98) 0%, rgba(28, 18, 14, 0.99) 50%, rgba(16, 10, 7, 1) 100%);
 
   --global-palette2: var(--hw-flame-deep);
   --global-palette12: color-mix(in srgb, var(--hw-flame) 78%, #000);
@@ -189,11 +189,11 @@ html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"]
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 0 0 3px rgba(var(--hw-flame-rgb), 0.28);
 
-  /* Controls kit — solid depth ladder + accent interaction */
-  --hw-surface-1: #2a1b14;
-  --hw-surface-2: #3a261c;
-  --hw-surface-3: #48301f;
-  --hw-hairline: rgba(255, 244, 232, 0.1);
+  /* Controls kit — derived from canonical Clay dark tokens */
+  --hw-surface-1: var(--surface);
+  --hw-surface-2: var(--control);
+  --hw-surface-3: color-mix(in srgb, var(--control) 86%, var(--text));
+  --hw-hairline: var(--cline);
   --hw-accent-hover: #d0714c;
   --hw-accent-press: #a24f2f;
   --hw-accent-ink: #fff6ea;

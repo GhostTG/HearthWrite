@@ -48,7 +48,6 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   min-width: 0;
-  overflow-x: visible;
   padding: 0.15rem 0 0.35rem;
 }
 
@@ -633,7 +632,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) {
   .hw-library-app .hw-library-app__empty .hw-btn {
     min-width: 44px;
     min-height: 44px;
@@ -644,7 +643,7 @@
   }
 
   .hw-library-app__phone-only {
-    display: flex;
+    display: flex !important;
     flex-direction: column;
     gap: 1rem;
   }
@@ -657,7 +656,39 @@
     display: none;
   }
 
+  .hw-library-app__phone-tabs {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 4px 4px 6px;
+  }
+  .hw-library-app__phone-tab { min-width: 44px; min-height: 44px; border-radius: var(--hw-radius-pill); }
+  .hw-library-app__section-copy { flex-flow: row wrap; align-items: center; gap: 4px 8px; }
+  .hw-library-app .hw-library-app__section-count {
+    padding: 3px 8px; border-radius: var(--hw-radius-pill);
+    background: var(--well); white-space: nowrap;
+  }
+  .hw-library-progress-card { grid-template-columns: minmax(0, 1fr) 44px; }
+  .hw-library-progress-card__link { grid-template-columns: var(--lib-phone-cover, 72px) minmax(0, 1fr); gap: 8px; }
+  .hw-library-progress-card__cover { width: 100%; }
+  .hw-library-progress-card__meta { flex-wrap: wrap; }
+  .hw-library-progress-card__kebab { width: 44px; height: 44px; }
+  .hw-library-progress-card__menu { top: 44px; }
+  .hw-library-progress-card__menu.is-up { bottom: 44px; }
+
   .hw-library-list-cta__art {
     width: 8.25rem;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 960px) {
+  .hw-library-app--phone { --lib-phone-cover: 64px; }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-library-app .hw-library-app__empty {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding-block: 4px;
   }
 }

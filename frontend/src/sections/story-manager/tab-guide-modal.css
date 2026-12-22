@@ -1,0 +1,175 @@
+/* Anchored numbered feature-tip spotlight tour for Story Manager tabs. */
+
+.hw-sm-tip-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.hw-sm-tip-scrim {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--room) 46%, transparent);
+  pointer-events: auto;
+}
+
+.hw-sm-tip-ring {
+  position: fixed;
+  z-index: 1001;
+  border: 2px solid var(--cbtn);
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--cbtn) 22%, transparent),
+    var(--raised);
+  pointer-events: none;
+  transition:
+    top 0.22s ease,
+    left 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease;
+}
+
+.hw-sm-tip-pin {
+  position: absolute;
+  top: -13px;
+  left: -13px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hw-radius-pill);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 12px/1 var(--ui);
+  box-shadow: var(--raised);
+}
+
+.hw-sm-tip-card {
+  position: fixed;
+  z-index: 1002;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  box-shadow: var(--raised);
+  color: var(--text);
+  display: grid;
+  gap: 10px;
+  pointer-events: auto;
+  transition: top 0.22s ease, left 0.22s ease;
+}
+
+.hw-sm-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hw-sm-tip-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-sm-tip-num {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hw-radius-pill);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 11.5px/1 var(--ui);
+}
+
+.hw-sm-tip-of {
+  color: var(--muted);
+  font: 700 11.5px/1 var(--ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hw-sm-tip-close {
+  appearance: none;
+  border: 1px solid var(--cline);
+  background: var(--control);
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  font: 600 16px/1 var(--ui);
+  cursor: pointer;
+}
+
+.hw-sm-tip-close:hover {
+  color: var(--text);
+  border-color: var(--clink);
+}
+
+.hw-sm-tip-title {
+  margin: 0;
+  font: 600 22px/1.15 var(--disp);
+  color: var(--text);
+}
+
+.hw-sm-tip-body {
+  margin: 0;
+  font: 400 13.5px/1.55 var(--ui);
+  color: var(--muted);
+}
+
+.hw-sm-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cline);
+}
+
+.hw-sm-tip-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hw-sm-tip-dot {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--hw-radius-pill);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  color: var(--muted);
+  font: 700 11px/1 var(--ui);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.hw-sm-tip-dot.is-on {
+  background: var(--pri-shine);
+  border-color: transparent;
+  color: var(--pri-ink);
+}
+
+.hw-sm-tip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-sm-tip-ring,
+  .hw-sm-tip-card {
+    transition: none;
+  }
+}

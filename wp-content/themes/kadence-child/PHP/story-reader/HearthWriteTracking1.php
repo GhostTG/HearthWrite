@@ -694,13 +694,37 @@ function hw_tracking_recalc_discovery($story_id){
   $avg=(float)get_post_meta($story_id,'hw_avg_chapters_per_session',true);
   $b=((min(1,max(0,$avg/5))*0.45)+($cr*0.35)+(max(0,$ret3)*0.20))*100;
   $rw=(float)get_post_meta($story_id,'rating_weighted',true);
-  $hidden=((min(1,max(0,$rw/5))*0.45)+(min(1,max(0,$ret3))*0.35)+((1-min(1,max(0,$u/5000)))*0.20))*100;
+
+  // Site-relative p90 targets (log-normalized) so scores stay calibrated from beta to scale.
+  $p90_u=function_exists('hw_ranking_site_metric_percentile_value')?(float)hw_ranking_site_metric_percentile_value('readers','p90'):0.0;
+  $p90_o7=function_exists('hw_ranking_site_metric_percentile_value')?(float)hw_ranking_site_metric_percentile_value('recent_open_7d','p90'):0.0;
+  $p90_u7=function_exists('hw_ranking_site_metric_percentile_value')?(float)hw_ranking_site_metric_percentile_value('recent_unique_7d','p90'):0.0;
+  $u_cap=max(100.0,$p90_u>0?$p90_u:500.0);
+  $o7_cap=max(40.0,$p90_o7>0?$p90_o7:200.0);
+  $u7_cap=max(25.0,$p90_u7>0?$p90_u7:120.0);
+  $log_norm=static function($val,$cap){
+    return min(1.0,max(0.0,log(1.0+max(0.0,(float)$val))/log(1.0+max(1.0,(float)$cap))));
+  };
+
+  $underdog=1.0-$log_norm($u,$u_cap);
+  $hidden=((min(1,max(0,$rw/5))*0.45)+(min(1,max(0,$ret3))*0.35)+($underdog*0.20))*100;
+
   $o7=(int)get_post_meta($story_id,'hw_recent_open_count_7d',true);
   $u7=(int)get_post_meta($story_id,'hw_recent_unique_reader_count_7d',true);
   $c7=(int)get_post_meta($story_id,'hw_recent_completion_count_7d',true);
   $f7=(int)get_post_meta($story_id,'hw_recent_follow_count_7d',true);
   $r7=(int)get_post_meta($story_id,'hw_recent_review_count_7d',true);
-  $mom=((min(1,max(0,$o7/400))*0.28)+(min(1,max(0,$u7/250))*0.24)+(min(1,max(0,$c7/200))*0.18)+(min(1,max(0,$f7/120))*0.16)+(min(1,max(0,$r7/120))*0.14))*100;
+
+  // Bounded week-over-week acceleration multiplier (0.85x - 1.25x) rewards breakout growth over stagnant volume.
+  $prev_u7=(int)get_post_meta($story_id,'hw_prev_unique_reader_count_7d',true);
+  $vel_mult=1.0;
+  if($u7>0 && $prev_u7>=0){
+    $ratio=($u7+2.0)/($prev_u7+5.0);
+    $vel_mult=max(0.85,min(1.25,0.85+(0.20*min(2.0,$ratio))));
+  }
+  $mom_base=((($log_norm($o7,$o7_cap))*0.28)+(($log_norm($u7,$u7_cap))*0.24)+(($log_norm($c7,max(20.0,$u7_cap*0.8)))*0.18)+(($log_norm($f7,max(10.0,$u7_cap*0.4)))*0.16)+(($log_norm($r7,max(5.0,$u7_cap*0.25)))*0.14))*100;
+  $mom=min(100.0,$mom_base*$vel_mult);
+
   $p75_unique=(float)($bench['unique_readers_p75']??0);
   $p75_recent=(float)($bench['recent_readers_p75']??0);
   if(function_exists('hw_ranking_site_metric_percentile_value')){
@@ -708,6 +732,25 @@ function hw_tracking_recalc_discovery($story_id){
     if($ou>0) $p75_unique=$ou;
     $or=hw_ranking_site_metric_percentile_value('recent_unique_7d','p75');
     if($or>0) $p75_recent=$or;
+  }
+  // Genre-relative confidence blend (60% primary genre p75 + 40% site p75) so niche genres compete fairly.
+  $genre_terms=wp_get_object_terms($story_id,'genre',['fields'=>'ids']);
+  if(is_array($genre_terms)&&!empty($genre_terms)){
+    $gid=(int)$genre_terms[0];
+    $gkey='hw_genre_p75_u_'.$gid;
+    $gp75=get_transient($gkey);
+    if($gp75===false){
+      $g_ids=get_posts(['post_type'=>'story','post_status'=>'publish','posts_per_page'=>200,'fields'=>'ids','no_found_rows'=>true,'tax_query'=>[['taxonomy'=>'genre','field'=>'term_id','terms'=>$gid]]]);
+      $g_vals=[];
+      foreach((array)$g_ids as $gsid){
+        $g_vals[]=(float)get_post_meta((int)$gsid,'hw_story_unique_reader_count',true);
+      }
+      $gp75=(!empty($g_vals)&&function_exists('hw_tracking_percentile'))?(float)hw_tracking_percentile($g_vals,0.75):0.0;
+      set_transient($gkey,$gp75,30*MINUTE_IN_SECONDS);
+    }
+    if((float)$gp75>0&&$p75_unique>0){
+      $p75_unique=(0.60*(float)$gp75)+(0.40*$p75_unique);
+    }
   }
   $conf_unique=$p75_unique>0?min(1,max(0,$u/$p75_unique)):min(1,max(0,$u/($u+10)));
   $conf_recent=$p75_recent>0?min(1,max(0,$u7/$p75_recent)):min(1,max(0,$u7/($u7+10)));
@@ -747,19 +790,50 @@ function hw_tracking_recalc_discovery($story_id){
   $fandom_raw=100*(0.17*min(1,$fs/100)+0.17*min(1,$fl/100)+0.15*min(1,$ca/100)+0.10*min(1,$fc/250)+0.12*$ff_n+0.12*$rec_n+0.09*min(1,max(0,$ret7))+0.08*min(1,max(0,$cr)));
   update_post_meta($story_id,'hw_fandom_score',hw_score_to_stored($fandom_raw));
 
-  $last_u=(string)get_post_meta($story_id,'last_updated',true);
-  $mod=(int)get_post_modified_time('U',true,$story_id);
-  $last_ts=$last_u?strtotime($last_u):0;
-  $ref_ts=max($last_ts>0?$last_ts:0,$mod);
-  $days=$ref_ts>0?max(0,($now_ts-$ref_ts)/DAY_IN_SECONDS):365;
-  $rec_w=exp(-$days/55);
-  $freq=min(1,max(0,($o7+$c7)/max(25,log(1+max(1,$u)))));
-  $cons_raw=100*(0.55*$rec_w+0.45*$freq);
+  // True publish cadence over last 60 days (actual published chapter timestamps, immune to typo edits).
+  $ch_ids=get_post_meta($story_id,'hw_story_chapter_ids',true);
+  $recent_ch_ts=[];
+  $latest_ch_ts=0;
+  $cutoff_60d=$now_ts-(60*DAY_IN_SECONDS);
+  if(is_array($ch_ids)&&!empty($ch_ids)){
+    foreach(array_slice(array_reverse($ch_ids),0,24) as $cid){
+      $cid=absint($cid);
+      if($cid<=0||get_post_status($cid)!=='publish') continue;
+      $cts=(int)get_post_time('U',true,$cid);
+      if($cts>$latest_ch_ts) $latest_ch_ts=$cts;
+      if($cts>=$cutoff_60d) $recent_ch_ts[]=$cts;
+    }
+  }
+  $cadence_days=$latest_ch_ts>0?max(0,($now_ts-$latest_ch_ts)/DAY_IN_SECONDS):365;
+  $rec_w=exp(-$cadence_days/28.0);
+  $pub_60d_n=min(1.0,count($recent_ch_ts)/8.0);
+  $reg_w=0.5;
+  if(count($recent_ch_ts)>=3){
+    sort($recent_ch_ts,SORT_NUMERIC);
+    $gaps=[];
+    for($gi=1;$gi<count($recent_ch_ts);$gi++){
+      $gaps[]=max(0.25,($recent_ch_ts[$gi]-$recent_ch_ts[$gi-1])/DAY_IN_SECONDS);
+    }
+    $mean_g=array_sum($gaps)/count($gaps);
+    $var_g=0.0;
+    foreach($gaps as $g){ $var_g+=pow($g-$mean_g,2); }
+    $cv=$mean_g>0?(sqrt($var_g/count($gaps))/$mean_g):1.0;
+    $reg_w=max(0.0,min(1.0,1.0-min(1.0,$cv/1.5)));
+  }
+  $cons_raw=100.0*((0.45*$rec_w)+(0.35*$pub_60d_n)+(0.20*$reg_w));
   update_post_meta($story_id,'hw_consistency_score',hw_score_to_stored($cons_raw));
 
   $eng=0.38*min(1,max(0,$u7/100))+0.32*min(1,max(0,$mom_final/100))+0.30*min(1,max(0,$rc/5));
   $new_raw=100*$age_f*$eng;
   update_post_meta($story_id,'hw_new_noteworthy_score',hw_score_to_stored($new_raw));
+
+  // Breakout This Week: true 7d acceleration lane capped below site p90 lifetime readers so legacy giants cannot camp.
+  $breakout_raw=0.0;
+  if($u7>=5 && $u<$u_cap){
+    $growth_n=min(1.0,max(0.0,(($u7+1.0)/max(5.0,$prev_u7+3.0))/2.5));
+    $breakout_raw=100.0*((0.60*$growth_n)+(0.40*$log_norm($u7,$u7_cap)));
+  }
+  update_post_meta($story_id,'hw_breakout_score',hw_score_to_stored($breakout_raw));
 }
 }
 
@@ -796,9 +870,11 @@ function hw_tracking_recent($story_id,$reader_key,$type,$ts){
   }
   $open_count=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
   $open_unique=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
+  $prev_open_unique=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY) AND created_at < DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when,$when));
   $comp_count=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id=%d AND event_type='completion' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
   update_post_meta($story_id,'hw_recent_open_count_7d',$open_count);
   update_post_meta($story_id,'hw_recent_unique_reader_count_7d',$open_unique);
+  update_post_meta($story_id,'hw_prev_unique_reader_count_7d',$prev_open_unique);
   update_post_meta($story_id,'hw_recent_completion_count_7d',$comp_count);
 }
 }

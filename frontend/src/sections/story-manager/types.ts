@@ -64,6 +64,7 @@ export type EntityType =
   | "timeline_event"
   | "map"
   | "map_marker"
+  | "piece_folder"
   | string;
 
 export type EntityRow = {

@@ -194,9 +194,10 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
         $earnings_pack = function_exists('hw_ad_overview_earnings_pack') ? hw_ad_overview_earnings_pack($user_id) : null;
         $tiles = hw_ad_overview_kpi_tiles($data, $earnings_pack);
         $range_url = static function ($days) {
+            $param = function_exists('hw_ad_studio_range_param') ? hw_ad_studio_range_param((int) $days) : (string) $days;
             return function_exists('hw_ad_studio_url_with_range')
-                ? hw_ad_studio_url_with_range(['hw_range' => (string) $days])
-                : add_query_arg('hw_range', (string) $days);
+                ? hw_ad_studio_url_with_range(['hw_range' => $param])
+                : add_query_arg('hw_range', $param);
         };
 
         ob_start();
@@ -211,11 +212,9 @@ if (!function_exists('hw_author_dashboard_render_overview')) {
                             ?>
                             <a class="<?php echo $on ? 'on' : ''; ?>" href="<?php echo esc_url($range_url($days)); ?>" <?php echo $on ? 'aria-current="true"' : ''; ?>>
                                 <?php
-                                echo esc_html(sprintf(
-                                    /* translators: %d: day count */
-                                    __('%d days', 'default'),
-                                    $days
-                                ));
+                                echo esc_html(function_exists('hw_ad_studio_range_label')
+                                    ? hw_ad_studio_range_label((int) $days)
+                                    : sprintf(__('%d days', 'default'), $days));
                                 ?>
                             </a>
                         <?php endforeach; ?>

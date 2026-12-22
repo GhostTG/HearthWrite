@@ -247,29 +247,25 @@ export function SocialPost({
           ) : null}
 
           {post.story?.url ? (
-            feedCard ? (
-              <div className="md-well m2f-att">
-                {post.story.cover ? (
-                  <span className="ccv th">
-                    <img src={post.story.cover} alt="" />
-                  </span>
+            <div className="md-well m2f-att">
+              {post.story.cover ? (
+                <span className="ccv th">
+                  <img src={post.story.cover} alt="" />
+                </span>
+              ) : null}
+              <div>
+                <h3>{post.story.title}</h3>
+                {post.story.genre || (feedCard && typeLabel) ? (
+                  <div className="md-meta">
+                    {post.story.genre ? <span>{post.story.genre}</span> : null}
+                    {feedCard && typeLabel ? (
+                      <span className={post.story.genre ? "md-dot" : undefined}>{typeLabel}</span>
+                    ) : null}
+                  </div>
                 ) : null}
-                <div>
-                  <h3>{post.story.title}</h3>
-                  {post.story.genre || typeLabel ? (
-                    <div className="md-meta">
-                      {post.story.genre ? <span>{post.story.genre}</span> : null}
-                      {typeLabel ? <span className={post.story.genre ? "md-dot" : undefined}>{typeLabel}</span> : null}
-                    </div>
-                  ) : null}
-                </div>
-                <a className="cbtn sm" href={post.story.url}>View story</a>
               </div>
-            ) : (
-              <a className="hw-social-post__story" href={post.story.url}>
-                {post.story.title || "View story"}
-              </a>
-            )
+              <a className="cbtn sm" href={post.story.url}>View story</a>
+            </div>
           ) : null}
 
           <footer className={feedCard ? "hw-social-post__footer m2f-f" : "hw-social-post__footer"}>

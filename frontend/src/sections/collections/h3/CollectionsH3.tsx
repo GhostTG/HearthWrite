@@ -34,6 +34,8 @@ import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
 import { overlayBlurb } from "../../../lib/storyFormat";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import { CollectionsTrending, type CollectionsHeroCard } from "./CollectionsTrending";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "../../home/h3/HomeShelfSceneOverlay";
+import "../../home/h3/home-shelf-scenes.css";
 import "../../../tokens/h3-home.css";
 import "../../home/h3/home-h3.css";
 import "./collections-h3.css";
@@ -100,7 +102,7 @@ function ActiveRecListSection({ list }: { list: PublicRecListDTO }) {
       </div>
       {stories.length ? (
         <div className="shelf clay-rail" style={SHELF_VARS}>
-          <ShelfRail label={decode(list.title)}>
+          <ShelfRail label={decode(list.title)} decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
             <div className="rail-track">
               <div className="books books--cin">
                 {stories.map((s) => {
@@ -167,7 +169,7 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
     <section className="block rail-sec" aria-label={sec.title}>
       <Sh title={sec.title}>{sec.href ? <Lnk href={sec.href} /> : null}</Sh>
       <div className="shelf clay-rail" style={SHELF_VARS}>
-        <ShelfRail label={sec.title}>
+        <ShelfRail label={sec.title} decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
           <div className="rail-track">
             <div className="books books--cin">
               {stories.map((s) => {
@@ -417,7 +419,7 @@ export function CollectionsH3({
         initialIds={initialWtrIds}
       >
         <StoryModalProvider>
-          <div className="hw-h3" data-hw-collections="h3-9c">
+          <div className="hw-h3 hw-shelf-host" data-hw-collections="h3-9c">
             <div className="page" ref={pageRef}>
               <div className="W">
                 {activeRecList ? <ActiveRecListSection list={activeRecList} /> : null}

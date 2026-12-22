@@ -1,5 +1,10 @@
 import { color, dot, H, layer, mix, noise2D, path, random, W, type RGB, type Scene } from "./engine";
+import { simulateSolarSystem, type SolarPlanetSpec, type SolarStarSpec } from "./solarSim";
 import { drawMapVignette, drawWarmLightPool } from "./atlas2dCraft";
+
+function hexToRgb(hex: number): RGB {
+  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
 
 function makeRaster(cols: number, rows: number) {
   const c = document.createElement("canvas");
@@ -384,37 +389,58 @@ export function renderDungeon(scene: Scene) {
 }
 
 /* ============================================================================
-   3. SOLAR SYSTEM — High-Variety Stellar Classes (Single & Binary Stars),
-      Varied System Framing/Tilt/Inclination, 3-9 Procedural Planets,
-      Optional Rings/Moons/Belts, Zero Default Links & Zero Auto-Labels
+   3. SOLAR SYSTEM — Phase 4 Astrophysical & Visual Overhaul:
+      Deep-Space Nebula Clouds + 3-Tier Parallax Starfield with Diffraction Spikes,
+      Multi-Layer Coronal Stars + Solar Flare Arcs, Faceted Lit Asteroid Belt,
+      Photorealistic Procedurally Textured & Star-Shaded Planets with Rayleigh
+      Rim-Light, Split Back/Front Cassini Rings & Planet Shadow on Back Ring
 ============================================================================ */
 export function renderOrbital(scene: Scene) {
   const { ctx, seed, preview } = scene;
-  const rand = random(`${seed}:orbital-v3`);
-  const nebN = noise2D(`${seed}:orb3-neb`);
+  const sim = simulateSolarSystem(seed);
+  const rand = random(`${seed}:orbital-backdrop-v4`);
+  const nebN = noise2D(`${seed}:orb4-neb`);
 
-  // 1. Distinct cosmic nebula palettes per seed
+  // 1. Distinct cosmic nebula palettes per seed (synced with solarSim)
   const nebPalettes: Array<{ deep: RGB; mid: RGB; dustA: RGB; dustB: RGB }> = [
-    { deep: [11, 10, 16], mid: [24, 18, 22], dustA: [96, 52, 38], dustB: [48, 66, 92] },     // Warm Terracotta & Indigo
-    { deep: [8, 12, 18], mid: [16, 24, 34], dustA: [44, 88, 106], dustB: [76, 52, 94] },     // Deep Teal & Violet
-    { deep: [14, 9, 12], mid: [28, 16, 20], dustA: [116, 48, 52], dustB: [108, 78, 42] },    // Crimson & Amber Dust
-    { deep: [9, 10, 14], mid: [18, 20, 26], dustA: [64, 72, 92], dustB: [52, 62, 74] },      // Cold Obsidian Slate
+    { deep: [9, 9, 15], mid: [20, 16, 23], dustA: [96, 52, 38], dustB: [42, 68, 94] },
+    { deep: [7, 11, 17], mid: [14, 22, 33], dustA: [38, 92, 108], dustB: [76, 52, 98] },
+    { deep: [13, 8, 12], mid: [26, 15, 20], dustA: [118, 52, 56], dustB: [106, 76, 44] },
+    { deep: [8, 9, 14], mid: [16, 19, 27], dustA: [62, 74, 98], dustB: [56, 52, 82] },
   ];
-  const nebPal = nebPalettes[Math.floor(rand() * nebPalettes.length)];
+  const nebPal = nebPalettes[sim.nebulaPaletteIndex % nebPalettes.length];
 
-  // 2. Varied system center (kept comfortably in-frame), tilt angle, and orbital inclination per seed
-  const frameRoll = Math.floor(rand() * 4);
-  const cx = frameRoll === 0 ? W * 0.5
-    : frameRoll === 1 ? W * (0.38 + rand() * 0.08)
-    : frameRoll === 2 ? W * (0.54 + rand() * 0.08)
-    : W * (0.44 + rand() * 0.12);
-  const cy = frameRoll === 3 ? H * (0.40 + rand() * 0.20) : H * (0.46 + (rand() - 0.5) * 0.12);
-  const planeTilt = (rand() - 0.5) * 1.25; // -36 deg to +36 deg rotation
-  const cosT = Math.cos(planeTilt);
-  const sinT = Math.sin(planeTilt);
-  const aspectY = 0.44 + rand() * 0.42; // 0.44 dramatic oblique -> 0.86 near top-down
+  // Sweeping cinematic low-angle 3/4 deep-space perspective (Option B approved perspective + full photorealistic craft!)
+  const cx = W * 0.5;
+  const cy = H * 0.49;
+  const minOrbitR = sim.isBinary ? 96 : 84;
+  const maxOrbitR = W * 0.38;
+  const aspectY = 0.36;
+  const eclipticTilt = Math.max(-0.18, Math.min(0.18, sim.planeTilt * 0.65 - 0.08));
+  const cosT = Math.cos(eclipticTilt);
+  const sinT = Math.sin(eclipticTilt);
 
-  // 3. Per-pixel cosmic FBM nebula backdrop
+  const projectOrbital = (orbitFrac: number, angle: number): [number, number] => {
+    const r = minOrbitR + orbitFrac * (maxOrbitR - minOrbitR);
+    const ox = Math.cos(angle) * r * 1.16;
+    const oy = Math.sin(angle) * r * aspectY;
+    return [cx + ox * cosT - oy * sinT, cy + ox * sinT + oy * cosT];
+  };
+
+  // Compute exact central star lighting source coordinates
+  let starX = cx;
+  let starY = cy;
+  let secondaryStarX = cx;
+  let secondaryStarY = cy;
+  if (sim.isBinary && sim.secondaryStar) {
+    const sep = sim.binarySepNorm * 240;
+    starX = cx - Math.cos(sim.binaryAngle) * sep;
+    starY = cy - Math.sin(sim.binaryAngle) * sep * aspectY;
+    secondaryStarX = cx + Math.cos(sim.binaryAngle) * sep;
+    secondaryStarY = cy + Math.sin(sim.binaryAngle) * sep * aspectY;
+  }
+
+  // 2. Per-pixel cosmic FBM nebula backdrop
   const cols = preview ? 220 : 480;
   const rows = Math.round((cols * H) / W);
   const { canvas: raster, ctx: rc, img } = makeRaster(cols, rows);
@@ -426,12 +452,12 @@ export function renderOrbital(scene: Scene) {
     for (let i = 0; i < cols; i++) {
       const x = i / cols;
       const k = j * cols + i;
-      const d = Math.hypot((x - cx / W) * 1.35, y - cy / H);
-      const n1 = Math.max(0, nebN(x * 3.2 + nebOffX, y * 3.2 + nebOffY, 4));
-      const n2 = Math.max(0, nebN(x * 6.8 + nebOffX + 5.1, y * 6.8 + nebOffY + 2.7, 3));
-      let col: RGB = mix(nebPal.mid, nebPal.deep, Math.min(1, d * 1.35));
-      col = mix(col, nebPal.dustA, n1 * 0.36);
-      col = mix(col, nebPal.dustB, n2 * 0.28);
+      const d = Math.hypot((x - 0.5) * 1.35, y - 0.5);
+      const n1 = Math.max(0, nebN(x * 3.1 + nebOffX, y * 3.1 + nebOffY, 4));
+      const n2 = Math.max(0, nebN(x * 6.5 + nebOffX + 5.1, y * 6.5 + nebOffY + 2.7, 3));
+      let col: RGB = mix(nebPal.mid, nebPal.deep, Math.min(1, d * 1.38));
+      col = mix(col, nebPal.dustA, n1 * 0.34);
+      col = mix(col, nebPal.dustB, n2 * 0.26);
       const idx = k * 4;
       data[idx] = col[0];
       data[idx + 1] = col[1];
@@ -440,30 +466,435 @@ export function renderOrbital(scene: Scene) {
     }
   }
 
-  // 4. Star spectral class & single vs binary star system
-  const starClasses: Array<{ core: RGB; mid: RGB; halo: RGB; radius: number }> = [
-    { core: [255, 248, 232], mid: [244, 168, 92], halo: [184, 92, 58], radius: 16 },   // G-class Golden Sun
-    { core: [255, 224, 198], mid: [228, 94, 58], halo: [152, 42, 34], radius: 26 },    // M-class Red Giant
-    { core: [240, 248, 255], mid: [132, 186, 248], halo: [64, 108, 184], radius: 20 }, // B-class Blue-White Giant
-    { core: [255, 238, 206], mid: [226, 134, 68], halo: [164, 72, 42], radius: 13 },   // K-class Amber Dwarf
-    { core: [246, 250, 255], mid: [192, 214, 236], halo: [112, 136, 168], radius: 9 }, // Crisp White Dwarf
-  ];
-  const isBinary = rand() < 0.26;
-  const primaryStar = starClasses[Math.floor(rand() * starClasses.length)];
-  const secondaryStar = starClasses[Math.floor(rand() * starClasses.length)];
+  // Helper: multi-layered glowing star corona, streamers, solar flare arcs & granulated photosphere
+  const drawStar = (sx: number, sy: number, st: SolarStarSpec, scale = 1, starSeed = "primary") => {
+    const sRand = random(`${seed}:star-fx:${starSeed}`);
+    const r = st.radiusNorm * 220 * scale;
 
-  const drawStar = (sx: number, sy: number, st: typeof primaryStar, scale = 1) => {
-    const r = st.radius * scale;
-    const coronaR = r * 4.4;
-    const corona = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, coronaR);
-    corona.addColorStop(0, color(st.core, 1));
-    corona.addColorStop(0.24, color(st.mid, 0.86));
-    corona.addColorStop(0.56, color(st.halo, 0.26));
-    corona.addColorStop(1, color(st.halo, 0));
-    ctx.fillStyle = corona;
-    dot(ctx, sx, sy, coronaR);
-    ctx.fillStyle = color(st.core, 1);
-    dot(ctx, sx, sy, r);
+    ctx.save();
+
+    // Layer 1: Wide outer atmospheric nebula bloom
+    ctx.globalCompositeOperation = "screen";
+    const outerR = r * 5.6;
+    const outerGlow = ctx.createRadialGradient(sx, sy, r * 0.35, sx, sy, outerR);
+    outerGlow.addColorStop(0, color(st.mid, 0.36));
+    outerGlow.addColorStop(0.32, color(st.halo, 0.20));
+    outerGlow.addColorStop(0.68, color(st.halo, 0.06));
+    outerGlow.addColorStop(1, color(st.halo, 0));
+    ctx.fillStyle = outerGlow;
+    dot(ctx, sx, sy, outerR);
+
+    // Layer 2: Soft radial coronal streamers
+    const rayCount = preview ? 6 : 10;
+    for (let i = 0; i < rayCount; i++) {
+      const ang = (i / rayCount) * Math.PI * 2 + sRand() * 0.45;
+      const rayLen = r * (2.2 + sRand() * 2.1);
+      const halfSpread = 0.09 + sRand() * 0.09;
+      const rayGrad = ctx.createRadialGradient(sx, sy, r * 0.6, sx, sy, rayLen);
+      rayGrad.addColorStop(0, color(st.mid, 0.24));
+      rayGrad.addColorStop(0.5, color(st.halo, 0.09));
+      rayGrad.addColorStop(1, color(st.halo, 0));
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + Math.cos(ang - halfSpread) * rayLen, sy + Math.sin(ang - halfSpread) * rayLen);
+      ctx.lineTo(sx + Math.cos(ang + halfSpread) * rayLen, sy + Math.sin(ang + halfSpread) * rayLen);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Layer 3: Mid coronal plasma bloom
+    const midR = r * 3.1;
+    const midGlow = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, midR);
+    midGlow.addColorStop(0, color(st.core, 0.96));
+    midGlow.addColorStop(0.28, color(st.mid, 0.72));
+    midGlow.addColorStop(0.62, color(st.halo, 0.22));
+    midGlow.addColorStop(1, color(st.halo, 0));
+    ctx.fillStyle = midGlow;
+    dot(ctx, sx, sy, midR);
+
+    // Layer 4: Subtle solar flare / prominence arcs hugging the limb
+    const flareCount = preview ? 2 : 3;
+    for (let f = 0; f < flareCount; f++) {
+      const baseAng = sRand() * Math.PI * 2;
+      const span = 0.34 + sRand() * 0.32;
+      const archH = r * (1.28 + sRand() * 0.36);
+      const a0 = baseAng - span * 0.5;
+      const a1 = baseAng + span * 0.5;
+      const x0 = sx + Math.cos(a0) * (r * 0.96);
+      const y0 = sy + Math.sin(a0) * (r * 0.96);
+      const x1 = sx + Math.cos(a1) * (r * 0.96);
+      const y1 = sy + Math.sin(a1) * (r * 0.96);
+      const ctrlX = sx + Math.cos(baseAng + (sRand() - 0.5) * 0.16) * archH;
+      const ctrlY = sy + Math.sin(baseAng + (sRand() - 0.5) * 0.16) * archH;
+
+      // Outer soft flare halo
+      ctx.strokeStyle = color(st.halo, 0.34);
+      ctx.lineWidth = Math.max(2.2, r * 0.14);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, x1, y1);
+      ctx.stroke();
+
+      // Inner incandescent filament
+      ctx.strokeStyle = color(mix(st.core, st.mid, 0.45), 0.72);
+      ctx.lineWidth = Math.max(0.9, r * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, x1, y1);
+      ctx.stroke();
+    }
+
+    // Layer 5: Photosphere disc with limb darkening & convective granulation
+    ctx.globalCompositeOperation = "source-over";
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    const discGrad = ctx.createRadialGradient(sx - r * 0.12, sy - r * 0.12, r * 0.08, sx, sy, r);
+    discGrad.addColorStop(0, color(mix(st.core, [255, 255, 255], 0.35), 1));
+    discGrad.addColorStop(0.58, color(st.core, 1));
+    discGrad.addColorStop(0.88, color(st.mid, 0.98));
+    discGrad.addColorStop(1, color(st.halo, 0.95));
+    ctx.fillStyle = discGrad;
+    ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+
+    // Subtle surface plasma mottling
+    if (!preview) {
+      for (let g = 0; g < 18; g++) {
+        const ga = sRand() * Math.PI * 2;
+        const gd = Math.sqrt(sRand()) * r * 0.82;
+        const gr = r * (0.12 + sRand() * 0.20);
+        const gx = sx + Math.cos(ga) * gd;
+        const gy = sy + Math.sin(ga) * gd;
+        const cell = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        const cellCol = g % 2 === 0 ? st.core : st.mid;
+        cell.addColorStop(0, color(cellCol, 0.22));
+        cell.addColorStop(1, color(cellCol, 0));
+        ctx.fillStyle = cell;
+        dot(ctx, gx, gy, gr);
+      }
+    }
+    ctx.restore();
+
+    // Subtle cinema anamorphic lens flare aligned along the ecliptic plane
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(eclipticTilt);
+    const flareW = r * 8.5;
+    const fg = ctx.createLinearGradient(-flareW, 0, flareW, 0);
+    fg.addColorStop(0, color(st.halo, 0));
+    fg.addColorStop(0.35, color(st.mid, 0.14));
+    fg.addColorStop(0.5, color(st.core, 0.42));
+    fg.addColorStop(0.65, color(st.mid, 0.14));
+    fg.addColorStop(1, color(st.halo, 0));
+    ctx.fillStyle = fg;
+    ctx.fillRect(-flareW, -Math.max(1.4, r * 0.09), flareW * 2, Math.max(2.8, r * 0.18));
+    ctx.restore();
+
+    // Crisp hot photosphere rim
+    ctx.globalCompositeOperation = "screen";
+    ctx.strokeStyle = color(st.core, 0.52);
+    ctx.lineWidth = Math.max(0.8, r * 0.06);
+    ctx.beginPath();
+    ctx.arc(sx, sy, r * 0.98, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  // Helper: draw concentric ring bands with Cassini division gap (half: "back" | "front")
+  const drawPlanetRingHalf = (
+    px: number,
+    py: number,
+    pr: number,
+    p: SolarPlanetSpec,
+    half: "back" | "front",
+    sunDirX: number,
+    sunDirY: number,
+  ) => {
+    const startAng = half === "back" ? Math.PI : 0;
+    const endAng = half === "back" ? Math.PI * 2 : Math.PI;
+    // Exact low-angle ecliptic plane alignment (±5° natural axial wobble — zero conflicting perspective!)
+    const tilt = eclipticTilt + Math.max(-0.09, Math.min(0.09, p.ringTilt * 0.14));
+    const outerRx = pr * p.ringScale * 1.12;
+    const outerRy = outerRx * aspectY;
+    const ringWarm: RGB = mix(p.baseColor, [242, 224, 194], 0.56);
+    const ringBright: RGB = mix(p.baseColor, [252, 240, 218], 0.72);
+    const ringDust: RGB = mix(p.baseColor, [164, 146, 128], 0.45);
+    const alphaBoost = half === "front" ? 1.0 : 0.74;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(tilt);
+
+    // Concentric bands: inner C-ring (faint), main B-ring (bright), Cassini gap (skipped), outer A-ring
+    const bands: Array<{ frac: number; width: number; col: RGB; alpha: number }> = [
+      { frac: 0.62, width: pr * 0.14, col: ringDust, alpha: 0.22 * alphaBoost },
+      { frac: 0.74, width: pr * 0.20, col: ringBright, alpha: 0.68 * alphaBoost },
+      { frac: 0.83, width: pr * 0.11, col: ringWarm, alpha: 0.54 * alphaBoost },
+      // Cassini division dark gap sits around 0.88..0.92
+      { frac: 0.96, width: pr * 0.15, col: ringWarm, alpha: 0.46 * alphaBoost },
+      { frac: 1.04, width: pr * 0.06, col: ringDust, alpha: 0.28 * alphaBoost },
+    ];
+
+    for (const b of bands) {
+      ctx.strokeStyle = color(b.col, b.alpha);
+      ctx.lineWidth = Math.max(0.85, b.width);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, outerRx * b.frac, outerRy * b.frac, 0, startAng, endAng);
+      ctx.stroke();
+    }
+
+    // Subtle planet shadow cast across the back ring away from the central star
+    if (half === "back") {
+      // Transform anti-solar direction into the ring's local rotated frame
+      const antiX = -sunDirX;
+      const antiY = -sunDirY;
+      const cosR = Math.cos(-tilt);
+      const sinR = Math.sin(-tilt);
+      const localAntiX = antiX * cosR - antiY * sinR;
+      const localAntiY = antiX * sinR + antiY * cosR;
+      const shLen = outerRx * 1.25;
+      const perpX = -localAntiY;
+      const perpY = localAntiX;
+
+      ctx.save();
+      // Clip shadow to the back-ring annulus so it never bleeds into open space
+      ctx.beginPath();
+      ctx.ellipse(0, 0, outerRx * 1.08, outerRy * 1.08, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, 0, outerRx * 0.54, outerRy * 0.54, 0, Math.PI * 2, Math.PI, true);
+      ctx.closePath();
+      ctx.clip();
+
+      const shGrad = ctx.createLinearGradient(0, 0, localAntiX * shLen, localAntiY * shLen);
+      shGrad.addColorStop(0, "rgba(4, 5, 11, 0.84)");
+      shGrad.addColorStop(0.65, "rgba(4, 5, 11, 0.66)");
+      shGrad.addColorStop(1, "rgba(4, 5, 11, 0)");
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.moveTo(perpX * pr * 0.92, perpY * pr * 0.92);
+      ctx.lineTo(-perpX * pr * 0.92, -perpY * pr * 0.92);
+      ctx.lineTo(-perpX * pr * 1.15 + localAntiX * shLen, -perpY * pr * 1.15 + localAntiY * shLen);
+      ctx.lineTo(perpX * pr * 1.15 + localAntiX * shLen, perpY * pr * 1.15 + localAntiY * shLen);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  };
+
+  // Helper: procedural clipped surface texture per planet kind (zero flat vector circles!)
+  const drawPlanetSurface = (px: number, py: number, pr: number, p: SolarPlanetSpec, sunDirX: number, sunDirY: number) => {
+    const pRand = random(`${seed}:planet-surf:${p.index}:${p.texSeed}`);
+    const base = p.baseColor;
+    const axialTilt = p.hasRing ? p.ringTilt : (pRand() - 0.5) * 0.7;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(axialTilt);
+
+    // Base sphere fill
+    ctx.fillStyle = color(base, 1);
+    ctx.fillRect(-pr - 2, -pr - 2, pr * 2 + 4, pr * 2 + 4);
+
+    if (p.kind === "gas") {
+      // Swirling horizontal atmospheric bands + anticyclonic storm oval
+      const bandColors: RGB[] = [
+        mix(base, [244, 224, 186], 0.45),
+        mix(base, [156, 94, 58], 0.42),
+        mix(base, [232, 202, 152], 0.25),
+        mix(base, [108, 72, 52], 0.48),
+        mix(base, [218, 174, 124], 0.30),
+        mix(base, [138, 86, 62], 0.38),
+      ];
+      const bandCount = 8;
+      for (let b = 0; b < bandCount; b++) {
+        const y0 = -pr + (b / bandCount) * (pr * 2);
+        const bh = (pr * 2) / bandCount;
+        const bCol = bandColors[(b + (p.texSeed % bandColors.length)) % bandColors.length];
+        const phase = pRand() * Math.PI * 2;
+        const waveAmp = pr * (0.04 + pRand() * 0.05);
+
+        ctx.fillStyle = color(bCol, 0.78);
+        ctx.beginPath();
+        ctx.moveTo(-pr * 1.15, y0);
+        for (let sx = -pr * 1.15; sx <= pr * 1.15; sx += Math.max(2.5, pr * 0.22)) {
+          const wy = y0 + Math.sin(sx * 0.14 + phase) * waveAmp;
+          ctx.lineTo(sx, wy);
+        }
+        ctx.lineTo(pr * 1.15, y0 + bh * 1.12);
+        for (let sx = pr * 1.15; sx >= -pr * 1.15; sx -= Math.max(2.5, pr * 0.22)) {
+          const wy = y0 + bh * 1.05 + Math.cos(sx * 0.16 + phase + 1.1) * waveAmp * 0.85;
+          ctx.lineTo(sx, wy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Anticyclonic storm oval (Great Red Spot style)
+      const stormX = (pRand() - 0.5) * pr * 0.72;
+      const stormY = (pRand() < 0.5 ? 1 : -1) * pr * (0.22 + pRand() * 0.24);
+      const stormRx = pr * (0.24 + pRand() * 0.11);
+      const stormRy = stormRx * 0.56;
+      const stormOuter = mix(base, [176, 78, 48], 0.62);
+      const stormInner = mix(base, [246, 206, 158], 0.55);
+
+      ctx.fillStyle = color(stormOuter, 0.72);
+      ctx.beginPath();
+      ctx.ellipse(stormX, stormY, stormRx, stormRy, (pRand() - 0.5) * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = color(stormInner, 0.65);
+      ctx.beginPath();
+      ctx.ellipse(stormX + stormRx * 0.06, stormY, stormRx * 0.54, stormRy * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === "ice") {
+      // Soft methane zonal bands + pale polar hood + high-altitude cirrus wisps
+      const bands: RGB[] = [
+        mix(base, [196, 226, 248], 0.45),
+        mix(base, [72, 114, 168], 0.42),
+        mix(base, [154, 198, 232], 0.35),
+        mix(base, [58, 96, 148], 0.48),
+      ];
+      for (let b = 0; b < 6; b++) {
+        const y0 = -pr + (b / 6) * (pr * 2);
+        const bh = (pr * 2) / 6;
+        ctx.fillStyle = color(bands[b % bands.length], 0.62);
+        ctx.fillRect(-pr * 1.1, y0, pr * 2.2, bh * 1.05);
+      }
+      // Methane cirrus streaks
+      ctx.strokeStyle = "rgba(232, 246, 255, 0.42)";
+      ctx.lineWidth = Math.max(0.8, pr * 0.08);
+      for (let c = 0; c < 4; c++) {
+        const cyOff = (pRand() - 0.5) * pr * 1.15;
+        const cxOff = (pRand() - 0.5) * pr * 0.65;
+        const len = pr * (0.35 + pRand() * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(cxOff - len * 0.5, cyOff);
+        ctx.quadraticCurveTo(cxOff, cyOff + (pRand() - 0.5) * pr * 0.16, cxOff + len * 0.5, cyOff);
+        ctx.stroke();
+      }
+      // Subtle polar frost hood
+      ctx.fillStyle = "rgba(226, 242, 255, 0.36)";
+      ctx.beginPath();
+      ctx.ellipse(0, -pr * 0.86, pr * 0.72, pr * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === "ocean") {
+      // Deep ocean bathymetry + mottled continental landmasses + polar ice caps + cloud wisps
+      const deepSea = mix(base, [26, 62, 92], 0.55);
+      const shallowSea = mix(base, [96, 186, 198], 0.35);
+      const oceanGrad = ctx.createRadialGradient(-pr * 0.2, -pr * 0.2, pr * 0.1, 0, 0, pr);
+      oceanGrad.addColorStop(0, color(shallowSea, 1));
+      oceanGrad.addColorStop(1, color(deepSea, 1));
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(-pr - 1, -pr - 1, pr * 2 + 2, pr * 2 + 2);
+
+      // Mottled continental patches
+      const landCount = 5 + Math.floor(pRand() * 3);
+      for (let c = 0; c < landCount; c++) {
+        const lx = (pRand() - 0.5) * pr * 1.35;
+        const ly = (pRand() - 0.5) * pr * 1.15;
+        const lr = pr * (0.22 + pRand() * 0.28);
+        const verts = 7;
+        const landCol: RGB = c % 2 === 0 ? [108, 138, 86] : [148, 136, 94];
+        ctx.fillStyle = color(landCol, 0.88);
+        ctx.beginPath();
+        for (let v = 0; v < verts; v++) {
+          const va = (v / verts) * Math.PI * 2;
+          const vr = lr * (0.62 + pRand() * 0.58);
+          const vx = lx + Math.cos(va) * vr;
+          const vy = ly + Math.sin(va) * vr * 0.82;
+          if (v === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Polar ice caps
+      ctx.fillStyle = "rgba(238, 246, 252, 0.82)";
+      ctx.beginPath();
+      ctx.ellipse(0, -pr * 0.90, pr * 0.62, pr * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, pr * 0.92, pr * 0.54, pr * 0.20, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swirling translucent white cloud wisps
+      ctx.strokeStyle = "rgba(248, 252, 255, 0.44)";
+      ctx.lineWidth = Math.max(0.9, pr * 0.10);
+      ctx.lineCap = "round";
+      for (let cl = 0; cl < 5; cl++) {
+        const cyOff = (pRand() - 0.5) * pr * 1.25;
+        const cxOff = (pRand() - 0.5) * pr * 0.85;
+        const len = pr * (0.32 + pRand() * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(cxOff - len * 0.5, cyOff);
+        ctx.bezierCurveTo(
+          cxOff - len * 0.16,
+          cyOff - pr * 0.14,
+          cxOff + len * 0.16,
+          cyOff + pr * 0.14,
+          cxOff + len * 0.5,
+          cyOff - pr * 0.04,
+        );
+        ctx.stroke();
+      }
+    } else if (p.kind === "arid") {
+      // Mottled desert highlands, canyon basins & rust-ochre dust bands
+      const duneCount = 6;
+      for (let d = 0; d < duneCount; d++) {
+        const dx = (pRand() - 0.5) * pr * 1.3;
+        const dy = (pRand() - 0.5) * pr * 1.3;
+        const dr = pr * (0.25 + pRand() * 0.34);
+        const col = d % 2 === 0 ? mix(base, [118, 54, 34], 0.52) : mix(base, [236, 174, 118], 0.44);
+        ctx.fillStyle = color(col, 0.54);
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, dr, dr * (0.55 + pRand() * 0.35), (pRand() - 0.5) * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle polar frost cap
+      ctx.fillStyle = "rgba(240, 228, 214, 0.52)";
+      ctx.beginPath();
+      ctx.ellipse(0, -pr * 0.92, pr * 0.44, pr * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Rocky world: mottled regolith patches + shaded impact craters
+      for (let m = 0; m < 6; m++) {
+        const mx = (pRand() - 0.5) * pr * 1.3;
+        const my = (pRand() - 0.5) * pr * 1.3;
+        const mr = pr * (0.24 + pRand() * 0.32);
+        const col = m % 2 === 0 ? mix(base, [86, 78, 72], 0.48) : mix(base, [212, 198, 184], 0.34);
+        ctx.fillStyle = color(col, 0.52);
+        dot(ctx, mx, my, mr);
+      }
+      // Shaded impact craters oriented to starlight
+      const cosA = Math.cos(-axialTilt);
+      const sinA = Math.sin(-axialTilt);
+      const localSunX = sunDirX * cosA - sunDirY * sinA;
+      const localSunY = sunDirX * sinA + sunDirY * cosA;
+      const craterCount = 5;
+      for (let cr = 0; cr < craterCount; cr++) {
+        const ca = pRand() * Math.PI * 2;
+        const cd = Math.sqrt(pRand()) * pr * 0.68;
+        const cxC = Math.cos(ca) * cd;
+        const cyC = Math.sin(ca) * cd;
+        const cRad = Math.max(1.2, pr * (0.09 + pRand() * 0.11));
+        ctx.fillStyle = "rgba(38, 32, 28, 0.48)";
+        dot(ctx, cxC, cyC, cRad);
+        ctx.strokeStyle = "rgba(236, 224, 210, 0.40)";
+        ctx.lineWidth = Math.max(0.55, cRad * 0.24);
+        ctx.beginPath();
+        ctx.arc(cxC - localSunX * cRad * 0.22, cyC - localSunY * cRad * 0.22, cRad * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
   };
 
   layer(scene, "terrain", () => {
@@ -471,161 +902,345 @@ export function renderOrbital(scene: Scene) {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(raster, 0, 0, W, H);
 
-    // Multi-scale crisp starfield
-    const starCount = 190 + Math.floor(rand() * 140);
-    for (let i = 0; i < starCount; i++) {
-      const sx = rand() * W;
-      const sy = rand() * H;
-      const r = Math.pow(rand(), 2.6) * 1.8 + 0.35;
-      ctx.fillStyle = `rgba(248, 236, 214, ${0.16 + rand() * 0.70})`;
-      dot(ctx, sx, sy, r);
-    }
-
-    // Subtle rotated astrolabe graticule spokes
-    const spokeCount = [8, 12, 16][Math.floor(rand() * 3)];
+    // 2b. 3 soft, seed-varied radial nebula clouds (deep teal-indigo, warm copper-rose, violet-slate)
+    const cloudSpecs: Array<{ col: RGB; radius: number; alpha: number }> = [
+      { col: [34, 108, 128], radius: 340, alpha: 0.22 }, // Deep teal-indigo
+      { col: [176, 86, 68], radius: 310, alpha: 0.18 },  // Warm copper-rose
+      { col: [98, 76, 138], radius: 350, alpha: 0.19 },  // Violet-slate
+    ];
     ctx.save();
-    ctx.strokeStyle = "rgba(218, 174, 118, 0.10)";
-    ctx.lineWidth = 0.85;
-    for (let a = 0; a < spokeCount; a++) {
-      const ang = (a / spokeCount) * Math.PI * 2 + planeTilt;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(ang) * 42, cy + Math.sin(ang) * 42 * aspectY);
-      ctx.lineTo(cx + Math.cos(ang) * 480, cy + Math.sin(ang) * 480 * aspectY);
-      ctx.stroke();
+    ctx.globalCompositeOperation = "screen";
+    for (let c = 0; c < cloudSpecs.length; c++) {
+      const spec = cloudSpecs[c];
+      const nx = (0.16 + rand() * 0.68) * W;
+      const ny = (0.14 + rand() * 0.72) * H;
+      const nr = spec.radius * (0.78 + rand() * 0.48);
+      const nebCloud = ctx.createRadialGradient(nx, ny, nr * 0.05, nx, ny, nr);
+      nebCloud.addColorStop(0, color(spec.col, spec.alpha));
+      nebCloud.addColorStop(0.45, color(spec.col, spec.alpha * 0.42));
+      nebCloud.addColorStop(1, color(spec.col, 0));
+      ctx.fillStyle = nebCloud;
+      dot(ctx, nx, ny, nr);
     }
     ctx.restore();
 
-    if (isBinary) {
-      const binAng = rand() * Math.PI * 2;
-      const sep = 19 + rand() * 14;
-      drawStar(cx - Math.cos(binAng) * sep, cy - Math.sin(binAng) * sep * aspectY, primaryStar, 0.82);
-      drawStar(cx + Math.cos(binAng) * sep, cy + Math.sin(binAng) * sep * aspectY, secondaryStar, 0.62);
-    } else {
-      drawStar(cx, cy, primaryStar, 1);
+    // 2c. 3-Tier Parallax Starfield
+    // Tier 1: Distant faint dust stars
+    const dustCount = preview ? 130 : 260;
+    for (let i = 0; i < dustCount; i++) {
+      const sx = rand() * W;
+      const sy = rand() * H;
+      const r = 0.28 + rand() * 0.42;
+      const tint = rand();
+      const rgb: RGB = tint < 0.35 ? [196, 214, 246] : tint < 0.7 ? [246, 236, 218] : [236, 208, 186];
+      ctx.fillStyle = color(rgb, 0.14 + rand() * 0.26);
+      dot(ctx, sx, sy, r);
     }
+
+    // Tier 2: Crisp mid-depth stars with subtle spectral tint
+    const midCount = preview ? 48 : 96;
+    for (let i = 0; i < midCount; i++) {
+      const sx = rand() * W;
+      const sy = rand() * H;
+      const r = 0.65 + Math.pow(rand(), 1.8) * 0.85;
+      const tint = rand();
+      const rgb: RGB = tint < 0.34 ? [190, 218, 255] : tint < 0.72 ? [252, 242, 224] : [252, 208, 158];
+      ctx.fillStyle = color(rgb, 0.48 + rand() * 0.40);
+      dot(ctx, sx, sy, r);
+      if (r > 1.05) {
+        ctx.fillStyle = color(rgb, 0.14);
+        dot(ctx, sx, sy, r * 2.4);
+      }
+    }
+
+    // Tier 3: Subtle distant bright stars (soft atmospheric pinpoints — no competing giant cross-flares!)
+    const brightCount = preview ? 5 : 9;
+    ctx.save();
+    for (let i = 0; i < brightCount; i++) {
+      const sx = (0.04 + rand() * 0.92) * W;
+      const sy = (0.05 + rand() * 0.90) * H;
+      if (Math.hypot(sx - cx, sy - cy) < 95) continue;
+      const isBlue = rand() < 0.55;
+      const coreRgb: RGB = isBlue ? [224, 240, 255] : [252, 238, 212];
+      const haloRgb: RGB = isBlue ? [116, 172, 246] : [236, 178, 114];
+      const r = 1.0 + rand() * 0.55;
+
+      ctx.globalCompositeOperation = "screen";
+      const glow = ctx.createRadialGradient(sx, sy, 0.2, sx, sy, r * 3.8);
+      glow.addColorStop(0, color(coreRgb, 0.78));
+      glow.addColorStop(0.4, color(haloRgb, 0.24));
+      glow.addColorStop(1, color(haloRgb, 0));
+      ctx.fillStyle = glow;
+      dot(ctx, sx, sy, r * 3.8);
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = color([255, 255, 255], 0.92);
+      dot(ctx, sx, sy, r * 0.65);
+    }
+    ctx.restore();
+
+    // Subtle distant background stars complete; central stars & planets render depth-sorted in the routes layer!
   });
 
-  // 5. Variable 3-9 planets, optional asteroid/Kuiper belt, zero default links, zero auto-labels
+  // 3. True 3D Depth-Sorted Low-Angle Cinematic Orrery (Back Belt -> Depth-Sorted Stars + Planets -> Front Belt!)
   layer(scene, "routes", () => {
-    const planetCount = 3 + Math.floor(rand() * 7); // 3 to 9 planets!
-    const maxOrbitR = frameRoll === 0 ? 345 : 430;
-    const minOrbitR = isBinary ? 78 : Math.max(54, primaryStar.radius * 3.0);
+    // 3a. Orbital ellipses in cool spectral silver-blue aligned to exact low-angle ecliptic plane
+    for (const p of sim.planets) {
+      const r = minOrbitR + p.orbitFrac * (maxOrbitR - minOrbitR);
+      const rx = r * 1.16;
+      const ry = r * aspectY;
+      ctx.strokeStyle = "rgba(170, 204, 238, 0.15)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, eclipticTilt, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-    const planetPalettes: RGB[] = [
-      [188, 118, 84],  // Molten / Arid
-      [82, 146, 164],  // Oceanic
-      [198, 98, 66],   // Rust Desert
-      [204, 166, 112], // Banded Gas Giant
-      [118, 148, 182], // Ice Giant
-      [96, 142, 104],  // Emerald Biosphere
-      [152, 138, 162], // Outer Rock / Dwarf
-      [176, 148, 124], // Ochre Super-Earth
-    ];
+    const drawBeltHalf = (side: "back" | "front") => {
+      if (!sim.belt.enabled) return;
+      const beltR = minOrbitR + sim.belt.orbitFrac * (maxOrbitR - minOrbitR);
+      const beltW = sim.belt.widthFrac * (maxOrbitR - minOrbitR);
 
-    // Optional asteroid belt (inner, outer, or none)
-    const beltMode = Math.floor(rand() * 3); // 0=none, 1=mid belt, 2=outer Kuiper belt
-    if (beltMode > 0) {
-      const beltR = beltMode === 1
-        ? minOrbitR + (maxOrbitR - minOrbitR) * (0.38 + rand() * 0.16)
-        : maxOrbitR * (0.88 + rand() * 0.08);
-      const rockCount = 160 + Math.floor(rand() * 140);
-      for (let i = 0; i < rockCount; i++) {
-        const a = rand() * Math.PI * 2;
-        const rr = beltR + (rand() - 0.5) * (18 + rand() * 16);
-        const lx = Math.cos(a) * rr * 1.18;
-        const ly = Math.sin(a) * rr * aspectY;
+      const astRand = random(`${seed}:belt-shards:${side}`);
+      for (const ast of sim.belt.asteroids) {
+        const isFront = Math.sin(ast.angle) >= 0;
+        if ((side === "front") !== isFront) continue;
+
+        const rr = beltR + ast.radialJitter * beltW;
+        const lx = Math.cos(ast.angle) * rr * 1.16;
+        const ly = Math.sin(ast.angle) * rr * aspectY;
         const px = cx + lx * cosT - ly * sinT;
         const py = cy + lx * sinT + ly * cosT;
-        ctx.fillStyle = `rgba(210, 184, 148, ${0.15 + rand() * 0.45})`;
-        dot(ctx, px, py, 0.55 + rand() * 1.45);
+
+        const toSunX = starX - px;
+        const toSunY = starY - py;
+        const sLen = Math.hypot(toSunX, toSunY) || 1;
+        const sdx = toSunX / sLen;
+        const sdy = toSunY / sLen;
+
+        const depthFrac = Math.max(0, Math.min(1, (py - (cy - maxOrbitR * aspectY)) / Math.max(1, maxOrbitR * aspectY * 2)));
+        const shardR = (0.8 + ast.scale * 1.3) * (0.72 + depthFrac * 0.65);
+        const verts = 5;
+        const rot = astRand() * Math.PI * 2;
+        const pts: Array<[number, number]> = [];
+        for (let v = 0; v < verts; v++) {
+          const va = rot + (v / verts) * Math.PI * 2 + (astRand() - 0.5) * 0.32;
+          const vr = shardR * (0.58 + astRand() * 0.62);
+          pts.push([px + Math.cos(va) * vr, py + Math.sin(va) * vr]);
+        }
+
+        const rockGrad = ctx.createLinearGradient(
+          px + sdx * shardR,
+          py + sdy * shardR,
+          px - sdx * shardR,
+          py - sdy * shardR,
+        );
+        rockGrad.addColorStop(0, "rgba(232, 206, 174, 0.88)");
+        rockGrad.addColorStop(0.45, "rgba(136, 118, 102, 0.78)");
+        rockGrad.addColorStop(1, "rgba(38, 32, 30, 0.82)");
+
+        ctx.fillStyle = rockGrad;
+        path(ctx, pts, true);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 236, 204, 0.52)";
+        ctx.lineWidth = 0.55;
+        ctx.beginPath();
+        ctx.arc(px, py, shardR * 0.86, Math.atan2(sdy, sdx) - 0.85, Math.atan2(sdy, sdx) + 0.85);
+        ctx.stroke();
       }
+    };
+
+    // 3b. Far-side asteroid belt behind the stars & foreground planets
+    drawBeltHalf("back");
+
+    // 3c. True depth-sorted render queue interleaving Stars & Planets by Y!
+    type DepthEntity =
+      | { kind: "star"; y: number; sx: number; sy: number; st: SolarStarSpec; scale: number; tag: string }
+      | { kind: "planet"; y: number; px: number; py: number; p: SolarPlanetSpec };
+
+    const entities: DepthEntity[] = [];
+    if (sim.isBinary && sim.secondaryStar) {
+      entities.push({ kind: "star", y: starY, sx: starX, sy: starY, st: sim.primaryStar, scale: 0.86, tag: "primary" });
+      entities.push({ kind: "star", y: secondaryStarY, sx: secondaryStarX, sy: secondaryStarY, st: sim.secondaryStar, scale: 0.68, tag: "secondary" });
+    } else {
+      entities.push({ kind: "star", y: starY, sx: starX, sy: starY, st: sim.primaryStar, scale: 1.05, tag: "primary" });
     }
+    for (const p of sim.planets) {
+      const [px, py] = projectOrbital(p.orbitFrac, p.angle);
+      entities.push({ kind: "planet", y: py, px, py, p });
+    }
+    entities.sort((a, b) => a.y - b.y);
 
-    let ringsAssigned = 0;
-    const maxRings = Math.floor(rand() * 3); // 0, 1, or 2 ringed planets
+    for (const ent of entities) {
+      if (ent.kind === "star") {
+        drawStar(ent.sx, ent.sy, ent.st, ent.scale, ent.tag);
+        continue;
+      }
+      const { p, px, py } = ent;
+      const atmoRgb = hexToRgb(p.atmoHex);
+      // Strong true low-angle perspective foreshortening (0.68x far side -> 1.44x dramatic foreground!)
+      const depthFrac = Math.max(0, Math.min(1, (py - (cy - maxOrbitR * aspectY)) / Math.max(1, maxOrbitR * aspectY * 2)));
+      const pr = p.radiusNorm * 320 * (0.68 + depthFrac * 0.76);
 
-    for (let idx = 0; idx < planetCount; idx++) {
-      const t = planetCount === 1 ? 0.5 : idx / (planetCount - 1);
-      const r = minOrbitR + Math.pow(t, 1.08) * (maxOrbitR - minOrbitR) + (rand() - 0.5) * 10;
-      const rx = r * 1.18;
-      const ry = r * aspectY;
+      if (!preview) {
+        const trailSteps = 18;
+        const trailSpan = 0.62;
+        for (let s = 0; s < trailSteps; s++) {
+          const t0 = s / trailSteps;
+          const t1 = (s + 1) / trailSteps;
+          const [x0, y0] = projectOrbital(p.orbitFrac, p.angle - t0 * trailSpan);
+          const [x1, y1] = projectOrbital(p.orbitFrac, p.angle - t1 * trailSpan);
+          ctx.strokeStyle = color(atmoRgb, (1 - t0) * (0.28 + depthFrac * 0.24));
+          ctx.lineWidth = (1.1 + depthFrac * 1.1) * (1 - t0 * 0.65);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+      }
 
-      // Rotated elliptical orbit path
-      ctx.strokeStyle = "rgba(226, 182, 126, 0.21)";
-      ctx.lineWidth = 1;
+      // Exact vector from central star (starX, starY) to planet (px, py)
+      const toSunX = starX - px;
+      const toSunY = starY - py;
+      const sunDist = Math.hypot(toSunX, toSunY) || 1;
+      const sunDirX = toSunX / sunDist;
+      const sunDirY = toSunY / sunDist;
+      const sunAngle = Math.atan2(sunDirY, sunDirX);
+
+      // 1. Back half of ring (behind planet sphere) + cast planet shadow across back ring
+      if (p.hasRing) {
+        drawPlanetRingHalf(px, py, pr, p, "back", sunDirX, sunDirY);
+      }
+
+      // 2. Soft outer atmospheric scatter glow biased toward sun-facing limb
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const haloAlpha = p.kind === "ocean" || p.kind === "ice" ? 0.34 : p.kind === "gas" ? 0.26 : 0.16;
+      const atmo = ctx.createRadialGradient(
+        px + sunDirX * pr * 0.22,
+        py + sunDirY * pr * 0.22,
+        pr * 0.72,
+        px,
+        py,
+        pr * 1.48,
+      );
+      atmo.addColorStop(0, color(atmoRgb, haloAlpha));
+      atmo.addColorStop(0.55, color(atmoRgb, haloAlpha * 0.32));
+      atmo.addColorStop(1, color(atmoRgb, 0));
+      ctx.fillStyle = atmo;
+      dot(ctx, px, py, pr * 1.48);
+      ctx.restore();
+
+      // 3. Clipped Planet Sphere: procedural surface detail + star-oriented terminator + Rayleigh rim
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, planeTilt, 0, Math.PI * 2);
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.clip();
+
+      // 3a. Procedural surface detail (bands/storms/continents/craters)
+      drawPlanetSurface(px, py, pr, p, sunDirX, sunDirY);
+
+      // 3b. Sub-solar warm starlight illumination & diffuse Lambertian falloff
+      const starTint = mix(sim.primaryStar.core, [255, 250, 240], 0.45);
+      const litGrad = ctx.createRadialGradient(
+        px + sunDirX * pr * 0.44,
+        py + sunDirY * pr * 0.44,
+        pr * 0.05,
+        px + sunDirX * pr * 0.18,
+        py + sunDirY * pr * 0.18,
+        pr * 1.32,
+      );
+      litGrad.addColorStop(0, color(starTint, 0.38));
+      litGrad.addColorStop(0.42, color(starTint, 0.08));
+      litGrad.addColorStop(0.74, "rgba(10, 12, 22, 0.44)");
+      litGrad.addColorStop(1, "rgba(4, 5, 12, 0.88)");
+      ctx.fillStyle = litGrad;
+      ctx.fillRect(px - pr - 1, py - pr - 1, pr * 2 + 2, pr * 2 + 2);
+
+      // 3c. Crisp curved night-side terminator shadow falling strictly away from the star
+      const termGrad = ctx.createRadialGradient(
+        px + sunDirX * pr * 0.62,
+        py + sunDirY * pr * 0.62,
+        pr * 0.56,
+        px + sunDirX * pr * 0.54,
+        py + sunDirY * pr * 0.54,
+        pr * 1.24,
+      );
+      termGrad.addColorStop(0, "rgba(4, 5, 11, 0)");
+      termGrad.addColorStop(0.48, "rgba(5, 6, 13, 0.32)");
+      termGrad.addColorStop(0.82, "rgba(4, 5, 11, 0.82)");
+      termGrad.addColorStop(1, "rgba(3, 4, 9, 0.94)");
+      ctx.fillStyle = termGrad;
+      ctx.fillRect(px - pr - 1, py - pr - 1, pr * 2 + 2, pr * 2 + 2);
+
+      // 3d. Crisp atmospheric Rayleigh rim-light arc on the sun-facing limb
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const rimCol = mix(atmoRgb, starTint, 0.42);
+      const rimStrength = p.kind === "ocean" || p.kind === "ice" ? 0.88 : p.kind === "gas" ? 0.74 : 0.56;
+      const rimGrad = ctx.createRadialGradient(
+        px + sunDirX * pr * 0.78,
+        py + sunDirY * pr * 0.78,
+        pr * 0.08,
+        px + sunDirX * pr * 0.78,
+        py + sunDirY * pr * 0.78,
+        pr * 0.92,
+      );
+      rimGrad.addColorStop(0, color(rimCol, rimStrength));
+      rimGrad.addColorStop(0.6, color(rimCol, rimStrength * 0.45));
+      rimGrad.addColorStop(1, color(rimCol, 0));
+
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = Math.max(1.3, pr * 0.14);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 0.95, sunAngle - 1.05, sunAngle + 1.05);
       ctx.stroke();
 
-      const ang = rand() * Math.PI * 2;
-      const ox = Math.cos(ang) * rx;
-      const oy = Math.sin(ang) * ry;
-      const px = cx + ox * cosT - oy * sinT;
-      const py = cy + ox * sinT + oy * cosT;
+      // Inner razor-thin bright scatter crescent
+      ctx.strokeStyle = color(mix(rimCol, [255, 255, 255], 0.45), rimStrength * 0.72);
+      ctx.lineWidth = Math.max(0.65, pr * 0.055);
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 0.975, sunAngle - 0.72, sunAngle + 0.72);
+      ctx.stroke();
+      ctx.restore();
 
-      // Skip planets completely off-canvas when system center is offset
-      if (px < -24 || px > W + 24 || py < -24 || py > H + 24) continue;
+      ctx.restore(); // End planet sphere clip
 
-      const isGasGiant = t > 0.35 && t < 0.85 && rand() < 0.42;
-      const pr = isGasGiant ? 12 + rand() * 8 : 5.5 + rand() * 6.5;
-      const base = planetPalettes[Math.floor(rand() * planetPalettes.length)];
-      const ringed = ringsAssigned < maxRings && (isGasGiant || (pr > 10 && rand() < 0.45));
-      if (ringed) ringsAssigned++;
-      const ringTilt = (rand() - 0.5) * 0.9;
-      const ringScale = 1.9 + rand() * 0.55;
-
-      // Physically accurate day/night lighting toward system barycenter
-      const toSunX = cx - px;
-      const toSunY = cy - py;
-      const sunLen = Math.hypot(toSunX, toSunY) || 1;
-      const lx = (toSunX / sunLen) * pr * 0.48;
-      const ly = (toSunY / sunLen) * pr * 0.48;
-
-      // Back half of planetary ring
-      if (ringed) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(228, 194, 144, 0.54)";
-        ctx.lineWidth = 3.2 + rand() * 2.2;
-        ctx.beginPath();
-        ctx.ellipse(px, py, pr * ringScale, pr * 0.58, ringTilt, Math.PI, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+      // 4. Front half of ring (in front of planet sphere)
+      if (p.hasRing) {
+        drawPlanetRingHalf(px, py, pr, p, "front", sunDirX, sunDirY);
       }
 
-      // Atmospheric rim glow
-      const atmo = ctx.createRadialGradient(px, py, pr * 0.7, px, py, pr * 1.45);
-      atmo.addColorStop(0, color(base, 0.30));
-      atmo.addColorStop(1, color(base, 0));
-      ctx.fillStyle = atmo;
-      dot(ctx, px, py, pr * 1.45);
-
-      // 3D Lambertian shaded sphere with crescent shadow terminator
-      const grad = ctx.createRadialGradient(px + lx, py + ly, pr * 0.12, px, py, pr);
-      grad.addColorStop(0, color(mix(base, [255, 246, 228], 0.42), 1));
-      grad.addColorStop(0.58, color(base, 1));
-      grad.addColorStop(1, color(mix(base, [10, 8, 12], 0.86), 1));
-      ctx.fillStyle = grad;
-      dot(ctx, px, py, pr);
-
-      // Front half of planetary ring
-      if (ringed) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(240, 212, 166, 0.76)";
-        ctx.lineWidth = 3.4;
-        ctx.beginPath();
-        ctx.ellipse(px, py, pr * ringScale, pr * 0.58, ringTilt, 0, Math.PI);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 0 to 3 moons around mid/outer planets
-      const moonCount = pr > 11 ? 1 + Math.floor(rand() * 3) : rand() < 0.45 ? 1 : 0;
-      for (let m = 0; m < moonCount; m++) {
-        const ma = rand() * Math.PI * 2;
-        const mDist = pr + 8 + m * 6 + rand() * 4;
-        ctx.fillStyle = "rgba(232, 222, 206, 0.82)";
-        dot(ctx, px + Math.cos(ma) * mDist, py + Math.sin(ma) * mDist * 0.72, 1.5 + rand() * 1.2);
+      // 5. Star-shaded moons
+      for (const m of p.moons) {
+        const mDist = pr * m.distMult;
+        const mx = px + Math.cos(m.angle) * mDist;
+        const my = py + Math.sin(m.angle) * mDist * 0.72;
+        const mr = Math.max(1.7, pr * m.radiusMult);
+        const mToSunX = starX - mx;
+        const mToSunY = starY - my;
+        const mLen = Math.hypot(mToSunX, mToSunY) || 1;
+        const mGrad = ctx.createRadialGradient(
+          mx + (mToSunX / mLen) * mr * 0.45,
+          my + (mToSunY / mLen) * mr * 0.45,
+          mr * 0.1,
+          mx,
+          my,
+          mr,
+        );
+        mGrad.addColorStop(0, "rgba(248, 240, 224, 0.96)");
+        mGrad.addColorStop(0.55, "rgba(176, 166, 154, 0.92)");
+        mGrad.addColorStop(1, "rgba(22, 20, 26, 0.95)");
+        ctx.fillStyle = mGrad;
+        dot(ctx, mx, my, mr);
       }
     }
+
+    // 3d. Near-side asteroid belt sweeping cleanly in front of the central star!
+    drawBeltHalf("front");
+
+    if (!preview) drawMapVignette(ctx, W, H, 0.24);
   });
 }

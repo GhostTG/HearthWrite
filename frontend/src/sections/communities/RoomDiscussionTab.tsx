@@ -1,12 +1,16 @@
 import { SocialPost } from "../../components/SocialPost";
+import { StoryTagPicker, type TaggedStoryOption } from "../../components/StoryTagPicker";
 import type { CommunityDTO, PostCommentDTO, PostDTO } from "../../types/social";
 
 type Props = {
+  restUrl?: string;
   community: CommunityDTO;
   discussion: PostDTO[];
   composer: string;
   onComposerChange: (v: string) => void;
   composerTags: string[];
+  composerStory: TaggedStoryOption | null;
+  onComposerStoryChange: (s: TaggedStoryOption | null) => void;
   tagDraft: string;
   onTagDraftChange: (v: string) => void;
   onAddTag: (tag: string) => void;
@@ -28,11 +32,14 @@ type Props = {
 
 export function RoomDiscussionTab(props: Props) {
   const {
+    restUrl,
     community: c,
     discussion,
     composer,
     onComposerChange,
     composerTags,
+    composerStory,
+    onComposerStoryChange,
     tagDraft,
     onTagDraftChange,
     onAddTag,
@@ -101,6 +108,11 @@ export function RoomDiscussionTab(props: Props) {
                           }}
                           placeholder="Add a tag"
                           aria-label="Add a tag"
+                        />
+                        <StoryTagPicker
+                          restUrl={restUrl}
+                          value={composerStory}
+                          onChange={onComposerStoryChange}
                         />
                       </div>
                     </div>

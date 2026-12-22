@@ -7,7 +7,7 @@
 
     var listEl = storiesRoot.querySelector("[data-hw-stories-list]");
     var mount = storiesRoot.querySelector("[data-hw-studio-shelf]");
-    var searchInput = storiesRoot.querySelector("[data-hw-ad-stories-search]");
+    var searchInput = root.querySelector("[data-hw-ad-stories-search]");
     var statusSelect = storiesRoot.querySelector("[data-hw-ad-stories-status]");
     var sortSelect = storiesRoot.querySelector("[data-hw-ad-stories-sort]");
     var emptyFilter = storiesRoot.querySelector("[data-hw-ad-stories-empty-filter]");
@@ -39,16 +39,18 @@
         var stored = localStorage.getItem("hw_stories_view") || "";
         if (stored === "list" || stored === "shelf") return stored;
       } catch (e2) {}
+      if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) return null;
       return storiesRoot.getAttribute("data-hw-stories-view") === "list" ? "list" : "shelf";
     }
 
-    function setView(mode) {
+    function setView(mode, persist) {
       storiesRoot.setAttribute("data-hw-stories-view", mode);
       Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
         var on = button.getAttribute("data-hw-stories-mode") === mode;
         button.classList.toggle("on", on);
         button.setAttribute("aria-pressed", on ? "true" : "false");
       });
+      if (!persist) return;
       try {
         localStorage.setItem("hw_stories_view", mode);
       } catch (e) {}
@@ -133,21 +135,93 @@
     Array.prototype.forEach.call(storiesRoot.querySelectorAll("[data-hw-stories-mode]"), function (button) {
       button.addEventListener("click", function () {
         var mode = button.getAttribute("data-hw-stories-mode");
-        if (mode === "list" || mode === "shelf") setView(mode);
+        if (mode === "list" || mode === "shelf") setView(mode, true);
       });
     });
     if (searchInput) searchInput.addEventListener("input", applyStoriesFilters);
     if (statusSelect) statusSelect.addEventListener("change", applyStoriesFilters);
     if (sortSelect) sortSelect.addEventListener("change", applyStoriesFilters);
 
-    setView(readView());
+    var preferredView = readView();
+    setView(preferredView || "list", preferredView !== null);
     applyStoriesFilters();
   }
 
 
+  function initPromoKit(root) {
+    var kit = root.querySelector("[data-hw-promo-kit]");
+    if (!kit) return;
+    var baseUrl = String(kit.getAttribute("data-story-url") || "");
+    var srcSel = kit.querySelector("[data-hw-promo-source]");
+    var copyLinkBtn = kit.querySelector("[data-hw-promo-copy-link]");
+    var copySnipBtn = kit.querySelector("[data-hw-promo-copy-snippet]");
+
+    function buildUrl() {
+      var src = srcSel ? String(srcSel.value || "author_share") : "author_share";
+      try {
+        var u = new URL(baseUrl, window.location.origin);
+        u.searchParams.set("utm_source", src);
+        u.searchParams.set("utm_medium", "author_share");
+        return u.toString();
+      } catch (e) {
+        return baseUrl;
+      }
+    }
+
+    function copyText(text, btn, doneLabel) {
+      if (!text) return;
+      var prev = btn.textContent;
+      var flash = function () {
+        btn.textContent = doneLabel;
+        window.setTimeout(function () {
+          btn.textContent = prev;
+        }, 2000);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(flash).catch(function () {});
+      } else {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          flash();
+        } catch (e) {}
+      }
+    }
+
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener("click", function () {
+        copyText(buildUrl(), copyLinkBtn, "Link copied");
+      });
+    }
+    if (copySnipBtn) {
+      copySnipBtn.addEventListener("click", function () {
+        var raw = String(copySnipBtn.getAttribute("data-snippet") || "");
+        var tracked = buildUrl();
+        var updated = raw.replace(/https?:\/\/\S+$/, tracked);
+        copyText(updated, copySnipBtn, "Snippet copied");
+      });
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var root = document.querySelector("[data-hw-author-dashboard]");
     if (!root) return;
+
+    if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) {
+      var activeTab = root.querySelector(".hw-author-dash__nav [aria-current='page']");
+      if (activeTab) {
+        var rail = activeTab.closest("ul");
+        var bounds = rail.getBoundingClientRect();
+        var tabBounds = activeTab.getBoundingClientRect();
+        if (tabBounds.right > bounds.right || tabBounds.left < bounds.left) {
+          rail.scrollBy({ left: tabBounds.left - bounds.left });
+        }
+      }
+    }
 
     var toggle = root.querySelector("[data-hw-author-dash-sidebar-toggle]");
     if (toggle) {
@@ -165,5 +239,6 @@
     }
 
     initStoriesPage(root);
+    initPromoKit(root);
   });
 })();

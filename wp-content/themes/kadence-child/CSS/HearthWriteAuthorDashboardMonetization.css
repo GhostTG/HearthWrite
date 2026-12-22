@@ -248,3 +248,12 @@
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
 }
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-mono { gap: 8px; }
+  .hw-mono-support > span.hw-mono-cv { display: none; }
+  .hw-mono-support:has(> span.hw-mono-cv) { grid-template-columns: minmax(0, 1fr) auto; }
+  @media (min-width: 640px) {
+    .hw-mono .hw-mono-policy { order: 1; }
+  }
+}

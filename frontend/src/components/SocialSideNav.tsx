@@ -15,6 +15,8 @@ type SocialSideNavProps = {
   myCommunities?: CommunityDTO[];
   /** Highlight this slug in the room switcher. */
   activeCommunitySlug?: string;
+  /** Unread DM count shown on the Messages link. */
+  messagesUnread?: number;
   /** Client-side room open (Communities hub). Fall back to `href` when omitted. */
   onOpenCommunity?: (community: CommunityDTO) => void;
 };
@@ -43,6 +45,7 @@ export function SocialSideNav({
   active = "communities",
   myCommunities = [],
   activeCommunitySlug = "",
+  messagesUnread = 0,
   onOpenCommunity,
 }: SocialSideNavProps) {
   const communitiesHref = String(boot.communitiesUrl || "/communities/");
@@ -63,6 +66,11 @@ export function SocialSideNav({
                 >
                   <Icon name={item.icon} className="hw-social-side-nav__icon" />
                   <span className="hw-social-side-nav__label">{item.label}</span>
+                  {item.key === "messages" && messagesUnread > 0 ? (
+                    <span className="hw-social-side-nav__badge">
+                      {messagesUnread > 99 ? "99+" : messagesUnread}
+                    </span>
+                  ) : null}
                 </a>
               </li>
             );
@@ -72,9 +80,9 @@ export function SocialSideNav({
 
       <div className="hw-social-side-nav__mine">
         <div className="hw-social-side-nav__mine-head">
-          <h2 className="hw-social-side-nav__mine-title">Your communities</h2>
+          <h2 className="hw-social-side-nav__mine-title">Communities</h2>
           <a className="hw-social-side-nav__mine-all" href={`${communitiesHref}?tab=mine`}>
-            View all
+            All
           </a>
         </div>
         {myCommunities.length === 0 ? (
@@ -99,7 +107,10 @@ export function SocialSideNav({
                     {c.icon ? (
                       <img className="hw-social-side-nav__mine-icon" src={c.icon} alt="" />
                     ) : (
-                      <span className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback" aria-hidden="true">
+                      <span
+                        className="hw-social-side-nav__mine-icon hw-social-side-nav__mine-icon--fallback"
+                        aria-hidden="true"
+                      >
                         {c.name.slice(0, 1).toUpperCase()}
                       </span>
                     )}

@@ -8,15 +8,19 @@ export type SculptBrush =
   // City
   | "city_house" | "city_manor" | "city_tower" | "city_keep" | "city_gate"
   | "city_bridge" | "city_tree" | "city_market" | "city_dock"
+  | "city_mill" | "city_fountain" | "city_monument" | "city_lighthouse" | "city_fort" | "city_depot" | "city_garden"
   | "city_road" | "city_dirt_road" | "city_wall" | "city_canal" | "city_park" | "city_plaza"
   // Floorplan
   | "fp_room" | "fp_corridor" | "fp_wall"
-  | "fp_door" | "fp_stairs" | "fp_table" | "fp_bed" | "fp_hearth" | "fp_pillar" | "fp_rug" | "fp_chest"
-  // Dungeon / Cave
+  | "fp_door" | "fp_stairs" | "fp_spiral" | "fp_table" | "fp_bed" | "fp_hearth" | "fp_pillar" | "fp_rug" | "fp_chest"
+  | "fp_throne" | "fp_alchemy" | "fp_bookshelf" | "fp_weapons" | "fp_harp"
+  // Dungeon / Cave / Wilds
   | "cave_carve" | "cave_chamber" | "cave_pool" | "cave_lava"
   | "cave_crystal" | "cave_torch" | "cave_bridge" | "cave_pillar" | "cave_door"
-  // Orbital
+  | "cave_tree" | "cave_mushroom" | "cave_waterfall" | "cave_geyser" | "cave_camp" | "cave_cairn" | "cave_ruins" | "cave_rope_bridge"
+  // Orbital / Solar System
   | "orb_star" | "orb_planet" | "orb_ringed" | "orb_moon" | "orb_station"
+  | "orb_blackhole" | "orb_wormhole" | "orb_comet" | "orb_pulsar" | "orb_warpgate" | "orb_shipyard"
   | "orb_lane" | "orb_nebula" | "orb_belt";
 
 export type BuilderToolMode = "asset" | "path" | "area" | "room";
@@ -56,6 +60,8 @@ export interface SculptOp {
   b?: number;
   /** Optional stamp kind when k === 'stamp' */
   st?: StampKind;
+  /** Optional Tier 3 procedural asset ID (e.g. 'fan_thatched_cottage', 'nat_oak_tree') */
+  a?: string;
 }
 
 export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDef>> = {
@@ -83,11 +89,19 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "city_tower", label: "Watchtower", mode: "asset", category: "Buildings", defaultRadius: 0.042, rotatable: false },
     { id: "city_keep", label: "Keep / Citadel", mode: "asset", category: "Buildings", defaultRadius: 0.080, rotatable: true },
     { id: "city_gate", label: "Gatehouse", mode: "asset", category: "Buildings", defaultRadius: 0.054, rotatable: true },
+    { id: "city_mill", label: "Mill / Spire", mode: "asset", category: "Buildings", defaultRadius: 0.048, rotatable: true },
+    // Landmarks
+    { id: "city_fountain", label: "Fountain / Plaza", mode: "asset", category: "Landmarks", defaultRadius: 0.052, rotatable: false },
+    { id: "city_monument", label: "Arch / Monument", mode: "asset", category: "Landmarks", defaultRadius: 0.050, rotatable: true },
+    { id: "city_lighthouse", label: "Lighthouse / Tower", mode: "asset", category: "Landmarks", defaultRadius: 0.046, rotatable: false },
+    { id: "city_fort", label: "Battery / Turret", mode: "asset", category: "Landmarks", defaultRadius: 0.048, rotatable: true },
     // Infrastructure & Nature
     { id: "city_bridge", label: "Stone Bridge", mode: "asset", category: "Infrastructure", defaultRadius: 0.058, rotatable: true },
     { id: "city_market", label: "Market Stall", mode: "asset", category: "Infrastructure", defaultRadius: 0.044, rotatable: true },
     { id: "city_dock", label: "Dock / Pier", mode: "asset", category: "Infrastructure", defaultRadius: 0.062, rotatable: true },
+    { id: "city_depot", label: "Depot / Stables", mode: "asset", category: "Infrastructure", defaultRadius: 0.054, rotatable: true },
     { id: "city_tree", label: "Tree / Grove", mode: "asset", category: "Nature", defaultRadius: 0.036, rotatable: false },
+    { id: "city_garden", label: "Garden / Pool", mode: "asset", category: "Nature", defaultRadius: 0.048, rotatable: false },
   ],
   floorplan: [
     // Structure
@@ -96,6 +110,7 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "fp_wall", label: "Wall", mode: "path", category: "Structure", defaultRadius: 0.010 },
     { id: "fp_door", label: "Doorway", mode: "asset", category: "Architecture", defaultRadius: 0.034, rotatable: true },
     { id: "fp_stairs", label: "Stairs", mode: "asset", category: "Architecture", defaultRadius: 0.048, rotatable: true },
+    { id: "fp_spiral", label: "Spiral Stair", mode: "asset", category: "Architecture", defaultRadius: 0.040, rotatable: false },
     { id: "fp_pillar", label: "Pillar", mode: "asset", category: "Architecture", defaultRadius: 0.024, rotatable: false },
     // Furnishings
     { id: "fp_table", label: "Table", mode: "asset", category: "Furnishings", defaultRadius: 0.040, rotatable: true },
@@ -103,6 +118,12 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "fp_hearth", label: "Hearth", mode: "asset", category: "Furnishings", defaultRadius: 0.042, rotatable: true },
     { id: "fp_rug", label: "Rug / Carpet", mode: "asset", category: "Furnishings", defaultRadius: 0.064, rotatable: true },
     { id: "fp_chest", label: "Chest / Crate", mode: "asset", category: "Furnishings", defaultRadius: 0.028, rotatable: true },
+    { id: "fp_throne", label: "Throne / Dais", mode: "asset", category: "Furnishings", defaultRadius: 0.048, rotatable: true },
+    { id: "fp_alchemy", label: "Workbench / Desk", mode: "asset", category: "Furnishings", defaultRadius: 0.040, rotatable: true },
+    { id: "fp_bookshelf", label: "Bookshelf / Rack", mode: "asset", category: "Furnishings", defaultRadius: 0.038, rotatable: true },
+    // Decor
+    { id: "fp_weapons", label: "Weapon Rack", mode: "asset", category: "Decor", defaultRadius: 0.034, rotatable: true },
+    { id: "fp_harp", label: "Stage / Lounge", mode: "asset", category: "Decor", defaultRadius: 0.042, rotatable: true },
   ],
   dungeon: [
     // Caverns & Hazards
@@ -111,11 +132,21 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "cave_pool", label: "Water Pool", mode: "area", category: "Hazards", defaultRadius: 0.048 },
     { id: "cave_lava", label: "Lava / Chasm", mode: "path", category: "Hazards", defaultRadius: 0.028 },
     // Props
-    { id: "cave_crystal", label: "Crystal", mode: "asset", category: "Props", defaultRadius: 0.032, rotatable: true },
+    { id: "cave_crystal", label: "Crystal / Rock", mode: "asset", category: "Props", defaultRadius: 0.032, rotatable: true },
     { id: "cave_torch", label: "Torch / Brazier", mode: "asset", category: "Props", defaultRadius: 0.030, rotatable: false },
     { id: "cave_bridge", label: "Plank Bridge", mode: "asset", category: "Props", defaultRadius: 0.056, rotatable: true },
+    { id: "cave_rope_bridge", label: "Rope Bridge", mode: "asset", category: "Props", defaultRadius: 0.058, rotatable: true },
     { id: "cave_pillar", label: "Stalagmite", mode: "asset", category: "Props", defaultRadius: 0.030, rotatable: false },
     { id: "cave_door", label: "Portcullis", mode: "asset", category: "Props", defaultRadius: 0.040, rotatable: true },
+    // Nature
+    { id: "cave_tree", label: "Trees & Groves", mode: "asset", category: "Nature", defaultRadius: 0.040, rotatable: false },
+    { id: "cave_mushroom", label: "Fairy Ring", mode: "asset", category: "Nature", defaultRadius: 0.036, rotatable: false },
+    { id: "cave_waterfall", label: "Waterfall / Pool", mode: "asset", category: "Nature", defaultRadius: 0.048, rotatable: true },
+    { id: "cave_geyser", label: "Geyser Vent", mode: "asset", category: "Nature", defaultRadius: 0.036, rotatable: false },
+    // Landmarks
+    { id: "cave_camp", label: "Camp / Tent", mode: "asset", category: "Landmarks", defaultRadius: 0.042, rotatable: true },
+    { id: "cave_cairn", label: "Cairn / Waystone", mode: "asset", category: "Landmarks", defaultRadius: 0.036, rotatable: false },
+    { id: "cave_ruins", label: "Ancient Ruins", mode: "asset", category: "Landmarks", defaultRadius: 0.046, rotatable: true },
   ],
   orbital: [
     // Paths & Clouds
@@ -124,10 +155,18 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "orb_belt", label: "Asteroid Belt", mode: "path", category: "Routes", defaultRadius: 0.022 },
     // Celestial Bodies
     { id: "orb_star", label: "Star / Sun", mode: "asset", category: "Bodies", defaultRadius: 0.052, rotatable: false },
+    { id: "orb_pulsar", label: "Pulsar / Binary", mode: "asset", category: "Bodies", defaultRadius: 0.046, rotatable: true },
     { id: "orb_planet", label: "Planet", mode: "asset", category: "Bodies", defaultRadius: 0.038, rotatable: false },
     { id: "orb_ringed", label: "Ringed Giant", mode: "asset", category: "Bodies", defaultRadius: 0.050, rotatable: true },
     { id: "orb_moon", label: "Moon", mode: "asset", category: "Bodies", defaultRadius: 0.022, rotatable: false },
-    { id: "orb_station", label: "Station", mode: "asset", category: "Bodies", defaultRadius: 0.034, rotatable: true },
+    // Deep Space
+    { id: "orb_blackhole", label: "Black Hole", mode: "asset", category: "Deep Space", defaultRadius: 0.048, rotatable: false },
+    { id: "orb_wormhole", label: "Wormhole", mode: "asset", category: "Deep Space", defaultRadius: 0.042, rotatable: false },
+    { id: "orb_comet", label: "Comet", mode: "asset", category: "Deep Space", defaultRadius: 0.036, rotatable: true },
+    // Infrastructure
+    { id: "orb_station", label: "Station", mode: "asset", category: "Infrastructure", defaultRadius: 0.034, rotatable: true },
+    { id: "orb_warpgate", label: "Warp Gate", mode: "asset", category: "Infrastructure", defaultRadius: 0.040, rotatable: true },
+    { id: "orb_shipyard", label: "Orbital Shipyard", mode: "asset", category: "Infrastructure", defaultRadius: 0.044, rotatable: true },
   ],
 };
 
@@ -390,6 +429,7 @@ export function serializeSculptOps(ops: SculptOp[]): string {
     }
     if (typeof op.b === "number") base.b = op.b;
     if (typeof op.st === "string") base.st = op.st;
+    if (typeof op.a === "string" && op.a) base.a = op.a;
     return base;
   });
   return compact.length ? JSON.stringify(compact) : "";

@@ -1,8 +1,8 @@
 /* Reader palette base roles + material tokens (H3 shared kit). */
 
 html[data-hw-palette] {
-  --hw-rp-pg-bg: #1f140f;
-  --hw-rp-pg-text: #fff4e8;
+  --hw-rp-pg-bg: var(--room, #140d0a);
+  --hw-rp-pg-text: var(--text, #fff4e8);
   --hw-rp-pg-accent: #b85c3a;
   --hw-rp-pg-tint: #c9724f;
   color-scheme: dark;

@@ -1,0 +1,420 @@
+<?php
+/**
+ * Phase B — Native Advance Chapters (80/20) & Author Memberships (90/10).
+ *
+ * Uses HearthWrite's existing append-only Embers ledger (`hw_ledger_entries`)
+ * and `hw_chapter_entitlements` table (`HearthWriteMonetizationLedger.php`).
+ *
+ * Locked v3.4 splits (`docs/monetization-system.md`):
+ * - Advance / early-access chapters: 80% creator / 20% platform
+ * - Author memberships: 90% creator / 10% platform
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!defined('HW_AUTHOR_MEMBERSHIPS_DB_VERSION')) {
+    define('HW_AUTHOR_MEMBERSHIPS_DB_VERSION', '1.0.0');
+}
+
+if (!function_exists('hw_author_memberships_table')) {
+    function hw_author_memberships_table(): string {
+        global $wpdb;
+        return function_exists('hw_table_name')
+            ? hw_table_name('hw_author_memberships')
+            : ($wpdb->prefix . 'hw_author_memberships');
+    }
+}
+
+if (!function_exists('hw_author_memberships_install')) {
+    function hw_author_memberships_install(): void {
+        global $wpdb;
+        if (get_option('hw_author_memberships_db_version') === HW_AUTHOR_MEMBERSHIPS_DB_VERSION) {
+            return;
+        }
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        $table = hw_author_memberships_table();
+        $charset = $wpdb->get_charset_collate();
+
+        dbDelta("CREATE TABLE {$table} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            author_id BIGINT UNSIGNED NOT NULL,
+            member_user_id BIGINT UNSIGNED NOT NULL,
+            tier_slug VARCHAR(48) NOT NULL DEFAULT 'supporter',
+            embers_per_month INT UNSIGNED NOT NULL DEFAULT 500,
+            status VARCHAR(24) NOT NULL DEFAULT 'active',
+            renews_at DATETIME NOT NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_author_member (author_id, member_user_id),
+            KEY idx_member_status (member_user_id, status, renews_at),
+            KEY idx_author_status (author_id, status)
+        ) {$charset}");
+
+        update_option('hw_author_memberships_db_version', HW_AUTHOR_MEMBERSHIPS_DB_VERSION, false);
+    }
+}
+
+if (!function_exists('hw_author_membership_user_is_active')) {
+    function hw_author_membership_user_is_active(int $user_id, int $author_id): bool {
+        if ($user_id <= 0 || $author_id <= 0) {
+            return false;
+        }
+        if ($user_id === $author_id) {
+            return true;
+        }
+        global $wpdb;
+        $table = hw_author_memberships_table();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return false;
+        }
+        $now = current_time('mysql');
+        $found = $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM %i
+             WHERE author_id = %d AND member_user_id = %d AND status = 'active' AND renews_at >= %s
+             LIMIT 1",
+            $table,
+            $author_id,
+            $user_id,
+            $now
+        ));
+        return !empty($found);
+    }
+}
+
+if (!function_exists('hw_author_membership_get_tiers')) {
+    /**
+     * @return list<array{slug:string,title:string,embers:int,perk:string,advance_access:bool}>
+     */
+    function hw_author_membership_get_tiers(int $author_id): array {
+        if ($author_id <= 0) {
+            return [];
+        }
+        $raw = get_user_meta($author_id, 'hw_author_membership_tiers', true);
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach (array_slice($raw, 0, 3) as $t) {
+            if (!is_array($t)) {
+                continue;
+            }
+            $slug = sanitize_key((string) ($t['slug'] ?? ''));
+            $title = trim(sanitize_text_field((string) ($t['title'] ?? '')));
+            $embers = max(100, min(50000, absint($t['embers'] ?? 500)));
+            if ($slug === '' || $title === '') {
+                continue;
+            }
+            $out[] = [
+                'slug' => $slug,
+                'title' => $title,
+                'embers' => $embers,
+                'perk' => trim(sanitize_text_field((string) ($t['perk'] ?? ''))),
+                'advance_access' => !empty($t['advance_access']),
+            ];
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_chapter_advance_gate_info')) {
+    /**
+     * @return array{gated:bool,price_embers:int,public_release_at:string,story_id:int,author_id:int}
+     */
+    function hw_chapter_advance_gate_info(int $chapter_id): array {
+        $story_id = function_exists('hw_chapter_get_story_id')
+            ? (int) hw_chapter_get_story_id($chapter_id)
+            : (int) get_post_meta($chapter_id, 'story', true);
+        $author_id = $story_id > 0 ? (int) get_post_field('post_author', $story_id) : 0;
+        $gated = function_exists('hw_chapter_is_gated') && hw_chapter_is_gated($chapter_id);
+        $price = max(10, absint(get_post_meta($chapter_id, 'hw_chapter_ember_price', true) ?: 50));
+        $release = (string) get_post_meta($chapter_id, 'hw_chapter_public_release_at', true);
+        return [
+            'gated' => $gated,
+            'price_embers' => $price,
+            'public_release_at' => $release,
+            'story_id' => $story_id,
+            'author_id' => $author_id,
+        ];
+    }
+}
+
+if (!function_exists('hw_advance_chapter_gate_html')) {
+    function hw_advance_chapter_gate_html(int $chapter_id): string {
+        $info = hw_chapter_advance_gate_info($chapter_id);
+        $price = (int) $info['price_embers'];
+        $author_id = (int) $info['author_id'];
+        $author_name = $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : __('the author', 'default');
+        $tiers = hw_author_membership_get_tiers($author_id);
+        $release_str = '';
+        if ($info['public_release_at'] !== '') {
+            $ts = strtotime($info['public_release_at']);
+            if ($ts && $ts > time()) {
+                $release_str = sprintf(
+                    /* translators: %s: formatted release date */
+                    __('Unlocks free on %s', 'default'),
+                    date_i18n('M j, Y', $ts)
+                );
+            }
+        }
+        $wallet_url = home_url('/wallet/#buy');
+        $logged_in = is_user_logged_in();
+
+        ob_start();
+        ?>
+        <section class="hw-advance-gate lib-slab" data-hw-advance-gate data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>">
+            <div class="md-well">
+                <h2 class="hw-advance-gate__title"><?php esc_html_e('Early-Access Chapter', 'default'); ?></h2>
+                <?php if ($release_str !== '') : ?>
+                    <p class="hw-advance-gate__meta"><?php echo esc_html($release_str); ?></p>
+                <?php endif; ?>
+                <div class="hw-advance-gate__actions">
+                    <?php if ($logged_in) : ?>
+                        <button type="button" class="cbtn pri" data-hw-unlock-chapter="<?php echo esc_attr((string) $chapter_id); ?>">
+                            <?php echo esc_html(sprintf(__('Unlock now · %s Embers', 'default'), number_format_i18n($price))); ?>
+                        </button>
+                    <?php else : ?>
+                        <a class="cbtn pri" href="<?php echo esc_url(wp_login_url(get_permalink($chapter_id))); ?>">
+                            <?php esc_html_e('Sign in to unlock', 'default'); ?>
+                        </a>
+                    <?php endif; ?>
+                    <a class="cbtn" href="<?php echo esc_url($wallet_url); ?>"><?php esc_html_e('Get Embers', 'default'); ?></a>
+                </div>
+                <?php if (!empty($tiers)) : ?>
+                    <div class="hw-advance-gate__tiers">
+                        <h3><?php echo esc_html(sprintf(__('Or support %s with a Membership', 'default'), $author_name)); ?></h3>
+                        <div class="hw-advance-gate__tier-grid">
+                            <?php foreach ($tiers as $tier) : ?>
+                                <div class="hw-advance-gate__tier">
+                                    <strong><?php echo esc_html($tier['title']); ?></strong>
+                                    <span><?php echo esc_html(sprintf(__('%s Embers / month', 'default'), number_format_i18n($tier['embers']))); ?></span>
+                                    <?php if ($tier['perk'] !== '') : ?>
+                                        <p><?php echo esc_html($tier['perk']); ?></p>
+                                    <?php endif; ?>
+                                    <?php if ($logged_in) : ?>
+                                        <button type="button" class="cbtn" data-hw-join-tier="<?php echo esc_attr($tier['slug']); ?>" data-author-id="<?php echo esc_attr((string) $author_id); ?>">
+                                            <?php esc_html_e('Join tier', 'default'); ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
+add_filter('the_content', static function ($content) {
+    if (!is_singular('chapter') || !in_the_loop() || !is_main_query()) {
+        return $content;
+    }
+    $chapter_id = (int) get_the_ID();
+    if ($chapter_id <= 0 || !function_exists('hw_can_read_chapter')) {
+        return $content;
+    }
+    if (!hw_can_read_chapter($chapter_id, get_current_user_id())) {
+        return hw_advance_chapter_gate_html($chapter_id);
+    }
+    return $content;
+}, 5);
+
+/* ============================================================
+   AJAX: AUTHOR GATE SETTINGS, UNLOCK & MEMBERSHIP SUBSCRIBE
+============================================================ */
+
+add_action('wp_ajax_hw_chapter_set_advance_gate', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    $uid = get_current_user_id();
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    $story_id = function_exists('hw_chapter_get_story_id')
+        ? (int) hw_chapter_get_story_id($chapter_id)
+        : (int) get_post_meta($chapter_id, 'story', true);
+    if ($uid <= 0 || $story_id <= 0 || ((int) get_post_field('post_author', $story_id) !== $uid && !user_can($uid, 'edit_others_posts'))) {
+        wp_send_json_error(['message' => __('Unauthorized.', 'default')], 403);
+    }
+    $enabled = !empty($_POST['enabled']) ? '1' : '0';
+    $price = max(10, min(5000, absint($_POST['price_embers'] ?? 50)));
+    $release = isset($_POST['public_release_at']) ? sanitize_text_field(wp_unslash((string) $_POST['public_release_at'])) : '';
+    update_post_meta($chapter_id, 'hw_chapter_paid_gate', $enabled);
+    update_post_meta($chapter_id, 'hw_chapter_ember_price', $price);
+    update_post_meta($chapter_id, 'hw_chapter_public_release_at', $release);
+    wp_send_json_success(['enabled' => $enabled === '1', 'price_embers' => $price, 'public_release_at' => $release]);
+});
+
+add_action('wp_ajax_hw_unlock_advance_chapter', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    $uid = get_current_user_id();
+    $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
+    if ($uid <= 0 || $chapter_id <= 0) {
+        wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
+    }
+    if (function_exists('hw_can_read_chapter') && hw_can_read_chapter($chapter_id, $uid)) {
+        wp_send_json_success(['unlocked' => true]);
+    }
+    $info = hw_chapter_advance_gate_info($chapter_id);
+    $price = (int) $info['price_embers'];
+    $author_id = (int) $info['author_id'];
+    if ($author_id <= 0 || !function_exists('hw_monetization_ledger_append') || !function_exists('hw_monetization_balance')) {
+        wp_send_json_error(['message' => __('Wallet ledger unavailable.', 'default')], 500);
+    }
+    $balance = (int) hw_monetization_balance($uid, 'embers');
+    if ($balance < $price) {
+        wp_send_json_error(['message' => __('Not enough Embers. Top up in your Wallet.', 'default')], 402);
+    }
+
+    $bps = function_exists('hw_monetization_fee_bps_advance_chapters') ? hw_monetization_fee_bps_advance_chapters() : 2000;
+    $split = function_exists('hw_monetization_split_amount')
+        ? hw_monetization_split_amount($price, $bps)
+        : ['creator' => (int) round($price * 0.8), 'platform' => $price - (int) round($price * 0.8)];
+    $idem = 'adv_unlock:' . $uid . ':' . $chapter_id;
+
+    $debit = hw_monetization_ledger_append([
+        'user_id' => $uid,
+        'account_type' => 'embers',
+        'currency' => 'EMB',
+        'entry_type' => 'spend',
+        'amount' => -$price,
+        'reason' => 'advance_chapter_unlock',
+        'idempotency_key' => $idem . ':debit',
+        'meta' => ['chapter_id' => $chapter_id, 'story_id' => $info['story_id']],
+    ]);
+    if (is_wp_error($debit)) {
+        wp_send_json_error(['message' => $debit->get_error_message()], 400);
+    }
+
+    hw_monetization_ledger_append([
+        'user_id' => $author_id,
+        'account_type' => 'embers',
+        'currency' => 'EMB',
+        'entry_type' => 'credit',
+        'amount' => (int) ($split['creator'] ?? 0),
+        'reason' => 'advance_chapter_earning',
+        'idempotency_key' => $idem . ':credit',
+        'meta' => ['chapter_id' => $chapter_id, 'story_id' => $info['story_id'], 'buyer_id' => $uid],
+    ]);
+
+    global $wpdb;
+    $ent_table = hw_monetization_table('hw_chapter_entitlements');
+    $wpdb->query($wpdb->prepare(
+        "INSERT IGNORE INTO %i (user_id, chapter_id, source, created_at) VALUES (%d, %d, %s, %s)",
+        $ent_table,
+        $uid,
+        $chapter_id,
+        'embers',
+        current_time('mysql')
+    ));
+
+    wp_send_json_success(['unlocked' => true]);
+});
+
+add_action('wp_ajax_hw_author_membership_save_tiers', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    $uid = get_current_user_id();
+    if ($uid <= 0) {
+        wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
+    }
+    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers']) ? wp_unslash($_POST['tiers']) : [];
+    $clean = [];
+    foreach (array_slice($raw_tiers, 0, 3) as $idx => $t) {
+        if (!is_array($t)) {
+            continue;
+        }
+        $title = trim(sanitize_text_field((string) ($t['title'] ?? '')));
+        if ($title === '') {
+            continue;
+        }
+        $clean[] = [
+            'slug' => sanitize_key((string) ($t['slug'] ?? ('tier_' . ($idx + 1)))),
+            'title' => $title,
+            'embers' => max(100, min(50000, absint($t['embers'] ?? 500))),
+            'perk' => trim(sanitize_text_field((string) ($t['perk'] ?? ''))),
+            'advance_access' => !empty($t['advance_access']),
+        ];
+    }
+    update_user_meta($uid, 'hw_author_membership_tiers', $clean);
+    wp_send_json_success(['tiers' => $clean]);
+});
+
+add_action('wp_ajax_hw_author_membership_subscribe', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    $uid = get_current_user_id();
+    $author_id = isset($_POST['author_id']) ? absint($_POST['author_id']) : 0;
+    $tier_slug = isset($_POST['tier_slug']) ? sanitize_key((string) wp_unslash($_POST['tier_slug'])) : '';
+    if ($uid <= 0 || $author_id <= 0 || $uid === $author_id) {
+        wp_send_json_error(['message' => __('Invalid membership target.', 'default')], 400);
+    }
+    $tiers = hw_author_membership_get_tiers($author_id);
+    $picked = null;
+    foreach ($tiers as $t) {
+        if ($t['slug'] === $tier_slug) {
+            $picked = $t;
+            break;
+        }
+    }
+    if (!$picked) {
+        wp_send_json_error(['message' => __('Tier not found.', 'default')], 404);
+    }
+    if (!function_exists('hw_monetization_ledger_append') || !function_exists('hw_monetization_balance')) {
+        wp_send_json_error(['message' => __('Wallet ledger unavailable.', 'default')], 500);
+    }
+    $price = (int) $picked['embers'];
+    if ((int) hw_monetization_balance($uid, 'embers') < $price) {
+        wp_send_json_error(['message' => __('Not enough Embers. Top up in your Wallet.', 'default')], 402);
+    }
+    $bps = function_exists('hw_monetization_fee_bps_author_memberships') ? hw_monetization_fee_bps_author_memberships() : 1000;
+    $split = function_exists('hw_monetization_split_amount')
+        ? hw_monetization_split_amount($price, $bps)
+        : ['creator' => (int) round($price * 0.9), 'platform' => $price - (int) round($price * 0.9)];
+    $month_key = gmdate('Y-m');
+    $idem = 'author_mem:' . $uid . ':' . $author_id . ':' . $month_key;
+
+    $debit = hw_monetization_ledger_append([
+        'user_id' => $uid,
+        'account_type' => 'embers',
+        'currency' => 'EMB',
+        'entry_type' => 'spend',
+        'amount' => -$price,
+        'reason' => 'author_membership_join',
+        'idempotency_key' => $idem . ':debit',
+        'meta' => ['author_id' => $author_id, 'tier' => $tier_slug],
+    ]);
+    if (is_wp_error($debit)) {
+        wp_send_json_error(['message' => $debit->get_error_message()], 400);
+    }
+
+    hw_monetization_ledger_append([
+        'user_id' => $author_id,
+        'account_type' => 'embers',
+        'currency' => 'EMB',
+        'entry_type' => 'credit',
+        'amount' => (int) ($split['creator'] ?? 0),
+        'reason' => 'author_membership_earning',
+        'idempotency_key' => $idem . ':credit',
+        'meta' => ['member_id' => $uid, 'tier' => $tier_slug],
+    ]);
+
+    global $wpdb;
+    $table = hw_author_memberships_table();
+    $now = current_time('mysql');
+    $renews = gmdate('Y-m-d H:i:s', time() + (30 * DAY_IN_SECONDS));
+    $wpdb->query($wpdb->prepare(
+        "INSERT INTO %i (author_id, member_user_id, tier_slug, embers_per_month, status, renews_at, created_at, updated_at)
+         VALUES (%d, %d, %s, %d, 'active', %s, %s, %s)
+         ON DUPLICATE KEY UPDATE tier_slug = VALUES(tier_slug), embers_per_month = VALUES(embers_per_month), status = 'active', renews_at = VALUES(renews_at), updated_at = VALUES(updated_at)",
+        $table,
+        $author_id,
+        $uid,
+        $tier_slug,
+        $price,
+        $renews,
+        $now,
+        $now
+    ));
+
+    wp_send_json_success(['active' => true, 'renews_at' => $renews]);
+});

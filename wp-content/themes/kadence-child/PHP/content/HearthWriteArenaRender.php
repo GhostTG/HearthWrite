@@ -794,3 +794,91 @@ function hw_arena_homepage_card_html() {
     <?php
     return (string) ob_get_clean();
 }
+
+/**
+ * Weekly Prompt -> Story funnel: compact clay card linking to the entry writer's
+ * top published serial (highest popularity score, falling back to most recent).
+ * Returns empty string when the writer has no published story.
+ *
+ * @param int $author_id
+ * @return string
+ */
+function hw_arena_render_author_serial_card($author_id): string {
+    $author_id = absint($author_id);
+    if ($author_id <= 0 || !post_type_exists('story')) {
+        return '';
+    }
+    $q = new WP_Query([
+        'post_type' => 'story',
+        'post_status' => 'publish',
+        'author' => $author_id,
+        'posts_per_page' => 1,
+        'no_found_rows' => true,
+        'meta_key' => 'hw_popularity_score',
+        'orderby' => ['meta_value_num' => 'DESC', 'date' => 'DESC'],
+    ]);
+    $story_post = !empty($q->posts) ? $q->posts[0] : null;
+    if (!$story_post instanceof WP_Post) {
+        $q_recent = new WP_Query([
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'author' => $author_id,
+            'posts_per_page' => 1,
+            'no_found_rows' => true,
+            'orderby' => 'date',
+            'order' => 'DESC',
+        ]);
+        $story_post = !empty($q_recent->posts) ? $q_recent->posts[0] : null;
+    }
+    if (!$story_post instanceof WP_Post) {
+        return '';
+    }
+
+    $story_id = (int) $story_post->ID;
+    $story_url = add_query_arg('ref', 'weekly_prompt', (string) get_permalink($story_id));
+    $title = (string) get_the_title($story_id);
+    $cover_url = (string) get_the_post_thumbnail_url($story_id, 'medium');
+    $genres = wp_get_object_terms($story_id, 'genre', ['fields' => 'names']);
+    $genre = (is_array($genres) && !empty($genres)) ? (string) $genres[0] : '';
+    $chapters = (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true);
+    $rating = (float) get_post_meta($story_id, 'rating_weighted', true);
+    $synopsis = function_exists('hw_story_synopsis_text')
+        ? wp_trim_words(wp_strip_all_tags((string) hw_story_synopsis_text($story_id)), 24, '…')
+        : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($story_id)), 24, '…');
+    $author_name = (string) get_the_author_meta('display_name', $author_id);
+
+    $meta_bits = array_filter([
+        $genre,
+        $chapters > 0 ? sprintf(_n('%s chapter', '%s chapters', $chapters, 'default'), number_format_i18n($chapters)) : '',
+        $rating > 0 ? number_format_i18n($rating, 1) . ' ★' : '',
+    ]);
+
+    ob_start();
+    ?>
+    <aside class="wp2-card hw-arena-author-serial" aria-label="<?php echo esc_attr(sprintf(__('More by %s', 'default'), $author_name ?: __('this writer', 'default'))); ?>">
+        <div class="hw-arena-author-serial__row">
+            <?php if ($cover_url !== ''): ?>
+                <a class="hw-arena-author-serial__cover" href="<?php echo esc_url($story_url); ?>">
+                    <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?>" loading="lazy" />
+                </a>
+            <?php endif; ?>
+            <div class="hw-arena-author-serial__body">
+                <span class="wp2-pill"><?php echo esc_html(sprintf(__('Serial by %s', 'default'), $author_name ?: __('this writer', 'default'))); ?></span>
+                <h3 class="hw-arena-author-serial__title">
+                    <a href="<?php echo esc_url($story_url); ?>"><?php echo esc_html($title); ?></a>
+                </h3>
+                <?php if (!empty($meta_bits)): ?>
+                    <p class="hw-arena-author-serial__meta"><?php echo esc_html(implode(' · ', $meta_bits)); ?></p>
+                <?php endif; ?>
+                <?php if ($synopsis !== ''): ?>
+                    <p class="hw-arena-author-serial__desc"><?php echo esc_html($synopsis); ?></p>
+                <?php endif; ?>
+            </div>
+            <div class="hw-arena-author-serial__cta">
+                <a class="cbtn pri" href="<?php echo esc_url($story_url); ?>"><?php esc_html_e('Start reading', 'default'); ?></a>
+            </div>
+        </div>
+    </aside>
+    <?php
+    return (string) ob_get_clean();
+}

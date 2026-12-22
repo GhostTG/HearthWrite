@@ -127,7 +127,7 @@ export function MarkerInspector({
     .filter((row) => !used.has(`chapter:${row.id}`))
     .map((row) => ({ id: String(row.id), label: row.title || "Untitled chapter" }));
   const entryOptions = entities
-    .filter((row) => row.id !== entity.id && row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage" && row.entity_type !== "map" && row.entity_type !== "map_marker")
+    .filter((row) => row.id !== entity.id && row.entity_type !== "timeline_event" && row.entity_type !== "outline_stage" && row.entity_type !== "map" && row.entity_type !== "map_marker" && row.entity_type !== "piece_folder")
     .filter((row) => !used.has(`${row.entity_type}:${row.id}`))
     .map((row) => ({ id: String(row.id), label: row.name || "Untitled" }));
   const flowOptions = entities

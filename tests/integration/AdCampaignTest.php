@@ -44,9 +44,6 @@ final class AdCampaignTest extends HearthwriteTestCase {
         );
     }
 
-    /**
-     * @return void
-     */
     public function test_tip_fee_defaults_to_ten_percent() {
         $this->assertSame(1000, hw_monetization_fee_bps_tips());
         $split = hw_monetization_split_amount(100, hw_monetization_fee_bps_tips());

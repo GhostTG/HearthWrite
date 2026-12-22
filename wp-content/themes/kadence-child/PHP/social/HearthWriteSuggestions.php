@@ -314,6 +314,10 @@ if (!function_exists('hw_suggestions_enqueue_assets')) {
                 (string) filemtime($js),
                 true
             );
+            wp_localize_script('hw-suggestions', 'HWSuggestionsLabels', [
+                'filters' => __('Filters', 'default'),
+                'done' => __('Done', 'default'),
+            ]);
         }
     }
 }

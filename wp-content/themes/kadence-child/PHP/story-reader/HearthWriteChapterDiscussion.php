@@ -110,7 +110,6 @@ function hw_chapter_discussion_install_tables() {
 if (!function_exists('hw_chapter_discussion_ensure_para_columns')) {
     /**
      * Runtime safety check ensuring paragraph_index and paragraph_quote exist on hw_chapter_comments.
-     * @return void
      */
     function hw_chapter_discussion_ensure_para_columns() {
         static $checked = false;
@@ -130,7 +129,7 @@ if (!function_exists('hw_chapter_discussion_ensure_para_columns')) {
         $has_idx = (bool) $wpdb->get_var($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $table, 'paragraph_index'));
         if (!$has_idx) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
-            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN paragraph_index INT NOT NULL DEFAULT -1 AFTER parent_id, ADD COLUMN paragraph_quote VARCHAR(180) NOT NULL DEFAULT '' AFTER paragraph_index", $table));
+            $wpdb->query("ALTER TABLE {$table} ADD COLUMN paragraph_index INT NOT NULL DEFAULT -1 AFTER parent_id, ADD COLUMN paragraph_quote VARCHAR(180) NOT NULL DEFAULT '' AFTER paragraph_index");
         }
     }
 }

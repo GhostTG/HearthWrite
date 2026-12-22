@@ -6,13 +6,14 @@ import { StructureTree } from "./StructureTree";
 import { useDesk } from "./deskContext";
 import { QuietBoundary } from "./StoryManagerApp";
 import { deskShellExit } from "./deskUrl";
-import { DeskRail, DeskSearch, MapView, StoryPieces } from "./deskViews";
+import { DeskRail, DeskSearch, MapView, prefetchDeskMode, StoryPieces } from "./deskViews";
 import { useDeskHotkeys } from "./deskHotkeys";
 import { flattenChapters } from "./format";
 import { DESK_MODES } from "./types";
 import { roundAxis } from "./views/storyMapMarkers";
 import { DeskInspectorNode } from "./deskInspectorNode";
 import { saveLabel, type DeskScope } from "./deskScope";
+import { hasSeenTabGuide, markTabGuideSeen, TabGuideModal } from "./TabGuideModal";
 import {
   OutlineSurface,
   OverviewSurface,
@@ -40,6 +41,13 @@ export function DeskLayout() {
   const [piecesEpoch, setPiecesEpoch] = useState(0);
   const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "snapshots">("chapter");
   const [restorePayload, setRestorePayload] = useState<{ key: number; title: string; html: string } | null>(null);
+  const [guideOpenMode, setGuideOpenMode] = useState<typeof mode | null>(null);
+  const closeGuide = useCallback(() => {
+    setGuideOpenMode((prev) => {
+      if (prev) markTabGuideSeen(prev);
+      return null;
+    });
+  }, []);
   const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
     t = roundAxis(t);
@@ -62,6 +70,11 @@ export function DeskLayout() {
   const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys(newCategory !== null);
   const activeUtility = utility === "publishing" ? null : utility;
+  useEffect(() => {
+    if (!zen && !activeUtility && !hasSeenTabGuide(mode)) {
+      setGuideOpenMode(mode);
+    }
+  }, [mode, zen, activeUtility]);
   const spatialMode = mode === "timeline" || mode === "map";
   const canSplit = spatialMode && !phone && !activeUtility;
   const isSplit = canSplit && split;
@@ -101,26 +114,65 @@ export function DeskLayout() {
     writeTab, setWriteTab,
   };
 
-  const writeSurface = <WriteSurface scope={scope} />;
-  const outlineSurface = <OutlineSurface scope={scope} />;
-  const timelineSurface = <TimelineSurface scope={scope} />;
-  const utilitySurface = <UtilitySurface scope={scope} />;
-  const overviewSurface = <OverviewSurface scope={scope} />;
-  const mapSurface = <MapView playhead={playhead} playbackEpoch={playbackEpoch} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />;
-  const inspectorNode = <DeskInspectorNode scope={scope} />;
-  const piecesSurface = <StoryPieces key={piecesEpoch} onNewComponent={openNewComponent} />;
+  const [visitedModes, setVisitedModes] = useState<Set<string>>(() => new Set([mode]));
+  useEffect(() => {
+    setVisitedModes((prev) => {
+      if (prev.has(mode) && (!isSplit || (prev.has("map") && prev.has("timeline")))) return prev;
+      const next = new Set(prev);
+      next.add(mode);
+      if (isSplit) {
+        next.add("map");
+        next.add("timeline");
+      }
+      return next;
+    });
+  }, [mode, isSplit]);
 
-  const center = activeUtility ? utilitySurface
-    : mode === "overview" ? overviewSurface
-      : mode === "outline" ? outlineSurface
-        : spatialMode ? (
-          <div className={isSplit ? "hw-sm-atlas-split" : "hw-sm-spatial"}>
-            {mode === "map" || isSplit ? mapSurface : null}
-            {mode === "timeline" || isSplit ? timelineSurface : null}
-          </div>
-        )
-          : mode === "pieces" ? piecesSurface
-            : writeSurface;
+  const showWrite = !activeUtility && mode === "write";
+  const showOutline = !activeUtility && mode === "outline";
+  const showOverview = !activeUtility && mode === "overview";
+  const showPieces = !activeUtility && mode === "pieces";
+  const showMap = !activeUtility && (mode === "map" || isSplit);
+  const showTimeline = !activeUtility && (mode === "timeline" || isSplit);
+
+  const overviewSurface = <OverviewSurface scope={scope} />;
+  const inspectorNode = <DeskInspectorNode scope={scope} />;
+
+  const center = (
+    <>
+      {activeUtility ? <UtilitySurface scope={scope} /> : null}
+      {showOverview ? overviewSurface : null}
+      {visitedModes.has("write") ? (
+        <div className="hw-sm-surface-slot" hidden={!showWrite}>
+          <WriteSurface scope={scope} />
+        </div>
+      ) : null}
+      {visitedModes.has("outline") ? (
+        <div className="hw-sm-surface-slot" hidden={!showOutline}>
+          <OutlineSurface scope={scope} />
+        </div>
+      ) : null}
+      {visitedModes.has("pieces") ? (
+        <div className="hw-sm-surface-slot" hidden={!showPieces}>
+          <StoryPieces key={piecesEpoch} onNewComponent={openNewComponent} />
+        </div>
+      ) : null}
+      {(visitedModes.has("map") || visitedModes.has("timeline")) ? (
+        <div className={isSplit ? "hw-sm-atlas-split" : "hw-sm-spatial"} hidden={!spatialMode || Boolean(activeUtility)}>
+          {visitedModes.has("map") ? (
+            <div className="hw-sm-surface-slot" hidden={!showMap}>
+              <MapView playhead={playhead} playbackEpoch={playbackEpoch} onPlayhead={seek} temporalDraft={temporalDraft} onDraft={setTemporalDraft} />
+            </div>
+          ) : null}
+          {visitedModes.has("timeline") ? (
+            <div className="hw-sm-surface-slot" hidden={!showTimeline}>
+              <TimelineSurface scope={scope} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
   const chipError = saveError || (saveState === "failed" ? "The last save did not reach the server. Your text is kept on this device." : "") || notice;
 
   const chip = (
@@ -146,7 +198,7 @@ export function DeskLayout() {
     />
   );
 
-  const homeOnly = !zen && mode === "overview" && !activeUtility;
+  const homeOnly = !zen && shell !== "focus" && mode === "overview" && !activeUtility;
   const rootClass = [
     "hw-sm",
     "hw-sm-desk",
@@ -197,7 +249,12 @@ export function DeskLayout() {
               onClick={() => desk.patch({ railCollapsed: !railCollapsed, ...(railCollapsed ? { inspectorCollapsed: true } : {}) })}
             />
           ) : null}
-          {mode !== "overview" ? (
+          {shell === "focus" && manageUrl ? (
+            <a className="back" href={manageUrl}>
+              <BackIcon />
+              Back to overview
+            </a>
+          ) : mode !== "overview" ? (
             <button type="button" className="back" onClick={() => desk.goMode("overview")}>
               <BackIcon />
               Back to overview
@@ -212,6 +269,8 @@ export function DeskLayout() {
                 role="tab"
                 className={mode === item.id && !activeUtility ? "on" : ""}
                 aria-selected={mode === item.id && !activeUtility}
+                onPointerEnter={() => prefetchDeskMode(item.id)}
+                onFocus={() => prefetchDeskMode(item.id)}
                 onClick={() => desk.goMode(item.id)}
               >
                 {item.label}
@@ -243,6 +302,15 @@ export function DeskLayout() {
             </button>
           ) : null}
           <div className="hw-sm-bar-end">
+            <button
+              type="button"
+              className="btn hw-sm-help-btn"
+              aria-label="Tab guide"
+              title="Tab guide"
+              onClick={() => setGuideOpenMode(mode)}
+            >
+              ?
+            </button>
             {canSplit && mode === "map" && !isSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={toggleSplit}>Split view</button> : null}
             {!editorOpen && <button
               type="button"
@@ -371,6 +439,7 @@ export function DeskLayout() {
         desk.goMode("pieces", { railTab: "codex" });
         desk.openRecord(kind, id);
       }} /></Suspense>}
+      {guideOpenMode !== null ? <TabGuideModal mode={guideOpenMode} onClose={closeGuide} /> : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@
 @import url("tokens/hw-scale.css");
 /* Clay system (Batch 1) — dark/light token sets + shared components + Studio shell. */
 @import url("tokens/hw-clay.css?v=39");
-@import url("tokens/hw-clay-components.css?v=41");
+@import url("tokens/hw-clay-components.css?v=42");
 @import url("tokens/hw-studio-shell.css?v=39");
 /* Chapter reader themes (Ember default, true Dark, Light, Sepia). */
 @import url("tokens/hw-reader-clay.css");

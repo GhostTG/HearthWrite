@@ -169,3 +169,11 @@ add_action('wp_ajax_hw_cosmetics_showcase_set', static function () {
         'showcase' => $result['showcase'] ?? hw_cosmetics_showcase_get($uid),
     ]);
 });
+
+add_action('wp_ajax_hw_cosmetics_loadout', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    if (!function_exists('hw_cosmetics_loadout_snapshot')) {
+        wp_send_json_error(['message' => __('Loadout unavailable.', 'default')]);
+    }
+    wp_send_json_success(hw_cosmetics_loadout_snapshot($uid));
+});

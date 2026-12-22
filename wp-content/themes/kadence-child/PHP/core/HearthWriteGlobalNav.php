@@ -165,7 +165,6 @@ if (!function_exists('hw_global_nav_invalidate_badge_cache')) {
      *
      * @param int    $user_id
      * @param string $scope   'all'|'notifications'|'dm'
-     * @return void
      */
     function hw_global_nav_invalidate_badge_cache($user_id, $scope = 'all') {
         $user_id = absint($user_id);
@@ -185,7 +184,6 @@ if (!function_exists('hw_global_nav_invalidate_dm_cache')) {
      * Lightweight helper callable from DM writes/reads to invalidate a user's DM badge cache.
      *
      * @param int $user_id
-     * @return void
      */
     function hw_global_nav_invalidate_dm_cache($user_id) {
         hw_global_nav_invalidate_badge_cache($user_id, 'dm');
@@ -711,13 +709,13 @@ function hw_nav_search_format_story($story_id) {
             }
             return [
                 'id' => $story_id,
-                'title' => hw_plain_display_text($card['title'] ?? ''),
+                'title' => (string) ($card['title'] ?? ''),
                 'url' => (string) ($card['url'] ?? get_permalink($story_id)),
                 'cover' => (string) ($card['cover'] ?? ''),
-                'author' => hw_plain_display_text($card['author'] ?? ''),
+                'author' => (string) ($card['author'] ?? ''),
                 'rating' => (float) ($card['rating'] ?? 0),
-                'excerpt' => hw_plain_display_text($card['excerpt'] ?? ''),
-                'tags' => array_map('hw_plain_display_text', $tags),
+                'excerpt' => (string) ($card['excerpt'] ?? ''),
+                'tags' => $tags,
                 'chapters' => $chapters,
             ];
         }
@@ -725,14 +723,14 @@ function hw_nav_search_format_story($story_id) {
     $author_id = (int) get_post_field('post_author', $story_id);
     return [
         'id' => $story_id,
-        'title' => hw_plain_display_text(get_the_title($story_id)),
+        'title' => (string) get_the_title($story_id),
         'url' => (string) get_permalink($story_id),
         'cover' => (string) (get_the_post_thumbnail_url($story_id, 'medium') ?: ''),
-        'author' => $author_id > 0 ? hw_plain_display_text(get_the_author_meta('display_name', $author_id)) : '',
+        'author' => $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : '',
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
-        'excerpt' => hw_plain_display_text(function_exists('hw_story_card_excerpt')
+        'excerpt' => function_exists('hw_story_card_excerpt')
             ? hw_story_card_excerpt($story_id, 18)
-            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18)),
+            : (string) wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $story_id)), 18),
         'tags' => [],
         'chapters' => 0,
     ];
@@ -976,7 +974,7 @@ function hw_render_global_nav() {
                                                     continue;
                                                 }
                                                 $item_url = esc_url($summary['url']);
-                                                $cover_url = esc_url($summary['cover_url'] ?? '');
+                                                $cover_url = esc_url($summary['cover_url']);
                                                 ?>
                                                 <li class="hw-global-nav__notif-item<?php echo !empty($summary['unread']) ? ' is-unread' : ''; ?>">
                                                     <?php if ($item_url !== '') : ?>
@@ -1023,22 +1021,47 @@ function hw_render_global_nav() {
                             </div>
                         </div>
                     </div>
+                    <?php
+                    $nav_uid = $logged_in ? get_current_user_id() : 0;
+                    $nav_avatar_url = ($nav_uid > 0) ? (string) get_avatar_url($nav_uid, ['size' => 72]) : '';
+                    $nav_frame_html = ($nav_uid > 0 && function_exists('hw_cosmetics_render_frame')) ? hw_cosmetics_render_frame($nav_uid) : '';
+                    $nav_av_classes = 'wnav-av'
+                        . ($nav_avatar_url !== '' ? ' has-avatar' : '')
+                        . ($nav_frame_html !== '' ? ' has-cosmetic-frame' : '');
+                    $nav_acc_ava_classes = 'wnav-acc-ava'
+                        . ($nav_avatar_url !== '' ? ' has-avatar' : '')
+                        . ($nav_frame_html !== '' ? ' has-cosmetic-frame' : '');
+                    ?>
                     <div class="wnav-account">
                         <button
                             type="button"
-                            class="wnav-av"
+                            class="<?php echo esc_attr($nav_av_classes); ?>"
                             data-hw-nav-account-toggle
                             data-hw-nav-account-menu="hw-global-nav-account-menu"
                             <?php echo $logged_in ? '' : ' data-hw-phone-login="' . esc_url($urls['login']) . '"'; ?>
                             aria-expanded="false"
                             aria-controls="hw-global-nav-account-menu"
                             aria-label="<?php echo esc_attr($logged_in ? __('Open account menu', 'default') : __('Sign in', 'default')); ?>"
-                        ><?php echo esc_html($monogram); ?></button>
+                        >
+                            <?php if ($nav_avatar_url !== '') : ?>
+                                <span class="wnav-av__in"><img src="<?php echo esc_url($nav_avatar_url); ?>" alt="" width="36" height="36" loading="eager" decoding="async" /></span>
+                                <?php echo $nav_frame_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            <?php else : ?>
+                                <?php echo esc_html($monogram); ?>
+                            <?php endif; ?>
+                        </button>
                         <div id="hw-global-nav-account-menu" class="wnav-flyout" data-hw-nav-account-menu role="menu" aria-label="<?php esc_attr_e('Account', 'default'); ?>" hidden>
                             <div class="wnav-flyout-lip" aria-hidden="true"></div>
                             <div class="wnav-flyout-body">
                                 <div class="wnav-acc-head">
-                                    <span class="wnav-acc-ava" aria-hidden="true"><?php echo esc_html($monogram); ?></span>
+                                    <span class="<?php echo esc_attr($nav_acc_ava_classes); ?>" aria-hidden="true">
+                                        <?php if ($nav_avatar_url !== '') : ?>
+                                            <span class="wnav-av__in"><img src="<?php echo esc_url($nav_avatar_url); ?>" alt="" width="44" height="44" loading="lazy" decoding="async" /></span>
+                                            <?php echo $nav_frame_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                        <?php else : ?>
+                                            <?php echo esc_html($monogram); ?>
+                                        <?php endif; ?>
+                                    </span>
                                     <div>
                                         <span class="wnav-acc-name"><?php echo esc_html($display_name); ?></span>
                                         <span class="wnav-acc-role"><?php echo esc_html($role_label); ?></span>

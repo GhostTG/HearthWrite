@@ -3665,32 +3665,40 @@ body.hw-author-dashboard-page main.site-main > header {
   }
 }
 
-/* Phone landscape: densify so tabs + first KPIs fit the short viewport. */
-@media (max-height: 500px) and (max-width: 960px) {
-  .hw-author-dash__cols { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  .hw-author-dash__cols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    padding: 0 var(--hw-phone-pad, 16px) 0.35rem;
+    width: 100%;
+    padding: 12px var(--hw-phone-pad, 16px) calc(var(--hw-phone-tab-h, 4rem) + 1rem);
     min-height: 0;
   }
-  .hw-studio-pagehead { margin: 0; gap: 0.15rem; }
-  .hw-author-dash .lib-h1 {
-    font-size: clamp(1.05rem, 3.8vh, 1.4rem);
-    line-height: 1.05;
+  .hw-studio-pagehead { margin: 0; gap: 8px; }
+  .hw-author-dash .hw-studio-pagehead .lib-h1,
+  .hw-author-dash .hw-write .lib-h1 {
+    font-size: 32px;
+    line-height: 1.12;
     margin: 0;
   }
-  .hw-author-dash .lib-top-r { gap: 0.2rem; }
-  .hw-author-dash .lib-top-r .cbtn,
-  .hw-author-dash .lib-seg a {
-    min-height: 1.3rem;
-    padding: 0 0.45rem;
-    font-size: 0.65rem;
+  .hw-author-dash .lib-top-r { gap: 6px; flex-wrap: wrap; }
+  body.hw-author-dashboard-page .hw-author-dash :is(.lib-top-r .cbtn, .lib-seg a, .lib-tab, .section-link, .cbtn, .ap-link, button:not([hidden]), select) {
+    min-height: 44px;
+    min-width: 44px;
   }
-  .hw-author-dash__sidebar {
+  .hw-author-dash .hw-author-dash__sidebar {
     display: block;
     position: static;
-    margin: 0 0 0.1rem;
+    margin: 0;
+    padding: 4px;
     overflow: visible;
+  }
+  .hw-author-dash .hw-almanac :is(.hw-almanac__back, .hw-almanac__all),
+  .hw-author-dash :is(.hw-stories-row__copy, .hw-studio-act__line, .hw-studio-shelf-fallback) a,
+  html.hw-h3-home .hw-author-dash .hw-studio-shelf .t a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
   }
   .hw-author-dash[data-hw-ad-panel="overview"] .hw-author-dash__sidebar {
     grid-column: 1 / -1;
@@ -3700,66 +3708,62 @@ body.hw-author-dashboard-page main.site-main > header {
     grid-column: 1 / -1;
     grid-row: 3;
   }
-  /* Intentional horizontal rail: whole-label peek past Art; fade trailing edge. */
   .hw-author-dash__sidebar .hw-author-dash__nav ul,
   .hw-author-dash__sidebar ul,
-  .hw-author-dash__nav ul {
+  .hw-author-dash__nav ul,
+  .hw-author-dash :is(.hw-an-tabs, .hw-mono-tabs).lib-tabs {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.1rem;
+    gap: 4px;
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
     max-width: 100%;
     min-width: 0;
-    padding: 0 1.25rem 0.1rem 0;
+    padding: 0 2rem 0.1rem 0;
     scroll-padding-inline: 6px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
-    mask-image: linear-gradient(to right, black 0%, black calc(100% - 0.85rem), transparent 100%);
   }
   .hw-author-dash__sidebar .hw-author-dash__nav ul::-webkit-scrollbar,
   .hw-author-dash__nav ul::-webkit-scrollbar { display: none; }
   .hw-author-dash__sidebar .hw-author-dash__nav li,
   .hw-author-dash__sidebar li { flex: 0 0 auto; scroll-snap-align: start; }
+  body.hw-author-dashboard-page .hw-author-dash :is(.hw-an-tabs, .hw-mono-tabs) .lib-tab {
+    flex: 0 0 auto;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
   .hw-author-dash__nav-link {
     white-space: nowrap;
-    min-height: 1.15rem;
-    padding: 0.06rem 0.28rem;
-    font-size: 0.54rem;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 13px;
   }
-  .hw-author-dash__nav-count { font-size: 0.48rem; padding: 0 0.2rem; min-width: 0; }
   .hw-author-dash__nav-icon { display: none; }
   .hw-studio-kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     margin: 0;
   }
   .hw-studio-kpi {
     min-height: 0;
-    padding: 0.15rem 0.35rem;
-    column-gap: 0.25rem;
+    min-width: 0;
+    padding: 6px 8px;
+    column-gap: 4px;
   }
-  .hw-studio-kpi__value { font-size: 0.95rem; line-height: 1.1; }
-  .hw-studio-kpi__label { white-space: normal; overflow-wrap: anywhere; font-size: 0.58rem; line-height: 1.1; }
+  .hw-studio-kpi__value { font-size: 18px; line-height: 1.1; }
+  .hw-studio-kpi__label { white-space: normal; overflow-wrap: normal; font-size: 12px; line-height: 1.15; }
   .hw-studio-ico { display: none; }
-  .hw-author-dash :is(.hw-studio-pagehead, .hw-author-dash__sidebar, .hw-studio-kpi, .lib-slab) {
-    scroll-margin-top: 0.35rem;
+  @media (min-width: 640px) {
+    .hw-studio-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hw-author-dash .hw-studio-pagehead { flex-wrap: nowrap; }
   }
-  /* Keep momentum chart short so the next slab peeks instead of an empty void. */
-  .hw-studio-mom,
-  .hw-ad-momentum-chart__body,
-  .hw-ad-momentum-chart__plot {
-    max-height: min(32vh, 7.75rem);
-  }
-  .hw-studio-mom { overflow: hidden; margin-bottom: 0.25rem; }
   .hw-ad-chart { max-height: 5.75rem; }
   .hw-studio-hero { margin-bottom: 0.25rem; }
   /* Desktop shelf covers (~234px) leave an empty void under "Your top stories". */
   .hw-studio-slab .shelf.clay-rail { --cw: 4.25rem; }
   .hw-studio-slab .shelf.clay-rail :is(.rail-track > .plank, .cplank) { display: none; }
   .hw-studio-slab .shelf.clay-rail :is(.bk, .cov, .cvl) { max-height: 6.4rem; }
-  .hw-studio-slab .shelf.clay-rail :is(.meta, .cap) { display: none; }
+  .hw-author-dash .hw-studio-shelf .shelf.clay-rail :is(.meta, .cap) { display: none; }
   .hw-studio-slab .shelf.clay-rail .books.books--cin,
   .hw-studio-slab .shelf.clay-rail :is(.rail, .rail-track, .shelf-band) { max-height: 6.75rem; min-height: 0; }
 }

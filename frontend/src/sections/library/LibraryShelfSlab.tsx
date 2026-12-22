@@ -50,10 +50,9 @@ type LedgeProps = {
 };
 
 /** Face-out shelf: shared plank across the track, title and stats under each cover. */
-function Ledge({ label, stories, removable, onRemove, notes, onSaveStoryNote }: LedgeProps) {
+export function Ledge({ label, stories, removable, onRemove, notes, onSaveStoryNote }: LedgeProps) {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [draftNote, setDraftNote] = useState("");
-
   return (
     <LibraryCarousel
       label={label}

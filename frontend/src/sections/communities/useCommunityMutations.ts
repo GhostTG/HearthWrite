@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
 import { postAjax } from "../../lib/socialAjax";
 import type {
@@ -42,6 +43,7 @@ export function useCommunityMutations({
   const [creating, setCreating] = useState(false);
   const [composer, setComposer] = useState("");
   const [composerTags, setComposerTags] = useState<string[]>([]);
+  const [composerStory, setComposerStory] = useState<TaggedStoryOption | null>(null);
   const [tagDraft, setTagDraft] = useState("");
   const [promptRespondId, setPromptRespondId] = useState<number | null>(null);
   const [promptRespondBody, setPromptRespondBody] = useState("");
@@ -49,6 +51,7 @@ export function useCommunityMutations({
   const resetComposer = useCallback(() => {
     setComposer("");
     setComposerTags([]);
+    setComposerStory(null);
     setTagDraft("");
   }, []);
 
@@ -160,6 +163,7 @@ export function useCommunityMutations({
       {
         body: composer.trim(),
         community_id: room.community.id,
+        story_id: composerStory ? composerStory.id : undefined,
         audience: "community",
         post_type: "discussion",
         tags: tags.length ? tags.join(",") : undefined,
@@ -173,7 +177,7 @@ export function useCommunityMutations({
     resetComposer();
     showToast("Posted.");
     await reloadRoom(room.community.slug);
-  }, [boot, composer, composerTags, reloadRoom, resetComposer, room, showToast]);
+  }, [boot, composer, composerStory, composerTags, reloadRoom, resetComposer, room, showToast]);
 
   const respondToPrompt = useCallback(async () => {
     if (!room || !promptRespondId || !promptRespondBody.trim()) return;
@@ -222,6 +226,8 @@ export function useCommunityMutations({
     setComposer,
     composerTags,
     setComposerTags,
+    composerStory,
+    setComposerStory,
     tagDraft,
     setTagDraft,
     promptRespondId,

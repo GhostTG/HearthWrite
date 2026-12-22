@@ -321,13 +321,15 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         $popular_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('popularity', 12), 12);
     }
     $strongest_fans_rows = hw_collections_h3_strongest_fans_stories($snapshot, HW_COLLECTIONS_H3_RAIL_MAX);
-    $highest_rated_rows = $stat_line_stories('highest_rated', 'rating', 12);
     $most_boosted_rows = hw_collections_h3_boosted_stories(12);
-    $most_followed_rows = $stat_line_stories('most_followed', 'follow_count', 12);
     $bingeable_rows = hw_collections_h3_hydrate($snapshot_ids('bingeable_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
     $critically_acclaimed_rows = hw_collections_h3_hydrate($snapshot_ids('critically_acclaimed_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
     $hidden_gems_rows = hw_collections_h3_hydrate($snapshot_ids('hidden_gem_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
     $consistency_rows = hw_collections_h3_hydrate($snapshot_ids('consistently_updated_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
+    $completed_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('completed', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
+    $breakout_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('breakout', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
+    $most_shelved_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('most_shelved', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
+    $weekend_reads_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('weekend_reads', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
 
     $clean_rows = static function (array $rows): array {
         return array_values(array_filter($rows, static function ($row) {
@@ -335,17 +337,18 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         }));
     };
 
-    // Switchable Hero boards (Popular is the default active board).
+    // Switchable Hero boards (Popular is the default active board; redundant Highest Rated & Most Followed removed).
     $board_defs = [
         ['id' => 'popular', 'title' => __('Popular', 'default'), 'href' => home_url('/collections/most-popular/'), 'stat_kind' => '', 'rows' => $popular_rows],
+        ['id' => 'breakout', 'title' => __('Breakout', 'default'), 'href' => add_query_arg('lane', 'breakout', $explore_base), 'stat_kind' => '', 'rows' => $breakout_rows],
+        ['id' => 'completed', 'title' => __('Completed', 'default'), 'href' => add_query_arg('lane', 'completed', $explore_base), 'stat_kind' => '', 'rows' => $completed_rows],
         ['id' => 'strongest_fans', 'title' => __('Strongest Fans', 'default'), 'href' => home_url('/collections/strongest-fans/'), 'stat_kind' => 'fandom_score', 'rows' => $strongest_fans_rows],
-        ['id' => 'highest_rated', 'title' => __('Highest Rated', 'default'), 'href' => add_query_arg('sort_by', 'highest_rated', $explore_base), 'stat_kind' => 'rating', 'rows' => $highest_rated_rows],
         ['id' => 'most_boosted', 'title' => __('Most Boosted', 'default'), 'href' => '', 'stat_kind' => 'embers', 'rows' => $most_boosted_rows],
-        ['id' => 'most_followed', 'title' => __('Most Followed', 'default'), 'href' => add_query_arg('sort_by', 'most_followed', $explore_base), 'stat_kind' => 'follow_count', 'rows' => $most_followed_rows],
         ['id' => 'bingeable', 'title' => __('Bingeable', 'default'), 'href' => home_url('/collections/bingeable/'), 'stat_kind' => '', 'rows' => $bingeable_rows],
         ['id' => 'critically_acclaimed', 'title' => __('Critically Acclaimed', 'default'), 'href' => home_url('/collections/critically-acclaimed/'), 'stat_kind' => '', 'rows' => $critically_acclaimed_rows],
         ['id' => 'hidden_gems', 'title' => __('Hidden Gems', 'default'), 'href' => home_url('/collections/hidden-gems/'), 'stat_kind' => '', 'rows' => $hidden_gems_rows],
         ['id' => 'consistency', 'title' => __('Consistently Updated', 'default'), 'href' => home_url('/collections/consistently-updated/'), 'stat_kind' => '', 'rows' => $consistency_rows],
+        ['id' => 'most_shelved', 'title' => __('Most Shelved', 'default'), 'href' => add_query_arg('lane', 'most_shelved', $explore_base), 'stat_kind' => '', 'rows' => $most_shelved_rows],
     ];
 
     $hero_boards = [];
@@ -364,13 +367,26 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         ];
     }
 
+    $fresh_ink_rows = [];
+    if (function_exists('hw_fresh_ink_story_ids')) {
+        foreach (hw_fresh_ink_story_ids(HW_COLLECTIONS_H3_RAIL_MAX, false) as $fi_id) {
+            $fi_card = hw_collections_h3_enrich_card($fi_id);
+            if ($fi_card && !hw_collections_h3_skip_card($fi_card, $fi_id)) {
+                $fresh_ink_rows[] = $fi_card;
+            }
+        }
+    }
+
     // Trimmed curated shelf rails below Genre Spotlight (no LeadersRow, no duplicate Most Views/Readers/Popular).
     $rail_defs = [
         ['id' => 'strongest_fans', 'title' => __('Strongest Fans', 'default'), 'href' => home_url('/collections/strongest-fans/'), 'stat_kind' => 'fandom_score', 'rows' => $strongest_fans_rows],
+        ['id' => 'fresh_ink', 'title' => __('Fresh Ink', 'default'), 'href' => add_query_arg('lane', 'fresh_ink', $explore_base), 'stat_kind' => '', 'rows' => $fresh_ink_rows],
+        ['id' => 'completed', 'title' => __('Completed', 'default'), 'href' => add_query_arg('lane', 'completed', $explore_base), 'stat_kind' => '', 'rows' => $completed_rows],
         ['id' => 'hidden_gems', 'title' => __('Hidden Gems', 'default'), 'href' => home_url('/collections/hidden-gems/'), 'stat_kind' => '', 'rows' => $hidden_gems_rows],
         ['id' => 'critically_acclaimed', 'title' => __('Critically Acclaimed', 'default'), 'href' => home_url('/collections/critically-acclaimed/'), 'stat_kind' => '', 'rows' => $critically_acclaimed_rows],
         ['id' => 'bingeable', 'title' => __('Bingeable', 'default'), 'href' => home_url('/collections/bingeable/'), 'stat_kind' => '', 'rows' => $bingeable_rows],
         ['id' => 'consistency', 'title' => __('Consistently Updated', 'default'), 'href' => home_url('/collections/consistently-updated/'), 'stat_kind' => '', 'rows' => $consistency_rows],
+        ['id' => 'weekend_reads', 'title' => __('Weekend Reads', 'default'), 'href' => add_query_arg('lane', 'weekend_reads', $explore_base), 'stat_kind' => '', 'rows' => $weekend_reads_rows],
     ];
 
     $sections = [];

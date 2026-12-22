@@ -1,7 +1,7 @@
 export type Vec3 = [number, number, number];
 export type Mat4 = Float32Array;
 
-export type AtlasViewMode = "2d" | "3d" | "street";
+export type AtlasViewMode = "2d" | "2.5d" | "3d" | "street";
 
 export type Camera3D = {
   target: Vec3;
@@ -11,7 +11,14 @@ export type Camera3D = {
   fov: number;      // vertical FOV in radians
 };
 
-export function createDefaultCamera(mode: "3d" | "street", preset: string): Camera3D {
+export function createDefaultCamera(mode: "2.5d" | "3d" | "street", preset: string): Camera3D {
+  if (mode === "2.5d") {
+    // Elevated illustrated tabletop diorama perspective (~55° pitch, clean telephoto FOV)
+    if (preset === "world") {
+      return { target: [0, 0.02, 0], yaw: -0.22, pitch: 0.94, distance: 1.92, fov: (34 * Math.PI) / 180 };
+    }
+    return { target: [0, 0.01, 0], yaw: -0.18, pitch: 0.98, distance: 1.78, fov: (34 * Math.PI) / 180 };
+  }
   if (mode === "street") {
     if (preset === "city") {
       return { target: [0.02, 0.035, 0.08], yaw: -0.62, pitch: 0.16, distance: 0.34, fov: (56 * Math.PI) / 180 };

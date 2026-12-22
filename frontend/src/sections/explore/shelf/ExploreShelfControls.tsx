@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ExploreFiltersSchema, ExploreLane, ExploreQueryState } from "../../../types/explore";
 import { Caret } from "./ExploreShelfIcons";
 
@@ -41,18 +41,18 @@ export function ExploreShelfControls({
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
 
-  const { shown, more } = useMemo(() => {
-    if (phone || lanes.length <= 6) return { shown: lanes, more: [] as ExploreLane[] };
-    const head = lanes.slice(0, 5);
-    let rest = lanes.slice(5);
-    const active = rest.find((lane) => lane.sort === query.lane);
-    if (active) {
-      const swapped = [...head.slice(0, 4), active];
-      rest = lanes.filter((lane) => !swapped.some((row) => row.sort === lane.sort));
-      return { shown: swapped, more: rest };
+  let shown = lanes;
+  let more: ExploreLane[] = [];
+  if (!phone && lanes.length > 6) {
+    const active = lanes.findIndex((lane) => lane.sort === query.lane);
+    shown = lanes.slice(0, 5);
+    more = lanes.slice(5);
+    if (active >= 5) {
+      more.splice(active - 5, 1);
+      more.unshift(shown[4]);
+      shown[4] = lanes[active];
     }
-    return { shown: head, more: rest };
-  }, [lanes, phone, query.lane]);
+  }
 
   useEffect(() => {
     if (!moreOpen) return undefined;
@@ -88,7 +88,7 @@ export function ExploreShelfControls({
           <div className="hw-e7-more" ref={moreRef}>
             <button
               type="button"
-              className={`hw-e7-hit${more.some((lane) => lane.sort === query.lane) ? " is-on" : ""}`}
+              className="hw-e7-hit"
               aria-expanded={moreOpen}
               aria-controls={moreId}
               onClick={() => setMoreOpen((open) => !open)}
@@ -126,7 +126,7 @@ export function ExploreShelfControls({
           <span className="k">Per page</span>
           <select
             aria-label="Per page"
-            value={perPageOptions.includes(query.perPage) ? query.perPage : fittedPerPage}
+            value={fittedPerPage}
             onChange={(event) => onPerPageChange(Number(event.target.value))}
           >
             {perPageOptions.map((n) => (
@@ -155,22 +155,22 @@ export function ExploreShelfControls({
         </label>
         {catalogOn ? (
           <div className="hw-e7-dir" role="group" aria-label="Sort direction">
-            <button
-              type="button"
-              className={`hw-e7-hit${sortDir === "asc" ? " is-on" : ""}`}
-              aria-pressed={sortDir === "asc"}
-              onClick={() => onSortDirChange("asc")}
-            >
-              Asc
-            </button>
-            <button
-              type="button"
-              className={`hw-e7-hit${sortDir === "desc" ? " is-on" : ""}`}
-              aria-pressed={sortDir === "desc"}
-              onClick={() => onSortDirChange("desc")}
-            >
-              Desc
-            </button>
+            {(phone ? [sortDir] : ["asc", "desc"] as const).map((dir) => {
+              const active = dir === sortDir;
+              const asc = dir === "asc";
+              return (
+                <button
+                  key={phone ? "toggle" : dir}
+                  type="button"
+                  className={phone ? "hw-e7-hit hw-e7-phone-dir" : `hw-e7-hit${active ? " is-on" : ""}`}
+                  aria-label={phone ? `Switch to ${asc ? "descending" : "ascending"} order` : undefined}
+                  aria-pressed={phone ? undefined : active}
+                  onClick={() => onSortDirChange(phone ? (asc ? "desc" : "asc") : dir)}
+                >
+                  {phone ? (asc ? "↑" : "↓") : (asc ? "Asc" : "Desc")}
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </div>

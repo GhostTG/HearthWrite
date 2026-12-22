@@ -602,7 +602,8 @@
     });
   }
 
-  var form = root.querySelector('[data-hw-profile-bio]');
+  var modalScope = customize || root;
+  var form = modalScope.querySelector('[data-hw-profile-bio]');
   if (!form) return;
 
   function val(name) {
@@ -682,6 +683,19 @@
     });
     if (form.querySelector('[name="footer_quote"]')) {
       fd.append('footer_quote', val('footer_quote'));
+    }
+    if (form.querySelector('[name="box_order_reader"]')) {
+      fd.append('box_order_reader', val('box_order_reader'));
+    }
+    if (form.querySelector('[name="box_order_author"]')) {
+      fd.append('box_order_author', val('box_order_author'));
+    }
+    if (form.querySelector('[name="hidden_boxes"]')) {
+      fd.append('hidden_boxes', val('hidden_boxes'));
+    }
+    var borderRadio = form.querySelector('input[name="avatar_frame_id"]:checked');
+    if (borderRadio) {
+      fd.append('avatar_frame_id', borderRadio.value || '0');
     }
 
     fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
@@ -994,8 +1008,371 @@
     });
   }
 
+  (function bindAvatarUpload() {
+    var pick = modalScope.querySelector('[data-hw-avatar-pick]');
+    var fileInput = modalScope.querySelector('[data-hw-avatar-file]');
+    if (!pick || !fileInput) return;
+    var msgEl = modalScope.querySelector('[data-hw-avatar-msg]');
+    var previewImg = modalScope.querySelector('[data-hw-avatar-preview-img]');
+    var previewInit = modalScope.querySelector('[data-hw-avatar-preview-initials]');
+
+    function setAvatarMsg(text, isError) {
+      if (!msgEl) return;
+      if (!text) {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+        return;
+      }
+      msgEl.hidden = false;
+      msgEl.textContent = text;
+      msgEl.classList.toggle('is-error', !!isError);
+    }
+
+    pick.addEventListener('click', function () {
+      fileInput.click();
+    });
+    fileInput.addEventListener('change', function () {
+      if (!fileInput.files || !fileInput.files[0]) return;
+      var fd = new FormData();
+      fd.append('action', 'hw_profile_upload_avatar');
+      fd.append('nonce', root.getAttribute('data-nonce') || '');
+      fd.append('avatar', fileInput.files[0]);
+      setAvatarMsg('Uploading…', false);
+      pick.disabled = true;
+      fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: fd
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          pick.disabled = false;
+          fileInput.value = '';
+          if (json && json.success && json.data && json.data.url) {
+            var nextUrl = json.data.url;
+            if (previewImg) {
+              previewImg.src = nextUrl;
+              previewImg.hidden = false;
+            }
+            if (previewInit) previewInit.hidden = true;
+            var headAv = root.querySelector('.pf-av-in');
+            if (headAv) {
+              var img = headAv.querySelector('img');
+              if (!img) {
+                headAv.textContent = '';
+                img = document.createElement('img');
+                img.alt = '';
+                headAv.appendChild(img);
+              }
+              img.src = nextUrl;
+            }
+            setAvatarMsg('Profile picture updated.', false);
+            showToast('Profile picture updated');
+          } else {
+            setAvatarMsg((json && json.data && json.data.message) || 'Could not upload picture.', true);
+          }
+        })
+        .catch(function () {
+          pick.disabled = false;
+          fileInput.value = '';
+          setAvatarMsg('Could not upload picture.', true);
+        });
+    });
+  })();
+
+  (function bindBorderPicker() {
+    var borderRadios = modalScope.querySelectorAll('[data-hw-border-opt]');
+    if (!borderRadios.length) return;
+    borderRadios.forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        borderRadios.forEach(function (r) {
+          var lbl = r.closest('.pf-border-opt');
+          if (lbl) lbl.classList.toggle('is-selected', r.checked);
+        });
+      });
+    });
+  })();
+
+  (function bindInlineLayoutEditor() {
+    var toggleBtn = root.querySelector('[data-hw-profile-edit-layout]');
+    var bar = root.querySelector('[data-hw-layout-bar]');
+    var saveBtn = root.querySelector('[data-hw-layout-save]');
+    var cancelBtn = root.querySelector('[data-hw-layout-cancel]');
+    if (!toggleBtn || !bar) return;
+
+    var editing = false;
+    var snapshot = null;
+    var dragTile = null;
+
+    function getGrids() {
+      return Array.prototype.slice.call(root.querySelectorAll('[data-hw-bento-grid]'));
+    }
+
+    function captureSnapshot() {
+      var snap = {};
+      getGrids().forEach(function (grid) {
+        var mode = grid.getAttribute('data-hw-bento-grid');
+        snap[mode] = Array.prototype.slice.call(grid.querySelectorAll('.bento-tile[data-hw-box]')).map(function (tile) {
+          return {
+            el: tile,
+            hidden: tile.classList.contains('is-layout-hidden')
+          };
+        });
+      });
+      return snap;
+    }
+
+    function restoreSnapshot(snap) {
+      if (!snap) return;
+      getGrids().forEach(function (grid) {
+        var mode = grid.getAttribute('data-hw-bento-grid');
+        var list = snap[mode];
+        if (!list) return;
+        list.forEach(function (entry) {
+          grid.appendChild(entry.el);
+          entry.el.classList.toggle('is-layout-hidden', entry.hidden);
+          if (entry.hidden) entry.el.setAttribute('data-hw-box-hidden', '1');
+          else entry.el.removeAttribute('data-hw-box-hidden');
+        });
+      });
+    }
+
+    function updateTileHandle(tile) {
+      var btn = tile.querySelector('[data-hw-tile-toggle-vis]');
+      if (!btn) return;
+      var isHidden = tile.classList.contains('is-layout-hidden');
+      btn.textContent = isHidden ? 'Show' : 'Hide';
+    }
+
+    function ensureHandles() {
+      getGrids().forEach(function (grid) {
+        grid.querySelectorAll('.bento-tile[data-hw-box]').forEach(function (tile) {
+          if (tile.querySelector('.pf-edit-handle-bar')) {
+            updateTileHandle(tile);
+            return;
+          }
+          var handle = document.createElement('div');
+          handle.className = 'pf-edit-handle-bar';
+          var label = tile.getAttribute('aria-label') || tile.getAttribute('data-hw-box') || 'Box';
+          handle.innerHTML =
+            '<span class="pf-edit-grip" aria-hidden="true">⋮⋮</span>' +
+            '<span class="pf-edit-title"></span>' +
+            '<div class="pf-edit-btns">' +
+              '<button type="button" class="pf-edit-mini" data-hw-tile-nudge="prev" aria-label="Move earlier">←</button>' +
+              '<button type="button" class="pf-edit-mini" data-hw-tile-nudge="next" aria-label="Move later">→</button>' +
+              '<button type="button" class="pf-edit-mini" data-hw-tile-toggle-vis>Hide</button>' +
+            '</div>';
+          handle.querySelector('.pf-edit-title').textContent = label;
+          tile.insertBefore(handle, tile.firstChild);
+          updateTileHandle(tile);
+
+          handle.addEventListener('click', function (e) {
+            var nudge = e.target.closest('[data-hw-tile-nudge]');
+            if (nudge) {
+              e.preventDefault();
+              e.stopPropagation();
+              var dir = nudge.getAttribute('data-hw-tile-nudge');
+              var tiles = Array.prototype.slice.call(grid.querySelectorAll('.bento-tile[data-hw-box]'));
+              var idx = tiles.indexOf(tile);
+              if (dir === 'prev' && idx > 0) {
+                grid.insertBefore(tile, tiles[idx - 1]);
+              } else if (dir === 'next' && idx >= 0 && idx < tiles.length - 1) {
+                grid.insertBefore(tiles[idx + 1], tile);
+              }
+              return;
+            }
+            var visBtn = e.target.closest('[data-hw-tile-toggle-vis]');
+            if (visBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              var nowHidden = !tile.classList.contains('is-layout-hidden');
+              tile.classList.toggle('is-layout-hidden', nowHidden);
+              if (nowHidden) tile.setAttribute('data-hw-box-hidden', '1');
+              else tile.removeAttribute('data-hw-box-hidden');
+              updateTileHandle(tile);
+            }
+          });
+
+          tile.addEventListener('dragstart', function (e) {
+            if (!editing) { e.preventDefault(); return; }
+            dragTile = tile;
+            tile.classList.add('is-dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', tile.getAttribute('data-hw-box') || '');
+            }
+          });
+          tile.addEventListener('dragend', function () {
+            if (dragTile) dragTile.classList.remove('is-dragging');
+            dragTile = null;
+            root.querySelectorAll('.bento-tile.is-drop-target').forEach(function (el) {
+              el.classList.remove('is-drop-target');
+            });
+          });
+          tile.addEventListener('dragover', function (e) {
+            if (!editing || !dragTile || dragTile === tile || dragTile.parentElement !== tile.parentElement) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            tile.classList.add('is-drop-target');
+          });
+          tile.addEventListener('dragleave', function () {
+            tile.classList.remove('is-drop-target');
+          });
+          tile.addEventListener('drop', function (e) {
+            if (!editing || !dragTile || dragTile === tile || dragTile.parentElement !== tile.parentElement) return;
+            e.preventDefault();
+            tile.classList.remove('is-drop-target');
+            var parent = tile.parentElement;
+            var tiles = Array.prototype.slice.call(parent.querySelectorAll('.bento-tile[data-hw-box]'));
+            var fromIdx = tiles.indexOf(dragTile);
+            var toIdx = tiles.indexOf(tile);
+            if (fromIdx < toIdx) {
+              parent.insertBefore(dragTile, tile.nextSibling);
+            } else {
+              parent.insertBefore(dragTile, tile);
+            }
+          });
+        });
+      });
+    }
+
+    function setEditMode(on) {
+      editing = !!on;
+      root.classList.toggle('is-editing-layout', editing);
+      bar.hidden = !editing;
+      toggleBtn.setAttribute('aria-pressed', editing ? 'true' : 'false');
+      toggleBtn.classList.toggle('is-active', editing);
+      if (editing) {
+        snapshot = captureSnapshot();
+        ensureHandles();
+      }
+      getGrids().forEach(function (grid) {
+        grid.querySelectorAll('.bento-tile[data-hw-box]').forEach(function (tile) {
+          tile.setAttribute('draggable', editing ? 'true' : 'false');
+        });
+      });
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      if (editing) {
+        restoreSnapshot(snapshot);
+        setEditMode(false);
+      } else {
+        setEditMode(true);
+      }
+    });
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        restoreSnapshot(snapshot);
+        setEditMode(false);
+      });
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_save_layout');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        var hiddenTokens = [];
+        getGrids().forEach(function (grid) {
+          var mode = grid.getAttribute('data-hw-bento-grid');
+          var keys = [];
+          grid.querySelectorAll('.bento-tile[data-hw-box]').forEach(function (tile) {
+            var k = tile.getAttribute('data-hw-box');
+            if (!k) return;
+            keys.push(k);
+            if (tile.classList.contains('is-layout-hidden')) {
+              hiddenTokens.push(mode + '_' + k);
+            }
+          });
+          fd.append('box_order_' + mode, keys.join(','));
+          var hiddenInputOrder = form ? form.querySelector('[data-hw-box-order-input="' + mode + '"]') : null;
+          if (hiddenInputOrder) hiddenInputOrder.value = keys.join(',');
+        });
+        fd.append('hidden_boxes', hiddenTokens.join(','));
+        var hiddenBoxesInput = form ? form.querySelector('[data-hw-hidden-boxes-input]') : null;
+        if (hiddenBoxesInput) hiddenBoxesInput.value = hiddenTokens.join(',');
+
+        saveBtn.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            saveBtn.disabled = false;
+            if (json && json.success) {
+              snapshot = captureSnapshot();
+              setEditMode(false);
+              showToast('Layout saved');
+            } else {
+              showToast((json && json.data && json.data.message) || 'Could not save layout');
+            }
+          })
+          .catch(function () {
+            saveBtn.disabled = false;
+            showToast('Could not save layout');
+          });
+      });
+    }
+  })();
+
+  (function bindBoxLayoutControls() {
+    var lists = modalScope.querySelectorAll('[data-hw-box-list]');
+    if (!lists.length) return;
+    var hiddenInput = form.querySelector('[data-hw-hidden-boxes-input]');
+
+    function syncBoxInputs() {
+      lists.forEach(function (list) {
+        var modeKey = list.getAttribute('data-hw-box-list');
+        var orderInput = form.querySelector('[data-hw-box-order-input="' + modeKey + '"]');
+        var keys = [];
+        list.querySelectorAll('[data-hw-box-key]').forEach(function (li) {
+          var k = li.getAttribute('data-hw-box-key');
+          if (k) keys.push(k);
+        });
+        if (orderInput) orderInput.value = keys.join(',');
+      });
+      if (hiddenInput) {
+        var hiddenKeys = [];
+        modalScope.querySelectorAll('[data-hw-box-visible]').forEach(function (cb) {
+          if (!cb.checked) {
+            var tok = cb.getAttribute('data-hw-box-visible');
+            if (tok) hiddenKeys.push(tok);
+          }
+        });
+        hiddenInput.value = hiddenKeys.join(',');
+      }
+    }
+
+    lists.forEach(function (list) {
+      list.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hw-box-move]');
+        if (!btn || !list.contains(btn)) return;
+        var item = btn.closest('[data-hw-box-key]');
+        if (!item) return;
+        var dir = btn.getAttribute('data-hw-box-move');
+        if (dir === 'up' && item.previousElementSibling) {
+          list.insertBefore(item, item.previousElementSibling);
+          syncBoxInputs();
+        } else if (dir === 'down' && item.nextElementSibling) {
+          list.insertBefore(item.nextElementSibling, item);
+          syncBoxInputs();
+        }
+      });
+      list.addEventListener('change', function (e) {
+        if (e.target && e.target.matches('[data-hw-box-visible]')) {
+          syncBoxInputs();
+        }
+      });
+    });
+    syncBoxInputs();
+  })();
+
   (function bindBannerCustomize() {
-    var fieldset = root.querySelector('[data-hw-profile-banner-customize]');
+    var fieldset = modalScope.querySelector('[data-hw-profile-banner-customize]');
     if (!fieldset) return;
 
     var hero = root.querySelector('[data-hw-profile-hero]');
@@ -1068,19 +1445,36 @@
         }
       }
       if (hero) {
+        var cleanPreset = preset.replace(/[^a-z0-9_-]/g, '') || 'walnut';
         Array.prototype.slice.call(hero.classList).forEach(function (name) {
-          if (name.indexOf('hw-profile__hero--preset-') === 0) hero.classList.remove(name);
+          if (name.indexOf('hw-profile__hero--preset-') === 0 || name.indexOf('steam-backdrop--') === 0) {
+            hero.classList.remove(name);
+          }
         });
-        hero.classList.add('hw-profile__hero--preset-' + preset.replace(/[^a-z0-9_-]/g, ''));
-        hero.setAttribute('data-banner-preset', preset);
-        if (url) {
+        hero.classList.add('hw-profile__hero--preset-' + cleanPreset);
+        hero.classList.add('steam-backdrop--' + cleanPreset);
+        hero.setAttribute('data-banner-preset', cleanPreset);
+        var bgMedia = hero.querySelector('.steam-bg-media');
+        var bgArt = hero.querySelector('.steam-bg-art');
+        if (url && sourceInput && sourceInput.value === 'upload') {
           hero.classList.add('has-media');
           hero.style.setProperty('--hw-banner-image', 'url("' + url.replace(/"/g, '\\"') + '")');
           hero.style.backgroundImage = '';
+          if (bgMedia) {
+            bgMedia.src = url;
+            bgMedia.hidden = false;
+            bgMedia.style.objectPosition = 'center ' + focal + '%';
+          }
+          if (bgArt) bgArt.hidden = true;
         } else {
           hero.classList.remove('has-media');
           hero.style.removeProperty('--hw-banner-image');
           hero.style.backgroundImage = '';
+          if (bgMedia) {
+            bgMedia.removeAttribute('src');
+            bgMedia.hidden = true;
+          }
+          if (bgArt) bgArt.hidden = false;
         }
         hero.style.setProperty('--hw-banner-focal', focal + '%');
         hero.setAttribute('data-banner-focal', String(focal));
@@ -1120,6 +1514,8 @@
         if (hero) {
           hero.style.setProperty('--hw-banner-focal', focal + '%');
           hero.setAttribute('data-banner-focal', String(focal));
+          var bgMediaEl = hero.querySelector('.steam-bg-media');
+          if (bgMediaEl) bgMediaEl.style.objectPosition = 'center ' + focal + '%';
         }
       });
     }

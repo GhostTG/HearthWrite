@@ -128,7 +128,7 @@ Front CSS/JS: Vite island `weekly-prompt` (`frontend/src/sections/weekly-prompt/
 
 **Visual (clay Batch 4):** Hub is `.hw-h3.wp2` with clay slabs — prompt hero (theme / word range / week chips, title, body, Write + View leaderboard, closes-in wells), Responses list with up/net/down vote rails from live `vote_count` (backend remains a single toggle per entry: up casts, down withdraws), Featured when live, Read links, sidebar "Your Weekly Prompts" stats and leaderboard from live data only. Soft-nav + vote AJAX unchanged (`hw_arena_fragment`, `hw_arena_vote`). Entry / archive / results match medium2 shots using live fields only. No hourglass, no drawers, no invented stats.
 
-**Phone (≤720):** Same composition reordered; seg tabs stretch; Vote/Read wrap under the body. Write still docks Save/Submit above `--hw-phone-tab-h`.
+**Phone:** Same composition reordered; the section tabs use a single scroll rail with an edge fade when they overflow. Vote/Read wrap under the body. Write still docks Save/Submit above `--hw-phone-tab-h`.
 
 **Desktop (≥721):** Two columns (main + sticky aside). Clay tokens only; no page-local hex.
 

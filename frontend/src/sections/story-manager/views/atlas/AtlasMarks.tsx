@@ -1,4 +1,4 @@
-import { Fragment, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, memo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useDesk } from "../../deskContext";
 import type { EntityRow } from "../../types";
 import {
@@ -20,7 +20,7 @@ function routeDashArray(lineStyle: "solid" | "dashed" | "dotted"): string | unde
   return undefined;
 }
 
-export function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, start, startVertex, removeVertex }: {
+export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, start, startVertex, removeVertex }: {
   preset: string;
   layers: Layers;
   visible: (id: keyof Layers) => boolean;
@@ -203,4 +203,4 @@ export function AtlasMarks({ preset, layers, visible, ghosts, markers, live, too
       </svg> : null}
     </>
   );
-}
+});
