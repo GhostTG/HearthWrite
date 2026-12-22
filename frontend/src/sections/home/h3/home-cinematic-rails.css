@@ -771,7 +771,7 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
 
 @media (max-width: 720px) {
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
-    --cw: 152px;
+    --cw: 128px;
   }
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 12px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(button, .cbtn, .lnk, .bg-tab, .bg-tab-go, .tr1-lead-btn, .pbtn, .plk) {
@@ -782,7 +782,7 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.seg button, .W .sh .lnk, .W #upd .lnk) { height: auto; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a, .ugrid2 .ut, .ugrid2 .uc.c, .uth) {
     min-width: 44px;
-    min-height: 44px;
+    min-height: 36px;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a) {
     display: block;
@@ -803,30 +803,46 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
     white-space: nowrap;
   }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.W .shelf.clay-rail, .cr-band) .snav { width: 44px; height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav--prev { left: 6px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .snav--next { right: 6px; left: auto; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail:not(.ssh) .rail-track { padding: 13px 14px 15px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.W .shelf.clay-rail, .cr-band) .snav { display: none !important; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail:not(.ssh) .rail-track { padding: 12px 12px 14px; }
   html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .books--cin .bk .wtr-pin {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
     top: auto;
     bottom: 6px;
     right: 6px;
   }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--prev { left: 0; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-band .snav--next { right: 0; left: auto; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-well { padding-inline: 44px; }
+  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-well { padding-inline: 12px; }
   .hw-h3 .cr-track { grid-auto-columns: 84%; }
   .hw-h3 .bg-tabs-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .hw-h3 .bg-tabs {
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
   .hw-h3 .bg-strip-row { grid-template-columns: 1fr; }
-  .hw-h3 .tr1-lead { grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
-  .hw-h3 .tr1-lead-cov { width: 132px; }
-  .hw-h3 .tr1-lead-copy h3 { font-size: 26px; }
+  /* Trending mobile: clean #1 lead card + scannable #2-#5 ranked list (no detached cover/title plank split) */
+  .hw-h3 .tr1-well { padding: 16px 14px; }
+  .hw-h3 .tr1-stage { margin-bottom: 0; gap: 0; }
+  .hw-h3 .tr1-lead { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .hw-h3 .tr1-lead-cov { width: 112px; transform: none; }
+  .hw-h3 .tr1-lead-copy { padding-bottom: 0; }
+  .hw-h3 .tr1-lead-copy h3 { font-size: 24px; }
   .hw-h3 .tr1-rest,
-  .hw-h3 .tr1-rest-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .hw-h3 .tr1-plank,
+  .hw-h3 .tr1-lead-under { display: none !important; }
+  .hw-h3 .tr1-under { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cline-soft); gap: 0; }
+  .hw-h3 .tr1-rest-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hw-h3 .tr1-m {
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--cline-soft);
+  }
+  .hw-h3 .tr1-m:last-child { border-bottom: 0; padding-bottom: 0; }
+  .hw-h3 .tr1-m .num { font-size: 22px; }
+  .hw-h3 .tr1-m b a { min-height: 0 !important; display: block; }
   .hw-h3 .books { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
   .hw-h3 .shelf.clay-rail .books.books--cin { overflow: visible; max-height: none; height: auto; padding-bottom: 0; }
   .hw-h3 .pcol { padding: 20px; }

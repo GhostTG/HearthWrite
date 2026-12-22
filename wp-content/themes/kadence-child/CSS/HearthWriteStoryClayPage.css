@@ -918,16 +918,40 @@ body.single-story :is(footer, .site-footer, #colophon) a:not(.flogo) {
 
   .hw-story-stage { order: 3; margin-top: 8px; }
   .hw-tabs {
-    flex-wrap: nowrap; overflow: auto hidden; overscroll-behavior-x: contain;
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-right: 20px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
   }
-  .hw-tabs > button { flex: 0 0 auto; min-height: 44px; min-width: 96px; white-space: nowrap; }
+  .hw-tabs::-webkit-scrollbar { display: none; }
+  .hw-tabs > button { flex: 0 0 auto; min-height: 44px; min-width: 84px; white-space: nowrap; }
   .hw-tabs > button.is-active::after { bottom: 0; }
   .hw-tab-panel { padding: 12px 12px 18px; }
+  /* Flatten nested card-in-card inside About on phone */
+  .hw-story-about__rail {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--cline-soft, var(--cline));
+  }
   .hw-story-panel__title { font-size: 20px; line-height: 1.2; }
   .hw-story-contents__title-row .hw-story-panel__title { display: none; }
   .hw-story-contents__head { margin-bottom: 10px; gap: 8px; }
   .hw-story-related { order: 5; }
-  .hw-story-related__rail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+  .hw-story-related__rail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; gap: 14px 12px; }
+  .hw-story-related__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.24;
+    max-height: 2.52em;
+  }
 }
 
 @media (max-height: 500px) and (max-width: 960px) {

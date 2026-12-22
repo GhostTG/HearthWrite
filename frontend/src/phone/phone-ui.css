@@ -257,7 +257,7 @@
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(28, 22, 18, 0.46);
+  background: color-mix(in srgb, var(--shade-clay) 76%, transparent);
   min-height: 100%;
   min-width: 100%;
 }
@@ -270,18 +270,19 @@
   max-height: min(78dvh, 36rem);
   display: flex;
   flex-direction: column;
-  background: var(--hw-bg);
-  color: var(--hw-text);
-  border-radius: 1.1rem 1.1rem 0 0;
-  padding: 0.35rem 1rem calc(var(--hw-phone-tab-h, 3.4rem) + 0.75rem);
-  box-shadow: 0 -12px 40px rgba(28, 22, 18, 0.18);
+  background: var(--surface, var(--room));
+  color: var(--text);
+  border-top: 1px solid var(--cline);
+  border-radius: var(--r-shelf) var(--r-shelf) 0 0;
+  padding: 0.35rem 1rem calc(var(--hw-phone-tab-h, 3.75rem) + 0.75rem);
+  box-shadow: var(--raised);
 }
 
 .hw-phone-sheet__handle {
   width: 2.5rem;
   height: 0.28rem;
-  border-radius: 999px;
-  background: rgba(33, 27, 22, 0.22);
+  border-radius: var(--hw-radius-pill);
+  background: var(--cline);
   margin: 0.35rem auto 0.45rem;
 }
 

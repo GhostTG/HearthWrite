@@ -678,14 +678,34 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
   .hw-feed-app .lib-top-r { gap: 6px; }
   .hw-feed-app :is(.lib-top-r, .m2f-comp) .cbtn { padding-inline: 9px; font-size: 13px; }
   .hw-feed-app .m2f-mid { gap: 8px; }
-  .hw-feed-app .m2f-comp { align-items: center; gap: 4px 8px; padding: 6px 8px; }
+  .hw-feed-app .m2f-comp {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 12px;
+  }
   .hw-feed-app .m2f-comp > div { display: contents; }
   .hw-feed-app .m2f-comp label { grid-column: 2 / -1; min-width: 0; }
-  .hw-feed-app .m2f-comp .m2-chips { grid-column: 1 / 3; min-width: 0; padding: 2px; }
-  .hw-feed-app .m2f-comp textarea.e-in { min-height: 56px; padding: 5px 8px; }
-  .hw-feed-app .m2f-att { flex-wrap: wrap; }
+  .hw-feed-app .m2f-comp .m2-chips {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 2px 0;
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+  }
+  .hw-feed-app .m2f-comp > .cbtn.pri,
+  .hw-feed-app .m2f-comp > div > .cbtn.pri {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+  .hw-feed-app .m2f-comp textarea.e-in { min-height: 60px; padding: 10px 12px; font-size: 16px; }
+  .hw-feed-app .m2f-att { flex-wrap: wrap; grid-column: 1 / -1; }
   .hw-feed-app .m2f-att .cbtn { width: 100%; }
-  .hw-feed-app :is(.lib-tabs, .m2f-comp .m2-chips) {
+  .hw-feed-app .lib-tabs {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;

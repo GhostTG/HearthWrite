@@ -126,6 +126,14 @@
     
 
     var paletteSwitch = root.querySelector("[data-hw-wnav-switch]");
+    var phoneThemeToggle = document.querySelector("[data-hw-phone-theme-toggle]");
+    var phoneThemeLabel = phoneThemeToggle ? phoneThemeToggle.querySelector("[data-hw-phone-theme-label]") : null;
+
+    if (phoneThemeToggle && paletteSwitch) {
+      phoneThemeToggle.addEventListener("click", function () {
+        paletteSwitch.click();
+      });
+    }
 
     if (paletteSwitch) {
       paletteSwitch.addEventListener("click", function () {
@@ -158,6 +166,12 @@
             dark ? "Dark mode" : "Light mode"
           );
           paletteSwitch.setAttribute("title", dark ? "Dark mode" : "Light mode");
+          if (phoneThemeToggle) {
+            phoneThemeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+          }
+          if (phoneThemeLabel) {
+            phoneThemeLabel.textContent = dark ? "Switch to Light theme" : "Switch to Dark theme";
+          }
           /* Do not rewrite chapter-reader Ember/Sepia from the site switch. */
         }
 
