@@ -592,9 +592,8 @@ add_filter('language_attributes', static function ($output) {
         'data-hw-theme' => $theme,
         'data-hw-scheme' => $scheme,
         'data-hw-motion' => $motion,
-        'data-hw-cursor-fx' => $cursor_fx,
         'data-hw-theme-uri' => rtrim($theme_uri, '/'),
-        'data-hw-cursor-fx' => hw_cursor_fx_get(),
+        'data-hw-cursor-fx' => $cursor_fx,
     ];
     foreach ($resolved_parts as $pk => $rtheme) {
         $attrs['data-hw-theme-' . $pk] = $rtheme;
@@ -752,17 +751,7 @@ add_action('wp_ajax_hw_cursor_fx_save', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
-    $raw = isset($_POST['scope']) ? sanitize_key((string) wp_unslash($_POST['scope'])) : 'activities';
-    $saved = hw_cursor_fx_scope_set(get_current_user_id(), $raw);
-    wp_send_json_success(['scope' => $saved]);
-});
-
-add_action('wp_ajax_hw_cursor_fx_save', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $scope = hw_cursor_fx_sanitize(isset($_POST['scope']) ? sanitize_key(wp_unslash($_POST['scope'])) : '', null);
+    $scope = hw_cursor_fx_sanitize(isset($_POST['scope']) ? sanitize_key(wp_unslash((string) $_POST['scope'])) : '', null);
     if ($scope === null) {
         wp_send_json_error(['message' => __('Invalid cursor effect scope.', 'default')], 400);
     }

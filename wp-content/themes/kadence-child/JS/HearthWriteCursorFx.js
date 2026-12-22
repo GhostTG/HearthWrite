@@ -105,10 +105,11 @@
   function emit(x, y, kind, heading = 0, velocity = 0, lineHeight = 0) {
     if (!mount()) return;
     const move = kind === 'move';
+    const key = kind === 'key';
     const sentence = kind === 'sentence';
-    const count = move ? (velocity > 0.65 ? 2 : 1) : sentence ? 26 : 8;
-    const spread = kind === 'click' ? 2 : sentence ? 1.25 : 0.85;
-    const speedScale = move ? Math.min(0.65, 0.2 + velocity * 0.3) : sentence ? 1.1 : 0.72;
+    const count = move ? (velocity > 0.65 ? 2 : 1) : key ? 3 : sentence ? 26 : 8;
+    const spread = kind === 'click' ? 2 : sentence ? 1.25 : key ? 0.7 : 0.85;
+    const speedScale = move ? Math.min(0.65, 0.2 + velocity * 0.3) : key ? 0.55 : sentence ? 1.1 : 0.72;
     for (let i = 0; i < count; i++) {
       const startY = y + Math.random() * (lineHeight * 0.75);
       const angle = heading + (Math.random() - 0.5) * Math.PI * spread - 0.2;
@@ -117,11 +118,11 @@
         x, y: startY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 1.3,
-        r: (move ? 0.7 : sentence ? 1.5 : 1.1) + Math.pow(Math.random(), 1.7) * (sentence ? 3.4 : move ? 1 : 2.1),
+        r: (move ? 0.7 : key ? 0.9 : sentence ? 1.5 : 1.1) + Math.pow(Math.random(), 1.7) * (sentence ? 3.4 : move ? 1 : key ? 1.4 : 2.1),
         color: SPRAY_COLORS[Math.floor(Math.random() * SPRAY_COLORS.length)],
-        alpha: (0.75 + Math.random() * 0.25) * (move ? 0.50 : 1),
+        alpha: (0.75 + Math.random() * 0.25) * (move ? 0.50 : key ? 0.82 : 1),
         life: 0,
-        maxLife: Math.floor((sentence ? 30 : 18) + Math.random() * 14),
+        maxLife: Math.floor((sentence ? 30 : key ? 14 : 18) + Math.random() * 14),
         trail: [[x, startY]],
       });
     }
@@ -168,19 +169,21 @@
     mirror.style.width = field.clientWidth + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth) + 'px';
     mirror.style.whiteSpace = singleLine || field.wrap === 'off' ? 'pre' : 'pre-wrap';
     mirror.textContent = field.value.slice(0, end);
-    const tail = document.createTextNode(field.value.slice(end) || '\u200b');
-    mirror.appendChild(tail);
+    const marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    mirror.appendChild(marker);
+    if (end < field.value.length) {
+      mirror.appendChild(document.createTextNode(field.value.slice(end)));
+    }
     document.body.appendChild(mirror);
-    const range = document.createRange();
-    range.setStart(tail, 0);
-    range.collapse(true);
-    const caret = range.getBoundingClientRect();
+    const caret = marker.getBoundingClientRect();
     const box = mirror.getBoundingClientRect();
     mirror.remove();
+    const h = caret.height || parseFloat(style.lineHeight) || parseFloat(style.fontSize) || 16;
     return {
       x: rect.left + caret.left - box.left - field.scrollLeft,
-      y: singleLine ? rect.top + (rect.height - caret.height) / 2 : rect.top + caret.top - box.top - field.scrollTop,
-      height: caret.height,
+      y: singleLine ? rect.top + (rect.height - h) / 2 : rect.top + caret.top - box.top - field.scrollTop,
+      height: h,
     };
   }
 
@@ -190,37 +193,70 @@
     const range = selection.getRangeAt(0).cloneRange();
     range.setStart(selection.focusNode, selection.focusOffset);
     range.collapse(true);
-    const caret = range.getBoundingClientRect();
+    let caret = range.getBoundingClientRect();
+    if (!caret.height) {
+      const rects = range.getClientRects();
+      if (rects.length && rects[0].height) caret = rects[0];
+    }
     if (caret.height) return { x: caret.left, y: caret.top, height: caret.height };
 
-    // Empty blocks can have no collapsed range rectangle.
+    // Collapsed ranges at line/word end often report 0x0 in Chrome/ProseMirror; measure the preceding char.
     const node = selection.focusNode;
-    const block = node instanceof Element && node !== editor ? node : editor;
+    if (node && node.nodeType === Node.TEXT_NODE && selection.focusOffset > 0) {
+      try {
+        const prev = document.createRange();
+        prev.setStart(node, selection.focusOffset - 1);
+        prev.setEnd(node, selection.focusOffset);
+        const pr = prev.getBoundingClientRect();
+        if (pr.height) return { x: pr.right, y: pr.top, height: pr.height };
+      } catch {}
+    }
+
+    const block = node instanceof Element && node !== editor
+      ? node
+      : (node && node.parentElement && editor.contains(node.parentElement) ? node.parentElement : editor);
     const rect = block.getBoundingClientRect();
     const style = window.getComputedStyle(block);
     return {
       x: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
       y: rect.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
-      height: parseFloat(style.lineHeight) || parseFloat(style.fontSize),
+      height: parseFloat(style.lineHeight) || parseFloat(style.fontSize) || 18,
     };
+  }
+
+  function lastTypedChar(e, target) {
+    if (typeof e.data === 'string' && e.data.length > 0) return e.data;
+    if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
+      const pos = target.selectionEnd || 0;
+      return pos > 0 ? target.value.slice(pos - 1, pos) : '';
+    }
+    const sel = window.getSelection();
+    if (sel && sel.focusNode && sel.focusNode.nodeType === Node.TEXT_NODE && sel.focusOffset > 0) {
+      return (sel.focusNode.textContent || '').slice(sel.focusOffset - 1, sel.focusOffset);
+    }
+    return '';
   }
 
   function input(e) {
     const target = e.target;
     if (e.isComposing || !(target instanceof HTMLElement) || target.closest(ownFx)) return;
-    const sentence = /[.!?]$/.test(e.data || '');
-    if (!sentence && !/\s$/.test(e.data || '') && e.inputType !== 'insertParagraph' && e.inputType !== 'insertLineBreak') return;
+    if (e.inputType && /^delete/.test(e.inputType)) return;
+    const ch = lastTypedChar(e, target);
+    const sentence = /[.!?]$/.test(ch);
+    const word = !sentence && (/[\s\u00a0]$/.test(ch) || e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak');
+    const kind = sentence ? 'sentence' : word ? 'word' : 'key';
+    if (kind === 'key' && !ch && e.inputType && !/^insert/.test(e.inputType)) return;
 
     let caret;
     if (target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLInputElement && /^(text|search|tel|url)$/.test(target.type))) {
+        (target instanceof HTMLInputElement && /^(text|search|tel|url|email)$/.test(target.type))) {
       caret = fieldCaret(target);
     } else if (target.isContentEditable) {
       caret = editorCaret(target.closest('.ProseMirror') || target);
     }
     if (caret && caret.height > 0 && caret.x >= 0 && caret.x <= window.innerWidth &&
         caret.y + caret.height >= 0 && caret.y <= window.innerHeight) {
-      emit(caret.x, caret.y, sentence ? 'sentence' : 'word', 0, 0, caret.height);
+      emit(caret.x, caret.y, kind, 0, 0, caret.height);
     }
   }
 

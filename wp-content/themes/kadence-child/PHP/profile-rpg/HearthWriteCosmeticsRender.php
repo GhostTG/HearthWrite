@@ -245,15 +245,15 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                     </span>
                     <a class="cbtn" href="<?php echo esc_url($wallet_url); ?>"><?php esc_html_e('Wallet', 'default'); ?></a>
                     <div class="lib-tabs" role="tablist" aria-label="<?php esc_attr_e('Cosmetics sections', 'default'); ?>">
-                        <button type="button" class="lib-tab on is-active" role="tab" data-hw-cosmetics-nav="loadout" aria-selected="true"><span class="lt"><?php esc_html_e('Loadout', 'default'); ?></span><b class="ln"><?php echo esc_html(number_format_i18n($equipped_n)); ?></b></button>
-                        <button type="button" class="lib-tab" role="tab" data-hw-cosmetics-nav="shop" aria-selected="false"><span class="lt"><?php esc_html_e('Shop', 'default'); ?></span></button>
+                        <button type="button" class="lib-tab on is-active" role="tab" data-hw-cosmetics-nav="shop" aria-selected="true"><span class="lt"><?php esc_html_e('Shop', 'default'); ?></span></button>
+                        <button type="button" class="lib-tab" role="tab" data-hw-cosmetics-nav="loadout" aria-selected="false"><span class="lt"><?php esc_html_e('Loadout', 'default'); ?></span><b class="ln"><?php echo esc_html(number_format_i18n($equipped_n)); ?></b></button>
                         <button type="button" class="lib-tab" role="tab" data-hw-cosmetics-nav="inventory" aria-selected="false"><span class="lt"><?php esc_html_e('Inventory', 'default'); ?></span><b class="ln"><?php echo esc_html(number_format_i18n($owned_n)); ?></b></button>
                     </div>
                 </div>
             </div>
             <p class="hw-cosmetics__msg" data-hw-cosmetics-msg hidden></p>
 
-            <div id="loadout" data-hw-cosmetics-panel="loadout">
+            <div id="loadout" data-hw-cosmetics-panel="loadout" hidden>
                 <?php
                 if (function_exists('hw_cosmetics_render_loadout_panel')) {
                     echo hw_cosmetics_render_loadout_panel($uid); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -261,7 +261,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                 ?>
             </div>
 
-            <div id="shop" data-hw-cosmetics-panel="shop" hidden>
+            <div id="shop" data-hw-cosmetics-panel="shop">
                 <section class="lib-slab m2c-hero" aria-label="<?php esc_attr_e('Equipped', 'default'); ?>">
                     <div class="m2c-hero__loadout">
                         <header class="csh"><h2 class="cst"><?php esc_html_e('Equipped', 'default'); ?></h2></header>
