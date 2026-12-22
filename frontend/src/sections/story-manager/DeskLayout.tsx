@@ -14,7 +14,7 @@ import { roundAxis } from "./views/storyMapMarkers";
 import { DeskInspectorNode } from "./deskInspectorNode";
 import { saveLabel, type DeskScope } from "./deskScope";
 import { TabGuideModal } from "./TabGuideModal";
-import { hasSeenTabGuide, markTabGuideSeen } from "./tabGuideStorage";
+import { hasSeenStoryGuide, markStoryGuideSeen } from "./tabGuideStorage";
 import {
   OutlineSurface,
   OverviewSurface,
@@ -42,7 +42,7 @@ export function DeskLayout() {
   const [piecesEpoch, setPiecesEpoch] = useState(0);
   const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "snapshots">("chapter");
   const [restorePayload, setRestorePayload] = useState<{ key: number; title: string; html: string } | null>(null);
-  const [dismissedGuides, setDismissedGuides] = useState<Set<string>>(() => new Set());
+  const [guideDismissed, setGuideDismissed] = useState<boolean>(() => hasSeenStoryGuide(payload.guide_seen));
   const [manualGuideMode, setManualGuideMode] = useState<typeof mode | null>(null);
   const openNewComponent = (categoryId = "") => setNewCategory(categoryId);
   const seek = useCallback((t: number) => {
@@ -66,17 +66,14 @@ export function DeskLayout() {
   const [scheduleEditId, setScheduleEditId] = useState<number | null>(null);
   useDeskHotkeys(newCategory !== null);
   const activeUtility = utility === "publishing" ? null : utility;
-  const guideOpenMode = manualGuideMode ?? (!zen && !activeUtility && !dismissedGuides.has(mode) && !hasSeenTabGuide(mode) ? mode : null);
+  const serverGuideSeen = Boolean(payload.guide_seen);
+  const effectiveGuideSeen = guideDismissed || hasSeenStoryGuide(serverGuideSeen);
+  const guideOpenMode = manualGuideMode ?? (!zen && !activeUtility && !effectiveGuideSeen ? mode : null);
   const closeGuide = useCallback(() => {
     setManualGuideMode(null);
-    if (!guideOpenMode) return;
-    markTabGuideSeen(guideOpenMode);
-    setDismissedGuides((prev) => {
-      const next = new Set(prev);
-      next.add(guideOpenMode);
-      return next;
-    });
-  }, [guideOpenMode]);
+    setGuideDismissed(true);
+    markStoryGuideSeen(boot);
+  }, [boot]);
   const spatialMode = mode === "timeline" || mode === "map";
   const canSplit = spatialMode && !phone && !activeUtility;
   const isSplit = canSplit && split;

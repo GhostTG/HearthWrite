@@ -142,30 +142,32 @@ export function DeskRail({ manuscript, onNewComponent }: { manuscript: ReactNode
             {mode === "pieces" ? null : (
               <button type="button" className="hw-sm-textbtn" onClick={() => desk.goMode("pieces")}>Pieces</button>
             )}
-            <label className="field">
-              <span className="field-label">Filter</span>
-              <input
-                type="search"
-                value={filter}
-                placeholder="Filter"
-                aria-label="Filter Index"
-                onChange={(event) => setFilter(event.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Type</span>
-              <select aria-label="Index type" value={indexCategory ? `index:${indexId}` : type} onChange={(event) => {
-                const value = event.target.value;
-                if (value.startsWith("index:")) setIndexId(value.slice(6));
-                else { setIndexId(""); setType(value as typeof type); }
-              }}>
-                {TYPE_OPTIONS.filter((option) => option.id !== "world_entry" || groups.some((group) => group.id === "world_entry" && group.rows.length > 0)).map((option) => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
-                ))}
-                {outline.length > 0 ? <option value="outline">Outline</option> : null}
-                {indexCategories.map((category) => <option key={category.id} value={`index:${category.id}`}>{category.name}</option>)}
-              </select>
-            </label>
+            <div className="hw-sm-rail-controls">
+              <label className="hw-sm-rail-field">
+                <span className="hw-sm-rail-field-label">Filter</span>
+                <input
+                  type="search"
+                  value={filter}
+                  placeholder="Filter Index…"
+                  aria-label="Filter Index"
+                  onChange={(event) => setFilter(event.target.value)}
+                />
+              </label>
+              <label className="hw-sm-rail-field">
+                <span className="hw-sm-rail-field-label">Type</span>
+                <select aria-label="Index type" value={indexCategory ? `index:${indexId}` : type} onChange={(event) => {
+                  const value = event.target.value;
+                  if (value.startsWith("index:")) setIndexId(value.slice(6));
+                  else { setIndexId(""); setType(value as typeof type); }
+                }}>
+                  {TYPE_OPTIONS.filter((option) => option.id !== "world_entry" || groups.some((group) => group.id === "world_entry" && group.rows.length > 0)).map((option) => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                  ))}
+                  {outline.length > 0 ? <option value="outline">Outline</option> : null}
+                  {indexCategories.map((category) => <option key={category.id} value={`index:${category.id}`}>{category.name}</option>)}
+                </select>
+              </label>
+            </div>
             <details>
               <summary>Add Index category</summary>
               <form className="hw-sm-index-form" onSubmit={(event) => {

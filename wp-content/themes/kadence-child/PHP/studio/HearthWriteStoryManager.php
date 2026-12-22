@@ -593,6 +593,7 @@ if (!function_exists('hw_story_manager_bootstrap_payload')) {
                 'format_label' => $format_short ? __('Short story', 'default') : __('Novel', 'default'),
             ],
             'brief' => hw_story_manager_read_brief($story_id),
+            'guide_seen' => (bool) get_user_meta(get_current_user_id(), 'hw_sm_guide_seen', true),
             'strip' => hw_story_manager_publish_strip($story_id),
             'tree' => $tree,
             'continue_chapter' => $workspace['continue_chapter'] ?? null,
@@ -1288,6 +1289,17 @@ if (!function_exists('hw_story_manager_ajax_world_category')) {
     }
 }
 
+if (!function_exists('hw_story_manager_ajax_guide_seen')) {
+    function hw_story_manager_ajax_guide_seen() {
+        hw_story_manager_require_author();
+        $user_id = get_current_user_id();
+        if ($user_id > 0) {
+            update_user_meta($user_id, 'hw_sm_guide_seen', 1);
+        }
+        wp_send_json_success(['guide_seen' => true]);
+    }
+}
+
 add_action('wp_ajax_hw_story_manager_bootstrap', 'hw_story_manager_ajax_bootstrap');
 add_action('wp_ajax_hw_story_manager_brief_save', 'hw_story_manager_ajax_brief_save');
 add_action('wp_ajax_hw_story_manager_entity_list', 'hw_story_manager_ajax_entity_list');
@@ -1305,3 +1317,4 @@ add_action('wp_ajax_hw_story_manager_preview', 'hw_story_manager_ajax_preview');
 add_action('wp_ajax_hw_story_manager_details_save', 'hw_story_manager_ajax_details_save');
 add_action('wp_ajax_hw_story_manager_media_upload', 'hw_story_manager_ajax_media_upload');
 add_action('wp_ajax_hw_story_manager_world_category', 'hw_story_manager_ajax_world_category');
+add_action('wp_ajax_hw_story_manager_guide_seen', 'hw_story_manager_ajax_guide_seen');

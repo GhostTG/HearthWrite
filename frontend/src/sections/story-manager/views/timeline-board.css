@@ -315,8 +315,19 @@
 
 .hw-sm-tl-ev { position: absolute; z-index: 3; touch-action: none; }
 .hw-sm-tl-ev:is(:hover, :focus-within, .is-on, .is-ghost) { z-index: 4; }
-.hw-sm-tl-ev.is-origin { opacity: .3; }
-.hw-sm-tl-ev.is-ghost { pointer-events: none; opacity: .85; }
+.hw-sm-tl-ev.is-origin { opacity: .28; }
+.hw-sm-tl-ev.is-ghost { pointer-events: none; opacity: .92; }
+.hw-sm-tl-ev.is-dragging,
+.hw-sm-tl-ev[data-dragging="true"],
+.hw-sm-tl-plot[data-dragging="true"] .hw-sm-tl-ev,
+.hw-sm-tl-plot[data-dragging="true"] .hw-sm-tl-card {
+  transition: none !important;
+  will-change: left, width, top;
+}
+.hw-sm-tl-plot[data-dragging="true"] {
+  cursor: grabbing;
+  user-select: none;
+}
 .hw-desk .hw-sm-chronology .hw-sm-tl-card,
 .hw-sm-tl-card {
   display: flex;

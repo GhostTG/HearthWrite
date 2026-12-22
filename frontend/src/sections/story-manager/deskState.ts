@@ -98,8 +98,7 @@ export function initDeskState(rawInitial: StoryManagerPayload, phone: boolean, e
   const chapters = flattenChapters(initial.tree);
   const chapterOk = loc.chapterId != null && chapters.some((row) => row.id === loc.chapterId);
   const entry = loc.entryId != null ? initial.entities.find((row) => row.id === loc.entryId) : undefined;
-  let mode = !loc.modeExplicit && !chapterOk ? "overview" : loc.mode;
-  if (!embedded && !loc.modeExplicit && mode === "overview" && !loc.utility) mode = "write";
+  const mode: DeskMode = !loc.modeExplicit && !chapterOk ? "overview" : loc.mode;
   let chapterId = chapterOk ? loc.chapterId : null;
   if (!embedded && mode === "write" && !chapterId) chapterId = pickChapterId(initial, storyId);
   const noteParam = typeof window === "undefined" ? 0 : Number(new URLSearchParams(window.location.search).get("note") || 0);
