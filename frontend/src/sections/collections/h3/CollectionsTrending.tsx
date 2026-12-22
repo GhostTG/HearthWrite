@@ -17,6 +17,7 @@ import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
 import { CapStats, CoverFace, EmberLayer, formatCompact as compact } from "../../../shared/h3/shelf";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
+import { HomeShelfCorners, HomeShelfLedgeDecor } from "../../home/h3/HomeShelfSceneOverlay";
 
 export type CollectionsHeroCard = CardDTO & {
   chapters?: number;
@@ -68,7 +69,9 @@ function MiniTier({
           </a>
         ))}
       </div>
-      <Plank l={1} lx="30%" className="cplank ch-mini-plank" />
+      <Plank l={1} lx="30%" className="cplank ch-mini-plank">
+        <HomeShelfLedgeDecor />
+      </Plank>
       <div className="ch-mini-meta">
         {items.map((s, i) => {
           const rank = startRank + i;
@@ -175,6 +178,7 @@ export function CollectionsTrending({
         </aside>
 
         <div className="ch-stage" role="tabpanel" aria-label={current.title}>
+          {!phone ? <HomeShelfCorners compact /> : null}
           <div className="ch-lead">
             <div
               className={`ch-lead-cov hw-fx-embers hw-fx-embers--dramatic${

@@ -9,7 +9,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { StoryModalProvider } from "../../../shared/story-modal";
-import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
+import { Book, Cap, CapStats, H3ShelfProvider } from "../../../shared/h3/shelf";
 import { useMediaMax } from "../../../lib/useSwipeNav";
 import { usePhone } from "../../../phone";
 import type {
@@ -269,9 +269,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
                   const authorText = plain(card.author || "");
                   const genreText = plain(card.genre || "");
                   const blurbText = plain((card.excerpt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
-                  const ratingVal = Number(capCard.rating || 0);
-                  const chapters = Math.max(0, Math.round(Number(capCard.chapters) || 0));
-                  const views = Math.max(0, Math.round(Number(capCard.views) || 0));
                   return (
                     <article key={item.id} className="hw-e7-card hw-e7-card--v3" role="listitem">
                       <div className="hw-e7-slot">
@@ -288,9 +285,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
                         </div>
                       </div>
                       <div className="hw-e7-plate" aria-label="Story details">
-                        {ratingVal > 0 ? <span className="hw-e7-plate__rating">★ {ratingVal.toFixed(1)}</span> : null}
-                        <span>{chapters} ch</span>
-                        {views > 0 ? <span>{views.toLocaleString()} views</span> : null}
+                        <CapStats card={capCard} />
                       </div>
                     </article>
                   );

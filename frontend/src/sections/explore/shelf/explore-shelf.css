@@ -564,19 +564,14 @@ html.hw-e7-explore .hw-e7-nb {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0;
-  padding-top: 5px;
-  font: 500 13px/1.2 var(--h3-ui);
+  padding-top: 6px;
+}
+.hw-h3 .hw-e7-plate .cap-stats {
+  margin-top: 0;
+  gap: 8px 14px;
+}
+.hw-h3 .hw-e7-plate .cap-stat {
   color: var(--h3-muted);
-}
-.hw-e7-plate > span + span::before {
-  content: "\00b7";
-  margin: 0 8px;
-  color: var(--h3-faint);
-}
-.hw-e7-plate__rating {
-  color: var(--gold);
-  font-weight: 600;
 }
 @media (max-width: 1180px) {
   .hw-e7-slot {

@@ -169,6 +169,7 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
 .hw-h3 .gs-cm:focus-visible { outline: 2px solid var(--clink); outline-offset: 2px; }
 
 .hw-h3 .gs-well {
+  position: relative;
   background:
     radial-gradient(ellipse 42% 85% at 18% 42%, color-mix(in srgb, var(--cbtn) 11%, transparent), transparent 72%),
     linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 28%, var(--well)) 0%, var(--well) 54%);
@@ -297,11 +298,21 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   position: relative;
   z-index: 2;
 }
+.hw-h3 .gs-plank .hw-shelf-bracket {
+  transform: scale(0.58);
+  transform-origin: top left;
+}
+.hw-h3 .gs-plank .hw-shelf-bracket--right {
+  transform-origin: top right;
+}
 .hw-h3 .gs-under {
+  position: relative;
+  z-index: 4;
   display: grid;
   grid-template-columns: 516px minmax(0, 1fr);
   gap: 28px;
-  margin-top: 12px;
+  margin-top: 0;
+  padding-top: 23px;
 }
 .hw-h3 .gs-a-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .hw-h3 .gs-cm {

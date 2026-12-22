@@ -306,6 +306,7 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
         role="tabpanel"
         aria-labelledby={`gt-${panel.slug}`}
       >
+        {!phone ? <HomeShelfCorners compact /> : null}
         <div className="gs-stage">
           <div className="gs-lead">
             <div className="gs-lead-cov-wrap hw-fx-embers hw-fx-embers--dramatic">
@@ -355,7 +356,11 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
           ) : null}
         </div>
 
-        {!phone ? <Plank l={1} lx="30%" className="cplank gs-plank" /> : null}
+        {!phone ? (
+          <Plank l={1} lx="30%" className="cplank gs-plank">
+            <HomeShelfLedgeDecor />
+          </Plank>
+        ) : null}
 
         {companions.length && phone ? (
           <div className="gs-phone-rail" aria-label={`More in ${panel.label}`}>
