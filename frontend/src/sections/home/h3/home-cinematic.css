@@ -358,17 +358,17 @@ html.hw-h3-home .hw-h3 .page {
 .hw-h3 .hero.cin .chev svg { width: 13px; height: 13px; }
 .hw-h3 .hero.cin .chev.flip { transform: scaleX(-1); }
 
-/* Alcove stage: standing spines left + right-flush window & incense seated ON the shelf deck */
+/* Alcove stage: standing spines on shelf + recessed back-wall window behind the shelf deck */
 .hw-h3 .hero.cin .alcove-stage {
   flex: 1 1 auto;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   padding-left: 18px;
-  margin-bottom: -6px;
+  margin-bottom: -4px;
   min-width: 0;
   position: relative;
-  z-index: 5;
+  z-index: 4;
 }
 .hw-h3 .hero.cin .row7 {
   display: flex;
@@ -380,7 +380,7 @@ html.hw-h3-home .hw-h3 .page {
   padding: 52px 0 0;
   overflow: visible;
   position: relative;
-  z-index: 3;
+  z-index: 4;
 }
 .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; border-radius: 5px 5px 1px 1px; }
 html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7,
@@ -414,7 +414,8 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   align-items: flex-end;
   pointer-events: none;
   position: relative;
-  z-index: 4;
+  z-index: 3;
+  margin-bottom: 4px;
   overflow: visible;
 }
 .hw-h3 .hero.cin .alcove-scene-svg {
@@ -884,28 +885,61 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
   }
 }
 
-/* Pronounced 22px 3D Flush Brass-Rimmed Shelf inside the Right Alcove */
+/* Pronounced 24px 2.5D Sculpted Walnut & Brass Shelf inside the Right Alcove */
 .hw-h3 .hero.cin .alcove-shelf {
+  --hw-wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.24' numOctaves='3' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='48' filter='url(%23w)' opacity='0.65'/%3E%3C/svg%3E");
   flex: none;
-  height: 22px;
+  height: 24px;
   display: flex;
   flex-direction: column;
   position: relative;
   z-index: 2;
 }
 .hw-h3 .hero.cin .alcove-shelf .deck {
-  height: 7px;
-  background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
-  border-bottom: 2px solid var(--ledge-edge);
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 180px 14px at 84% 50%, color-mix(in srgb, var(--gold) 28%, transparent), transparent 76%),
+    radial-gradient(ellipse 220px 12px at 66% 45%, color-mix(in srgb, var(--ledge-edge) 20%, transparent), transparent 78%),
+    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 72%, transparent);
+}
+.hw-h3 .hero.cin .alcove-shelf .deck::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--hw-wood-grain);
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 .hw-h3 .hero.cin .alcove-shelf .fascia {
-  height: 11px;
-  background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 26%, transparent), 0 8px 16px var(--shade-clay);
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 0%, transparent 6%, transparent 94%, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 100%),
+    radial-gradient(ellipse 160px 14px at 84% 0%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ledge-edge) 22%, var(--ledge)) 0%, var(--ledge) 26%, var(--ledge-shade) 78%, var(--ledge-drop) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 28%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--ledge-drop) 88%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--shade-clay) 72%, transparent),
+    0 10px 20px -4px var(--shade-clay);
+}
+.hw-h3 .hero.cin .alcove-shelf .fascia::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--hw-wood-grain);
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .hw-h3 .hero.cin .alcove-shelf .drop {
   height: 4px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 72%, transparent), transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 76%, transparent), transparent);
 }
 
 :is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 {

@@ -123,13 +123,15 @@
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket {
   position: absolute;
-  top: calc(100% - 1px);
+  top: calc(100% - 2px);
   display: block;
   pointer-events: none;
+  transform: scale(0.56);
+  transform-origin: top left;
 }
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--left { left: 0; }
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--right { right: 0; }
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--right { right: 0; transform-origin: top right; }
 
 /* Non-scrolling ledge decor on Home NewThisWeek + Collections rails:
    brackets sit at z-index: 1 (BEHIND titles in .rail z-index: 3!) directly underneath .cplank */
@@ -142,9 +144,9 @@
 }
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band > .hw-shelf-ledge-decor .hw-shelf-bracket {
-  top: calc(13px + (var(--cw, 156px) * 3 / 2) + var(--ledge-height, 16px) - 1px);
+  top: calc(13px + (var(--cw, 156px) * 3 / 2) + var(--ledge-height, 16px) - 2px);
   bottom: auto;
-  transform: scale(0.56);
+  transform: scale(0.42);
   transform-origin: top left;
 }
 
@@ -191,6 +193,7 @@
 /* Midnight Slate: full-width lunar vernier bezel centered flush on the ledge front lip */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-lunar-bezel {
   position: absolute;
+  z-index: 3;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -212,7 +215,7 @@ html[data-hw-scheme="light"] :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-s
 }
 
 .hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-bracket {
-  transform: scale(0.54);
+  transform: scale(0.40);
   transform-origin: top left;
 }
 
@@ -230,7 +233,7 @@ html[data-hw-scheme="light"] :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-s
 
 /* TrendingShowcase: keep captions cleanly below under-ledge brackets */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-plank .hw-shelf-bracket {
-  transform: scale(0.58);
+  transform: scale(0.44);
   transform-origin: top left;
 }
 

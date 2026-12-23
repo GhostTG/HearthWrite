@@ -48,11 +48,60 @@ if (!defined('HW_IMPORT_CERTIFIED_MAX_WEAK_RATIO')) {
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
 
+if (!function_exists('hw_import_strip_footnotes')) {
+    /**
+     * Strip footnotes, endnotes, and inline footnote reference markers from imported HTML/text.
+     */
+    function hw_import_strip_footnotes($html) {
+        $html = (string) $html;
+        if ($html === '') {
+            return '';
+        }
+
+        // Remove semantic footnote/endnote containers (EPUB3, Word HTML, Google Docs, Pandoc, etc.).
+        $html = preg_replace(
+            '#<(aside|section|div|ol|ul|p)\b[^>]*(?:epub:type\s*=\s*["\'][^"\']*(?:footnote|endnote|rearnote)[^"\']*["\']|role\s*=\s*["\'][^"\']*(?:doc-footnote|doc-endnote|doc-endnotes)[^"\']*["\']|(?:class|id)\s*=\s*["\'][^"\']*(?:footnotes?|endnotes?|fn-list|ftn\d+)[^"\']*["\'])[^>]*>.*?</\1>#is',
+            '',
+            $html
+        );
+
+        // Remove inline footnote reference anchors and superscripts.
+        $html = preg_replace(
+            '#<sup\b[^>]*>\s*<a\b[^>]*>.*?</a>\s*</sup>#is',
+            '',
+            $html
+        );
+        $html = preg_replace(
+            '~<a\b[^>]*(?:epub:type\s*=\s*["\'][^"\']*noteref[^"\']*["\']|role\s*=\s*["\'][^"\']*doc-noteref[^"\']*["\']|(?:class|id)\s*=\s*["\'][^"\']*(?:footnote|endnote|fnref|ftnref)[^"\']*["\']|href\s*=\s*["\']#(?:fn|ftn|endnote|footnote)[^"\']*["\'])[^>]*>.*?</a>~is',
+            '',
+            $html
+        );
+        $html = preg_replace(
+            '#<sup\b[^>]*(?:class|id)\s*=\s*["\'][^"\']*(?:footnote|endnote|fnref|ftnref)[^"\']*["\'][^>]*>.*?</sup>#is',
+            '',
+            $html
+        );
+        // Remove bare numeric / bracketed / dagger superscript footnote callouts like <sup>1</sup>, <sup>[2]</sup>, <sup>*</sup>.
+        $html = preg_replace(
+            '#<sup\b[^>]*>\s*(?:\[\s*\d+\s*\]|\d+|[*†‡§]+)\s*</sup>#iu',
+            '',
+            $html
+        );
+
+        // Remove Markdown-style footnote definitions (<p>[^1]: ...</p>) and inline markers ([^1]).
+        $html = preg_replace('#<p>\s*\[\^[^\]\s]+\]\s*:.*?</p>#is', '', $html);
+        $html = preg_replace('/\[\^[^\]\s]+\]/u', '', $html);
+
+        return (string) $html;
+    }
+}
+
 if (!function_exists('hw_import_sanitize_html')) {
     /**
      * Sanitize imported HTML to the subset HearthWrite chapter content allows.
      */
     function hw_import_sanitize_html($html) {
+        $html = hw_import_strip_footnotes($html);
         $allowed = [
             'p'      => [],
             'br'     => [],
@@ -906,8 +955,8 @@ if (!function_exists('hw_import_parse_docx')) {
             $p_italic = $is_toggle_on($xpath->query('./w:pPr/w:rPr/w:i', $p));
             $italic_all = ($p_italic === true);
 
-            // Exclude Word Track Changes deletions (<w:del>) and field codes (<w:instrText>).
-            $runs = $xpath->query('.//w:r[not(ancestor::w:del) and not(w:instrText)]', $p);
+            // Exclude Word Track Changes deletions (<w:del>), field codes (<w:instrText>), and footnote/endnote refs.
+            $runs = $xpath->query('.//w:r[not(ancestor::w:del) and not(w:instrText) and not(w:footnoteReference) and not(w:endnoteReference)]', $p);
             $text_parts = [];
             foreach ($runs as $r) {
                 $run_pieces = [];
@@ -1392,8 +1441,8 @@ if (!function_exists('hw_import_parse_epub')) {
 
             $ch_dom = new DOMDocument();
             @$ch_dom->loadHTML('<?xml encoding="UTF-8">' . $xhtml, LIBXML_NOERROR | LIBXML_NOWARNING);
-            // Strip embedded <style>, <script>, and <nav> elements before extracting prose.
-            foreach (['style', 'script', 'nav'] as $strip_tag) {
+            // Strip embedded <style>, <script>, <nav>, and <aside> (EPUB footnotes) before extracting prose.
+            foreach (['style', 'script', 'nav', 'aside'] as $strip_tag) {
                 $strip_nodes = $ch_dom->getElementsByTagName($strip_tag);
                 for ($si = $strip_nodes->length - 1; $si >= 0; $si--) {
                     $sn = $strip_nodes->item($si);

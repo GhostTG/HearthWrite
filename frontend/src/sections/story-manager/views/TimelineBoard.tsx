@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ChapterRow, EntityRow, IndexCategory, StoryLink, StoryTree } from "../types";
 import { beatLabel, chronology, clamp, FALLBACK_BEATS, type TimelineEvent } from "./chronology";
 import { roundAxis, type MarkerDraft, type MarkerKind } from "./storyMapMarkers";
@@ -35,7 +35,21 @@ export function TimelineBoard({
   onSplit?: () => void;
 }) {
   const placed = useMemo(() => markers.filter(hasId), [markers]);
-  const model = useMemo(() => chronology(placed, chapters, tree, entities, links, categories), [placed, chapters, tree, entities, links, categories]);
+  const [pending, setPending] = useState<Record<number, { start: number; end: number; lane: string }>>({});
+  const effectivePlaced = useMemo(() => placed.map((marker) => {
+    const ov = pending[marker.id];
+    if (!ov) return marker;
+    const liveLane = marker.attrs?.lane || "";
+    const committed = marker.axis_start === ov.start && marker.axis_end === ov.end && (liveLane === ov.lane || (!liveLane && !ov.lane));
+    if (committed) return marker;
+    return {
+      ...marker,
+      axis_start: ov.start,
+      axis_end: ov.end,
+      attrs: { ...marker.attrs, lane: ov.lane },
+    };
+  }), [placed, pending]);
+  const model = useMemo(() => chronology(effectivePlaced, chapters, tree, entities, links, categories), [effectivePlaced, chapters, tree, entities, links, categories]);
   const [factor, setZoom] = useState(1);
   const [filter, setFilter] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
@@ -97,6 +111,18 @@ export function TimelineBoard({
       scroller.removeEventListener("scroll", measure);
     };
   }, [placed.length]);
+  const setOptimistic = useCallback((id: number, next: { start: number; end: number; lane: string }) => {
+    setPending((prev) => ({ ...prev, [id]: next }));
+    window.setTimeout(() => {
+      setPending((prev) => {
+        if (prev[id] !== next) return prev;
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
+    }, 8000);
+  }, []);
+
   useEffect(() => () => cleanup.current?.(), []);
 
   function pan(value: number) {
@@ -171,15 +197,22 @@ export function TimelineBoard({
     pointer(event, (ev) => {
       if (moved(ev)) setDrag(locate(ev));
     }, (ev) => {
-      setDrag(null);
-      if (!ev) return;
+      if (!ev) {
+        setDrag(null);
+        return;
+      }
       if (!moved(ev)) {
+        setDrag(null);
         onSelect?.(marker.id);
         return;
       }
       const { start, end, lane } = locate(ev);
       if (start !== first || end !== last || lane !== originalLane) {
+        setOptimistic(marker.id, { start, end, lane });
+        setDrag(null);
         onCommit?.({ ...marker, axis_start: start, axis_end: end, attrs: { ...marker.attrs, lane } });
+      } else {
+        setDrag(null);
       }
     });
   }
@@ -215,7 +248,7 @@ export function TimelineBoard({
     requestAnimationFrame(() => pan(head - span / 2));
   }
 
-  const focus = drag?.event ?? placed.find((marker) => marker.id === selectedId);
+  const focus = drag?.event ?? effectivePlaced.find((marker) => marker.id === selectedId);
   const span = focus?.kind === "span" && (drag || positions.points.has(focus.id)) ? focus : null;
   const start = drag?.start ?? span?.axis_start ?? 0;
   const end = drag?.end ?? span?.axis_end ?? 0;
@@ -231,6 +264,16 @@ export function TimelineBoard({
     (onPlayhead ?? setLocalHead)(snapped);
     setComposer({ lane: lane || filter || model.lanes[0]?.key || "character", axis: snapped });
   }
+  function handleTrackClick(ev: React.MouseEvent<HTMLDivElement>, laneKey: string, closed: boolean) {
+    if (!onCreate || closed || drag || !(ev.target instanceof Element)) return;
+    if (ev.target.closest("[data-event]")) return;
+    const ruler = axis.current;
+    if (!ruler) return;
+    const { left, width } = ruler.getBoundingClientRect();
+    if (!width) return;
+    const clickedAxis = roundAxis(clamp((ev.clientX - left) * 100 / width, 0, 100));
+    openComposer(laneKey, clickedAxis);
+  }
   function card(marker: TimelineEvent, row: number, first: number, last: number, ghost = false) {
     const info = model.details.get(marker.id)!;
     const isSpan = marker.kind === "span";
@@ -245,7 +288,8 @@ export function TimelineBoard({
       <div
         key={ghost ? "preview" : marker.id}
         data-event={marker.id}
-        className={`hw-sm-tl-ev ${isSpan ? "is-span" : "is-point"}${flip ? " is-flipped" : ""}${selectedId === marker.id ? " is-on" : ""}${ghost ? " is-ghost" : drag?.event.id === marker.id ? " is-origin" : ""}`}
+        data-dragging={ghost ? "true" : undefined}
+        className={`hw-sm-tl-ev ${isSpan ? "is-span" : "is-point"}${flip ? " is-flipped" : ""}${selectedId === marker.id ? " is-on" : ""}${ghost ? " is-ghost is-dragging" : drag?.event.id === marker.id ? " is-origin" : ""}`}
         style={{ left: pct(first), width: isSpan ? pct(last - first) : undefined, top: INSET + row * LINE }}
       >
         {!isSpan && <i className="hw-sm-tl-gem" data-edge={ghost ? undefined : "move"} aria-hidden="true" />}
@@ -261,7 +305,11 @@ export function TimelineBoard({
               if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
               ev.preventDefault();
               const delta = ev.key === "ArrowLeft" ? -1 : 1;
-              onCommit?.({ ...marker, axis_start: edge === "start" ? clamp(first + delta, 0, last - 1) : first, axis_end: edge === "end" ? clamp(last + delta, first + 1, 100) : last });
+              const nextStart = edge === "start" ? clamp(first + delta, 0, last - 1) : first;
+              const nextEnd = edge === "end" ? clamp(last + delta, first + 1, 100) : last;
+              const lane = model.details.get(marker.id)?.lane || marker.attrs?.lane || "";
+              setOptimistic(marker.id, { start: nextStart, end: nextEnd, lane });
+              onCommit?.({ ...marker, axis_start: nextStart, axis_end: nextEnd });
             }} />
         ))}
       </div>
@@ -359,10 +407,10 @@ export function TimelineBoard({
         </details>
       )}
       <div className="hw-sm-tl-well">
-      <div className="hw-sm-tl-plot" ref={plot} role="region" aria-label="Timeline plot" tabIndex={0} onPointerDown={(ev) => {
+      <div className="hw-sm-tl-plot" ref={plot} data-dragging={drag ? "true" : undefined} role="region" aria-label="Timeline plot" tabIndex={0} onPointerDown={(ev) => {
         if (!(ev.target instanceof Element)) return;
         const control = ev.target.closest<HTMLElement>("[data-edge]");
-        const marker = placed.find(({ id }) => id === Number(control?.closest<HTMLElement>("[data-event]")?.dataset.event));
+        const marker = effectivePlaced.find(({ id }) => id === Number(control?.closest<HTMLElement>("[data-event]")?.dataset.event));
         const edge = control?.dataset.edge;
         if (marker && (edge === "move" || edge === "start" || edge === "end")) begin(ev, marker, edge);
       }}>
@@ -432,8 +480,8 @@ export function TimelineBoard({
                 const a = positions.points.get(from);
                 const b = positions.points.get(to);
                 if (!a || !b) return null;
-                const source = placed.find((item) => item.id === from)!;
-                const target = placed.find((item) => item.id === to)!;
+                const source = effectivePlaced.find((item) => item.id === from)!;
+                const target = effectivePlaced.find((item) => item.id === to)!;
                 if (drag?.event.id === from || drag?.event.id === to) return null;
                 const x = source.axis_end * viewport.width / 100;
                 const y = target.axis_start * viewport.width / 100;
@@ -453,16 +501,7 @@ export function TimelineBoard({
               <div
                 className={`hw-sm-tl-track${onCreate && !lane.closed ? " is-clickable" : ""}`}
                 style={{ height: lane.height }}
-                onClick={(ev) => {
-                  if (!onCreate || lane.closed || drag || !(ev.target instanceof Element)) return;
-                  if (ev.target.closest("[data-event]")) return;
-                  const ruler = axis.current;
-                  if (!ruler) return;
-                  const { left, width } = ruler.getBoundingClientRect();
-                  if (!width) return;
-                  const clickedAxis = roundAxis(clamp((ev.clientX - left) * 100 / width, 0, 100));
-                  openComposer(lane.key, clickedAxis);
-                }}
+                onClick={(ev) => handleTrackClick(ev, lane.key, lane.closed)}
               >
                 {!lane.closed && lane.items.map((marker) => card(marker, positions.points.get(marker.id)?.row ?? 0, marker.axis_start, marker.axis_end))}
                 {drag?.lane === lane.key && !lane.closed && card(drag.event, drag.row, drag.start, drag.end, true)}
@@ -494,7 +533,7 @@ export function TimelineBoard({
       <div className="hw-sm-tl-minimap">
         <strong>Navigator</strong>
         <div className="hw-sm-tl-mm" onPointerDown={moveWindow}>
-          {placed.map((marker) => <i key={marker.id} className={marker.id === selectedId ? "is-on" : ""} style={{ left: `min(${pct(marker.axis_start)}, calc(100% - 2px))`, width: pct(marker.axis_end - marker.axis_start) }} />)}
+          {effectivePlaced.map((marker) => <i key={marker.id} className={marker.id === selectedId ? "is-on" : ""} style={{ left: `min(${pct(marker.axis_start)}, calc(100% - 2px))`, width: pct(marker.axis_end - marker.axis_start) }} />)}
           <div className="hw-sm-tl-window" style={{ left: pct(viewport.left), width: pct(viewport.span) }} />
           <input type="range" aria-label="Timeline viewport" min={0} max={Math.max(1, 100 - viewport.span)} step="any" value={viewport.left}
             disabled={factor === 1} onKeyDown={(ev) => {

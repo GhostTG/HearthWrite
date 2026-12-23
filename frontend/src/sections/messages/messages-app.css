@@ -242,39 +242,60 @@
   gap: 8px;
 }
 
-.hw-messages-app__msg-tools {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--hw-radius-pill);
-  background: var(--surface);
+.hw-messages-app__context-menu {
+  position: fixed;
+  z-index: 200100;
+  min-width: 8.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius);
   border: 1px solid var(--cline);
-  opacity: 0;
-  transition: opacity 0.14s ease;
-}
-
-.hw-messages-app__msg:hover .hw-messages-app__msg-tools,
-.hw-messages-app__msg:focus-within .hw-messages-app__msg-tools {
-  opacity: 1;
-}
-
-.hw-messages-app__msg-tool {
-  border: 0;
-  background: transparent;
-  padding: 4px 8px;
-  border-radius: var(--hw-radius-pill);
-  font: 600 11px/1 var(--ui);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.hw-messages-app__msg-tool:hover {
-  background: var(--control);
+  background: var(--surface);
+  box-shadow: var(--raised);
   color: var(--text);
 }
 
-.hw-messages-app__msg-tool.is-danger:hover {
+.hw-messages-app__context-item {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-shelf);
+  background: transparent;
+  color: var(--text);
+  padding: 0.48rem 0.72rem;
+  text-align: left;
+  font: 600 13px/1.2 var(--ui);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.hw-messages-app__context-item:hover,
+.hw-messages-app__context-item:focus-visible {
+  background: var(--control);
+  color: var(--text);
+  outline: none;
+}
+
+.hw-messages-app__context-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hw-messages-app__context-item.is-danger {
+  color: var(--clink);
+}
+
+.hw-messages-app__context-item.is-danger:hover,
+.hw-messages-app__context-item.is-danger:focus-visible {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--control));
   color: var(--cbtn);
+}
+
+.hw-messages-app__bubble.is-context-open {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
 }
 
 .hw-messages-app--modern .hw-messages-app__bubble.is-deleted {
@@ -311,11 +332,15 @@
 
 .hw-messages-app__edit-input {
   width: 100%;
+  min-height: 2.75rem;
+  max-height: 12rem;
+  overflow-y: auto;
   border: 0;
   background: transparent;
   color: var(--text);
   font: 400 13.5px/1.45 var(--ui);
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
 }
 
 .hw-messages-app__edit-input:focus {
@@ -340,12 +365,15 @@
 .hw-messages-app--modern .hw-messages-app__composer .hw-input {
   flex: 1;
   min-height: 42px;
+  max-height: 8rem;
+  overflow-y: auto;
   padding: 10px 16px;
   border-radius: var(--hw-radius-pill);
   border: 1px solid var(--cline);
   background: var(--well);
   color: var(--text);
   resize: none;
+  field-sizing: content;
 }
 
 @media (min-width: 961px) {
@@ -742,7 +770,9 @@
   width: 100%;
   min-height: 2.75rem;
   max-height: 8rem;
+  overflow-y: auto;
   resize: none;
+  field-sizing: content;
   padding: 0.65rem 0.95rem;
   border-radius: var(--radius);
   border: 1px solid var(--cline);

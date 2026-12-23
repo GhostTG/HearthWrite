@@ -231,6 +231,8 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_cosmetics_equip_pack' => ['limit' => 60],
             'hw_cosmetics_unequip' => ['limit' => 60],
             'hw_cosmetics_showcase_set' => ['limit' => 20],
+            'hw_cosmetics_toggle_part' => ['limit' => 60],
+            'hw_cosmetics_set_tile_style' => ['limit' => 60],
             'hw_ad_campaign_create' => ['limit' => 10, 'window' => 300],
             'hw_ad_campaign_update' => ['limit' => 20],
             'hw_ad_campaign_contribute' => ['limit' => 10, 'window' => 300],

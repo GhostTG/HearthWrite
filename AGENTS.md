@@ -44,6 +44,7 @@ Read relevant files before implementing or debugging.
 | [docs/frontend-catalog.md](docs/frontend-catalog.md) | Tokens, type, sections, DTOs |
 | [docs/visual-object-system.md](docs/visual-object-system.md) | Procedural 2.5D books/shelf object system |
 | [docs/monetization-system.md](docs/monetization-system.md) | Monetization (Wallet `/wallet/`, Premium `/premium/`, Stripe, immersive ads) |
+| [docs/cosmetics-architecture.md](docs/cosmetics-architecture.md) | Cosmetics v3 packaged shop architecture (11 categories + Grand Bundles), Profile Canvas Sandbox & implementation plan |
 | [docs/author-dashboard.md](docs/author-dashboard.md) | Author dashboard |
 | [docs/writing-tree.md](docs/writing-tree.md) | Writing tree |
 | [docs/atlas-roadmap.md](docs/atlas-roadmap.md) | Story Manager Atlas 5-phase post-launch cartography roadmap |

@@ -45,17 +45,46 @@ html.hw-h3-home .hw-h3 .books--cin .bk {
   transition: transform 220ms ease;
   transform-style: preserve-3d;
 }
+html.hw-h3-home .hw-h3 .books--cin .bk .cov {
+  box-shadow:
+    inset 5px 0 8px color-mix(in srgb, var(--ledge-drop) 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 18%, transparent),
+    -5px 9px 16px color-mix(in srgb, var(--shade-clay) 68%, transparent),
+    -1px 3px 4px color-mix(in srgb, var(--ledge-drop) 88%, transparent);
+}
 html.hw-h3-home .hw-h3 .books--cin .bk:hover { transform: translateY(-6px) rotateY(-4deg); }
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .top,
 html.hw-h3-home .hw-h3 .cplank .top {
-  background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge)));
-  border-bottom: 2px solid var(--ledge-edge);
+  position: relative;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent), color-mix(in srgb, var(--ledge-edge) 24%, transparent) 50%, color-mix(in srgb, var(--ledge-edge) 8%, transparent)),
+    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 82%, var(--ledge-edge)));
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 74%, transparent);
   clip-path: none;
 }
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .lip,
 html.hw-h3-home .hw-h3 .cplank .lip {
-  background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 24%, transparent), 0 8px 16px var(--shade-clay);
+  z-index: 2;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 0%, transparent 5%, transparent 95%, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ledge-edge) 22%, var(--ledge)) 0%, var(--ledge) 26%, var(--ledge-shade) 78%, var(--ledge-drop) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 28%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--ledge-drop) 88%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--shade-clay) 70%, transparent),
+    0 11px 20px -6px color-mix(in srgb, var(--shade-clay) 56%, transparent);
+  overflow: hidden;
+}
+html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .lip::after,
+html.hw-h3-home .hw-h3 .cplank .lip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.24' numOctaves='3' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='48' filter='url(%23w)' opacity='0.65'/%3E%3C/svg%3E");
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 /* Story shelf container & full-bleed flush plank fit */
 html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .cspr {

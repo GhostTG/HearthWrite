@@ -3692,6 +3692,10 @@
     if (pill) pill.setAttribute('aria-expanded', 'true');
 
     var chapterId = String(chapterSection.getAttribute('data-chapter-id') || '');
+    var pClone = pEl.cloneNode(true);
+    pClone.querySelectorAll('[data-hw-para-pill], .hw-ap-decoy, [data-hw-ap-wm]').forEach(function (n) { n.remove(); });
+    var excerptRaw = String(pClone.textContent || '').replace(/\s+/g, ' ').trim();
+    var excerpt = excerptRaw.length > 140 ? excerptRaw.slice(0, 137) + '\u2026' : excerptRaw;
     var box = document.createElement('aside');
     box.className = 'hw-para-thread-box hw-reader-discussion hw-reader-discussion--hearth';
     box.setAttribute('data-para-box-idx', String(paraIdx));
@@ -3703,6 +3707,7 @@
         '<span class="hw-para-thread-box__count" data-para-box-count>0</span>' +
         '<button type="button" class="hw-para-thread-box__close" data-para-box-close aria-label="Close paragraph comments">\u00d7</button>' +
       '</header>' +
+      (excerpt ? '<blockquote class="hw-para-thread-box__quote">' + escapeHtml(excerpt) + '</blockquote>' : '') +
       '<div class="hw-para-thread-box__list hw-discussion-comments" data-para-comments-list>' +
         '<div class="hw-chapter-discussion-empty">Loading comments…</div>' +
       '</div>' +
@@ -3718,7 +3723,11 @@
         '</div>' +
       '</form>';
 
-    pEl.insertAdjacentElement('afterend', box);
+    if (window.innerWidth >= 1024) {
+      chapterSection.appendChild(box);
+    } else {
+      pEl.insertAdjacentElement('afterend', box);
+    }
     ensureChapterCommentsLoaded(chapterSection).then(function () {
       if (!box.isConnected) return;
       renderCommentsIntoParagraphBox(box, chapterSection, paraIdx);

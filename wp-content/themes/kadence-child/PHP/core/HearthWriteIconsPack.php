@@ -115,9 +115,80 @@ if (!function_exists('hw_icon_asset_url')) {
     }
 }
 
+if (!function_exists('hw_currency_icon_svg')) {
+    /**
+     * Canonical Direction E (Refined & Sharpened) multi-plane sculpted SVG
+     * for HearthWrite's dual digital currencies: Embers (premium) and Wisps (earned).
+     *
+     * @param string $currency 'ember'|'embers'|'real_money' or 'wisp'|'wisps'|'site_currency'
+     * @param string $class    Optional extra classes on the wrapper span.
+     * @return string
+     */
+    function hw_currency_icon_svg($currency, $class = '') {
+        static $seq = 0;
+        $seq++;
+        $uid = 'c' . $seq;
+        $key = sanitize_key((string) $currency);
+        $is_wisp = in_array($key, ['wisp', 'wisps', 'site_currency'], true);
+        $kind = $is_wisp ? 'wisp' : 'ember';
+
+        if ($is_wisp) {
+            $svg = '<svg class="hw-currency-svg hw-currency-svg--wisp" viewBox="10 4 46 54" fill="none" stroke="none" focusable="false" aria-hidden="true" style="display:block;width:100%;height:100%;stroke:none;stroke-width:0" xmlns="http://www.w3.org/2000/svg">'
+                . '<defs>'
+                . '<linearGradient id="wr-rib-' . $uid . '" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#bde5ff"/><stop offset="68%" stop-color="#589ce8"/><stop offset="100%" stop-color="#214c94"/></linearGradient>'
+                . '<linearGradient id="wr-in-' . $uid . '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f2fbff"/><stop offset="50%" stop-color="#8ecaff"/><stop offset="100%" stop-color="#2d63b8"/></linearGradient>'
+                . '<radialGradient id="wr-prl-' . $uid . '" cx="36%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#e0f4ff"/><stop offset="85%" stop-color="#87c5ff"/><stop offset="100%" stop-color="#4584d6"/></radialGradient>'
+                . '</defs>'
+                . '<path d="M41.5 6.5 C28.5 10.2 15.8 20.4 14.8 35 C14.1 45.2 21.4 54.4 31.8 55.2 C44 56.2 52.6 46.6 50.8 34.2 C49.6 25.8 42.6 20.8 35.8 22.2 C41.6 24.8 44.6 30.8 43.2 37.2 C41.7 43.8 35.6 47.4 29.4 45.4 C22.6 43.2 20.8 35.6 23.8 28.2 C26.8 20.8 35.4 14.2 41.5 6.5 Z" fill="url(#wr-rib-' . $uid . ')" stroke="none"/>'
+                . '<path d="M41.5 6.5 C31.5 11.4 20.8 20.5 18.8 33.8 C17.6 42.2 22.6 50.2 31.2 51.8 C22.4 51.5 16.4 43.6 17 34.4 C17.8 21.8 28.8 12.2 41.5 6.5 Z" fill="url(#wr-in-' . $uid . ')" opacity="0.92" stroke="none"/>'
+                . '<path d="M49.6 33.5 C51.2 43.6 44.2 53.6 32.2 54.6 C39.8 52.5 45.8 46.2 46.6 37.8 C47 34 46.6 30.8 45.4 28.2 C47.6 29.6 49 31.4 49.6 33.5 Z" fill="#183873" opacity="0.65" stroke="none"/>'
+                . '<path d="M39.5 8.2 C28.6 12.4 18.6 21.4 16.8 34.2 C16.3 38.2 17.2 42.2 19 45.4" fill="none" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.25" stroke-linecap="round"/>'
+                . '<path d="M38.2 23.6 C42.2 26.2 44.2 31 43.2 36.8" fill="none" stroke="#e6f6ff" stroke-opacity="0.65" stroke-width="1" stroke-linecap="round"/>'
+                . '<circle cx="33" cy="35.2" r="10.2" fill="#bce6ff" opacity="0.38" stroke="none"/>'
+                . '<circle cx="33" cy="35.2" r="7.8" fill="url(#wr-prl-' . $uid . ')" stroke="#ffffff" stroke-opacity="0.82" stroke-width="0.9"/>'
+                . '<path d="M33 28.4 L34.6 33.6 L39.8 35.2 L34.6 36.8 L33 42 L31.4 36.8 L26.2 35.2 L31.4 33.6 Z" fill="#ffffff" stroke="none"/>'
+                . '<ellipse cx="30.6" cy="32.2" rx="2.2" ry="1.3" transform="rotate(-35 30.6 32.2)" fill="#ffffff" opacity="0.95" stroke="none"/>'
+                . '<path d="M48.5 12.5 L49.8 16.4 L53.7 17.7 L49.8 19 L48.5 22.9 L47.2 19 L43.3 17.7 L47.2 16.4 Z" fill="#e8f7ff" stroke="none"/>'
+                . '<circle cx="48.5" cy="17.7" r="1.2" fill="#ffffff" stroke="none"/>'
+                . '<circle cx="16.8" cy="17.2" r="1.8" fill="#b3deff" opacity="0.92" stroke="none"/>'
+                . '</svg>';
+        } else {
+            $svg = '<svg class="hw-currency-svg hw-currency-svg--ember" viewBox="10 4 46 54" fill="none" stroke="none" focusable="false" aria-hidden="true" style="display:block;width:100%;height:100%;stroke:none;stroke-width:0" xmlns="http://www.w3.org/2000/svg">'
+                . '<defs>'
+                . '<linearGradient id="er-base-' . $uid . '" x1="0.2" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#ffe89e"/><stop offset="32%" stop-color="#f58636"/><stop offset="72%" stop-color="#c44218"/><stop offset="100%" stop-color="#691706"/></linearGradient>'
+                . '<linearGradient id="er-left-' . $uid . '" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#fff8d6"/><stop offset="44%" stop-color="#ffba5c"/><stop offset="88%" stop-color="#db5821"/><stop offset="100%" stop-color="#9e2d0d"/></linearGradient>'
+                . '<linearGradient id="er-heat-' . $uid . '" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#fff5cc" stop-opacity="0.92"/><stop offset="55%" stop-color="#ffa947" stop-opacity="0.78"/><stop offset="100%" stop-color="#d64d1c" stop-opacity="0.9"/></linearGradient>'
+                . '</defs>'
+                . '<path d="M32 5 L34.8 9.2 C42.8 20.5 50.2 28.4 50.2 39 C50.2 49.4 42.2 56.6 32 56.6 C21.8 56.6 13.8 49.4 13.8 39 C13.8 30.8 17.6 24.4 22.4 18 L22.9 22.4 C23.2 24.8 25 26 26.4 25.8 C25.2 18.6 27.6 11.4 32 5 Z" fill="url(#er-base-' . $uid . ')" stroke="none"/>'
+                . '<path d="M32 5 C27.6 11.4 25.2 18.6 26.4 25.8 C25 26 23.2 24.8 22.9 22.4 L22.4 18 C17.6 24.4 13.8 30.8 13.8 39 C13.8 49.4 21.8 56.6 32 56.6 L32 51.4 C24.6 50.5 19.6 44.8 20 37 C20.4 28.5 26.8 19.2 32 5 Z" fill="url(#er-left-' . $uid . ')" stroke="none"/>'
+                . '<path d="M47.4 32.5 C49.2 36.8 49.4 43.2 45.8 48.8 C42.6 53.5 37.5 55.8 32 56.2 C38.5 54.4 43.4 49.5 44.8 42.8 C45.8 38.2 46.2 35.2 47.4 32.5 Z" fill="#5e1305" opacity="0.62" stroke="none"/>'
+                . '<path d="M32 18.5 C37.2 25.8 42.2 32.2 42.2 40 C42.2 46.8 37.6 51.8 32 51.8 C26.4 51.8 21.8 46.8 21.8 40 C21.8 33.4 26.8 25.8 32 18.5 Z" fill="url(#er-heat-' . $uid . ')" stroke="none"/>'
+                . '<polygon points="32,26 39.2,39.2 32,49.4 24.8,39.2" fill="#ffe8a6" stroke="none"/>'
+                . '<polygon points="32,26 32,39.2 24.8,39.2" fill="#ffffff" stroke="none"/>'
+                . '<polygon points="32,26 39.2,39.2 32,39.2" fill="#fff4cc" stroke="none"/>'
+                . '<polygon points="32,39.2 32,49.4 24.8,39.2" fill="#ffdf94" stroke="none"/>'
+                . '<polygon points="32,39.2 39.2,39.2 32,49.4" fill="#f59a47" stroke="none"/>'
+                . '<path d="M32 26 L32 49.4 M24.8 39.2 L39.2 39.2" fill="none" stroke="#ffffff" stroke-opacity="0.58" stroke-width="0.7"/>'
+                . '<polygon points="32,26 39.2,39.2 32,49.4 24.8,39.2" fill="none" stroke="#fff9e2" stroke-opacity="0.75" stroke-width="0.8" stroke-linejoin="miter"/>'
+                . '<path d="M31.6 7 C28.2 12.6 26.4 18.4 27 24.2" fill="none" stroke="#fffcf0" stroke-opacity="0.78" stroke-width="1.15" stroke-linecap="round"/>'
+                . '<path d="M21.8 20.5 C18.2 25.8 15.6 31.2 15.5 38.2" fill="none" stroke="#ffe5a3" stroke-opacity="0.62" stroke-width="1.05" stroke-linecap="round"/>'
+                . '<path d="M47.5 9.5 L49.1 14.4 L54 16 L49.1 17.6 L47.5 22.5 L45.9 17.6 L41 16 L45.9 14.4 Z" fill="#fff3c4" stroke="none"/>'
+                . '<circle cx="47.5" cy="16" r="1.4" fill="#ffffff" stroke="none"/>'
+                . '<circle cx="17.2" cy="14.8" r="1.6" fill="#ffd280" opacity="0.88" stroke="none"/>'
+                . '</svg>';
+        }
+
+        $cls = trim('hw-icon hw-currency-icon hw-currency-icon--' . $kind . ' hw-icon-' . $kind . ' ' . (string) $class);
+        return '<span class="' . esc_attr($cls) . '" aria-hidden="true">' . $svg . '</span>';
+    }
+}
+
 if (!function_exists('hw_icon')) {
     function hw_icon($name, $class = '') {
     $name = sanitize_key((string) $name);
+    if (in_array($name, ['wisp', 'wisps', 'ember', 'embers'], true) && function_exists('hw_currency_icon_svg')) {
+        return hw_currency_icon_svg($name, $class);
+    }
     $asset_icons = hw_icon_assets();
     if (isset($asset_icons[$name])) {
         $url = hw_icon_asset_url($name);
@@ -316,7 +387,7 @@ if (!function_exists('hw_icon_pack_inline_css')) {
         vertical-align: -0.15em;
     }
 
-    .hw-icon svg {
+    .hw-icon svg:not(.hw-currency-svg) {
         display: block;
         width: 100%;
         height: 100%;
@@ -326,6 +397,41 @@ if (!function_exists('hw_icon_pack_inline_css')) {
         stroke-linecap: round;
         stroke-linejoin: round;
         overflow: visible;
+    }
+
+    .hw-currency-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.3em;
+        height: 1.3em;
+        line-height: 1;
+        vertical-align: -0.22em;
+        flex: none;
+    }
+
+    .hw-currency-icon .hw-currency-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        stroke: none !important;
+        stroke-width: 0 !important;
+        overflow: visible;
+    }
+
+    .hw-wallet .jc-si .hw-currency-icon {
+        width: 36px !important;
+        height: 36px !important;
+    }
+
+    .hw-wallet .jt-med .hw-currency-icon {
+        width: 24px !important;
+        height: 24px !important;
+    }
+
+    .hw-qb .jc-si .hw-currency-icon {
+        width: 30px !important;
+        height: 30px !important;
     }
 
     .hw-stat-icon .hw-icon,

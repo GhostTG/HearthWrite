@@ -37,32 +37,183 @@ if (!function_exists('hw_cosmetics_categories')) {
     function hw_cosmetics_categories() {
         return [
             'theme_pack',
-            'shelf_material',
-            'bg_texture',
-            'window_scene',
-            'ledge_prop',
-            'reader_divider',
-            'reader_paper',
-            'typing_fx',
-            'profile_banner',
             'avatar_frame',
-            'username_fx',
-            'action_fx',
+            'nameplate_kit',
+            'badge',
+            'profile_backdrop',
+            'container_style',
+            'shelf_style',
+            'sticker_pack',
+            'spotlight_fx',
+            'room_theme',
+            'interaction_fx',
+            'reader_kit',
         ];
     }
 }
 
 if (!function_exists('hw_cosmetics_slot_categories')) {
     /**
-     * Equipped-table + pack slots (v2 modular slots + legacy keys for cleanup).
+     * Equipped-table + pack slots (v3 packaged slots + legacy v2 keys for backwards compatibility).
      *
      * @return list<string>
      */
     function hw_cosmetics_slot_categories() {
         return array_values(array_unique(array_merge(
             hw_cosmetics_categories(),
-            ['surface_finish', 'alcove_ambient', 'reader_dropcap', 'reader_ribbon', 'sprint_finish_fx', 'desk_blotter', 'profile_spines', 'flair_sigil', 'cover_glow', 'pack', 'banner', 'badge', 'username_effect', 'border', 'theme']
+            [
+                'shelf_material', 'bg_texture', 'window_scene', 'ledge_prop',
+                'reader_divider', 'reader_paper', 'typing_fx', 'action_fx',
+                'profile_banner', 'username_fx', 'surface_finish', 'alcove_ambient',
+                'reader_dropcap', 'reader_ribbon', 'sprint_finish_fx', 'desk_blotter',
+                'profile_spines', 'flair_sigil', 'cover_glow', 'pack', 'banner',
+                'username_effect', 'border', 'theme',
+            ]
         )));
+    }
+}
+
+if (!function_exists('hw_cosmetics_toggleable_parts')) {
+    /**
+     * Canonical sub-part toggles allowed per v3 packaged cosmetic category.
+     *
+     * @return array<string,list<string>>
+     */
+    function hw_cosmetics_toggleable_parts() {
+        return [
+            'avatar_frame' => ['frame', 'aura'],
+            'nameplate_kit' => ['name_fx', 'title_pill', 'profile_font'],
+            'profile_backdrop' => ['backdrop', 'hover_card', 'motion'],
+            'container_style' => ['stage', 'corners', 'dividers'],
+            'shelf_style' => ['plank', 'spines'],
+            'spotlight_fx' => ['cover_glow', 'stat_bars'],
+            'room_theme' => ['palette', 'wall', 'window', 'ledge_prop'],
+            'interaction_fx' => ['cursor', 'trail', 'typing_fx', 'action_fx'],
+            'reader_kit' => ['paper', 'divider', 'drop_cap', 'ribbon'],
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_allowed_tile_keys')) {
+    /**
+     * Whitelisted profile Bento tile keys that may receive per-tile container_style overrides.
+     *
+     * @return list<string>
+     */
+    function hw_cosmetics_allowed_tile_keys() {
+        return [
+            'featured', 'streak', 'genres', 'favorites', 'quote',
+            'seals', 'reading', 'latest', 'published', 'note', 'prompts',
+        ];
+    }
+}
+
+if (!function_exists('hw_cosmetics_part_prefs_get')) {
+    /**
+     * Return sanitized per-part toggle map and per-tile container_style override map.
+     *
+     * @return array{parts:array<string,array<string,bool>>,tiles:array<string,int>}
+     */
+    function hw_cosmetics_part_prefs_get($user_id) {
+        $user_id = absint($user_id);
+        $out = ['parts' => [], 'tiles' => []];
+        if ($user_id <= 0) {
+            return $out;
+        }
+        $raw = get_user_meta($user_id, 'hw_cosmetics_part_prefs', true);
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($raw)) {
+            return $out;
+        }
+        $allowed_parts = hw_cosmetics_toggleable_parts();
+        if (!empty($raw['parts']) && is_array($raw['parts'])) {
+            foreach ($raw['parts'] as $cat => $pmap) {
+                $cat = sanitize_key((string) $cat);
+                if (!isset($allowed_parts[$cat]) || !is_array($pmap)) {
+                    continue;
+                }
+                foreach ($pmap as $part => $val) {
+                    $part = sanitize_key((string) $part);
+                    if (in_array($part, $allowed_parts[$cat], true)) {
+                        $out['parts'][$cat][$part] = (bool) $val;
+                    }
+                }
+            }
+        }
+        $allowed_tiles = hw_cosmetics_allowed_tile_keys();
+        if (!empty($raw['tiles']) && is_array($raw['tiles'])) {
+            foreach ($raw['tiles'] as $box => $item_id) {
+                $box = sanitize_key((string) $box);
+                $iid = absint($item_id);
+                if ($iid > 0 && in_array($box, $allowed_tiles, true)) {
+                    $out['tiles'][$box] = $iid;
+                }
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_cosmetics_toggle_part')) {
+    /**
+     * Toggle a single sub-part of a packaged cosmetic category on or off.
+     *
+     * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
+     */
+    function hw_cosmetics_toggle_part($user_id, $category, $part, $enabled) {
+        $user_id = absint($user_id);
+        $category = sanitize_key((string) $category);
+        $part = sanitize_key((string) $part);
+        if ($user_id <= 0) {
+            return ['ok' => false, 'message' => __('Sign in required.', 'default')];
+        }
+        $allowed = hw_cosmetics_toggleable_parts();
+        if (!isset($allowed[$category]) || !in_array($part, $allowed[$category], true)) {
+            return ['ok' => false, 'message' => __('Invalid cosmetic part.', 'default')];
+        }
+        $prefs = hw_cosmetics_part_prefs_get($user_id);
+        $prefs['parts'][$category][$part] = (bool) $enabled;
+        update_user_meta($user_id, 'hw_cosmetics_part_prefs', wp_json_encode($prefs));
+        return ['ok' => true, 'prefs' => $prefs];
+    }
+}
+
+if (!function_exists('hw_cosmetics_set_tile_style')) {
+    /**
+     * Assign (or clear, when $item_id === 0) an owned container_style cosmetic to a specific profile Bento tile.
+     *
+     * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
+     */
+    function hw_cosmetics_set_tile_style($user_id, $box_key, $item_id) {
+        $user_id = absint($user_id);
+        $box_key = sanitize_key((string) $box_key);
+        $item_id = absint($item_id);
+        if ($user_id <= 0) {
+            return ['ok' => false, 'message' => __('Sign in required.', 'default')];
+        }
+        if (!in_array($box_key, hw_cosmetics_allowed_tile_keys(), true)) {
+            return ['ok' => false, 'message' => __('Invalid profile tile.', 'default')];
+        }
+        $prefs = hw_cosmetics_part_prefs_get($user_id);
+        if ($item_id === 0) {
+            unset($prefs['tiles'][$box_key]);
+            update_user_meta($user_id, 'hw_cosmetics_part_prefs', wp_json_encode($prefs));
+            return ['ok' => true, 'prefs' => $prefs];
+        }
+        $item = hw_cosmetics_get_item($item_id);
+        if (!$item || ($item['category'] ?? '') !== 'container_style') {
+            return ['ok' => false, 'message' => __('Item is not a container style.', 'default')];
+        }
+        $is_free = ($item['source_type'] ?? '') === 'free';
+        if (!$is_free && !hw_cosmetics_user_owns($user_id, $item_id)) {
+            return ['ok' => false, 'message' => __('You do not own this container style.', 'default')];
+        }
+        $prefs['tiles'][$box_key] = $item_id;
+        update_user_meta($user_id, 'hw_cosmetics_part_prefs', wp_json_encode($prefs));
+        return ['ok' => true, 'prefs' => $prefs];
     }
 }
 
@@ -234,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 4) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 5) {
             return;
         }
         global $wpdb;
@@ -242,76 +393,58 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
         $now = current_time('mysql');
 
+        $free_item = static function (string $slug, string $name, string $category, string $rarity, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => 'free',
+                'currency_type' => 'none',
+                'price' => 0,
+                'tier' => 'standard',
+                'acquisition_badge' => 'free',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
         $items = [
-            [
-                'slug' => 'key-to-the-archive',
-                'name' => __('Key to the Archive', 'default'),
-                'category' => 'avatar_frame',
-                'rarity' => 'epic',
-                'source_type' => 'free',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'standard',
-                'acquisition_badge' => 'free',
-                'asset_key' => 'key-to-the-archive',
-                'meta_json' => wp_json_encode([
-                    'asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp',
-                    'frame_scale' => 1.72,
-                ]),
-                'sort_order' => 10,
-            ],
-            [
-                'slug' => 'cathedral-rose-mosaic',
-                'name' => __('Cathedral Rose Mosaic', 'default'),
-                'category' => 'avatar_frame',
-                'rarity' => 'rare',
-                'source_type' => 'free',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'standard',
-                'acquisition_badge' => 'free',
-                'asset_key' => 'cathedral-rose-mosaic',
-                'meta_json' => wp_json_encode([
-                    'asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp',
-                    'frame_scale' => 1.63,
-                ]),
-                'sort_order' => 20,
-            ],
-            [
-                'slug' => 'solstice-repousse',
-                'name' => __('Solstice Repoussé', 'default'),
-                'category' => 'avatar_frame',
-                'rarity' => 'epic',
-                'source_type' => 'free',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'standard',
-                'acquisition_badge' => 'free',
-                'asset_key' => 'solstice-repousse',
-                'meta_json' => wp_json_encode([
-                    'asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp',
-                    'frame_scale' => 1.68,
-                ]),
-                'sort_order' => 30,
-            ],
-            [
-                'slug' => 'sovereign-imperial-laurel',
-                'name' => __('Sovereign Imperial Laurel', 'default'),
-                'category' => 'avatar_frame',
-                'rarity' => 'legendary',
-                'source_type' => 'free',
-                'currency_type' => 'none',
-                'price' => 0,
-                'tier' => 'standard',
-                'acquisition_badge' => 'free',
-                'asset_key' => 'sovereign-imperial-laurel',
-                'meta_json' => wp_json_encode([
-                    'asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp',
-                    'frame_scale' => 1.82,
-                ]),
-                'sort_order' => 40,
-            ],
+            // Existing 4 free avatar frames
+            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'epic', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
+            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'rare', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
+            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'epic', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'frame_scale' => 1.68], 30),
+            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'legendary', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'frame_scale' => 1.82], 40),
+            // 4 new bespoke circular SVG avatar frames (v3 archetypes)
+            $free_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'epic', 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'frame_scale' => 1.72], 50),
+            $free_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'epic', 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'frame_scale' => 1.72], 60),
+            $free_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'legendary', 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'frame_scale' => 1.72], 70),
+            $free_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'epic', 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'frame_scale' => 1.74], 80),
         ];
+
+        // 7 Approved v3 Archetype Modular Kits (Badges & Stickers intentionally on hold)
+        $archetypes = [
+            ['cozy-meadow', 'Hearthside Meadow', 'cozy', 'assets/cosmetics/backdrops/cozy-meadow.webp', 'assets/cosmetics/dividers/cozy-meadow-divider.svg', 'assets/cosmetics/cursors/cozy-quill.svg', 'Midnight Tea Club', 'rare'],
+            ['pastel-cliffs', 'Cloudberry Cliffs', 'pastel', 'assets/cosmetics/backdrops/pastel-cliffs.webp', 'assets/cosmetics/dividers/pastel-cliffs-divider.svg', 'assets/cosmetics/cursors/pastel-wand.svg', 'Cloudberry Archivist', 'epic'],
+            ['pixel-dusk', 'Dusk Cartridge 16-Bit', 'pixel', 'assets/cosmetics/backdrops/pixel-dusk.webp', 'assets/cosmetics/dividers/pixel-dusk-divider.svg', 'assets/cosmetics/cursors/pixel-gauntlet.svg', 'Level 99 Night Owl', 'epic'],
+            ['celestial-astrolabe', 'Starlight Astrolabe', 'celestial', 'assets/cosmetics/backdrops/celestial-nebula.webp', 'assets/cosmetics/dividers/celestial-astrolabe-divider.svg', 'assets/cosmetics/cursors/celestial-compass.svg', 'Archivist of the Long Night', 'legendary'],
+            ['botanical-herbarium', 'Sunlit Herbarium', 'botanical', 'assets/cosmetics/backdrops/botanical-forest.webp', 'assets/cosmetics/dividers/botanical-herbarium-divider.svg', 'assets/cosmetics/cursors/botanical-leaf.svg', 'Keeper of the Conservatory', 'epic'],
+            ['neon-outrun', 'Warped Outrun 1989', 'neon', 'assets/cosmetics/backdrops/neon-warped-city.webp', 'assets/cosmetics/dividers/neon-outrun-divider.svg', 'assets/cosmetics/cursors/neon-laser.svg', 'Cyber Archive Runner', 'epic'],
+            ['gothic-ash', 'Cathedral of Ash', 'gothic', 'assets/cosmetics/backdrops/gothic-cathedral-town.webp', 'assets/cosmetics/dividers/gothic-ash-divider.svg', 'assets/cosmetics/cursors/gothic-dagger.svg', 'First Hearth Sovereign', 'legendary'],
+        ];
+
+        $sort = 100;
+        foreach ($archetypes as $a) {
+            list($key, $label, $style, $bg_path, $div_path, $cur_path, $epithet, $rarity) = $a;
+            $items[] = $free_item("backdrop-{$key}", sprintf(__('%s Backdrop', 'default'), $label), 'profile_backdrop', $rarity, $key, ['asset_path' => $bg_path, 'style' => $style], $sort++);
+            $items[] = $free_item("container-{$key}", sprintf(__('%s Container Style', 'default'), $label), 'container_style', $rarity, $key, ['style' => $style], $sort++);
+            $items[] = $free_item("nameplate-{$key}", sprintf(__('%s Nameplate Kit', 'default'), $label), 'nameplate_kit', $rarity, $key, ['style' => $style, 'epithet' => $epithet], $sort++);
+            $items[] = $free_item("shelf-{$key}", sprintf(__('%s Shelf & Spines', 'default'), $label), 'shelf_style', $rarity, $key, ['style' => $style], $sort++);
+            $items[] = $free_item("spotlight-{$key}", sprintf(__('%s Spotlight Halo', 'default'), $label), 'spotlight_fx', $rarity, $key, ['style' => $style], $sort++);
+            $items[] = $free_item("fx-{$key}", sprintf(__('%s Cursor & FX Kit', 'default'), $label), 'interaction_fx', $rarity, $key, ['asset_path' => $cur_path, 'style' => $style], $sort++);
+            $items[] = $free_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $rarity, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
+        }
 
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
@@ -351,11 +484,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 4, false);
+        update_option('hw_cosmetics_seed_v', 5, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 4 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 5 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
@@ -386,6 +519,8 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         $frame_url = (in_array($category, ['avatar_frame', 'border'], true) && !empty($meta['image_url']))
             ? (string) $meta['image_url']
             : '';
+        $image_url = !empty($meta['image_url']) ? (string) $meta['image_url'] : '';
+        $badge_url = ($category === 'badge' && $image_url !== '') ? $image_url : '';
         return [
             'id' => (int) ($row['id'] ?? 0),
             'slug' => (string) ($row['slug'] ?? ''),
@@ -403,6 +538,8 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
             'season_key' => (string) ($row['season_key'] ?? ''),
             'asset_key' => (string) ($row['asset_key'] ?? ''),
             'frame_url' => $frame_url,
+            'badge_url' => $badge_url,
+            'image_url' => $image_url,
             'meta' => $meta,
             'is_active' => !empty($row['is_active']),
             'sort_order' => (int) ($row['sort_order'] ?? 0),
@@ -671,6 +808,12 @@ if (!function_exists('hw_cosmetics_equip')) {
         $item = hw_cosmetics_get_item($item_id);
         if (!$item) {
             return ['ok' => false, 'message' => __('Item not found.', 'default')];
+        }
+        if (!hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
+            $is_free_item = (($item['source_type'] ?? '') === 'free' && (int) ($item['price'] ?? 0) === 0);
+            if ($is_free_item && function_exists('hw_cosmetics_grant_item')) {
+                hw_cosmetics_grant_item($user_id, (int) $item['id'], 'free_claim');
+            }
         }
         if (!hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
             return ['ok' => false, 'message' => __('You do not own this item.', 'default')];
@@ -1184,6 +1327,23 @@ if (!function_exists('hw_cosmetics_equip_pack')) {
             return ['ok' => false, 'message' => __('You do not own this pack.', 'default')];
         }
         hw_cosmetic_pack_set($user_id, $pack_id);
+        // Clear stale individual slot overrides so the newly equipped Grand Bundle
+        // applies cleanly across every slot (including avatar_frame); users can still
+        // mix-and-match individual overrides on top of the bundle afterwards.
+        $bundle_slots = [
+            'avatar_frame',
+            'border',
+            'profile_backdrop',
+            'container_style',
+            'nameplate_kit',
+            'shelf_style',
+            'spotlight_fx',
+            'interaction_fx',
+            'reader_kit',
+        ];
+        foreach ($bundle_slots as $slot_key) {
+            hw_cosmetics_unequip($user_id, $slot_key);
+        }
         return ['ok' => true, 'pack_id' => $pack_id];
     }
 }
@@ -1228,6 +1388,51 @@ if (!function_exists('hw_cosmetics_username_effect')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_badge_svg')) {
+    /**
+     * Editorial Clay SVG emblem for badges without a raster/external SVG file.
+     * Uses currentColor and Clay CSS tokens so Dark & Light parity stay crisp.
+     *
+     * @param string $asset_key
+     * @param int    $size
+     * @return string
+     */
+    function hw_cosmetics_badge_svg($asset_key, $size = 20) {
+        $key = sanitize_key((string) $asset_key);
+        $size = max(14, min(64, (int) $size));
+        if ($key === 'creator-hearth' || $key === 'creator_hearth') {
+            return sprintf(
+                '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--creator-hearth" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+                . '<polygon points="18,2.5 31,9.8 31,26.2 18,33.5 5,26.2 5,9.8" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+                . '<polygon points="18,6.2 27.5,11.6 27.5,24.4 18,29.8 8.5,24.4 8.5,11.6" fill="none" stroke="var(--cline)" stroke-width="1"/>'
+                . '<path d="M18 9.2C21.4 13.6 23 17 22 20.6C21.2 23.4 19.6 24.8 18 24.8C16.4 24.8 14.8 23.4 14 20.6C13 17 14.6 13.6 18 9.2Z" fill="var(--cbtn)"/>'
+                . '<path d="M18 14.2L20.4 20.6L18 23.2L15.6 20.6L18 14.2Z" fill="var(--pri-ink)" opacity="0.9"/>'
+                . '<circle cx="18" cy="19.6" r="1.15" fill="var(--cbtn)"/>'
+                . '</svg>',
+                $size
+            );
+        }
+        if ($key === 'spark-reader' || $key === 'spark_reader') {
+            return sprintf(
+                '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--spark-reader" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+                . '<circle cx="18" cy="18" r="15.5" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+                . '<path d="M9.5 23.2C12.2 21.8 15.2 21.8 18 23.5C20.8 21.8 23.8 21.8 26.5 23.2V14.8C23.8 13.5 20.8 13.7 18 15.6C15.2 13.7 12.2 13.5 9.5 14.8V23.2Z" fill="var(--surface)" stroke="var(--clink)" stroke-width="1.5" stroke-linejoin="round"/>'
+                . '<path d="M18 15.6V23.5" stroke="var(--cline)" stroke-width="1.2"/>'
+                . '<path d="M18 5.8L19.4 9.6L23.2 11L19.4 12.4L18 16.2L16.6 12.4L12.8 11L16.6 9.6L18 5.8Z" fill="var(--cbtn)"/>'
+                . '</svg>',
+                $size
+            );
+        }
+        return sprintf(
+            '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--seal" width="%1$d" height="%1$d" viewBox="0 0 36 36" fill="none" aria-hidden="true">'
+            . '<polygon points="18,3 30.5,10.2 30.5,25.8 18,33 5.5,25.8 5.5,10.2" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>'
+            . '<path d="M18 9L20.4 15.6L27 18L20.4 20.4L18 27L15.6 20.4L9 18L15.6 15.6L18 9Z" fill="var(--cbtn)"/>'
+            . '</svg>',
+            $size
+        );
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_badge')) {
     function hw_cosmetics_render_badge($user_id) {
         $item = hw_cosmetics_equipped_item($user_id, 'badge');
@@ -1253,10 +1458,12 @@ if (!function_exists('hw_cosmetics_render_badge')) {
                 $url
             );
         } else {
+            $svg = hw_cosmetics_badge_svg($key, 18);
             $html .= sprintf(
-                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--glyph" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+                '<span class="hw-cosmetic-badge hw-cosmetic-badge--%1$s hw-cosmetic-badge--svg" title="%2$s" aria-hidden="true">%3$s</span><span class="screen-reader-text">%2$s</span>',
                 $key,
-                esc_html($label)
+                esc_attr($label),
+                $svg
             );
         }
         return $html;

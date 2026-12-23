@@ -349,28 +349,50 @@ html body.hw-library-react-shell {
 }
 .hw-library-app .cplank .top {
   position: absolute;
+  z-index: 2;
   left: 0;
   right: 0;
   top: 0;
   height: var(--pt);
-  background: var(--ledge-edge);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent), color-mix(in srgb, var(--ledge-edge) 24%, transparent) 50%, color-mix(in srgb, var(--ledge-edge) 8%, transparent)),
+    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 82%, var(--ledge-edge)));
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 74%, transparent);
   clip-path: none;
 }
 .hw-library-app .cplank .lip {
   position: absolute;
+  z-index: 2;
   left: 0;
   right: 0;
   top: var(--pt);
   bottom: 0;
   height: auto;
-  background: var(--ledge);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 0%, transparent 5%, transparent 95%, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ledge-edge) 22%, var(--ledge)) 0%, var(--ledge) 26%, var(--ledge-shade) 78%, var(--ledge-drop) 100%);
   border: 0;
   border-radius: 0 0 var(--r-plank) var(--r-plank);
-  box-shadow: var(--ledge-depth);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 28%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--ledge-drop) 88%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--shade-clay) 70%, transparent),
+    0 11px 20px -6px color-mix(in srgb, var(--shade-clay) 56%, transparent);
+  overflow: hidden;
+}
+.hw-library-app .cplank .lip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.24' numOctaves='3' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='48' filter='url(%23w)' opacity='0.65'/%3E%3C/svg%3E");
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .hw-library-app .cplank::after,
-.hw-library-app .cplank :is(.top, .lip)::before,
-.hw-library-app .cplank :is(.top, .lip)::after { content: none; }
+.hw-library-app .cplank .top::before,
+.hw-library-app .cplank .top::after,
+.hw-library-app .cplank .lip::before { content: none; }
 
 /* Covers — shared CoverFace, uniform 2/3, no letterbox. */
 .hw-library-app .ccv {
@@ -778,7 +800,7 @@ html body.hw-library-react-shell {
 }
 .hw-library-app .hw-lib-weekly__grid {
   display: grid;
-  grid-template-columns: 0.92fr 1.6fr 0.98fr;
+  grid-template-columns: 0.92fr 1.65fr 0.96fr;
   gap: 16px;
   align-items: stretch;
 }
@@ -862,106 +884,132 @@ html body.hw-library-react-shell {
   font: 600 11px/1 var(--ui);
 }
 
-/* Center card: Tiered Animated Reading Streak Ring + Weekly Volume Stack */
+/* Center card: Living 5-Tier Flame, Ember Milestone Trail & Bare-Text Volume Stack */
+.hw-library-app .hw-lib-streak {
+  position: relative;
+  overflow: hidden;
+  gap: 10px;
+}
+.hw-library-app .hw-lib-streak::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 8px;
+  width: 240px;
+  height: 190px;
+  background: radial-gradient(
+    circle at 38% 55%,
+    color-mix(in srgb, var(--cbtn) 22%, transparent) 0%,
+    color-mix(in srgb, var(--clink) 8%, transparent) 44%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.hw-library-app .hw-lib-streak--kindling::before { opacity: 0.55; }
+.hw-library-app .hw-lib-streak--flame::before { opacity: 0.78; }
+.hw-library-app .hw-lib-streak--blaze::before { opacity: 1; }
+.hw-library-app .hw-lib-streak--wildfire::before {
+  opacity: 1;
+  background: radial-gradient(
+    circle at 38% 55%,
+    color-mix(in srgb, var(--gold) 28%, transparent) 0%,
+    color-mix(in srgb, var(--cbtn) 14%, transparent) 46%,
+    transparent 74%
+  );
+}
+.hw-library-app .hw-lib-streak .hw-lib-stat-card__top {
+  position: relative;
+  z-index: 2;
+}
 .hw-library-app .hw-lib-streak__hist-pill {
   min-height: 28px;
   padding: 4px 11px;
   font-size: 11.5px;
 }
-.hw-library-app .hw-lib-streak__meta {
-  color: var(--faint);
-  font: 600 11px/1.2 var(--ui);
-}
 .hw-library-app .hw-lib-streak__body {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 22px;
-  align-items: center;
-}
-.hw-library-app .hw-lib-ring-wrap {
   position: relative;
-  width: 128px;
-  height: 128px;
-  margin-inline: auto;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 0.82fr);
+  gap: 20px;
+  align-items: stretch;
+  flex: 1;
+}
+.hw-library-app .hw-lib-streak__left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 18px;
+  border-right: 1px solid var(--cline);
+  min-width: 0;
+}
+.hw-library-app .hw-lib-streak__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hw-library-app .hw-lib-flame {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--hw-radius-pill);
-  background: radial-gradient(circle, color-mix(in srgb, var(--surface) 92%, var(--cbtn) 8%) 0%, var(--well) 74%);
-  box-shadow: var(--recess);
+  margin: -6px 0 -4px -6px;
 }
-.hw-library-app .hw-lib-ring__aura {
+.hw-library-app .hw-lib-flame__aura {
   position: absolute;
-  inset: -6px;
+  inset: -8px;
   border-radius: var(--hw-radius-pill);
-  background: radial-gradient(circle, color-mix(in srgb, var(--cbtn) 34%, transparent) 0%, color-mix(in srgb, var(--clink) 14%, transparent) 46%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--cbtn) 30%, transparent) 0%,
+    color-mix(in srgb, var(--clink) 12%, transparent) 46%,
+    transparent 72%
+  );
   pointer-events: none;
   opacity: 0;
 }
-.hw-library-app .hw-lib-streak--kindling .hw-lib-ring__aura {
-  opacity: 0.78;
+.hw-library-app .hw-lib-streak--kindling .hw-lib-flame__aura {
+  opacity: 0.65;
   animation: hw-streak-breathe 3.4s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-streak--flame .hw-lib-ring__aura {
-  opacity: 1;
+.hw-library-app .hw-lib-streak--flame .hw-lib-flame__aura {
+  opacity: 0.85;
   animation: hw-streak-breathe 2.4s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-streak--blaze .hw-lib-ring__aura,
-.hw-library-app .hw-lib-streak--wildfire .hw-lib-ring__aura {
-  inset: -10px;
+.hw-library-app .hw-lib-streak--blaze .hw-lib-flame__aura,
+.hw-library-app .hw-lib-streak--wildfire .hw-lib-flame__aura {
   opacity: 1;
-  background: radial-gradient(circle, color-mix(in srgb, var(--clink) 52%, transparent) 0%, color-mix(in srgb, var(--cbtn) 28%, transparent) 48%, transparent 76%);
   animation: hw-streak-blaze-pulse 1.8s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-ring__corona {
-  position: absolute;
-  inset: -6px;
-  border-radius: var(--hw-radius-pill);
-  border: 2px dashed color-mix(in srgb, var(--clink) 68%, transparent);
-  pointer-events: none;
-  animation: hw-streak-spin 14s linear infinite;
-}
-.hw-library-app .hw-lib-streak--wildfire .hw-lib-ring__corona {
-  border-style: double;
-  border-width: 3px;
-  border-color: color-mix(in srgb, var(--paper) 75%, var(--cbtn));
-  animation: hw-streak-spin 8s linear infinite;
-}
-.hw-library-app .hw-lib-ring {
-  width: 120px;
-  height: 120px;
+.hw-library-app .hw-lib-flame__svg {
+  width: 96px;
+  height: 92px;
   position: relative;
   z-index: 1;
   overflow: visible;
 }
-.hw-library-app .hw-lib-ring__track {
-  stroke: color-mix(in srgb, var(--text) 12%, var(--surface));
-  stroke-width: 7;
+.hw-library-app .hw-lib-flame__tongue {
+  transform-origin: 60px 100px;
 }
-.hw-library-app .hw-lib-ring__glow-arc {
-  stroke-width: 12;
-  opacity: 0.34;
-  filter: blur(4px);
+.hw-library-app .hw-lib-streak--kindling .hw-lib-flame__tongue {
+  animation: hw-flame-sway 3.2s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-ring__arc {
-  stroke-width: 7.5;
-  transition: stroke-dashoffset 0.55s ease;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cbtn) 75%, transparent));
+.hw-library-app .hw-lib-streak--flame .hw-lib-flame__tongue {
+  animation: hw-flame-sway 2.4s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-ring__tip {
-  filter: drop-shadow(0 0 6px var(--cbtn));
+.hw-library-app .hw-lib-streak--blaze .hw-lib-flame__tongue {
+  animation: hw-flame-roar 1.85s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-streak--blaze .hw-lib-ring__arc,
-.hw-library-app .hw-lib-streak--wildfire .hw-lib-ring__arc {
-  stroke-width: 8.5;
-  filter: drop-shadow(0 0 10px var(--cbtn));
+.hw-library-app .hw-lib-streak--wildfire .hw-lib-flame__tongue {
+  animation: hw-flame-wild 1.45s ease-in-out infinite;
 }
-.hw-library-app .hw-lib-ring__orbit {
-  stroke: color-mix(in srgb, var(--clink) 52%, transparent);
-  stroke-width: 1.5;
-  transform-origin: 56px 56px;
-  animation: hw-streak-spin 22s linear infinite reverse;
-}
-.hw-library-app .hw-lib-ring__sparks {
+.hw-library-app .hw-lib-flame__sparks {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -976,47 +1024,179 @@ html body.hw-library-react-shell {
   opacity: 0;
   animation: hw-ember-rise 2.4s ease-out infinite;
 }
-.hw-library-app .hw-streak-ember--1 { left: 22%; bottom: 26%; animation-delay: 0s; }
-.hw-library-app .hw-streak-ember--2 { left: 76%; bottom: 30%; animation-delay: 0.7s; }
-.hw-library-app .hw-streak-ember--3 { left: 50%; bottom: 18%; animation-delay: 1.4s; }
-.hw-library-app .hw-streak-ember--4 { left: 32%; bottom: 20%; width: 5px; height: 5px; background: var(--paper); animation-delay: 0.35s; }
-.hw-library-app .hw-streak-ember--5 { left: 66%; bottom: 22%; width: 5px; height: 5px; background: var(--cbtn); animation-delay: 1.1s; }
+.hw-library-app .hw-streak-ember--1 { left: 26%; bottom: 26%; animation-delay: 0s; }
+.hw-library-app .hw-streak-ember--2 { left: 72%; bottom: 30%; animation-delay: 0.75s; }
+.hw-library-app .hw-streak-ember--3 { left: 48%; bottom: 20%; animation-delay: 1.4s; }
+.hw-library-app .hw-streak-ember--4 { left: 32%; bottom: 22%; width: 5px; height: 5px; background: var(--gold); animation-delay: 0.35s; }
+.hw-library-app .hw-streak-ember--5 { left: 66%; bottom: 24%; width: 5px; height: 5px; background: var(--cbtn); animation-delay: 1.1s; }
+.hw-library-app .hw-streak-ember--6 { left: 54%; bottom: 18%; width: 4px; height: 4px; background: var(--paper); animation-delay: 1.75s; }
 
-.hw-library-app .hw-lib-ring__center {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
+.hw-library-app .hw-lib-streak__readout {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 1px;
+  gap: 6px;
+  min-width: 0;
 }
-.hw-library-app .hw-lib-ring__num {
-  font: 600 32px/0.95 var(--disp);
+.hw-library-app .hw-lib-streak__numline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hw-library-app .hw-lib-streak__num {
+  font: 600 48px/0.88 var(--disp);
   color: var(--text);
 }
-.hw-library-app .hw-lib-ring__unit {
-  font: 600 11px/1.1 var(--ui);
+.hw-library-app .hw-lib-streak__unit {
+  font: 500 17px/1 var(--acc);
+  font-style: italic;
   color: var(--muted);
 }
-.hw-library-app .hw-lib-ring__tier {
-  margin-top: 2px;
-  font: 700 10px/1 var(--ui);
+.hw-library-app .hw-lib-streak__subrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hw-library-app .hw-lib-streak__tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--cbtn) 22%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--clink) 40%, transparent);
+  color: var(--text);
+  font: 700 11px/1.15 var(--ui);
+}
+.hw-library-app .hw-lib-streak--dormant .hw-lib-streak__tier-pill {
+  background: var(--surface);
+  border-color: var(--cline);
+  color: var(--muted);
+}
+.hw-library-app .hw-lib-streak__tier-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-plank);
+  transform: rotate(45deg);
+  background: var(--gold);
+  flex: none;
+}
+.hw-library-app .hw-lib-streak--dormant .hw-lib-streak__tier-dot {
+  background: var(--faint);
+}
+.hw-library-app .hw-lib-streak__meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11.5px/1 var(--ui);
+  color: var(--muted);
+}
+.hw-library-app .hw-lib-streak__meta-chip b {
+  color: var(--text);
+}
+.hw-library-app .hw-lib-streak__meta-chip--best svg {
+  color: var(--gold);
+}
+.hw-library-app .hw-lib-streak__meta-chip--freeze svg {
+  color: var(--info);
+}
+
+/* Sculpted Ember-Trail Milestone Track */
+.hw-library-app .hw-lib-trail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hw-library-app .hw-lib-trail__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 600 11.5px/1.1 var(--ui);
+  color: var(--muted);
+}
+.hw-library-app .hw-lib-trail__top b {
   color: var(--clink);
+  font-weight: 700;
+}
+.hw-library-app .hw-lib-trail__rail {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+.hw-library-app .hw-lib-trail__bg {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 5px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--surface);
+  box-shadow: var(--recess);
+}
+.hw-library-app .hw-lib-trail__fill {
+  position: absolute;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  height: 5px;
+  border-radius: var(--hw-radius-pill);
+  background: linear-gradient(90deg, var(--pri-bot) 0%, var(--pri-top) 60%, var(--gold) 100%);
+  transition: width 0.45s ease;
+}
+.hw-library-app .hw-lib-trail__nodes {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hw-library-app .hw-lib-trail__node {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-plank);
+  transform: rotate(45deg);
+  background: var(--surface);
+  border: 1.5px solid var(--cline);
+}
+.hw-library-app .hw-lib-trail__node.is-lit {
+  background: linear-gradient(135deg, var(--gold), var(--cbtn));
+  border-color: var(--paper);
+}
+.hw-library-app .hw-lib-trail__node.is-active {
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, var(--paper), var(--gold));
+  border-color: var(--paper);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 75%, transparent);
+}
+.hw-library-app .hw-lib-trail__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font: 600 10px/1.1 var(--ui);
+  color: var(--faint);
+}
+.hw-library-app .hw-lib-trail__labels .is-lit {
+  color: var(--muted);
+}
+.hw-library-app .hw-lib-trail__labels .is-active {
+  color: var(--clink);
+  font-weight: 700;
 }
 
 .hw-library-app .hw-lib-vol {
   margin: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .hw-library-app .hw-lib-vol__row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--cline);
 }
 .hw-library-app .hw-lib-vol__row:last-child {
@@ -1044,19 +1224,16 @@ html body.hw-library-react-shell {
 .hw-library-app .hw-lib-path__head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .hw-library-app .hw-lib-path__seal {
-  width: 44px;
-  height: 44px;
+  width: 62px;
+  height: 62px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--hw-radius-pill);
-  background: var(--surface);
-  border: 1px solid var(--cline);
-  color: var(--clink);
-  box-shadow: var(--raised);
+  overflow: visible;
+  margin: -4px 0 -4px -4px;
 }
 .hw-library-app .hw-lib-path__rank {
   font: 600 22px/1.1 var(--disp);
@@ -1246,9 +1423,23 @@ html body.hw-library-react-shell {
   0%, 100% { transform: scale(0.96); opacity: 0.85; }
   50% { transform: scale(1.12); opacity: 1; }
 }
-@keyframes hw-streak-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes hw-flame-sway {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  35% { transform: scale(0.985, 1.03) skewX(-1.4deg); }
+  70% { transform: scale(1.015, 0.985) skewX(1.2deg); }
+}
+@keyframes hw-flame-roar {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.97, 1.055) skewX(-2.2deg); }
+  55% { transform: scale(1.03, 0.97) skewX(2deg); }
+  80% { transform: scale(0.99, 1.035) skewX(-1.2deg); }
+}
+@keyframes hw-flame-wild {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  20% { transform: scale(0.96, 1.075) skewX(-3deg); }
+  45% { transform: scale(1.04, 0.96) skewX(2.8deg); }
+  70% { transform: scale(0.975, 1.055) skewX(-2.2deg); }
+  88% { transform: scale(1.025, 0.99) skewX(1.6deg); }
 }
 @keyframes hw-ember-rise {
   0% { transform: translateY(0) scale(0.7); opacity: 0; }
@@ -1257,9 +1448,8 @@ html body.hw-library-react-shell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-library-app .hw-lib-ring__aura,
-  .hw-library-app .hw-lib-ring__corona,
-  .hw-library-app .hw-lib-ring__orbit,
+  .hw-library-app .hw-lib-flame__aura,
+  .hw-library-app .hw-lib-flame__tongue,
   .hw-library-app .hw-streak-ember {
     animation: none;
   }

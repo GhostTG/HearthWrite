@@ -114,22 +114,9 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
         $tiles = function_exists('hw_ad_stories_kpi_tiles') ? hw_ad_stories_kpi_tiles($stories) : [];
 
         $care = [];
-        $ready = null;
-        $ready_score = -1;
         foreach ($stories as $story) {
             $status = (string) ($story['status'] ?? '');
-            if ($status === 'draft' && function_exists('hw_ad_stories_publish_checks')) {
-                $checks = hw_ad_stories_publish_checks($story);
-                $done = 0;
-                foreach ($checks as $check) {
-                    if (!empty($check['done'])) {
-                        $done++;
-                    }
-                }
-                if ($done > $ready_score) {
-                    $ready_score = $done;
-                    $ready = ['story' => $story, 'checks' => $checks, 'done' => $done];
-                }
+            if ($status === 'draft') {
                 continue;
             }
             $reason = function_exists('hw_ad_stories_care_line') ? hw_ad_stories_care_line($story) : '';
@@ -148,7 +135,6 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                 $care_visible++;
             }
         }
-        $show_ready = is_array($ready) && ($initial_status === 'all' || $initial_status === 'draft');
 
         $payload = function_exists('hw_studio_top_stories_payload')
             ? hw_studio_top_stories_payload($stories, 'wall')
@@ -306,72 +292,31 @@ if (!function_exists('hw_author_dashboard_render_stories')) {
                 <?php endif; ?>
             </section>
 
-            <?php if ($care || is_array($ready)) : ?>
-                <div class="hw-stories-split" data-hw-stories-split<?php echo ($care_visible === 0 && !$show_ready) ? ' hidden' : ''; ?>>
-                    <?php if ($care) : ?>
-                        <section class="lib-slab hw-studio-slab" data-hw-stories-care aria-label="<?php esc_attr_e('Need care', 'default'); ?>"<?php echo $care_visible === 0 ? ' hidden' : ''; ?>>
-                            <header class="hw-studio-slab__head">
-                                <h2><?php esc_html_e('Need care', 'default'); ?></h2>
-                                <span class="hw-studio-count" data-hw-stories-care-count><?php echo esc_html(number_format_i18n($care_visible)); ?></span>
-                            </header>
-                            <div class="lib-well hw-studio-slab__well">
-                                <?php foreach ($care as $item) :
-                                    $story = $item['story'];
-                                    $add = (string) ($story['add_chapter_url'] ?? '');
-                                    ?>
-                                    <div class="hw-studio-row hw-studio-draft" data-hw-stories-care-row data-status="<?php echo esc_attr((string) ($story['status'] ?? '')); ?>"<?php echo empty($item['show']) ? ' hidden' : ''; ?>>
-                                        <span class="hw-studio-ico" aria-hidden="true"><?php echo hw_author_dashboard_icon('warning'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                                        <div class="hw-studio-row__copy">
-                                            <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
-                                            <p><?php echo esc_html((string) $item['reason']); ?></p>
-                                        </div>
-                                        <?php if ($add !== '') : ?>
-                                            <a class="cbtn" href="<?php echo esc_url($add); ?>"><?php esc_html_e('Add chapter', 'default'); ?></a>
-                                        <?php endif; ?>
+            <?php if ($care) : ?>
+                <div class="hw-stories-split" data-hw-stories-split<?php echo $care_visible === 0 ? ' hidden' : ''; ?>>
+                    <section class="lib-slab hw-studio-slab" data-hw-stories-care aria-label="<?php esc_attr_e('Need care', 'default'); ?>"<?php echo $care_visible === 0 ? ' hidden' : ''; ?>>
+                        <header class="hw-studio-slab__head">
+                            <h2><?php esc_html_e('Need care', 'default'); ?></h2>
+                            <span class="hw-studio-count" data-hw-stories-care-count><?php echo esc_html(number_format_i18n($care_visible)); ?></span>
+                        </header>
+                        <div class="lib-well hw-studio-slab__well">
+                            <?php foreach ($care as $item) :
+                                $story = $item['story'];
+                                $add = (string) ($story['add_chapter_url'] ?? '');
+                                ?>
+                                <div class="hw-studio-row hw-studio-draft" data-hw-stories-care-row data-status="<?php echo esc_attr((string) ($story['status'] ?? '')); ?>"<?php echo empty($item['show']) ? ' hidden' : ''; ?>>
+                                    <span class="hw-studio-ico" aria-hidden="true"><?php echo hw_author_dashboard_icon('warning'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                    <div class="hw-studio-row__copy">
+                                        <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
+                                        <p><?php echo esc_html((string) $item['reason']); ?></p>
                                     </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif; ?>
-                    <?php if (is_array($ready)) :
-                        $story = $ready['story'];
-                        $checks = $ready['checks'];
-                        $done = (int) $ready['done'];
-                        $manage = (string) ($story['manage_url'] ?? '');
-                        $pct = (int) round(($done / 6) * 100);
-                        ?>
-                        <section class="lib-slab hw-studio-slab" data-hw-stories-ready data-status="<?php echo esc_attr((string) ($story['status'] ?? 'draft')); ?>" aria-label="<?php esc_attr_e('Ready to publish', 'default'); ?>"<?php echo $show_ready ? '' : ' hidden'; ?>>
-                            <header class="hw-studio-slab__head">
-                                <h2><?php esc_html_e('Ready to publish', 'default'); ?></h2>
-                                <?php if ($manage !== '') : ?>
-                                    <a class="cbtn" href="<?php echo esc_url($manage); ?>"><?php esc_html_e('Manage →', 'default'); ?></a>
-                                <?php endif; ?>
-                            </header>
-                            <div class="lib-well hw-studio-slab__well hw-stories-ready">
-                                <h3><?php echo esc_html((string) ($story['title'] ?? '')); ?></h3>
-                                <p class="hw-stories-meta">
-                                    <?php
-                                    echo esc_html(sprintf(
-                                        /* translators: %d: checks completed out of 6 */
-                                        __('Draft · %d of 6 done', 'default'),
-                                        $done
-                                    ));
-                                    ?>
-                                </p>
-                                <div class="hw-studio-bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="<?php echo esc_attr((string) $done); ?>" aria-label="<?php esc_attr_e('Publish checklist', 'default'); ?>">
-                                    <span style="width:<?php echo esc_attr((string) $pct); ?>%"></span>
+                                    <?php if ($add !== '') : ?>
+                                        <a class="cbtn" href="<?php echo esc_url($add); ?>"><?php esc_html_e('Add chapter', 'default'); ?></a>
+                                    <?php endif; ?>
                                 </div>
-                                <div class="hw-stories-checks">
-                                    <?php foreach ($checks as $check) : ?>
-                                        <p class="hw-stories-check<?php echo !empty($check['done']) ? ' is-done' : ''; ?>">
-                                            <i aria-hidden="true"></i>
-                                            <span><?php echo esc_html((string) $check['label']); ?></span>
-                                        </p>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </section>
-                    <?php endif; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
                 </div>
             <?php endif; ?>
         </div>

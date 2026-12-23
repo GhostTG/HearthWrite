@@ -1,17 +1,48 @@
+import { useId } from "react";
+import { BadgeSeal } from "../../shared/h3/BadgeSeal";
+import type { BadgeTier } from "../../shared/h3/badgeSymbols";
 import type { LibraryWeeklyStatsDTO } from "../../types/library";
 
+function parseReaderPathTier(tierLabel: string): BadgeTier {
+  const upper = (tierLabel || "").toUpperCase();
+  if (/\bIV\b|\bV\b|\b4\b|\b5\b/.test(upper)) return 4;
+  if (/\bIII\b|\b3\b/.test(upper)) return 3;
+  if (/\bII\b|\b2\b/.test(upper)) return 2;
+  return 1;
+}
+
+type StreakTierId = "dormant" | "kindling" | "flame" | "blaze" | "wildfire";
+
 type StreakTier = {
-  id: "dormant" | "kindling" | "flame" | "blaze" | "wildfire";
+  id: StreakTierId;
   label: string;
+  nextLabel: string;
   milestoneTarget: number;
 };
 
 function getStreakTier(days: number): StreakTier {
-  if (days >= 30) return { id: "wildfire", label: "Wildfire", milestoneTarget: Math.max(60, Math.ceil(days / 30) * 30) };
-  if (days >= 14) return { id: "blaze", label: "Blazing Hearth", milestoneTarget: 30 };
-  if (days >= 7) return { id: "flame", label: "Steady Flame", milestoneTarget: 14 };
-  if (days >= 1) return { id: "kindling", label: "Kindling", milestoneTarget: 7 };
-  return { id: "dormant", label: "Unlit", milestoneTarget: 7 };
+  if (days >= 30) {
+    return { id: "wildfire", label: "Wildfire", nextLabel: "Wildfire Crown", milestoneTarget: 30 };
+  }
+  if (days >= 14) {
+    return { id: "blaze", label: "Blazing Hearth", nextLabel: "Next: Wildfire", milestoneTarget: 30 };
+  }
+  if (days >= 7) {
+    return { id: "flame", label: "Steady Flame", nextLabel: "Next: Blazing Hearth", milestoneTarget: 14 };
+  }
+  if (days >= 1) {
+    return { id: "kindling", label: "Kindling", nextLabel: "Next: Steady Flame", milestoneTarget: 7 };
+  }
+  return { id: "dormant", label: "Unlit", nextLabel: "Next: Kindling", milestoneTarget: 1 };
+}
+
+/** Map streak days smoothly onto the 4-node ember trail (Kindling 1d -> Steady 7d -> Blazing 14d -> Wildfire 30d). */
+function getEmberTrailPct(days: number): number {
+  if (days <= 0) return 0;
+  if (days < 7) return ((days - 1) / 6) * 33.33;
+  if (days < 14) return 33.33 + ((days - 7) / 7) * 33.33;
+  if (days < 30) return 66.66 + ((days - 14) / 16) * 33.34;
+  return 100;
 }
 
 function formatCompactWords(words: number): string {
@@ -49,6 +80,222 @@ const DEFAULT_STATS: LibraryWeeklyStatsDTO = {
   },
 };
 
+const TRAIL_NODES = [
+  { id: "kindling" as const, label: "Kindling", threshold: 1 },
+  { id: "flame" as const, label: "Steady Flame", threshold: 7 },
+  { id: "blaze" as const, label: "Blazing · 14d", threshold: 14 },
+  { id: "wildfire" as const, label: "Wildfire · 30d", threshold: 30 },
+];
+
+function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
+  const bedId = `hw-fbed-${uid}`;
+  const outerId = `hw-fout-${uid}`;
+  const midId = `hw-fmid-${uid}`;
+  const coreId = `hw-fcore-${uid}`;
+  const wildId = `hw-fwild-${uid}`;
+  const glowId = `hw-fglow-${uid}`;
+
+  const bedRx = tier === "wildfire" ? 42 : tier === "blaze" ? 36 : 30;
+  const blurStd = tier === "wildfire" ? 5.5 : tier === "blaze" ? 4.2 : 2.8;
+
+  return (
+    <svg
+      viewBox="0 0 120 116"
+      className={`hw-lib-flame__svg hw-lib-flame__svg--${tier}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={bedId} cx="50%" cy="50%" r="50%">
+          <stop
+            offset="0%"
+            stopColor={tier === "dormant" ? "#3b2a22" : tier === "wildfire" ? "#ffbe6b" : "#f0813c"}
+            stopOpacity={tier === "dormant" ? 0.45 : 0.95}
+          />
+          <stop
+            offset="55%"
+            stopColor={tier === "dormant" ? "#221611" : "#b8431b"}
+            stopOpacity={tier === "dormant" ? 0.3 : 0.6}
+          />
+          <stop offset="100%" stopColor="#140d0a" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={outerId} x1="60" y1="12" x2="60" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffd580" />
+          <stop offset="28%" stopColor="#f58238" />
+          <stop offset="68%" stopColor="#c9441c" />
+          <stop offset="100%" stopColor="#6b1a09" />
+        </linearGradient>
+        <linearGradient id={midId} x1="60" y1="26" x2="60" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fff6db" />
+          <stop offset="42%" stopColor="#ffba5c" />
+          <stop offset="85%" stopColor="#df5824" />
+          <stop offset="100%" stopColor="#962a0f" />
+        </linearGradient>
+        <linearGradient id={coreId} x1="60" y1="48" x2="60" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor="#ffeab8" />
+          <stop offset="100%" stopColor="#f79b4d" />
+        </linearGradient>
+        <linearGradient id={wildId} x1="60" y1="4" x2="60" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fff8e0" />
+          <stop offset="22%" stopColor="#ffbe55" />
+          <stop offset="55%" stopColor="#e85c24" />
+          <stop offset="88%" stopColor="#9e240c" />
+          <stop offset="100%" stopColor="#521006" />
+        </linearGradient>
+        <filter id={glowId} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation={blurStd} result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Ambient heat halo for high tiers */}
+      {tier === "blaze" ? (
+        <ellipse cx="60" cy="68" rx="44" ry="42" fill={`url(#${bedId})`} opacity="0.45" />
+      ) : null}
+      {tier === "wildfire" ? (
+        <ellipse cx="60" cy="62" rx="52" ry="48" fill={`url(#${bedId})`} opacity="0.62" />
+      ) : null}
+
+      {/* Sculpted obsidian-and-coal ember bed */}
+      <ellipse cx="60" cy="103" rx={bedRx} ry="9" fill={`url(#${bedId})`} />
+      <path
+        d="M38 103 Q49 97 60 99 Q71 97 82 103 Q70 108 60 107 Q50 108 38 103 Z"
+        fill="#1e120d"
+        stroke={tier === "dormant" ? "#3b2920" : "#6e3b24"}
+        strokeWidth="0.9"
+      />
+      {tier === "dormant" ? (
+        <>
+          <path d="M51 102 L58 100 L64 103 L69 101" stroke="#7a3e24" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
+          <circle cx="58" cy="100" r="1.4" fill="#c95a2e" opacity="0.5" />
+          {/* Faint curling ash wisp */}
+          <path d="M59 95 C56 86 64 81 60 72 C58 67 61 63 63 59" fill="none" stroke="#6c564a" strokeWidth="1.6" strokeLinecap="round" opacity="0.42" />
+          <path d="M64 96 C67 89 62 84 65 78" fill="none" stroke="#5a473d" strokeWidth="1.2" strokeLinecap="round" opacity="0.32" />
+        </>
+      ) : (
+        <>
+          <path d="M46 102 Q53 98 60 101 Q67 98 74 102" stroke="#f28c4b" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
+          <ellipse cx="60" cy="101" rx={tier === "wildfire" ? 18 : 13} ry="3.2" fill="#ffbe6b" opacity={tier === "kindling" ? 0.45 : 0.75} />
+        </>
+      )}
+
+      {/* Tier 1: Kindling (1-6d) */}
+      {tier === "kindling" ? (
+        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+          <path
+            d="M60 54 C62 65 72 71 73 84 C73.5 93 67.5 100 60 100 C52.5 100 46.5 93 47 84 C48 75 53 70 55 63 C56.5 67 57.5 68 57.5 68 C57.5 68 58.2 60 60 54 Z"
+            fill={`url(#${outerId})`}
+          />
+          <path
+            d="M60 65 C62.5 73 68 78 68.2 86.5 C68.4 93 64.5 97.5 60 97.5 C55.5 97.5 51.6 93 51.8 86.5 C52 79.5 56.5 74 60 65 Z"
+            fill={`url(#${midId})`}
+          />
+          <polygon points="60,76 64.2,86 60,94 55.8,86" fill={`url(#${coreId})`} />
+        </g>
+      ) : null}
+
+      {/* Tier 2: Steady Flame (7-13d) */}
+      {tier === "flame" ? (
+        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+          <path d="M44 72 C40 80 41 91 48 97 C45 90 46 82 50 76 Z" fill={`url(#${outerId})`} opacity="0.88" />
+          <path
+            d="M61 32 C64 47 78 57 79 76 C79.5 90 71 100 60 100 C49 100 40.5 90 41 76 C42 62 51 54 53.5 43 C56 49 58 51 58 51 C58 51 58.5 40 61 32 Z"
+            fill={`url(#${outerId})`}
+          />
+          <path
+            d="M60 47 C64 59 73 66 73.5 80 C73.8 90 67.5 97.5 60 97.5 C52.5 97.5 46.2 90 46.5 80 C47 69 54.5 60 60 47 Z"
+            fill={`url(#${midId})`}
+          />
+          <polygon points="60,64 66.5,80 60,93 53.5,80" fill={`url(#${coreId})`} />
+          <polygon points="60,64 66.5,80 60,80" fill="#ffffff" opacity="0.5" />
+        </g>
+      ) : null}
+
+      {/* Tier 3: Blazing Hearth (14-29d) */}
+      {tier === "blaze" ? (
+        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+          <path d="M34 52 C29 66 32 84 44 96 C41 84 42 73 48 64 C42 66 38 61 34 52 Z" fill={`url(#${outerId})`} />
+          <path d="M87 48 C91 63 87 83 75 96 C79 84 78 72 72 62 C78 65 83 59 87 48 Z" fill={`url(#${outerId})`} />
+          <path
+            d="M58 14 C63 32 81 44 83 68 C84 86 74 100 60 100 C46 100 36 86 37 68 C38 52 49 41 51 27 C54 34 56 37 56 37 C56 37 55.5 23 58 14 Z"
+            fill={`url(#${outerId})`}
+          />
+          <path d="M68 24 C72 37 78 46 77 62 C74 53 69 47 65 40 C67 34 67.5 29 68 24 Z" fill={`url(#${midId})`} opacity="0.9" />
+          <path
+            d="M60 35 C66 50 76 60 76.5 76 C77 89 69.5 97.5 60 97.5 C50.5 97.5 43 89 43.5 76 C44 62 53 51 60 35 Z"
+            fill={`url(#${midId})`}
+          />
+          <polygon points="60,55 68.5,76 60,92 51.5,76" fill={`url(#${coreId})`} />
+          <polygon points="60,55 68.5,76 60,76" fill="#ffffff" opacity="0.55" />
+        </g>
+      ) : null}
+
+      {/* Tier 4: Wildfire (30+d) */}
+      {tier === "wildfire" ? (
+        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+          <path d="M22 44 C18 62 24 84 40 97 C34 83 34 70 41 58 C33 61 27 54 22 44 Z" fill={`url(#${wildId})`} />
+          <path d="M98 40 C102 59 95 83 79 97 C85 83 86 69 78 56 C86 60 93 52 98 40 Z" fill={`url(#${wildId})`} />
+          <path d="M36 22 C35 38 42 49 44 64 C37 54 32 45 31 35 C33 30 34.5 26 36 22 Z" fill={`url(#${wildId})`} />
+          <path d="M84 20 C86 36 79 48 76 63 C83 53 88 44 89 33 C87 28 85.5 24 84 20 Z" fill={`url(#${wildId})`} />
+          <path
+            d="M62 4 C68 25 87 39 89 65 C90 86 77 101 60 101 C43 101 30 86 31 65 C33 45 47 33 50 16 C54 25 57 29 57 29 C57 29 58 14 62 4 Z"
+            fill={`url(#${wildId})`}
+          />
+          <path
+            d="M60 22 C68 41 81 53 81.5 73 C82 88 72 98 60 98 C48 98 38 88 38.5 73 C39 55 51 42 60 22 Z"
+            fill={`url(#${midId})`}
+          />
+          <path d="M44 48 C48 59 51 67 50 78 C44 70 42 60 44 48 Z" fill="#fff0c2" opacity="0.65" />
+          <path d="M76 46 C72 58 69 66 70 78 C76 69 78 59 76 46 Z" fill="#fff0c2" opacity="0.65" />
+          <polygon points="60,44 71,72 60,92 49,72" fill={`url(#${coreId})`} />
+          <polygon points="60,44 71,72 60,72" fill="#ffffff" opacity="0.72" />
+        </g>
+      ) : null}
+
+      {/* Static accent sparks scaled by tier (animated CSS cinders float on top) */}
+      {tier === "kindling" ? (
+        <>
+          <circle cx="50" cy="52" r="1.7" fill="#ffd28a" opacity="0.85" />
+          <circle cx="71" cy="46" r="1.4" fill="#f58a42" opacity="0.7" />
+        </>
+      ) : null}
+      {tier === "flame" ? (
+        <>
+          <circle cx="43" cy="46" r="2" fill="#ffd28a" opacity="0.9" />
+          <circle cx="78" cy="39" r="1.8" fill="#ff9d57" opacity="0.8" />
+          <circle cx="54" cy="24" r="1.5" fill="#fff2cf" opacity="0.85" />
+          <polygon points="73,54 75,56.5 73,59 71,56.5" fill="#ffd28a" opacity="0.75" />
+        </>
+      ) : null}
+      {tier === "blaze" ? (
+        <>
+          <polygon points="36,36 38.5,39.5 36,43 33.5,39.5" fill="#ffd28a" opacity="0.95" />
+          <polygon points="84,32 86.5,35 84,38 81.5,35" fill="#ff9e52" opacity="0.9" />
+          <circle cx="48" cy="18" r="2.1" fill="#fff4d6" opacity="0.9" />
+          <circle cx="75" cy="16" r="1.7" fill="#ffd28a" opacity="0.8" />
+          <circle cx="28" cy="64" r="1.6" fill="#f58238" opacity="0.75" />
+          <circle cx="92" cy="60" r="1.8" fill="#ffd28a" opacity="0.8" />
+        </>
+      ) : null}
+      {tier === "wildfire" ? (
+        <>
+          <polygon points="24,26 27,30 24,34 21,30" fill="#fff2cf" />
+          <polygon points="96,22 99,26 96,30 93,26" fill="#ffd28a" />
+          <polygon points="44,10 46.5,13.5 44,17 41.5,13.5" fill="#ffffff" opacity="0.95" />
+          <polygon points="78,10 80.5,13 78,16 75.5,13" fill="#ffbe55" />
+          <circle cx="16" cy="58" r="2.2" fill="#ff9d57" opacity="0.9" />
+          <circle cx="104" cy="54" r="2.2" fill="#ffd28a" opacity="0.9" />
+          <circle cx="32" cy="14" r="1.8" fill="#f58238" opacity="0.85" />
+          <circle cx="88" cy="14" r="1.6" fill="#fff4d6" opacity="0.9" />
+        </>
+      ) : null}
+    </svg>
+  );
+}
+
 export function LibraryWeeklyDash({
   stats,
   onOpenStats,
@@ -60,6 +307,7 @@ export function LibraryWeeklyDash({
   onOpenActivity?: () => void;
   onOpenReadingHistory?: () => void;
 }) {
+  const flameUid = useId().replace(/:/g, "");
   const s = stats ?? DEFAULT_STATS;
   const maxMin = Math.max(1, ...s.minutes_by_day.map((d) => d.minutes));
   const peakIdx = s.minutes_by_day.reduce(
@@ -68,22 +316,16 @@ export function LibraryWeeklyDash({
   );
 
   const tier = getStreakTier(s.streak_current);
-  const ringR = 42;
-  const ringC = 2 * Math.PI * ringR;
-  const ringPct =
-    s.streak_current <= 0
-      ? 0
-      : Math.min(1, Math.max(0.18, s.streak_current / tier.milestoneTarget));
-  const ringOffset = ringC * (1 - ringPct);
-  // Leading ember tip coordinates on the ring circumference (starting at -90deg top)
-  const tipAngle = (ringPct * 360 - 90) * (Math.PI / 180);
-  const tipX = 56 + ringR * Math.cos(tipAngle);
-  const tipY = 56 + ringR * Math.sin(tipAngle);
-
+  const trailPct = getEmberTrailPct(s.streak_current);
   const sealPct = Math.max(
     0,
     Math.min(100, Math.round((s.reader_path.seal_current / Math.max(1, s.reader_path.seal_target)) * 100)),
   );
+
+  const trailReadout =
+    tier.id === "wildfire"
+      ? `${s.streak_current} days`
+      : `${s.streak_current} / ${tier.milestoneTarget} ${tier.milestoneTarget === 1 ? "day" : "days"}`;
 
   return (
     <section className="lib-slab hw-lib-weekly" data-hw-section="library.weekly" aria-label="This Week">
@@ -139,7 +381,7 @@ export function LibraryWeeklyDash({
           </div>
         </article>
 
-        {/* Center (1.6fr): Tiered Animated Reading Streak Ring + Hairline Weekly Volume Stack */}
+        {/* Center (1.65fr): Living 5-Tier Flame, Ember Milestone Trail & Hairline Volume Stack */}
         <article
           className={`md-well hw-lib-stat-card hw-lib-streak hw-lib-streak--${tier.id}`}
           data-streak-tier={tier.id}
@@ -158,79 +400,108 @@ export function LibraryWeeklyDash({
           </div>
 
           <div className="hw-lib-streak__body">
-            <div className="hw-lib-ring-wrap" aria-label={`${s.streak_current} day reading streak (${tier.label})`}>
-              <span className="hw-lib-ring__aura" aria-hidden="true" />
-              {tier.id === "blaze" || tier.id === "wildfire" ? (
-                <span className="hw-lib-ring__corona" aria-hidden="true" />
-              ) : null}
-              <svg className="hw-lib-ring" viewBox="0 0 112 112" aria-hidden="true">
-                <defs>
-                  <linearGradient id="hwStreakGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="var(--clink)" />
-                    <stop offset="55%" stopColor="var(--cbtn)" />
-                    <stop offset="100%" stopColor="var(--paper)" />
-                  </linearGradient>
-                  <linearGradient id="hwStreakWildGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="var(--cbtn)" />
-                    <stop offset="50%" stopColor="var(--clink)" />
-                    <stop offset="100%" stopColor="var(--paper)" />
-                  </linearGradient>
-                </defs>
-                {/* Base recessed track */}
-                <circle className="hw-lib-ring__track" cx="56" cy="56" r={ringR} fill="none" />
-                {/* Soft under-glow arc */}
-                {s.streak_current > 0 ? (
-                  <circle
-                    className="hw-lib-ring__glow-arc"
-                    cx="56"
-                    cy="56"
-                    r={ringR}
-                    fill="none"
-                    stroke="url(#hwStreakGrad)"
-                    strokeDasharray={ringC}
-                    strokeDashoffset={ringOffset}
-                    strokeLinecap="round"
-                    transform="rotate(-90 56 56)"
-                  />
-                ) : null}
-                {/* Crisp luminous progress arc */}
-                <circle
-                  className="hw-lib-ring__arc"
-                  cx="56"
-                  cy="56"
-                  r={ringR}
-                  fill="none"
-                  stroke={tier.id === "wildfire" ? "url(#hwStreakWildGrad)" : "url(#hwStreakGrad)"}
-                  strokeDasharray={ringC}
-                  strokeDashoffset={ringOffset}
-                  strokeLinecap="round"
-                  transform="rotate(-90 56 56)"
-                />
-                {/* Bright leading ember spark at the tip of the arc */}
-                {s.streak_current > 0 ? (
-                  <g className="hw-lib-ring__tip">
-                    <circle cx={tipX} cy={tipY} r="7" fill="var(--cbtn)" opacity="0.38" />
-                    <circle cx={tipX} cy={tipY} r="3.8" fill="var(--paper)" />
-                  </g>
-                ) : null}
-              </svg>
-              {tier.id !== "dormant" ? (
-                <span className="hw-lib-ring__sparks" aria-hidden="true">
-                  <i className="hw-streak-ember hw-streak-ember--1" />
-                  <i className="hw-streak-ember hw-streak-ember--2" />
-                  <i className="hw-streak-ember hw-streak-ember--3" />
-                  {tier.id === "blaze" || tier.id === "wildfire" ? (
-                    <>
-                      <i className="hw-streak-ember hw-streak-ember--4" />
-                      <i className="hw-streak-ember hw-streak-ember--5" />
-                    </>
+            <div className="hw-lib-streak__left">
+              <div className="hw-lib-streak__hero">
+                <div
+                  className="hw-lib-flame"
+                  role="img"
+                  aria-label={`${s.streak_current} day reading streak (${tier.label})`}
+                >
+                  <span className="hw-lib-flame__aura" aria-hidden="true" />
+                  <StreakFlameSvg tier={tier.id} uid={flameUid} />
+                  {tier.id !== "dormant" ? (
+                    <span className="hw-lib-flame__sparks" aria-hidden="true">
+                      <i className="hw-streak-ember hw-streak-ember--1" />
+                      <i className="hw-streak-ember hw-streak-ember--2" />
+                      {tier.id !== "kindling" ? (
+                        <i className="hw-streak-ember hw-streak-ember--3" />
+                      ) : null}
+                      {tier.id === "blaze" || tier.id === "wildfire" ? (
+                        <>
+                          <i className="hw-streak-ember hw-streak-ember--4" />
+                          <i className="hw-streak-ember hw-streak-ember--5" />
+                        </>
+                      ) : null}
+                      {tier.id === "wildfire" ? (
+                        <i className="hw-streak-ember hw-streak-ember--6" />
+                      ) : null}
+                    </span>
                   ) : null}
-                </span>
-              ) : null}
-              <div className="hw-lib-ring__center">
-                <b className="hw-lib-ring__num">{s.streak_current}</b>
-                <span className="hw-lib-ring__unit">{s.streak_current === 1 ? "day" : "days"}</span>
-                <span className="hw-lib-ring__tier">{tier.label}</span>
+                </div>
+
+                <div className="hw-lib-streak__readout">
+                  <div className="hw-lib-streak__numline">
+                    <b className="hw-lib-streak__num">{s.streak_current}</b>
+                    <span className="hw-lib-streak__unit">{s.streak_current === 1 ? "day" : "days"}</span>
+                  </div>
+                  <div className="hw-lib-streak__subrow">
+                    <span className="hw-lib-streak__tier-pill">
+                      <i className="hw-lib-streak__tier-dot" aria-hidden="true" />
+                      {tier.label}
+                    </span>
+                    <span className="hw-lib-streak__meta-chip hw-lib-streak__meta-chip--best">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 2.5h6v4.2a3 3 0 0 1-6 0V2.5Z" />
+                        <path d="M5 4H3a1.5 1.5 0 0 0 0 3h2M11 4h2a1.5 1.5 0 0 1 0 3h-2M8 9.7V13M5.5 13h5" />
+                      </svg>
+                      Best <b>{s.streak_best}</b>
+                    </span>
+                    <span className="hw-lib-streak__meta-chip hw-lib-streak__meta-chip--freeze" title="Streak freezes available">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M8 2v12M2.8 5l10.4 6M13.2 5L2.8 11" />
+                      </svg>
+                      <b>{s.streak_freezes}</b>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hw-lib-trail">
+                <div className="hw-lib-trail__top">
+                  <span>{tier.nextLabel}</span>
+                  <b>{trailReadout}</b>
+                </div>
+                <div
+                  className="hw-lib-trail__rail"
+                  role="progressbar"
+                  aria-label="Reading streak tier progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(trailPct)}
+                >
+                  <span className="hw-lib-trail__bg" aria-hidden="true" />
+                  <span
+                    className="hw-lib-trail__fill"
+                    style={{ width: `${trailPct}%` }}
+                    aria-hidden="true"
+                  />
+                  <div className="hw-lib-trail__nodes" aria-hidden="true">
+                    {TRAIL_NODES.map((node) => {
+                      const isActive = tier.id === node.id;
+                      const isLit = s.streak_current >= node.threshold;
+                      return (
+                        <span
+                          key={node.id}
+                          className={`hw-lib-trail__node${isActive ? " is-active" : isLit ? " is-lit" : ""}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="hw-lib-trail__labels">
+                  {TRAIL_NODES.map((node) => {
+                    const isActive = tier.id === node.id;
+                    const isLit = s.streak_current >= node.threshold;
+                    return (
+                      <span
+                        key={node.id}
+                        className={isActive ? "is-active" : isLit ? "is-lit" : undefined}
+                      >
+                        {node.label}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -251,7 +522,7 @@ export function LibraryWeeklyDash({
           </div>
         </article>
 
-        {/* Right (0.98fr): Reader Path */}
+        {/* Right (0.96fr): Reader Path */}
         <article className="md-well hw-lib-stat-card hw-lib-path">
           <div className="hw-lib-stat-card__top">
             <span className="hw-lib-stat-card__lbl">Reader Path</span>
@@ -260,15 +531,11 @@ export function LibraryWeeklyDash({
 
           <div className="hw-lib-path__head">
             <span className="hw-lib-path__seal" aria-hidden="true">
-              <svg viewBox="0 0 40 40" width="38" height="38">
-                <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="1.4" opacity="0.65" />
-                <polygon
-                  points="20,6 23.8,16.2 34,20 23.8,23.8 20,34 16.2,23.8 6,20 16.2,16.2"
-                  fill="currentColor"
-                  opacity="0.9"
-                />
-                <circle cx="20" cy="20" r="3" fill="var(--well)" />
-              </svg>
+              <BadgeSeal
+                symbol="reader_chapters"
+                tier={parseReaderPathTier(s.reader_path.tier_label)}
+                size={62}
+              />
             </span>
             <div>
               <h3 className="hw-lib-path__rank">{s.reader_path.rank_name}</h3>

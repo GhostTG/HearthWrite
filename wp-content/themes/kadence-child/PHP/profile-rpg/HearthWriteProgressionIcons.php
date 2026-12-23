@@ -91,27 +91,27 @@ if (!function_exists('hw_progression_badge_meta')) {
     function hw_progression_badge_meta($family) {
         $key = sanitize_key((string) $family);
         static $map = [
-            'reader_chapters' => ['emblem' => 'open_tome', 'line' => 'hearthside', 'shape' => 'circle'],
-            'reader_completions' => ['emblem' => 'clasp_volume', 'line' => 'hearthside', 'shape' => 'circle'],
-            'reader_streak' => ['emblem' => 'hearth_arch', 'line' => 'hearthside', 'shape' => 'circle'],
-            'reader_explorer' => ['emblem' => 'compass_rose', 'line' => 'hearthside', 'shape' => 'circle'],
-            'reader_reviewer' => ['emblem' => 'wax_seal', 'line' => 'hearthside', 'shape' => 'circle'],
-            'reader_community' => ['emblem' => 'hearth_lantern', 'line' => 'community', 'shape' => 'circle'],
-            'reader_prompts' => ['emblem' => 'nib_inkwell', 'line' => 'community', 'shape' => 'circle'],
-            'reader_prompt_votes' => ['emblem' => 'ballot_scales', 'line' => 'community', 'shape' => 'circle'],
-            'reader_prompt_streak' => ['emblem' => 'hourglass', 'line' => 'community', 'shape' => 'circle'],
+            'reader_chapters' => ['emblem' => 'open_tome', 'line' => 'hearthside', 'shape' => 'wax'],
+            'reader_completions' => ['emblem' => 'clasp_volume', 'line' => 'hearthside', 'shape' => 'wax'],
+            'reader_streak' => ['emblem' => 'hearth_arch', 'line' => 'hearthside', 'shape' => 'wax'],
+            'reader_explorer' => ['emblem' => 'compass_rose', 'line' => 'hearthside', 'shape' => 'wax'],
+            'reader_reviewer' => ['emblem' => 'wax_seal', 'line' => 'hearthside', 'shape' => 'wax'],
+            'reader_community' => ['emblem' => 'hearth_lantern', 'line' => 'community', 'shape' => 'lozenge'],
+            'reader_prompts' => ['emblem' => 'nib_inkwell', 'line' => 'community', 'shape' => 'lozenge'],
+            'reader_prompt_votes' => ['emblem' => 'ballot_scales', 'line' => 'community', 'shape' => 'lozenge'],
+            'reader_prompt_streak' => ['emblem' => 'hourglass', 'line' => 'community', 'shape' => 'lozenge'],
             'reader_prompt_place' => ['emblem' => 'nib_inkwell', 'line' => 'laurel', 'shape' => 'oct'],
-            'author_chapters' => ['emblem' => 'manuscript_stack', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_readers' => ['emblem' => 'reading_lamp', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_followers' => ['emblem' => 'heraldic_pennant', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_writing_streak' => ['emblem' => 'hearth_arch', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_cadence' => ['emblem' => 'metronome', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_stories' => ['emblem' => 'open_tome', 'line' => 'hearthwright', 'shape' => 'circle'],
-            'author_prompts' => ['emblem' => 'nib_inkwell', 'line' => 'community', 'shape' => 'circle'],
-            'author_prompt_votes' => ['emblem' => 'ballot_scales', 'line' => 'community', 'shape' => 'circle'],
-            'author_prompt_streak' => ['emblem' => 'hourglass', 'line' => 'community', 'shape' => 'circle'],
-            'author_community' => ['emblem' => 'hearth_lantern', 'line' => 'community', 'shape' => 'circle'],
-            'author_studio_play' => ['emblem' => 'wax_seal', 'line' => 'hearthwright', 'shape' => 'circle'],
+            'author_chapters' => ['emblem' => 'manuscript_stack', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_readers' => ['emblem' => 'reading_lamp', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_followers' => ['emblem' => 'heraldic_pennant', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_writing_streak' => ['emblem' => 'hearth_arch', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_cadence' => ['emblem' => 'metronome', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_stories' => ['emblem' => 'open_tome', 'line' => 'hearthwright', 'shape' => 'shield'],
+            'author_prompts' => ['emblem' => 'nib_inkwell', 'line' => 'community', 'shape' => 'lozenge'],
+            'author_prompt_votes' => ['emblem' => 'ballot_scales', 'line' => 'community', 'shape' => 'lozenge'],
+            'author_prompt_streak' => ['emblem' => 'hourglass', 'line' => 'community', 'shape' => 'lozenge'],
+            'author_community' => ['emblem' => 'hearth_lantern', 'line' => 'community', 'shape' => 'lozenge'],
+            'author_studio_play' => ['emblem' => 'wax_seal', 'line' => 'hearthwright', 'shape' => 'shield'],
             'lds_pov' => ['emblem' => 'optical_loupe', 'line' => 'lds', 'shape' => 'hex'],
             'lds_continuity' => ['emblem' => 'clockwork_gears', 'line' => 'lds', 'shape' => 'hex'],
             'lds_revision' => ['emblem' => 'drafting_dividers', 'line' => 'lds', 'shape' => 'hex'],
@@ -124,7 +124,7 @@ if (!function_exists('hw_progression_badge_meta')) {
             'laurel_prompt' => ['emblem' => 'nib_inkwell', 'line' => 'laurel', 'shape' => 'oct'],
             'laurel_readers' => ['emblem' => 'reading_lamp', 'line' => 'laurel', 'shape' => 'oct'],
             'laurel_followers' => ['emblem' => 'heraldic_pennant', 'line' => 'laurel', 'shape' => 'oct'],
-            'lock' => ['emblem' => 'padlock', 'line' => 'hearthside', 'shape' => 'circle'],
+            'lock' => ['emblem' => 'padlock', 'line' => 'hearthside', 'shape' => 'wax'],
         ];
         return $map[$key] ?? $map['reader_chapters'];
     }
@@ -180,8 +180,73 @@ if (!function_exists('hw_progression_svg_poly_points')) {
     }
 }
 
+if (!function_exists('hw_progression_svg_wax_path')) {
+    function hw_progression_svg_wax_path($cx, $cy, $r_base, $lobes, $amp) {
+        $d = '';
+        $steps = 140;
+        for ($i = 0; $i <= $steps; $i++) {
+            $a = ($i / $steps) * M_PI * 2;
+            $r = $r_base + $amp * sin($a * $lobes) + $amp * 0.28 * cos($a * ($lobes / 2 + 1));
+            $d .= ($i === 0 ? 'M' : 'L') . round($cx + $r * cos($a), 2) . ',' . round($cy + $r * sin($a), 2);
+        }
+        return $d . 'Z';
+    }
+}
+
+if (!function_exists('hw_progression_svg_v2_shape')) {
+    function hw_progression_svg_v2_shape($shape, $line) {
+        if (in_array($shape, ['wax', 'shield', 'hex', 'lozenge', 'oct'], true)) {
+            return $shape;
+        }
+        if ($line === 'hearthwright') return 'shield';
+        if ($line === 'community') return 'lozenge';
+        if ($line === 'lds') return 'hex';
+        if ($line === 'laurel') return 'oct';
+        return 'wax';
+    }
+}
+
+if (!function_exists('hw_progression_svg_v2_geom')) {
+    function hw_progression_svg_v2_geom($shape) {
+        $cx = 180;
+        $cy = 180;
+        if ($shape === 'wax') {
+            return ['outer' => hw_progression_svg_wax_path($cx, $cy, 108, 16, 4.0), 'inner' => '', 'circle' => true, 'r' => 88];
+        }
+        if ($shape === 'shield') {
+            return [
+                'outer' => 'M180,68 L274,90 L268,191 C265,240 225,274 180,295 C135,274 95,240 92,191 L86,90 Z',
+                'inner' => 'M180,86 L256,104 L252,187 C248,227 216,256 180,274 C144,256 112,227 108,187 L104,104 Z',
+                'circle' => false,
+                'r' => 86,
+            ];
+        }
+        if ($shape === 'hex') {
+            $out = [];
+            foreach (hw_progression_svg_poly_arr($cx, $cy, 112, 6, 0) as $pt) $out[] = $pt[0] . ',' . $pt[1];
+            $in = [];
+            foreach (hw_progression_svg_poly_arr($cx, $cy, 92, 6, 0) as $pt) $in[] = $pt[0] . ',' . $pt[1];
+            return ['outer' => 'M' . implode(' L', $out) . ' Z', 'inner' => 'M' . implode(' L', $in) . ' Z', 'circle' => false, 'r' => 92];
+        }
+        if ($shape === 'lozenge') {
+            return [
+                'outer' => 'M180,61 L207,81 L279,153 L299,180 L279,207 L207,279 L180,299 L153,279 L81,207 L61,180 L81,153 L153,81 Z',
+                'inner' => 'M180,83 L200,97 L263,160 L277,180 L263,200 L200,263 L180,277 L160,263 L97,200 L83,180 L97,160 L160,97 Z',
+                'circle' => false,
+                'r' => 88,
+            ];
+        }
+        $out = [];
+        foreach (hw_progression_svg_poly_arr($cx, $cy, 112, 8, 22.5) as $pt) $out[] = $pt[0] . ',' . $pt[1];
+        $in = [];
+        foreach (hw_progression_svg_poly_arr($cx, $cy, 92, 8, 22.5) as $pt) $in[] = $pt[0] . ',' . $pt[1];
+        return ['outer' => 'M' . implode(' L', $out) . ' Z', 'inner' => 'M' . implode(' L', $in) . ' Z', 'circle' => false, 'r' => 92];
+    }
+}
+
 if (!function_exists('hw_progression_svg_render_well_pattern')) {
     /**
+     * 5 distinct family interior craft worlds (Badge Kit v2).
      * @param mixed $line
      * @param mixed $locked
      * @param mixed $p
@@ -191,72 +256,73 @@ if (!function_exists('hw_progression_svg_render_well_pattern')) {
     function hw_progression_svg_render_well_pattern($line, $p, $tier, $locked) {
         $cx = 180;
         $cy = 180;
-        if ($locked || $tier === 1) {
-            return '<circle cx="180" cy="180" r="66" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="0.18"/>';
-        }
-        $op = $tier === 2 ? 0.2 : ($tier === 3 ? 0.28 : 0.34);
+        $high = (!$locked && ($tier === 3 || $tier === 4));
+        $op = $locked ? 0.16 : ($tier === 1 ? 0.22 : ($tier === 2 ? 0.28 : ($tier === 3 ? 0.36 : 0.44)));
+
         if ($line === 'hearthside') {
-            $d1 = '';
-            for ($i = 0; $i <= 120; $i++) {
-                $t = ($i / 120) * M_PI * 2;
-                $r = 67 + 7 * sin(16 * $t);
-                $d1 .= ($i === 0 ? 'M' : 'L') . round($cx + $r * cos($t), 2) . ',' . round($cy + $r * sin($t), 2);
+            $petals = '';
+            for ($i = 0; $i < 16; $i++) {
+                $pt = hw_progression_svg_polar($cx, $cy, 68, $i * 22.5);
+                $petals .= '<circle cx="' . $pt[0] . '" cy="' . $pt[1] . '" r="15.5" fill="none" stroke="' . $p['engrave'] . '" stroke-width="1.4" stroke-opacity="' . $op . '"/>';
             }
-            $out = '<path d="' . $d1 . 'Z" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.85" stroke-opacity="' . $op . '"/>';
-            if ($tier >= 3) {
-                $d2 = '';
-                for ($i = 0; $i <= 100; $i++) {
-                    $t = ($i / 100) * M_PI * 2;
-                    $r = 53 + 5.5 * sin(12 * $t + M_PI / 12);
-                    $d2 .= ($i === 0 ? 'M' : 'L') . round($cx + $r * cos($t), 2) . ',' . round($cy + $r * sin($t), 2);
-                }
-                $out .= '<path d="' . $d2 . 'Z" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.7" stroke-opacity="' . round($op * 0.78, 2) . '"/>';
-            }
-            return $out;
+            return $petals
+                . '<circle cx="180" cy="180" r="63" fill="#170602" fill-opacity="0.34" stroke="' . $p['engrave'] . '" stroke-width="1.6" stroke-opacity="' . round($op * 1.3, 2) . '"/>'
+                . '<circle cx="180" cy="180" r="77" fill="none" stroke="' . $p['engrave'] . '" stroke-width="1.2" stroke-dasharray="3.5 5" stroke-opacity="' . round($op * 1.1, 2) . '"/>';
         }
         if ($line === 'hearthwright') {
-            $out = '';
-            for ($k = -80; $k <= 80; $k += 18) {
-                $out .= '<line x1="' . ($cx + $k - 84) . '" y1="' . ($cy - 84) . '" x2="' . ($cx + $k + 84) . '" y2="' . ($cy + 84) . '" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="' . round($op * 0.78, 2) . '"/>';
-                $out .= '<line x1="' . ($cx + $k + 84) . '" y1="' . ($cy - 84) . '" x2="' . ($cx + $k - 84) . '" y2="' . ($cy + 84) . '" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="' . round($op * 0.72, 2) . '"/>';
-            }
-            return $out . '<circle cx="180" cy="180" r="72" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.85" stroke-opacity="' . $op . '"/>';
+            return '<rect x="72" y="72" width="108" height="216" fill="' . $p['wellCenter'] . '" fill-opacity="0.72"/>'
+                . '<rect x="180" y="72" width="108" height="216" fill="' . $p['wellEdge'] . '" fill-opacity="0.82"/>'
+                . '<path d="M122,86 L122,270 M151,86 L151,278 M209,86 L209,278 M238,86 L238,270" stroke="' . $p['engrave'] . '" stroke-width="1.2" stroke-opacity="' . round($op * 0.72, 2) . '"/>'
+                . '<path d="M94,198 L180,148 L266,198 L266,225 L180,175 L94,225 Z" fill="#170602" fill-opacity="0.46" stroke="' . $p['engrave'] . '" stroke-width="1.6" stroke-opacity="' . round($op * 1.35, 2) . '"/>'
+                . '<rect x="94" y="86" width="172" height="32" fill="#170602" fill-opacity="0.36"/>'
+                . '<line x1="94" y1="118" x2="266" y2="118" stroke="' . $p['engrave'] . '" stroke-width="1.5" stroke-opacity="' . round($op * 1.2, 2) . '"/>'
+                . '<circle cx="130" cy="104" r="3.8" fill="' . $p['goldHi'] . '" fill-opacity="' . ($locked ? 0.35 : 0.78) . '"/>'
+                . '<circle cx="180" cy="101" r="4.2" fill="' . $p['goldHi'] . '" fill-opacity="' . ($locked ? 0.4 : 0.88) . '"/>'
+                . '<circle cx="230" cy="104" r="3.8" fill="' . $p['goldHi'] . '" fill-opacity="' . ($locked ? 0.35 : 0.78) . '"/>';
         }
         if ($line === 'lds') {
-            $out = '';
-            $r = 13.0;
-            $dx = $r * 1.5;
-            $dy = $r * sqrt(3);
-            for ($col = -5; $col <= 5; $col++) {
-                for ($row = -5; $row <= 5; $row++) {
-                    $hx = $cx + $col * $dx;
-                    $hy = $cy + $row * $dy + ((abs($col) % 2 === 1) ? $dy / 2 : 0);
-                    if ((($hx - $cx) ** 2 + ($hy - $cy) ** 2) < 78 * 78) {
-                        $out .= '<polygon points="' . hw_progression_svg_poly_points($hx, $hy, $r, 6, 30) . '" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="' . round($op * 0.82, 2) . '"/>';
-                    }
-                }
+            $ticks = '';
+            for ($i = 0; $i < 36; $i++) {
+                $maj = ($i % 6 === 0);
+                $p1 = hw_progression_svg_polar($cx, $cy, $maj ? 67 : 73, $i * 10);
+                $p2 = hw_progression_svg_polar($cx, $cy, 79, $i * 10);
+                $ticks .= '<line x1="' . $p1[0] . '" y1="' . $p1[1] . '" x2="' . $p2[0] . '" y2="' . $p2[1] . '" stroke="' . $p['engrave'] . '" stroke-width="' . ($maj ? 1.4 : 0.8) . '" stroke-opacity="' . round($op * ($maj ? 1.5 : 0.9), 2) . '"/>';
             }
-            return $out;
+            return '<line x1="90" y1="180" x2="270" y2="180" stroke="' . $p['engrave'] . '" stroke-width="1.1" stroke-opacity="' . round($op * 0.85, 2) . '"/>'
+                . '<line x1="180" y1="90" x2="180" y2="270" stroke="' . $p['engrave'] . '" stroke-width="1.1" stroke-opacity="' . round($op * 0.85, 2) . '"/>'
+                . '<line x1="115" y1="115" x2="245" y2="245" stroke="' . $p['engrave'] . '" stroke-width="1" stroke-dasharray="3.5 5" stroke-opacity="' . round($op * 0.65, 2) . '"/>'
+                . '<line x1="245" y1="115" x2="115" y2="245" stroke="' . $p['engrave'] . '" stroke-width="1" stroke-dasharray="3.5 5" stroke-opacity="' . round($op * 0.65, 2) . '"/>'
+                . '<circle cx="180" cy="180" r="79" fill="none" stroke="' . $p['engrave'] . '" stroke-width="1.4" stroke-opacity="' . $op . '"/>'
+                . '<circle cx="180" cy="180" r="56" fill="none" stroke="' . $p['engrave'] . '" stroke-width="1.5" stroke-opacity="' . round($op * 1.2, 2) . '"/>'
+                . $ticks;
         }
-        if ($line === 'laurel') {
-            $out = '';
-            for ($i = 0; $i < 12; $i++) {
-                $pt = hw_progression_svg_polar($cx, $cy, 42, $i * 30);
-                $out .= '<circle cx="' . $pt[0] . '" cy="' . $pt[1] . '" r="30" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.68" stroke-opacity="' . round($op * 0.85, 2) . '"/>';
-            }
-            return $out . '<circle cx="180" cy="180" r="72" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.8" stroke-opacity="' . $op . '"/>';
+        if ($line === 'community') {
+            return '<polygon points="180,79 281,180 180,180" fill="' . $p['accentLo'] . '" fill-opacity="' . ($locked ? 0.25 : 0.55) . '"/>'
+                . '<polygon points="180,79 79,180 180,180" fill="' . $p['accentDeep'] . '" fill-opacity="' . ($locked ? 0.3 : 0.72) . '"/>'
+                . '<polygon points="79,180 180,281 180,180" fill="' . $p['accentLo'] . '" fill-opacity="' . ($locked ? 0.25 : 0.55) . '"/>'
+                . '<polygon points="281,180 180,281 180,180" fill="' . $p['accentDeep'] . '" fill-opacity="' . ($locked ? 0.3 : 0.72) . '"/>'
+                . '<polygon points="180,115 245,180 180,245 115,180" fill="' . $p['wellCenter'] . '" fill-opacity="0.88" stroke="' . $p['engrave'] . '" stroke-width="2" stroke-opacity="' . round($op * 1.4, 2) . '"/>'
+                . '<path d="M180,79 L180,115 M180,245 L180,281 M79,180 L115,180 M245,180 L281,180" stroke="' . $p['stroke'] . '" stroke-width="3.6"/>'
+                . '<polygon points="180,84 234,138 180,148 126,138" fill="#ffffff" fill-opacity="' . ($locked ? 0.03 : 0.09) . '"/>';
         }
-        $out = '';
+        $rays = '';
         for ($i = 0; $i < 16; $i++) {
-            $pt = hw_progression_svg_polar($cx, $cy, 62, $i * 22.5);
-            $out .= '<circle cx="' . $pt[0] . '" cy="' . $pt[1] . '" r="10.5" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.72" stroke-opacity="' . round($op * 0.85, 2) . '"/>';
+            $p1 = hw_progression_svg_polar($cx, $cy, 96, $i * 22.5);
+            $p2 = hw_progression_svg_polar($cx, $cy, 96, ($i + 0.5) * 22.5);
+            $rays .= '<polygon points="180,180 ' . $p1[0] . ',' . $p1[1] . ' ' . $p2[0] . ',' . $p2[1] . '" fill="' . $p['engrave'] . '" fill-opacity="' . ($high ? 0.18 : 0.11) . '"/>';
         }
-        return $out . '<circle cx="180" cy="180" r="73" fill="none" stroke="' . $p['engrave'] . '" stroke-width="0.75" stroke-opacity="' . $op . '"/>';
+        return $rays
+            . '<circle cx="180" cy="180" r="65" fill="' . $p['wellCenter'] . '" fill-opacity="0.86" stroke="' . $p['goldHi'] . '" stroke-width="1.8" stroke-opacity="' . round($op * 1.5, 2) . '"/>'
+            . '<circle cx="130" cy="136" r="2.4" fill="' . $p['coreHi'] . '" fill-opacity="' . ($locked ? 0.25 : 0.8) . '"/>'
+            . '<circle cx="232" cy="142" r="2.1" fill="' . $p['coreHi'] . '" fill-opacity="' . ($locked ? 0.25 : 0.72) . '"/>'
+            . '<circle cx="136" cy="226" r="2.1" fill="' . $p['coreHi'] . '" fill-opacity="' . ($locked ? 0.25 : 0.72) . '"/>'
+            . '<circle cx="225" cy="224" r="2.6" fill="' . $p['coreHi'] . '" fill-opacity="' . ($locked ? 0.25 : 0.85) . '"/>';
     }
 }
 
 if (!function_exists('hw_progression_svg_render_outer_frame')) {
     /**
+     * Cohesive family-native frames & overflows (Badge Kit v2).
      * @param mixed $locked
      * @param mixed $p
      * @param mixed $shape
@@ -271,157 +337,120 @@ if (!function_exists('hw_progression_svg_render_outer_frame')) {
         $bezel = ($t === 4) ? "url(#{$uid}-accent)" : "url(#{$uid}-gold)";
         $accent = ($t === 4) ? "url(#{$uid}-gold)" : "url(#{$uid}-accent)";
         $st = $p['stroke'];
+        $geom = hw_progression_svg_v2_geom($shape);
+        $overflow = '';
 
-        if ($shape === 'circle') {
-            if ($t === 1) {
-                return '<circle cx="180" cy="180" r="94" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                    . '<circle cx="180" cy="180" r="86" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
-            }
-            if ($t === 2) {
-                return '<g filter="url(#' . $uid . '-soft-lift)"><polygon points="156,82 180,52 204,82" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/><polygon points="156,278 204,278 180,308" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/></g>'
-                    . '<circle cx="180" cy="180" r="102" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                    . '<circle cx="180" cy="180" r="93" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.8"/>';
-            }
-            $r_col = ($t === 4) ? 128 : 119;
-            $details = '';
-            for ($i = 0; $i < 8; $i++) {
-                $d1 = -22.5 + $i * 45;
-                $d2 = $d1 + 45;
-                $mid = ($d1 + $d2) / 2;
-                if ($i % 2 === 1) {
-                    if ($t === 4) {
-                        $p1 = hw_progression_svg_polar($cx, $cy, 121, $d1 + 10);
-                        $p2 = hw_progression_svg_polar($cx, $cy, 121, $d2 - 10);
-                        $p3 = hw_progression_svg_polar($cx, $cy, 110, $d2 - 10);
-                        $p4 = hw_progression_svg_polar($cx, $cy, 110, $d1 + 10);
-                        $details .= '<path d="M' . $p1[0] . ',' . $p1[1] . ' A121,121 0 0,1 ' . $p2[0] . ',' . $p2[1] . ' L' . $p3[0] . ',' . $p3[1] . ' A110,110 0 0,0 ' . $p4[0] . ',' . $p4[1] . ' Z" fill="#170602" stroke="' . $p['engrave'] . '" stroke-width="0.75" stroke-opacity="0.7"/>';
-                    }
+        if (!$locked && $t >= 2) {
+            if ($shape === 'wax') {
+                if ($t === 2) {
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<path d="M151,277 L140,317 L158,306 L171,320 L175,281 Z" fill="url(#' . $uid . '-leather)" stroke="' . $bezel . '" stroke-width="1.8"/>'
+                        . '<path d="M209,277 L220,317 L202,306 L189,320 L185,281 Z" fill="url(#' . $uid . '-leather)" stroke="' . $bezel . '" stroke-width="1.8"/>'
+                        . '</g>';
                 } else {
-                    $is_v = ($i === 0 || $i === 4);
-                    $r_pk = ($t === 4) ? ($is_v ? 156 : 146) : ($is_v ? 140 : 132);
-                    $span = $is_v ? 14 : 12;
-                    $a1 = hw_progression_svg_polar($cx, $cy, $r_col - 1, $mid - $span);
-                    $a2 = hw_progression_svg_polar($cx, $cy, $r_col - 1, $mid + $span);
-                    $b1 = hw_progression_svg_polar($cx, $cy, 102, $mid - $span - 1.5);
-                    $b2 = hw_progression_svg_polar($cx, $cy, 102, $mid + $span + 1.5);
-                    $pk = hw_progression_svg_polar($cx, $cy, $r_pk, $mid);
-                    $gA = hw_progression_svg_polar($cx, $cy, 113, $mid);
-                    $gB = hw_progression_svg_polar($cx, $cy, $r_pk - 16, $mid);
-                    $gL = hw_progression_svg_polar($cx, $cy, (113 + $r_pk - 16) / 2, $mid - 4);
-                    $gR = hw_progression_svg_polar($cx, $cy, (113 + $r_pk - 16) / 2, $mid + 4);
-                    $details .= '<path d="M' . $b1[0] . ',' . $b1[1] . ' L' . $a1[0] . ',' . $a1[1] . ' L' . $pk[0] . ',' . $pk[1] . ' L' . $a2[0] . ',' . $a2[1] . ' L' . $b2[0] . ',' . $b2[1] . ' A102,102 0 0,0 ' . $b1[0] . ',' . $b1[1] . ' Z" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>'
-                        . '<polygon points="' . $gA[0] . ',' . $gA[1] . ' ' . $gL[0] . ',' . $gL[1] . ' ' . $gB[0] . ',' . $gB[1] . ' ' . $gR[0] . ',' . $gR[1] . '" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="0.7"/>';
+                    $isT4 = ($t === 4);
+                    $angles = $isT4 ? [136, 120, 104, 88, 72, 56, 40, 24] : [132, 114, 96, 78, 60, 42];
+                    $laurel = '';
+                    foreach ([-1, 1] as $s) {
+                        $laurel .= '<path d="M' . round($cx + $s * 83, 1) . ',259 A122,122 0 0 ' . ($s === 1 ? 0 : 1) . ' ' . round($cx + $s * ($isT4 ? 40 : 65), 1) . ',' . ($isT4 ? 65 : 83) . '" fill="none" stroke="' . $bezel . '" stroke-width="4" stroke-linecap="round"/>';
+                        foreach ($angles as $deg) {
+                            $rad = deg2rad($deg - 90);
+                            $bx = $cx + $s * 124 * cos($rad);
+                            $by = $cy + 124 * sin($rad);
+                            $rot = ($s === 1) ? ($deg - 90) : (90 - $deg);
+                            $sc = $isT4 ? 1.92 : 1.72;
+                            $laurel .= '<g transform="translate(' . round($bx, 1) . ',' . round($by, 1) . ') rotate(' . round($rot - $s * 28, 1) . ') scale(' . $sc . ')">'
+                                . '<path d="M0,0 C' . ($s * 4) . ',-6 ' . ($s * 8) . ',-12 ' . ($s * 3) . ',-18 C' . ($s * -2) . ',-13 ' . ($s * -3) . ',-6 0,0 Z" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.6"/></g>'
+                                . '<g transform="translate(' . round($bx - $s * 5, 1) . ',' . round($by + 2, 1) . ') rotate(' . round($rot + $s * 22, 1) . ') scale(' . round($sc * 0.88, 2) . ')">'
+                                . '<path d="M0,0 C' . ($s * 3.5) . ',-5.5 ' . ($s * 7) . ',-11 ' . ($s * 2.5) . ',-16.5 C' . ($s * -1.8) . ',-12 ' . ($s * -2.5) . ',-5.5 0,0 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.6"/></g>';
+                        }
+                    }
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<path d="M140,270 L122,337 L151,319 L169,340 L176,277 Z" fill="url(#' . $uid . '-leather)" stroke="' . $bezel . '" stroke-width="2.2"/>'
+                        . '<path d="M220,270 L238,337 L209,319 L191,340 L184,277 Z" fill="url(#' . $uid . '-leather)" stroke="' . $bezel . '" stroke-width="2.2"/>'
+                        . $laurel
+                        . ($isT4 ? '<polygon points="180,36 192,60 180,76 168,60" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.2"/>' : '')
+                        . '</g>';
+                }
+            } elseif ($shape === 'shield') {
+                if ($t === 2) {
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<path d="M79,83 L104,76 L97,104 L76,97 Z" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.2"/>'
+                        . '<path d="M281,83 L256,76 L263,104 L284,97 Z" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.2"/>'
+                        . '</g>';
+                } else {
+                    $isT4 = ($t === 4);
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<path d="M112,81 C130,54 155,43 180,43 C205,43 230,54 248,81 L230,83 C216,65 198,58 180,58 C162,58 144,65 130,83 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.4"/>'
+                        . '<polygon points="180,25 191,45 180,58 169,45" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.2"/>'
+                        . '<path d="M86,90 C61,90 50,108 58,133 C65,122 76,119 88,122 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.3"/>'
+                        . '<path d="M274,90 C299,90 310,108 302,133 C295,122 284,119 272,122 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.3"/>'
+                        . ($isT4 ? '<path d="M92,151 C65,158 54,187 68,216 C76,198 85,191 97,191 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.3"/>'
+                            . '<path d="M268,151 C295,158 306,187 292,216 C284,198 275,191 263,191 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.3"/>'
+                            . '<path d="M162,284 L180,328 L198,284 Z" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.4"/>' : '')
+                        . '</g>';
+                }
+            } elseif ($shape === 'hex') {
+                $ringR = 131;
+                $pins = '';
+                for ($i = 0; $i < 6; $i++) {
+                    $deg = $i * 60;
+                    $p1 = hw_progression_svg_polar($cx, $cy, 104, $deg);
+                    $p2 = hw_progression_svg_polar($cx, $cy, ($t === 2) ? 126 : $ringR, $deg);
+                    $pins .= '<line x1="' . $p1[0] . '" y1="' . $p1[1] . '" x2="' . $p2[0] . '" y2="' . $p2[1] . '" stroke="' . $bezel . '" stroke-width="' . ($t === 4 ? 6 : 4.5) . '" stroke-linecap="round"/>';
+                    $pins .= '<circle cx="' . $p2[0] . '" cy="' . $p2[1] . '" r="' . ($t === 4 ? 7 : 5.2) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/>';
+                }
+                if ($t === 2) {
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">' . $pins . '</g>';
+                } else {
+                    $isT4 = ($t === 4);
+                    $cardinals = '';
+                    foreach ([0, 90, 180, 270] as $deg) {
+                        $tp = hw_progression_svg_polar($cx, $cy, $isT4 ? 155 : 148, $deg);
+                        $bl = hw_progression_svg_polar($cx, $cy, $ringR - 2, $deg - 4.5);
+                        $br = hw_progression_svg_polar($cx, $cy, $ringR - 2, $deg + 4.5);
+                        $cardinals .= '<polygon points="' . $tp[0] . ',' . $tp[1] . ' ' . $bl[0] . ',' . $bl[1] . ' ' . $br[0] . ',' . $br[1] . '" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.1"/>';
+                    }
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<circle cx="180" cy="180" r="' . $ringR . '" fill="none" stroke="' . $bezel . '" stroke-width="' . ($isT4 ? 5.6 : 4) . '" opacity="0.94"/>'
+                        . ($isT4 ? '<circle cx="180" cy="180" r="' . ($ringR + 11) . '" fill="none" stroke="' . $p['engrave'] . '" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.65"/>' : '')
+                        . $pins . $cardinals . '</g>';
+                }
+            } elseif ($shape === 'lozenge') {
+                $len = ($t === 2) ? 18 : (($t === 3) ? 25 : 36);
+                $finials = '<polygon points="180,' . (61 - $len) . ' 191,65 180,76 169,65" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.1"/>'
+                    . '<polygon points="180,' . (299 + $len) . ' 191,295 180,284 169,295" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.1"/>'
+                    . '<polygon points="' . (61 - $len) . ',180 65,169 76,180 65,191" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.1"/>'
+                    . '<polygon points="' . (299 + $len) . ',180 295,169 284,180 295,191" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="1.1"/>';
+                if ($t === 2) {
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">' . $finials . '</g>';
+                } else {
+                    $isT4 = ($t === 4);
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">'
+                        . '<path d="M94,94 Q180,47 266,94 M94,266 Q180,313 266,266 M94,94 Q47,180 94,266 M266,94 Q313,180 266,266" fill="none" stroke="' . $bezel . '" stroke-width="' . ($isT4 ? 4.6 : 3.2) . '" opacity="0.9"/>'
+                        . $finials
+                        . ($isT4 ? '<circle cx="94" cy="94" r="7" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/><circle cx="266" cy="94" r="7" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/><circle cx="94" cy="266" r="7" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/><circle cx="266" cy="266" r="7" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/>' : '')
+                        . '</g>';
+                }
+            } else {
+                if ($t === 2) {
+                    $overflow = '<circle cx="180" cy="180" r="124" fill="none" stroke="' . $bezel . '" stroke-width="2.8" stroke-dasharray="10 7"/>';
+                } else {
+                    $tips = '';
+                    for ($i = 0; $i < 8; $i++) {
+                        $tp = hw_progression_svg_polar($cx, $cy, ($t === 4) ? 151 : 137, $i * 45);
+                        $bl = hw_progression_svg_polar($cx, $cy, 104, $i * 45 - 10);
+                        $br = hw_progression_svg_polar($cx, $cy, 104, $i * 45 + 10);
+                        $tips .= '<polygon points="' . $tp[0] . ',' . $tp[1] . ' ' . $bl[0] . ',' . $bl[1] . ' ' . $br[0] . ',' . $br[1] . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.2"/>';
+                    }
+                    $overflow = '<g filter="url(#' . $uid . '-soft-lift)">' . $tips
+                        . (($t === 4) ? '<circle cx="180" cy="180" r="133" fill="none" stroke="' . $accent . '" stroke-width="3.4" opacity="0.85"/>' : '')
+                        . '</g>';
                 }
             }
-            return (($t === 4) ? '<circle cx="180" cy="180" r="140" fill="none" stroke="' . $accent . '" stroke-width="1.4" stroke-opacity="0.55" stroke-dasharray="16 8 3 8"/>' : '')
-                . '<circle cx="180" cy="180" r="' . $r_col . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<circle cx="180" cy="180" r="' . ($r_col - 4) . '" fill="url(#' . $uid . '-recess)" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="0.5"/>'
-                . '<g filter="url(#' . $uid . '-soft-lift)">' . $details . '</g>'
-                . '<circle cx="180" cy="180" r="102" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<circle cx="180" cy="180" r="94" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.8"/>'
-                . '<circle cx="180" cy="180" r="89" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
         }
 
-        if ($shape === 'hex') {
-            if ($t === 1) {
-                return '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 96, 6, 0) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                    . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 88, 6, 0) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
-            }
-            if ($t === 2) {
-                return '<g filter="url(#' . $uid . '-soft-lift)"><polygon points="154,91 180,54 206,91" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/><polygon points="154,269 206,269 180,306" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/></g>'
-                    . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 104, 6, 0) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                    . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 94, 6, 0) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.8"/>';
-            }
-            $R = ($t === 4) ? 126 : 118;
-            $xW = round($R * cos(M_PI / 6), 2);
-            $yH = $R / 2;
-            $dxF = ($t === 4) ? 26 : 18;
-            $dyS = round($dxF * tan(M_PI / 6), 2);
-            $guards = '';
-            foreach ([-1, 1] as $dir) {
-                $x0 = $cx + $dir * $xW;
-                $x1 = $cx + $dir * ($xW + $dxF);
-                $xIn = $cx + $dir * ($xW + $dxF - 8);
-                $guards .= '<polygon points="' . $x0 . ',' . ($cy - $yH) . ' ' . $x1 . ',' . ($cy - $yH + $dyS) . ' ' . $x1 . ',' . ($cy + $yH - $dyS) . ' ' . $x0 . ',' . ($cy + $yH) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>';
-                if ($t === 4) {
-                    $guards .= '<polygon points="' . $x0 . ',' . ($cy - $yH + 10) . ' ' . $xIn . ',' . ($cy - $yH + $dyS + 6) . ' ' . $xIn . ',' . ($cy + $yH - $dyS - 6) . ' ' . $x0 . ',' . ($cy + $yH - 10) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.8"/>';
-                }
-                $guards .= '<polygon points="' . ($cx + $dir * ($xW + $dxF * 0.46)) . ',170 ' . ($cx + $dir * ($xW + $dxF * 0.72)) . ',180 ' . ($cx + $dir * ($xW + $dxF * 0.46)) . ',190 ' . ($cx + $dir * ($xW + $dxF * 0.2)) . ',180" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="0.7"/>';
-            }
-            $topY = $cy - $R;
-            $botY = $cy + $R;
-            $gD = round(34 * tan(M_PI / 6), 2);
-            $pk = ($t === 4) ? 32 : 24;
-            return '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, $R, 6, 0) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, $R - 5, 6, 0) . '" fill="url(#' . $uid . '-recess)" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="0.55"/>'
-                . '<g filter="url(#' . $uid . '-soft-lift)">' . $guards
-                . '<polygon points="' . ($cx - 34) . ',' . ($topY + $gD) . ' ' . $cx . ',' . ($topY - $pk) . ' ' . ($cx + 34) . ',' . ($topY + $gD) . ' ' . $cx . ',' . $topY . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>'
-                . '<polygon points="' . ($cx - 34) . ',' . ($botY - $gD) . ' ' . $cx . ',' . $botY . ' ' . ($cx + 34) . ',' . ($botY - $gD) . ' ' . $cx . ',' . ($botY + $pk) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>'
-                . '</g>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 104, 6, 0) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 96, 6, 0) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.8"/>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 91, 6, 0) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
-        }
-
-        // Octagon (Strict 45-degree Jeweler Setting)
-        if ($t === 1) {
-            return '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 96, 8, 22.5) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 88, 8, 22.5) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
-        }
-        $yF = round(104 * cos(M_PI / 8), 2);
-        $xH = round(104 * sin(M_PI / 8), 2);
-        $topY = round($cy - $yF, 2);
-        $botY = round($cy + $yF, 2);
-        if ($t === 2) {
-            return '<g filter="url(#' . $uid . '-soft-lift)"><polygon points="' . ($cx - $xH + 4) . ',' . $topY . ' ' . $cx . ',' . ($topY - 26) . ' ' . ($cx + $xH - 4) . ',' . $topY . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/><polygon points="' . ($cx - $xH + 4) . ',' . $botY . ' ' . ($cx + $xH - 4) . ',' . $botY . ' ' . $cx . ',' . ($botY + 26) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="0.95"/></g>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 104, 8, 22.5) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-                . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 94, 8, 22.5) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.8"/>';
-        }
-        $rOut = ($t === 4) ? 130 : 122;
-        $claws = '';
-        if ($t === 4) {
-            for ($i = 0; $i < 8; $i++) {
-                $deg = 22.5 + $i * 45;
-                $pA = hw_progression_svg_polar($cx, $cy, 102, $deg - 4.8);
-                $pB = hw_progression_svg_polar($cx, $cy, 130, $deg - 2.8);
-                $pC = hw_progression_svg_polar($cx, $cy, 139, $deg);
-                $pD = hw_progression_svg_polar($cx, $cy, 130, $deg + 2.8);
-                $pE = hw_progression_svg_polar($cx, $cy, 102, $deg + 4.8);
-                $claws .= '<polygon points="' . $pA[0] . ',' . $pA[1] . ' ' . $pB[0] . ',' . $pB[1] . ' ' . $pC[0] . ',' . $pC[1] . ' ' . $pD[0] . ',' . $pD[1] . ' ' . $pE[0] . ',' . $pE[1] . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.85"/>';
-            }
-        }
-        $vMid = hw_progression_svg_poly_arr($cx, $cy, ($t === 4) ? 116 : 112, 8, 22.5);
-        $laurels = '';
-        foreach ([0, 1, 2, 4, 5, 6] as $fi) {
-            $a = $vMid[$fi];
-            $b = $vMid[($fi + 1) % 8];
-            $isR = ($fi <= 2);
-            $s = $isR ? $b : $a;
-            $e = $isR ? $a : $b;
-            $ang = rad2deg(atan2($e[1] - $s[1], $e[0] - $s[0])) + 90;
-            foreach ([0.22, 0.5, 0.78] as $frac) {
-                $lx = round($s[0] + ($e[0] - $s[0]) * $frac, 2);
-                $ly = round($s[1] + ($e[1] - $s[1]) * $frac, 2);
-                foreach ([[18, ($t === 4) ? 20 : 17], [-18, ($t === 4) ? 17 : 14]] as $pair) {
-                    $L = $pair[1];
-                    $W = round($L * 0.27, 2);
-                    $laurels .= '<g transform="translate(' . $lx . ',' . $ly . ') rotate(' . round($ang + $pair[0], 2) . ')"><polygon points="0,0 ' . (-$W) . ',' . round(-$L * 0.42, 2) . ' 0,' . (-$L) . ' ' . $W . ',' . round(-$L * 0.42, 2) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.75"/></g>';
-                }
-            }
-        }
-        $tPk = ($t === 4) ? 50 : 34;
-        $bPk = ($t === 4) ? 46 : 32;
-        return '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, $rOut, 8, 22.5) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="1.1"/>'
-            . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, $rOut - 4, 8, 22.5) . '" fill="url(#' . $uid . '-recess)" stroke="' . $p['engrave'] . '" stroke-width="0.65" stroke-opacity="0.55"/>'
-            . '<g filter="url(#' . $uid . '-soft-lift)">' . $laurels . $claws
-            . '<polygon points="' . ($cx - $xH) . ',' . $topY . ' ' . ($cx - $xH + 11) . ',' . ($topY - $tPk * 0.6) . ' ' . $cx . ',' . ($topY - $tPk) . ' ' . ($cx + $xH - 11) . ',' . ($topY - $tPk * 0.6) . ' ' . ($cx + $xH) . ',' . $topY . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>'
-            . '<polygon points="' . $cx . ',' . ($topY - $tPk * 0.64) . ' ' . ($cx + 7) . ',' . ($topY - $tPk * 0.34) . ' ' . $cx . ',' . ($topY - 5) . ' ' . ($cx - 7) . ',' . ($topY - $tPk * 0.34) . '" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="0.7"/>'
-            . '<polygon points="' . ($cx - $xH) . ',' . $botY . ' ' . ($cx + $xH) . ',' . $botY . ' ' . ($cx + $xH - 8) . ',' . ($botY + $bPk * 0.52) . ' ' . $cx . ',' . ($botY + $bPk) . ' ' . ($cx - $xH + 8) . ',' . ($botY + $bPk * 0.52) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.95"/>'
-            . '<polygon points="' . $cx . ',' . ($botY + 6) . ' ' . ($cx + 7) . ',' . ($botY + $bPk * 0.4) . ' ' . $cx . ',' . ($botY + $bPk * 0.68) . ' ' . ($cx - 7) . ',' . ($botY + $bPk * 0.4) . '" fill="url(#' . $uid . '-core)" stroke="' . $st . '" stroke-width="0.7"/>'
-            . '</g>'
-            . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 104, 8, 22.5) . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.1"/>'
-            . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 96, 8, 22.5) . '" fill="' . $accent . '" stroke="' . $st . '" stroke-width="0.8"/>'
-            . '<polygon points="' . hw_progression_svg_poly_points($cx, $cy, 91, 8, 22.5) . '" fill="url(#' . $uid . '-gold-inv)" stroke="' . $st . '" stroke-width="0.75"/>';
+        return $overflow . '<path d="' . $geom['outer'] . '" fill="' . $bezel . '" stroke="' . $st . '" stroke-width="1.5"/>';
     }
 }
 
@@ -552,7 +581,7 @@ if (!function_exists('hw_progression_render_faceted_seal')) {
         static $counter = 0;
         $counter++;
         $meta = hw_progression_badge_meta($family);
-        $shape = in_array($shape, ['circle', 'hex', 'oct'], true) ? $shape : $meta['shape'];
+        $shape = hw_progression_svg_v2_shape($shape, $meta['line']);
         $tier = max(1, min(4, (int) ($tier > 0 ? $tier : 1)));
         $size = max(28, min(256, (int) $size));
         $uid = 'hws' . $counter;
@@ -567,20 +596,15 @@ if (!function_exists('hw_progression_render_faceted_seal')) {
         $p = $locked ? $locked_pal : $palettes[$tier];
         $emblem = $locked ? 'padlock' : $meta['emblem'];
 
-        if ($shape === 'circle') {
-            $clip = '<circle cx="180" cy="180" r="82"/>';
-            $well_el = '<circle cx="180" cy="180" r="82" fill="url(#' . $uid . '-well)" stroke="' . $p['engrave'] . '" stroke-width="1"/>';
-            $rim = '<circle cx="180" cy="180" r="82" fill="none" stroke="' . $p['rimGlow'] . '" stroke-width="1.6" filter="url(#' . $uid . '-glow)" opacity="0.76"/>';
-        } elseif ($shape === 'hex') {
-            $pts = hw_progression_svg_poly_points(180, 180, 84, 6, 0);
-            $clip = '<polygon points="' . $pts . '"/>';
-            $well_el = '<polygon points="' . $pts . '" fill="url(#' . $uid . '-well)" stroke="' . $p['engrave'] . '" stroke-width="1"/>';
-            $rim = '<polygon points="' . $pts . '" fill="none" stroke="' . $p['rimGlow'] . '" stroke-width="1.6" filter="url(#' . $uid . '-glow)" opacity="0.76"/>';
+        $geom = hw_progression_svg_v2_geom($shape);
+        if ($geom['circle']) {
+            $clip = '<circle cx="180" cy="180" r="' . $geom['r'] . '"/>';
+            $well_el = '<circle cx="180" cy="180" r="' . $geom['r'] . '" fill="url(#' . $uid . '-well)" stroke="' . $p['engrave'] . '" stroke-width="1.4"/>';
+            $rim = '<circle cx="180" cy="180" r="' . $geom['r'] . '" fill="none" stroke="' . $p['rimGlow'] . '" stroke-width="2" filter="url(#' . $uid . '-glow)" opacity="0.76"/>';
         } else {
-            $pts = hw_progression_svg_poly_points(180, 180, 84, 8, 22.5);
-            $clip = '<polygon points="' . $pts . '"/>';
-            $well_el = '<polygon points="' . $pts . '" fill="url(#' . $uid . '-well)" stroke="' . $p['engrave'] . '" stroke-width="1"/>';
-            $rim = '<polygon points="' . $pts . '" fill="none" stroke="' . $p['rimGlow'] . '" stroke-width="1.6" filter="url(#' . $uid . '-glow)" opacity="0.76"/>';
+            $clip = '<path d="' . $geom['inner'] . '"/>';
+            $well_el = '<path d="' . $geom['inner'] . '" fill="url(#' . $uid . '-well)" stroke="' . $p['engrave'] . '" stroke-width="1.4"/>';
+            $rim = '<path d="' . $geom['inner'] . '" fill="none" stroke="' . $p['rimGlow'] . '" stroke-width="2" filter="url(#' . $uid . '-glow)" opacity="0.76"/>';
         }
 
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="' . (int) $size . '" height="' . (int) $size . '" class="hw-satin-seal__svg">'

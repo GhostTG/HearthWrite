@@ -3,7 +3,38 @@
 
   const root = document.documentElement;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const SPRAY_COLORS = ['#e87747', '#c17052', '#b85c3a', '#f0a27a', '#d45d31'];
+  const DEFAULT_COLORS = ['#e87747', '#c17052', '#b85c3a', '#f0a27a', '#d45d31'];
+  const STYLE_PALETTES = {
+    cozy:      ['#faf0e4', '#f0c27b', '#d9824c', '#e8a86b'],
+    pastel:    ['#ffffff', '#ff7aa2', '#76c8f5', '#c89bff'],
+    pixel:     ['#f7f3ff', '#5be7ff', '#ffd166', '#ff6b9d'],
+    celestial: ['#eef4ff', '#ebd089', '#8cb8f5', '#c4d9ff'],
+    botanical: ['#edf6ee', '#cfa666', '#7ed195', '#a8d9b5'],
+    neon:      ['#f0f9ff', '#00f0ff', '#ff4ecd', '#9d4edd'],
+    gothic:    ['#f3ece8', '#e8bc72', '#c23b50', '#9a8ca8'],
+  };
+  let cosUrl = (window.hwCursorCosmetic && window.hwCursorCosmetic.url) || '';
+  let cosStyle = (window.hwCursorCosmetic && window.hwCursorCosmetic.style) || '';
+  let cosStyleEl = null;
+
+  function activeColors() {
+    return (cosStyle && STYLE_PALETTES[cosStyle]) || DEFAULT_COLORS;
+  }
+
+  function applyCustomCursorCss() {
+    if (cosUrl) {
+      if (!cosStyleEl) {
+        cosStyleEl = document.createElement('style');
+        cosStyleEl.id = 'hw-global-cosmetic-cursor';
+        document.head.appendChild(cosStyleEl);
+      }
+      const safe = String(cosUrl).replace(/'/g, '');
+      cosStyleEl.textContent = "html, body, body * { cursor: url('" + safe + "') 4 4, auto !important; }";
+    } else if (cosStyleEl) {
+      cosStyleEl.textContent = '';
+    }
+  }
+
   const activities = '[data-hw-island="solo-studio"], [data-hw-island="craft-studies"], .hw-ss';
   const studio = activities + ', body.hw-author-dashboard-page, body.hw-story-manager-page, [data-hw-island="story-manager"], .hw-author-dashboard, .hw-sm-desk';
   const ownFx = '[data-hw-sprint-own-fx="1"]';
@@ -12,6 +43,7 @@
   let canvas, ctx, width, height, frame, lastFrame, pointer;
 
   function pageMatches() {
+    if (cosUrl) return true;
     switch (root.getAttribute('data-hw-cursor-fx') || 'activities') {
       case 'everywhere': return true;
       case 'studio': return location.pathname.indexOf('/studio') !== -1 || !!document.querySelector(studio);
@@ -119,7 +151,7 @@
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 1.3,
         r: (move ? 0.7 : key ? 0.9 : sentence ? 1.5 : 1.1) + Math.pow(Math.random(), 1.7) * (sentence ? 3.4 : move ? 1 : key ? 1.4 : 2.1),
-        color: SPRAY_COLORS[Math.floor(Math.random() * SPRAY_COLORS.length)],
+        color: activeColors()[Math.floor(Math.random() * activeColors().length)],
         alpha: (0.75 + Math.random() * 0.25) * (move ? 0.50 : key ? 0.82 : 1),
         life: 0,
         maxLife: Math.floor((sentence ? 30 : key ? 14 : 18) + Math.random() * 14),
@@ -132,7 +164,7 @@
 
   function pointerMove(e) {
     if (e.pointerType === 'touch' || !(e.target instanceof Element) ||
-        e.target.closest(ownFx) || !e.target.closest(interactive)) {
+        e.target.closest(ownFx) || (!cosUrl && !e.target.closest(interactive))) {
       pointer = undefined;
       return;
     }
@@ -261,6 +293,7 @@
   }
 
   function sync() {
+    applyCustomCursorCss();
     const on = !motion.matches && pageMatches();
     const method = on ? 'addEventListener' : 'removeEventListener';
     window[method]('pointermove', pointerMove, { passive: true });
@@ -270,6 +303,12 @@
     if (!on) reset();
   }
 
+  window.addEventListener('hw:cursor-cosmetic-change', function (ev) {
+    const d = (ev && ev.detail) || {};
+    cosUrl = d.url || '';
+    cosStyle = d.style || '';
+    sync();
+  });
   window.addEventListener('hw:cursor-fx-change', sync);
   motion.addEventListener('change', sync);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, { once: true });

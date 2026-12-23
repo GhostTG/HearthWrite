@@ -703,6 +703,7 @@ if (!function_exists('hw_import_ajax_commit_draft')) {
                 'post_title'   => $ch_title,
                 'post_content' => $ch['content'],
                 'post_author'  => $user_id,
+                'menu_order'   => $chapter_order,
             ], true);
 
             if (is_wp_error($ch_id) || !$ch_id) {
@@ -1514,6 +1515,7 @@ if (!function_exists('hw_import_ajax_sync_new_chapters')) {
                 'post_title'   => sanitize_text_field((string) ($ch['title'] ?? sprintf('Chapter %d', $max_num))),
                 'post_content' => wp_kses_post((string) ($ch['content'] ?? '')),
                 'post_author'  => $user_id,
+                'menu_order'   => $max_num,
             ], true);
             if (is_wp_error($cid) || !$cid) {
                 continue;

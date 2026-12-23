@@ -167,26 +167,31 @@
 }
 
 .hw-social-post__author a {
-  color: inherit;
+  color: var(--text);
   text-decoration: none;
 }
 
-.hw-social-post__author a:hover {
-  color: var(--hw-accent);
+.hw-social-post__author a:hover,
+.hw-social-post__author a:focus-visible {
+  color: var(--clink);
 }
 
 .hw-social-post__when {
   margin: 0;
-  color: var(--hw-muted);
+  color: var(--muted);
 }
 
-.hw-social-post__when a {
-  color: var(--hw-text-soft);
+.hw-social-post__when a,
+.hw-social-post__when a:visited {
+  color: var(--clink);
   text-decoration: none;
 }
 
-.hw-social-post__when a:hover {
-  color: var(--hw-accent);
+.hw-social-post__when a:hover,
+.hw-social-post__when a:focus-visible {
+  color: var(--clink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* Overflow menu -------------------------------------------------------- */
@@ -283,14 +288,51 @@
   cursor: default;
 }
 
-.hw-social-post__body-link {
+.hw-social-post .hw-social-post__body-link,
+.hw-social-post .hw-social-post__body-link:visited,
+.hw-social-post .hw-social-post__body-link:hover,
+.hw-social-post .hw-social-post__body-link:focus,
+.hw-social-post .hw-social-post__body-link:active {
   display: block;
-  color: inherit;
+  color: var(--text);
   text-decoration: none;
 }
 
-.hw-social-post__body-link:hover .hw-social-post__body {
-  color: var(--hw-text);
+.hw-social-post .hw-social-post__body-link:is(:hover, :focus, :active) .hw-social-post__body {
+  color: var(--text);
+}
+
+/* Thread detail (PostFocusView) Clay overrides ------------------------- */
+.hw-post-focus .hw-post-focus__back {
+  color: var(--muted);
+}
+
+.hw-post-focus .hw-post-focus__back:hover,
+.hw-post-focus .hw-post-focus__back:focus-visible {
+  color: var(--clink);
+}
+
+.hw-post-focus .hw-post-focus__status {
+  color: var(--muted);
+}
+
+.hw-post-focus .hw-post-focus__context {
+  margin: 0;
+  color: var(--muted);
+}
+
+.hw-post-focus .hw-post-focus__context a,
+.hw-post-focus .hw-post-focus__context a:visited {
+  color: var(--clink);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.hw-post-focus .hw-post-focus__context a:hover,
+.hw-post-focus .hw-post-focus__context a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .hw-social-post.is-collapsed {
@@ -388,6 +430,9 @@
 .hw-social-post__composer-input {
   width: 100%;
   box-sizing: border-box;
+  min-height: 4.25rem;
+  max-height: 16rem;
+  overflow-y: auto;
   border: 1px solid var(--cline);
   border-radius: var(--radius);
   background: var(--surface);
@@ -395,7 +440,8 @@
   font-family: var(--ui);
   font-size: 0.9rem;
   padding: 0.65rem 0.8rem;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 

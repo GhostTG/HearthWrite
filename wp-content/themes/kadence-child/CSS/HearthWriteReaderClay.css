@@ -466,6 +466,44 @@ html[data-hw-autoadvance="on"] .hw-rd-next { display: none; }
   font-family: var(--ui);
 }
 
+.hw-para-thread-box__quote {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--cbtn);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--well);
+  color: var(--muted);
+  font: italic 400 13px/1.45 var(--acc);
+}
+
+@media (min-width: 1024px) {
+  .hw-para-thread-box {
+    position: fixed;
+    top: calc(var(--hw-global-nav-h, 64px) + 16px);
+    right: 20px;
+    bottom: 20px;
+    width: min(380px, calc(100vw - 40px));
+    margin: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--cline);
+    border-radius: var(--r-shelf);
+    box-shadow: var(--raised), 0 18px 44px color-mix(in srgb, var(--shade-clay) 62%, transparent);
+    animation: hw-para-side-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hw-para-thread-box__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+@keyframes hw-para-side-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 .hw-para-thread-box__head {
   display: flex;
   align-items: center;

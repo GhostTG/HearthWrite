@@ -76,10 +76,14 @@ if (!function_exists('hw_cover_builder_render_png')) {
             return new WP_Error('no_font', __('No readable serif font found on server.', 'default'));
         }
 
-        $draw_centered = static function ($im, float $size, int $y, int $color, string $font, string $text) use ($w) {
+        $measure_width = static function (float $size, string $font, string $text): int {
             $box = imagettfbbox($size, 0, $font, $text);
-            $tw = is_array($box) ? abs($box[4] - $box[0]) : 0;
-            $x = max(96, (int) round(($w - $tw) / 2));
+            return is_array($box) ? (int) abs($box[4] - $box[0]) : 0;
+        };
+
+        $draw_centered = static function ($im, float $size, int $y, int $color, string $font, string $text) use ($w, $measure_width) {
+            $tw = $measure_width($size, $font, $text);
+            $x = max(88, (int) round(($w - $tw) / 2));
             imagettftext($im, $size, 0, $x, $y, $color, $font, $text);
         };
 
@@ -87,36 +91,61 @@ if (!function_exists('hw_cover_builder_render_png')) {
             $draw_centered($im, 20, 175, $col_muted, $f_sans ?: $f_bold, strtoupper($genre));
         }
 
-        // Wrap title cleanly across up to 4 lines.
+        // Measure-based wrap + auto-fit font size so long imported titles never clip horizontally or vertically.
+        $max_w = $w - 208; // stays comfortably inside the inner double-rule frame (72..928)
+        $max_h = 680;      // safe vertical band between top rule (224) and bottom diamond (1080)
         $words = preg_split('/\s+/', trim($title)) ?: [];
-        $lines = [];
-        $cur = '';
-        foreach ($words as $wd) {
-            $try = $cur === '' ? $wd : ($cur . ' ' . $wd);
-            if (mb_strlen($try) > 15 && $cur !== '') {
-                $lines[] = $cur;
-                $cur = $wd;
-                if (count($lines) >= 3) {
-                    break;
+
+        $wrap_at_size = static function (array $words, float $size) use ($f_bold, $max_w, $measure_width): array {
+            $lines = [];
+            $cur = '';
+            foreach ($words as $wd) {
+                $try = $cur === '' ? $wd : ($cur . ' ' . $wd);
+                if ($cur !== '' && $measure_width($size, $f_bold, $try) > $max_w) {
+                    $lines[] = $cur;
+                    $cur = $wd;
+                } else {
+                    $cur = $try;
                 }
-            } else {
-                $cur = $try;
             }
+            if ($cur !== '') {
+                $lines[] = $cur;
+            }
+            return $lines;
+        };
+
+        $title_size = 68.0;
+        $lines = $wrap_at_size($words, $title_size);
+        while ($title_size > 28.0) {
+            $widest = 0;
+            foreach ($lines as $ln) {
+                $lw = $measure_width($title_size, $f_bold, $ln);
+                if ($lw > $widest) {
+                    $widest = $lw;
+                }
+            }
+            $total_h = count($lines) * (int) round($title_size * 1.32);
+            if ($widest <= $max_w && $total_h <= $max_h && count($lines) <= 6) {
+                break;
+            }
+            $title_size -= 4.0;
+            $lines = $wrap_at_size($words, $title_size);
         }
-        if ($cur !== '') {
-            $lines[] = $cur;
-        }
-        $lines = array_slice($lines, 0, 4);
-        $title_size = count($lines) >= 3 ? 58.0 : 68.0;
-        $line_h = (int) round($title_size * 1.38);
-        $start_y = 540 - (int) round(((count($lines) - 1) * $line_h) / 2);
+
+        $line_h = (int) round($title_size * 1.32);
+        $start_y = 560 - (int) round(((count($lines) - 1) * $line_h) / 2);
 
         foreach ($lines as $i => $ln) {
             $draw_centered($im, $title_size, $start_y + ($i * $line_h), $col_text, $f_bold, $ln);
         }
 
         if ($author !== '') {
-            $draw_centered($im, 32, 1210, $col_muted, $f_italic ?: $f_bold, $author);
+            $author_font = $f_italic ?: $f_bold;
+            $author_size = 32.0;
+            while ($author_size > 18.0 && $measure_width($author_size, $author_font, $author) > $max_w) {
+                $author_size -= 2.0;
+            }
+            $draw_centered($im, $author_size, 1210, $col_muted, $author_font, $author);
         }
 
         ob_start();

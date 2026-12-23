@@ -180,7 +180,54 @@ describe("normalizePayload and initDeskState", () => {
     expect(normalized.exits).toEqual({});
 
     const state = initDeskState(sparse, false, false);
-    expect(state.mode).toBe("write");
-    expect(state.chapterId).toBe(101);
+    expect(state.mode).toBe("overview");
+    expect(state.chapterId).toBeNull();
+
+    vi.stubGlobal("window", {
+      location: { search: "?story_id=7&chapter_id=101" },
+    });
+    const deepLinked = initDeskState(sparse, false, false);
+    expect(deepLinked.mode).toBe("write");
+    expect(deepLinked.chapterId).toBe(101);
+  });
+});
+
+describe("global story guide storage", () => {
+  it("persists a single global seen flag across tabs and syncs to WordPress", async () => {
+    const store = new Map<string, string>();
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { guide_seen: true } }),
+    }));
+    vi.stubGlobal("window", {
+      setTimeout,
+      clearTimeout,
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, v); },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { hasSeenStoryGuide, markStoryGuideSeen } = await import("./tabGuideStorage");
+    expect(hasSeenStoryGuide(false)).toBe(false);
+    expect(hasSeenStoryGuide(true)).toBe(true);
+    store.clear();
+    expect(hasSeenStoryGuide(false)).toBe(false);
+
+    markStoryGuideSeen({
+      ajaxUrl: "/wp-admin/admin-ajax.php",
+      nonce: "n1",
+      storyManagerNonce: "n2",
+      storyNonce: "n3",
+      storyId: 10,
+      shell: "focus",
+      focusEnabled: true,
+      focusUrl: "",
+      manageUrl: "",
+    });
+    expect(hasSeenStoryGuide(false)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

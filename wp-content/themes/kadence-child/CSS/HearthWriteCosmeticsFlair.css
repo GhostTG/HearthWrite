@@ -149,9 +149,3 @@
   object-fit: contain;
   display: block;
 }
-.m2c-item-frame-preview .m2c-pk-av__frame {
-  width: 100px;
-  height: 100px;
-  max-width: none;
-  object-fit: contain;
-}

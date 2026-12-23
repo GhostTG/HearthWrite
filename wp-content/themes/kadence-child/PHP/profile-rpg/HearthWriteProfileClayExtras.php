@@ -171,14 +171,45 @@ if (!function_exists('hw_profile_box_catalog')) {
     }
 }
 
+if (!function_exists('hw_profile_box_default_spans')) {
+    /**
+     * Default column span (1, 2, or 3) per Bento box for Reader and Author modes.
+     *
+     * @return array{reader:array<string,int>,author:array<string,int>}
+     */
+    function hw_profile_box_default_spans(): array {
+        return [
+            'reader' => [
+                'featured' => 2,
+                'streak' => 1,
+                'genres' => 1,
+                'favorites' => 3,
+                'quote' => 1,
+                'seals' => 2,
+                'reading' => 2,
+            ],
+            'author' => [
+                'featured' => 2,
+                'streak' => 1,
+                'latest' => 1,
+                'published' => 3,
+                'note' => 1,
+                'seals' => 2,
+                'prompts' => 2,
+            ],
+        ];
+    }
+}
+
 if (!function_exists('hw_profile_box_layout_get')) {
     /**
-     * Saved Bento box order and hidden box keys for a user.
+     * Saved Bento box order, hidden box keys, and per-box column spans for a user.
      *
-     * @return array{reader:list<string>,author:list<string>,hidden:array<string,bool>}
+     * @return array{reader:list<string>,author:list<string>,hidden:array<string,bool>,spans:array{reader:array<string,int>,author:array<string,int>}}
      */
     function hw_profile_box_layout_get(int $uid): array {
         $cat = hw_profile_box_catalog();
+        $default_spans = hw_profile_box_default_spans();
         $resolve = static function (string $meta_key, array $defaults) use ($uid): array {
             $saved = get_user_meta($uid, $meta_key, true);
             $order = [];
@@ -207,11 +238,171 @@ if (!function_exists('hw_profile_box_layout_get')) {
                 }
             }
         }
+        $spans = $default_spans;
+        $spans_raw = get_user_meta($uid, 'hw_profile_box_spans', true);
+        if (is_array($spans_raw)) {
+            foreach (['reader', 'author'] as $mode) {
+                if (!empty($spans_raw[$mode]) && is_array($spans_raw[$mode])) {
+                    foreach ($spans_raw[$mode] as $box_key => $val) {
+                        $box_key = sanitize_key((string) $box_key);
+                        $n = (int) $val;
+                        if (isset($cat[$mode][$box_key]) && in_array($n, [1, 2, 3], true)) {
+                            $spans[$mode][$box_key] = $n;
+                        }
+                    }
+                }
+            }
+        }
         return [
             'reader' => $resolve('hw_profile_box_order_reader', $cat['reader']),
             'author' => $resolve('hw_profile_box_order_author', $cat['author']),
             'hidden' => $hidden,
+            'spans' => $spans,
         ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_catalog')) {
+    /**
+     * Curated allowlist of non-redundant right-rail User Stats.
+     * Excludes Followers, Following, and Stories read/written (already in header).
+     *
+     * @return array<string,string>
+     */
+    function hw_profile_user_stats_catalog(): array {
+        return [
+            'chapters_read' => __('Chapters read', 'default'),
+            'reviews_written' => __('Reviews written', 'default'),
+            'published_works' => __('Published works', 'default'),
+            'words_written' => __('Words written', 'default'),
+            'best_streak' => __('Best streak', 'default'),
+            'seals_earned' => __('Seals earned', 'default'),
+            'chapters_published' => __('Chapters published', 'default'),
+            'total_reads' => __('Total story reads', 'default'),
+            'favorites_count' => __('Favorite stories', 'default'),
+            'prompt_entries' => __('Prompt entries', 'default'),
+            'communities_joined' => __('Communities', 'default'),
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_defaults')) {
+    /**
+     * @return list<string>
+     */
+    function hw_profile_user_stats_defaults(): array {
+        return [
+            'chapters_read',
+            'reviews_written',
+            'published_works',
+            'words_written',
+            'best_streak',
+            'seals_earned',
+        ];
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_get')) {
+    /**
+     * @return list<string>
+     */
+    function hw_profile_user_stats_get(int $uid): array {
+        $catalog = hw_profile_user_stats_catalog();
+        $defaults = hw_profile_user_stats_defaults();
+        $saved = get_user_meta(absint($uid), 'hw_profile_selected_stats', true);
+        if (!is_array($saved) || empty($saved)) {
+            return $defaults;
+        }
+        $clean = [];
+        foreach ($saved as $k) {
+            $k = sanitize_key((string) $k);
+            if (isset($catalog[$k]) && !in_array($k, $clean, true)) {
+                $clean[] = $k;
+            }
+            if (count($clean) >= 6) {
+                break;
+            }
+        }
+        if (count($clean) < 3) {
+            foreach ($defaults as $d) {
+                if (!in_array($d, $clean, true)) {
+                    $clean[] = $d;
+                }
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+        }
+        return $clean;
+    }
+}
+
+if (!function_exists('hw_profile_user_stats_save')) {
+    /**
+     * @param list<string> $keys
+     * @return list<string>
+     */
+    function hw_profile_user_stats_save(int $uid, array $keys): array {
+        $uid = absint($uid);
+        $catalog = hw_profile_user_stats_catalog();
+        $defaults = hw_profile_user_stats_defaults();
+        $clean = [];
+        foreach ($keys as $k) {
+            $k = sanitize_key((string) $k);
+            if (isset($catalog[$k]) && !in_array($k, $clean, true)) {
+                $clean[] = $k;
+            }
+            if (count($clean) >= 6) {
+                break;
+            }
+        }
+        if (count($clean) < 3) {
+            foreach ($defaults as $d) {
+                if (!in_array($d, $clean, true)) {
+                    $clean[] = $d;
+                }
+                if (count($clean) >= 3) {
+                    break;
+                }
+            }
+        }
+        update_user_meta($uid, 'hw_profile_selected_stats', $clean);
+        return $clean;
+    }
+}
+
+if (!function_exists('hw_profile_user_total_words_written')) {
+    /**
+     * Total words across an author's published stories.
+     *
+     * @param list<int> $story_ids
+     */
+    function hw_profile_user_total_words_written(int $uid, array $story_ids = []): int {
+        $uid = absint($uid);
+        if ($uid <= 0) {
+            return 0;
+        }
+        $total = 0;
+        foreach ($story_ids as $sid) {
+            $sid = absint($sid);
+            if ($sid <= 0) {
+                continue;
+            }
+            $wc = (int) get_post_meta($sid, 'hw_story_word_count', true);
+            if ($wc <= 0) {
+                $wc = (int) get_post_meta($sid, 'word_count', true);
+            }
+            if ($wc > 0) {
+                $total += $wc;
+            }
+        }
+        if ($total <= 0) {
+            $meta_total = (int) get_user_meta($uid, 'hw_author_words_written', true);
+            if ($meta_total > 0) {
+                $total = $meta_total;
+            }
+        }
+        return max(0, $total);
     }
 }
 
@@ -239,6 +430,8 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
         $author_stats = isset($hero_stats['author']) && is_array($hero_stats['author']) ? array_values($hero_stats['author']) : [];
         $box_catalog = hw_profile_box_catalog();
         $box_layout = hw_profile_box_layout_get($uid);
+        $user_stats_catalog = hw_profile_user_stats_catalog();
+        $selected_user_stats = hw_profile_user_stats_get($uid);
         $owned_frames = [];
         if (function_exists('hw_cosmetics_inventory_list')) {
             foreach (hw_cosmetics_inventory_list($uid) as $inv_item) {
@@ -264,8 +457,10 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
             </div>
             <div class="pf-customize-tabs" role="tablist" aria-label="<?php esc_attr_e('Customize sections', 'default'); ?>">
                 <button type="button" class="pf-customize-tab is-active" role="tab" aria-selected="true" data-hw-customize-section="identity"><?php esc_html_e('Identity', 'default'); ?></button>
+                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="cosmetics"><?php esc_html_e('Cosmetics', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="borders"><?php esc_html_e('Borders', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="banner"><?php esc_html_e('Banner', 'default'); ?></button>
+                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="stats"><?php esc_html_e('Stats', 'default'); ?></button>
             </div>
             <form class="pf-banner-edit__form" data-hw-profile-bio>
                 <input type="hidden" name="location" value="<?php echo esc_attr((string) ($cx['location'] ?? '')); ?>">
@@ -344,6 +539,180 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                     </div>
                 </div>
 
+                <div class="pf-customize-panel" data-hw-customize-panel="cosmetics" data-cosmetics-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" hidden>
+                    <?php
+                    $cos_uid = (int) ($config['uid'] ?? get_current_user_id());
+                    $cos_inv = function_exists('hw_cosmetics_inventory_list_for_hub')
+                        ? hw_cosmetics_inventory_list_for_hub($cos_uid)
+                        : (function_exists('hw_cosmetics_inventory_list') ? hw_cosmetics_inventory_list($cos_uid) : []);
+                    $cos_eq = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($cos_uid) : [];
+                    $cos_active_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($cos_uid) : null;
+                    $cos_active_pack_id = is_array($cos_active_pack) ? (string) ($cos_active_pack['id'] ?? '') : '';
+                    $cos_active_pack_title = is_array($cos_active_pack) ? (string) ($cos_active_pack['title'] ?? $cos_active_pack_id) : '';
+
+                    $pack_style_map = [
+                        'cozy-meadow' => 'cozy',
+                        'pastel-cliffs' => 'pastel',
+                        'pixel-dusk' => 'pixel',
+                        'celestial-astrolabe' => 'celestial',
+                        'botanical-herbarium' => 'botanical',
+                        'neon-outrun' => 'neon',
+                        'gothic-ash' => 'gothic',
+                        'first-hearth' => 'cozy',
+                    ];
+                    $owned_packs = [];
+                    $owned_pack_styles = [];
+                    $owned_by_cat = [];
+                    $seen_ids = [];
+                    foreach ($cos_inv as $ci) {
+                        if (!is_array($ci)) {
+                            continue;
+                        }
+                        if (($ci['kind'] ?? '') === 'pack' || !empty($ci['pack_id'])) {
+                            $owned_packs[] = $ci;
+                            $pid = (string) ($ci['pack_id'] ?? '');
+                            if (isset($pack_style_map[$pid])) {
+                                $owned_pack_styles[$pack_style_map[$pid]] = true;
+                            }
+                        } else {
+                            $ck = (string) ($ci['category'] ?? '');
+                            $iid = (int) ($ci['id'] ?? 0);
+                            if ($ck !== '' && $ck !== 'avatar_frame') {
+                                $owned_by_cat[$ck][] = $ci;
+                                $seen_ids[$iid] = true;
+                            }
+                        }
+                    }
+                    // Include modular pieces belonging to owned Grand Bundles (and free items)
+                    if (function_exists('hw_cosmetics_shop_list')) {
+                        foreach (hw_cosmetics_shop_list(['sort' => 'rarity']) as $si) {
+                            $iid = (int) ($si['id'] ?? 0);
+                            $ck = (string) ($si['category'] ?? '');
+                            if ($iid <= 0 || isset($seen_ids[$iid]) || $ck === '' || $ck === 'avatar_frame') {
+                                continue;
+                            }
+                            $sstyle = sanitize_key((string) ($si['meta']['style'] ?? ''));
+                            $is_free = (($si['source_type'] ?? '') === 'free' && (int) ($si['price'] ?? 0) === 0);
+                            if ($is_free || ($sstyle !== '' && !empty($owned_pack_styles[$sstyle]))) {
+                                $owned_by_cat[$ck][] = $si;
+                                $seen_ids[$iid] = true;
+                            }
+                        }
+                    }
+
+                    $wardrobe_cats = [
+                        'profile_backdrop' => __('Backdrops & Hover Cards', 'default'),
+                        'container_style' => __('Container Styles', 'default'),
+                        'nameplate_kit' => __('Nameplate Kits', 'default'),
+                        'shelf_style' => __('Shelf & Spine Styles', 'default'),
+                        'spotlight_fx' => __('Spotlight Glow', 'default'),
+                        'interaction_fx' => __('Cursor & Interaction FX', 'default'),
+                        'reader_kit' => __('Reader Editions', 'default'),
+                    ];
+                    $active_pack_style = $pack_style_map[$cos_active_pack_id] ?? '';
+                    ?>
+                    <div class="pf-cos-wardrobe" data-hw-pf-wardrobe data-active-pack="<?php echo esc_attr($cos_active_pack_id); ?>">
+                        <div class="pf-cos-summary" data-hw-pf-cos-summary>
+                            <?php if ($cos_active_pack_id !== '') : ?>
+                                <strong><?php echo esc_html(sprintf(__('Active Bundle: %s', 'default'), $cos_active_pack_title)); ?></strong>
+                            <?php else : ?>
+                                <strong><?php esc_html_e('Custom Mix-and-Match Loadout', 'default'); ?></strong>
+                            <?php endif; ?>
+                        </div>
+                        <section class="pf-cos-group">
+                            <header class="pf-cos-group__head">
+                                <h3 class="pf-cos-group__title"><?php esc_html_e('Grand Bundles & Theme Packs', 'default'); ?></h3>
+                            </header>
+                            <div class="pf-cos-strip">
+                                <button type="button" class="pf-cos-chip<?php echo $cos_active_pack_id === '' ? ' is-active' : ''; ?>" data-hw-pf-equip-pack="" data-pack-style="" data-pack-bg="" data-pack-frame="" data-pack-cursor="" data-pack-title="">
+                                    <span class="pf-cos-chip__thumb"><span>&mdash;</span></span>
+                                    <span class="pf-cos-chip__name"><?php esc_html_e('None', 'default'); ?></span>
+                                </button>
+                                <?php foreach ($owned_packs as $pk) :
+                                    $pid = (string) ($pk['pack_id'] ?? '');
+                                    $pstyle = $pack_style_map[$pid] ?? 'cozy';
+                                    $pbg = (string) ($pk['theme_url'] ?? '');
+                                    $pframe = (string) ($pk['frame_url'] ?? '');
+                                    $pcat_def = function_exists('hw_cosmetic_packs_catalog') ? (hw_cosmetic_packs_catalog()[$pid] ?? []) : [];
+                                    $pcursor = (string) ($pcat_def['cursor']['url'] ?? '');
+                                    $ptitle = (string) ($pk['name'] ?? $pid);
+                                ?>
+                                    <button type="button" class="pf-cos-chip<?php echo $cos_active_pack_id === $pid ? ' is-active' : ''; ?>"
+                                            data-hw-pf-equip-pack="<?php echo esc_attr($pid); ?>"
+                                            data-pack-style="<?php echo esc_attr($pstyle); ?>"
+                                            data-pack-bg="<?php echo esc_url($pbg); ?>"
+                                            data-pack-frame="<?php echo esc_url($pframe); ?>"
+                                            data-pack-cursor="<?php echo esc_url($pcursor); ?>"
+                                            data-pack-title="<?php echo esc_attr($ptitle); ?>">
+                                        <span class="pf-cos-chip__thumb">
+                                            <?php if ($pbg !== '') : ?>
+                                                <img src="<?php echo esc_url($pbg); ?>" alt="" loading="lazy" />
+                                            <?php else : ?>
+                                                <span class="pf-cos-chip__swatch s--<?php echo esc_attr($pstyle); ?>"></span>
+                                            <?php endif; ?>
+                                        </span>
+                                        <span class="pf-cos-chip__name"><?php echo esc_html($ptitle); ?></span>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+
+                        <?php foreach ($wardrobe_cats as $cat_key => $cat_title) :
+                            $rows = $owned_by_cat[$cat_key] ?? [];
+                            $eq_id = (int) ($cos_eq[$cat_key]['id'] ?? 0);
+                            $default_label = $cos_active_pack_id !== '' ? __('Bundle default', 'default') : __('None', 'default');
+                        ?>
+                            <section class="pf-cos-group">
+                                <header class="pf-cos-group__head">
+                                    <h3 class="pf-cos-group__title"><?php echo esc_html($cat_title); ?></h3>
+                                </header>
+                                <div class="pf-cos-strip">
+                                    <button type="button" class="pf-cos-chip<?php echo $eq_id === 0 ? ' is-active' : ''; ?>"
+                                            data-hw-pf-cos-equip="0"
+                                            data-cos-default-chip
+                                            data-cos-cat="<?php echo esc_attr($cat_key); ?>"
+                                            data-cos-style=""
+                                            data-cos-img=""
+                                            data-cos-epithet="">
+                                        <span class="pf-cos-chip__thumb"><span><?php echo $cos_active_pack_id !== '' ? '✦' : '&mdash;'; ?></span></span>
+                                        <span class="pf-cos-chip__name" data-cos-default-label><?php echo esc_html($default_label); ?></span>
+                                    </button>
+                                    <?php foreach ($rows as $row) :
+                                        $rid = (int) ($row['id'] ?? 0);
+                                        $rstyle = sanitize_key((string) ($row['meta']['style'] ?? ''));
+                                        $rimg = (string) ($row['image_url'] ?? $row['meta']['image_url'] ?? '');
+                                        $rep = (string) ($row['meta']['epithet'] ?? '');
+                                        $is_contain = in_array($cat_key, ['interaction_fx', 'reader_kit'], true);
+                                    ?>
+                                        <button type="button" class="pf-cos-chip<?php echo $eq_id === $rid ? ' is-active' : ''; ?>"
+                                                data-hw-pf-cos-equip="<?php echo esc_attr((string) $rid); ?>"
+                                                data-cos-cat="<?php echo esc_attr($cat_key); ?>"
+                                                data-cos-style="<?php echo esc_attr($rstyle); ?>"
+                                                data-cos-img="<?php echo esc_url($rimg); ?>"
+                                                data-cos-epithet="<?php echo esc_attr($rep); ?>">
+                                            <span class="pf-cos-chip__thumb<?php echo $is_contain ? ' is-contain' : ''; ?>">
+                                                <?php if ($rimg !== '') : ?>
+                                                    <img src="<?php echo esc_url($rimg); ?>" alt="" loading="lazy" />
+                                                <?php else : ?>
+                                                    <span class="pf-cos-chip__swatch s--<?php echo esc_attr($rstyle !== '' ? $rstyle : 'cozy'); ?>"></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="pf-cos-chip__name"><?php echo esc_html((string) ($row['name'] ?? '')); ?></span>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
+                            </section>
+                        <?php endforeach; ?>
+
+                        <div class="pf-customize-cosmetics-cta">
+                            <div>
+                                <strong><?php esc_html_e('Browse More in the Cosmetics Shop', 'default'); ?></strong>
+                            </div>
+                            <a class="cbtn sm" href="<?php echo esc_url($cosmetics_url); ?>"><?php esc_html_e('Open Cosmetics →', 'default'); ?></a>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="pf-customize-panel" data-hw-customize-panel="borders" hidden>
                     <div class="pf-border-grid" role="radiogroup" aria-label="<?php esc_attr_e('Profile border frames', 'default'); ?>">
                         <label class="pf-border-opt<?php echo $equipped_frame_id === 0 ? ' is-selected' : ''; ?>">
@@ -391,6 +760,19 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
 
                 <div class="pf-customize-panel" data-hw-customize-panel="banner" hidden>
                     <?php hw_profile_render_banner_customize_fieldset($config); ?>
+                </div>
+
+                <div class="pf-customize-panel" data-hw-customize-panel="stats" hidden>
+                    <div class="pf-customize-toggles pf-stats-picker-grid" data-hw-customize-stats-group>
+                        <?php foreach ($user_stats_catalog as $stat_key => $stat_label) :
+                            $is_checked = in_array($stat_key, $selected_user_stats, true);
+                        ?>
+                            <label class="pf-customize-toggle">
+                                <input type="checkbox" name="selected_stats[]" value="<?php echo esc_attr($stat_key); ?>"<?php checked($is_checked); ?> data-hw-stat-opt />
+                                <span><?php echo esc_html($stat_label); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
 
                 <div class="pf-customize-modal__foot">

@@ -453,9 +453,16 @@
       document.body.appendChild(customize);
     }
   }
+  function syncCustomizeTheme() {
+    if (!customize) return;
+    var cStyle = root.getAttribute('data-cos-container') || '';
+    if (cStyle) customize.setAttribute('data-cos-container', cStyle);
+    else customize.removeAttribute('data-cos-container');
+  }
   function openCustomize(sectionId) {
     if (!customize) return;
     portalCustomizeToBody();
+    syncCustomizeTheme();
     customize.hidden = false;
     if (customizeBackdrop) customizeBackdrop.hidden = false;
     root.classList.add('is-customizing');
@@ -591,12 +598,29 @@
   if (customizeForm) {
     customizeForm.addEventListener('change', function (e) {
       var t = e.target;
-      if (!t || t.name !== 'featured[]' || !t.checked) return;
-      var checked = customizeForm.querySelectorAll('input[name="featured[]"]:checked');
-      if (checked.length > 4) {
-        t.checked = false;
-        if (typeof showToast === 'function') {
-          showToast('Choose up to 4 featured badges');
+      if (!t) return;
+      if (t.name === 'featured[]' && t.checked) {
+        var checked = customizeForm.querySelectorAll('input[name="featured[]"]:checked');
+        if (checked.length > 4) {
+          t.checked = false;
+          if (typeof showToast === 'function') {
+            showToast('Choose up to 4 featured badges');
+          }
+        }
+        return;
+      }
+      if (t.name === 'selected_stats[]') {
+        var checkedStats = customizeForm.querySelectorAll('input[name="selected_stats[]"]:checked');
+        if (t.checked && checkedStats.length > 6) {
+          t.checked = false;
+          if (typeof showToast === 'function') {
+            showToast('Choose up to 6 stats');
+          }
+        } else if (!t.checked && checkedStats.length < 3) {
+          t.checked = true;
+          if (typeof showToast === 'function') {
+            showToast('Keep at least 3 stats');
+          }
         }
       }
     });
@@ -696,6 +720,15 @@
     var borderRadio = form.querySelector('input[name="avatar_frame_id"]:checked');
     if (borderRadio) {
       fd.append('avatar_frame_id', borderRadio.value || '0');
+    }
+    var selectedStatsInputs = form.querySelectorAll('input[name="selected_stats[]"]:checked');
+    if (selectedStatsInputs.length) {
+      var selStats = [];
+      selectedStatsInputs.forEach(function (cb) {
+        selStats.push(cb.value);
+        fd.append('selected_stats[]', cb.value);
+      });
+      fd.append('selected_stats_csv', selStats.join(','));
     }
 
     fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
@@ -1098,6 +1131,7 @@
     var bar = root.querySelector('[data-hw-layout-bar]');
     var saveBtn = root.querySelector('[data-hw-layout-save]');
     var cancelBtn = root.querySelector('[data-hw-layout-cancel]');
+    var resetBtn = root.querySelector('[data-hw-layout-reset]');
     if (!toggleBtn || !bar) return;
 
     var editing = false;
@@ -1108,6 +1142,33 @@
       return Array.prototype.slice.call(root.querySelectorAll('[data-hw-bento-grid]'));
     }
 
+    function getTileSpan(tile) {
+      var raw = parseInt(tile.getAttribute('data-hw-box-span') || '0', 10);
+      if (raw === 1 || raw === 2 || raw === 3) return raw;
+      if (tile.classList.contains('span-3')) return 3;
+      if (tile.classList.contains('span-2')) return 2;
+      return 1;
+    }
+
+    function applyTileSpan(tile, span) {
+      var n = (span === 1 || span === 2 || span === 3) ? span : 1;
+      tile.setAttribute('data-hw-box-span', String(n));
+      tile.classList.remove('span-1', 'span-2', 'span-3');
+      tile.classList.add('span-' + n);
+      var boxKey = tile.getAttribute('data-hw-box') || '';
+      if (boxKey === 'featured') {
+        tile.classList.toggle('row-2', n >= 2);
+      } else if (boxKey === 'quote' || boxKey === 'note') {
+        tile.classList.toggle('row-2', n === 1);
+      }
+      tile.querySelectorAll('[data-hw-tile-span]').forEach(function (btn) {
+        var bSpan = parseInt(btn.getAttribute('data-hw-tile-span') || '1', 10);
+        var active = bSpan === n;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
     function captureSnapshot() {
       var snap = {};
       getGrids().forEach(function (grid) {
@@ -1115,7 +1176,8 @@
         snap[mode] = Array.prototype.slice.call(grid.querySelectorAll('.bento-tile[data-hw-box]')).map(function (tile) {
           return {
             el: tile,
-            hidden: tile.classList.contains('is-layout-hidden')
+            hidden: tile.classList.contains('is-layout-hidden'),
+            span: getTileSpan(tile)
           };
         });
       });
@@ -1128,24 +1190,61 @@
         var mode = grid.getAttribute('data-hw-bento-grid');
         var list = snap[mode];
         if (!list) return;
+        var trailing = Array.prototype.slice.call(grid.children).filter(function (ch) {
+          return !ch.hasAttribute('data-hw-box');
+        });
         list.forEach(function (entry) {
           grid.appendChild(entry.el);
           entry.el.classList.toggle('is-layout-hidden', entry.hidden);
           if (entry.hidden) entry.el.setAttribute('data-hw-box-hidden', '1');
           else entry.el.removeAttribute('data-hw-box-hidden');
+          applyTileSpan(entry.el, entry.span);
+          updateTileHandle(entry.el);
+        });
+        trailing.forEach(function (el) {
+          grid.appendChild(el);
         });
       });
     }
 
     function updateTileHandle(tile) {
       var btn = tile.querySelector('[data-hw-tile-toggle-vis]');
-      if (!btn) return;
-      var isHidden = tile.classList.contains('is-layout-hidden');
-      btn.textContent = isHidden ? 'Show' : 'Hide';
+      if (btn) {
+        var isHidden = tile.classList.contains('is-layout-hidden');
+        btn.textContent = isHidden ? 'Show' : 'Hide';
+      }
+      var curSpan = getTileSpan(tile);
+      tile.querySelectorAll('[data-hw-tile-span]').forEach(function (sBtn) {
+        var bSpan = parseInt(sBtn.getAttribute('data-hw-tile-span') || '1', 10);
+        var active = bSpan === curSpan;
+        sBtn.classList.toggle('is-active', active);
+        sBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
     }
 
     function ensureHandles() {
       getGrids().forEach(function (grid) {
+        if (!grid.getAttribute('data-hw-grid-drop-bound')) {
+          grid.setAttribute('data-hw-grid-drop-bound', '1');
+          grid.addEventListener('dragover', function (e) {
+            if (!editing || !dragTile || dragTile.parentElement !== grid) return;
+            if (e.target === grid) {
+              e.preventDefault();
+              if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            }
+          });
+          grid.addEventListener('drop', function (e) {
+            if (!editing || !dragTile || dragTile.parentElement !== grid) return;
+            if (e.target !== grid) return;
+            e.preventDefault();
+            var tiles = Array.prototype.slice.call(grid.querySelectorAll('.bento-tile[data-hw-box]'));
+            var lastTile = tiles[tiles.length - 1];
+            if (lastTile && lastTile !== dragTile) {
+              grid.insertBefore(dragTile, lastTile.nextSibling);
+            }
+          });
+        }
+
         grid.querySelectorAll('.bento-tile[data-hw-box]').forEach(function (tile) {
           if (tile.querySelector('.pf-edit-handle-bar')) {
             updateTileHandle(tile);
@@ -1158,6 +1257,11 @@
             '<span class="pf-edit-grip" aria-hidden="true">⋮⋮</span>' +
             '<span class="pf-edit-title"></span>' +
             '<div class="pf-edit-btns">' +
+              '<span class="pf-edit-size-group" role="group" aria-label="Tile width">' +
+                '<button type="button" class="pf-edit-mini" data-hw-tile-span="1" title="Compact (1 column)" aria-pressed="false">1×</button>' +
+                '<button type="button" class="pf-edit-mini" data-hw-tile-span="2" title="Wide (2 columns)" aria-pressed="false">2×</button>' +
+                '<button type="button" class="pf-edit-mini" data-hw-tile-span="3" title="Full width" aria-pressed="false">Full</button>' +
+              '</span>' +
               '<button type="button" class="pf-edit-mini" data-hw-tile-nudge="prev" aria-label="Move earlier">←</button>' +
               '<button type="button" class="pf-edit-mini" data-hw-tile-nudge="next" aria-label="Move later">→</button>' +
               '<button type="button" class="pf-edit-mini" data-hw-tile-toggle-vis>Hide</button>' +
@@ -1167,6 +1271,14 @@
           updateTileHandle(tile);
 
           handle.addEventListener('click', function (e) {
+            var spanBtn = e.target.closest('[data-hw-tile-span]');
+            if (spanBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              var nextSpan = parseInt(spanBtn.getAttribute('data-hw-tile-span') || '1', 10);
+              applyTileSpan(tile, nextSpan);
+              return;
+            }
             var nudge = e.target.closest('[data-hw-tile-nudge]');
             if (nudge) {
               e.preventDefault();
@@ -1223,10 +1335,9 @@
             e.preventDefault();
             tile.classList.remove('is-drop-target');
             var parent = tile.parentElement;
-            var tiles = Array.prototype.slice.call(parent.querySelectorAll('.bento-tile[data-hw-box]'));
-            var fromIdx = tiles.indexOf(dragTile);
-            var toIdx = tiles.indexOf(tile);
-            if (fromIdx < toIdx) {
+            var rect = tile.getBoundingClientRect();
+            var insertAfter = (e.clientX - rect.left) > (rect.width / 2);
+            if (insertAfter) {
               parent.insertBefore(dragTile, tile.nextSibling);
             } else {
               parent.insertBefore(dragTile, tile);
@@ -1269,12 +1380,29 @@
       });
     }
 
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        var activeMode = root.getAttribute('data-display-mode') || 'reader';
+        var grid = root.querySelector('[data-hw-bento-grid="' + activeMode + '"]');
+        if (!grid) return;
+        grid.querySelectorAll('.bento-tile[data-hw-box]').forEach(function (tile) {
+          var defSpan = parseInt(tile.getAttribute('data-hw-box-default-span') || '1', 10);
+          tile.classList.remove('is-layout-hidden');
+          tile.removeAttribute('data-hw-box-hidden');
+          applyTileSpan(tile, defSpan);
+          updateTileHandle(tile);
+        });
+        showToast('Tile widths reset — click Save layout to keep');
+      });
+    }
+
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
         var fd = new FormData();
         fd.append('action', 'hw_profile_save_layout');
         fd.append('nonce', root.getAttribute('data-nonce') || '');
         var hiddenTokens = [];
+        var spansPayload = { reader: {}, author: {} };
         getGrids().forEach(function (grid) {
           var mode = grid.getAttribute('data-hw-bento-grid');
           var keys = [];
@@ -1282,6 +1410,9 @@
             var k = tile.getAttribute('data-hw-box');
             if (!k) return;
             keys.push(k);
+            if (spansPayload[mode]) {
+              spansPayload[mode][k] = getTileSpan(tile);
+            }
             if (tile.classList.contains('is-layout-hidden')) {
               hiddenTokens.push(mode + '_' + k);
             }
@@ -1291,6 +1422,7 @@
           if (hiddenInputOrder) hiddenInputOrder.value = keys.join(',');
         });
         fd.append('hidden_boxes', hiddenTokens.join(','));
+        fd.append('box_spans', JSON.stringify(spansPayload));
         var hiddenBoxesInput = form ? form.querySelector('[data-hw-hidden-boxes-input]') : null;
         if (hiddenBoxesInput) hiddenBoxesInput.value = hiddenTokens.join(',');
 
@@ -1314,6 +1446,135 @@
           .catch(function () {
             saveBtn.disabled = false;
             showToast('Could not save layout');
+          });
+      });
+    }
+  })();
+
+  (function bindUserStatsPicker() {
+    var card = root.querySelector('[data-hw-user-stats-card]');
+    if (!card) return;
+    var toggle = card.querySelector('[data-hw-stats-edit-toggle]');
+    var picker = card.querySelector('[data-hw-stats-picker]');
+    var rowsHost = card.querySelector('[data-hw-user-stats-rows]');
+    var countEl = card.querySelector('[data-hw-stats-count]');
+    var cancelBtn = card.querySelector('[data-hw-stats-cancel]');
+    var saveBtn = card.querySelector('[data-hw-stats-save]');
+    if (!toggle || !picker || !rowsHost) return;
+
+    var statsMap = {};
+    try {
+      statsMap = JSON.parse(card.getAttribute('data-hw-stats-map') || '{}') || {};
+    } catch (err) {
+      statsMap = {};
+    }
+
+    function getInlineInputs() {
+      return Array.prototype.slice.call(picker.querySelectorAll('[data-hw-inline-stat-opt]'));
+    }
+
+    function currentDisplayedKeys() {
+      return Array.prototype.slice.call(rowsHost.querySelectorAll('[data-hw-stat-key]')).map(function (el) {
+        return el.getAttribute('data-hw-stat-key') || '';
+      }).filter(Boolean);
+    }
+
+    function syncCount() {
+      var checkedCount = getInlineInputs().filter(function (cb) { return cb.checked; }).length;
+      if (countEl) countEl.textContent = checkedCount + '/6';
+      if (saveBtn) saveBtn.disabled = checkedCount < 3 || checkedCount > 6;
+    }
+
+    function setOpen(open) {
+      picker.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.classList.toggle('is-active', open);
+      if (open) {
+        var activeKeys = currentDisplayedKeys();
+        getInlineInputs().forEach(function (cb) {
+          cb.checked = activeKeys.indexOf(cb.value) >= 0;
+        });
+        syncCount();
+      }
+    }
+
+    toggle.addEventListener('click', function () {
+      setOpen(picker.hidden);
+    });
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        setOpen(false);
+      });
+    }
+
+    picker.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb || !cb.matches('[data-hw-inline-stat-opt]')) return;
+      var checked = getInlineInputs().filter(function (el) { return el.checked; });
+      if (cb.checked && checked.length > 6) {
+        cb.checked = false;
+        showToast('Choose up to 6 stats');
+      } else if (!cb.checked && checked.length < 3) {
+        cb.checked = true;
+        showToast('Keep at least 3 stats');
+      }
+      syncCount();
+    });
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function () {
+        var chosen = getInlineInputs().filter(function (el) { return el.checked; }).map(function (el) { return el.value; });
+        if (chosen.length < 3 || chosen.length > 6) {
+          showToast('Choose between 3 and 6 stats');
+          return;
+        }
+        var fd = new FormData();
+        fd.append('action', 'hw_profile_save_selected_stats');
+        fd.append('nonce', root.getAttribute('data-nonce') || '');
+        chosen.forEach(function (k) {
+          fd.append('stats[]', k);
+        });
+        saveBtn.disabled = true;
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            saveBtn.disabled = false;
+            if (!json || !json.success) {
+              showToast((json && json.data && json.data.message) || 'Could not update stats');
+              return;
+            }
+            var saved = (json.data && Array.isArray(json.data.stats)) ? json.data.stats : chosen;
+            rowsHost.textContent = '';
+            saved.forEach(function (k) {
+              var info = statsMap[k];
+              if (!info) return;
+              var row = document.createElement('div');
+              row.className = 'side-row';
+              row.setAttribute('data-hw-stat-key', k);
+              var labelEl = document.createElement('span');
+              labelEl.textContent = info.label || k;
+              var valEl = document.createElement('b');
+              valEl.textContent = info.value || '0';
+              row.appendChild(labelEl);
+              row.appendChild(valEl);
+              rowsHost.appendChild(row);
+            });
+            if (form) {
+              form.querySelectorAll('input[name="selected_stats[]"]').forEach(function (mcb) {
+                mcb.checked = saved.indexOf(mcb.value) >= 0;
+              });
+            }
+            setOpen(false);
+            showToast((json.data && json.data.message) || 'Stats updated');
+          })
+          .catch(function () {
+            saveBtn.disabled = false;
+            showToast('Could not update stats');
           });
       });
     }
@@ -1550,10 +1811,15 @@
             uploadPick.disabled = false;
             fileInput.value = '';
             if (!json || !json.success) {
-              setMsg((json && json.data && json.data.message) || 'Upload failed', true);
+              var errMsg = (json && json.data && json.data.message) || 'Upload failed';
+              setMsg(errMsg, true);
+              if (typeof showToast === 'function') {
+                showToast(errMsg);
+              }
               return;
             }
-            setMsg('');
+            var okMsg = (json.data && json.data.message) || 'Banner approved and applied.';
+            setMsg(okMsg, false);
             if (sourceInput) sourceInput.value = 'upload';
             if (presetInput) presetInput.value = '';
             if (attachmentInput && json.data && json.data.attachment_id) {
@@ -1566,7 +1832,7 @@
             });
             applyPreview((json.data && json.data.url) || '', 'upload');
             if (typeof showToast === 'function') {
-              showToast('Banner uploaded');
+              showToast(okMsg);
             }
           })
           .catch(function () {
@@ -1709,6 +1975,155 @@
           e.preventDefault();
           trigger.click();
         }
+      });
+    });
+  })();
+
+  /* Profile Customize Modal — Full Cosmetics v3 Live Wardrobe (delegates cursor FX to global HearthWriteCursorFx.js) */
+  (function () {
+    function applyLiveCursor(url, styleKey) {
+      if (url) {
+        root.setAttribute('data-cos-cursor', url);
+        root.setAttribute('data-cos-cursor-style', styleKey || 'cozy');
+      } else {
+        root.removeAttribute('data-cos-cursor');
+      }
+      window.dispatchEvent(new CustomEvent('hw:cursor-cosmetic-change', {
+        detail: { url: url || '', style: styleKey || '' }
+      }));
+    }
+
+    var cosPanel = document.querySelector('[data-hw-customize-panel="cosmetics"]');
+    if (!cosPanel) return;
+    var ajaxUrl = root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php';
+    var cosNonce = cosPanel.getAttribute('data-cosmetics-nonce') || root.getAttribute('data-nonce') || '';
+
+    function postCos(action, params) {
+      var fd = new FormData();
+      fd.append('action', action);
+      fd.append('nonce', cosNonce);
+      Object.keys(params || {}).forEach(function (k) { fd.append(k, params[k]); });
+      return fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); });
+    }
+
+    function applyBackdrop(url) {
+      var hero = root.querySelector('[data-hw-profile-hero]');
+      var bgImg = hero ? hero.querySelector('.steam-bg-media') : null;
+      if (url) {
+        root.setAttribute('data-cos-backdrop', '1');
+        if (hero) hero.classList.add('has-media');
+        if (bgImg) {
+          bgImg.hidden = false;
+          bgImg.src = url;
+        }
+      } else {
+        root.removeAttribute('data-cos-backdrop');
+        if (bgImg) {
+          bgImg.src = '';
+          bgImg.hidden = true;
+        }
+      }
+    }
+
+    function applyAttr(attr, val) {
+      if (val) root.setAttribute(attr, val);
+      else root.removeAttribute(attr);
+      if (attr === 'data-cos-container') syncCustomizeTheme();
+    }
+
+    function applyEpithet(ep) {
+      var pill = root.querySelector('[data-hw-cos-epithet]');
+      if (!pill) return;
+      if (ep) {
+        pill.textContent = ep;
+        pill.hidden = false;
+      } else {
+        pill.textContent = '';
+        pill.hidden = true;
+      }
+    }
+
+    function applyFrame(url) {
+      var av = root.querySelector('.steam-av');
+      if (!av) return;
+      av.querySelectorAll('.hw-cosmetic-frame').forEach(function (el) { el.remove(); });
+      if (url) {
+        av.classList.add('has-cosmetic-frame');
+        var span = document.createElement('span');
+        span.className = 'hw-cosmetic-frame';
+        span.setAttribute('aria-hidden', 'true');
+        span.style.setProperty('--hw-frame-scale', '1.72');
+        var im = document.createElement('img');
+        im.className = 'hw-cosmetic-frame__img';
+        im.src = url;
+        im.alt = '';
+        span.appendChild(im);
+        av.appendChild(span);
+      } else {
+        av.classList.remove('has-cosmetic-frame');
+      }
+    }
+
+    cosPanel.querySelectorAll('[data-hw-pf-equip-pack]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var packId = btn.getAttribute('data-hw-pf-equip-pack') || '';
+        var style = btn.getAttribute('data-pack-style') || '';
+        var bg = btn.getAttribute('data-pack-bg') || '';
+        var frame = btn.getAttribute('data-pack-frame') || '';
+        var cursorUrl = btn.getAttribute('data-pack-cursor') || '';
+        var title = btn.getAttribute('data-pack-title') || '';
+        var req = packId
+          ? postCos('hw_cosmetics_equip_pack', { pack_id: packId })
+          : postCos('hw_cosmetics_unequip', { category: 'pack' });
+        req.then(function (res) {
+          if (!res || !res.success) return;
+          cosPanel.querySelectorAll('[data-hw-pf-equip-pack]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          var summary = cosPanel.querySelector('[data-hw-pf-cos-summary] strong');
+          if (summary) summary.textContent = packId ? ('Active Bundle: ' + title) : 'Custom Mix-and-Match Loadout';
+          cosPanel.querySelectorAll('[data-cos-default-label]').forEach(function (lbl) {
+            lbl.textContent = packId ? 'Bundle default' : 'None';
+          });
+          cosPanel.querySelectorAll('[data-hw-pf-cos-equip]').forEach(function (cBtn) {
+            cBtn.classList.toggle('is-active', cBtn.getAttribute('data-hw-pf-cos-equip') === '0');
+          });
+          applyBackdrop(bg);
+          applyAttr('data-cos-container', style);
+          applyAttr('data-cos-nameplate', style);
+          applyEpithet('');
+          applyAttr('data-cos-shelf', style);
+          applyAttr('data-cos-spotlight', style);
+          applyLiveCursor(cursorUrl, style);
+          applyFrame(frame);
+          if (typeof toast === 'function') toast(packId ? 'Bundle equipped' : 'Bundle removed');
+        });
+      });
+    });
+
+    cosPanel.querySelectorAll('[data-hw-pf-cos-equip]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = Number(btn.getAttribute('data-hw-pf-cos-equip') || '0');
+        var cat = btn.getAttribute('data-cos-cat') || '';
+        var style = btn.getAttribute('data-cos-style') || '';
+        var img = btn.getAttribute('data-cos-img') || '';
+        var ep = btn.getAttribute('data-cos-epithet') || '';
+        var req = id > 0
+          ? postCos('hw_cosmetics_equip', { item_id: String(id) })
+          : postCos('hw_cosmetics_unequip', { category: cat });
+        req.then(function (res) {
+          if (!res || !res.success) return;
+          cosPanel.querySelectorAll('[data-hw-pf-cos-equip][data-cos-cat="' + cat + '"]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          if (cat === 'profile_backdrop') applyBackdrop(img);
+          else if (cat === 'container_style') applyAttr('data-cos-container', style);
+          else if (cat === 'nameplate_kit') { applyAttr('data-cos-nameplate', style); applyEpithet(ep); }
+          else if (cat === 'shelf_style') applyAttr('data-cos-shelf', style);
+          else if (cat === 'spotlight_fx') applyAttr('data-cos-spotlight', style);
+          else if (cat === 'interaction_fx') applyLiveCursor(img, style);
+          if (typeof toast === 'function') toast(id > 0 ? 'Cosmetic equipped' : 'Cosmetic removed');
+        });
       });
     });
   })();

@@ -244,6 +244,31 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-palette]):not([data-theme="lig
   --pri-bot: #a84f30;
 }
 
+html[data-hw-theme-palette="alabaster"],
+html[data-hw-theme="alabaster"]:not([data-hw-theme-palette]) {
+  --room: #ffffff;
+  --nav-bg: #ffffff;
+  --surface: #f7f7f8;
+  --well: #f1f1f4;
+  --control: #ffffff;
+  --ledge: #ececef;
+  --ledge-edge: #ffffff;
+  --ledge-shade: #d8d8de;
+  --ledge-drop: #b8b8c2;
+  --text: #161412;
+  --muted: #56524e;
+  --faint: #7a7570;
+  --clink: #a84d2c;
+  --hw-stat-star: #a8641e;
+  --cline: #1614121a;
+  --lit-clay: #ffffffe8;
+  --shade-clay: #16141222;
+  --cbtn: #b85c3a;
+  --pri-top: #c47152;
+  --pri-bot: #a84f30;
+  color-scheme: light;
+}
+
 html[data-hw-theme-palette="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]),
 html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e131b;

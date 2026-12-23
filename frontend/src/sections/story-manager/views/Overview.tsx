@@ -29,8 +29,8 @@ type OverviewProps = {
   onCadence: (everyDays: number, time: string) => void;
   onSchedule: (id: number, when: string) => void;
   onClearSchedule: (id: number) => void;
-  onPieces: () => void;
-  onDetails: () => void;
+  onPieces?: () => void;
+  onDetails?: () => void;
   onImport: () => void;
   onExport?: () => void;
   notice?: string;
@@ -42,6 +42,26 @@ function ExpandIcon() {
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
       <path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" />
       <path d="M6 6h4v4H6z" />
+    </svg>
+  );
+}
+
+function ImportIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 2.5v7.5" />
+      <path d="M5.25 7.25 8 10l2.75-2.75" />
+      <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
+    </svg>
+  );
+}
+
+function ExportHealthIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 10V2.5" />
+      <path d="M5.25 5.25 8 2.5l2.75 2.75" />
+      <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
     </svg>
   );
 }
@@ -71,8 +91,6 @@ export function Overview({
   onCadence,
   onSchedule,
   onClearSchedule,
-  onPieces,
-  onDetails,
   onImport,
   onExport,
   notice = "",
@@ -93,11 +111,9 @@ export function Overview({
     formatLabel,
   ].filter(Boolean);
   const showStats = progress.published > 0 || progress.words > 0 || progress.total_chapters > 0;
-  const checks = (strip.items || []).filter((item) => item.label);
-  const checklistLabels = new Set(checks.map((item) => item.label));
-  const blockers = (strip.blockers || []).filter((line) => line && !checklistLabels.has(line));
-  const warnings = (strip.warnings || []).filter((line) => line && !checklistLabels.has(line));
-  const showChecklist = checks.length > 0 || blockers.length > 0 || warnings.length > 0;
+  const blockers = (strip.blockers || []).filter(Boolean);
+  const warnings = (strip.warnings || []).filter(Boolean);
+  const showBlockers = blockers.length > 0 || warnings.length > 0;
 
   return (
     <div className="hw-sm-home">
@@ -182,52 +198,58 @@ export function Overview({
                   onCadence(days, releaseTime || "09:00");
                 }}
               >
-                <span>Every</span>
-                <input
-                  id="hw-sm-release-days"
-                  type="number"
-                  min={1}
-                  max={90}
-                  value={everyDays}
-                  aria-label="Days between releases"
-                  onChange={(event) => setEveryDays(event.target.value)}
-                />
-                <span>days at</span>
-                <input
-                  type="time"
-                  value={releaseTime}
-                  aria-label="Release time"
-                  onChange={(event) => setReleaseTime(event.target.value)}
-                />
-                <button type="submit" className="btn">Apply to unpublished</button>
+                <div className="hw-sm-home-cadence-row">
+                  <span>Every</span>
+                  <input
+                    id="hw-sm-release-days"
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={everyDays}
+                    aria-label="Days between releases"
+                    onChange={(event) => setEveryDays(event.target.value)}
+                  />
+                  <span>days</span>
+                </div>
+                <div className="hw-sm-home-cadence-row hw-sm-home-cadence-row--time">
+                  <span>at</span>
+                  <input
+                    type="time"
+                    value={releaseTime}
+                    aria-label="Release time"
+                    onChange={(event) => setReleaseTime(event.target.value)}
+                  />
+                </div>
+                <button type="submit" className="cbtn hw-sm-home-apply">Apply to unpublished</button>
               </form>
-              <p className="hw-sm-home-note">Sets dates on unpublished chapters.</p>
-              {notice ? <p className="hw-sm-home-note">{notice}</p> : null}
+              {notice ? <p className="hw-sm-home-note" role="status">{notice}</p> : null}
+            </section>
+            <section className="hw-sm-home-actions" aria-label="Story actions">
+              <h2>Story actions</h2>
               <div className="hw-sm-home-links">
-                <button type="button" className="hw-sm-textbtn" onClick={onPieces}>Pieces</button>
-                <button type="button" className="hw-sm-textbtn" onClick={onDetails}>Story details</button>
-                <button type="button" className="hw-sm-textbtn" onClick={onImport}>Import</button>
-                {onExport ? <button type="button" className="hw-sm-textbtn" onClick={onExport}>Export &amp; health</button> : null}
+                <button type="button" className="cbtn hw-sm-home-action-btn" onClick={onImport}>
+                  <ImportIcon />
+                  <span>Import</span>
+                </button>
+                {onExport ? (
+                  <button type="button" className="cbtn hw-sm-home-action-btn" onClick={onExport}>
+                    <ExportHealthIcon />
+                    <span>Export &amp; health</span>
+                  </button>
+                ) : null}
               </div>
             </section>
-            {showChecklist ? (
-              <section className="hw-sm-home-check" aria-label="Publish checklist">
-                <div className="hw-sm-home-check-head">
-                  <h2>Publish checklist</h2>
-                  {strip.checklist_total > 0 ? <b>{strip.checklist_done} of {strip.checklist_total}</b> : null}
-                </div>
-                {checks.length ? (
-                  <ul>
-                    {checks.map((item) => (
-                      <li key={item.label} className={item.done ? "is-done" : ""}>
-                        <i aria-hidden="true">{item.done ? "✓" : ""}</i>
-                        {item.label}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {blockers.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
-                {warnings.map((line) => <p key={line} className="hw-sm-home-note">{line}</p>)}
+            {showBlockers ? (
+              <section className="hw-sm-home-check" aria-label="Publish blockers">
+                <h2>Publish blockers</h2>
+                <ul className="hw-sm-home-alerts">
+                  {blockers.map((line) => (
+                    <li key={line} className="is-blocker">{line}</li>
+                  ))}
+                  {warnings.map((line) => (
+                    <li key={line} className="is-warning">{line}</li>
+                  ))}
+                </ul>
               </section>
             ) : null}
         </div>

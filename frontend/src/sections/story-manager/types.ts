@@ -189,6 +189,7 @@ export type StoryManagerPayload = {
     format_label?: string;
   };
   brief: StoryBrief;
+  guide_seen?: boolean;
   strip: PublishStrip;
   tree: StoryTree;
   continue_chapter: ChapterRow | null;

@@ -601,6 +601,7 @@ if (!function_exists('hw_wisps_recent_activity')) {
             }
             $out[] = [
                 'id' => (int) ($row['id'] ?? 0),
+                'currency' => 'wisps',
                 'entry_type' => $type,
                 'amount' => $signed,
                 'label' => $label,

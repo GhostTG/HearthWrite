@@ -1,0 +1,322 @@
+/**
+ * Option A — Quibble-style floating side-extending story dialogue popover.
+ * Pure Clay design tokens only (zero raw hex, rgb/rgba, or literal radii).
+ */
+
+@keyframes hw-spd-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes hw-spd-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.hw-spd {
+  --spd-accent-line: color-mix(in srgb, var(--cbtn) 42%, var(--cline));
+  --spd-rating: var(--gold);
+  position: fixed;
+  z-index: 11950;
+  width: clamp(460px, 28vw, 580px);
+  max-width: calc(100vw - 32px);
+  padding: 24px 26px 22px;
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  border: 1px solid var(--spd-accent-line);
+  box-shadow:
+    var(--raised),
+    0 24px 52px -12px var(--shade-clay);
+  color: var(--text);
+  font-family: var(--ui);
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.hw-spd[data-hw-theme="light"] {
+  --spd-rating: color-mix(in srgb, var(--clink) 78%, var(--text));
+}
+
+.hw-spd[data-side="right"] {
+  animation: hw-spd-in-right 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hw-spd[data-side="left"] {
+  animation: hw-spd-in-left 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Directional pointer beak anchored to the clicked book cover */
+.hw-spd__beak {
+  position: absolute;
+  top: var(--spd-beak-y, 48px);
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--surface);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.hw-spd[data-side="right"] .hw-spd__beak {
+  left: -9px;
+  border-left: 1px solid var(--spd-accent-line);
+  border-bottom: 1px solid var(--spd-accent-line);
+}
+
+.hw-spd[data-side="left"] .hw-spd__beak {
+  right: -9px;
+  border-right: 1px solid var(--spd-accent-line);
+  border-top: 1px solid var(--spd-accent-line);
+}
+
+.hw-spd button.hw-spd__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radius);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  box-shadow: var(--recess);
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.hw-spd button.hw-spd__close:hover,
+.hw-spd button.hw-spd__close:focus-visible {
+  color: var(--text);
+  border-color: var(--spd-accent-line);
+  background: var(--well);
+  outline: none;
+}
+
+.hw-spd button.hw-spd__close svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.hw-spd__head {
+  padding-right: 38px;
+  min-width: 0;
+}
+
+.hw-spd__title {
+  margin: 0;
+  font: 600 30px/1.08 var(--disp);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-spd__author {
+  margin: 4px 0 0;
+  font: italic 400 15.5px/1.25 var(--acc);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-spd__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font: 600 13px/1.1 var(--ui);
+  color: var(--muted);
+}
+
+.hw-spd__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hw-spd__stat b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hw-spd__stat--rating,
+.hw-spd__stat--rating b {
+  color: var(--spd-rating);
+}
+
+.hw-spd__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.hw-spd a.hw-spd__tag,
+.hw-spd span.hw-spd__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: var(--radius);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--muted);
+  font: 600 12.5px/1 var(--ui);
+  text-decoration: none;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.hw-spd a.hw-spd__tag:hover {
+  color: var(--text);
+  border-color: var(--spd-accent-line);
+}
+
+.hw-spd__blurb {
+  margin: 0;
+  font: 400 15px/1.58 var(--acc);
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hw-spd__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.hw-spd a.hw-spd__btn,
+.hw-spd button.hw-spd__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  margin: 0;
+  border-radius: var(--radius);
+  font: 700 14px/1 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: filter 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.hw-spd a.hw-spd__btn--pri {
+  border: 0;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+
+.hw-spd a.hw-spd__btn--pri:hover {
+  filter: brightness(1.04);
+  color: var(--pri-ink);
+}
+
+.hw-spd button.hw-spd__btn--sec {
+  border: 1px solid var(--cline);
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-press);
+}
+
+.hw-spd button.hw-spd__btn--sec:hover {
+  border-color: var(--spd-accent-line);
+  background: var(--control);
+  color: var(--text);
+}
+
+.hw-spd button.hw-spd__btn--sec.is-saved {
+  border-color: var(--spd-accent-line);
+  background: color-mix(in srgb, var(--cbtn) 18%, var(--control));
+  color: var(--text);
+}
+
+.hw-spd button.hw-spd__btn--sec:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.hw-spd__btn-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.hw-spd a.hw-spd__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--clink);
+  font: 700 13.5px/1 var(--ui);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hw-spd a.hw-spd__link:hover {
+  text-decoration: underline;
+  color: var(--clink);
+}
+
+.hw-spd__link-arrow {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-spd[data-side="right"],
+  .hw-spd[data-side="left"] {
+    animation: none;
+  }
+}
+
+/* Active book highlight across Explore, Home, and Collections (zero layout shift) */
+.hw-h3 .bk[data-hw-popover-active="true"],
+.hw-h3 .hw-e7-card[data-hw-popover-active="true"] .bk {
+  transform: translateY(-4px);
+}
+
+.hw-h3 .bk[data-hw-popover-active="true"] .cov,
+.hw-h3 .hw-e7-card[data-hw-popover-active="true"] .bk .cov {
+  box-shadow:
+    0 0 0 2px var(--cbtn),
+    var(--clay-cover);
+}
+
+.hw-h3 .hw-e7-card[data-hw-popover-active="true"] .hw-e7-cap .t,
+.hw-h3 .hw-e7-card[data-hw-popover-active="true"] .hw-e7-cap .t a {
+  color: var(--clink);
+}

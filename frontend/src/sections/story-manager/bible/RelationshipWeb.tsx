@@ -15,7 +15,7 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
   const [busy, setBusy] = useState(false);
   const [offsets, setOffsets] = useState<Record<number, { x: number; y: number }>>({});
   const svgRef = useRef<SVGSVGElement>(null);
-  const dragRef = useRef<{ id: number; pointerId: number } | null>(null);
+  const dragRef = useRef<{ id: number; pointerId: number; dx: number; dy: number } | null>(null);
 
   const graph = useMemo(() => buildRelationshipGraph(entities, links, typeFilter), [entities, links, typeFilter]);
   const positionedNodes = useMemo(
@@ -28,18 +28,28 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
   function toSvgPoint(clientX: number, clientY: number) {
     const svg = svgRef.current;
     if (!svg) return null;
+    const ctm = svg.getScreenCTM();
+    if (ctm) {
+      const pt = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+      return { x: pt.x, y: pt.y };
+    }
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    const x = Math.max(36, Math.min(684, ((clientX - rect.left) / rect.width) * 720));
-    const y = Math.max(36, Math.min(424, ((clientY - rect.top) / rect.height) * 460));
-    return { x, y };
+    const scale = Math.min(rect.width / 720, rect.height / 460);
+    const ox = rect.left + (rect.width - 720 * scale) / 2;
+    const oy = rect.top + (rect.height - 460 * scale) / 2;
+    return { x: (clientX - ox) / scale, y: (clientY - oy) / scale };
   }
 
   function startDrag(event: PointerEvent<SVGGElement>, id: number) {
     if (event.button !== 0) return;
     event.stopPropagation();
     setSelectedId(id);
-    dragRef.current = { id, pointerId: event.pointerId };
+    const node = nodeMap.get(id);
+    const startPt = toSvgPoint(event.clientX, event.clientY);
+    const dx = node && startPt ? node.x - startPt.x : 0;
+    const dy = node && startPt ? node.y - startPt.y : 0;
+    dragRef.current = { id, pointerId: event.pointerId, dx, dy };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -48,7 +58,9 @@ export function RelationshipWeb({ onOpenEntity }: { onOpenEntity: (kind: string,
     if (!current || current.pointerId !== event.pointerId) return;
     const pt = toSvgPoint(event.clientX, event.clientY);
     if (!pt) return;
-    setOffsets((prev) => ({ ...prev, [current.id]: pt }));
+    const x = Math.max(36, Math.min(684, pt.x + current.dx));
+    const y = Math.max(36, Math.min(424, pt.y + current.dy));
+    setOffsets((prev) => ({ ...prev, [current.id]: { x, y } }));
   }
 
   function endDrag(event: PointerEvent<SVGGElement>) {

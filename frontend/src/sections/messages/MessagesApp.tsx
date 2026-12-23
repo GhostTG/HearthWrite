@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from "react";
+import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import { useToast } from "../../components/useToast";
@@ -27,6 +28,25 @@ type UiMessage = DirectMessage & {
 };
 
 const GROUP_MS = 5 * 60 * 1000;
+const CTX_MENU_W = 148;
+const CTX_MENU_H = 88;
+const CTX_MENU_PAD = 8;
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MOVE_PX = 10;
+
+type ContextMenuState = {
+  msg: UiMessage;
+  x: number;
+  y: number;
+};
+
+function autoSizeTextarea(el: HTMLTextAreaElement, maxPx: number) {
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content")) {
+    return;
+  }
+  el.style.height = "auto";
+  el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+}
 
 function syncConversationToUrl(id: number, withUserId = 0) {
   const url = new URL(window.location.href);
@@ -159,12 +179,107 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   const [editingId, setEditingId] = useState<number>(0);
   const [editDraft, setEditDraft] = useState("");
   const [mutatingId, setMutatingId] = useState<number>(0);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [loading, setLoading] = useState(loggedIn);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<UiMessage[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const { showToast, ToastSlot } = useToast();
+
+  const clearLongPress = useCallback(() => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  }, []);
+
+  const openContextMenu = useCallback((msg: UiMessage, clientX: number, clientY: number) => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const x = Math.max(CTX_MENU_PAD, Math.min(clientX, vw - CTX_MENU_W - CTX_MENU_PAD));
+    const y = Math.max(CTX_MENU_PAD, Math.min(clientY, vh - CTX_MENU_H - CTX_MENU_PAD));
+    setContextMenu({ msg, x, y });
+  }, []);
+
+  const handleBubbleContextMenu = useCallback(
+    (msg: UiMessage, e: ReactMouseEvent<HTMLElement>) => {
+      e.preventDefault();
+      openContextMenu(msg, e.clientX, e.clientY);
+    },
+    [openContextMenu],
+  );
+
+  const handleBubbleTouchStart = useCallback(
+    (msg: UiMessage, e: ReactTouchEvent<HTMLElement>) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      clearLongPress();
+      longPressOriginRef.current = { x: touch.clientX, y: touch.clientY };
+      const { clientX, clientY } = touch;
+      longPressTimerRef.current = window.setTimeout(() => {
+        longPressTimerRef.current = null;
+        openContextMenu(msg, clientX, clientY);
+      }, LONG_PRESS_MS);
+    },
+    [clearLongPress, openContextMenu],
+  );
+
+  const handleBubbleTouchMove = useCallback(
+    (e: ReactTouchEvent<HTMLElement>) => {
+      const origin = longPressOriginRef.current;
+      const touch = e.touches[0];
+      if (!origin || !touch) return;
+      if (Math.hypot(touch.clientX - origin.x, touch.clientY - origin.y) > LONG_PRESS_MOVE_PX) {
+        clearLongPress();
+      }
+    },
+    [clearLongPress],
+  );
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const menuEl = contextMenuRef.current;
+    if (menuEl) {
+      const rect = menuEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const clampedX = Math.max(CTX_MENU_PAD, Math.min(contextMenu.x, vw - rect.width - CTX_MENU_PAD));
+      const clampedY = Math.max(CTX_MENU_PAD, Math.min(contextMenu.y, vh - rect.height - CTX_MENU_PAD));
+      if (clampedX !== contextMenu.x || clampedY !== contextMenu.y) {
+        setContextMenu((prev) => (prev ? { ...prev, x: clampedX, y: clampedY } : null));
+      }
+    }
+
+    const onPointerDown = (ev: MouseEvent | PointerEvent) => {
+      if (contextMenuRef.current && ev.target instanceof Node && contextMenuRef.current.contains(ev.target)) {
+        return;
+      }
+      setContextMenu(null);
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setContextMenu(null);
+    };
+    const onScrollOrResize = () => setContextMenu(null);
+
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [contextMenu]);
+
+  useEffect(() => () => clearLongPress(), [clearLongPress]);
 
   const load = useCallback(
     async (cid: number, uid = 0) => {
@@ -216,6 +331,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
 
   const selectThread = useCallback(
     (id: number) => {
+      setContextMenu(null);
       setConversationId(id);
       setPending([]);
       syncConversationToUrl(id);
@@ -567,6 +683,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
                                     maxLength={2000}
                                     value={editDraft}
                                     onChange={(e) => setEditDraft(e.target.value)}
+                                    onInput={(e) => autoSizeTextarea(e.currentTarget, 192)}
                                     disabled={mutatingId === row.msg.id}
                                   />
                                   <div className="hw-messages-app__edit-bar">
@@ -592,29 +709,34 @@ export function MessagesApp({ boot }: MessagesAppProps) {
                                 </div>
                               ) : (
                                 <div className="hw-messages-app__msg-row">
-                                  {row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0 ? (
-                                    <div className="hw-messages-app__msg-tools">
-                                      <button
-                                        type="button"
-                                        className="hw-messages-app__msg-tool"
-                                        onClick={() => {
-                                          setEditingId(row.msg.id);
-                                          setEditDraft(row.msg.body);
-                                        }}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="hw-messages-app__msg-tool is-danger"
-                                        disabled={mutatingId === row.msg.id}
-                                        onClick={() => void onDeleteMsg(row.msg.id)}
-                                      >
-                                        Delete
-                                      </button>
-                                    </div>
-                                  ) : null}
-                                  <article className={`hw-messages-app__bubble${row.msg.deleted ? " is-deleted" : ""}`}>
+                                  <article
+                                    className={`hw-messages-app__bubble${row.msg.deleted ? " is-deleted" : ""}${contextMenu?.msg.id === row.msg.id ? " is-context-open" : ""}`}
+                                    onContextMenu={
+                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                        ? (e) => handleBubbleContextMenu(row.msg, e)
+                                        : undefined
+                                    }
+                                    onTouchStart={
+                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                        ? (e) => handleBubbleTouchStart(row.msg, e)
+                                        : undefined
+                                    }
+                                    onTouchMove={
+                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                        ? handleBubbleTouchMove
+                                        : undefined
+                                    }
+                                    onTouchEnd={
+                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                        ? clearLongPress
+                                        : undefined
+                                    }
+                                    onTouchCancel={
+                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                        ? clearLongPress
+                                        : undefined
+                                    }
+                                  >
                                     <p>
                                       {row.msg.deleted ? <em>Message deleted</em> : row.msg.body}
                                     </p>
@@ -666,6 +788,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
                         value={draft}
                         placeholder="Write a message…"
                         onChange={(ev) => setDraft(ev.target.value)}
+                        onInput={(ev) => autoSizeTextarea(ev.currentTarget, 128)}
                         onKeyDown={(ev) => {
                           if (ev.key === "Enter" && !ev.shiftKey) {
                             ev.preventDefault();
@@ -692,6 +815,45 @@ export function MessagesApp({ boot }: MessagesAppProps) {
         </div>
       </Stage>
       <EmberField density="sparse" className="hw-messages-app__embers" />
+      {contextMenu
+        ? createPortal(
+            <div
+              ref={contextMenuRef}
+              className="hw-messages-app__context-menu"
+              role="menu"
+              aria-label="Message actions"
+              style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="hw-messages-app__context-item"
+                onClick={() => {
+                  const target = contextMenu.msg;
+                  setContextMenu(null);
+                  setEditingId(target.id);
+                  setEditDraft(target.body);
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="hw-messages-app__context-item is-danger"
+                disabled={mutatingId === contextMenu.msg.id}
+                onClick={() => {
+                  const targetId = contextMenu.msg.id;
+                  setContextMenu(null);
+                  void onDeleteMsg(targetId);
+                }}
+              >
+                Delete
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -21,22 +21,6 @@ function polyArr(cx: number, cy: number, r: number, sides: number, offsetDeg = 0
   return Array.from({ length: sides }, (_, i) => polar(cx, cy, r, offsetDeg + (360 / sides) * i));
 }
 
-function polyPoints(cx: number, cy: number, r: number, sides: number, offsetDeg = 0): string {
-  return polyArr(cx, cy, r, sides, offsetDeg)
-    .map((p) => `${p[0]},${p[1]}`)
-    .join(" ");
-}
-
-function guillochePath(cx: number, cy: number, rBase: number, amp: number, petals: number, steps = 180, phase = 0): string {
-  let d = "";
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI * 2;
-    const r = rBase + amp * Math.sin(petals * t + phase);
-    d += `${i === 0 ? "M" : "L"}${(cx + r * Math.cos(t)).toFixed(2)},${(cy + r * Math.sin(t)).toFixed(2)}`;
-  }
-  return `${d}Z`;
-}
-
 function tickMarks(
   cx: number,
   cy: number,
@@ -82,272 +66,279 @@ function projectStraight3D(x: number, y: number, z: number, cx: number, cy: numb
   return { sx: +(cx + x * scale).toFixed(2), sy: +(cy - y2 * scale).toFixed(2), depth: z2 };
 }
 
-// ============================================================================
-// PER-LINE CENTER-WELL ENGRAVING PATTERNS (ESCALATING BY TIER)
-// ============================================================================
-function renderWellPattern(line: BadgeLine, p: MetalPalette, tier: 1 | 2 | 3 | 4, locked: boolean): string {
-  if (locked || tier === 1) {
-    return `<circle cx="${CX}" cy="${CY}" r="66" fill="none" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="0.18"/>`;
+function scallopedWaxPath(cx: number, cy: number, rBase: number, lobes: number, amp: number): string {
+  let d = "";
+  const steps = 160;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const r = rBase + amp * Math.sin(a * lobes) + amp * 0.28 * Math.cos(a * (lobes / 2 + 1));
+    d += `${i === 0 ? "M" : "L"}${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
   }
-  const op = tier === 2 ? 0.2 : tier === 3 ? 0.28 : 0.34;
-  if (line === "hearthside") {
-    return `
-      <path d="${guillochePath(CX, CY, 67, 7, 16, 180, 0)}" fill="none" stroke="${p.engrave}" stroke-width="0.85" stroke-opacity="${op}"/>
-      ${tier >= 3 ? `<path d="${guillochePath(CX, CY, 53, 5.5, 12, 160, Math.PI / 12)}" fill="none" stroke="${p.engrave}" stroke-width="0.7" stroke-opacity="${op * 0.78}"/>` : ""}
-      ${tier >= 3 ? tickMarks(CX, CY, 73, 77, 60, 5, 79, p.engrave, op * 0.85) : ""}
-    `;
+  return `${d}Z`;
+}
+
+type ResolvedV2Shape = "wax" | "shield" | "hex" | "lozenge" | "oct";
+
+function resolveV2Shape(shape: BadgeShape, line: BadgeLine): ResolvedV2Shape {
+  if (shape === "wax" || shape === "shield" || shape === "hex" || shape === "lozenge" || shape === "oct") {
+    return shape;
   }
-  if (line === "hearthwright") {
-    let lines = "";
-    for (let k = -80; k <= 80; k += 18) {
-      lines += `<line x1="${CX + k - 84}" y1="${CY - 84}" x2="${CX + k + 84}" y2="${CY + 84}" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="${op * 0.78}"/>`;
-      lines += `<line x1="${CX + k + 84}" y1="${CY - 84}" x2="${CX + k - 84}" y2="${CY + 84}" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="${op * 0.72}"/>`;
-    }
-    return `${lines}<circle cx="${CX}" cy="${CY}" r="72" fill="none" stroke="${p.engrave}" stroke-width="0.85" stroke-opacity="${op}"/>`;
+  // Legacy "circle" maps to the family's signature silhouette
+  if (line === "hearthwright") return "shield";
+  if (line === "community") return "lozenge";
+  if (line === "lds") return "hex";
+  if (line === "laurel") return "oct";
+  return "wax";
+}
+
+function getV2ShapePaths(shape: ResolvedV2Shape): { outer: string; inner: string; isCircleInner: boolean; innerR: number } {
+  if (shape === "wax") {
+    return { outer: scallopedWaxPath(CX, CY, 108, 16, 4.0), inner: "", isCircleInner: true, innerR: 88 };
   }
-  if (line === "lds") {
-    let hexes = "";
-    const r = 13;
-    const dx = r * 1.5;
-    const dy = r * Math.sqrt(3);
-    for (let col = -5; col <= 5; col++) {
-      for (let row = -5; row <= 5; row++) {
-        const hx = CX + col * dx;
-        const hy = CY + row * dy + (Math.abs(col) % 2 === 1 ? dy / 2 : 0);
-        if ((hx - CX) ** 2 + (hy - CY) ** 2 < 78 * 78) {
-          hexes += `<polygon points="${polyPoints(hx, hy, r, 6, 30)}" fill="none" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="${op * 0.82}"/>`;
-        }
-      }
-    }
-    return `${hexes}${tier >= 3 ? tickMarks(CX, CY, 71, 76, 36, 3, 79, p.engrave, op) : ""}`;
+  if (shape === "shield") {
+    return {
+      outer: "M180,68 L274,90 L268,191 C265,240 225,274 180,295 C135,274 95,240 92,191 L86,90 Z",
+      inner: "M180,86 L256,104 L252,187 C248,227 216,256 180,274 C144,256 112,227 108,187 L104,104 Z",
+      isCircleInner: false,
+      innerR: 86,
+    };
   }
-  if (line === "laurel") {
-    let petals = "";
-    for (let i = 0; i < 12; i++) {
-      const [px, py] = polar(CX, CY, 42, i * 30);
-      petals += `<circle cx="${px}" cy="${py}" r="30" fill="none" stroke="${p.engrave}" stroke-width="0.68" stroke-opacity="${op * 0.85}"/>`;
-    }
-    return `${petals}<circle cx="${CX}" cy="${CY}" r="72" fill="none" stroke="${p.engrave}" stroke-width="0.8" stroke-opacity="${op}"/>`;
+  if (shape === "hex") {
+    const pOut = polyArr(CX, CY, 112, 6, 0).map((pt) => `${pt[0]},${pt[1]}`).join(" L");
+    const pIn = polyArr(CX, CY, 92, 6, 0).map((pt) => `${pt[0]},${pt[1]}`).join(" L");
+    return { outer: `M${pOut} Z`, inner: `M${pIn} Z`, isCircleInner: false, innerR: 92 };
   }
-  // community / prompts
-  let cords = "";
-  for (let i = 0; i < 16; i++) {
-    const [x1, y1] = polar(CX, CY, 62, i * 22.5);
-    cords += `<circle cx="${x1}" cy="${y1}" r="10.5" fill="none" stroke="${p.engrave}" stroke-width="0.72" stroke-opacity="${op * 0.85}"/>`;
+  if (shape === "lozenge") {
+    return {
+      outer: "M180,61 L207,81 L279,153 L299,180 L279,207 L207,279 L180,299 L153,279 L81,207 L61,180 L81,153 L153,81 Z",
+      inner: "M180,83 L200,97 L263,160 L277,180 L263,200 L200,263 L180,277 L160,263 L97,200 L83,180 L97,160 L160,97 Z",
+      isCircleInner: false,
+      innerR: 88,
+    };
   }
-  return `${cords}<circle cx="${CX}" cy="${CY}" r="73" fill="none" stroke="${p.engrave}" stroke-width="0.75" stroke-opacity="${op}"/><circle cx="${CX}" cy="${CY}" r="50" fill="none" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="${op * 0.8}"/>`;
+  // Sovereign Octagon
+  const pOut = polyArr(CX, CY, 112, 8, 22.5).map((pt) => `${pt[0]},${pt[1]}`).join(" L");
+  const pIn = polyArr(CX, CY, 92, 8, 22.5).map((pt) => `${pt[0]},${pt[1]}`).join(" L");
+  return { outer: `M${pOut} Z`, inner: `M${pIn} Z`, isCircleInner: false, innerR: 92 };
 }
 
 // ============================================================================
-// GEOMETRICALLY EXACT UNIFIED SATIN OUTER FRAMES (4-TIER PROGRESSION)
+// 5 DISTINCT FAMILY INTERIOR CRAFT WORLDS (Badge Kit v2)
 // ============================================================================
-function renderOuterFrame(uid: string, shape: BadgeShape, p: MetalPalette, tier: 1 | 2 | 3 | 4, locked: boolean): string {
+function renderWellPattern(line: BadgeLine, p: MetalPalette, tier: 1 | 2 | 3 | 4, locked: boolean): string {
+  const high = !locked && (tier === 3 || tier === 4);
+  const op = locked ? 0.16 : tier === 1 ? 0.22 : tier === 2 ? 0.28 : tier === 3 ? 0.36 : 0.44;
+
+  // 1. Hearthside — Blind-tooled bookbinder's concentric guilloché + dotted border
+  if (line === "hearthside") {
+    let petals = "";
+    for (let i = 0; i < 16; i++) {
+      const [px, py] = polar(CX, CY, 68, i * 22.5);
+      petals += `<circle cx="${px}" cy="${py}" r="15.5" fill="none" stroke="${p.engrave}" stroke-width="1.4" stroke-opacity="${op}"/>`;
+    }
+    return `
+      ${petals}
+      <circle cx="${CX}" cy="${CY}" r="63" fill="${BADGE_COLORS.engravingRecess}" fill-opacity="0.34" stroke="${p.engrave}" stroke-width="1.6" stroke-opacity="${op * 1.3}"/>
+      <circle cx="${CX}" cy="${CY}" r="77" fill="none" stroke="${p.engrave}" stroke-width="1.2" stroke-dasharray="3.5 5" stroke-opacity="${op * 1.1}"/>
+    `;
+  }
+
+  // 2. Hearthwright — Parted coat-of-arms field + vertical flutes + chevron band + chief rivets
+  if (line === "hearthwright") {
+    return `
+      <rect x="72" y="72" width="108" height="216" fill="${p.wellCenter}" fill-opacity="0.72"/>
+      <rect x="180" y="72" width="108" height="216" fill="${p.wellEdge}" fill-opacity="0.82"/>
+      <path d="M122,86 L122,270 M151,86 L151,278 M209,86 L209,278 M238,86 L238,270" stroke="${p.engrave}" stroke-width="1.2" stroke-opacity="${op * 0.72}"/>
+      <path d="M94,198 L180,148 L266,198 L266,225 L180,175 L94,225 Z" fill="${BADGE_COLORS.engravingRecess}" fill-opacity="0.46" stroke="${p.engrave}" stroke-width="1.6" stroke-opacity="${op * 1.35}"/>
+      <rect x="94" y="86" width="172" height="32" fill="${BADGE_COLORS.engravingRecess}" fill-opacity="0.36"/>
+      <line x1="94" y1="118" x2="266" y2="118" stroke="${p.engrave}" stroke-width="1.5" stroke-opacity="${op * 1.2}"/>
+      <circle cx="130" cy="104" r="3.8" fill="${p.goldHi}" fill-opacity="${locked ? 0.35 : 0.78}"/>
+      <circle cx="180" cy="101" r="4.2" fill="${p.goldHi}" fill-opacity="${locked ? 0.4 : 0.88}"/>
+      <circle cx="230" cy="104" r="3.8" fill="${p.goldHi}" fill-opacity="${locked ? 0.35 : 0.78}"/>
+    `;
+  }
+
+  // 3. Craft Studies (LDS) — Precision astrolabe drafting plate with 36-tick degree ring & crosshairs
+  if (line === "lds") {
+    const ticks = tickMarks(CX, CY, 67, 73, 36, 6, 79, p.engrave, op * 1.2);
+    return `
+      <line x1="90" y1="180" x2="270" y2="180" stroke="${p.engrave}" stroke-width="1.1" stroke-opacity="${op * 0.85}"/>
+      <line x1="180" y1="90" x2="180" y2="270" stroke="${p.engrave}" stroke-width="1.1" stroke-opacity="${op * 0.85}"/>
+      <line x1="115" y1="115" x2="245" y2="245" stroke="${p.engrave}" stroke-width="1" stroke-dasharray="3.5 5" stroke-opacity="${op * 0.65}"/>
+      <line x1="245" y1="115" x2="115" y2="245" stroke="${p.engrave}" stroke-width="1" stroke-dasharray="3.5 5" stroke-opacity="${op * 0.65}"/>
+      <circle cx="${CX}" cy="${CY}" r="79" fill="none" stroke="${p.engrave}" stroke-width="1.4" stroke-opacity="${op}"/>
+      <circle cx="${CX}" cy="${CY}" r="56" fill="none" stroke="${p.engrave}" stroke-width="1.5" stroke-opacity="${op * 1.2}"/>
+      ${ticks}
+    `;
+  }
+
+  // 4. Community & Prompts — Leaded stained-glass cathedral diamond panes
+  if (line === "community") {
+    return `
+      <polygon points="180,79 281,180 180,180" fill="${p.accentLo}" fill-opacity="${locked ? 0.25 : 0.55}"/>
+      <polygon points="180,79 79,180 180,180" fill="${p.accentDeep}" fill-opacity="${locked ? 0.3 : 0.72}"/>
+      <polygon points="79,180 180,281 180,180" fill="${p.accentLo}" fill-opacity="${locked ? 0.25 : 0.55}"/>
+      <polygon points="281,180 180,281 180,180" fill="${p.accentDeep}" fill-opacity="${locked ? 0.3 : 0.72}"/>
+      <polygon points="180,115 245,180 180,245 115,180" fill="${p.wellCenter}" fill-opacity="0.88" stroke="${p.engrave}" stroke-width="2" stroke-opacity="${op * 1.4}"/>
+      <path d="M180,79 L180,115 M180,245 L180,281 M79,180 L115,180 M245,180 L281,180" stroke="${p.stroke}" stroke-width="3.6"/>
+      <polygon points="180,84 234,138 180,148 126,138" fill="${BADGE_COLORS.white}" fill-opacity="${locked ? 0.03 : 0.09}"/>
+    `;
+  }
+
+  // 5. Rare Laurels — 16-ray celestial sunburst + starfield vault
+  let rays = "";
+  for (let i = 0; i < 16; i++) {
+    const [x1, y1] = polar(CX, CY, 96, i * 22.5);
+    const [x2, y2] = polar(CX, CY, 96, (i + 0.5) * 22.5);
+    rays += `<polygon points="${CX},${CY} ${x1},${y1} ${x2},${y2}" fill="${p.engrave}" fill-opacity="${high ? 0.18 : 0.11}"/>`;
+  }
+  return `
+    ${rays}
+    <circle cx="${CX}" cy="${CY}" r="65" fill="${p.wellCenter}" fill-opacity="0.86" stroke="${p.goldHi}" stroke-width="1.8" stroke-opacity="${op * 1.5}"/>
+    <circle cx="130" cy="136" r="2.4" fill="${p.coreHi}" fill-opacity="${locked ? 0.25 : 0.8}"/>
+    <circle cx="232" cy="142" r="2.1" fill="${p.coreHi}" fill-opacity="${locked ? 0.25 : 0.72}"/>
+    <circle cx="136" cy="226" r="2.1" fill="${p.coreHi}" fill-opacity="${locked ? 0.25 : 0.72}"/>
+    <circle cx="225" cy="224" r="2.6" fill="${p.coreHi}" fill-opacity="${locked ? 0.25 : 0.85}"/>
+  `;
+}
+
+// ============================================================================
+// COHESIVE FAMILY-NATIVE FRAMES & OVERFLOWS (Badge Kit v2 — Dense Laurel + Symmetrical Gimbal)
+// ============================================================================
+function renderOuterFrame(uid: string, shape: ResolvedV2Shape, p: MetalPalette, tier: 1 | 2 | 3 | 4, locked: boolean): string {
   const effectiveTier = locked ? 1 : tier;
   const bezelFill = effectiveTier === 4 ? `url(#${uid}-accent)` : `url(#${uid}-gold)`;
   const accentFill = effectiveTier === 4 ? `url(#${uid}-gold)` : `url(#${uid}-accent)`;
+  const geom = getV2ShapePaths(shape);
+  let overflow = "";
 
-  if (shape === "circle") {
-    if (effectiveTier === 1) {
-      return `
-        <circle cx="${CX}" cy="${CY}" r="94" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-        <circle cx="${CX}" cy="${CY}" r="86" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
-      `;
-    }
-    if (effectiveTier === 2) {
-      return `
-        <g filter="url(#${uid}-soft-lift)">
-          <polygon points="156,82 180,52 204,82" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-          <polygon points="156,278 204,278 180,308" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        </g>
-        <circle cx="${CX}" cy="${CY}" r="102" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-        <circle cx="${CX}" cy="${CY}" r="93" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.8"/>
-        ${tickMarks(CX, CY, 94.5, 100, 60, 5, 101, p.stroke, 0.38)}
-      `;
-    }
-    // T3 Gold & T4 Sovereign Ember — True Concentric Radial Foundry Collar
-    const arcSector = (rIn: number, rOut: number, d1: number, d2: number) => {
-      const [x1, y1] = polar(CX, CY, rOut, d1);
-      const [x2, y2] = polar(CX, CY, rOut, d2);
-      const [x3, y3] = polar(CX, CY, rIn, d2);
-      const [x4, y4] = polar(CX, CY, rIn, d1);
-      return `M${x1},${y1} A${rOut},${rOut} 0 0,1 ${x2},${y2} L${x3},${y3} A${rIn},${rIn} 0 0,0 ${x4},${y4} Z`;
-    };
-    const rCollar = effectiveTier === 4 ? 128 : 119;
-    let details = "";
-    for (let i = 0; i < 8; i++) {
-      const d1 = -22.5 + i * 45;
-      const d2 = d1 + 45;
-      const mid = (d1 + d2) / 2;
-      if (i % 2 === 1) {
-        if (effectiveTier === 4) {
-          details += `<path d="${arcSector(110, 121, d1 + 10, d2 - 10)}" fill="${BADGE_COLORS.engravingRecess}" stroke="${p.engrave}" stroke-width="0.75" stroke-opacity="0.7"/>`;
-        }
+  if (!locked && effectiveTier >= 2) {
+    if (shape === "wax") {
+      if (effectiveTier === 2) {
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <path d="M151,277 L140,317 L158,306 L171,320 L175,281 Z" fill="url(#${uid}-leather)" stroke="${bezelFill}" stroke-width="1.8"/>
+          <path d="M209,277 L220,317 L202,306 L189,320 L185,281 Z" fill="url(#${uid}-leather)" stroke="${bezelFill}" stroke-width="1.8"/>
+        </g>`;
       } else {
-        const isVert = i === 0 || i === 4;
-        const rPeak = effectiveTier === 4 ? (isVert ? 156 : 146) : isVert ? 140 : 132;
-        const span = isVert ? 14 : 12;
-        const [a1, a2] = [polar(CX, CY, rCollar - 1, mid - span), polar(CX, CY, rCollar - 1, mid + span)];
-        const [b1, b2] = [polar(CX, CY, 102, mid - span - 1.5), polar(CX, CY, 102, mid + span + 1.5)];
-        const peak = polar(CX, CY, rPeak, mid);
-        const gemA = polar(CX, CY, 113, mid);
-        const gemB = polar(CX, CY, rPeak - 16, mid);
-        const gemL = polar(CX, CY, (113 + rPeak - 16) / 2, mid - 4);
-        const gemR = polar(CX, CY, (113 + rPeak - 16) / 2, mid + 4);
-        details += `
-          <path d="M${b1[0]},${b1[1]} L${a1[0]},${a1[1]} L${peak[0]},${peak[1]} L${a2[0]},${a2[1]} L${b2[0]},${b2[1]} A102,102 0 0,0 ${b1[0]},${b1[1]} Z"
-            fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-          <polygon points="${gemA[0]},${gemA[1]} ${gemL[0]},${gemL[1]} ${gemB[0]},${gemB[1]} ${gemR[0]},${gemR[1]}"
-            fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-        `;
+        const isT4 = effectiveTier === 4;
+        const angles = isT4 ? [136, 120, 104, 88, 72, 56, 40, 24] : [132, 114, 96, 78, 60, 42];
+        const buildLaurel = (s: -1 | 1) => {
+          let out = `<path d="M${(CX + s * 83).toFixed(1)},259 A122,122 0 0 ${s === 1 ? 0 : 1} ${(CX + s * (isT4 ? 40 : 65)).toFixed(1)},${isT4 ? 65 : 83}" fill="none" stroke="${bezelFill}" stroke-width="4" stroke-linecap="round"/>`;
+          for (const deg of angles) {
+            const rad = ((deg - 90) * Math.PI) / 180;
+            const bx = CX + s * 124 * Math.cos(rad);
+            const by = CY + 124 * Math.sin(rad);
+            const rot = s === 1 ? deg - 90 : 90 - deg;
+            const sc = isT4 ? 1.92 : 1.72;
+            out += `
+              <g transform="translate(${bx.toFixed(1)},${by.toFixed(1)}) rotate(${(rot - s * 28).toFixed(1)}) scale(${sc})">
+                <path d="M0,0 C${s * 4},-6 ${s * 8},-12 ${s * 3},-18 C${s * -2},-13 ${s * -3},-6 0,0 Z" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.6"/>
+              </g>
+              <g transform="translate(${(bx - s * 5).toFixed(1)},${(by + 2).toFixed(1)}) rotate(${(rot + s * 22).toFixed(1)}) scale(${(sc * 0.88).toFixed(2)})">
+                <path d="M0,0 C${s * 3.5},-5.5 ${s * 7},-11 ${s * 2.5},-16.5 C${s * -1.8},-12 ${s * -2.5},-5.5 0,0 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.6"/>
+              </g>`;
+          }
+          return out;
+        };
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <path d="M140,270 L122,337 L151,319 L169,340 L176,277 Z" fill="url(#${uid}-leather)" stroke="${bezelFill}" stroke-width="2.2"/>
+          <path d="M220,270 L238,337 L209,319 L191,340 L184,277 Z" fill="url(#${uid}-leather)" stroke="${bezelFill}" stroke-width="2.2"/>
+          ${buildLaurel(-1)}
+          ${buildLaurel(1)}
+          ${isT4 ? `<polygon points="180,36 192,60 180,76 168,60" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.2"/>` : ""}
+        </g>`;
       }
-    }
-    return `
-      ${effectiveTier === 4 ? `<circle cx="${CX}" cy="${CY}" r="140" fill="none" stroke="${accentFill}" stroke-width="1.4" stroke-opacity="0.55" stroke-dasharray="16 8 3 8"/>` : ""}
-      <circle cx="${CX}" cy="${CY}" r="${rCollar}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <circle cx="${CX}" cy="${CY}" r="${rCollar - 4}" fill="url(#${uid}-recess)" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="0.5"/>
-      <g filter="url(#${uid}-soft-lift)">${details}</g>
-      <circle cx="${CX}" cy="${CY}" r="102" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <circle cx="${CX}" cy="${CY}" r="94" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.8"/>
-      <circle cx="${CX}" cy="${CY}" r="89" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
-      ${tickMarks(CX, CY, 94.5, 100, 60, 5, 101, p.stroke, 0.4)}
-    `;
-  }
-
-  if (shape === "hex") {
-    if (effectiveTier === 1) {
-      return `
-        <polygon points="${polyPoints(CX, CY, 96, 6, 0)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-        <polygon points="${polyPoints(CX, CY, 88, 6, 0)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
+    } else if (shape === "shield") {
+      if (effectiveTier === 2) {
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <path d="M79,83 L104,76 L97,104 L76,97 Z" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.2"/>
+          <path d="M281,83 L256,76 L263,104 L284,97 Z" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.2"/>
+        </g>`;
+      } else {
+        const isT4 = effectiveTier === 4;
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <path d="M112,81 C130,54 155,43 180,43 C205,43 230,54 248,81 L230,83 C216,65 198,58 180,58 C162,58 144,65 130,83 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.4"/>
+          <polygon points="180,25 191,45 180,58 169,45" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.2"/>
+          <path d="M86,90 C61,90 50,108 58,133 C65,122 76,119 88,122 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.3"/>
+          <path d="M274,90 C299,90 310,108 302,133 C295,122 284,119 272,122 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.3"/>
+          ${isT4 ? `
+            <path d="M92,151 C65,158 54,187 68,216 C76,198 85,191 97,191 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.3"/>
+            <path d="M268,151 C295,158 306,187 292,216 C284,198 275,191 263,191 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.3"/>
+            <path d="M162,284 L180,328 L198,284 Z" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.4"/>
+          ` : ""}
+        </g>`;
+      }
+    } else if (shape === "hex") {
+      // Perfectly symmetrical concentric astrolabe gimbal + 6 vertex calipers + 4 cardinal sights
+      const ringR = 131;
+      let pins = "";
+      for (let i = 0; i < 6; i++) {
+        const deg = i * 60;
+        const [x1, y1] = polar(CX, CY, 104, deg);
+        const [x2, y2] = polar(CX, CY, effectiveTier === 2 ? 126 : ringR, deg);
+        pins += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${bezelFill}" stroke-width="${effectiveTier === 4 ? 6 : 4.5}" stroke-linecap="round"/>`;
+        pins += `<circle cx="${x2}" cy="${y2}" r="${effectiveTier === 4 ? 7 : 5.2}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/>`;
+      }
+      if (effectiveTier === 2) {
+        overflow = `<g filter="url(#${uid}-soft-lift)">${pins}</g>`;
+      } else {
+        const isT4 = effectiveTier === 4;
+        const cardinals = [0, 90, 180, 270]
+          .map((deg) => {
+            const [tx, ty] = polar(CX, CY, isT4 ? 155 : 148, deg);
+            const [bl, bly] = polar(CX, CY, ringR - 2, deg - 4.5);
+            const [br, bry] = polar(CX, CY, ringR - 2, deg + 4.5);
+            return `<polygon points="${tx},${ty} ${bl},${bly} ${br},${bry}" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.1"/>`;
+          })
+          .join("");
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <circle cx="${CX}" cy="${CY}" r="${ringR}" fill="none" stroke="${bezelFill}" stroke-width="${isT4 ? 5.6 : 4}" opacity="0.94"/>
+          ${isT4 ? `<circle cx="${CX}" cy="${CY}" r="${ringR + 11}" fill="none" stroke="${p.engrave}" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.65"/>` : ""}
+          ${pins}
+          ${cardinals}
+        </g>`;
+      }
+    } else if (shape === "lozenge") {
+      const len = effectiveTier === 2 ? 18 : effectiveTier === 3 ? 25 : 36;
+      const finials = `
+        <polygon points="180,${61 - len} 191,65 180,76 169,65" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.1"/>
+        <polygon points="180,${299 + len} 191,295 180,284 169,295" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.1"/>
+        <polygon points="${61 - len},180 65,169 76,180 65,191" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.1"/>
+        <polygon points="${299 + len},180 295,169 284,180 295,191" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="1.1"/>
       `;
-    }
-    if (effectiveTier === 2) {
-      const topY = CY - 104;
-      const botY = CY + 104;
-      return `
-        <g filter="url(#${uid}-soft-lift)">
-          <polygon points="${CX - 26},${topY + 15} ${CX},${topY - 22} ${CX + 26},${topY + 15}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-          <polygon points="${CX - 26},${botY - 15} ${CX + 26},${botY - 15} ${CX},${botY + 22}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        </g>
-        <polygon points="${polyPoints(CX, CY, 104, 6, 0)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-        <polygon points="${polyPoints(CX, CY, 94, 6, 0)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.8"/>
-      `;
-    }
-    const R = effectiveTier === 4 ? 126 : 118;
-    const xWall = +(R * Math.cos(Math.PI / 6)).toFixed(2);
-    const yHalf = R / 2;
-    const dxFlange = effectiveTier === 4 ? 26 : 18;
-    const dySlope = +(dxFlange * Math.tan(Math.PI / 6)).toFixed(2);
-    const sideGuard = (dir: number) => {
-      const x0 = CX + dir * xWall;
-      const x1 = CX + dir * (xWall + dxFlange);
-      const xIn = CX + dir * (xWall + dxFlange - 8);
-      return `
-        <polygon points="${x0},${CY - yHalf} ${x1},${CY - yHalf + dySlope} ${x1},${CY + yHalf - dySlope} ${x0},${CY + yHalf}"
-          fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        ${effectiveTier === 4 ? `<polygon points="${x0},${CY - yHalf + 10} ${xIn},${CY - yHalf + dySlope + 6} ${xIn},${CY + yHalf - dySlope - 6} ${x0},${CY + yHalf - 10}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.8"/>` : ""}
-        <polygon points="${CX + dir * (xWall + dxFlange * 0.46)},${CY - 10} ${CX + dir * (xWall + dxFlange * 0.72)},${CY} ${CX + dir * (xWall + dxFlange * 0.46)},${CY + 10} ${CX + dir * (xWall + dxFlange * 0.2)},${CY}"
-          fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-      `;
-    };
-    const topApexY = CY - R;
-    const botApexY = CY + R;
-    const gHalf = 34;
-    const gDrop = +(gHalf * Math.tan(Math.PI / 6)).toFixed(2);
-    const peakRise = effectiveTier === 4 ? 32 : 24;
-    return `
-      <polygon points="${polyPoints(CX, CY, R, 6, 0)}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <polygon points="${polyPoints(CX, CY, R - 5, 6, 0)}" fill="url(#${uid}-recess)" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="0.55"/>
-      <g filter="url(#${uid}-soft-lift)">
-        ${sideGuard(-1)}${sideGuard(1)}
-        <polygon points="${CX - gHalf},${topApexY + gDrop} ${CX},${topApexY - peakRise} ${CX + gHalf},${topApexY + gDrop} ${CX},${topApexY}"
-          fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        <polygon points="${CX},${topApexY - peakRise + 9} ${CX + 8},${topApexY - 3} ${CX},${topApexY + 6} ${CX - 8},${topApexY - 3}"
-          fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-        <polygon points="${CX - gHalf},${botApexY - gDrop} ${CX},${botApexY} ${CX + gHalf},${botApexY - gDrop} ${CX},${botApexY + peakRise}"
-          fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        <polygon points="${CX},${botApexY - 6} ${CX + 8},${botApexY + 3} ${CX},${botApexY + peakRise - 9} ${CX - 8},${botApexY + 3}"
-          fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-      </g>
-      <polygon points="${polyPoints(CX, CY, 104, 6, 0)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <polygon points="${polyPoints(CX, CY, 96, 6, 0)}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.8"/>
-      <polygon points="${polyPoints(CX, CY, 91, 6, 0)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
-    `;
-  }
-
-  // Octagon (Strict 45° Jeweler Setting)
-  if (effectiveTier === 1) {
-    return `
-      <polygon points="${polyPoints(CX, CY, 96, 8, 22.5)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <polygon points="${polyPoints(CX, CY, 88, 8, 22.5)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
-    `;
-  }
-  const yFace = +(104 * Math.cos(Math.PI / 8)).toFixed(2);
-  const xHalf = +(104 * Math.sin(Math.PI / 8)).toFixed(2);
-  const topY = +(CY - yFace).toFixed(2);
-  const botY = +(CY + yFace).toFixed(2);
-
-  if (effectiveTier === 2) {
-    return `
-      <g filter="url(#${uid}-soft-lift)">
-        <polygon points="${CX - xHalf + 4},${topY} ${CX},${topY - 26} ${CX + xHalf - 4},${topY}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-        <polygon points="${CX - xHalf + 4},${botY} ${CX + xHalf - 4},${botY} ${CX},${botY + 26}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-      </g>
-      <polygon points="${polyPoints(CX, CY, 104, 8, 22.5)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-      <polygon points="${polyPoints(CX, CY, 94, 8, 22.5)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.8"/>
-    `;
-  }
-
-  const rOuterOct = effectiveTier === 4 ? 130 : 122;
-  let claws = "";
-  if (effectiveTier === 4) {
-    for (let i = 0; i < 8; i++) {
-      const deg = 22.5 + i * 45;
-      const [pA, pB, pC, pD, pE] = [
-        polar(CX, CY, 102, deg - 4.8),
-        polar(CX, CY, 130, deg - 2.8),
-        polar(CX, CY, 139, deg),
-        polar(CX, CY, 130, deg + 2.8),
-        polar(CX, CY, 102, deg + 4.8),
-      ];
-      claws += `<polygon points="${pA[0]},${pA[1]} ${pB[0]},${pB[1]} ${pC[0]},${pC[1]} ${pD[0]},${pD[1]} ${pE[0]},${pE[1]}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.85"/>`;
-    }
-  }
-  const vMid = polyArr(CX, CY, effectiveTier === 4 ? 116 : 112, 8, 22.5);
-  let octLaurels = "";
-  for (const faceIdx of [0, 1, 2, 4, 5, 6]) {
-    const a = vMid[faceIdx];
-    const b = vMid[(faceIdx + 1) % 8];
-    const isRight = faceIdx <= 2;
-    const start = isRight ? b : a;
-    const end = isRight ? a : b;
-    const angleDeg = (Math.atan2(end[1] - start[1], end[0] - start[0]) * 180) / Math.PI + 90;
-    for (const t of [0.22, 0.5, 0.78]) {
-      const lx = +(start[0] + (end[0] - start[0]) * t).toFixed(2);
-      const ly = +(start[1] + (end[1] - start[1]) * t).toFixed(2);
-      for (const [dRot, L] of [
-        [18, effectiveTier === 4 ? 20 : 17],
-        [-18, effectiveTier === 4 ? 17 : 14],
-      ]) {
-        const W = L * 0.27;
-        octLaurels += `<g transform="translate(${lx},${ly}) rotate(${angleDeg + dRot})"><polygon points="0,0 ${-W},${-L * 0.42} 0,${-L} ${W},${-L * 0.42}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.75"/></g>`;
+      if (effectiveTier === 2) {
+        overflow = `<g filter="url(#${uid}-soft-lift)">${finials}</g>`;
+      } else {
+        const isT4 = effectiveTier === 4;
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          <path d="M94,94 Q180,47 266,94 M94,266 Q180,313 266,266 M94,94 Q47,180 94,266 M266,94 Q313,180 266,266" fill="none" stroke="${bezelFill}" stroke-width="${isT4 ? 4.6 : 3.2}" opacity="0.9"/>
+          ${finials}
+          ${isT4 ? `<circle cx="94" cy="94" r="7" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/><circle cx="266" cy="94" r="7" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/><circle cx="94" cy="266" r="7" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/><circle cx="266" cy="266" r="7" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/>` : ""}
+        </g>`;
+      }
+    } else {
+      // Sovereign Octagon — 8-Point Starburst Halo
+      if (effectiveTier === 2) {
+        overflow = `<circle cx="${CX}" cy="${CY}" r="124" fill="none" stroke="${bezelFill}" stroke-width="2.8" stroke-dasharray="10 7"/>`;
+      } else {
+        let starTips = "";
+        for (let i = 0; i < 8; i++) {
+          const [tx, ty] = polar(CX, CY, effectiveTier === 4 ? 151 : 137, i * 45);
+          const [bl, bly] = polar(CX, CY, 104, i * 45 - 10);
+          const [br, bry] = polar(CX, CY, 104, i * 45 + 10);
+          starTips += `<polygon points="${tx},${ty} ${bl},${bly} ${br},${bry}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.2"/>`;
+        }
+        overflow = `<g filter="url(#${uid}-soft-lift)">
+          ${starTips}
+          ${effectiveTier === 4 ? `<circle cx="${CX}" cy="${CY}" r="133" fill="none" stroke="${accentFill}" stroke-width="3.4" opacity="0.85"/>` : ""}
+        </g>`;
       }
     }
   }
-  const topPeak = effectiveTier === 4 ? 50 : 34;
-  const botPeak = effectiveTier === 4 ? 46 : 32;
+
   return `
-    <polygon points="${polyPoints(CX, CY, rOuterOct, 8, 22.5)}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-    <polygon points="${polyPoints(CX, CY, rOuterOct - 4, 8, 22.5)}" fill="url(#${uid}-recess)" stroke="${p.engrave}" stroke-width="0.65" stroke-opacity="0.55"/>
-    <g filter="url(#${uid}-soft-lift)">${octLaurels}${claws}</g>
-    <g filter="url(#${uid}-soft-lift)">
-      <polygon points="${CX - xHalf},${topY} ${CX - xHalf + 11},${topY - topPeak * 0.6} ${CX},${topY - topPeak} ${CX + xHalf - 11},${topY - topPeak * 0.6} ${CX + xHalf},${topY}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-      <polygon points="${CX},${topY - topPeak * 0.64} ${CX + 7},${topY - topPeak * 0.34} ${CX},${topY - 5} ${CX - 7},${topY - topPeak * 0.34}" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-      <polygon points="${CX - xHalf},${botY} ${CX + xHalf},${botY} ${CX + xHalf - 8},${botY + botPeak * 0.52} ${CX},${botY + botPeak} ${CX - xHalf + 8},${botY + botPeak * 0.52}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.95"/>
-      <polygon points="${CX},${botY + 6} ${CX + 7},${botY + botPeak * 0.4} ${CX},${botY + botPeak * 0.68} ${CX - 7},${botY + botPeak * 0.4}" fill="url(#${uid}-core)" stroke="${p.stroke}" stroke-width="0.7"/>
-    </g>
-    <polygon points="${polyPoints(CX, CY, 104, 8, 22.5)}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.1"/>
-    <polygon points="${polyPoints(CX, CY, 96, 8, 22.5)}" fill="${accentFill}" stroke="${p.stroke}" stroke-width="0.8"/>
-    <polygon points="${polyPoints(CX, CY, 91, 8, 22.5)}" fill="url(#${uid}-gold-inv)" stroke="${p.stroke}" stroke-width="0.75"/>
+    ${overflow}
+    <path d="${geom.outer}" fill="${bezelFill}" stroke="${p.stroke}" stroke-width="1.5"/>
   `;
 }
 
@@ -687,31 +678,17 @@ export function renderBadgeSvg({
   const p = locked ? LOCKED_PALETTE : METAL_PALETTES[safeTier];
   const emblemId: BadgeEmblemId = locked ? "padlock" : meta.emblem;
 
-  let clipWell: string;
-  let wellOutline: string;
-  let clipOuter: string;
-  let clipBezel: string;
-
-  if (resolvedShape === "circle") {
-    clipWell = `<circle cx="${CX}" cy="${CY}" r="82"/>`;
-    wellOutline = `<circle cx="${CX}" cy="${CY}" r="82" fill="none" stroke="${p.rimGlow}" stroke-width="1.6" filter="url(#${uid}-glow)" opacity="0.76"/>`;
-    clipOuter = `<circle cx="${CX}" cy="${CY}" r="103"/>`;
-    clipBezel = `<path d="M180,78 A102,102 0 1,0 180,282 A102,102 0 1,0 180,78 Z M180,98 A82,82 0 1,1 180,262 A82,82 0 1,1 180,98 Z" fill-rule="evenodd"/>`;
-  } else if (resolvedShape === "hex") {
-    const pOut = polyPoints(CX, CY, 105, 6, 0);
-    const pIn = polyPoints(CX, CY, 84, 6, 0);
-    clipWell = `<polygon points="${pIn}"/>`;
-    wellOutline = `<polygon points="${pIn}" fill="none" stroke="${p.rimGlow}" stroke-width="1.6" filter="url(#${uid}-glow)" opacity="0.76"/>`;
-    clipOuter = `<polygon points="${pOut}"/>`;
-    clipBezel = `<path d="M${pOut.split(" ").join(" L")} Z M${pIn.split(" ").reverse().join(" L")} Z" fill-rule="evenodd"/>`;
-  } else {
-    const pOut = polyPoints(CX, CY, 105, 8, 22.5);
-    const pIn = polyPoints(CX, CY, 84, 8, 22.5);
-    clipWell = `<polygon points="${pIn}"/>`;
-    wellOutline = `<polygon points="${pIn}" fill="none" stroke="${p.rimGlow}" stroke-width="1.6" filter="url(#${uid}-glow)" opacity="0.76"/>`;
-    clipOuter = `<polygon points="${pOut}"/>`;
-    clipBezel = `<path d="M${pOut.split(" ").join(" L")} Z M${pIn.split(" ").reverse().join(" L")} Z" fill-rule="evenodd"/>`;
-  }
+  const v2Shape = resolveV2Shape(resolvedShape, meta.line);
+  const geom = getV2ShapePaths(v2Shape);
+  const clipWell = geom.isCircleInner ? `<circle cx="${CX}" cy="${CY}" r="${geom.innerR}"/>` : `<path d="${geom.inner}"/>`;
+  const wellFillEl = geom.isCircleInner
+    ? `<circle cx="${CX}" cy="${CY}" r="${geom.innerR}" fill="url(#${uid}-well)" stroke="${p.engrave}" stroke-width="1.4"/>`
+    : `<path d="${geom.inner}" fill="url(#${uid}-well)" stroke="${p.engrave}" stroke-width="1.4"/>`;
+  const wellOutline = geom.isCircleInner
+    ? `<circle cx="${CX}" cy="${CY}" r="${geom.innerR}" fill="none" stroke="${p.rimGlow}" stroke-width="2" filter="url(#${uid}-glow)" opacity="0.76"/>`
+    : `<path d="${geom.inner}" fill="none" stroke="${p.rimGlow}" stroke-width="2" filter="url(#${uid}-glow)" opacity="0.76"/>`;
+  const clipOuter = `<path d="${geom.outer}"/>`;
+  const clipBezel = `<path d="${geom.outer}"/>`;
 
   let fxOver = "";
   if (!locked && fx === "sheen") {
@@ -786,14 +763,14 @@ export function renderBadgeSvg({
       <clipPath id="${uid}-bezel-clip">${clipBezel}</clipPath>
     </defs>
     ${!locked && safeTier === 4 ? `<circle cx="${CX}" cy="${CY}" r="168" fill="url(#${uid}-bloom)"/>` : ""}
-    ${renderOuterFrame(uid, resolvedShape, p, safeTier, locked)}
-    ${resolvedShape === "circle" ? `<circle cx="${CX}" cy="${CY}" r="82" fill="url(#${uid}-well)" stroke="${p.engrave}" stroke-width="1"/>` : `<polygon points="${resolvedShape === "hex" ? polyPoints(CX, CY, 84, 6, 0) : polyPoints(CX, CY, 84, 8, 22.5)}" fill="url(#${uid}-well)" stroke="${p.engrave}" stroke-width="1"/>`}
+    ${renderOuterFrame(uid, v2Shape, p, safeTier, locked)}
+    ${wellFillEl}
     <g clip-path="url(#${uid}-well-clip)">
       ${renderWellPattern(meta.line, p, safeTier, locked)}
       ${renderEmblem(uid, emblemId, p, safeTier)}
     </g>
     ${showMoltenRim ? wellOutline : ""}
-    ${showCrownGlint ? starGlint(180, resolvedShape === "oct" ? 32 : 22, 12, BADGE_COLORS.crownGlint, 0.9) : ""}
+    ${showCrownGlint ? starGlint(180, 28, 11, BADGE_COLORS.crownGlint, 0.9) : ""}
     ${fxOver}
   </svg>`;
 }

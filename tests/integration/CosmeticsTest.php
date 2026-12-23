@@ -94,14 +94,19 @@ final class CosmeticsTest extends HearthwriteTestCase {
         delete_option('hw_cosmetics_seed_v');
         hw_cosmetics_seed_catalog();
 
-        $this->assertSame(4, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
-        $this->assertSame(4, (int) get_option('hw_cosmetics_seed_v'));
+        // 8 free circular avatar frames + 7 archetypes x 7 modular v3 kits = 57 (badges/stickers on hold)
+        $this->assertSame(57, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
+        $this->assertSame(5, (int) get_option('hw_cosmetics_seed_v'));
 
         $item = hw_cosmetics_get_item_by_slug('cathedral-rose-mosaic');
         $this->assertNotNull($item);
         $this->assertSame('none', $item['currency_type']);
         $this->assertSame('assets/cosmetics/frames/cathedral-rose-mosaic.webp', $item['meta']['asset_path'] ?? '');
         $this->assertNotEmpty($item['frame_url']);
+
+        $backdrop = hw_cosmetics_get_item_by_slug('backdrop-celestial-astrolabe');
+        $this->assertNotNull($backdrop);
+        $this->assertSame('profile_backdrop', $backdrop['category']);
 
         // Simulate prior off-by-one insert corruption (meta_json='0') and verify re-seed repairs it.
         $wpdb->update($items_tbl, ['meta_json' => '0', 'currency_type' => '0'], ['id' => (int) $item['id']]);
@@ -110,6 +115,35 @@ final class CosmeticsTest extends HearthwriteTestCase {
         $this->assertSame('assets/cosmetics/frames/cathedral-rose-mosaic.webp', $repaired['meta']['asset_path'] ?? '');
         $this->assertNotEmpty($repaired['frame_url']);
         $this->assertSame('none', $repaired['currency_type']);
+    }
+
+    public function test_v3_part_toggles_and_tile_style_overrides(): void {
+        $cats = hw_cosmetics_categories();
+        $this->assertContains('container_style', $cats);
+        $this->assertContains('interaction_fx', $cats);
+        $this->assertNotContains('action_fx', $cats);
+
+        $bad = hw_cosmetics_toggle_part($this->user_id, 'interaction_fx', 'not_a_part', false);
+        $this->assertFalse($bad['ok']);
+
+        $ok = hw_cosmetics_toggle_part($this->user_id, 'interaction_fx', 'typing_fx', false);
+        $this->assertTrue($ok['ok']);
+        $prefs = hw_cosmetics_part_prefs_get($this->user_id);
+        $this->assertFalse($prefs['parts']['interaction_fx']['typing_fx']);
+
+        $tile_item = hw_cosmetics_get_item_by_slug('container-pastel-cliffs');
+        $this->assertNotNull($tile_item);
+        $set = hw_cosmetics_set_tile_style($this->user_id, 'favorites', (int) $tile_item['id']);
+        $this->assertTrue($set['ok']);
+        $prefs2 = hw_cosmetics_part_prefs_get($this->user_id);
+        $this->assertSame((int) $tile_item['id'], (int) ($prefs2['tiles']['favorites'] ?? 0));
+
+        $bad_box = hw_cosmetics_set_tile_style($this->user_id, 'evil_box', (int) $tile_item['id']);
+        $this->assertFalse($bad_box['ok']);
+
+        $cleared = hw_cosmetics_set_tile_style($this->user_id, 'favorites', 0);
+        $this->assertTrue($cleared['ok']);
+        $this->assertArrayNotHasKey('favorites', hw_cosmetics_part_prefs_get($this->user_id)['tiles']);
     }
 
     public function test_shop_lists_purchase_and_earned_items(): void {

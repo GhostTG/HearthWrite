@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_CALLING_STORE_DB_VERSION')) {
-    define('HW_CALLING_STORE_DB_VERSION', '1.2.0');
+    define('HW_CALLING_STORE_DB_VERSION', '1.3.0');
 }
 
 if (!function_exists('hw_calling_store_table')) {
@@ -44,6 +44,7 @@ if (!function_exists('hw_calling_store_install_tables')) {
             chapter_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             title VARCHAR(191) NOT NULL DEFAULT '',
             brief TEXT NULL,
+            meta_json LONGTEXT NULL,
             reward_coins INT UNSIGNED NOT NULL DEFAULT 0,
             reward_xp INT UNSIGNED NOT NULL DEFAULT 0,
             reward_xp_track VARCHAR(16) NOT NULL DEFAULT 'reader',
@@ -110,37 +111,269 @@ if (!function_exists('hw_calling_store_install_tables')) {
 if (!function_exists('hw_calling_peer_templates')) {
     /**
      * Allowed peer calling templates (no public-review completion).
+     * Each template carries structured defaults for the Post a Job composer,
+     * Browse emblem seals, and Detail page sections.
      *
      * @return array<string,array<string,mixed>>
      */
     function hw_calling_peer_templates() {
         $templates = [
             'beta_read' => [
-                'label' => __('Beta read', 'default'),
+                'label' => __('Beta Reading', 'default'),
+                'short' => __('Beta', 'default'),
+                'group' => 'beta',
                 'taxonomy' => 'feedback',
-                'brief_hint' => __('Ask for a thoughtful read of specific chapters.', 'default'),
                 'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Stress-test pacing, POV immersion, character arcs, and worldbuilding clarity before launch.', 'default'),
+                'scope_placeholder' => __('e.g. 18,000 words · Chapters 1–6', 'default'),
+                'sample_label' => __('Sample text excerpt', 'default'),
+                'sample_placeholder' => __('Paste a 250–600 word excerpt (or pull from your story) so readers can judge voice and fit before claiming.', 'default'),
+                'default_turnaround' => 7,
+                'default_revisions' => __('1 clarification round', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => true,
+                'default_commercial' => false,
+                'default_deliverables' => [
+                    __('Written pacing & character report (min 500 words)', 'default'),
+                    __('Inline margin notes across the assigned chapters', 'default'),
+                    __('Direct answers to all author focus questions', 'default'),
+                    __('100% human critique — zero AI summaries', 'default'),
+                ],
+                'default_questions' => [
+                    __('Where did your attention dip or speed up?', 'default'),
+                    __('Were the world rules and stakes clear by the end?', 'default'),
+                    __('Did the main character’s decisions feel earned?', 'default'),
+                    __('Would you keep reading the next chapter? Why or why not?', 'default'),
+                ],
             ],
-            'chapter_feedback' => [
-                'label' => __('Chapter craft note', 'default'),
-                'taxonomy' => 'feedback',
-                'brief_hint' => __('Request line-level craft feedback — not a public star review.', 'default'),
+            'cover_art' => [
+                'label' => __('Cover & Art', 'default'),
+                'short' => __('Art', 'default'),
+                'group' => 'art',
+                'taxonomy' => 'author',
                 'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Commission a 2:3 book cover, character portrait, or chapter header illustration.', 'default'),
+                'scope_placeholder' => __('e.g. 1600×2560 px · 300 DPI + layered source', 'default'),
+                'sample_label' => __('Visual & mood brief / key scene', 'default'),
+                'sample_placeholder' => __('Describe central imagery, color palette, mood comps, typography safe-zones, or paste a key scene.', 'default'),
+                'default_turnaround' => 14,
+                'default_revisions' => __('2 revision rounds (sketch + color)', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => false,
+                'default_commercial' => true,
+                'default_deliverables' => [
+                    __('Initial rough composition sketch for approval', 'default'),
+                    __('Final 2:3 cover illustration (1600×2560 px, 300 DPI PNG)', 'default'),
+                    __('Layered source file or typography-free clean version', 'default'),
+                    __('100% original human artwork — zero AI generation', 'default'),
+                ],
+                'default_questions' => [
+                    __('Include a link to 2–3 portfolio pieces in a matching style', 'default'),
+                    __('Confirm your sketch-milestone date within the turnaround window', 'default'),
+                ],
+            ],
+            'line_edit' => [
+                'label' => __('Line Editing', 'default'),
+                'short' => __('Edit', 'default'),
+                'group' => 'edit',
+                'taxonomy' => 'feedback',
+                'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Tighten prose rhythm, dialogue cadence, filter words, and scene-level clarity.', 'default'),
+                'scope_placeholder' => __('e.g. 9,200 words · Chapters 1–3', 'default'),
+                'sample_label' => __('Sample prose excerpt', 'default'),
+                'sample_placeholder' => __('Paste 300–500 words from the manuscript so editors can gauge prose density and editing scope.', 'default'),
+                'default_turnaround' => 7,
+                'default_revisions' => __('1 follow-up Q&A', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => true,
+                'default_commercial' => false,
+                'default_deliverables' => [
+                    __('Line-by-line tracked suggestions across assigned chapters', 'default'),
+                    __('Short style sheet noting recurring habits and continuity flags', 'default'),
+                    __('100% human editing — zero AI rewrites', 'default'),
+                ],
+                'default_questions' => [
+                    __('Which dialogue exchanges felt stiff or repetitive?', 'default'),
+                    __('Are there recurring crutch words or pacing drags to cut?', 'default'),
+                ],
+            ],
+            'proofread' => [
+                'label' => __('Proofreading', 'default'),
+                'short' => __('Proof', 'default'),
+                'group' => 'proof',
+                'taxonomy' => 'feedback',
+                'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Final pre-publish sweep for typos, punctuation, grammar, and formatting slips.', 'default'),
+                'scope_placeholder' => __('e.g. 12,000 words · Final pre-publish pass', 'default'),
+                'sample_label' => __('Sample excerpt', 'default'),
+                'sample_placeholder' => __('Paste a representative page so proofreaders can estimate error density and turnaround.', 'default'),
+                'default_turnaround' => 5,
+                'default_revisions' => __('1 verification pass', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => true,
+                'default_commercial' => false,
+                'default_deliverables' => [
+                    __('Complete typo, punctuation, and grammar correction log', 'default'),
+                    __('Consistency check on character names and capitalization', 'default'),
+                ],
+                'default_questions' => [
+                    __('Note any recurring punctuation or formatting issues across chapters', 'default'),
+                ],
+            ],
+            'world_map' => [
+                'label' => __('Maps & World', 'default'),
+                'short' => __('Map', 'default'),
+                'group' => 'map',
+                'taxonomy' => 'author',
+                'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Commission a hand-drawn regional map, city plan, or worldbuilding diagram for Story Manager Atlas.', 'default'),
+                'scope_placeholder' => __('e.g. 4000×3000 px PNG · 6 cities & trade routes', 'default'),
+                'sample_label' => __('Lore & geography brief', 'default'),
+                'sample_placeholder' => __('List key landmarks, climate zones, compass orientation, and desired parchment/ink style.', 'default'),
+                'default_turnaround' => 10,
+                'default_revisions' => __('2 revision rounds (layout + labels)', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => false,
+                'default_commercial' => true,
+                'default_deliverables' => [
+                    __('Rough landmass & landmark placement sketch', 'default'),
+                    __('High-resolution labeled and unlabeled PNG files (Atlas-ready)', 'default'),
+                    __('100% original human cartography — zero AI generation', 'default'),
+                ],
+                'default_questions' => [
+                    __('Confirm compatibility with clean high-res PNG export for Story Manager Atlas', 'default'),
+                ],
+            ],
+            'formatting_pitch' => [
+                'label' => __('Formatting & Pitch', 'default'),
+                'short' => __('Format', 'default'),
+                'group' => 'format',
+                'taxonomy' => 'author',
+                'verify_mode' => 'poster_confirm',
+                'brief_hint' => __('Book blurb polish, synopsis tightening, or clean EPUB/print interior typesetting.', 'default'),
+                'scope_placeholder' => __('e.g. Blurb + 1-page synopsis or 65k word EPUB', 'default'),
+                'sample_label' => __('Current blurb or sample chapter', 'default'),
+                'sample_placeholder' => __('Paste your current blurb/synopsis draft or a sample chapter layout.', 'default'),
+                'default_turnaround' => 5,
+                'default_revisions' => __('2 polish rounds', 'default'),
+                'default_no_ai' => true,
+                'default_confidential' => true,
+                'default_commercial' => false,
+                'default_deliverables' => [
+                    __('2 distinct hook/blurb variants tailored to genre comps', 'default'),
+                    __('Clean, ready-to-publish output files or final copy', 'default'),
+                ],
+                'default_questions' => [
+                    __('Does the opening hook clearly signal genre and stakes?', 'default'),
+                ],
+            ],
+            // Legacy keys preserved for backward compatibility with existing DB rows
+            'chapter_feedback' => [
+                'label' => __('Chapter Craft Note', 'default'),
+                'short' => __('Beta', 'default'),
+                'group' => 'beta',
+                'taxonomy' => 'feedback',
+                'verify_mode' => 'poster_confirm',
+                'legacy' => true,
+                'brief_hint' => __('Request line-level craft feedback — not a public star review.', 'default'),
+                'default_turnaround' => 5,
             ],
             'welcome_member' => [
-                'label' => __('Community welcome', 'default'),
+                'label' => __('Community Welcome', 'default'),
+                'short' => __('Beta', 'default'),
+                'group' => 'beta',
                 'taxonomy' => 'community',
-                'brief_hint' => __('Invite someone to participate in your community room.', 'default'),
                 'verify_mode' => 'poster_confirm',
+                'legacy' => true,
+                'brief_hint' => __('Invite someone to participate in your community room.', 'default'),
+                'default_turnaround' => 7,
             ],
             'shelf_share' => [
-                'label' => __('Shelf share', 'default'),
+                'label' => __('Shelf Share', 'default'),
+                'short' => __('Beta', 'default'),
+                'group' => 'beta',
                 'taxonomy' => 'discovery',
-                'brief_hint' => __('Ask readers to try your story with honest engagement.', 'default'),
                 'verify_mode' => 'hybrid',
+                'legacy' => true,
+                'brief_hint' => __('Ask readers to try your story with honest engagement.', 'default'),
+                'default_turnaround' => 7,
             ],
         ];
         return (array) apply_filters('hw_calling_peer_templates', $templates);
+    }
+}
+
+if (!function_exists('hw_calling_decode_meta')) {
+    /**
+     * Decode structured job brief metadata from a calling row.
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    function hw_calling_decode_meta(array $row): array {
+        $raw = (string) ($row['meta_json'] ?? '');
+        if ($raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+}
+
+if (!function_exists('hw_calling_sanitize_meta_input')) {
+    /**
+     * Sanitize structured brief fields submitted from the Post a Job composer.
+     *
+     * @param array<string,mixed> $args
+     * @return array<string,mixed>
+     */
+    function hw_calling_sanitize_meta_input(array $args): array {
+        $split_lines = static function ($raw, int $max_items, int $max_len): array {
+            $lines = preg_split("/\r\n|\n|\r/", (string) $raw) ?: [];
+            $out = [];
+            foreach ($lines as $line) {
+                $clean = sanitize_text_field(trim((string) $line));
+                if ($clean === '') {
+                    continue;
+                }
+                if (function_exists('mb_substr')) {
+                    $clean = mb_substr($clean, 0, $max_len);
+                } else {
+                    $clean = substr($clean, 0, $max_len);
+                }
+                $out[] = $clean;
+                if (count($out) >= $max_items) {
+                    break;
+                }
+            }
+            return $out;
+        };
+
+        $sample_text = sanitize_textarea_field((string) ($args['sample_text'] ?? ''));
+        if (function_exists('mb_substr')) {
+            $sample_text = mb_substr($sample_text, 0, 4500);
+        } else {
+            $sample_text = substr($sample_text, 0, 4500);
+        }
+
+        $turnaround = absint($args['turnaround_days'] ?? 0);
+        if ($turnaround > 60) {
+            $turnaround = 60;
+        }
+
+        return [
+            'scope_spec' => sanitize_text_field(substr((string) ($args['scope_spec'] ?? ''), 0, 140)),
+            'turnaround_days' => $turnaround,
+            'revisions' => sanitize_text_field(substr((string) ($args['revisions'] ?? ''), 0, 90)),
+            'content_notes' => sanitize_text_field(substr((string) ($args['content_notes'] ?? ''), 0, 140)),
+            'sample_title' => sanitize_text_field(substr((string) ($args['sample_title'] ?? ''), 0, 120)),
+            'sample_text' => $sample_text,
+            'focus_questions' => $split_lines($args['focus_questions'] ?? '', 6, 200),
+            'deliverables' => $split_lines($args['deliverables'] ?? '', 8, 200),
+            'no_ai' => !empty($args['no_ai']),
+            'confidential' => !empty($args['confidential']),
+            'commercial_rights' => !empty($args['commercial_rights']),
+        ];
     }
 }
 
@@ -205,14 +438,18 @@ if (!function_exists('hw_calling_row_to_card')) {
         $poster_rep = ($poster_id > 0 && function_exists('hw_calling_user_reputation_score'))
             ? (int) hw_calling_user_reputation_score($poster_id)
             : 0;
+        $meta = hw_calling_decode_meta($row);
         return [
             'key' => 'peer_' . (int) ($row['id'] ?? 0),
             'calling_id' => (int) ($row['id'] ?? 0),
             'source' => (string) ($row['source'] ?? 'user'),
             'template_key' => (string) ($row['template_key'] ?? ''),
+            'group' => (string) ($template['group'] ?? 'beta'),
             'taxonomy' => $template['taxonomy'] ?? 'feedback',
             'title' => (string) ($row['title'] ?? ''),
             'brief' => (string) ($row['brief'] ?? ''),
+            'meta' => $meta,
+            'has_sample' => trim((string) ($meta['sample_text'] ?? '')) !== '',
             'coins' => $coins,
             'xp' => 0,
             'track' => (string) ($row['reward_xp_track'] ?? 'reader'),
@@ -305,8 +542,11 @@ if (!function_exists('hw_calling_create_peer')) {
         if ($brief === '' || strlen($brief) < 12) {
             return ['ok' => false, 'message' => __('Brief must describe the work clearly.', 'default')];
         }
+        $meta = hw_calling_sanitize_meta_input($args);
+        $meta_json = wp_json_encode($meta);
+        $scan_payload = $title . "\n" . $brief . ($meta['sample_text'] !== '' ? "\n" . $meta['sample_text'] : '');
         $text_scan = function_exists('hw_moderation_scan_text')
-            ? hw_moderation_scan_text($title . "\n" . $brief)
+            ? hw_moderation_scan_text($scan_payload)
             : ['flagged' => false, 'reason' => '', 'matches' => []];
         if ($reward_coins < hw_hearthcoin_stake_min() || $reward_coins > hw_hearthcoin_stake_max()) {
             return ['ok' => false, 'message' => __('Reward must be within stake limits.', 'default')];
@@ -336,6 +576,9 @@ if (!function_exists('hw_calling_create_peer')) {
             }
         }
 
+        if (function_exists('hw_calling_store_install_tables')) {
+            hw_calling_store_install_tables();
+        }
         $tbl = hw_calling_store_table('hw_callings');
         $now = current_time('mysql');
         $expires = gmdate('Y-m-d H:i:s', time() + (14 * DAY_IN_SECONDS));
@@ -351,6 +594,7 @@ if (!function_exists('hw_calling_create_peer')) {
                 'chapter_id' => absint($args['chapter_id'] ?? 0),
                 'title' => $title,
                 'brief' => $brief,
+                'meta_json' => is_string($meta_json) ? $meta_json : null,
                 'reward_coins' => $reward_coins,
                 'reward_xp' => $reward_xp,
                 'reward_xp_track' => sanitize_key((string) ($args['reward_xp_track'] ?? 'reader')),
@@ -363,7 +607,7 @@ if (!function_exists('hw_calling_create_peer')) {
                 'created_at' => $now,
                 'expires_at' => $expires,
             ],
-            ['%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s']
+            ['%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s']
         );
         $calling_id = (int) $wpdb->insert_id;
         if ($calling_id <= 0) {
@@ -1105,6 +1349,17 @@ add_action('wp_ajax_hw_calling_post_peer', static function () {
         'community_id' => isset($_POST['community_id']) ? absint($_POST['community_id']) : 0,
         'reward_xp' => isset($_POST['reward_xp']) ? absint($_POST['reward_xp']) : 0,
         'slots' => isset($_POST['slots']) ? absint($_POST['slots']) : 1,
+        'scope_spec' => isset($_POST['scope_spec']) ? sanitize_text_field(wp_unslash((string) $_POST['scope_spec'])) : '',
+        'turnaround_days' => isset($_POST['turnaround_days']) ? absint($_POST['turnaround_days']) : 0,
+        'revisions' => isset($_POST['revisions']) ? sanitize_text_field(wp_unslash((string) $_POST['revisions'])) : '',
+        'content_notes' => isset($_POST['content_notes']) ? sanitize_text_field(wp_unslash((string) $_POST['content_notes'])) : '',
+        'sample_title' => isset($_POST['sample_title']) ? sanitize_text_field(wp_unslash((string) $_POST['sample_title'])) : '',
+        'sample_text' => isset($_POST['sample_text']) ? sanitize_textarea_field(wp_unslash((string) $_POST['sample_text'])) : '',
+        'focus_questions' => isset($_POST['focus_questions']) ? sanitize_textarea_field(wp_unslash((string) $_POST['focus_questions'])) : '',
+        'deliverables' => isset($_POST['deliverables']) ? sanitize_textarea_field(wp_unslash((string) $_POST['deliverables'])) : '',
+        'no_ai' => !empty($_POST['no_ai']) ? 1 : 0,
+        'confidential' => !empty($_POST['confidential']) ? 1 : 0,
+        'commercial_rights' => !empty($_POST['commercial_rights']) ? 1 : 0,
     ]);
     if (empty($result['ok'])) {
         wp_send_json_error(['message' => $result['message'] ?? __('Post failed.', 'default')]);
@@ -1117,6 +1372,61 @@ add_action('wp_ajax_hw_calling_post_peer', static function () {
             : '',
         'wallet' => function_exists('hw_hearthcoin_wallet_summary') ? hw_hearthcoin_wallet_summary($uid) : null,
         'standing' => function_exists('hw_calling_standing_summary') ? hw_calling_standing_summary($uid) : null,
+    ]);
+});
+
+add_action('wp_ajax_hw_calling_story_sample', static function () {
+    if (!check_ajax_referer('hw_quest_board', 'nonce', false)) {
+        wp_send_json_error(['message' => __('Invalid session.', 'default')], 403);
+    }
+    $uid = get_current_user_id();
+    if ($uid <= 0) {
+        wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
+    }
+    $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+    $story = $story_id > 0 ? get_post($story_id) : null;
+    if (!$story || $story->post_type !== 'story') {
+        wp_send_json_error(['message' => __('Story not found.', 'default')], 404);
+    }
+    if ((int) $story->post_author !== $uid && !current_user_can('manage_options')) {
+        wp_send_json_error(['message' => __('You can only pull samples from your own stories.', 'default')], 403);
+    }
+    $chapters = get_posts([
+        'post_type' => 'chapter',
+        'post_status' => ['publish', 'draft', 'private'],
+        'posts_per_page' => 1,
+        'orderby' => ['menu_order' => 'ASC', 'date' => 'ASC'],
+        'meta_query' => [[
+            'key' => 'story',
+            'value' => $story_id,
+            'compare' => '=',
+        ]],
+    ]);
+    if (empty($chapters) || !($chapters[0] instanceof WP_Post)) {
+        wp_send_json_error(['message' => __('No chapters found on this story yet.', 'default')]);
+    }
+    $ch = $chapters[0];
+    $raw = wp_strip_all_tags((string) $ch->post_content);
+    $raw = preg_replace("/\r\n|\r/", "\n", $raw);
+    $raw = preg_replace("/\n{3,}/", "\n\n", (string) $raw);
+    $words = preg_split('/(\s+)/u', trim((string) $raw), -1, PREG_SPLIT_DELIM_CAPTURE);
+    $excerpt = '';
+    $word_count = 0;
+    if (is_array($words)) {
+        foreach ($words as $tok) {
+            if (trim($tok) !== '') {
+                $word_count++;
+                if ($word_count > 380) {
+                    $excerpt = rtrim($excerpt) . '…';
+                    break;
+                }
+            }
+            $excerpt .= $tok;
+        }
+    }
+    wp_send_json_success([
+        'sample_title' => get_the_title($ch),
+        'sample_text' => trim($excerpt),
     ]);
 });
 
