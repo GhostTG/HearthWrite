@@ -614,7 +614,7 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                         </div>
                         <div class="m2c-stage__hero-row">
                             <span class="m2c-stage__av-wrap" data-hw-stage-av-lg>
-                                <img class="hw-profile__avatar m2c-stage__av" src="<?php echo esc_url($user['avatar']); ?>" alt="" width="84" height="84" loading="lazy" decoding="async" />
+                                <img class="hw-profile__avatar m2c-stage__av" src="<?php echo esc_url($user['avatar']); ?>" alt="" width="112" height="112" loading="lazy" decoding="async" />
                                 <?php echo $pv['frame_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                             </span>
                             <div class="m2c-stage__id-meta">
@@ -650,7 +650,7 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                     <div class="md-well m2c-stage__card m2c-stage__room" data-hw-stage-room>
                         <div class="m2c-stage__card-head">
                             <h3><?php esc_html_e('Room & Theme', 'default'); ?></h3>
-                            <span class="md-chip" data-hw-stage-room-label><?php echo esc_html($room['label']); ?></span>
+                            <span class="m2c-stage__room-name" data-hw-stage-room-label><?php echo esc_html($room['label']); ?></span>
                         </div>
                         <div class="m2c-stage__window" data-hw-stage-window>
                             <?php if ($room['window_url'] !== '') : ?>
@@ -658,14 +658,6 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                             <?php else : ?>
                                 <span class="m2c-room-card__default" aria-hidden="true"></span>
                             <?php endif; ?>
-                        </div>
-                        <div class="m2c-stage__parts" data-hw-stage-parts>
-                            <?php foreach (($room['part_names'] ?? []) as $pkey => $pinfo) : ?>
-                                <span class="m2c-part-chip is-on<?php echo !empty($pinfo['override']) ? ' is-ov' : ''; ?>">
-                                    <b><?php echo esc_html((string) $pinfo['label']); ?>:</b>
-                                    <span><?php echo esc_html((string) $pinfo['name']); ?></span>
-                                </span>
-                            <?php endforeach; ?>
                         </div>
                     </div>
 

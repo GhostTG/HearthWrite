@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
-import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
@@ -9,7 +8,7 @@ import { Plank } from "../../../shared/h3/icons";
 import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { StoryModalProvider } from "../../../shared/story-modal";
-import { Book, Cap, CapStats, H3ShelfProvider } from "../../../shared/h3/shelf";
+import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
 import { useMediaMax } from "../../../lib/useSwipeNav";
 import { usePhone } from "../../../phone";
 import type {
@@ -30,7 +29,6 @@ import {
 import { ExploreShelfControls } from "./ExploreShelfControls";
 import {
   bookCardFromItem,
-  capCardFromItem,
   FALLBACK_LANES,
   FALLBACK_SORTS,
   LIGHTS,
@@ -124,7 +122,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
     () => (payload?.items ?? []).filter((item) => item.id > 0 && !item.card?.is_dummy),
     [payload],
   );
-  const promos = (payload?.promos ?? []) as PromoCardDTO[];
   const rows: ExploreItem[][] = [];
   const rowSize = phone ? realItems.length : cols;
   for (let i = 0; i < realItems.length; i += rowSize) {
@@ -163,7 +160,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
       boot={shelfBoot}
       initialIds={wtrIds}
     >
-    <StoryModalProvider>
+    <StoryModalProvider mode={phone ? "modal" : "popover"}>
     <div className={`hw-h3 hw-shelf-host hw-e7-page${phone ? " is-phone" : ""}`}>
       <div className="hw-e7-w">
         <div className="hw-e7-head">
@@ -247,46 +244,32 @@ export function ExploreShelf(props: ExploreShelfProps) {
               className={phone ? undefined : "hw-e7-shelf"}
               style={phone ? undefined : gridStyle}
             >
-              <div className={phone ? undefined : "hw-e7-shelf-rail hw-e7-shelf-rail--v3"} role="list">
+              <div className={phone ? undefined : "hw-e7-shelf-rail"} role="list">
                 {row.map((item) => {
-                  /* Rank tabs only in ranking/lane order — catalog sorts hide them. */
-                  const rank = !catalogOn && item.rank > 0 ? item.rank : undefined;
+                  /* Rank tabs only for top-3 podium finishes in ranking/lane order — catalog sorts hide them. */
+                  const rank = !catalogOn && item.rank > 0 && item.rank <= 3 ? item.rank : undefined;
                   const card = bookCardFromItem(item);
-                  if (phone) {
-                    return (
-                      <article key={item.id} className="hw-e7-book-row" role="listitem">
-                        <Book card={card} w={72} rank={rank} wtrPin={false} />
-                        <Cap className="hw-e7-cap" card={card} link>
-                          {card.author && <div className="au">{plain(card.author)}</div>}
-                          {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
-                        </Cap>
-                        <WantToReadPin card={card} />
-                      </article>
-                    );
-                  }
-                  const capCard = capCardFromItem(item);
-                  const titleText = plain(card.title || item.title);
-                  const authorText = plain(card.author || "");
-                  const genreText = plain(card.genre || "");
-                  const blurbText = plain((card.excerpt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
                   return (
-                    <article key={item.id} className="hw-e7-card hw-e7-card--v3" role="listitem">
-                      <div className="hw-e7-slot">
-                        <div className="hw-e7-slot__cov">
-                          <Book card={card} w={coverW} rank={rank} />
-                        </div>
-                        <div className="hw-e7-slot__info">
-                          {genreText ? <span className="hw-e7-slot__genre">{genreText}</span> : null}
-                          <a className="hw-e7-slot__title" href={card.url || item.url}>
-                            {titleText}
-                          </a>
-                          {authorText ? <span className="hw-e7-slot__author">{authorText}</span> : null}
-                          {blurbText ? <p className="hw-e7-slot__blurb">{blurbText}</p> : null}
-                        </div>
-                      </div>
-                      <div className="hw-e7-plate" aria-label="Story details">
-                        <CapStats card={capCard} />
-                      </div>
+                    <article
+                      key={item.id}
+                      className={phone ? "hw-e7-book-row" : "hw-e7-card"}
+                      role="listitem"
+                    >
+                      <Book card={card} w={phone ? 72 : coverW} rank={rank} wtrPin={!phone} />
+                      <Cap
+                        className="hw-e7-cap"
+                        card={card}
+                        link
+                        titlePlain={phone ? undefined : plain(item.card?.title || item.title)}
+                      >
+                        {phone && (
+                          <>
+                            {card.author && <div className="au">{plain(card.author)}</div>}
+                            {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
+                          </>
+                        )}
+                      </Cap>
+                      {phone && <WantToReadPin card={card} />}
                     </article>
                   );
                 })}
@@ -299,16 +282,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
             </div>
           ))}
         </div>
-        {promos.length ? (
-          <div className="hw-e7-promos" style={gridStyle}>
-            {promos.map((promo) => (
-              <div key={promo.id} className="hw-e7-promo">
-                <PromoCard promo={promo} />
-              </div>
-            ))}
-          </div>
-        ) : null}
-
         {payload && total > 0 ? (
           <ExploreShelfPager
             total={total}

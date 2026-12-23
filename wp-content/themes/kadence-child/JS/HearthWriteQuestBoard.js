@@ -85,8 +85,10 @@
   }
 
   function applyFilters(root) {
-    var active = root.querySelector('.lib-tab.is-active, .hw-qb__chip.is-active');
-    var tax = active ? active.getAttribute('data-hw-qb-filter') || 'all' : 'all';
+    var active = root.querySelector('.jb-cp.is-active, .lib-tab.is-active, .hw-qb__chip.is-active');
+    var filterVal = active ? active.getAttribute('data-hw-qb-filter') || 'all' : 'all';
+    var sampleBtn = root.querySelector('[data-hw-qb-sample-toggle]');
+    var sampleOnly = sampleBtn && sampleBtn.getAttribute('aria-pressed') === 'true';
     var qEl = root.querySelector('[data-hw-qb-search]');
     var q = qEl ? (qEl.value || '').toLowerCase().trim() : '';
     var sortEl = root.querySelector('[data-hw-qb-sort]');
@@ -97,11 +99,14 @@
 
     var visible = 0;
     cards.forEach(function (card) {
+      var cg = card.getAttribute('data-group') || '';
       var ct = card.getAttribute('data-taxonomy') || '';
+      var hs = card.getAttribute('data-has-sample') === '1';
       var title = card.getAttribute('data-title') || '';
-      var taxOk = tax === 'all' || ct === tax;
+      var catOk = filterVal === 'all' || cg === filterVal || ct === filterVal;
+      var sampleOk = !sampleOnly || hs;
       var qOk = !q || title.indexOf(q) !== -1;
-      var show = taxOk && qOk;
+      var show = catOk && sampleOk && qOk;
       card.classList.toggle('is-hidden', !show);
       if (show) visible += 1;
     });
@@ -259,17 +264,93 @@
   }
 
   function bindTemplateHint(form) {
-    var select = form.querySelector('[name="template_key"]');
-    var hint = form.querySelector('[data-hw-qb-template-hint]');
-    if (!select || !hint) return;
     var templates = cfg().peerTemplates || {};
-    function sync() {
-      var key = select.value || '';
+    var hiddenInput = form.querySelector('[data-hw-qb-template-input]');
+    var select = form.querySelector('select[name="template_key"]');
+    var hint = form.querySelector('[data-hw-qb-template-hint]');
+    var scopeIn = form.querySelector('[data-hw-qb-scope-input]');
+    var turnaroundIn = form.querySelector('[data-hw-qb-turnaround]');
+    var revisionsIn = form.querySelector('[data-hw-qb-revisions]');
+    var sampleHeading = form.querySelector('[data-hw-qb-sample-heading]');
+    var sampleText = form.querySelector('[data-hw-qb-sample-text]');
+    var delivIn = form.querySelector('[data-hw-qb-deliverables]');
+    var questIn = form.querySelector('[data-hw-qb-questions]');
+    var noAiIn = form.querySelector('[data-hw-qb-no-ai]');
+    var confIn = form.querySelector('[data-hw-qb-confidential]');
+    var commIn = form.querySelector('[data-hw-qb-commercial]');
+    var cards = form.querySelectorAll('[data-hw-qb-tpl-pick]');
+
+    function applyTemplate(key, overwriteFields) {
       var tpl = templates[key];
-      hint.textContent = tpl && tpl.brief_hint ? tpl.brief_hint : '';
+      if (!tpl) return;
+      if (hiddenInput) hiddenInput.value = key;
+      if (hint) hint.textContent = tpl.brief_hint || '';
+      if (scopeIn && tpl.scope_placeholder) scopeIn.placeholder = tpl.scope_placeholder;
+      if (sampleHeading && tpl.sample_label) sampleHeading.textContent = tpl.sample_label;
+      if (sampleText && tpl.sample_placeholder) sampleText.placeholder = tpl.sample_placeholder;
+      if (overwriteFields) {
+        if (turnaroundIn && tpl.default_turnaround) turnaroundIn.value = String(tpl.default_turnaround);
+        if (revisionsIn && typeof tpl.default_revisions === 'string') revisionsIn.value = tpl.default_revisions;
+        if (delivIn && Array.isArray(tpl.default_deliverables)) delivIn.value = tpl.default_deliverables.join('\n');
+        if (questIn && Array.isArray(tpl.default_questions)) questIn.value = tpl.default_questions.join('\n');
+        if (noAiIn) noAiIn.checked = !!tpl.default_no_ai;
+        if (confIn) confIn.checked = !!tpl.default_confidential;
+        if (commIn) commIn.checked = !!tpl.default_commercial;
+      }
+      cards.forEach(function (c) {
+        var on = c.getAttribute('data-hw-qb-tpl-pick') === key;
+        c.classList.toggle('is-selected', on);
+        c.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      updateEscrowPreview(form);
     }
-    select.addEventListener('change', sync);
-    sync();
+
+    if (cards.length) {
+      cards.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-hw-qb-tpl-pick') || '';
+          applyTemplate(key, true);
+        });
+      });
+      var initial = hiddenInput ? hiddenInput.value : '';
+      if (initial) applyTemplate(initial, false);
+    } else if (select && hint) {
+      select.addEventListener('change', function () { applyTemplate(select.value || '', false); });
+      applyTemplate(select.value || '', false);
+    }
+
+    var pullBtn = form.querySelector('[data-hw-qb-pull-sample]');
+    if (pullBtn) {
+      pullBtn.addEventListener('click', function () {
+        var storySel = form.querySelector('[data-hw-qb-story-select]');
+        var storyId = storySel ? storySel.value : '';
+        if (!storyId) {
+          notify('Select a linked story first.');
+          return;
+        }
+        pullBtn.disabled = true;
+        var prevLabel = pullBtn.textContent;
+        pullBtn.textContent = 'Loading…';
+        postAjax('hw_calling_story_sample', { story_id: storyId })
+          .then(function (json) {
+            if (!json || !json.success || !json.data) {
+              notify((json && json.data && json.data.message) || 'Could not pull excerpt.');
+              return;
+            }
+            var titleIn = form.querySelector('[data-hw-qb-sample-title]');
+            if (titleIn && json.data.sample_title) titleIn.value = json.data.sample_title;
+            if (sampleText && json.data.sample_text) sampleText.value = json.data.sample_text;
+            notify('Pulled opening excerpt from your story.', 'ok');
+          })
+          .catch(function () {
+            notify('Could not pull excerpt.');
+          })
+          .finally(function () {
+            pullBtn.disabled = false;
+            pullBtn.textContent = prevLabel;
+          });
+      });
+    }
   }
 
   function postCalling(form) {
@@ -547,6 +628,27 @@
     var sort = root.querySelector('[data-hw-qb-sort]');
     if (sort) {
       sort.addEventListener('change', function () { applyFilters(root); });
+    }
+
+    var sampleToggle = root.querySelector('[data-hw-qb-sample-toggle]');
+    if (sampleToggle) {
+      sampleToggle.addEventListener('click', function () {
+        var next = sampleToggle.getAttribute('aria-pressed') !== 'true';
+        sampleToggle.setAttribute('aria-pressed', next ? 'true' : 'false');
+        sampleToggle.classList.toggle('on', next);
+        applyFilters(root);
+      });
+    }
+
+    var expandSample = root.querySelector('[data-hw-qb-sample-expand]');
+    if (expandSample) {
+      expandSample.addEventListener('click', function () {
+        var box = root.querySelector('[data-hw-qb-sample-box]');
+        if (!box) return;
+        var expanded = box.classList.toggle('is-expanded');
+        box.classList.toggle('is-clamped', !expanded);
+        expandSample.textContent = expanded ? 'Collapse sample' : 'Expand full sample';
+      });
     }
 
     applyFilters(root);

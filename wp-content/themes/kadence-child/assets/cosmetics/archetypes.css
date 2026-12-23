@@ -1,0 +1,115 @@
+/**
+ * Cosmetics v3 Profile Canvas Sandbox archetype tokens.
+ * Canonical token definitions for the 7 modular cosmetic archetypes.
+ */
+:root {
+  --hw-cos-cozy-bg: radial-gradient(circle at 50% 25%, #3a271c, #1d140f);
+  --hw-cos-cozy-ground: #18100c;
+  --hw-cos-cozy-panel: rgba(34, 23, 17, 0.92);
+  --hw-cos-cozy-tile: rgba(46, 31, 22, 0.94);
+  --hw-cos-cozy-well: #1e140f;
+  --hw-cos-cozy-control: #3a271c;
+  --hw-cos-cozy-border: rgba(240, 194, 123, 0.46);
+  --hw-cos-cozy-ink: #faf0e4;
+  --hw-cos-cozy-muted: #d2beaa;
+  --hw-cos-cozy-acc: #f0c27b;
+  --hw-cos-cozy-acc2: #d9824c;
+  --hw-cos-cozy-pri-ink: #140f0c;
+  --hw-cos-cozy-r: 16px;
+  --hw-cos-cozy-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+
+  --hw-cos-pastel-bg: linear-gradient(145deg, #f8e8ff 0%, #e4f3ff 55%, #ffeef5 100%);
+  --hw-cos-pastel-ground: #f4e9ff;
+  --hw-cos-pastel-panel: rgba(255, 252, 255, 0.88);
+  --hw-cos-pastel-tile: rgba(255, 248, 254, 0.95);
+  --hw-cos-pastel-well: #f5e8fa;
+  --hw-cos-pastel-control: #ffffff;
+  --hw-cos-pastel-border: rgba(216, 130, 188, 0.55);
+  --hw-cos-pastel-ink: #342044;
+  --hw-cos-pastel-muted: #6c537e;
+  --hw-cos-pastel-acc: #e85d8a;
+  --hw-cos-pastel-acc2: #5aaee8;
+  --hw-cos-pastel-pri-ink: #ffffff;
+  --hw-cos-pastel-r: 22px;
+  --hw-cos-pastel-shadow: 0 12px 30px rgba(120, 70, 150, 0.16);
+
+  --hw-cos-pixel-bg: linear-gradient(180deg, #1d1238 0%, #100921 100%);
+  --hw-cos-pixel-ground: #100820;
+  --hw-cos-pixel-panel: rgba(22, 14, 44, 0.95);
+  --hw-cos-pixel-tile: rgba(30, 19, 58, 0.96);
+  --hw-cos-pixel-well: #150c2b;
+  --hw-cos-pixel-control: #291a52;
+  --hw-cos-pixel-border: #5be7ff;
+  --hw-cos-pixel-ink: #f7f3ff;
+  --hw-cos-pixel-muted: #c4b8e6;
+  --hw-cos-pixel-acc: #5be7ff;
+  --hw-cos-pixel-acc2: #ffd166;
+  --hw-cos-pixel-pri-ink: #100820;
+  --hw-cos-pixel-r: 2px;
+  --hw-cos-pixel-shadow: 4px 4px 0 #ffd166;
+
+  --hw-cos-celestial-bg: radial-gradient(circle at 50% 20%, #1c274a, #090d1a);
+  --hw-cos-celestial-ground: #080c18;
+  --hw-cos-celestial-panel: rgba(13, 20, 38, 0.92);
+  --hw-cos-celestial-tile: rgba(19, 28, 52, 0.94);
+  --hw-cos-celestial-well: #0d1428;
+  --hw-cos-celestial-control: #1c2a4d;
+  --hw-cos-celestial-border: rgba(235, 208, 137, 0.52);
+  --hw-cos-celestial-ink: #eef4ff;
+  --hw-cos-celestial-muted: #b6c7e3;
+  --hw-cos-celestial-acc: #ebd089;
+  --hw-cos-celestial-acc2: #8cb8f5;
+  --hw-cos-celestial-pri-ink: #0c1222;
+  --hw-cos-celestial-r: 16px;
+  --hw-cos-celestial-shadow: 0 14px 36px rgba(4, 8, 24, 0.58);
+
+  --hw-cos-botanical-bg: radial-gradient(circle at 50% 25%, #1d3527, #0c1710);
+  --hw-cos-botanical-ground: #0a140e;
+  --hw-cos-botanical-panel: rgba(16, 32, 23, 0.92);
+  --hw-cos-botanical-tile: rgba(22, 42, 30, 0.94);
+  --hw-cos-botanical-well: #102117;
+  --hw-cos-botanical-control: #213f2d;
+  --hw-cos-botanical-border: rgba(207, 166, 102, 0.5);
+  --hw-cos-botanical-ink: #edf6ee;
+  --hw-cos-botanical-muted: #b6cfb9;
+  --hw-cos-botanical-acc: #cfa666;
+  --hw-cos-botanical-acc2: #7ed195;
+  --hw-cos-botanical-pri-ink: #0c1710;
+  --hw-cos-botanical-r: 14px;
+  --hw-cos-botanical-shadow: 0 14px 34px rgba(4, 14, 8, 0.48);
+
+  --hw-cos-neon-bg: linear-gradient(150deg, #16072b 0%, #090314 100%);
+  --hw-cos-neon-ground: #080312;
+  --hw-cos-neon-panel: rgba(15, 8, 32, 0.93);
+  --hw-cos-neon-tile: rgba(22, 11, 46, 0.95);
+  --hw-cos-neon-well: #110726;
+  --hw-cos-neon-control: #26124d;
+  --hw-cos-neon-border: #00f0ff;
+  --hw-cos-neon-ink: #f0f9ff;
+  --hw-cos-neon-muted: #b5c6e8;
+  --hw-cos-neon-acc: #00f0ff;
+  --hw-cos-neon-acc2: #ff4ecd;
+  --hw-cos-neon-pri-ink: #080312;
+  --hw-cos-neon-r: 6px;
+  --hw-cos-neon-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+
+  --hw-cos-gothic-bg: radial-gradient(circle at 50% 20%, #241926, #0b080e);
+  --hw-cos-gothic-ground: #09070c;
+  --hw-cos-gothic-panel: rgba(18, 13, 22, 0.94);
+  --hw-cos-gothic-tile: rgba(25, 19, 31, 0.96);
+  --hw-cos-gothic-well: #120d16;
+  --hw-cos-gothic-control: #2b1f33;
+  --hw-cos-gothic-border: rgba(232, 188, 114, 0.48);
+  --hw-cos-gothic-ink: #f3ece8;
+  --hw-cos-gothic-muted: #c9bab6;
+  --hw-cos-gothic-acc: #e8bc72;
+  --hw-cos-gothic-acc2: #c23b50;
+  --hw-cos-gothic-pri-ink: #0e0a12;
+  --hw-cos-gothic-r: 4px;
+  --hw-cos-gothic-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
+
+  --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
+  --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);
+  --hw-cos-spine-sheen: inset 0 3px 0 rgba(255, 255, 255, 0.16);
+}

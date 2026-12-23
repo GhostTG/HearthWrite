@@ -679,6 +679,7 @@ if (!function_exists('hw_settings_shortcode')) {
             'dark' => ['label' => __('Walnut Hearth (Dark)', 'default'), 'pack' => 'ember', 'scheme' => 'dark'],
             'light' => ['label' => __('Walnut Hearth (Light)', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
             'obsidian' => ['label' => __('Obsidian (True Dark)', 'default'), 'pack' => 'obsidian', 'scheme' => 'dark'],
+            'alabaster' => ['label' => __('Alabaster (True White)', 'default'), 'pack' => 'alabaster', 'scheme' => 'light'],
             'midnight' => ['label' => __('Midnight Slate', 'default'), 'pack' => 'midnight', 'scheme' => 'dark'],
             'botanical' => ['label' => __('Botanical Study', 'default'), 'pack' => 'botanical', 'scheme' => 'dark'],
         ];

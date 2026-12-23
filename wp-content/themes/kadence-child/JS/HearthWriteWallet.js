@@ -146,16 +146,27 @@
     var sendBtn = form.querySelector("[data-hw-transfer-send]");
     var msg = form.querySelector("[data-hw-transfer-msg]");
     var feeHint = form.querySelector("[data-hw-transfer-fee-hint]");
+    var unitEl = form.querySelector("[data-hw-transfer-unit]");
+    var presetBtns = form.querySelectorAll("[data-hw-amt-preset]");
     var toUserId = 0;
     var timer = null;
 
     function selectedCurrency() {
       var checked = form.querySelector("[data-hw-transfer-currency]:checked");
-      return checked ? checked.value : "embers";
+      return checked ? checked.value : "wisps";
+    }
+
+    function syncPresets() {
+      var val = String(amountInput && amountInput.value ? amountInput.value : "");
+      presetBtns.forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-hw-amt-preset") === val);
+      });
     }
 
     function syncCurrencyChrome() {
-      form.setAttribute("data-currency", selectedCurrency());
+      var cur = selectedCurrency();
+      form.setAttribute("data-currency", cur);
+      if (unitEl) unitEl.textContent = cur === "embers" ? "Embers" : "Wisps";
       refreshSend();
     }
 
@@ -190,6 +201,9 @@
           ? Number(root.getAttribute("data-embers") || 0)
           : Number(root.getAttribute("data-wisps") || 0);
       sendBtn.disabled = !(toUserId > 0 && tos && tos.checked && amount >= 1 && amount <= bal);
+      var unitLabel = currency === "embers" ? "Embers" : "Wisps";
+      sendBtn.textContent = amount >= 1 ? "Send " + formatNum(amount) + " " + unitLabel : "Send " + unitLabel;
+      syncPresets();
       refreshFeeHint();
     }
 
@@ -251,8 +265,16 @@
     form.querySelectorAll("[data-hw-transfer-currency]").forEach(function (radio) {
       radio.addEventListener("change", syncCurrencyChrome);
     });
+    presetBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!amountInput) return;
+        amountInput.value = btn.getAttribute("data-hw-amt-preset") || "";
+        refreshSend();
+      });
+    });
     if (tos) tos.addEventListener("change", refreshSend);
     if (amountInput) amountInput.addEventListener("input", refreshSend);
+    syncCurrencyChrome();
 
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();

@@ -457,6 +457,7 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
             </div>
             <div class="pf-customize-tabs" role="tablist" aria-label="<?php esc_attr_e('Customize sections', 'default'); ?>">
                 <button type="button" class="pf-customize-tab is-active" role="tab" aria-selected="true" data-hw-customize-section="identity"><?php esc_html_e('Identity', 'default'); ?></button>
+                <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="cosmetics"><?php esc_html_e('Cosmetics', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="borders"><?php esc_html_e('Borders', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="banner"><?php esc_html_e('Banner', 'default'); ?></button>
                 <button type="button" class="pf-customize-tab" role="tab" aria-selected="false" data-hw-customize-section="stats"><?php esc_html_e('Stats', 'default'); ?></button>
@@ -535,6 +536,180 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                             <span><?php esc_html_e('Pinned quote', 'default'); ?></span>
                             <input type="text" name="footer_quote" maxlength="160" value="<?php echo esc_attr($footer_quote); ?>" placeholder="<?php esc_attr_e('Optional quote card', 'default'); ?>">
                         </label>
+                    </div>
+                </div>
+
+                <div class="pf-customize-panel" data-hw-customize-panel="cosmetics" data-cosmetics-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>" hidden>
+                    <?php
+                    $cos_uid = (int) ($config['uid'] ?? get_current_user_id());
+                    $cos_inv = function_exists('hw_cosmetics_inventory_list_for_hub')
+                        ? hw_cosmetics_inventory_list_for_hub($cos_uid)
+                        : (function_exists('hw_cosmetics_inventory_list') ? hw_cosmetics_inventory_list($cos_uid) : []);
+                    $cos_eq = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($cos_uid) : [];
+                    $cos_active_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($cos_uid) : null;
+                    $cos_active_pack_id = is_array($cos_active_pack) ? (string) ($cos_active_pack['id'] ?? '') : '';
+                    $cos_active_pack_title = is_array($cos_active_pack) ? (string) ($cos_active_pack['title'] ?? $cos_active_pack_id) : '';
+
+                    $pack_style_map = [
+                        'cozy-meadow' => 'cozy',
+                        'pastel-cliffs' => 'pastel',
+                        'pixel-dusk' => 'pixel',
+                        'celestial-astrolabe' => 'celestial',
+                        'botanical-herbarium' => 'botanical',
+                        'neon-outrun' => 'neon',
+                        'gothic-ash' => 'gothic',
+                        'first-hearth' => 'cozy',
+                    ];
+                    $owned_packs = [];
+                    $owned_pack_styles = [];
+                    $owned_by_cat = [];
+                    $seen_ids = [];
+                    foreach ($cos_inv as $ci) {
+                        if (!is_array($ci)) {
+                            continue;
+                        }
+                        if (($ci['kind'] ?? '') === 'pack' || !empty($ci['pack_id'])) {
+                            $owned_packs[] = $ci;
+                            $pid = (string) ($ci['pack_id'] ?? '');
+                            if (isset($pack_style_map[$pid])) {
+                                $owned_pack_styles[$pack_style_map[$pid]] = true;
+                            }
+                        } else {
+                            $ck = (string) ($ci['category'] ?? '');
+                            $iid = (int) ($ci['id'] ?? 0);
+                            if ($ck !== '' && $ck !== 'avatar_frame') {
+                                $owned_by_cat[$ck][] = $ci;
+                                $seen_ids[$iid] = true;
+                            }
+                        }
+                    }
+                    // Include modular pieces belonging to owned Grand Bundles (and free items)
+                    if (function_exists('hw_cosmetics_shop_list')) {
+                        foreach (hw_cosmetics_shop_list(['sort' => 'rarity']) as $si) {
+                            $iid = (int) ($si['id'] ?? 0);
+                            $ck = (string) ($si['category'] ?? '');
+                            if ($iid <= 0 || isset($seen_ids[$iid]) || $ck === '' || $ck === 'avatar_frame') {
+                                continue;
+                            }
+                            $sstyle = sanitize_key((string) ($si['meta']['style'] ?? ''));
+                            $is_free = (($si['source_type'] ?? '') === 'free' && (int) ($si['price'] ?? 0) === 0);
+                            if ($is_free || ($sstyle !== '' && !empty($owned_pack_styles[$sstyle]))) {
+                                $owned_by_cat[$ck][] = $si;
+                                $seen_ids[$iid] = true;
+                            }
+                        }
+                    }
+
+                    $wardrobe_cats = [
+                        'profile_backdrop' => __('Backdrops & Hover Cards', 'default'),
+                        'container_style' => __('Container Styles', 'default'),
+                        'nameplate_kit' => __('Nameplate Kits', 'default'),
+                        'shelf_style' => __('Shelf & Spine Styles', 'default'),
+                        'spotlight_fx' => __('Spotlight Glow', 'default'),
+                        'interaction_fx' => __('Cursor & Interaction FX', 'default'),
+                        'reader_kit' => __('Reader Editions', 'default'),
+                    ];
+                    $active_pack_style = $pack_style_map[$cos_active_pack_id] ?? '';
+                    ?>
+                    <div class="pf-cos-wardrobe" data-hw-pf-wardrobe data-active-pack="<?php echo esc_attr($cos_active_pack_id); ?>">
+                        <div class="pf-cos-summary" data-hw-pf-cos-summary>
+                            <?php if ($cos_active_pack_id !== '') : ?>
+                                <strong><?php echo esc_html(sprintf(__('Active Bundle: %s', 'default'), $cos_active_pack_title)); ?></strong>
+                            <?php else : ?>
+                                <strong><?php esc_html_e('Custom Mix-and-Match Loadout', 'default'); ?></strong>
+                            <?php endif; ?>
+                        </div>
+                        <section class="pf-cos-group">
+                            <header class="pf-cos-group__head">
+                                <h3 class="pf-cos-group__title"><?php esc_html_e('Grand Bundles & Theme Packs', 'default'); ?></h3>
+                            </header>
+                            <div class="pf-cos-strip">
+                                <button type="button" class="pf-cos-chip<?php echo $cos_active_pack_id === '' ? ' is-active' : ''; ?>" data-hw-pf-equip-pack="" data-pack-style="" data-pack-bg="" data-pack-frame="" data-pack-cursor="" data-pack-title="">
+                                    <span class="pf-cos-chip__thumb"><span>&mdash;</span></span>
+                                    <span class="pf-cos-chip__name"><?php esc_html_e('None', 'default'); ?></span>
+                                </button>
+                                <?php foreach ($owned_packs as $pk) :
+                                    $pid = (string) ($pk['pack_id'] ?? '');
+                                    $pstyle = $pack_style_map[$pid] ?? 'cozy';
+                                    $pbg = (string) ($pk['theme_url'] ?? '');
+                                    $pframe = (string) ($pk['frame_url'] ?? '');
+                                    $pcat_def = function_exists('hw_cosmetic_packs_catalog') ? (hw_cosmetic_packs_catalog()[$pid] ?? []) : [];
+                                    $pcursor = (string) ($pcat_def['cursor']['url'] ?? '');
+                                    $ptitle = (string) ($pk['name'] ?? $pid);
+                                ?>
+                                    <button type="button" class="pf-cos-chip<?php echo $cos_active_pack_id === $pid ? ' is-active' : ''; ?>"
+                                            data-hw-pf-equip-pack="<?php echo esc_attr($pid); ?>"
+                                            data-pack-style="<?php echo esc_attr($pstyle); ?>"
+                                            data-pack-bg="<?php echo esc_url($pbg); ?>"
+                                            data-pack-frame="<?php echo esc_url($pframe); ?>"
+                                            data-pack-cursor="<?php echo esc_url($pcursor); ?>"
+                                            data-pack-title="<?php echo esc_attr($ptitle); ?>">
+                                        <span class="pf-cos-chip__thumb">
+                                            <?php if ($pbg !== '') : ?>
+                                                <img src="<?php echo esc_url($pbg); ?>" alt="" loading="lazy" />
+                                            <?php else : ?>
+                                                <span class="pf-cos-chip__swatch s--<?php echo esc_attr($pstyle); ?>"></span>
+                                            <?php endif; ?>
+                                        </span>
+                                        <span class="pf-cos-chip__name"><?php echo esc_html($ptitle); ?></span>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+
+                        <?php foreach ($wardrobe_cats as $cat_key => $cat_title) :
+                            $rows = $owned_by_cat[$cat_key] ?? [];
+                            $eq_id = (int) ($cos_eq[$cat_key]['id'] ?? 0);
+                            $default_label = $cos_active_pack_id !== '' ? __('Bundle default', 'default') : __('None', 'default');
+                        ?>
+                            <section class="pf-cos-group">
+                                <header class="pf-cos-group__head">
+                                    <h3 class="pf-cos-group__title"><?php echo esc_html($cat_title); ?></h3>
+                                </header>
+                                <div class="pf-cos-strip">
+                                    <button type="button" class="pf-cos-chip<?php echo $eq_id === 0 ? ' is-active' : ''; ?>"
+                                            data-hw-pf-cos-equip="0"
+                                            data-cos-default-chip
+                                            data-cos-cat="<?php echo esc_attr($cat_key); ?>"
+                                            data-cos-style=""
+                                            data-cos-img=""
+                                            data-cos-epithet="">
+                                        <span class="pf-cos-chip__thumb"><span><?php echo $cos_active_pack_id !== '' ? '✦' : '&mdash;'; ?></span></span>
+                                        <span class="pf-cos-chip__name" data-cos-default-label><?php echo esc_html($default_label); ?></span>
+                                    </button>
+                                    <?php foreach ($rows as $row) :
+                                        $rid = (int) ($row['id'] ?? 0);
+                                        $rstyle = sanitize_key((string) ($row['meta']['style'] ?? ''));
+                                        $rimg = (string) ($row['image_url'] ?? $row['meta']['image_url'] ?? '');
+                                        $rep = (string) ($row['meta']['epithet'] ?? '');
+                                        $is_contain = in_array($cat_key, ['interaction_fx', 'reader_kit'], true);
+                                    ?>
+                                        <button type="button" class="pf-cos-chip<?php echo $eq_id === $rid ? ' is-active' : ''; ?>"
+                                                data-hw-pf-cos-equip="<?php echo esc_attr((string) $rid); ?>"
+                                                data-cos-cat="<?php echo esc_attr($cat_key); ?>"
+                                                data-cos-style="<?php echo esc_attr($rstyle); ?>"
+                                                data-cos-img="<?php echo esc_url($rimg); ?>"
+                                                data-cos-epithet="<?php echo esc_attr($rep); ?>">
+                                            <span class="pf-cos-chip__thumb<?php echo $is_contain ? ' is-contain' : ''; ?>">
+                                                <?php if ($rimg !== '') : ?>
+                                                    <img src="<?php echo esc_url($rimg); ?>" alt="" loading="lazy" />
+                                                <?php else : ?>
+                                                    <span class="pf-cos-chip__swatch s--<?php echo esc_attr($rstyle !== '' ? $rstyle : 'cozy'); ?>"></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="pf-cos-chip__name"><?php echo esc_html((string) ($row['name'] ?? '')); ?></span>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
+                            </section>
+                        <?php endforeach; ?>
+
+                        <div class="pf-customize-cosmetics-cta">
+                            <div>
+                                <strong><?php esc_html_e('Browse More in the Cosmetics Shop', 'default'); ?></strong>
+                            </div>
+                            <a class="cbtn sm" href="<?php echo esc_url($cosmetics_url); ?>"><?php esc_html_e('Open Cosmetics →', 'default'); ?></a>
+                        </div>
                     </div>
                 </div>
 

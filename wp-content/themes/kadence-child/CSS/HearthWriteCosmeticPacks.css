@@ -443,18 +443,19 @@ html[data-hw-scheme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before
 
 /*
  * Compact frames draw larger than the avatar box (transform scale).
- * Keep just enough overhang clearance — avoid huge gaps to the byline.
+ * Reserve full overhang clearance in all 4 directions so frames never clip into adjacent text or cards.
  */
-.hw-flair-avatar.hw-cosmetic-pack {
-  --hw-frame-overhang: calc(var(--hw-avatar-box) * (var(--hw-frame-scale, 2.2) - 1) / 2);
-  --hw-frame-breath: 0.2rem;
-  margin-inline: calc(var(--hw-frame-overhang) * 0.85 + var(--hw-frame-breath));
-  margin-block: calc(var(--hw-frame-overhang) * 0.4);
+.hw-flair-avatar.hw-cosmetic-pack,
+.hw-flair-avatar:has(> .hw-cosmetic-frame) {
+  --hw-frame-overhang: calc(var(--hw-avatar-box) * (var(--hw-frame-scale, 1.85) - 1) / 2);
+  --hw-frame-breath: 4px;
+  margin-inline: calc(var(--hw-frame-overhang) * 1.05 + var(--hw-frame-breath));
+  margin-block: calc(var(--hw-frame-overhang) * 0.92 + var(--hw-frame-breath));
 }
 
 .hw-flair-avatar.hw-cosmetic-pack--first-flame {
-  margin-inline-start: calc(var(--hw-frame-overhang) * 0.75 + 0.3rem);
-  margin-inline-end: calc(var(--hw-frame-overhang) * 0.7 + 0.5rem);
+  margin-inline-start: calc(var(--hw-frame-overhang) * 1.0 + 4px);
+  margin-inline-end: calc(var(--hw-frame-overhang) * 1.0 + 6px);
 }
 
 .hw-flair-avatar.hw-cosmetic-pack--emberline {

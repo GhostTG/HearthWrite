@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 
-type RoomThemeKey = "ember" | "obsidian" | "midnight" | "botanical";
+type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
 
 type NookPalette = {
   wallTop: string;
@@ -67,6 +67,15 @@ const NOOK_PALETTES: Record<RoomThemeKey, NookPalette> = {
     books: ["#5c291e", "#2d2a33", "#3d1c15", "#7a5a3a", "#33303a", "#4a2228", "#2a2224"],
     ribbon: "#c75538", dim: "#020202", dimOn: 0.42, dimOff: 0.74,
   },
+  alabaster: {
+    wallTop: "#ffffff", wallBot: "#f6f6f8", recessTop: "#ececf0", recessBot: "#f4f4f7",
+    trimHi: "#ffffff", trimMid: "#dcdce2", trimLo: "#bdbdc6", board: "#e6e6ec", boardHi: "#ffffff",
+    glowCore: "#ffffff", glowMid: "#f6d8a8", glowOuter: "#d99d62",
+    shadeHi: "#f8f4ec", shadeTop: "#ece6da", shadeBot: "#d4cbbd", shadeRim: "#cfa265",
+    brassLight: "#f7e2b2", brassMid: "#c49452", brassDark: "#7a5828",
+    books: ["#9e442c", "#3a6250", "#6e4b36", "#b88a3e", "#3d5c74", "#743b4a", "#5c4a3c"],
+    ribbon: "#b85c3a", dim: "#161412", dimOn: 0.06, dimOff: 0.18,
+  },
 };
 
 const LIGHT_NOOK: Partial<NookPalette> = {
@@ -92,9 +101,9 @@ function readTheme(): { room: RoomThemeKey; isLight: boolean } {
   const h = document.documentElement;
   const raw = (h.getAttribute("data-hw-theme") || "ember").toLowerCase();
   const room: RoomThemeKey =
-    raw === "obsidian" || raw === "midnight" || raw === "botanical" ? raw : "ember";
+    raw === "obsidian" || raw === "alabaster" || raw === "midnight" || raw === "botanical" ? raw : "ember";
   const scheme = (h.getAttribute("data-theme") || h.getAttribute("data-hw-palette") || "dark").toLowerCase();
-  return { room, isLight: scheme === "light" };
+  return { room, isLight: room === "alabaster" ? false : scheme === "light" };
 }
 
 type SpineSpec = [x: number, w: number, h: number, colour: number, gilt?: boolean];
@@ -222,24 +231,35 @@ export function LibraryStudyNiche() {
           </radialGradient>
           <linearGradient id={id("brass")} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor={P.brassDark} />
-            <stop offset="30%" stopColor={P.brassLight} />
-            <stop offset="62%" stopColor={P.brassMid} />
+            <stop offset="28%" stopColor={P.brassLight} />
+            <stop offset="60%" stopColor={P.brassMid} />
             <stop offset="100%" stopColor={P.brassDark} />
           </linearGradient>
+          <linearGradient id={id("brassV")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={P.brassLight} />
+            <stop offset="50%" stopColor={P.brassMid} />
+            <stop offset="100%" stopColor={P.brassDark} />
+          </linearGradient>
+          <linearGradient id={id("inkGlass")} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4e7094" />
+            <stop offset="42%" stopColor="#19283b" />
+            <stop offset="100%" stopColor="#080d14" />
+          </linearGradient>
           <linearGradient id={id("pageL")} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#cdb48f" />
-            <stop offset="70%" stopColor={on ? "#fdf3df" : "#e4d5bb"} />
-            <stop offset="100%" stopColor="#b99e78" />
+            <stop offset="0%" stopColor="#bfa27a" />
+            <stop offset="68%" stopColor={on ? "#fcf2dc" : "#e2d2b8"} />
+            <stop offset="100%" stopColor="#9c805d" />
           </linearGradient>
           <linearGradient id={id("pageR")} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#b99e78" />
-            <stop offset="28%" stopColor={on ? "#fff8ea" : "#e8dac2"} />
-            <stop offset="100%" stopColor="#d9c4a1" />
+            <stop offset="0%" stopColor="#a88b66" />
+            <stop offset="30%" stopColor={on ? "#fff9eb" : "#e6d8c0"} />
+            <stop offset="100%" stopColor="#d4bc96" />
           </linearGradient>
           <linearGradient id={id("cup")} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#b9a893" />
-            <stop offset="40%" stopColor="#f3e9da" />
-            <stop offset="100%" stopColor="#a8957d" />
+            <stop offset="0%" stopColor="#9e8b74" />
+            <stop offset="34%" stopColor="#faf3e6" />
+            <stop offset="68%" stopColor="#e3d5be" />
+            <stop offset="100%" stopColor="#85725c" />
           </linearGradient>
           <filter id={id("blur6")} x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="6" />
@@ -317,78 +337,102 @@ export function LibraryStudyNiche() {
           <rect x="30" y="20" width="260" height="60" fill={`url(#${id("topShade")})`} />
         </g>
 
-        {/* Desk light pool + soft cone falling straight down from the shade */}
-        <ellipse cx="206" cy="257" rx="104" ry="15" fill={`url(#${id("pool")})`} />
-        <path d="M 172 142 L 248 142 L 296 258 L 120 258 Z" fill={`url(#${id("cone")})`} filter={`url(#${id("blur6")})`} style={{ mixBlendMode: "screen" }} />
+        {/* Desk light pool + soft volumetric cone falling from the cased-glass shade */}
+        <ellipse cx="196" cy="257" rx="116" ry="16" fill={`url(#${id("pool")})`} />
+        <path d="M 164 142 L 246 142 L 298 258 L 104 258 Z" fill={`url(#${id("cone")})`} filter={`url(#${id("blur6")})`} style={{ mixBlendMode: "screen" }} />
 
-        {/* Book stack + open folio */}
-        <ellipse cx="102" cy="259" rx="66" ry="3.6" fill="#000" opacity="0.65" filter={`url(#${id("blur2")})`} />
-        <rect x="42" y="245" width="122" height="15" rx="2" fill={B[1]} />
-        <rect x="42" y="245" width="122" height="15" rx="2" fill={`url(#${id("spineShade")})`} opacity="0.4" />
-        <rect x="156" y="247" width="7" height="11" rx="1" fill="#efe1c7" fillOpacity="0.8" />
-        <line x1="54" y1="245" x2="54" y2="260" stroke={P.brassLight} strokeOpacity="0.6" strokeWidth="1.2" />
-        <line x1="144" y1="245" x2="144" y2="260" stroke={P.brassLight} strokeOpacity="0.6" strokeWidth="1.2" />
-        <rect x="48" y="233" width="110" height="12" rx="2" fill={B[0]} />
-        <rect x="150" y="235" width="7" height="8" rx="1" fill="#efe1c7" fillOpacity="0.78" />
-        <line x1="58" y1="233" x2="58" y2="245" stroke={P.brassMid} strokeOpacity="0.55" strokeWidth="1" />
-        <path d="M 46 229 Q 103 223 160 229 L 157 235 Q 103 230 49 235 Z" fill="#3a1b13" />
-        <path d="M 51 228 Q 77 206 103 218 L 103 231 Q 77 221 53 232 Z" fill={`url(#${id("pageL")})`} stroke="#ad9270" strokeWidth="0.6" />
-        <path d="M 103 218 Q 129 206 155 228 L 153 232 Q 129 221 103 231 Z" fill={`url(#${id("pageR")})`} stroke="#ad9270" strokeWidth="0.6" />
-        <path d="M 103 218 L 103 231" stroke="#8d7556" strokeOpacity="0.5" strokeWidth="0.7" />
-        <g stroke="#6e5640" strokeOpacity="0.42" strokeWidth="0.85" strokeLinecap="round">
-          <line x1="64" y1="217" x2="94" y2="219" />
-          <line x1="62" y1="221" x2="96" y2="223.5" />
-          <line x1="61" y1="225.5" x2="90" y2="227.5" />
-          <line x1="112" y1="219" x2="142" y2="217" />
-          <line x1="110" y1="223.5" x2="144" y2="221" />
-          <line x1="114" y1="227.5" x2="140" y2="225.5" />
+        {/* 1. Sculpted leather book stack + open folio (tapered inset lines, zero drop-cap square) */}
+        <ellipse cx="96" cy="259" rx="68" ry="4" fill="#040201" opacity="0.72" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="98" cy="259" rx="58" ry="2" fill="#020100" opacity="0.92" />
+        {/* Bottom leather tome with raised brass spine bands & fanned gilt page block */}
+        <rect x="34" y="244" width="126" height="15.5" rx="2.2" fill={B[1]} />
+        <rect x="34" y="244" width="126" height="15.5" rx="2.2" fill={`url(#${id("spineShade")})`} opacity="0.52" />
+        <rect x="148" y="246.5" width="10" height="10.5" rx="1" fill="#f0e2c6" />
+        <g stroke="#b89f78" strokeWidth="0.65" opacity="0.75">
+          <line x1="149" y1="249" x2="157" y2="249" />
+          <line x1="149" y1="251.5" x2="157" y2="251.5" />
+          <line x1="149" y1="254" x2="157" y2="254" />
         </g>
-        <path d="M 102 219 C 104 230 108 240 106 252 L 102 248 L 98 252 C 99 240 100 230 102 219 Z" fill={P.ribbon} />
-        {/* Folded reading spectacles */}
-        <g stroke={P.brassLight} strokeWidth="1" fill="none" opacity="0.9">
-          <circle cx="132" cy="241" r="4.6" />
-          <circle cx="143" cy="241" r="4.6" />
-          <path d="M 136.6 240.4 Q 137.5 238.8 138.4 240.4" />
-          <path d="M 127.4 241 L 120 243" />
+        <rect x="46" y="244" width="2.5" height="15.5" fill={`url(#${id("brassV")})`} opacity="0.78" />
+        <rect x="52" y="244" width="1.2" height="15.5" fill={P.brassLight} opacity="0.55" />
+        <rect x="136" y="244" width="2.5" height="15.5" fill={`url(#${id("brassV")})`} opacity="0.78" />
+        {/* Second leather tome */}
+        <rect x="42" y="231.5" width="112" height="12.5" rx="2" fill={B[0]} />
+        <rect x="42" y="231.5" width="112" height="12.5" rx="2" fill={`url(#${id("spineShade")})`} opacity="0.46" />
+        <rect x="144" y="233.5" width="8" height="8.5" rx="1" fill="#f5e9d0" />
+        <line x1="145" y1="236" x2="151" y2="236" stroke="#b89f78" strokeWidth="0.6" />
+        <line x1="145" y1="239" x2="151" y2="239" stroke="#b89f78" strokeWidth="0.6" />
+        <rect x="54" y="231.5" width="2" height="12.5" fill={`url(#${id("brassV")})`} opacity="0.72" />
+        <rect x="132" y="231.5" width="2" height="12.5" fill={`url(#${id("brassV")})`} opacity="0.72" />
+
+        {/* Open folio boards + page-block thickness + curved parchment leaves */}
+        <path d="M 38 228 Q 98 220 158 228 L 155 234 Q 98 228 41 234 Z" fill="#2e130c" stroke={P.trimHi} strokeOpacity="0.45" strokeWidth="0.7" />
+        <path d="M 43 227 Q 71 215 98 223 L 98 231 Q 71 224 44 231 Z" fill="#c9ae85" />
+        <path d="M 98 223 Q 125 215 153 227 L 152 231 Q 125 224 98 231 Z" fill="#bda077" />
+        <path d="M 44 225 Q 72 200 98 214 L 98 228 Q 72 217 45 229 Z" fill={`url(#${id("pageL")})`} stroke="#b89b72" strokeWidth="0.6" />
+        <path d="M 98 214 Q 124 200 152 225 L 151 229 Q 124 217 98 228 Z" fill={`url(#${id("pageR")})`} stroke="#b89b72" strokeWidth="0.6" />
+        <line x1="98" y1="214" x2="98" y2="228" stroke="#7d6140" strokeOpacity="0.65" strokeWidth="0.9" />
+        {/* Tapered script lines strictly inset within curved left & right pages */}
+        <g stroke="#5e4630" strokeOpacity="0.44" strokeWidth="0.8" strokeLinecap="round" fill="none">
+          <path d="M 66 213.5 Q 79 211.5 91 215" />
+          <path d="M 60 217.5 Q 76 215.2 91 218.5" />
+          <path d="M 55 221.5 Q 73 219 90 222" />
+          <path d="M 105 215 Q 117 211.5 130 213.5" />
+          <path d="M 105 218.5 Q 120 215.2 136 217.5" />
+          <path d="M 106 222 Q 123 219 141 221.5" />
         </g>
+        {/* Draped silk ribbon bookmark */}
+        <path d="M 97.5 215 C 100 229 105 241 102 254 L 97.5 250 L 93 254 C 94.5 241 95.5 229 97.5 215 Z" fill={P.ribbon} />
+        <path d="M 97.5 215 C 99 229 102 240 100.5 251" stroke="#f08b6e" strokeOpacity="0.5" strokeWidth="0.8" fill="none" />
 
-        {/* Inkwell + quill */}
-        <ellipse cx="176" cy="259" rx="11" ry="2.4" fill="#000" opacity="0.6" filter={`url(#${id("blur2")})`} />
-        <path d="M 167 259 L 167 248 Q 176 243 185 248 L 185 259 Z" fill="#1a2430" />
-        <path d="M 167 248 Q 176 243 185 248" fill="none" stroke="#9fb6c8" strokeOpacity="0.4" strokeWidth="0.9" />
-        <rect x="171" y="241" width="10" height="5" rx="1" fill={`url(#${id("brass")})`} />
-        <path d="M 178 242 C 184 222 190 206 198 192" stroke="#efe5d3" strokeWidth="1.2" fill="none" />
-        <path d="M 198 192 C 192 198 188 208 184 218 C 190 212 196 202 198 192 Z" fill="#efe5d3" opacity="0.92" />
-        <path d="M 198 192 C 201 200 196 212 186 224 C 190 214 194 204 198 192 Z" fill="#d9cdb8" opacity="0.85" />
+        {/* 2. Faceted cut-glass inkwell + sculpted notched feather quill */}
+        <ellipse cx="174" cy="259" rx="13" ry="2.6" fill="#040201" opacity="0.72" filter={`url(#${id("blur2")})`} />
+        <path d="M 163 258 L 165 245 L 174 242 L 183 245 L 185 258 Z" fill={`url(#${id("inkGlass")})`} stroke="#8cb2d4" strokeOpacity="0.45" strokeWidth="0.8" />
+        <polygon points="165,245 174,242 174,258 163,258" fill="#6e99c2" opacity="0.18" />
+        <line x1="167.5" y1="246.5" x2="166.5" y2="256" stroke="#e3f2ff" strokeOpacity="0.55" strokeWidth="1" strokeLinecap="round" />
+        <rect x="169" y="238" width="10" height="5.5" rx="1.2" fill={`url(#${id("brass")})`} />
+        <ellipse cx="174" cy="238" rx="5.5" ry="1.4" fill={P.brassLight} />
+        <path d="M 175 239 C 180 218 188 198 199 182" stroke="#fff7e6" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+        <path d="M 199 182 C 191 188 184 198 180 210 L 183 209 L 179 216 C 186 211 194 198 199 182 Z" fill="#f7eedc" />
+        <path d="M 199 182 C 202 191 197 204 186 218 L 188 211 L 183 222 C 190 213 196 200 199 182 Z" fill="#d9c9ae" />
 
-        {/* Banker's lamp */}
-        <ellipse cx="236" cy="259" rx="44" ry="3.4" fill="#000" opacity="0.7" filter={`url(#${id("blur2")})`} />
-        <path d="M 200 254 L 272 254 L 276 260 L 196 260 Z" fill={`url(#${id("brass")})`} />
-        <path d="M 208 246 Q 236 239 264 246 L 268 254 L 204 254 Z" fill={`url(#${id("brass")})`} />
-        <path d="M 210 247 Q 236 241 262 247" fill="none" stroke={P.brassLight} strokeOpacity="0.7" strokeWidth="0.8" />
-        <rect x="229" y="235" width="14" height="11" rx="2" fill={`url(#${id("brass")})`} />
-        <path d="M 236 237 L 236 150 C 236 130 228 122 214 122" fill="none" stroke={`url(#${id("brass")})`} strokeWidth="5.5" strokeLinecap="round" />
-        <path d="M 234.6 236 L 234.6 152" stroke={P.brassLight} strokeOpacity="0.55" strokeWidth="1" />
-        <circle cx="214" cy="122" r="5" fill={`url(#${id("brass")})`} />
-        <line x1="222" y1="142" x2="222" y2="180" stroke={P.brassLight} strokeWidth="1.1" strokeDasharray="1.6 1.6" />
-        <ellipse cx="222" cy="184" rx="2.6" ry="4" fill={`url(#${id("brass")})`} />
-        {on ? <ellipse cx="210" cy="141" rx="30" ry="11" fill={P.glowCore} opacity="0.85" filter={`url(#${id("blur6")})`} /> : null}
-        <ellipse cx="210" cy="140" rx="17" ry="5.5" fill={on ? P.glowCore : P.trimMid} />
-        <path d="M 164 140 C 168 110 252 110 256 140 Z" fill={`url(#${id("shade")})`} stroke={P.shadeRim} strokeOpacity="0.7" strokeWidth="1.2" />
-        <path d="M 176 128 C 188 116 226 114 242 123" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M 182 133 C 196 126 222 125 236 129" fill="none" stroke="#fff" strokeOpacity="0.1" strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M 162 140 Q 210 147 258 140" fill="none" stroke={P.brassLight} strokeWidth="2.4" strokeLinecap="round" />
-        {on ? <path d="M 168 141 Q 210 146 252 141" fill="none" stroke={P.glowCore} strokeOpacity="0.8" strokeWidth="1.2" /> : null}
+        {/* 3. Sculpted cased-glass & cast-brass banker's lamp */}
+        <ellipse cx="232" cy="259" rx="42" ry="3.8" fill="#040201" opacity="0.78" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="232" cy="259" rx="34" ry="2" fill="#020100" opacity="0.94" />
+        <path d="M 198 254 L 266 254 L 270 259.5 L 194 259.5 Z" fill={`url(#${id("brass")})`} />
+        <path d="M 205 245 Q 232 238 259 245 L 263 254 L 201 254 Z" fill={`url(#${id("brass")})`} />
+        <path d="M 207 246 Q 232 240 257 246" fill="none" stroke={P.brassLight} strokeOpacity="0.72" strokeWidth="0.9" />
+        <rect x="224" y="232" width="16" height="12" rx="2.5" fill={`url(#${id("brass")})`} />
+        <line x1="224" y1="236" x2="240" y2="236" stroke={P.brassDark} strokeWidth="1" />
+        <path d="M 232 233 L 232 148 C 232 126 223 118 208 118" fill="none" stroke={`url(#${id("brass")})`} strokeWidth="6" strokeLinecap="round" />
+        <path d="M 230.2 232 L 230.2 150 C 230.2 130 222 121 210 120" fill="none" stroke={P.brassLight} strokeOpacity="0.58" strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="208" cy="118" r="5.5" fill={`url(#${id("brass")})`} />
+        <line x1="219" y1="142" x2="219" y2="180" stroke={P.brassLight} strokeWidth="1.2" strokeDasharray="1.8 1.8" />
+        <path d="M 216.2 180 Q 219 178 221.8 180 L 221.2 186 Q 219 189 216.8 186 Z" fill={`url(#${id("brass")})`} />
+        {on ? <ellipse cx="206" cy="141" rx="34" ry="12" fill={P.glowCore} opacity="0.88" filter={`url(#${id("blur6")})`} /> : null}
+        <ellipse cx="206" cy="140" rx="24" ry="6.5" fill={on ? P.glowCore : P.trimMid} />
+        <path d="M 158 140 C 162 106 250 106 254 140 Z" fill={`url(#${id("shade")})`} stroke={P.shadeRim} strokeOpacity="0.78" strokeWidth="1.3" />
+        <path d="M 171 127 C 185 113 224 111 241 121" fill="none" stroke="#ffffff" strokeOpacity="0.36" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M 178 133 C 194 125 220 124 235 129" fill="none" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M 156 140 Q 206 148 256 140" fill="none" stroke={`url(#${id("brass")})`} strokeWidth="2.8" strokeLinecap="round" />
+        {on ? <path d="M 164 141.2 Q 206 147 248 141.2" fill="none" stroke={P.glowCore} strokeOpacity="0.85" strokeWidth="1.1" /> : null}
 
-        {/* Teacup + saucer */}
-        <ellipse cx="290" cy="259" rx="16" ry="2.6" fill="#000" opacity="0.6" filter={`url(#${id("blur2")})`} />
-        <ellipse cx="290" cy="257" rx="15" ry="3.2" fill={`url(#${id("cup")})`} />
-        <path d="M 279 256 Q 279 243 280 241 L 300 241 Q 301 243 301 256 Q 290 259 279 256 Z" fill={`url(#${id("cup")})`} />
-        <ellipse cx="290" cy="241" rx="10" ry="2.2" fill="#4a2a18" />
-        <path d="M 301 245 C 307 245 307 252 300 252" fill="none" stroke="#d8cab6" strokeWidth="1.6" />
-        <path d="M 283 248 Q 290 250 297 248" stroke={P.ribbon} strokeOpacity="0.55" strokeWidth="0.9" fill="none" />
+        {/* 4. Gold-rimmed porcelain teacup + rising steam */}
+        <ellipse cx="288" cy="259" rx="18" ry="2.8" fill="#040201" opacity="0.72" filter={`url(#${id("blur2")})`} />
+        {on ? (
+          <g fill="none" stroke="#fff6e6" strokeLinecap="round" filter={`url(#${id("blur2")})`}>
+            <path d="M 284 234 C 280 225 288 218 283 208" strokeOpacity="0.24" strokeWidth="1.6" />
+            <path d="M 291 232 C 295 223 288 215 293 205" strokeOpacity="0.2" strokeWidth="1.3" />
+          </g>
+        ) : null}
+        <ellipse cx="288" cy="257" rx="17" ry="3.4" fill={`url(#${id("cup")})`} stroke={P.brassMid} strokeOpacity="0.55" strokeWidth="0.7" />
+        <path d="M 276 256 Q 276 241 277.5 239 L 298.5 239 Q 300 241 300 256 Q 288 260 276 256 Z" fill={`url(#${id("cup")})`} />
+        <ellipse cx="288" cy="239" rx="10.5" ry="2.4" fill="#4f2814" stroke={P.brassLight} strokeWidth="1" />
+        <path d="M 282 238.5 Q 288 240.2 294 238.5" fill="none" stroke="#f0a860" strokeOpacity="0.45" strokeWidth="0.8" />
+        <path d="M 299.5 243 C 306.5 243 306.5 251.5 299 251.5" fill="none" stroke={`url(#${id("cup")})`} strokeWidth="2.1" strokeLinecap="round" />
+        <path d="M 278 247 Q 288 250 298 247" fill="none" stroke={P.brassMid} strokeOpacity="0.65" strokeWidth="0.9" />
 
-        <rect x="6" y="250" width="308" height="10" fill="#000" opacity="0.12" />
+        <rect x="6" y="250" width="308" height="10" fill="#000" opacity="0.1" />
       </svg>
     </button>
   );

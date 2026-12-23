@@ -453,9 +453,16 @@
       document.body.appendChild(customize);
     }
   }
+  function syncCustomizeTheme() {
+    if (!customize) return;
+    var cStyle = root.getAttribute('data-cos-container') || '';
+    if (cStyle) customize.setAttribute('data-cos-container', cStyle);
+    else customize.removeAttribute('data-cos-container');
+  }
   function openCustomize(sectionId) {
     if (!customize) return;
     portalCustomizeToBody();
+    syncCustomizeTheme();
     customize.hidden = false;
     if (customizeBackdrop) customizeBackdrop.hidden = false;
     root.classList.add('is-customizing');
@@ -1968,6 +1975,155 @@
           e.preventDefault();
           trigger.click();
         }
+      });
+    });
+  })();
+
+  /* Profile Customize Modal — Full Cosmetics v3 Live Wardrobe (delegates cursor FX to global HearthWriteCursorFx.js) */
+  (function () {
+    function applyLiveCursor(url, styleKey) {
+      if (url) {
+        root.setAttribute('data-cos-cursor', url);
+        root.setAttribute('data-cos-cursor-style', styleKey || 'cozy');
+      } else {
+        root.removeAttribute('data-cos-cursor');
+      }
+      window.dispatchEvent(new CustomEvent('hw:cursor-cosmetic-change', {
+        detail: { url: url || '', style: styleKey || '' }
+      }));
+    }
+
+    var cosPanel = document.querySelector('[data-hw-customize-panel="cosmetics"]');
+    if (!cosPanel) return;
+    var ajaxUrl = root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php';
+    var cosNonce = cosPanel.getAttribute('data-cosmetics-nonce') || root.getAttribute('data-nonce') || '';
+
+    function postCos(action, params) {
+      var fd = new FormData();
+      fd.append('action', action);
+      fd.append('nonce', cosNonce);
+      Object.keys(params || {}).forEach(function (k) { fd.append(k, params[k]); });
+      return fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); });
+    }
+
+    function applyBackdrop(url) {
+      var hero = root.querySelector('[data-hw-profile-hero]');
+      var bgImg = hero ? hero.querySelector('.steam-bg-media') : null;
+      if (url) {
+        root.setAttribute('data-cos-backdrop', '1');
+        if (hero) hero.classList.add('has-media');
+        if (bgImg) {
+          bgImg.hidden = false;
+          bgImg.src = url;
+        }
+      } else {
+        root.removeAttribute('data-cos-backdrop');
+        if (bgImg) {
+          bgImg.src = '';
+          bgImg.hidden = true;
+        }
+      }
+    }
+
+    function applyAttr(attr, val) {
+      if (val) root.setAttribute(attr, val);
+      else root.removeAttribute(attr);
+      if (attr === 'data-cos-container') syncCustomizeTheme();
+    }
+
+    function applyEpithet(ep) {
+      var pill = root.querySelector('[data-hw-cos-epithet]');
+      if (!pill) return;
+      if (ep) {
+        pill.textContent = ep;
+        pill.hidden = false;
+      } else {
+        pill.textContent = '';
+        pill.hidden = true;
+      }
+    }
+
+    function applyFrame(url) {
+      var av = root.querySelector('.steam-av');
+      if (!av) return;
+      av.querySelectorAll('.hw-cosmetic-frame').forEach(function (el) { el.remove(); });
+      if (url) {
+        av.classList.add('has-cosmetic-frame');
+        var span = document.createElement('span');
+        span.className = 'hw-cosmetic-frame';
+        span.setAttribute('aria-hidden', 'true');
+        span.style.setProperty('--hw-frame-scale', '1.72');
+        var im = document.createElement('img');
+        im.className = 'hw-cosmetic-frame__img';
+        im.src = url;
+        im.alt = '';
+        span.appendChild(im);
+        av.appendChild(span);
+      } else {
+        av.classList.remove('has-cosmetic-frame');
+      }
+    }
+
+    cosPanel.querySelectorAll('[data-hw-pf-equip-pack]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var packId = btn.getAttribute('data-hw-pf-equip-pack') || '';
+        var style = btn.getAttribute('data-pack-style') || '';
+        var bg = btn.getAttribute('data-pack-bg') || '';
+        var frame = btn.getAttribute('data-pack-frame') || '';
+        var cursorUrl = btn.getAttribute('data-pack-cursor') || '';
+        var title = btn.getAttribute('data-pack-title') || '';
+        var req = packId
+          ? postCos('hw_cosmetics_equip_pack', { pack_id: packId })
+          : postCos('hw_cosmetics_unequip', { category: 'pack' });
+        req.then(function (res) {
+          if (!res || !res.success) return;
+          cosPanel.querySelectorAll('[data-hw-pf-equip-pack]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          var summary = cosPanel.querySelector('[data-hw-pf-cos-summary] strong');
+          if (summary) summary.textContent = packId ? ('Active Bundle: ' + title) : 'Custom Mix-and-Match Loadout';
+          cosPanel.querySelectorAll('[data-cos-default-label]').forEach(function (lbl) {
+            lbl.textContent = packId ? 'Bundle default' : 'None';
+          });
+          cosPanel.querySelectorAll('[data-hw-pf-cos-equip]').forEach(function (cBtn) {
+            cBtn.classList.toggle('is-active', cBtn.getAttribute('data-hw-pf-cos-equip') === '0');
+          });
+          applyBackdrop(bg);
+          applyAttr('data-cos-container', style);
+          applyAttr('data-cos-nameplate', style);
+          applyEpithet('');
+          applyAttr('data-cos-shelf', style);
+          applyAttr('data-cos-spotlight', style);
+          applyLiveCursor(cursorUrl, style);
+          applyFrame(frame);
+          if (typeof toast === 'function') toast(packId ? 'Bundle equipped' : 'Bundle removed');
+        });
+      });
+    });
+
+    cosPanel.querySelectorAll('[data-hw-pf-cos-equip]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = Number(btn.getAttribute('data-hw-pf-cos-equip') || '0');
+        var cat = btn.getAttribute('data-cos-cat') || '';
+        var style = btn.getAttribute('data-cos-style') || '';
+        var img = btn.getAttribute('data-cos-img') || '';
+        var ep = btn.getAttribute('data-cos-epithet') || '';
+        var req = id > 0
+          ? postCos('hw_cosmetics_equip', { item_id: String(id) })
+          : postCos('hw_cosmetics_unequip', { category: cat });
+        req.then(function (res) {
+          if (!res || !res.success) return;
+          cosPanel.querySelectorAll('[data-hw-pf-cos-equip][data-cos-cat="' + cat + '"]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          if (cat === 'profile_backdrop') applyBackdrop(img);
+          else if (cat === 'container_style') applyAttr('data-cos-container', style);
+          else if (cat === 'nameplate_kit') { applyAttr('data-cos-nameplate', style); applyEpithet(ep); }
+          else if (cat === 'shelf_style') applyAttr('data-cos-shelf', style);
+          else if (cat === 'spotlight_fx') applyAttr('data-cos-spotlight', style);
+          else if (cat === 'interaction_fx') applyLiveCursor(img, style);
+          if (typeof toast === 'function') toast(id > 0 ? 'Cosmetic equipped' : 'Cosmetic removed');
+        });
       });
     });
   })();

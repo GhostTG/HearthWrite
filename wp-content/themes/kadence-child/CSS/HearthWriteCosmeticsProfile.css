@@ -1,0 +1,436 @@
+/**
+ * Live Profile Cosmetics v3 styling (token-only, zero raw hex).
+ * Reads --hw-cos-* tokens from assets/cosmetics/archetypes.css.
+ */
+
+/* Archetype variable bindings per slot (profile root + Customize modal) */
+.hw-profile-hybrid[data-cos-container="cozy"],      .pf-customize-modal[data-cos-container="cozy"]      { --pc-ground: var(--hw-cos-cozy-ground); --pc-panel: var(--hw-cos-cozy-panel); --pc-tile: var(--hw-cos-cozy-tile); --pc-well: var(--hw-cos-cozy-well); --pc-control: var(--hw-cos-cozy-control); --pc-border: var(--hw-cos-cozy-border); --pc-ink: var(--hw-cos-cozy-ink); --pc-muted: var(--hw-cos-cozy-muted); --pc-acc: var(--hw-cos-cozy-acc); --pc-acc2: var(--hw-cos-cozy-acc2); --pc-pri-ink: var(--hw-cos-cozy-pri-ink); --pc-r: var(--hw-cos-cozy-r); --pc-shadow: var(--hw-cos-cozy-shadow); }
+.hw-profile-hybrid[data-cos-container="pastel"],    .pf-customize-modal[data-cos-container="pastel"]    { --pc-ground: var(--hw-cos-pastel-ground); --pc-panel: var(--hw-cos-pastel-panel); --pc-tile: var(--hw-cos-pastel-tile); --pc-well: var(--hw-cos-pastel-well); --pc-control: var(--hw-cos-pastel-control); --pc-border: var(--hw-cos-pastel-border); --pc-ink: var(--hw-cos-pastel-ink); --pc-muted: var(--hw-cos-pastel-muted); --pc-acc: var(--hw-cos-pastel-acc); --pc-acc2: var(--hw-cos-pastel-acc2); --pc-pri-ink: var(--hw-cos-pastel-pri-ink); --pc-r: var(--hw-cos-pastel-r); --pc-shadow: var(--hw-cos-pastel-shadow); }
+.hw-profile-hybrid[data-cos-container="pixel"],     .pf-customize-modal[data-cos-container="pixel"]     { --pc-ground: var(--hw-cos-pixel-ground); --pc-panel: var(--hw-cos-pixel-panel); --pc-tile: var(--hw-cos-pixel-tile); --pc-well: var(--hw-cos-pixel-well); --pc-control: var(--hw-cos-pixel-control); --pc-border: var(--hw-cos-pixel-border); --pc-ink: var(--hw-cos-pixel-ink); --pc-muted: var(--hw-cos-pixel-muted); --pc-acc: var(--hw-cos-pixel-acc); --pc-acc2: var(--hw-cos-pixel-acc2); --pc-pri-ink: var(--hw-cos-pixel-pri-ink); --pc-r: var(--hw-cos-pixel-r); --pc-shadow: var(--hw-cos-pixel-shadow); }
+.hw-profile-hybrid[data-cos-container="celestial"], .pf-customize-modal[data-cos-container="celestial"] { --pc-ground: var(--hw-cos-celestial-ground); --pc-panel: var(--hw-cos-celestial-panel); --pc-tile: var(--hw-cos-celestial-tile); --pc-well: var(--hw-cos-celestial-well); --pc-control: var(--hw-cos-celestial-control); --pc-border: var(--hw-cos-celestial-border); --pc-ink: var(--hw-cos-celestial-ink); --pc-muted: var(--hw-cos-celestial-muted); --pc-acc: var(--hw-cos-celestial-acc); --pc-acc2: var(--hw-cos-celestial-acc2); --pc-pri-ink: var(--hw-cos-celestial-pri-ink); --pc-r: var(--hw-cos-celestial-r); --pc-shadow: var(--hw-cos-celestial-shadow); }
+.hw-profile-hybrid[data-cos-container="botanical"], .pf-customize-modal[data-cos-container="botanical"] { --pc-ground: var(--hw-cos-botanical-ground); --pc-panel: var(--hw-cos-botanical-panel); --pc-tile: var(--hw-cos-botanical-tile); --pc-well: var(--hw-cos-botanical-well); --pc-control: var(--hw-cos-botanical-control); --pc-border: var(--hw-cos-botanical-border); --pc-ink: var(--hw-cos-botanical-ink); --pc-muted: var(--hw-cos-botanical-muted); --pc-acc: var(--hw-cos-botanical-acc); --pc-acc2: var(--hw-cos-botanical-acc2); --pc-pri-ink: var(--hw-cos-botanical-pri-ink); --pc-r: var(--hw-cos-botanical-r); --pc-shadow: var(--hw-cos-botanical-shadow); }
+.hw-profile-hybrid[data-cos-container="neon"],      .pf-customize-modal[data-cos-container="neon"]      { --pc-ground: var(--hw-cos-neon-ground); --pc-panel: var(--hw-cos-neon-panel); --pc-tile: var(--hw-cos-neon-tile); --pc-well: var(--hw-cos-neon-well); --pc-control: var(--hw-cos-neon-control); --pc-border: var(--hw-cos-neon-border); --pc-ink: var(--hw-cos-neon-ink); --pc-muted: var(--hw-cos-neon-muted); --pc-acc: var(--hw-cos-neon-acc); --pc-acc2: var(--hw-cos-neon-acc2); --pc-pri-ink: var(--hw-cos-neon-pri-ink); --pc-r: var(--hw-cos-neon-r); --pc-shadow: var(--hw-cos-neon-shadow); }
+.hw-profile-hybrid[data-cos-container="gothic"],    .pf-customize-modal[data-cos-container="gothic"]    { --pc-ground: var(--hw-cos-gothic-ground); --pc-panel: var(--hw-cos-gothic-panel); --pc-tile: var(--hw-cos-gothic-tile); --pc-well: var(--hw-cos-gothic-well); --pc-control: var(--hw-cos-gothic-control); --pc-border: var(--hw-cos-gothic-border); --pc-ink: var(--hw-cos-gothic-ink); --pc-muted: var(--hw-cos-gothic-muted); --pc-acc: var(--hw-cos-gothic-acc); --pc-acc2: var(--hw-cos-gothic-acc2); --pc-pri-ink: var(--hw-cos-gothic-pri-ink); --pc-r: var(--hw-cos-gothic-r); --pc-shadow: var(--hw-cos-gothic-shadow); }
+
+/* Customize Modal container theme inheritance */
+.pf-customize-modal[data-cos-container] {
+  --surface: var(--pc-tile);
+  --well: var(--pc-well);
+  --control: var(--pc-control);
+  --text: var(--pc-ink);
+  --muted: var(--pc-muted);
+  --cline: var(--pc-border);
+  --clink: var(--pc-acc);
+  --cbtn: var(--pc-acc);
+  --radius: var(--pc-r);
+  --r-shelf: var(--pc-r);
+  background: var(--pc-panel) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: var(--pc-r) !important;
+  box-shadow: var(--pc-shadow) !important;
+  color: var(--pc-ink) !important;
+  backdrop-filter: blur(14px);
+}
+.pf-customize-modal[data-cos-container] :is(.pf-customize-modal__title, h2, h3, strong, label, .pf-cos-chip__name) {
+  color: var(--pc-ink) !important;
+}
+.pf-customize-modal[data-cos-container] :is(.pf-cos-group__title, .pf-customize-tab:not(.is-active)) {
+  color: var(--pc-muted) !important;
+}
+.pf-customize-modal[data-cos-container] .pf-customize-tabs {
+  background: var(--pc-well) !important;
+  border: 1px solid var(--pc-border) !important;
+}
+.pf-customize-modal[data-cos-container] .pf-customize-tab.is-active {
+  background: var(--pc-control) !important;
+  color: var(--pc-ink) !important;
+}
+.pf-customize-modal[data-cos-container] :is(.cbtn:not(.pri), .pf-customize-modal__close, input[type="text"], textarea) {
+  background: var(--pc-control) !important;
+  border-color: var(--pc-border) !important;
+  color: var(--pc-ink) !important;
+}
+.pf-customize-modal[data-cos-container] .cbtn.pri {
+  background: var(--pc-acc) !important;
+  color: var(--pc-pri-ink) !important;
+  border-color: var(--pc-acc) !important;
+}
+
+/* Live Container Style (applies to ALL containers + right rail + inner controls) */
+.hw-profile-hybrid[data-cos-container] {
+  --surface: var(--pc-tile);
+  --well: var(--pc-well);
+  --control: var(--pc-control);
+  --text: var(--pc-ink);
+  --muted: var(--pc-muted);
+  --cline: var(--pc-border);
+  --clink: var(--pc-acc);
+  --cbtn: var(--pc-acc);
+  --radius: var(--pc-r);
+  --r-shelf: var(--pc-r);
+  color: var(--pc-ink);
+}
+.hw-profile-hybrid[data-cos-container] .steam-panel {
+  background: var(--pc-panel) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: var(--pc-r) !important;
+  box-shadow: var(--pc-shadow) !important;
+  color: var(--pc-ink) !important;
+  backdrop-filter: blur(12px);
+}
+.hw-profile-hybrid[data-cos-container] :is(.bento-tile, .bento-tile.is-sunken, .bento-tile--between, .side-box, .steam-crest, .hw-prog-aside-card) {
+  background: var(--pc-tile) !important;
+  border: 1.5px solid var(--pc-border) !important;
+  border-radius: var(--pc-r) !important;
+  box-shadow: var(--pc-shadow) !important;
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] :is(.bento-well, .shelf-well, .seal-tile, .bar-track) {
+  background: var(--pc-well) !important;
+  border: 1px solid var(--pc-border) !important;
+  border-radius: var(--pc-r) !important;
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] .steam-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px !important;
+  background: var(--pc-well) !important;
+  border: 1px solid var(--pc-border) !important;
+  border-radius: var(--hw-radius-pill) !important;
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] :is(.steam-crest__btn, .steam-icon-btn, .hw-profile__btn, .cbtn:not(.pri), .clay-pill) {
+  background: var(--pc-control) !important;
+  border: 1px solid var(--pc-border) !important;
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] .steam-seg :is(button, a) {
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: var(--hw-radius-pill) !important;
+  color: var(--pc-muted) !important;
+  box-shadow: none !important;
+}
+.hw-profile-hybrid[data-cos-container] .steam-seg :is(button, a):hover {
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] .steam-seg :is(.is-active, .on, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--pc-acc) !important;
+  color: var(--pc-pri-ink) !important;
+  border: 0 !important;
+}
+.hw-profile-hybrid[data-cos-container] .cbtn.pri {
+  background: var(--pc-acc) !important;
+  color: var(--pc-pri-ink) !important;
+  border-color: var(--pc-acc) !important;
+}
+.hw-profile-hybrid[data-cos-container] :is(h1, h2, h3, h4, b, strong, .bento-feat__title, .steam-crest__name, .steam-head__stats b, .bento-gen-head b, .side-box a, .side-box b) {
+  color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] :is(.steam-head__meta, .steam-head__bio, .steam-head__stat, .steam-crest__sub, .bento-sub, .bento-feat__blurb, .bento-gen-head span, .side-box span, .side-box small, .pf-empty) {
+  color: var(--pc-muted) !important;
+}
+
+/* Live Seamless Full-Height Backdrop */
+.hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop {
+  position: relative !important;
+  overflow: hidden !important;
+}
+.hw-profile-hybrid[data-cos-backdrop="1"] .steam-bg-media {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  opacity: 0.88 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 56%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 56%, transparent 100%);
+}
+.hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 280px;
+  background: linear-gradient(to bottom, transparent 0%, var(--room) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.hw-profile-hybrid[data-cos-backdrop="1"] :is(.steam-stage, .steam-panel) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Live Nameplate Kits */
+.hw-profile-hybrid[data-cos-nameplate="cozy"]      { --pn-acc: var(--hw-cos-cozy-acc); --pn-acc2: var(--hw-cos-cozy-acc2); --pn-ink: var(--hw-cos-cozy-ink); --pn-border: var(--hw-cos-cozy-border); --pn-panel: var(--hw-cos-cozy-panel); }
+.hw-profile-hybrid[data-cos-nameplate="pastel"]    { --pn-acc: var(--hw-cos-pastel-acc); --pn-acc2: var(--hw-cos-pastel-acc2); --pn-ink: var(--hw-cos-pastel-ink); --pn-border: var(--hw-cos-pastel-border); --pn-panel: var(--hw-cos-pastel-panel); }
+.hw-profile-hybrid[data-cos-nameplate="pixel"]     { --pn-acc: var(--hw-cos-pixel-acc); --pn-acc2: var(--hw-cos-pixel-acc2); --pn-ink: var(--hw-cos-pixel-ink); --pn-border: var(--hw-cos-pixel-border); --pn-panel: var(--hw-cos-pixel-panel); }
+.hw-profile-hybrid[data-cos-nameplate="celestial"] { --pn-acc: var(--hw-cos-celestial-acc); --pn-acc2: var(--hw-cos-celestial-acc2); --pn-ink: var(--hw-cos-celestial-ink); --pn-border: var(--hw-cos-celestial-border); --pn-panel: var(--hw-cos-celestial-panel); }
+.hw-profile-hybrid[data-cos-nameplate="botanical"] { --pn-acc: var(--hw-cos-botanical-acc); --pn-acc2: var(--hw-cos-botanical-acc2); --pn-ink: var(--hw-cos-botanical-ink); --pn-border: var(--hw-cos-botanical-border); --pn-panel: var(--hw-cos-botanical-panel); }
+.hw-profile-hybrid[data-cos-nameplate="neon"]      { --pn-acc: var(--hw-cos-neon-acc); --pn-acc2: var(--hw-cos-neon-acc2); --pn-ink: var(--hw-cos-neon-ink); --pn-border: var(--hw-cos-neon-border); --pn-panel: var(--hw-cos-neon-panel); }
+.hw-profile-hybrid[data-cos-nameplate="gothic"]    { --pn-acc: var(--hw-cos-gothic-acc); --pn-acc2: var(--hw-cos-gothic-acc2); --pn-ink: var(--hw-cos-gothic-ink); --pn-border: var(--hw-cos-gothic-border); --pn-panel: var(--hw-cos-gothic-panel); }
+
+.hw-profile-hybrid[data-cos-nameplate] .steam-name {
+  background: linear-gradient(95deg, var(--pn-acc), var(--pn-ink) 52%, var(--pn-acc2)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+.hw-profile-hybrid .hw-cos-epithet-pill[hidden] {
+  display: none !important;
+}
+.hw-profile-hybrid .hw-cos-epithet-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: var(--hw-radius-pill);
+  border: 1.5px solid var(--pn-border, var(--cline));
+  background: var(--pn-panel, var(--control));
+  color: var(--pn-acc, var(--clink));
+  font: 700 11px/1 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Live Shelf & Spine Styles */
+.hw-profile-hybrid[data-cos-shelf="cozy"]      { --ps-acc: var(--hw-cos-cozy-acc); --ps-panel: var(--hw-cos-cozy-panel); --ps-well: var(--hw-cos-cozy-well); --ps-border: var(--hw-cos-cozy-border); --ps-r: var(--hw-cos-cozy-r); }
+.hw-profile-hybrid[data-cos-shelf="pastel"]    { --ps-acc: var(--hw-cos-pastel-acc); --ps-panel: var(--hw-cos-pastel-panel); --ps-well: var(--hw-cos-pastel-well); --ps-border: var(--hw-cos-pastel-border); --ps-r: var(--hw-cos-pastel-r); }
+.hw-profile-hybrid[data-cos-shelf="pixel"]     { --ps-acc: var(--hw-cos-pixel-acc); --ps-panel: var(--hw-cos-pixel-panel); --ps-well: var(--hw-cos-pixel-well); --ps-border: var(--hw-cos-pixel-border); --ps-r: var(--hw-cos-pixel-r); }
+.hw-profile-hybrid[data-cos-shelf="celestial"] { --ps-acc: var(--hw-cos-celestial-acc); --ps-panel: var(--hw-cos-celestial-panel); --ps-well: var(--hw-cos-celestial-well); --ps-border: var(--hw-cos-celestial-border); --ps-r: var(--hw-cos-celestial-r); }
+.hw-profile-hybrid[data-cos-shelf="botanical"] { --ps-acc: var(--hw-cos-botanical-acc); --ps-panel: var(--hw-cos-botanical-panel); --ps-well: var(--hw-cos-botanical-well); --ps-border: var(--hw-cos-botanical-border); --ps-r: var(--hw-cos-botanical-r); }
+.hw-profile-hybrid[data-cos-shelf="neon"]      { --ps-acc: var(--hw-cos-neon-acc); --ps-panel: var(--hw-cos-neon-panel); --ps-well: var(--hw-cos-neon-well); --ps-border: var(--hw-cos-neon-border); --ps-r: var(--hw-cos-neon-r); }
+.hw-profile-hybrid[data-cos-shelf="gothic"]    { --ps-acc: var(--hw-cos-gothic-acc); --ps-panel: var(--hw-cos-gothic-panel); --ps-well: var(--hw-cos-gothic-well); --ps-border: var(--hw-cos-gothic-border); --ps-r: var(--hw-cos-gothic-r); }
+
+.hw-profile-hybrid[data-cos-shelf] .shelf-well {
+  background: var(--ps-well) !important;
+  border: 1.5px solid var(--ps-border) !important;
+  border-radius: var(--ps-r) !important;
+}
+.hw-profile-hybrid[data-cos-shelf] :is(.shelf-plank, .shelf-plank .top, .shelf-plank .lip) {
+  background: linear-gradient(180deg, var(--ps-acc), var(--ps-panel)) !important;
+  border-color: var(--ps-border) !important;
+  box-shadow: var(--hw-cos-shadow-plank) !important;
+}
+.hw-profile-hybrid[data-cos-shelf] :is(.shelf-spine, .shelf-covers a) {
+  border: 1.5px solid var(--ps-border) !important;
+  box-shadow: var(--hw-cos-spine-sheen), var(--hw-cos-shadow-plank) !important;
+}
+
+/* Live Spotlight Glow */
+.hw-profile-hybrid[data-cos-spotlight="cozy"]      { --pg-acc: var(--hw-cos-cozy-acc); --pg-acc2: var(--hw-cos-cozy-acc2); --pg-border: var(--hw-cos-cozy-border); }
+.hw-profile-hybrid[data-cos-spotlight="pastel"]    { --pg-acc: var(--hw-cos-pastel-acc); --pg-acc2: var(--hw-cos-pastel-acc2); --pg-border: var(--hw-cos-pastel-border); }
+.hw-profile-hybrid[data-cos-spotlight="pixel"]     { --pg-acc: var(--hw-cos-pixel-acc); --pg-acc2: var(--hw-cos-pixel-acc2); --pg-border: var(--hw-cos-pixel-border); }
+.hw-profile-hybrid[data-cos-spotlight="celestial"] { --pg-acc: var(--hw-cos-celestial-acc); --pg-acc2: var(--hw-cos-celestial-acc2); --pg-border: var(--hw-cos-celestial-border); }
+.hw-profile-hybrid[data-cos-spotlight="botanical"] { --pg-acc: var(--hw-cos-botanical-acc); --pg-acc2: var(--hw-cos-botanical-acc2); --pg-border: var(--hw-cos-botanical-border); }
+.hw-profile-hybrid[data-cos-spotlight="neon"]      { --pg-acc: var(--hw-cos-neon-acc); --pg-acc2: var(--hw-cos-neon-acc2); --pg-border: var(--hw-cos-neon-border); }
+.hw-profile-hybrid[data-cos-spotlight="gothic"]    { --pg-acc: var(--hw-cos-gothic-acc); --pg-acc2: var(--hw-cos-gothic-acc2); --pg-border: var(--hw-cos-gothic-border); }
+
+.hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
+  border-color: var(--pg-acc) !important;
+  box-shadow: 0 0 32px color-mix(in srgb, var(--pg-acc) 35%, transparent), inset 0 0 18px color-mix(in srgb, var(--pg-acc2) 18%, transparent) !important;
+}
+.hw-profile-hybrid[data-cos-spotlight] .glow-cover-wrap {
+  position: relative !important;
+  overflow: visible !important;
+  z-index: 1;
+}
+.hw-profile-hybrid[data-cos-spotlight] .glow-cover-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  border-radius: var(--r-shelf);
+  background: radial-gradient(circle, color-mix(in srgb, var(--pg-acc) 85%, transparent) 0%, color-mix(in srgb, var(--pg-acc2) 52%, transparent) 48%, transparent 74%);
+  filter: blur(18px);
+  z-index: -1;
+  pointer-events: none;
+}
+.hw-profile-hybrid[data-cos-spotlight] .glow-cover {
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--pg-acc) !important;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--pg-acc) 75%, transparent), 0 0 54px color-mix(in srgb, var(--pg-acc2) 45%, transparent) !important;
+}
+.hw-profile-hybrid[data-cos-spotlight] .bar-fill {
+  background: linear-gradient(90deg, var(--pg-acc), var(--pg-acc2)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pg-acc) 65%, transparent) !important;
+}
+
+/* Profile Customize Modal — Full Cosmetics Wardrobe Tab */
+.pf-cos-wardrobe {
+  display: grid;
+  gap: 16px;
+}
+.pf-cos-summary {
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  font: 700 13px/1.2 var(--ui);
+}
+.pf-cos-group {
+  display: grid;
+  gap: 8px;
+}
+.pf-cos-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pf-cos-group__title {
+  font: 700 12px/1.2 var(--ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+.pf-cos-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+}
+.pf-cos-chip {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+/* Live profile cursor FX sparks */
+.hw-pf-fx-spark {
+  position: fixed;
+  border-radius: var(--hw-radius-pill);
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  animation: hw-pf-spark-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.hw-pf-fx-ring {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--hw-radius-pill);
+  border: 2px solid var(--cbtn);
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  animation: hw-pf-ring-pop 460ms ease-out forwards;
+}
+@keyframes hw-pf-spark-pop {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--fx-dx)), calc(-50% + var(--fx-dy))) scale(0.2); }
+}
+@keyframes hw-pf-ring-pop {
+  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(4.8); }
+}
+
+/* Smooth profile & modal micro-animations (tactile hover, press, theme morph, modal entrance) */
+.hw-profile-hybrid :is(.steam-panel, .bento-tile, .side-box, .steam-crest, .hw-prog-aside-card, .shelf-well, .bento-well) {
+  transition: background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease;
+}
+.hw-profile-hybrid .steam-bg-media {
+  transition: opacity 0.32s ease;
+}
+.hw-profile-hybrid :is(.cbtn, .steam-crest__btn, .steam-icon-btn, .hw-profile__btn, .steam-seg button, .steam-seg a),
+.pf-customize-modal :is(.cbtn, .pf-customize-tab, .pf-customize-modal__close, .pf-cos-chip, .pf-border-opt) {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+.hw-profile-hybrid :is(.cbtn, .steam-crest__btn, .steam-icon-btn, .hw-profile__btn):hover:not(:disabled),
+.pf-customize-modal :is(.cbtn, .pf-customize-modal__close, .pf-cos-chip, .pf-border-opt):hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+}
+.hw-profile-hybrid :is(.cbtn, .steam-crest__btn, .steam-icon-btn, .hw-profile__btn, .steam-seg button, .steam-seg a):active:not(:disabled),
+.pf-customize-modal :is(.cbtn, .pf-customize-tab, .pf-customize-modal__close, .pf-cos-chip, .pf-border-opt):active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.97);
+}
+.hw-profile-hybrid :is(.glow-cover, .shelf-covers a, .shelf-spine) {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+.hw-profile-hybrid :is(.glow-cover, .shelf-covers a, .shelf-spine):hover {
+  transform: translateY(-3px);
+}
+.pf-customize-modal:not([hidden]) {
+  animation: hw-pf-modal-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pf-customize-panel:not([hidden]) {
+  animation: hw-pf-panel-fade 0.18s ease both;
+}
+@keyframes hw-pf-modal-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes hw-pf-panel-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-profile-hybrid *,
+  .pf-customize-modal,
+  .pf-customize-modal * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.pf-cos-chip:hover {
+  border-color: var(--clink);
+  transform: translateY(-1px);
+}
+.pf-cos-chip.is-active {
+  border-color: var(--cbtn);
+  box-shadow: inset 0 0 0 1px var(--cbtn);
+  background: var(--control);
+}
+.pf-cos-chip__thumb {
+  height: 44px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  display: grid;
+  place-items: center;
+}
+.pf-cos-chip__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pf-cos-chip__thumb.is-contain img {
+  object-fit: contain;
+  padding: 4px;
+}
+.pf-cos-chip__swatch {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pf-cos-chip__swatch.s--cozy      { background: linear-gradient(135deg, var(--hw-cos-cozy-ground), var(--hw-cos-cozy-acc)); }
+.pf-cos-chip__swatch.s--pastel    { background: linear-gradient(135deg, var(--hw-cos-pastel-ground), var(--hw-cos-pastel-acc)); }
+.pf-cos-chip__swatch.s--pixel     { background: linear-gradient(135deg, var(--hw-cos-pixel-ground), var(--hw-cos-pixel-acc)); }
+.pf-cos-chip__swatch.s--celestial { background: linear-gradient(135deg, var(--hw-cos-celestial-ground), var(--hw-cos-celestial-acc)); }
+.pf-cos-chip__swatch.s--botanical { background: linear-gradient(135deg, var(--hw-cos-botanical-ground), var(--hw-cos-botanical-acc)); }
+.pf-cos-chip__swatch.s--neon      { background: linear-gradient(135deg, var(--hw-cos-neon-ground), var(--hw-cos-neon-acc)); }
+.pf-cos-chip__swatch.s--gothic    { background: linear-gradient(135deg, var(--hw-cos-gothic-ground), var(--hw-cos-gothic-acc)); }
+.pf-cos-chip__name {
+  font: 700 12px/1.2 var(--ui);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

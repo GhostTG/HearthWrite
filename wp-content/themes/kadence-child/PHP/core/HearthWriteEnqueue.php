@@ -386,7 +386,7 @@ add_action('wp_enqueue_scripts', static function () {
         kchw_hw_child_asset_ver('JS/HearthWritePageLoader.js'),
         true
     );
-    // Interactive cursor ember sparks (scoped via html[data-hw-cursor-fx]).
+    // Interactive cursor ember sparks + v3 equipped custom SVG cursor (site-wide).
     if (is_readable(trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteCursorFx.js')) {
         wp_enqueue_script(
             'kchw-hw-cursor-fx',
@@ -395,6 +395,39 @@ add_action('wp_enqueue_scripts', static function () {
             kchw_hw_child_asset_ver('JS/HearthWriteCursorFx.js'),
             true
         );
+        if (is_user_logged_in()) {
+            $fx_uid = get_current_user_id();
+            $fx_url = '';
+            $fx_style = '';
+            $fx_eq = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($fx_uid) : [];
+            if (!empty($fx_eq['interaction_fx'])) {
+                $fx_url = (string) ($fx_eq['interaction_fx']['image_url'] ?? $fx_eq['interaction_fx']['meta']['image_url'] ?? '');
+                $fx_style = sanitize_key((string) ($fx_eq['interaction_fx']['meta']['style'] ?? ''));
+            }
+            if ($fx_url === '' && function_exists('hw_cosmetic_pack_resolve')) {
+                $fx_pack = hw_cosmetic_pack_resolve($fx_uid);
+                if (is_array($fx_pack) && !empty($fx_pack['cursor']['url'])) {
+                    $fx_url = (string) $fx_pack['cursor']['url'];
+                    $pack_map = [
+                        'cozy-meadow' => 'cozy',
+                        'pastel-cliffs' => 'pastel',
+                        'pixel-dusk' => 'pixel',
+                        'celestial-astrolabe' => 'celestial',
+                        'botanical-herbarium' => 'botanical',
+                        'neon-outrun' => 'neon',
+                        'gothic-ash' => 'gothic',
+                        'first-hearth' => 'cozy',
+                    ];
+                    $fx_style = $pack_map[(string) ($fx_pack['id'] ?? '')] ?? 'cozy';
+                }
+            }
+            if ($fx_url !== '' || $fx_style !== '') {
+                wp_localize_script('kchw-hw-cursor-fx', 'hwCursorCosmetic', [
+                    'url' => $fx_url,
+                    'style' => $fx_style !== '' ? $fx_style : 'cozy',
+                ]);
+            }
+        }
     }
 
     $need_homepage_css = kchw_hw_side_panels_active();

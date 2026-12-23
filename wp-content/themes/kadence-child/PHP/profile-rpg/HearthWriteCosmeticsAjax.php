@@ -175,5 +175,41 @@ add_action('wp_ajax_hw_cosmetics_loadout', static function () {
     if (!function_exists('hw_cosmetics_loadout_snapshot')) {
         wp_send_json_error(['message' => __('Loadout unavailable.', 'default')]);
     }
-    wp_send_json_success(hw_cosmetics_loadout_snapshot($uid));
+    $snap = hw_cosmetics_loadout_snapshot($uid);
+    if (function_exists('hw_cosmetics_part_prefs_get')) {
+        $snap['part_prefs'] = hw_cosmetics_part_prefs_get($uid);
+    }
+    wp_send_json_success($snap);
+});
+
+add_action('wp_ajax_hw_cosmetics_toggle_part', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $category = isset($_POST['category']) ? sanitize_key(wp_unslash((string) $_POST['category'])) : '';
+    $part = isset($_POST['part']) ? sanitize_key(wp_unslash((string) $_POST['part'])) : '';
+    $enabled_raw = isset($_POST['enabled']) ? sanitize_text_field(wp_unslash((string) $_POST['enabled'])) : '1';
+    $enabled = !in_array(strtolower($enabled_raw), ['0', 'false', 'off', ''], true);
+    $result = function_exists('hw_cosmetics_toggle_part')
+        ? hw_cosmetics_toggle_part($uid, $category, $part, $enabled)
+        : ['ok' => false, 'message' => __('Part toggles unavailable.', 'default')];
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not toggle cosmetic part.', 'default'))]);
+    }
+    wp_send_json_success([
+        'prefs' => $result['prefs'] ?? hw_cosmetics_part_prefs_get($uid),
+    ]);
+});
+
+add_action('wp_ajax_hw_cosmetics_set_tile_style', static function () {
+    $uid = hw_cosmetics_ajax_require();
+    $box_key = isset($_POST['box_key']) ? sanitize_key(wp_unslash((string) $_POST['box_key'])) : '';
+    $item_id = isset($_POST['item_id']) ? absint(wp_unslash((string) $_POST['item_id'])) : 0;
+    $result = function_exists('hw_cosmetics_set_tile_style')
+        ? hw_cosmetics_set_tile_style($uid, $box_key, $item_id)
+        : ['ok' => false, 'message' => __('Tile style overrides unavailable.', 'default')];
+    if (empty($result['ok'])) {
+        wp_send_json_error(['message' => (string) ($result['message'] ?? __('Could not update tile style.', 'default'))]);
+    }
+    wp_send_json_success([
+        'prefs' => $result['prefs'] ?? hw_cosmetics_part_prefs_get($uid),
+    ]);
 });

@@ -355,6 +355,79 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
   border-top-color: rgba(255, 255, 255, 0.18);
 }
 
+/* --- 1b. Alabaster (True White) --- */
+html[data-hw-theme-palette="alabaster"],
+html[data-hw-theme="alabaster"]:not([data-hw-theme-palette]) {
+  --room: #ffffff;
+  --nav-bg: #ffffff;
+  --surface: #f7f7f8;
+  --well: #f1f1f4;
+  --control: #ffffff;
+  --ledge: #ececef;
+  --ledge-edge: #ffffff;
+  --ledge-shade: #d8d8de;
+  --ledge-drop: #b8b8c2;
+  --text: #161412;
+  --muted: #56524e;
+  --faint: #7a7570;
+  --clink: #a84d2c;
+  --hw-stat-star: #a8641e;
+  --cline: #1614121a;
+  --lit-clay: #ffffffe8;
+  --shade-clay: #16141222;
+  --cbtn: #b85c3a;
+  --pri-top: #c47152;
+  --pri-bot: #a84f30;
+  --hw-clay-room: var(--room);
+  --hw-clay-surface: var(--surface);
+  --hw-clay-well: var(--well);
+  --hw-clay-control: var(--control);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-text: var(--text);
+  --hw-clay-muted: var(--muted);
+  --hw-clay-faint: var(--faint);
+  --hw-clay-link: var(--clink);
+  --hw-clay-line: var(--cline);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+  --hw-bg: #ffffff;
+  --hw-bg-soft: #f7f7f8;
+  --hw-bg-deep: #f1f1f4;
+  --hw-card: #ffffff;
+  --hw-card-2: #f7f7f8;
+  --hw-surface: #ffffff;
+  --hw-elevated: #ffffff;
+  --hw-panel: rgba(255, 255, 255, 0.96);
+  --hw-panel-solid: #ffffff;
+  --hw-canvas-surface: #ffffff;
+  --hw-canvas-bg: #ffffff;
+  color-scheme: light;
+}
+
+html[data-hw-theme-pattern="alabaster"] body,
+html[data-hw-theme-pattern="alabaster"] .hw-h3,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-pattern]) body,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-pattern]) .hw-h3 {
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(184, 92, 58, 0.025), transparent 58%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M0 20 H40 M20 0 V40' fill='none' stroke='%23161412' stroke-opacity='0.024' stroke-width='0.6'/%3E%3C/svg%3E");
+}
+
+html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme-shelf="alabaster"] .hw-h3 .ledge,
+html[data-hw-theme-shelf="alabaster"] .hw-h3 .s-ledge,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
+html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+  background:
+    repeating-linear-gradient(108deg, rgba(22, 20, 18, 0.022) 0 18px, transparent 18px 54px),
+    linear-gradient(180deg, #ffffff 0%, #f1f1f4 46%, #dcdce2 100%);
+  border-top-color: rgba(255, 255, 255, 0.96);
+}
+
 /* --- 2. Midnight Slate --- */
 html[data-hw-theme-palette="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]),
 html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
@@ -410,6 +483,8 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-hw-palette="lig
   --faint: #627490;
   --clink: #3460a3;
   --cline: #2841662e;
+  --lit-clay: #ffffffc8;
+  --shade-clay: #2841662b;
   --cbtn: #3d65a1;
   --pri-top: #4d78b8;
   --pri-bot: #31548a;
@@ -424,6 +499,8 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette])[data-hw-palette="lig
   --hw-clay-faint: var(--faint);
   --hw-clay-link: var(--clink);
   --hw-clay-line: var(--cline);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
 }
 
 html[data-hw-theme-pattern="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) body,
@@ -435,14 +512,14 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="lig
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 32 V0 H32' fill='none' stroke='%238cb0e6' stroke-opacity='0.042' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="midnight"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="midnight"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="midnight"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="midnight"] .hw-h3 .s-ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
+html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
+html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge {
   background:
     linear-gradient(90deg, rgba(160, 196, 255, 0.07), transparent 35%, rgba(160, 196, 255, 0.06) 70%, transparent),
     linear-gradient(180deg, #334561 0%, #1e2a3d 34%, #101724 100%);

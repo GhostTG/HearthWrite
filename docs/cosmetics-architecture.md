@@ -1,0 +1,101 @@
+# HearthWrite Cosmetics v3 — Packaged Shop Architecture & Implementation Plan
+
+**Status:** Locked by Tre (2026-12-23)  
+**Scope:** Cosmetics Shop (`/cosmetics/`), Loadout Organizer, Profile Canvas Sandbox (`/profile/`), Site-Wide Room Atmosphere, and Reader/Studio FX.
+
+---
+
+## 1. Core Philosophy
+
+1. **No nickel-and-diming (Buy Once, Toggle & Mix Freely):** Every buyable cosmetic is a generous, self-contained package (e.g., an *Avatar Frame & Aura* includes both the frame and ambient aura; a *Cursor & Interaction FX* kit includes pointer visual, trail/click, typing FX, and action micro-effects). Users can independently toggle individual sub-parts on/off or mix sub-parts across any owned items in their Loadout.
+2. **Profile Canvas Sandbox (Scoped Clay Exception):** The global HearthWrite navigation bar and all non-profile site surfaces remain anchored in HearthWrite’s Clay system. Inside `.steam-backdrop` / `.steam-panel` on `/profile/`, user-equipped cosmetics (`profile_backdrop`, `container_style`, `shelf_style`, `nameplate_kit`, `sticker_pack`, `spotlight_fx`) are **explicitly permitted to break out of Clay** into contrasting aesthetics (pixel art, pastels, synthwave, bookbinder brass, etc.) and mix freely per Bento tile.
+3. **Pure Flair Firewall:** Cosmetics remain strictly decorative — never conferring trust, verification, XP, discovery rank, or moderation authority (see [`docs/monetization-system.md`](monetization-system.md)).
+
+---
+
+## 2. Locked Shop & Loadout Architecture (11 Packaged Categories + Collection Packs)
+
+### Group 1 — Identity & Profile
+| Category Key | Shop Label | Included in One Purchase | Independent Toggles / Mix-and-Match |
+| :--- | :--- | :--- | :--- |
+| `avatar_frame` | **Avatar Frame & Aura** | Oversized avatar frame + ambient under-glow/aura | Toggle frame & aura separately; pair Frame A with Aura B |
+| `nameplate_kit` | **Nameplate & Flair Kit** | Username effect + Epithet/Title pill + optional profile display font | Toggle Name FX, Title Pill, and Profile Font independently; mix across owned kits |
+| `badge` | **Badges & Seals** | Standalone / earned inline seal | Equip primary inline badge + pin multiple owned badges in the profile mini-ribbon |
+
+### Group 2 — Profile Canvas & Showcases
+| Category Key | Shop Label | Included in One Purchase | Independent Toggles / Mix-and-Match |
+| :--- | :--- | :--- | :--- |
+| `profile_backdrop` | **Backdrop & Hover Card** | Full-bleed `1440px` profile backdrop + matching Mini-Profile Hover Card background | Toggle backdrop, veil/motion, and hover card separately; mix Backdrop A with Hover Card B |
+| `container_style` | **Container & Surface Style** | Main Profile Stage frame/glass + corner ornaments/dividers + Bento tile container styling | Apply globally **or** assign different owned styles to individual Bento tiles (e.g., RPG stage + Pastel shelf + Butter quote card) |
+| `shelf_style` | **Shelf & Spine Style** | Shelf plank material & end-caps + book-spine edition styling | Toggle plank vs. spines separately; optionally use a different shelf on Profile vs. Library/Home |
+| `sticker_pack` | **Sticker & Pin Pack** | Set of 4–6 themed pixel/pastel/editorial pins & stamps | Pin any mix from owned packs onto the Enamel Pin Board showcase or shelf rail |
+| `spotlight_fx` | **Spotlight Glow & Accent** | Unclipped Featured Spotlight cover glow + matching stat/progress-bar accent gradient | Toggle cover glow and stat-bar tint independently |
+
+### Group 3 — Room & Atmosphere *(Site-Wide / Homepage)*
+| Category Key | Shop Label | Included in One Purchase | Independent Toggles / Mix-and-Match |
+| :--- | :--- | :--- | :--- |
+| `room_theme` | **Room Atmosphere Kit** | Site-wide Color Palette + Wall Texture + Homepage Window Scene + Homepage Ledge Prop | Toggle or swap any of the 4 parts across any owned Room Kits |
+
+### Group 4 — Reader & Studio
+| Category Key | Shop Label | Included in One Purchase | Independent Toggles / Mix-and-Match |
+| :--- | :--- | :--- | :--- |
+| `interaction_fx` | **Cursor & Interaction FX** | Custom cursor visual + cursor trail/click burst + typing keystroke FX + action micro-effects | Independent toggles for Cursor Visual, Trail/Click, Typing FX, and Action FX + scope selector (`Off / Activities / Studio / Everywhere`); mix across owned kits |
+| `reader_kit` | **Reader Edition Kit** | Reader paper surface + chapter scene divider + illuminated drop-cap + bookmark ribbon | Toggle Paper, Divider, Drop-Cap, and Ribbon independently |
+
+### + Collection Bundles
+| Category Key | Shop Label | Included in One Purchase | Independent Toggles / Mix-and-Match |
+| :--- | :--- | :--- | :--- |
+| `theme_pack` | **Collection Packs / Grand Bundles** | Discounted themed bundle (up to all 11 categories at once) | Every unlocked item is granted into the user’s inventory and can be toggled, mixed, or overridden individually |
+
+---
+
+## 3. Retired / Consolidated Legacy Keys
+
+| Legacy Key(s) | v3 Replacement / Disposition |
+| :--- | :--- |
+| `action_fx`, `typing_fx`, `sprint_finish_fx` | Merged into **`interaction_fx`** |
+| `reader_paper`, `reader_divider`, `reader_dropcap`, `reader_ribbon` | Merged into **`reader_kit`** |
+| `profile_banner` | Upgraded to **`profile_backdrop`** |
+| `profile_spines`, `shelf_material` | Unified under **`shelf_style`** |
+| `username_fx` | Upgraded to **`nameplate_kit`** |
+| `cover_glow` | Upgraded to **`spotlight_fx`** |
+| `bg_texture`, `window_scene`, `ledge_prop`, `theme_palette` | Internal sub-part keys of **`room_theme`** (not separate shop tabs) |
+| `desk_blotter`, `surface_finish`, `alcove_ambient`, `flair_sigil` | **Retired** (removed from active shop/loadout surface) |
+| *Explicitly excluded from v3* | Studio Desk Kit (`desk_kit`), Profile Awards (`profile_awards`), Showcase Art (`showcase_art`) |
+
+---
+
+## 4. Phased Implementation Plan (Branches off `develop`)
+
+### Phase 1 — Schema, Category Registry & Per-Part Toggle Storage (Backend)
+**Goal:** Establish the 11 v3 categories, sub-part toggle persistence, per-tile container overrides, and backwards-compatible migration for existing `first-hearth` and 4 free `avatar_frame` items.
+- **Files owned (`hw-backend`):**
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmetics.php` — update `hw_cosmetics_categories()` to the 11 v3 keys + `theme_pack`; keep legacy aliases mapped in `hw_cosmetics_slot_categories()` during migration; add `hw_cosmetics_part_prefs_get/set($user_id)` (stored as compact JSON in user meta `hw_cosmetics_part_prefs` for per-subpart toggles like `interaction_fx.cursor`, `interaction_fx.typing`, `avatar_frame.aura`, etc., plus per-tile `container_style` overrides keyed by Bento box id).
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmeticsAjax.php` — add nonce-verified AJAX endpoints `hw_cosmetics_toggle_part` and `hw_cosmetics_set_tile_style` (strict whitelist of box keys & owned item IDs).
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmeticPacks.php` — support multi-item `theme_pack` / Grand Bundle grants that populate all included v3 category items cleanly into inventory + support partial-ownership discount display.
+- **Verification:** PHPUnit `CosmeticsTest.php` extended for v3 categories, part toggles, tile overrides, and refund/grant atomicity.
+
+### Phase 2 — Loadout Organizer & Shop UI Overhaul (Frontend / PHP Render + CSS/JS)
+**Goal:** Update `/cosmetics/` Shop tabs and Loadout Organizer to reflect the 4 groups, 11 packaged categories, Grand Bundle detail view, and inline sub-part toggles.
+- **Files owned:**
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmeticsLoadout.php` — update `hw_cosmetics_loadout_slot_defs()` to the 4 groups and 11 slots with inline sub-part toggle switches (e.g., inside `interaction_fx`: Cursor Visual / Trail / Typing FX / Action FX + Scope).
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteCosmeticsRender.php` — update `$cat_labels`, shop filter pills, and Grand Bundle card/modal layout showing all included categories with live preview swatches.
+  - `wp-content/themes/kadence-child/CSS/HearthWriteCosmetics.css`, `HearthWriteCosmeticsLoadout.css`, `JS/HearthWriteCosmetics.js` — wire live preview + toggle AJAX calls + optimistic UI updates.
+- **Verification:** `1440px` Dark + Light and `390px` Phone Playwright captures on `/cosmetics/` (Shop, Grand Bundle view, Loadout, Inventory).
+
+### Phase 3 — Profile Canvas Sandbox & Per-Tile Container Skinning
+**Goal:** Enable style-breaking profile cosmetics safely inside `.steam-backdrop` / `.steam-panel` without leaking into the global Clay navigation or other pages.
+- **Files owned:**
+  - `wp-content/themes/kadence-child/PHP/profile-rpg/HearthWriteProfileRender.php` — emit `data-hw-backdrop`, `data-hw-stage-style`, `data-hw-shelf-style`, `data-hw-spotlight-fx`, and per-box `data-hw-tile-style="..."` attributes from resolved user loadout + part prefs; render the **Enamel Pin Board** showcase when `sticker_pack` pins are equipped; render mini-ribbon badges & epithet pill.
+  - `wp-content/themes/kadence-child/CSS/HearthWriteProfileClay.css` & `CSS/HearthWriteCosmeticPacks.css` — add scoped sandbox CSS rules (`[data-hw-stage-style="..."]`, `[data-hw-tile-style="..."]`, `[data-hw-shelf-style="..."]`) and Mini-Profile Hover Card styling.
+- **Verification:** Verify global top nav remains 100% unchanged Clay while profile canvas switches cleanly across mismatched styles; confirm high text contrast on both dark and pastel skins; run `hw-quality-gate` and Playwright `1440` Dark/Light + `390` Phone checks.
+
+### Phase 4 — Unified Cursor/Interaction FX & Reader Edition Runtime
+**Goal:** Wire the consolidated `interaction_fx` and `reader_kit` toggles into live pages.
+- **Files owned:**
+  - `wp-content/themes/kadence-child/JS/HearthWriteInteractionFx.js` (new lightweight runtime replacing fragmented cursor/typing/action hooks) — respects `Off / Activities / Studio / Everywhere`, `prefers-reduced-motion`, and per-effect toggles (`cursor`, `trail`, `typing`, `action`).
+  - Chapter Reader PHP/CSS hooks — apply `reader_kit` sub-toggles (paper texture, scene divider, illuminated drop-cap, bookmark ribbon) while respecting reader Dark/Light/Ember/Sepia contrast locks.
+
+### Phase 5 — Starter Catalog & Grand Bundle Seeding
+**Goal:** Seed the first complete v3 **Grand Collection Bundle** (all 11 categories) plus standalone mix-and-match items (including at least 1 pixel-art kit, 1 pastel kit, and 1 editorial/brass kit) and verify end-to-end purchase, partial-toggle, and profile display.
+- **Verification:** Full `hw-quality-gate`, PHPUnit suite, `1440` Dark/Light + `390` Phone visual QA, and docs/`graphify`/vault freshness sync.

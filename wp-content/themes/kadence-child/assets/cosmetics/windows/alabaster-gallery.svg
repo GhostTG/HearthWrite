@@ -1,0 +1,30 @@
+<svg viewBox="0 0 240 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="alS" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9dff5"/>
+      <stop offset="56%" stop-color="#e8f1fa"/>
+      <stop offset="100%" stop-color="#fdf9f3"/>
+    </linearGradient>
+    <radialGradient id="alSun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="38%" stop-color="#f7dfc4" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="alM" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#alS)"/>
+  <circle cx="154" cy="48" r="44" fill="url(#alSun)"/>
+  <circle cx="154" cy="48" r="13.5" fill="#fffdf8" stroke="#e8c79d" stroke-width="1.2" opacity="0.92"/>
+  <g fill="#ffffff" opacity="0.88">
+    <path d="M18 52 C24 44 38 44 44 50 C52 46 66 48 70 54 C60 56 26 56 18 52 Z"/>
+    <path d="M174 72 C182 64 198 64 206 70 C216 67 228 69 234 75 C220 77 186 77 174 72 Z"/>
+  </g>
+  <path d="M0 160 L0 116 L40 88 L82 110 L126 78 L168 104 L208 74 L240 96 L240 160 Z" fill="#cfd8e3"/>
+  <path d="M0 160 L0 126 L54 102 L100 124 L148 92 L196 118 L240 96 L240 160 Z" fill="#e2e7ee"/>
+  <rect y="98" width="240" height="62" fill="url(#alM)"/>
+  <path d="M0 160 L0 138 L64 118 L124 138 L182 114 L240 136 L240 160 Z" fill="#edf0f4"/>
+  <path d="M126 78 L168 104 L208 74 L240 96" stroke="#ffffff" stroke-opacity="0.78" stroke-width="1.2"/>
+</svg>

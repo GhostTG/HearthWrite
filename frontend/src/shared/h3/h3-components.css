@@ -21,8 +21,8 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .cov::after{content:none}
 .hw-h3 .ccov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14% 10% 12%;gap:6%;overflow:hidden}
 .hw-h3 .ccov::before{content:"";position:absolute;inset:6%;border:1px solid currentColor;opacity:.5;pointer-events:none}
-.hw-h3 .clamp2,.hw-h3 .ccov b,.hw-h3 .htl,.hw-h3 .lr .t,.hw-h3 .rw .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.hw-h3 .ccov b{font:600 1.05em/1.15 var(--h3-disp);position:relative;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.hw-h3 .clamp2,.hw-h3 .htl,.hw-h3 .lr .t,.hw-h3 .rw .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hw-h3 .ccov b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 clamp(12px,.95em,18px)/1.18 var(--h3-disp);position:relative;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .hw-h3 .ccov em{font:italic .62em/1.1 var(--h3-acc);opacity:.8;position:relative}
 .hw-h3 .ccov.tiny::before,.hw-h3 .ccov.tiny em{display:none}
 /* Cover hover — Option A Hearth scrim (tokens: --hw-hv-*). No Follow / View more. */
@@ -393,17 +393,8 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 }
 .hw-h3 .shelf.ssh > .shelf-band::before,
 .hw-h3 .shelf.ssh > .shelf-band::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 12px;
-  z-index: 4; /* under .snav (5), over spines in .ssclip (3) */
-  pointer-events: none;
-  background: rgba(var(--h3-shade-rgb), 0.62);
+  content: none;
 }
-.hw-h3 .shelf.ssh > .shelf-band::before { left: 0; }
-.hw-h3 .shelf.ssh > .shelf-band::after { right: 0; }
 .hw-h3 .rail,
 .hw-h3 .ssclip,
 .hw-h3 .aclip {
@@ -490,32 +481,53 @@ html[data-hw-palette=light] .hw-h3 .bk::after,html[data-hw-palette=sepia] .hw-h3
 
 /* Legacy .hero.hx paint removed — cinematic S hero lives in home-cinematic.css (.hero.cin). */
 
-/* Clay plank — solid ledge, no wood grain. Home hero + shelf wells. */
+/* Sculpted 2.5D clay plank — unified bevel, end-cap shading & subtle grain across Home, Explore, Collections & Studio. */
 .hw-h3 .cplank {
-  --pt: var(--ledge-top, 1px);
-  --ph: var(--ledge-height, 12px);
+  --pt: var(--ledge-top, 4px);
+  --ph: var(--ledge-height, 16px);
   height: var(--ph) !important;
   margin-top: 0 !important;
   background: transparent;
 }
 .hw-h3 .cplank .top {
+  position: relative;
+  z-index: 2;
   height: var(--pt);
-  background: var(--ledge-edge);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent), color-mix(in srgb, var(--ledge-edge) 24%, transparent) 50%, color-mix(in srgb, var(--ledge-edge) 8%, transparent)),
+    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 82%, var(--ledge-edge)));
+  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 74%, transparent);
   clip-path: none;
 }
 .hw-h3 .cplank .lip {
+  z-index: 2;
   top: var(--pt);
   height: auto;
   bottom: 0;
-  background: var(--ledge);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 0%, transparent 5%, transparent 95%, color-mix(in srgb, var(--ledge-drop) 36%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ledge-edge) 22%, var(--ledge)) 0%, var(--ledge) 26%, var(--ledge-shade) 78%, var(--ledge-drop) 100%);
   border-radius: 0 0 var(--r-plank) var(--r-plank);
-  box-shadow: var(--ledge-depth);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 28%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--ledge-drop) 88%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--shade-clay) 70%, transparent),
+    0 11px 20px -6px color-mix(in srgb, var(--shade-clay) 56%, transparent);
+  overflow: hidden;
+}
+.hw-h3 .cplank .lip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.24' numOctaves='3' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='48' filter='url(%23w)' opacity='0.65'/%3E%3C/svg%3E");
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .hw-h3 .cplank::after,
 .hw-h3 .cplank .top::before,
 .hw-h3 .cplank .top::after,
-.hw-h3 .cplank .lip::before,
-.hw-h3 .cplank .lip::after {
+.hw-h3 .cplank .lip::before {
   content: none;
 }
 /* Cover link fills the 2/3 frame (same box as the art). */
@@ -553,9 +565,7 @@ html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track { position: relati
 html.hw-h3-home .hw-h3 .shelf.clay-rail .books.books--cin { align-items: flex-start; padding-top: 0; transform: none; gap: max(12px, calc((100cqw - 28px - 7 * var(--cw, 156px)) / 6)); }
 html.hw-h3-home .hw-h3 .books--cin .bk-col :is(.cap, .ad-cap) { width: 100%; flex: none; display: block; padding: calc(var(--ledge-height, 16px) + 5px) 2px 0; overflow: visible; }
 html.hw-h3-home .hw-h3 .books--cin .cap-stats { flex-wrap: nowrap; gap: 7px; margin-top: 6px; }
-html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank { --pt: var(--ledge-top, 3px); --ph: var(--ledge-height, 16px); height: var(--ph) !important; margin: 0 !important; }
-html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .top { height: var(--pt); background: linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 84%, var(--ledge-edge))); border-bottom: 2px solid var(--ledge-edge); clip-path: none; }
-html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank .lip { top: var(--pt); bottom: 0; height: auto; background: linear-gradient(180deg, var(--ledge), var(--ledge-shade) 78%, var(--ledge-drop)); border-radius: 0 0 var(--r-plank) var(--r-plank); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 24%, transparent), 0 8px 16px var(--shade-clay); }
+html.hw-h3-home .hw-h3 .shelf.clay-rail .cplank { --pt: var(--ledge-top, 4px); --ph: var(--ledge-height, 16px); height: var(--ph) !important; margin: 0 !important; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .rail-track > .cplank { position: absolute; left: 0; right: 0; top: calc(13px + (var(--cw, 156px) * 3 / 2)); bottom: auto; width: auto; max-width: none; min-width: 0; z-index: 1; }
 html.hw-h3-home .hw-h3 .shelf.clay-rail:not(.ssh) .books--cin { position: relative; z-index: 2; }
 html.hw-h3-home .hw-h3 .shelf.ssh.clay-rail .cspr { padding: 24px 7px 0; margin: 0; }
@@ -653,4 +663,57 @@ html.hw-h3-home .hw-h3 #upd .lnk {
     min-height: 0 !important;
     overflow: hidden;
   }
+}
+
+/* Spine display story shelf hover/focus tooltip (portal to body so overflow-x never clips) */
+.hw-spine-tip {
+  position: fixed;
+  z-index: 9990;
+  transform: translate(-50%, -100%);
+  max-width: 240px;
+  padding: 8px 11px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  box-shadow: var(--raised), 0 10px 24px color-mix(in srgb, var(--shade-clay) 70%, transparent);
+  color: var(--text);
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  animation: hw-spine-tip-in 120ms ease-out;
+}
+.hw-spine-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
+  border-right: 1px solid var(--cline);
+  border-bottom: 1px solid var(--cline);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.hw-spine-tip__title {
+  font: 700 15px/1.15 var(--disp);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hw-spine-tip__author {
+  font: italic 400 12px/1.25 var(--acc);
+  color: var(--muted);
+}
+.hw-spine-tip__meta {
+  font: 600 11px/1.2 var(--ui);
+  color: var(--clink);
+  margin-top: 2px;
+}
+@keyframes hw-spine-tip-in {
+  from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)); }
+  to { opacity: 1; transform: translate(-50%, -100%); }
 }

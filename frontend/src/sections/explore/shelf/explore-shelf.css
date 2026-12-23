@@ -105,7 +105,7 @@ html.hw-e7-explore .hw-e7-nb {
   color: var(--pri-ink) !important;
 }
 
-/* Same 1344 content column as Home (.W / --h3-plank-w with 48px edge). */
+/* Full fluid Explore content column (--h3-plank-w up to 2464px). */
 .hw-e7-w {
   position: relative;
   z-index: 1;
@@ -442,10 +442,10 @@ html.hw-e7-explore .hw-e7-nb {
 .hw-e7-shelf-rail {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 9), minmax(0, 1fr));
   grid-auto-rows: auto 26px auto;
-  column-gap: var(--grid-gap, 24px);
-  --pad: 12px;
+  column-gap: var(--grid-gap, 16px);
+  --pad: 10px;
   padding-inline: var(--pad);
   width: 100%;
   max-width: 100%;
@@ -472,130 +472,6 @@ html.hw-e7-explore .hw-e7-nb {
   grid-row: 3;
   padding: 0 2px;
   min-width: 0;
-}
-/* Explore v3: physical Clay shelf planks + 4 larger book-and-blurb slots per shelf */
-.hw-e7-shelf-rail--v3 {
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  grid-auto-rows: auto 24px auto;
-  column-gap: var(--grid-gap, 30px);
-  --pad: 24px;
-  padding-inline: var(--pad);
-}
-.hw-e7-card--v3 {
-  display: grid;
-  grid-row: span 3;
-  grid-template-rows: subgrid;
-  min-width: 0;
-}
-.hw-e7-slot {
-  grid-row: 1;
-  display: grid;
-  grid-template-columns: 146px minmax(0, 1fr);
-  gap: 18px;
-  align-items: end;
-  min-width: 0;
-  z-index: 3;
-}
-.hw-e7-slot__cov {
-  width: 146px;
-  --cw: 146px;
-}
-.hw-h3 .hw-e7-card--v3 .hw-e7-slot__cov .bk {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-}
-.hw-h3 .hw-e7-card--v3 .hw-e7-slot__cov .bk .cov {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-}
-/* Adjacent details already show blurb/meta — suppress redundant hover text overlay on jacket art */
-.hw-h3 .hw-e7-card--v3 .bk .ov {
-  display: none !important;
-}
-.hw-e7-slot__info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding-bottom: 12px;
-}
-.hw-e7-slot__genre {
-  font: 600 13px/1.2 var(--h3-ui);
-  color: var(--clink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hw-e7-slot__title {
-  font: 600 23px/1.08 var(--disp, var(--h3-disp));
-  color: var(--h3-text);
-  text-decoration: none;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.hw-e7-slot__title:hover {
-  color: var(--clink);
-}
-.hw-e7-slot__author {
-  font: italic 400 14px/1.2 var(--acc, var(--h3-acc));
-  color: var(--h3-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hw-e7-slot__blurb {
-  margin: 3px 0 0;
-  font: 400 13.5px/1.48 var(--acc, var(--h3-acc));
-  color: var(--h3-faint);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.hw-e7-plate {
-  position: relative;
-  z-index: 4;
-  grid-row: 3;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  padding-top: 6px;
-}
-.hw-h3 .hw-e7-plate .cap-stats {
-  margin-top: 0;
-  gap: 8px 14px;
-}
-.hw-h3 .hw-e7-plate .cap-stat {
-  color: var(--h3-muted);
-}
-@media (max-width: 1180px) {
-  .hw-e7-slot {
-    grid-template-columns: 132px minmax(0, 1fr);
-    gap: 16px;
-  }
-  .hw-e7-slot__cov {
-    width: 132px;
-    --cw: 132px;
-  }
-}
-@media (max-width: 720px) {
-  .hw-e7-shelf-rail--v3 {
-    --pad: 14px;
-    column-gap: 16px;
-  }
-  .hw-e7-slot {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 14px;
-  }
-  .hw-e7-slot__cov {
-    width: 112px;
-    --cw: 112px;
-  }
 }
 html.hw-e7-explore .hw-h3 .hw-e7-shelf-rail .hw-e7-plank {
   position: absolute;

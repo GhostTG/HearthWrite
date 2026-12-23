@@ -586,6 +586,36 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $cosmetic_uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
         $cosmetic_exclusive = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['exclusive_label'] ?? '') : '';
 
+        // Resolve live v3 modular cosmetics (individual equipped items override active Grand Bundle)
+        $eq_map = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($uid) : [];
+        $pack_style_map = [
+            'cozy-meadow' => 'cozy',
+            'pastel-cliffs' => 'pastel',
+            'pixel-dusk' => 'pixel',
+            'celestial-astrolabe' => 'celestial',
+            'botanical-herbarium' => 'botanical',
+            'neon-outrun' => 'neon',
+            'gothic-ash' => 'gothic',
+            'first-hearth' => 'cozy',
+        ];
+        $pack_id_cur = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['id'] ?? '') : '';
+        $pack_style_default = $pack_style_map[$pack_id_cur] ?? '';
+
+        $cos_backdrop_url = (string) ($eq_map['profile_backdrop']['image_url'] ?? $eq_map['profile_backdrop']['meta']['image_url'] ?? '');
+        if ($cos_backdrop_url === '' && is_array($cosmetic_pack) && !empty($cosmetic_pack['atmosphere']['url'])) {
+            $cos_backdrop_url = (string) $cosmetic_pack['atmosphere']['url'];
+        }
+        $cos_container_style = sanitize_key((string) ($eq_map['container_style']['meta']['style'] ?? $pack_style_default));
+        $cos_nameplate_style = sanitize_key((string) ($eq_map['nameplate_kit']['meta']['style'] ?? $pack_style_default));
+        $cos_epithet = trim((string) ($eq_map['nameplate_kit']['meta']['epithet'] ?? ''));
+        $cos_shelf_style = sanitize_key((string) ($eq_map['shelf_style']['meta']['style'] ?? $pack_style_default));
+        $cos_spotlight_style = sanitize_key((string) ($eq_map['spotlight_fx']['meta']['style'] ?? $pack_style_default));
+        $cos_cursor_url = (string) ($eq_map['interaction_fx']['image_url'] ?? $eq_map['interaction_fx']['meta']['image_url'] ?? '');
+        if ($cos_cursor_url === '' && is_array($cosmetic_pack) && !empty($cosmetic_pack['cursor']['url'])) {
+            $cos_cursor_url = (string) $cosmetic_pack['cursor']['url'];
+        }
+        $cos_cursor_style = sanitize_key((string) ($eq_map['interaction_fx']['meta']['style'] ?? $pack_style_default));
+
         $box_layout = function_exists('hw_profile_box_layout_get')
             ? hw_profile_box_layout_get($uid)
             : [
@@ -593,15 +623,24 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                 'author' => ['featured', 'streak', 'latest', 'published', 'note', 'seals', 'prompts'],
                 'hidden' => [],
             ];
-        $banner_has_media = !empty($banner['has_media']) && !empty($banner['url']);
+        $effective_banner_url = $cos_backdrop_url !== '' ? $cos_backdrop_url : (!empty($banner['has_media']) ? (string) ($banner['url'] ?? '') : '');
+        $banner_has_media = $effective_banner_url !== '';
         $banner_veil = sanitize_html_class((string) ($banner['veil'] ?? 'medium'));
 
         ob_start();
         ?>
-        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]">
+        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]"<?php
+            if ($cos_backdrop_url !== '') { echo ' data-cos-backdrop="1"'; }
+            if ($cos_container_style !== '') { echo ' data-cos-container="' . esc_attr($cos_container_style) . '"'; }
+            if ($cos_nameplate_style !== '') { echo ' data-cos-nameplate="' . esc_attr($cos_nameplate_style) . '"'; }
+            if ($cos_shelf_style !== '') { echo ' data-cos-shelf="' . esc_attr($cos_shelf_style) . '"'; }
+            if ($cos_spotlight_style !== '') { echo ' data-cos-spotlight="' . esc_attr($cos_spotlight_style) . '"'; }
+            if ($cos_cursor_url !== '') { echo ' data-cos-cursor="' . esc_url($cos_cursor_url) . '"'; }
+            if ($cos_cursor_style !== '') { echo ' data-cos-cursor-style="' . esc_attr($cos_cursor_style) . '"'; }
+        ?>>
         <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?><?php echo $banner_has_media ? ' has-media' : ''; ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>" data-banner-veil="<?php echo esc_attr($banner_veil); ?>">
             <?php if ($banner_has_media) : ?>
-                <img class="steam-bg-media" src="<?php echo esc_url((string) $banner['url']); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
+                <img class="steam-bg-media" src="<?php echo esc_url($effective_banner_url); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
             <?php else : ?>
                 <img class="steam-bg-media" src="" alt="" hidden>
                 <div class="steam-bg-art" aria-hidden="true">
@@ -631,6 +670,11 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                             <div class="steam-head__title-row">
                                 <h1 class="pf-name steam-name<?php echo $cosmetic_uname_fx !== '' ? ' hw-uname--' . esc_attr(sanitize_html_class($cosmetic_uname_fx)) : ''; ?>"><?php echo esc_html((string) $user->display_name); ?></h1>
                                 <?php echo $cosmetic_badge_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php if ($cos_epithet !== '') : ?>
+                                    <span class="hw-cos-epithet-pill" data-hw-cos-epithet><?php echo esc_html($cos_epithet); ?></span>
+                                <?php else : ?>
+                                    <span class="hw-cos-epithet-pill" data-hw-cos-epithet hidden></span>
+                                <?php endif; ?>
                                 <?php if ($cosmetic_exclusive !== '') : ?>
                                     <span class="hw-pack-founder-tag">✦ <?php echo esc_html($cosmetic_exclusive); ?></span>
                                 <?php endif; ?>

@@ -6,6 +6,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: visible;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
   will-change: transform;
 }
@@ -14,6 +15,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base, var(--well))) 56%, transparent));

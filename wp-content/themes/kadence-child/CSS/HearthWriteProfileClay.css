@@ -956,10 +956,11 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
 .hw-profile-hybrid .steam-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) 284px;
-  gap: 24px 32px;
+  gap: 24px 36px;
   align-items: center;
-  padding-bottom: 24px;
+  padding: 12px 8px 28px;
   border-bottom: 1px solid var(--cline);
+  overflow: visible;
 }
 
 .hw-profile-hybrid .steam-av,
@@ -972,6 +973,10 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   background: var(--control) !important;
   box-shadow: var(--clay-press), 0 10px 24px color-mix(in srgb, var(--shade-clay) 75%, transparent) !important;
   flex: none;
+}
+.hw-profile-hybrid .steam-av.has-cosmetic-frame,
+.hw-profile-hybrid .steam-av.pf-av.has-cosmetic-frame {
+  margin: 36px 40px 32px 36px !important;
 }
 
 .hw-profile-hybrid .steam-av .pf-av-in {

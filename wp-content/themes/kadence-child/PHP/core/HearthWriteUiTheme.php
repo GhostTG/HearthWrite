@@ -49,6 +49,18 @@ if (!function_exists('hw_ui_theme_catalog')) {
                 'free' => true,
                 'attributes' => ['True-black palette', 'Diamond lattice wall', 'Volcanic basalt shelves', 'Eclipse Valley window', 'Basalt pillar candle'],
             ],
+            'alabaster' => [
+                'label' => __('Alabaster (True White)', 'default'),
+                'blurb' => __('Pure white gallery backdrop, woven plaster-linen wall, honed Carrara marble shelves, sunlit alpine window, and porcelain tea vessel.', 'default'),
+                'swatch' => [
+                    'bg' => '#ffffff',
+                    'accent' => '#b85c3a',
+                    'text' => '#161412',
+                ],
+                'window_url' => $win . 'alabaster-gallery.svg',
+                'free' => true,
+                'attributes' => ['True-white palette', 'Gallery linen wall', 'Carrara marble shelves', 'Sunlit alpine window', 'Porcelain tea vessel'],
+            ],
             'midnight' => [
                 'label' => __('Midnight Slate', 'default'),
                 'blurb' => __('Blue-charcoal backdrop, editorial blueprint grid, brushed gunmetal shelves, rainy harbor skyline window, and desk hourglass.', 'default'),
@@ -164,7 +176,7 @@ if (!function_exists('hw_ui_scheme_default')) {
      */
     function hw_ui_scheme_default($theme = 'ember') {
         $theme = hw_ui_theme_sanitize($theme);
-        return $theme === 'ember' ? 'light' : 'dark';
+        return in_array($theme, ['ember', 'alabaster'], true) ? 'light' : 'dark';
     }
 }
 
@@ -222,6 +234,7 @@ if (!function_exists('hw_ui_theme_color_hex')) {
         $map = [
             'botanical' => ['dark' => '#0e1713', 'light' => '#e7ede5'],
             'obsidian'  => ['dark' => '#060608', 'light' => '#060608'],
+            'alabaster' => ['dark' => '#ffffff', 'light' => '#ffffff'],
             'midnight'  => ['dark' => '#0e131b', 'light' => '#e4eaf2'],
         ];
         if (isset($map[$theme][$scheme])) {
@@ -281,7 +294,7 @@ if (!function_exists('hw_ui_theme_guest_get')) {
         if ($key === 'cinder') {
             return 'ember';
         }
-        return in_array($key, ['ember', 'obsidian', 'midnight', 'botanical'], true) ? $key : '';
+        return in_array($key, ['ember', 'obsidian', 'alabaster', 'midnight', 'botanical'], true) ? $key : '';
     }
 }
 
@@ -353,6 +366,13 @@ if (!function_exists('hw_ui_theme_part_items')) {
                 'shelf' => __('Volcanic Basalt Shelves', 'default'),
                 'window' => __('Eclipse Valley Window', 'default'),
                 'prop' => __('Basalt Pillar Candle', 'default'),
+            ],
+            'alabaster' => [
+                'palette' => __('True-White Palette', 'default'),
+                'pattern' => __('Gallery Linen Wall', 'default'),
+                'shelf' => __('Carrara Marble Shelves', 'default'),
+                'window' => __('Sunlit Alpine Window', 'default'),
+                'prop' => __('Porcelain Tea Vessel', 'default'),
             ],
             'midnight' => [
                 'palette' => __('Midnight Slate Palette', 'default'),
@@ -598,6 +618,8 @@ add_filter('language_attributes', static function ($output) {
             }
             if ($theme === 'obsidian') {
                 $scheme = 'dark';
+            } elseif ($theme === 'alabaster') {
+                $scheme = 'light';
             }
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended

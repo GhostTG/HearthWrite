@@ -299,7 +299,7 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   z-index: 2;
 }
 .hw-h3 .gs-plank .hw-shelf-bracket {
-  transform: scale(0.58);
+  transform: scale(0.44);
   transform-origin: top left;
 }
 .hw-h3 .gs-plank .hw-shelf-bracket--right {

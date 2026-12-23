@@ -841,6 +841,29 @@ add_filter('body_class', 'hw_global_nav_body_class');
    MARKUP
 ============================================================ */
 
+if (!function_exists('hw_communities_visible')) {
+    /**
+     * Hide Communities nav & public hub until the community is large enough.
+     * Re-enable by defining HW_COMMUNITIES_VISIBLE as true or filtering 'hw_communities_visible'.
+     */
+    function hw_communities_visible() {
+        $default = defined('HW_COMMUNITIES_VISIBLE') ? (bool) HW_COMMUNITIES_VISIBLE : false;
+        return (bool) apply_filters('hw_communities_visible', $default);
+    }
+}
+
+add_action('template_redirect', static function () {
+    if (is_admin() || hw_communities_visible() || current_user_can('manage_options')) {
+        return;
+    }
+    $is_comm = (function_exists('hw_communities_is_page') && hw_communities_is_page())
+        || hw_global_nav_is_active('/communities/', 'communities');
+    if ($is_comm) {
+        wp_safe_redirect(home_url('/explore/'), 302);
+        exit;
+    }
+}, 5);
+
 function hw_render_global_nav() {
     if (!hw_global_nav_should_render()) {
         return;
@@ -856,10 +879,11 @@ function hw_render_global_nav() {
         ? hw_profile_display_mode_get($user_id)
         : 'reader';
 
-    $social_items = [
-        ['label' => __('Communities', 'default'), 'path' => '/communities/', 'slug' => 'communities', 'url' => $urls['communities']],
-        ['label' => __('Jobs Board', 'default'), 'path' => '/job-board/', 'slug' => 'job-board', 'url' => $urls['job_board']],
-    ];
+    $social_items = [];
+    if (hw_communities_visible()) {
+        $social_items[] = ['label' => __('Communities', 'default'), 'path' => '/communities/', 'slug' => 'communities', 'url' => $urls['communities']];
+    }
+    $social_items[] = ['label' => __('Jobs Board', 'default'), 'path' => '/job-board/', 'slug' => 'job-board', 'url' => $urls['job_board']];
     $social_active = hw_global_nav_any_active($social_items) || hw_global_nav_is_active('/social/', 'social');
 
     $more_items = [
@@ -909,6 +933,7 @@ function hw_render_global_nav() {
                     <a href="<?php echo esc_url($urls['collections']); ?>" class="<?php echo $collections_on ? 'on' : ''; ?>" <?php echo $collections_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Collections', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['library']); ?>" class="<?php echo $library_on ? 'on' : ''; ?>" <?php echo $library_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Library', 'default'); ?></a>
                     <a href="<?php echo esc_url($urls['cosmetics']); ?>" class="<?php echo $shop_on ? 'on' : ''; ?>" <?php echo $shop_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Shop', 'default'); ?></a>
+                    <?php if (hw_communities_visible()) : ?>
                     <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
                         <a
                             href="#social"
@@ -929,6 +954,11 @@ function hw_render_global_nav() {
                             </div>
                         </div>
                     </div>
+                    <?php else :
+                        $job_board_on = hw_global_nav_is_active('/job-board/', 'job-board');
+                        ?>
+                        <a href="<?php echo esc_url($urls['job_board']); ?>" class="<?php echo $job_board_on ? 'on' : ''; ?>" <?php echo $job_board_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Jobs Board', 'default'); ?></a>
+                    <?php endif; ?>
                     <div class="wnav-item" data-hw-nav-menu data-hw-nav-menu-mode="toggle">
                         <a
                             href="#more"

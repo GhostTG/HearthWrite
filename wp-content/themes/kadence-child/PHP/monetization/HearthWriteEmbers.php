@@ -660,7 +660,7 @@ if (!function_exists('hw_embers_render_wallet_card')) {
             <div class="hw-embers-wallet__balances">
                 <p class="hw-embers-wallet__balance" aria-live="polite">
                     <?php if (function_exists('hw_icon')) : ?>
-                        <span class="hw-embers-wallet__glyph" aria-hidden="true"><?php echo hw_icon('fire'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                        <span class="hw-embers-wallet__glyph" aria-hidden="true"><?php echo hw_icon('ember'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                     <?php endif; ?>
                     <span class="hw-embers-wallet__num" data-hw-embers-balance><?php echo esc_html((string) $balance); ?></span>
                     <span class="hw-embers-wallet__unit"><?php echo esc_html(hw_embers_label(true)); ?></span>

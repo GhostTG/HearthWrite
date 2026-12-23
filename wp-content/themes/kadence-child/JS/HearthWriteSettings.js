@@ -140,24 +140,34 @@
       };
     }
 
-    function paintSite(pack, scheme, motion) {
+    function paintSite(pack, scheme, motion, resolvedParts) {
       var html = document.documentElement;
-      html.setAttribute('data-hw-theme', pack === 'cinder' ? 'ember' : pack);
+      var normalized = pack === 'cinder' ? 'ember' : (pack || 'ember');
+      html.setAttribute('data-hw-theme', normalized);
+      ['palette', 'pattern', 'shelf', 'window', 'prop'].forEach(function (pk) {
+        html.setAttribute('data-hw-theme-' + pk, (resolvedParts && resolvedParts[pk]) || normalized);
+      });
       if (motion === 'on' || motion === 'reduced') {
         html.setAttribute('data-hw-motion', motion);
       }
-      if (scheme !== 'dark' && scheme !== 'light') return;
-      html.setAttribute('data-hw-scheme', scheme);
-      html.setAttribute('data-hw-palette', scheme);
-      html.setAttribute('data-theme', scheme);
-      try {
-        window.localStorage.setItem('hw:sitePalette', scheme);
-      } catch (err) {}
-      var sw = document.querySelector('[data-hw-wnav-switch]');
-      if (sw) {
-        sw.classList.toggle('is-night', scheme === 'dark');
-        sw.classList.toggle('is-day', scheme !== 'dark');
-        sw.setAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false');
+      if (scheme === 'dark' || scheme === 'light') {
+        html.setAttribute('data-hw-scheme', scheme);
+        html.setAttribute('data-hw-palette', scheme);
+        html.setAttribute('data-theme', scheme);
+        try {
+          window.localStorage.setItem('hw:sitePalette', scheme);
+        } catch (err) {}
+        var sw = document.querySelector('[data-hw-wnav-switch]');
+        if (sw) {
+          sw.classList.toggle('is-night', scheme === 'dark');
+          sw.classList.toggle('is-day', scheme !== 'dark');
+          sw.setAttribute('aria-checked', scheme === 'dark' ? 'true' : 'false');
+        }
+      }
+      if (typeof window.__hwSyncThemeColor === 'function') {
+        window.requestAnimationFrame(function () {
+          window.__hwSyncThemeColor();
+        });
       }
     }
 
@@ -251,29 +261,42 @@
     root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var key = btn.getAttribute('data-hw-settings-equip-theme') || 'ember';
+        var html = document.documentElement;
+        var prevTheme = html.getAttribute('data-hw-theme') || 'ember';
+        var prevScheme = html.getAttribute('data-hw-scheme') || '';
+        var prevParts = {};
+        ['palette', 'pattern', 'shelf', 'window', 'prop'].forEach(function (pk) {
+          prevParts[pk] = html.getAttribute('data-hw-theme-' + pk) || prevTheme;
+        });
+
+        // Apply immediately on click so the page switches theme live without reloading
+        var forcedScheme = key === 'obsidian' ? 'dark' : (key === 'alabaster' ? 'light' : '');
+        paintSite(key, forcedScheme, '');
+
         var payload = { theme: key };
-        if (key === 'obsidian') {
-          payload.scheme = 'dark';
+        if (forcedScheme) {
+          payload.scheme = forcedScheme;
         }
         btn.disabled = true;
         setMsg('appearance', 'Saving…', true);
         post('hw_ui_theme_save', payload)
           .then(function (json) {
             if (!json || !json.success) {
+              paintSite(prevTheme, prevScheme, '', prevParts);
               btn.disabled = false;
               setMsg('appearance', (json && json.data && json.data.message) || i18n.error || 'Could not save.', false);
               return;
             }
             var savedTheme = (json.data && json.data.theme) || key;
-            var nextScheme = key === 'obsidian' ? 'dark' : ((json.data && json.data.scheme) || '');
-            paintSite(savedTheme, nextScheme);
+            var nextScheme = forcedScheme || ((json.data && json.data.scheme) || '');
+            paintSite(savedTheme, nextScheme, '', json.data && json.data.resolved);
 
             /* Keep Dark/Light color-mode tiles paired with the newly equipped theme pack */
             appearanceForm.querySelectorAll('[data-hw-settings-theme]').forEach(function (radio) {
               if (radio.value === 'dark' || radio.value === 'light') {
                 radio.setAttribute('data-pack', savedTheme);
               }
-              if (nextScheme === 'dark' && radio.value === 'dark') {
+              if ((nextScheme === 'dark' && radio.value === 'dark') || (nextScheme === 'light' && radio.value === 'light')) {
                 radio.checked = true;
               }
             });
@@ -304,12 +327,15 @@
         var part = input.getAttribute('data-hw-settings-part-toggle');
         if (!part) return;
         var val = input.checked ? '1' : '0';
-        document.documentElement.setAttribute('data-hw-theme-' + part, val);
+        var curTheme = document.documentElement.getAttribute('data-hw-theme') || 'ember';
+        document.documentElement.setAttribute('data-hw-theme-' + part, input.checked ? curTheme : 'ember');
         var payload = {};
         payload[part] = val;
         post('hw_ui_theme_parts_save', payload).then(function (res) {
           if (!res || !res.success) {
             setMsg('appearance', (res && res.data && res.data.message) || i18n.error || 'Could not save.', false);
+          } else if (res.data && res.data.resolved && res.data.resolved[part]) {
+            document.documentElement.setAttribute('data-hw-theme-' + part, res.data.resolved[part]);
           }
         });
       });

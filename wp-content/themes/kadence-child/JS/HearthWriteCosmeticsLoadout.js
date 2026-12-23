@@ -530,23 +530,33 @@
     scope.querySelectorAll("[data-hw-pick-room]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-hw-pick-room") || "ember";
+        var html = document.documentElement;
+        html.setAttribute("data-hw-theme", key);
+        ["palette", "pattern", "shelf", "window", "prop"].forEach(function (pk) {
+          html.setAttribute("data-hw-theme-" + pk, key);
+        });
+        if (key === "obsidian" || key === "alabaster") {
+          var forced = key === "obsidian" ? "dark" : "light";
+          html.setAttribute("data-theme", forced);
+          html.setAttribute("data-hw-palette", forced);
+          html.setAttribute("data-hw-scheme", forced);
+          try { localStorage.setItem("hw:sitePalette", forced); } catch (e) {}
+        }
+        if (typeof window.__hwSyncThemeColor === "function") {
+          window.requestAnimationFrame(function () { window.__hwSyncThemeColor(); });
+        }
         var payload = { theme: key };
         if (key === "obsidian") payload.scheme = "dark";
+        if (key === "alabaster") payload.scheme = "light";
         post("hw_ui_theme_save", payload).then(function (res) {
           if (!res || !res.success) {
             showMsg((res && res.data && res.data.message) || "Could not save theme.", false);
             return;
           }
-          var html = document.documentElement;
-          html.setAttribute("data-hw-theme", key);
-          ["palette", "pattern", "shelf", "window", "prop"].forEach(function (pk) {
-            html.setAttribute("data-hw-theme-" + pk, key);
-          });
-          if (key === "obsidian") {
-            html.setAttribute("data-theme", "dark");
-            html.setAttribute("data-hw-palette", "dark");
-            html.setAttribute("data-hw-scheme", "dark");
-            try { localStorage.setItem("hw:sitePalette", "dark"); } catch (e) {}
+          if (res.data && res.data.resolved) {
+            Object.keys(res.data.resolved).forEach(function (pk) {
+              html.setAttribute("data-hw-theme-" + pk, res.data.resolved[pk]);
+            });
           }
           showMsg((cfg.i18n && cfg.i18n.equipped) || "Equipped.", true);
           refreshLoadout(activeDrawerSlot);

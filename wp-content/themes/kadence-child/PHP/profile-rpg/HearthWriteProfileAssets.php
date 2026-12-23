@@ -89,6 +89,24 @@ if (!function_exists('hw_profile_enqueue_assets')) {
                 (string) filemtime($clay_css)
             );
         }
+        $arch_css = trailingslashit($dir) . 'assets/cosmetics/archetypes.css';
+        if (is_readable($arch_css)) {
+            wp_enqueue_style(
+                'hw-profile-cosmetics-archetypes',
+                trailingslashit($uri) . 'assets/cosmetics/archetypes.css',
+                ['hw-profile-clay'],
+                'v3-' . (string) filemtime($arch_css)
+            );
+        }
+        $cos_prof_css = trailingslashit($dir) . 'CSS/HearthWriteCosmeticsProfile.css';
+        if (is_readable($cos_prof_css)) {
+            wp_enqueue_style(
+                'hw-profile-cosmetics-v3',
+                trailingslashit($uri) . 'CSS/HearthWriteCosmeticsProfile.css',
+                ['hw-profile-clay', 'hw-profile-cosmetics-archetypes'],
+                'v3-' . (string) filemtime($cos_prof_css)
+            );
+        }
         if (is_readable($js)) {
             wp_enqueue_script(
                 'hw-profile',

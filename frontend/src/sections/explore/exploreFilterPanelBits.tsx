@@ -52,12 +52,26 @@ export function ClaySlider({
   onChange: (value: number) => void;
 }) {
   const span = max > min ? max - min : 1;
+  const pct = Math.min(100, Math.max(0, ((value - min) / span) * 100));
   const at = (n: number) => `${((n - min) / span) * 100}%`;
   return (
     <div className="hw-e7-slider">
       <div className="hw-e7-slider__range">
         <span className="hw-e7-slider__track" />
-        <span className="hw-e7-slider__fill" style={{ width: at(value) }} />
+        <span className="hw-e7-slider__fill" style={{ width: `${pct}%` }} />
+        <span className="hw-e7-slider__dots" aria-hidden="true">
+          {ticks.map((tick, i) => {
+            const stopVal = min + (span * i) / Math.max(1, ticks.length - 1);
+            const passed = value >= stopVal - 0.001;
+            return (
+              <i
+                key={tick}
+                className={passed ? "is-passed" : undefined}
+                style={{ left: at(stopVal) }}
+              />
+            );
+          })}
+        </span>
         <input
           type="range"
           min={min}
@@ -70,11 +84,22 @@ export function ClaySlider({
         />
       </div>
       <div className="hw-e7-slider__ticks" aria-hidden="true">
-        {ticks.map((tick, i) => (
-          <span key={tick} style={{ left: at(min + (span * i) / Math.max(1, ticks.length - 1)) }}>
-            {tick}
-          </span>
-        ))}
+        {ticks.map((tick, i) => {
+          const stopVal = min + (span * i) / Math.max(1, ticks.length - 1);
+          const isCurrent = Math.abs(value - stopVal) < 0.01;
+          return (
+            <button
+              key={tick}
+              type="button"
+              tabIndex={-1}
+              className={`hw-e7-slider__tick${isCurrent ? " is-on" : ""}`}
+              style={{ left: at(stopVal) }}
+              onClick={() => onChange(stopVal)}
+            >
+              {tick}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
