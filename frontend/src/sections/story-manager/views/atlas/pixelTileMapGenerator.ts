@@ -758,9 +758,12 @@ export function renderPixelCityMap(
       if (pool === kit.residential && rng() < 0.14) continue;
 
       markFootprint(grid, c, r, spec.tw, spec.th);
-      const cx = (c + spec.tw * 0.5) * TILE;
+      // Nudge East/West & South-facing buildings flush up to their fronting street curb!
+      const curbNudgeX = roadSide === "east" ? TILE * 0.28 : roadSide === "west" ? -TILE * 0.28 : 0;
+      const curbNudgeY = roadSide === "south" ? TILE * 0.10 : 0;
+      const cx = (c + spec.tw * 0.5) * TILE + curbNudgeX;
       // Anchor tall 3-row hero buildings in their lower 2 rows so spires rise cleanly into their reserved north tile
-      const cy = spec.th >= 3 ? (r + spec.th - 1.15) * TILE : (r + spec.th * 0.5) * TILE;
+      const cy = (spec.th >= 3 ? (r + spec.th - 1.15) * TILE : (r + spec.th * 0.5) * TILE) + curbNudgeY;
       const finalEastSlug = `${spec.slug}-e`;
       const useEastVariant =
         (roadSide === "east" || roadSide === "west") &&
@@ -823,21 +826,27 @@ export function renderPixelCityMap(
         if (!isStraightH && !isStraightV) continue;
         if (rng() > 0.14) continue;
         const vSlug = pick(kit.vehicles);
-        // True two-way lane traffic: alternate East/West on horizontal roads & North/South on vertical roads
+        // Use TRUE 3D rotated upright vehicle sprites (rotRad = 0 always — zero sky-tilted 2D rotations!)
         const reverseDir = rng() < 0.5;
-        const laneOffset = 4;
+        const laneOffset = 3;
         const vx = c * TILE + TILE * 0.5 + (isStraightV ? (reverseDir ? -laneOffset : laneOffset) : 0);
         const vy = r * TILE + TILE * 0.5 + (isStraightH ? (reverseDir ? -laneOffset : laneOffset) : 0);
-        const rotRad = isStraightH
-          ? (reverseDir ? -Math.PI * 0.5 : Math.PI * 0.5)
-          : (reverseDir ? Math.PI : 0);
+        const eastSlug = `${vSlug}-e`;
+        const northSlug = `${vSlug}-n`;
+        const hasEast = getPixelAtlasTileCanvas(genre, eastSlug, 32) !== null;
+        const hasNorth = getPixelAtlasTileCanvas(genre, northSlug, 32) !== null;
+        const finalVSlug = isStraightH
+          ? (hasEast ? eastSlug : vSlug)
+          : (reverseDir && hasNorth ? northSlug : vSlug);
+        const finalFlipX = isStraightH ? reverseDir : false;
         sprites.push({
           genre,
-          slug: vSlug,
+          slug: finalVSlug,
           x: vx,
           y: vy,
           scaleMul: 0.62,
-          rotRad,
+          rotRad: 0,
+          flipX: finalFlipX,
           layer: "prop",
         });
         placedVehicles++;

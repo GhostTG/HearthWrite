@@ -508,34 +508,43 @@ export function drawCrispPixelRoadTile(
     interiors:    { base: "#9b9384", alt: "#8d8577", mortar: "#6c655a", curb: "#b4ac9c", curbDark: "#534d44" },
   };
   const st = styles[genre];
-  const m = isPlaza ? 0 : 3; // 3px verge inset on non-connected sides
-  const left = hasW || isPlaza ? 0 : m;
-  const right = hasE || isPlaza ? size : size - m;
-  const top = hasN || isPlaza ? 0 : m;
-  const bot = hasS || isPlaza ? size : size - m;
-  const w = right - left;
-  const h = bot - top;
+  const m = isPlaza ? 0 : 3; // 3px verge inset -> 26px road width everywhere (including junctions!)
+  const hLeft = hasW ? 0 : m;
+  const hRight = hasE ? size : size - m;
+  const vTop = hasN ? 0 : m;
+  const vBot = hasS ? size : size - m;
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
+  // Clip strictly to the exact union of connected road arms (keeping 3x3 corner grass notches intact!)
+  ctx.beginPath();
+  if (isPlaza) {
+    ctx.rect(x, y, size, size);
+  } else {
+    // Center core (always 26x26) + horizontal arm + vertical arm
+    ctx.rect(x + hLeft, y + m, hRight - hLeft, size - m * 2);
+    ctx.rect(x + m, y + vTop, size - m * 2, vBot - vTop);
+  }
+  ctx.clip();
+
   // 1) Crisp stone/asphalt base fill
   ctx.fillStyle = st.base;
-  ctx.fillRect(x + left, y + top, w, h);
+  ctx.fillRect(x, y, size, size);
 
   // 2) Genre-authentic pixel texture (zero Moire!)
   if (genre === "fantasy" || genre === "historical" || genre === "interiors") {
     // Staggered 8x6 cobblestone ashlar pattern at crisp 2px pixel scale
     const bw = 8;
     const bh = 6;
-    for (let ry = top; ry < bot; ry += bh) {
+    for (let ry = 0; ry < size; ry += bh) {
       const rowIdx = Math.floor(ry / bh);
       const xOff = (rowIdx & 1) * 4;
-      for (let rx = left - xOff; rx < right; rx += bw) {
-        const bx = Math.max(left, rx);
-        const ex = Math.min(right, rx + bw);
+      for (let rx = -xOff; rx < size; rx += bw) {
+        const bx = Math.max(0, rx);
+        const ex = Math.min(size, rx + bw);
         const by = ry;
-        const ey = Math.min(bot, ry + bh);
+        const ey = Math.min(size, ry + bh);
         if (ex - bx < 2 || ey - by < 2) continue;
         const hash = ((Math.floor((x + rx) / bw) * 37 + Math.floor((y + ry) / bh) * 17) & 3);
         ctx.fillStyle = hash === 0 ? st.alt : st.base;
@@ -548,16 +557,14 @@ export function drawCrispPixelRoadTile(
     }
   } else if (genre === "contemporary" || genre === "scifi") {
     // Crisp asphalt / deck seams + dashed centerline on straight runs
-    ctx.fillStyle = st.mortar;
-    ctx.fillRect(x + left, y + top + Math.floor(h * 0.5), w, 1);
     if (!isPlaza && st.lane) {
       ctx.fillStyle = st.lane;
-      const horiz = (hasE || hasW) && !(hasN && hasS);
-      const vert = (hasN || hasS) && !(hasE && hasW);
-      if (horiz && !vert) {
+      const horiz = (hasE || hasW) && !(hasN || hasS);
+      const vert = (hasN || hasS) && !(hasE || hasW);
+      if (horiz) {
         ctx.fillRect(x + 4, y + Math.floor(size * 0.5) - 1, 8, 2);
         ctx.fillRect(x + 20, y + Math.floor(size * 0.5) - 1, 8, 2);
-      } else if (vert && !horiz) {
+      } else if (vert) {
         ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 4, 2, 8);
         ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 20, 2, 8);
       }
@@ -565,29 +572,69 @@ export function drawCrispPixelRoadTile(
   } else {
     // Post-apoc cracked weathered concrete slabs
     ctx.fillStyle = st.alt;
-    ctx.fillRect(x + left + 2, y + top + 2, Math.max(2, w - 4), Math.max(2, Math.floor(h * 0.45)));
+    ctx.fillRect(x + m + 2, y + m + 2, size - m * 2 - 4, Math.floor((size - m * 2) * 0.45));
     ctx.fillStyle = st.mortar;
-    ctx.fillRect(x + left + 4, y + top + Math.floor(h * 0.5), Math.max(2, w - 8), 1);
-    ctx.fillRect(x + left + Math.floor(w * 0.5), y + top + 4, 1, Math.max(2, h - 8));
+    ctx.fillRect(x + m + 4, y + Math.floor(size * 0.5), size - m * 2 - 8, 1);
+    ctx.fillRect(x + Math.floor(size * 0.5), y + m + 4, 1, size - m * 2 - 8);
   }
 
-  // 3) Crisp 2px stone/concrete curbs strictly on outer grass-facing edges
+  // 3) Crisp 2px curbs along EVERY grass-facing edge (including the 4 inner junction corners!)
   if (!isPlaza) {
+    // Top edge of horizontal arms
     if (!hasN) {
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + top, w, 1);
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + left, y + top + 1, w, 2);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + hLeft, y + m, hRight - hLeft, 1);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + hLeft, y + m + 1, hRight - hLeft, 2);
+    } else {
+      if (hasW) {
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x, y + m, m + 1, 1);
+        ctx.fillStyle = st.curb;     ctx.fillRect(x, y + m + 1, m + 2, 2);
+      }
+      if (hasE) {
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + m, m + 1, 1);
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 2, y + m + 1, m + 2, 2);
+      }
     }
+    // Bottom edge of horizontal arms
     if (!hasS) {
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + left, y + bot - 3, w, 2);
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + bot - 1, w, 1);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + hLeft, y + size - m - 3, hRight - hLeft, 2);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + hLeft, y + size - m - 1, hRight - hLeft, 1);
+    } else {
+      if (hasW) {
+        ctx.fillStyle = st.curb;     ctx.fillRect(x, y + size - m - 3, m + 2, 2);
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x, y + size - m - 1, m + 1, 1);
+      }
+      if (hasE) {
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 2, y + size - m - 3, m + 2, 2);
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + size - m - 1, m + 1, 1);
+      }
     }
+    // Left edge of vertical arms
     if (!hasW) {
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + top, 1, h);
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + left + 1, y + top, 2, h);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y + vTop, 1, vBot - vTop);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y + vTop, 2, vBot - vTop);
+    } else {
+      if (hasN) {
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y, 1, m + 1);
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y, 2, m + 2);
+      }
+      if (hasS) {
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y + size - m - 1, 1, m + 1);
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y + size - m - 2, 2, m + 2);
+      }
     }
+    // Right edge of vertical arms
     if (!hasE) {
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + right - 3, y + top, 2, h);
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + right - 1, y + top, 1, h);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y + vTop, 2, vBot - vTop);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + vTop, 1, vBot - vTop);
+    } else {
+      if (hasN) {
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y, 2, m + 2);
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y, 1, m + 1);
+      }
+      if (hasS) {
+        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y + size - m - 2, 2, m + 2);
+        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + size - m - 1, 1, m + 1);
+      }
     }
   }
   ctx.restore();

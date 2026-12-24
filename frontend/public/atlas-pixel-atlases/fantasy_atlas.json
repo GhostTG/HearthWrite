@@ -6,7 +6,7 @@
   "width": 1024,
   "height": 653,
   "pxPerTile": 64,
-  "count": 92,
+  "count": 94,
   "sprites": [
     {
       "slug": "f33-wizard-tower",
@@ -977,10 +977,21 @@
       "anchorY": 58
     },
     {
+      "slug": "f24-wagon-n",
+      "category": "heroes",
+      "shadowKind": "vehicle",
+      "x": 317,
+      "y": 587,
+      "w": 36,
+      "h": 58,
+      "anchorX": 18,
+      "anchorY": 56
+    },
+    {
       "slug": "44-bush",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 317,
+      "x": 355,
       "y": 587,
       "w": 68,
       "h": 55,
@@ -988,10 +999,21 @@
       "anchorY": 53
     },
     {
+      "slug": "f24-wagon-e",
+      "category": "heroes",
+      "shadowKind": "vehicle",
+      "x": 425,
+      "y": 587,
+      "w": 74,
+      "h": 43,
+      "anchorX": 37,
+      "anchorY": 41
+    },
+    {
       "slug": "f30-sheep",
       "category": "heroes",
       "shadowKind": "silhouette",
-      "x": 387,
+      "x": 501,
       "y": 587,
       "w": 34,
       "h": 42,
@@ -1002,7 +1024,7 @@
       "slug": "f14-bridge-wood",
       "category": "heroes",
       "shadowKind": "none",
-      "x": 423,
+      "x": 537,
       "y": 587,
       "w": 80,
       "h": 40,
@@ -1013,7 +1035,7 @@
       "slug": "f21-flowers",
       "category": "heroes",
       "shadowKind": "none",
-      "x": 505,
+      "x": 619,
       "y": 587,
       "w": 34,
       "h": 29,
