@@ -1,11 +1,17 @@
 import { dot, H, layer, W, type Scene } from "./engine";
 import { simulateFloorplan, type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore, type WindowOpening } from "./floorplanSim";
 import { drawMapVignette } from "./atlas2dCraft";
-import { drawLevel4Atmosphere, getLevel4Pattern } from "./atlasLevel4Compositor";
+import { drawLevel4Atmosphere } from "./atlasLevel4Compositor";
 import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
 import { applyWebGL2LightingPass, type ShadowSegment2D, type WebGL2PointLight } from "./atlasWebGL2Lighting";
 import { lightingMoodOf, settingProfileOf, worldSettingOf, type WorldSetting } from "./mapModel";
-import { drawTier3Asset } from "./tier3Assets";
+import {
+  createPixelAtlasPattern,
+  createPixelGroundPattern,
+  createPixelInteriorTechPattern,
+  drawPixelAtlasSprite,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import { l4ContactShadow, l4Cylinder34, l4GlowBloom } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
@@ -191,34 +197,37 @@ function drawProceduralFloor(
   isSciFi: boolean,
 ) {
   ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.beginPath();
   ctx.rect(r.x, r.y, r.w, r.h);
   ctx.clip();
 
-  if (isSciFi) {
-    ctx.fillStyle = getLevel4Pattern(ctx, "metal_deck") ?? "#3a4654";
+  if (style === "station" || isSciFi) {
+    ctx.fillStyle = createPixelInteriorTechPattern(ctx, "starship", 32) ?? "#2f3b47";
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  } else if (style === "bunker") {
+    ctx.fillStyle = createPixelInteriorTechPattern(ctx, "bunker", 32) ?? "#484d52";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (r.isExteriorOpen || r.kind === "courtyard") {
-    ctx.fillStyle = getLevel4Pattern(ctx, "meadow_turf") ?? "#4c643c";
+    ctx.fillStyle = createPixelGroundPattern(ctx, "fantasy", 64) ?? "#4c643c";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (isStoneFloorRoom(r, style, floor)) {
-    ctx.fillStyle = getLevel4Pattern(ctx, "flagstone") ?? "#7a7266";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "10-floor-stone", 32) ?? "#7a7266";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else {
-    ctx.fillStyle = getLevel4Pattern(ctx, "wood_oak") ?? "#845d3c";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 32) ?? "#845d3c";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
   ctx.restore();
 }
 
-type FurnitureItem = {
-  id: Parameters<typeof drawTier3Asset>[1];
+type PixelFurnItem = {
+  genre: PixelAtlasGenre;
+  slug: string;
   x: number;
   y: number;
   size: number;
-  rot: number;
-  key: string;
-  zLayer: 0 | 1;
+  flipX?: boolean;
 };
 
 function drawRoomSymbols(
@@ -228,224 +237,153 @@ function drawRoomSymbols(
   seed = "",
   stairs: readonly StairCore[] = [],
   doors: readonly DoorOpening[] = [],
-  hasAuthoritativeHearth = false,
+  style: FloorplanStyle = "manor",
 ) {
   if (room.w < 44 || room.h < 44) return;
-  const rng = createTier3Rng(`${seed}:${room.id}:${room.kind}`);
+  const rng = createTier3Rng(`fp-furn-v2:${seed}:${room.id}:${room.kind}:${setting}:${style}`);
   const wallH = roomNorthWallH(room);
   const floorTop = room.y + wallH;
   const floorH = Math.max(24, room.h - wallH);
   const cx = room.x + room.w * 0.5;
   const cy = floorTop + floorH * 0.5;
-  const minDim = Math.min(room.w, floorH);
-  const s = Math.max(28, Math.min(58, minDim * 0.5));
   const flip = rng() > 0.5 ? 1 : -1;
 
-  // Snap wall-mounted / tall 3/4 furniture cleanly below the 3/4 north wall strip
-  const northY = (sz: number, halfHeightRatio = 0.42) =>
-    Math.min(room.y + room.h - 14, floorTop + Math.max(10, sz * halfHeightRatio));
-  const southY = (sz: number, halfHeightRatio = 0.36) =>
-    Math.max(floorTop + 14, room.y + room.h - Math.max(12, sz * halfHeightRatio));
-  const clampX = (x: number, sz: number, halfWidthRatio = 0.42) =>
-    Math.max(room.x + Math.max(16, sz * halfWidthRatio), Math.min(room.x + room.w - Math.max(16, sz * halfWidthRatio), x));
-  const clampY = (y: number, sz: number, halfHeightRatio = 0.36) =>
-    Math.max(floorTop + Math.max(12, sz * halfHeightRatio), Math.min(room.y + room.h - Math.max(12, sz * halfHeightRatio), y));
+  const padX = 16;
+  const padBot = 14;
+  const clampX = (x: number, sz: number) => {
+    const lo = room.x + Math.max(padX, sz * 0.45);
+    const hi = room.x + room.w - Math.max(padX, sz * 0.45);
+    return lo >= hi ? cx : Math.max(lo, Math.min(hi, x));
+  };
+  const clampY = (y: number, sz: number) => {
+    const lo = floorTop + Math.max(12, sz * 0.44);
+    const hi = room.y + room.h - Math.max(padBot, sz * 0.44);
+    return lo >= hi ? cy : Math.max(lo, Math.min(hi, y));
+  };
+  const northY = (sz: number) => clampY(floorTop + sz * 0.48 + 4, sz);
+  const southY = (sz: number) => clampY(room.y + room.h - sz * 0.48 - 6, sz);
 
+  const items: PixelFurnItem[] = [];
   const collidesObstacle = (x: number, y: number, sz: number): boolean => {
     const r = sz * 0.42;
     for (const st of stairs) {
-      if (x + r > st.x - 6 && x - r < st.x + st.w + 6 && y + r > st.y - 6 && y - r < st.y + st.h + 6) {
-        return true;
-      }
+      if (x + r > st.x - 6 && x - r < st.x + st.w + 6 && y + r > st.y - 6 && y - r < st.y + st.h + 6) return true;
     }
     for (const d of doors) {
-      if (Math.hypot(x - d.x, y - d.y) < r + d.w * 0.55) {
-        return true;
-      }
+      if (Math.hypot(x - d.x, y - d.y) < r + d.w * 0.55) return true;
+    }
+    for (const o of items) {
+      if (Math.hypot(x - o.x, y - o.y) < (sz + o.size) * 0.46) return true;
     }
     return false;
   };
 
-  const items: FurnitureItem[] = [];
-  const push = (
-    id: FurnitureItem["id"],
-    x: number,
-    y: number,
-    size: number,
-    key: string,
-    zLayer: 0 | 1 = 1,
-    rot = 0,
-  ) => {
-    if (zLayer === 1 && collidesObstacle(x, y, size)) return;
-    items.push({ id, x, y, size, rot, key, zLayer });
+  const push = (genre: PixelAtlasGenre, slug: string, x: number, y: number, size: number, flipX = false) => {
+    const fx = clampX(x, size);
+    const fy = clampY(y, size);
+    if (!collidesObstacle(fx, fy, size)) items.push({ genre, slug, x: fx, y: fy, size, flipX });
   };
 
-  if (setting === "scifi") {
-    if (room.kind === "great_hall" || room.kind === "war_room" || room.kind === "sanctuary") {
-      push("int_holotable", cx, cy + 4, s * 1.12, `${room.id}:holo`);
+  const isTech = style === "station" || style === "bunker" || setting === "scifi";
+
+  if (isTech) {
+    // SCI-FI STARSHIP & UNDERGROUND BUNKER PROPS (Consistent 24-42px human scale; ZERO medieval furniture!)
+    if (room.kind === "war_room") {
+      push("scifi", "16-holo-beacon", cx, cy, 34);
       if (room.w > 110) {
-        const cSz = s * 0.78;
-        push("int_command_console", clampX(room.x + 32, cSz), northY(cSz, 0.4), cSz, `${room.id}:c1`);
-        push("int_command_console", clampX(room.x + room.w - 32, cSz), northY(cSz, 0.4), cSz, `${room.id}:c2`);
+        push("scifi", "18-cargo-pod", room.x + 28, northY(26), 26);
+        push("scifi", "18-cargo-pod", room.x + room.w - 28, northY(26), 26, true);
       }
-    } else if (room.kind === "bedroom" || room.kind === "master_suite" || room.kind === "barracks") {
-      const cryoSz = s * 0.84;
-      push("int_cryopod_bay", clampX(cx - s * 0.42, cryoSz), northY(cryoSz, 0.42), cryoSz, `${room.id}:cryo1`);
-      if (room.w > 90) {
-        push("int_cryopod_bay", clampX(cx + s * 0.42, cryoSz), northY(cryoSz, 0.42), cryoSz, `${room.id}:cryo2`);
+    } else if (room.kind === "armory" || room.kind === "treasury") {
+      push("scifi", "12-shield-gen", cx, cy, 42);
+      if (room.w > 110) {
+        push("scifi", "46-crate", room.x + 26, southY(24), 24);
+        push("scifi", "46-crate", room.x + room.w - 26, southY(24), 24, true);
       }
-      const medSz = s * 0.78;
-      push("int_med_biobed", cx, southY(medSz, 0.36), medSz, `${room.id}:med`);
-    } else if (room.kind === "kitchen" || room.kind === "pantry") {
-      const labSz = s * 1.0;
-      push("int_lab_counter", cx, northY(labSz, 0.36), labSz, `${room.id}:lab1`);
-      push("int_conference_table", cx, clampY(cy + 10, s * 0.9), s * 0.9, `${room.id}:mess`);
-      push("int_server_rack", clampX(room.x + 28, s * 0.75), southY(s * 0.75, 0.36), s * 0.75, `${room.id}:srv`);
-    } else if (room.kind === "study" || room.kind === "gallery") {
-      const srvSz = s * 0.82;
-      push("int_server_rack", clampX(room.x + 30, srvSz), northY(srvSz, 0.4), srvSz, `${room.id}:srv1`);
-      push("int_server_rack", clampX(room.x + room.w - 30, srvSz), northY(srvSz, 0.4), srvSz, `${room.id}:srv2`);
-      push("int_command_console", cx, clampY(cy + 6, s * 0.9), s * 0.9, `${room.id}:cmd`);
-    } else if (room.kind === "common_room" || room.kind === "dining") {
-      push("int_conference_table", cx, cy, Math.min(room.w * 0.62, 118), `${room.id}:conf`);
-      push("int_lounge_sofa", clampX(room.x + 36, s * 0.78), southY(s * 0.78, 0.36), s * 0.78, `${room.id}:sofa`);
-    } else if (room.kind === "vestibule" || room.kind === "hallway") {
-      const cSz = s * 0.72;
-      push("int_command_console", clampX(room.x + 34, cSz), northY(cSz, 0.4), cSz, `${room.id}:airlock`);
-      push("int_storage_barrels", clampX(room.x + room.w - 28, s * 0.68), southY(s * 0.68, 0.36), s * 0.68, `${room.id}:crates`);
+    } else if (room.kind === "study") {
+      push("scifi", "15-crystals", cx - 18, northY(28), 28);
+      push("scifi", "16-holo-beacon", cx + 20, cy + 6, 28);
+    } else if (room.kind === "bedroom" || room.kind === "barracks") {
+      push("scifi", "17-escape-pod", room.x + 30, northY(30), 30);
+      if (room.w > 100) push("scifi", "17-escape-pod", room.x + room.w - 30, northY(30), 30, true);
+    } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
+      push("scifi", "18-cargo-pod", room.x + 30, northY(28), 28);
+      push("scifi", "46-crate", room.x + room.w - 28, northY(26), 26);
+      if (floorH > 90) push("scifi", "18-cargo-pod", cx, southY(28), 28, true);
     } else {
-      push("int_reactor_core", cx, cy, s * 0.95, `${room.id}:core`);
-      push("int_server_rack", clampX(room.x + 26, s * 0.7), northY(s * 0.7, 0.4), s * 0.7, `${room.id}:s1`);
+      push("scifi", "16-holo-beacon", cx, northY(28), 28);
+      if (room.w > 120) {
+        push("scifi", "18-cargo-pod", room.x + 28, southY(26), 26);
+        push("scifi", "46-crate", room.x + room.w - 28, southY(24), 24);
+      }
     }
-  } else if (setting === "contemporary") {
-    if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
-      const shelfSz = s * 0.85;
-      push("int_bookshelf", cx, northY(shelfSz, 0.38), shelfSz, `${room.id}:shelf`);
-      push("int_conference_table", cx, clampY(cy + 8, s * 1.2), s * 1.2, `${room.id}:conf`);
-    } else if (room.kind === "common_room") {
-      push("int_woven_rug", cx, cy, s * 1.15, `${room.id}:rug`, 0);
-      push("int_lounge_sofa", cx - 10, cy, s * 0.9, `${room.id}:sofa`);
-    } else if (room.kind === "kitchen") {
-      const stoveSz = s * 0.9;
-      push("int_kitchen_stove", cx, northY(stoveSz, 0.4), stoveSz, `${room.id}:stove`);
-      push("int_lab_counter", cx, southY(s * 0.85, 0.36), s * 0.85, `${room.id}:cnt`);
-    } else {
-      push("int_woven_rug", cx, cy, s * 0.86, `${room.id}:rug`, 0);
-      push("int_storage_barrels", clampX(room.x + 24, s * 0.65), northY(s * 0.65, 0.38), s * 0.65, `${room.id}:def`);
-    }
-  } else if (setting === "post_apoc") {
-    if (room.kind === "common_room" || room.kind === "vestibule") {
-      push("int_sandbag_cover", cx, cy, s * 1.05, `${room.id}:sb`);
-      push("int_storage_barrels", clampX(room.x + 24, s * 0.72), northY(s * 0.72, 0.38), s * 0.72, `${room.id}:brl`);
-    } else if (room.kind === "kitchen" || room.kind === "pantry") {
-      push("int_generator_unit", cx, cy, s * 0.9, `${room.id}:gen`);
-      push("int_storage_barrels", clampX(room.x + room.w - 24, s * 0.7), northY(s * 0.7, 0.38), s * 0.7, `${room.id}:brl2`);
-    } else {
-      push("int_woven_rug", cx, cy, s * 0.86, `${room.id}:rug`, 0);
-      push("int_storage_barrels", clampX(room.x + 24, s * 0.65), northY(s * 0.65, 0.38), s * 0.65, `${room.id}:def`);
+  } else if (room.kind === "courtyard") {
+    push("fantasy", "f22-fountain", cx, cy, 44);
+    if (room.w > 110 && floorH > 90) {
+      push("fantasy", "44-bush", room.x + 24, floorTop + 24, 24);
+      push("fantasy", "44-bush", room.x + room.w - 24, floorTop + 24, 24, true);
+      push("fantasy", "44-bush", room.x + 24, room.y + room.h - 24, 24, true);
+      push("fantasy", "44-bush", room.x + room.w - 24, room.y + room.h - 24, 24);
     }
   } else if (room.kind === "common_room") {
-    // Fantasy & Historical rich Tavern Common Room (warm woven rug + bar counter + round tables + casks; no duplicate stoves!)
-    const rugW = Math.min(room.w * 0.62, 140);
-    push("int_woven_rug", cx, clampY(cy + 10, rugW * 0.45), rugW, `${seed}:${room.id}:rug`, 0);
-    const barSz = Math.min(72, room.w * 0.4);
-    const barX = clampX(room.x + room.w * 0.38, barSz);
-    push("int_bar_counter", barX, northY(barSz, 0.38), barSz, `${seed}:${room.id}:bar`);
-    if (!hasAuthoritativeHearth && room.w > 110) {
-      const stoveSz = s * 0.72;
-      push("int_cast_iron_stove", clampX(room.x + room.w - 38, stoveSz), northY(stoveSz, 0.42), stoveSz, `${seed}:${room.id}:stove`);
+    push("interiors", "13-tavern-bar", room.x + room.w * 0.36, northY(48), 48);
+    push("fantasy", "45-barrel", room.x + 22, northY(24), 24);
+    const cols = Math.min(3, Math.max(1, Math.floor((room.w - 40) / 72)));
+    const rows = floorH > 135 ? 2 : 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tx = room.x + 36 + ((room.w - 72) * (c + 0.5)) / cols;
+        const ty = floorTop + 54 + (rows === 2 ? r * 52 : Math.max(0, (floorH - 74) * 0.5));
+        push("interiors", "14-table-chairs", tx, ty, 38, (c + r) % 2 === 1);
+      }
     }
-    const tableCount = room.w > 220 ? 3 : 2;
-    for (let t = 0; t < tableCount; t++) {
-      const tblSz = s * 0.84;
-      const frac = tableCount === 3 ? 0.24 + t * 0.26 : 0.32 + t * 0.36;
-      const tx = clampX(room.x + room.w * frac, tblSz);
-      const ty = clampY(floorTop + floorH * 0.62, tblSz);
-      push("int_round_table", tx, ty, tblSz, `${seed}:${room.id}:t${t}`);
-    }
-    const caskSz = s * 0.62;
-    push("int_storage_barrels", clampX(room.x + 24, caskSz), northY(caskSz, 0.38), caskSz, `${seed}:${room.id}:casks`);
   } else if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
-    const span = Math.min(room.w * 0.64, 124);
-    push("int_woven_rug", cx, cy + 4, span * 1.12, `${seed}:${room.id}:rug`, 0);
-    push("int_banquet_table", cx, clampY(cy + 6, span * 0.55), span, `${seed}:${room.id}:banq`);
-    if (room.kind === "dining" && minDim > 84) {
-      const stoveSz = s * 0.72;
-      const sx = flip > 0 ? clampX(room.x + 28, stoveSz) : clampX(room.x + room.w - 28, stoveSz);
-      push("int_cast_iron_stove", sx, northY(stoveSz, 0.42), stoveSz, `${seed}:${room.id}:stove`);
+    const tblCount = room.w > 170 ? 2 : 1;
+    for (let i = 0; i < tblCount; i++) {
+      const tx = tblCount === 2 ? cx + (i === 0 ? -38 : 38) : cx;
+      push("interiors", "14-table-chairs", tx, cy + 4, 40, i === 1);
     }
-    if (room.kind === "great_hall" && minDim > 100) {
-      const throneSz = s * 0.78;
-      push("int_throne_dais", cx, northY(throneSz, 0.4), throneSz, `${seed}:${room.id}:throne`);
+    if (room.w > 110) {
+      push("interiors", "15-bookshelf", room.x + 28, northY(34), 34);
+      push("interiors", "15-bookshelf", room.x + room.w - 28, northY(34), 34, true);
     }
   } else if (room.kind === "bedroom" || room.kind === "master_suite") {
-    push("int_woven_rug", cx, cy + 4, s * 0.92, `${seed}:${room.id}:rug`, 0);
-    const bedId = room.kind === "master_suite" || rng() > 0.65 ? "int_bed_canopy" : "int_bed_single";
-    const bedSz = s * 0.88;
-    const bx = flip > 0 ? clampX(room.x + 36, bedSz) : clampX(room.x + room.w - 36, bedSz);
-    push(bedId, bx, northY(bedSz, 0.44), bedSz, `${seed}:${room.id}:bed`);
-    const wardSz = s * 0.74;
-    const wardX = flip > 0 ? clampX(room.x + room.w - 28, wardSz) : clampX(room.x + 28, wardSz);
-    push("int_wardrobe_cabinet", wardX, northY(wardSz, 0.42), wardSz, `${seed}:${room.id}:wardrobe`);
-    if (room.w > 95) {
-      const deskSz = s * 0.74;
-      push("int_writing_desk", flip > 0 ? clampX(room.x + room.w - 30, deskSz) : clampX(room.x + 30, deskSz), southY(deskSz, 0.36), deskSz, `${seed}:${room.id}:desk`);
-      const bookSz = s * 0.72;
-      push("int_bookshelf", flip > 0 ? clampX(room.x + 30, bookSz) : clampX(room.x + room.w - 30, bookSz), southY(bookSz, 0.36), bookSz, `${seed}:${room.id}:book`);
-    }
+    const bx = flip > 0 ? room.x + 30 : room.x + room.w - 30;
+    const ox = flip > 0 ? room.x + room.w - 28 : room.x + 28;
+    push("interiors", "18-inn-bed", bx, northY(36), 36, flip < 0);
+    if (room.w > 88) push("interiors", "16-study-desk", ox, northY(32), 32, flip > 0);
+    if (floorH > 88) push("interiors", "19-treasure-chest", bx, southY(22), 22);
   } else if (room.kind === "kitchen") {
-    if (!hasAuthoritativeHearth) {
-      const stoveSz = s * 0.8;
-      push("int_cast_iron_stove", cx, northY(stoveSz, 0.42), stoveSz, `${seed}:${room.id}:stove`);
-    }
-    push("int_banquet_table", cx, clampY(cy + 10, s * 0.82), s * 0.82, `${seed}:${room.id}:prep`);
-    push("int_grain_sacks", clampX(room.x + 24, s * 0.64), southY(s * 0.64, 0.36), s * 0.64, `${seed}:${room.id}:sacks`);
-    if (room.w > 95) {
-      push("int_storage_barrels", clampX(room.x + room.w - 24, s * 0.62), southY(s * 0.62, 0.36), s * 0.62, `${seed}:${room.id}:brl`);
-    }
+    push("interiors", "14-table-chairs", cx, cy + 4, 36);
+    push("fantasy", "45-barrel", room.x + 24, northY(24), 24);
+    push("fantasy", "46-crate", room.x + room.w - 24, southY(24), 24);
   } else if (room.kind === "pantry" || room.kind === "cellar" || room.kind === "storage") {
-    const wineSz = Math.min(room.w * 0.52, s * 0.92);
-    push("int_wine_rack", cx, northY(wineSz, 0.4), wineSz, `${seed}:${room.id}:wine`);
-    push("int_grain_sacks", clampX(room.x + room.w - 26, s * 0.74), southY(s * 0.74, 0.36), s * 0.74, `${seed}:${room.id}:sacks`);
-    push("int_storage_barrels", clampX(room.x + 26, s * 0.7), southY(s * 0.7, 0.36), s * 0.7, `${seed}:${room.id}:brl`);
-  } else if (room.kind === "sanctuary") {
-    push("int_woven_rug", cx, cy, s * 1.15, `${room.id}:rug`, 0);
-    const altarSz = s * 0.9;
-    push("int_altar_shrine", cx, northY(altarSz, 0.4), altarSz, `${room.id}:altar`);
+    push("fantasy", "45-barrel", room.x + 26, northY(24), 24);
+    push("fantasy", "46-crate", room.x + room.w - 26, northY(24), 24);
+    push("interiors", "19-treasure-chest", cx, southY(24), 24);
   } else if (room.kind === "study" || room.kind === "gallery") {
-    const bookSz = s * 0.95;
-    push("int_bookshelf", cx, northY(bookSz, 0.38), bookSz, `${room.id}:b1`);
-    push("int_writing_desk", cx, clampY(cy + 6, s * 0.85), s * 0.85, `${room.id}:desk`);
-    push("int_alchemy_bench", clampX(room.x + room.w - 28, s * 0.72), southY(s * 0.72, 0.36), s * 0.72, `${room.id}:alch`);
-  } else if (room.kind === "nave" || room.kind === "narthex" || room.kind === "transept") {
-    push("int_woven_rug", cx, cy, Math.min(room.w * 0.65, 110), `${room.id}:rug`, 0);
-    const altarSz = s * 0.76;
-    push("int_altar_shrine", cx, northY(altarSz, 0.4), altarSz, `${room.id}:nave`);
+    push("interiors", "15-bookshelf", cx - 22, northY(34), 34);
+    if (room.w > 100) push("interiors", "15-bookshelf", cx + 22, northY(34), 34, true);
+    push("interiors", "16-study-desk", cx, cy + 6, 34);
+    if (room.w > 110) push("interiors", "20-alchemy-bench", room.x + room.w - 28, southY(34), 34);
+  } else if (room.kind === "sanctuary" || room.kind === "nave" || room.kind === "narthex" || room.kind === "transept") {
+    push("interiors", "17-stone-hearth", cx, northY(38), 38);
+    if (floorH > 95) push("interiors", "14-table-chairs", cx, southY(36), 36);
   } else if (room.kind === "barracks" || room.kind === "armory") {
-    const bedSz = s * 0.74;
-    push("int_bed_single", clampX(room.x + 28, bedSz), northY(bedSz, 0.44), bedSz, `${room.id}:b1`);
-    if (room.w > 100) {
-      push("int_bed_single", clampX(room.x + room.w - 28, bedSz), northY(bedSz, 0.44), bedSz, `${room.id}:b2`);
-    }
-    push("int_weapon_rack", cx, southY(s * 0.82, 0.36), s * 0.82, `${room.id}:wpn`);
+    push("interiors", "18-inn-bed", room.x + 28, northY(34), 34);
+    if (room.w > 95) push("interiors", "18-inn-bed", room.x + room.w - 28, northY(34), 34, true);
+    push("fantasy", "46-crate", cx, southY(24), 24);
   } else if (room.kind === "treasury") {
-    push("int_treasure_chest", cx, cy, s * 0.92, `${room.id}:chest`);
-    push("int_storage_barrels", clampX(room.x + 24, s * 0.66), northY(s * 0.66, 0.38), s * 0.66, `${room.id}:t1`);
-  } else if (room.kind === "crypt" || room.kind === "dungeon") {
-    push("int_sarcophagus", cx, cy, s * 0.92, `${room.id}:sarc`);
-    push("int_brazier", clampX(room.x + 22, s * 0.56), northY(s * 0.56, 0.38), s * 0.56, `${room.id}:brz`);
-  } else if (room.kind === "courtyard") {
-    push("int_fountain_basin", cx, cy, s * 0.96, `${room.id}:fnt`);
+    push("interiors", "19-treasure-chest", cx - 16, cy, 24);
+    push("interiors", "19-treasure-chest", cx + 16, cy, 24, true);
   } else {
-    // Default furnished storage / hallway room
-    push("int_woven_rug", cx, cy, s * 0.86, `${room.id}:rug`, 0);
-    push("int_storage_barrels", clampX(room.x + 24, s * 0.65), northY(s * 0.65, 0.38), s * 0.65, `${room.id}:def`);
+    push("interiors", "16-study-desk", cx, northY(32), 32);
+    push("fantasy", "46-crate", room.x + 24, southY(24), 24);
   }
 
-  // Painter's Y-sort: flat floor rugs (zLayer 0) first, then 3/4 furniture north-to-south
-  items.sort((a, b) => a.zLayer - b.zLayer || a.y - b.y);
+  items.sort((a, b) => a.y - b.y);
   for (const it of items) {
-    drawTier3Asset(ctx, it.id, it.x, it.y, it.size, it.rot, it.key);
+    drawPixelAtlasSprite(ctx, it.genre, it.slug, it.x, it.y, it.size, 0, Boolean(it.flipX));
   }
 }
 
@@ -846,10 +784,7 @@ export function renderFloorplan(scene: Scene) {
           const sy = r.y + Math.round(roomNorthWallH(r) * 0.5);
           for (const sx of sXs) sconceLights.push({ x: sx, y: sy + 8 });
         }
-        const hasHearth = layout.hearths.some(
-          (h) => h.x >= r.x && h.x <= r.x + r.w && h.y >= r.y && h.y <= r.y + r.h,
-        );
-        drawRoomSymbols(iCtx, r, settingKey, seed, layout.stairs, layout.doors, hasHearth);
+        drawRoomSymbols(iCtx, r, settingKey, seed, layout.stairs, layout.doors, fpStyle);
       }
     }
 

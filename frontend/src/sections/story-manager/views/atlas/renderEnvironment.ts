@@ -16,6 +16,15 @@ import {
 } from "./environmentSim";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
+import {
+  createPixelAtlasPattern,
+  createPixelGroundPattern,
+  drawPixelBridge,
+  drawPixelRoadPolyline,
+  settingToPixelGenre,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
+import { renderPixelEnvironmentMap } from "./pixelTileMapGenerator";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import {
   l4ContactShadow,
@@ -643,13 +652,14 @@ function drawEnvPropUpright(
   prop: EnvProp,
   style: EnvironmentStyle,
   seed: string,
+  pixelGenre: PixelAtlasGenre,
 ): void {
   const { x, y, r, kind, tint } = prop;
   const h = Math.round(x * 31 + y * 17 + r * 13);
   const propSeed = `${seed}:${Math.round(x)}:${Math.round(y)}`;
 
   if (kind === "crystal") {
-    drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed);
+    drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed, pixelGenre);
     if (eCtx) {
       const isMag = tint === "secondary";
       l4GlowBloom(
@@ -664,7 +674,7 @@ function drawEnvPropUpright(
     return;
   }
   if (kind === "campfire") {
-    drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed);
+    drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed, pixelGenre);
     if (eCtx) {
       l4GlowBloom(eCtx, x, y, r * 3.8, "rgba(255, 226, 130, 1)", "rgba(255, 128, 32, 0.65)");
     }
@@ -679,7 +689,7 @@ function drawEnvPropUpright(
           : style === "battlefield"
             ? ["nat_dead_snag", "nat_fallen_log"]
             : ["nat_oak_tree", "nat_pine_conifer", "nat_autumn_maple", "nat_birch_grove", "nat_weeping_willow"];
-    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.45, 0, propSeed);
+    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.45, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "boulder") {
@@ -689,39 +699,39 @@ function drawEnvPropUpright(
         : style === "coastline"
           ? ["nat_sea_stack", "nat_moss_boulder"]
           : ["nat_moss_boulder", "nat_sandstone_rock", "nat_scree_pile"];
-    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.2, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "tent") {
-    drawTier3Asset(ctx, "nat_camp_tent", x, y, r * 2.4, 0, propSeed);
+    drawTier3Asset(ctx, "nat_camp_tent", x, y, r * 2.4, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "ruin_pillar") {
-    drawTier3Asset(ctx, h % 3 === 0 ? "nat_standing_stones" : "nat_ruin_pillars", x, y, r * 2.5, 0, propSeed);
+    drawTier3Asset(ctx, h % 3 === 0 ? "nat_standing_stones" : "nat_ruin_pillars", x, y, r * 2.5, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "mushroom_ring") {
-    drawTier3Asset(ctx, "nat_mushroom_ring", x, y, r * 2.3, 0, propSeed);
+    drawTier3Asset(ctx, "nat_mushroom_ring", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "stump") {
-    drawTier3Asset(ctx, "nat_ancient_stump", x, y, r * 2.1, 0, propSeed);
+    drawTier3Asset(ctx, "nat_ancient_stump", x, y, r * 2.1, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "cairn") {
-    drawTier3Asset(ctx, "nat_cairn_marker", x, y, r * 2.1, 0, propSeed);
+    drawTier3Asset(ctx, "nat_cairn_marker", x, y, r * 2.1, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "geyser") {
-    drawTier3Asset(ctx, "nat_geyser_vent", x, y, r * 2.3, 0, propSeed);
+    drawTier3Asset(ctx, "nat_geyser_vent", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "lilypad") {
-    drawTier3Asset(ctx, "nat_lilypads", x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, "nat_lilypads", x, y, r * 2.2, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "crate" || kind === "cart") {
-    drawTier3Asset(ctx, "fan_cargo_crates", x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, "fan_cargo_crates", x, y, r * 2.2, 0, propSeed, pixelGenre);
   }
 }
 
@@ -733,6 +743,26 @@ export function renderEnvironment(scene: Scene): void {
   const mood = lightingMoodOf(scene.lighting || (sim.isSubterranean ? "night" : "golden"));
   const rng = createTier3Rng(`env-l4:${seed}:${style}`);
   const seedNum = Math.floor(rng() * 10000);
+  const pixelGenre = settingToPixelGenre(setting);
+
+  // Use the grid-native v2 pixel-art natural generator for outdoor environments!
+  if (!sim.isSubterranean && renderPixelEnvironmentMap(ctx, pixelGenre, style, seed)) {
+    if (scene.sculptOps?.length) {
+      renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
+        sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
+      });
+    }
+    if (!preview) {
+      if (mood === "dusk" || mood === "night") {
+        ctx.save();
+        ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+      drawAtlasDegreeFrame(ctx, W, H);
+    }
+    return;
+  }
 
   // Offscreen Normal Map + Emissive Bloom buffers for WebGL2 normal-mapped lighting
   const rw = preview ? W >> 1 : W;
@@ -744,19 +774,74 @@ export function renderEnvironment(scene: Scene): void {
   const nCtx = normalC?.getContext("2d") ?? null;
   const eCtx = emissiveC?.getContext("2d") ?? null;
 
-  // 1. Unified Pixel-Level Terrain + 3/4 Stratified Cliffs + Ruins + Caustic River
-  if (tCtx && terrainC) {
+  // 1. Crisp V2 Pixel-Art Outdoor Ground + Water + Trails (or Subterranean Cavern Pass)
+  const groundPat = !sim.isSubterranean ? createPixelGroundPattern(ctx, pixelGenre, 64) : null;
+  const waterPat = !sim.isSubterranean ? createPixelAtlasPattern(ctx, pixelGenre, "11-water-deep", 40) : null;
+
+  if (!sim.isSubterranean && groundPat && waterPat && tCtx && terrainC) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = groundPat;
+    ctx.fillRect(0, 0, W, H);
+
+    // Crisp 2px-quantized river bank + v2 pixel water composite
+    const { waterDist, cols, rows, riverWidth } = sim;
+    const riverHalfW = riverWidth * 0.5;
+    const maskImg = tCtx.createImageData(rw, rh);
+    const md = maskImg.data;
+    const bankImg = tCtx.createImageData(rw, rh);
+    const bd = bankImg.data;
+    for (let py = 0; py < rh; py++) {
+      const wy = (Math.floor(((py / rh) * H) / 2) * 2) + 1;
+      const fy = wy / H;
+      for (let px = 0; px < rw; px++) {
+        const wx = (Math.floor(((px / rw) * W) / 2) * 2) + 1;
+        const fx = wx / W;
+        const rDist = bilinearSample(waterDist, cols, rows, fx, fy) - riverHalfW;
+        const idx = (py * rw + px) * 4;
+        if (rDist < 0) {
+          md[idx] = 255; md[idx + 1] = 255; md[idx + 2] = 255; md[idx + 3] = 255;
+        } else if (rDist < 8) {
+          const rim = rDist < 2.2 ? -22 : 0;
+          bd[idx] = clamp(118 + rim, 30, 200);
+          bd[idx + 1] = clamp(94 + rim, 26, 180);
+          bd[idx + 2] = clamp(66 + rim, 20, 150);
+          bd[idx + 3] = 255;
+        }
+      }
+    }
+    tCtx.putImageData(bankImg, 0, 0);
+    ctx.drawImage(terrainC, 0, 0, W, H);
+
+    tCtx.clearRect(0, 0, rw, rh);
+    tCtx.putImageData(maskImg, 0, 0);
+    tCtx.globalCompositeOperation = "source-in";
+    tCtx.imageSmoothingEnabled = false;
+    tCtx.scale(rw / W, rh / H);
+    tCtx.fillStyle = waterPat;
+    tCtx.fillRect(0, 0, W, H);
+    tCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tCtx.globalCompositeOperation = "source-over";
+    ctx.drawImage(terrainC, 0, 0, W, H);
+
+    // Draw v2 pixel-art trails/roads along sim.paths
+    for (const p of sim.paths) {
+      if (p.kind === "trail" && p.points.length >= 2) {
+        drawPixelRoadPolyline(ctx, pixelGenre, p.points, Math.max(18, p.width * 0.95));
+      }
+    }
+    ctx.restore();
+  } else if (tCtx && terrainC) {
     renderUnifiedTerrainPass(tCtx, preview ? null : nCtx, sim, rw, rh, seedNum);
     ctx.drawImage(terrainC, 0, 0, W, H);
+    // 1b. Ground-Cover Micro-Detail Layer (subterranean / fallback only)
+    if (!preview) {
+      drawGroundMicroDetails(ctx, sim, rng);
+    }
   } else {
     // Non-DOM fallback (unit tests)
     ctx.fillStyle = sim.isSubterranean ? "#14131a" : "#445a34";
     ctx.fillRect(0, 0, W, H);
-  }
-
-  // 1b. Ground-Cover Micro-Detail Layer (grass tufts, ferns, wildflowers, pebbles, cavern rubble)
-  if (!preview) {
-    drawGroundMicroDetails(ctx, sim, rng);
   }
 
   // 2. Minecart Rails (mine_network)
@@ -766,7 +851,7 @@ export function renderEnvironment(scene: Scene): void {
     }
   }
 
-  // 3. Coherent Bank-Anchored Bridges spanning strictly across river crossings
+  // 3. Coherent Bank-Anchored V2 Pixel-Art Bridges spanning strictly across river crossings
   for (const p of sim.paths) {
     if (p.kind !== "bridge" || p.points.length < 2) continue;
     const a = p.points[0];
@@ -777,21 +862,23 @@ export function renderEnvironment(scene: Scene): void {
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const deckH = Math.max(26, p.width * 0.92);
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(ang);
-    if (style === "crystal_grotto" || style === "mountain_pass") {
-      l4TimberBridge34(ctx, span, deckH, rng);
-    } else {
-      l4StoneBridge34(ctx, span, deckH, !preview, rng);
+    if (!drawPixelBridge(ctx, pixelGenre, cx, cy, span, deckH, ang)) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      if (style === "crystal_grotto" || style === "mountain_pass") {
+        l4TimberBridge34(ctx, span, deckH, rng);
+      } else {
+        l4StoneBridge34(ctx, span, deckH, !preview, rng);
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   // 4. Strictly Upright, Y-Sorted 3/4 Environmental Props
   const sortedProps = [...sim.props].sort((a, b) => a.y - b.y);
   for (const prop of sortedProps) {
-    drawEnvPropUpright(ctx, eCtx, prop, style, seed);
+    drawEnvPropUpright(ctx, eCtx, prop, style, seed, pixelGenre);
   }
 
   // 5. Glowing Iron Braziers in Subterranean Sanctums (adds focal warm firelight!)
