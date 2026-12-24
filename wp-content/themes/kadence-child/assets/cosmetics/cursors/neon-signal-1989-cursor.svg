@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="nsc-blade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eefcff"/>
+      <stop offset="45%" stop-color="#2bf0ff"/>
+      <stop offset="100%" stop-color="#ff2e97"/>
+    </linearGradient>
+    <filter id="nsc-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.1" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Chamfered Cyber-HUD Reticle Pointer -->
+  <polygon points="4,4 25,13 17,17 13,25" fill="#090e22" stroke="url(#nsc-blade)" stroke-width="1.8" stroke-linejoin="miter" filter="url(#nsc-glow)"/>
+  <polygon points="6.5,6.5 20.5,12.8 15.5,15.5 12.8,20.5" fill="none" stroke="#2bf0ff" stroke-opacity="0.6" stroke-width="0.9"/>
+  <rect x="13.5" y="13.5" width="3.2" height="3.2" transform="rotate(45 15.1 15.1)" fill="#ff2e97"/>
+  <!-- Corner Cyber Lock Bracket -->
+  <path d="M21 21 L26 26 M24 27 L27 24" stroke="#2bf0ff" stroke-width="1.6" stroke-linecap="square"/>
+  <circle cx="4" cy="4" r="1.4" fill="#eefcff"/>
+</svg>

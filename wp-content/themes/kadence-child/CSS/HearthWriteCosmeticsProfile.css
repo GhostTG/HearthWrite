@@ -13,6 +13,7 @@
 .hw-profile-hybrid[data-cos-container="gothic"],    .pf-customize-modal[data-cos-container="gothic"]    { --pc-ground: var(--hw-cos-gothic-ground); --pc-panel: var(--hw-cos-gothic-panel); --pc-tile: var(--hw-cos-gothic-tile); --pc-well: var(--hw-cos-gothic-well); --pc-control: var(--hw-cos-gothic-control); --pc-border: var(--hw-cos-gothic-border); --pc-ink: var(--hw-cos-gothic-ink); --pc-muted: var(--hw-cos-gothic-muted); --pc-acc: var(--hw-cos-gothic-acc); --pc-acc2: var(--hw-cos-gothic-acc2); --pc-pri-ink: var(--hw-cos-gothic-pri-ink); --pc-r: var(--hw-cos-gothic-r); --pc-shadow: var(--hw-cos-gothic-shadow); }
 .hw-profile-hybrid[data-cos-container="sakura"],    .pf-customize-modal[data-cos-container="sakura"]    { --pc-ground: var(--hw-cos-sakura-ground); --pc-panel: var(--hw-cos-sakura-panel); --pc-tile: var(--hw-cos-sakura-tile); --pc-well: var(--hw-cos-sakura-well); --pc-control: var(--hw-cos-sakura-control); --pc-border: var(--hw-cos-sakura-border); --pc-ink: var(--hw-cos-sakura-ink); --pc-muted: var(--hw-cos-sakura-muted); --pc-acc: var(--hw-cos-sakura-acc); --pc-acc2: var(--hw-cos-sakura-acc2); --pc-pri-ink: var(--hw-cos-sakura-pri-ink); --pc-r: var(--hw-cos-sakura-r); --pc-shadow: var(--hw-cos-sakura-shadow); }
 .hw-profile-hybrid[data-cos-container="orrery"],    .pf-customize-modal[data-cos-container="orrery"]    { --pc-ground: var(--hw-cos-orrery-ground); --pc-panel: var(--hw-cos-orrery-panel); --pc-tile: var(--hw-cos-orrery-tile); --pc-well: var(--hw-cos-orrery-well); --pc-control: var(--hw-cos-orrery-control); --pc-border: var(--hw-cos-orrery-border); --pc-ink: var(--hw-cos-orrery-ink); --pc-muted: var(--hw-cos-orrery-muted); --pc-acc: var(--hw-cos-orrery-acc); --pc-acc2: var(--hw-cos-orrery-acc2); --pc-pri-ink: var(--hw-cos-orrery-pri-ink); --pc-r: var(--hw-cos-orrery-r); --pc-shadow: var(--hw-cos-orrery-shadow); }
+.hw-profile-hybrid[data-cos-container="signal"],    .pf-customize-modal[data-cos-container="signal"]    { --pc-ground: var(--hw-cos-signal-ground); --pc-panel: var(--hw-cos-signal-panel); --pc-tile: var(--hw-cos-signal-tile); --pc-well: var(--hw-cos-signal-well); --pc-control: var(--hw-cos-signal-control); --pc-border: var(--hw-cos-signal-border); --pc-ink: var(--hw-cos-signal-ink); --pc-muted: var(--hw-cos-signal-muted); --pc-acc: var(--hw-cos-signal-acc); --pc-acc2: var(--hw-cos-signal-acc2); --pc-pri-ink: var(--hw-cos-signal-pri-ink); --pc-r: var(--hw-cos-signal-r); --pc-shadow: var(--hw-cos-signal-shadow); }
 
 /* Customize Modal container theme inheritance */
 .pf-customize-modal[data-cos-container] {
@@ -180,6 +181,7 @@
 .hw-profile-hybrid[data-cos-nameplate="gothic"]    { --pn-acc: var(--hw-cos-gothic-acc); --pn-acc2: var(--hw-cos-gothic-acc2); --pn-ink: var(--hw-cos-gothic-ink); --pn-border: var(--hw-cos-gothic-border); --pn-panel: var(--hw-cos-gothic-panel); }
 .hw-profile-hybrid[data-cos-nameplate="sakura"]    { --pn-acc: var(--hw-cos-sakura-acc); --pn-acc2: var(--hw-cos-sakura-acc2); --pn-ink: var(--hw-cos-sakura-ink); --pn-border: var(--hw-cos-sakura-border); --pn-panel: var(--hw-cos-sakura-panel); }
 .hw-profile-hybrid[data-cos-nameplate="orrery"]    { --pn-acc: var(--hw-cos-orrery-acc); --pn-acc2: var(--hw-cos-orrery-acc2); --pn-ink: var(--hw-cos-orrery-ink); --pn-border: var(--hw-cos-orrery-border); --pn-panel: var(--hw-cos-orrery-panel); }
+.hw-profile-hybrid[data-cos-nameplate="signal"]    { --pn-acc: var(--hw-cos-signal-acc); --pn-acc2: var(--hw-cos-signal-acc2); --pn-ink: var(--hw-cos-signal-ink); --pn-border: var(--hw-cos-signal-border); --pn-panel: var(--hw-cos-signal-panel); }
 
 @keyframes hw-sakura-shimmer {
   0%   { background-position: 0% 50%; }
@@ -368,6 +370,48 @@
   color: var(--hw-cos-orrery-acc);
 }
 
+/* LEGENDARY — Neon Signal 1989: Chromatic RGB-Split Cyber Display + Chamfered CRT HUD Plate */
+.hw-profile-hybrid[data-cos-nameplate="signal"] .steam-name {
+  font-family: var(--ui) !important;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  background-image: linear-gradient(98deg, var(--hw-cos-signal-acc) 0%, var(--hw-cos-signal-ink) 32%, var(--hw-cos-signal-acc2) 60%, var(--hw-cos-signal-acc) 100%) !important;
+  background-size: 240% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: hw-sakura-shimmer 4.2s ease-in-out infinite;
+  filter: drop-shadow(-1.5px 0 0 color-mix(in srgb, var(--hw-cos-signal-acc2) 78%, transparent)) drop-shadow(1.5px 0 0 color-mix(in srgb, var(--hw-cos-signal-acc) 78%, transparent)) drop-shadow(0 0 12px color-mix(in srgb, var(--hw-cos-signal-acc) 45%, transparent));
+}
+.hw-profile-hybrid[data-cos-nameplate="signal"] .hw-cos-epithet-pill {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  padding: 6px 17px;
+  gap: 8px;
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--hw-cos-signal-acc) 12%, transparent) 0 1px, transparent 1px 3px),
+    linear-gradient(115deg, color-mix(in srgb, var(--hw-cos-signal-acc2) 22%, var(--hw-cos-signal-panel)), var(--hw-cos-signal-well));
+  border: 1.5px solid var(--hw-cos-signal-acc);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--hw-cos-signal-acc) 26%, transparent), 0 0 16px color-mix(in srgb, var(--hw-cos-signal-acc2) 32%, transparent);
+  color: var(--hw-cos-signal-ink);
+}
+.hw-profile-hybrid[data-cos-nameplate="signal"] .hw-cos-epithet-pill::before {
+  content: "▸";
+  font-size: 11px;
+  color: var(--hw-cos-signal-acc);
+}
+.hw-profile-hybrid[data-cos-nameplate="signal"] .hw-cos-epithet-pill::after {
+  content: "◂";
+  font-size: 11px;
+  color: var(--hw-cos-signal-acc2);
+}
+
 /* Distinct Badge & Crest Container Silhouettes & Surface Textures per Archetype */
 .hw-profile-hybrid[data-cos-container="pixel"] :is(.seal-tile, .steam-crest) {
   border-radius: 0 !important;
@@ -406,6 +450,15 @@
     radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--hw-cos-orrery-acc2) 22%, var(--hw-cos-orrery-panel)), var(--hw-cos-orrery-well)) !important;
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hw-cos-orrery-acc) 45%, transparent), var(--hw-cos-orrery-shadow) !important;
 }
+.hw-profile-hybrid[data-cos-container="signal"] :is(.seal-tile, .steam-crest) {
+  border-radius: 0 !important;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  border: 1.5px solid var(--hw-cos-signal-acc) !important;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--hw-cos-signal-acc) 10%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, color-mix(in srgb, var(--hw-cos-signal-acc2) 16%, var(--hw-cos-signal-panel)), var(--hw-cos-signal-well)) !important;
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--hw-cos-signal-acc) 22%, transparent), var(--hw-cos-signal-shadow) !important;
+}
 
 /* Live Shelf & Spine Styles */
 .hw-profile-hybrid[data-cos-shelf="cozy"]      { --ps-acc: var(--hw-cos-cozy-acc); --ps-panel: var(--hw-cos-cozy-panel); --ps-well: var(--hw-cos-cozy-well); --ps-border: var(--hw-cos-cozy-border); --ps-r: var(--hw-cos-cozy-r); }
@@ -417,6 +470,7 @@
 .hw-profile-hybrid[data-cos-shelf="gothic"]    { --ps-acc: var(--hw-cos-gothic-acc); --ps-panel: var(--hw-cos-gothic-panel); --ps-well: var(--hw-cos-gothic-well); --ps-border: var(--hw-cos-gothic-border); --ps-r: var(--hw-cos-gothic-r); }
 .hw-profile-hybrid[data-cos-shelf="sakura"]    { --ps-acc: var(--hw-cos-sakura-acc); --ps-panel: var(--hw-cos-sakura-panel); --ps-well: var(--hw-cos-sakura-well); --ps-border: var(--hw-cos-sakura-border); --ps-r: var(--hw-cos-sakura-r); }
 .hw-profile-hybrid[data-cos-shelf="orrery"]    { --ps-acc: var(--hw-cos-orrery-acc); --ps-panel: var(--hw-cos-orrery-panel); --ps-well: var(--hw-cos-orrery-well); --ps-border: var(--hw-cos-orrery-border); --ps-r: var(--hw-cos-orrery-r); }
+.hw-profile-hybrid[data-cos-shelf="signal"]    { --ps-acc: var(--hw-cos-signal-acc); --ps-panel: var(--hw-cos-signal-panel); --ps-well: var(--hw-cos-signal-well); --ps-border: var(--hw-cos-signal-border); --ps-r: var(--hw-cos-signal-r); }
 
 .hw-profile-hybrid[data-cos-shelf] .shelf-well {
   background: var(--ps-well) !important;
@@ -443,6 +497,7 @@
 .hw-profile-hybrid[data-cos-spotlight="gothic"]    { --pg-acc: var(--hw-cos-gothic-acc); --pg-acc2: var(--hw-cos-gothic-acc2); --pg-border: var(--hw-cos-gothic-border); }
 .hw-profile-hybrid[data-cos-spotlight="sakura"]    { --pg-acc: var(--hw-cos-sakura-acc); --pg-acc2: var(--hw-cos-sakura-acc2); --pg-border: var(--hw-cos-sakura-border); }
 .hw-profile-hybrid[data-cos-spotlight="orrery"]    { --pg-acc: var(--hw-cos-orrery-acc); --pg-acc2: var(--hw-cos-orrery-acc2); --pg-border: var(--hw-cos-orrery-border); }
+.hw-profile-hybrid[data-cos-spotlight="signal"]    { --pg-acc: var(--hw-cos-signal-acc); --pg-acc2: var(--hw-cos-signal-acc2); --pg-border: var(--hw-cos-signal-border); }
 
 .hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
   border-color: var(--pg-acc) !important;
@@ -641,6 +696,7 @@
 .pf-cos-chip__swatch.s--gothic    { background: linear-gradient(135deg, var(--hw-cos-gothic-ground), var(--hw-cos-gothic-acc)); }
 .pf-cos-chip__swatch.s--sakura    { background: linear-gradient(135deg, var(--hw-cos-sakura-ground), var(--hw-cos-sakura-acc)); }
 .pf-cos-chip__swatch.s--orrery    { background: linear-gradient(135deg, var(--hw-cos-orrery-ground), var(--hw-cos-orrery-acc)); }
+.pf-cos-chip__swatch.s--signal    { background: linear-gradient(135deg, var(--hw-cos-signal-acc2), var(--hw-cos-signal-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
 .pf-cos-chip__name {
