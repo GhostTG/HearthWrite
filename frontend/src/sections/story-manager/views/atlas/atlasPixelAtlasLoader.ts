@@ -1,0 +1,356 @@
+/* ============================================================================
+   HearthWrite v2 Multi-Genre Pixel Sprite Atlas Loader
+   Loads tightly-packed 4-channel G-buffer PNG sprite atlases + JSON manifests
+   from /wp-content/themes/kadence-child/app/atlas-pixel-atlases/<genre>_atlas.{png,json}
+   non-blockingly with true directional/silhouette ground shadows and instant
+   fallback to procedural Level 4 stamps while loading or in non-DOM runtimes.
+============================================================================ */
+
+export type PixelAtlasGenre =
+  | "fantasy"
+  | "scifi"
+  | "contemporary"
+  | "historical"
+  | "postApoc"
+  | "interiors";
+
+export type PixelAtlasShadowKind = "building" | "vehicle" | "silhouette" | "none";
+
+export interface PixelAtlasSpriteRect {
+  slug: string;
+  category: string;
+  shadowKind: PixelAtlasShadowKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  anchorX: number;
+  anchorY: number;
+}
+
+export interface PixelAtlasManifest {
+  version: number;
+  genre: PixelAtlasGenre;
+  title: string;
+  atlasImage: string;
+  width: number;
+  height: number;
+  pxPerTile: number;
+  count: number;
+  sprites: PixelAtlasSpriteRect[];
+}
+
+export interface PixelAtlasMapping {
+  genre: PixelAtlasGenre;
+  slug: string;
+}
+
+type LoadedAtlas = {
+  status: "loading" | "ready" | "missing";
+  img: HTMLImageElement | null;
+  bySlug: Map<string, PixelAtlasSpriteRect>;
+};
+
+const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
+const LISTENERS = new Set<() => void>();
+
+/**
+ * Maps HearthWrite Tier 3 Asset IDs across all 7 categories (nature, fantasy,
+ * scifi, contemporary, historical, post_apoc, interiors) to their v2 pixel
+ * sprite atlas entry. Unmapped IDs fall back seamlessly to procedural stamps.
+ */
+export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> = {
+  // --- Nature (shared core + fantasy botanicals) ---
+  nat_oak_tree:       { genre: "fantasy", slug: "40-oak-tree" },
+  nat_hollow_oak:     { genre: "fantasy", slug: "40-oak-tree" },
+  nat_pine_conifer:   { genre: "fantasy", slug: "41-pine-tree" },
+  nat_snow_pine:      { genre: "fantasy", slug: "41-pine-tree" },
+  nat_autumn_maple:   { genre: "fantasy", slug: "f17-autumn-oak" },
+  nat_cherry_blossom: { genre: "fantasy", slug: "f18-blossom-tree" },
+  nat_weeping_willow: { genre: "fantasy", slug: "f19-willow-tree" },
+  nat_dead_snag:      { genre: "fantasy", slug: "42-dead-tree" },
+  nat_berry_thicket:  { genre: "fantasy", slug: "44-bush" },
+  nat_hedgerow_strip: { genre: "fantasy", slug: "44-bush" },
+  nat_moss_boulder:   { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_ancient_stump:  { genre: "fantasy", slug: "f20-stump" },
+  nat_garden_plot:    { genre: "fantasy", slug: "f36-crop-patch" },
+  nat_campfire:       { genre: "fantasy", slug: "f37-camp" },
+  nat_camp_tent:      { genre: "fantasy", slug: "f37-camp" },
+  nat_standing_stones:{ genre: "fantasy", slug: "f35-stone-circle" },
+  nat_stone_well:     { genre: "fantasy", slug: "f25-well" },
+  nat_wood_bridge:    { genre: "fantasy", slug: "f14-bridge-wood" },
+  nat_stone_bridge:   { genre: "fantasy", slug: "f12-bridge-span" },
+  nat_ruin_pillars:   { genre: "fantasy", slug: "f28-broken-pillar" },
+  nat_crystal_cluster:{ genre: "scifi",   slug: "15-crystals" },
+
+  // --- Fantasy ---
+  fan_courtyard_inn:    { genre: "fantasy", slug: "f01-tavern" },
+  fan_cross_guildhall:  { genre: "fantasy", slug: "f01-tavern" },
+  fan_thatched_cottage: { genre: "fantasy", slug: "f02-cottage" },
+  fan_merchant_rowhouses:{ genre: "fantasy", slug: "f06-bakery" },
+  fan_apothecary_shop:  { genre: "fantasy", slug: "f06-bakery" },
+  fan_smithy_forge:     { genre: "fantasy", slug: "f03-blacksmith" },
+  fan_stone_watchtower: { genre: "fantasy", slug: "f04-watchtower" },
+  fan_hillside_windmill:{ genre: "fantasy", slug: "f05-windmill" },
+  fan_windmill:         { genre: "fantasy", slug: "f05-windmill" },
+  fan_copper_chapel:    { genre: "fantasy", slug: "f07-chapel" },
+  fan_grand_abbey:      { genre: "fantasy", slug: "f07-chapel" },
+  fan_canal_watermill:  { genre: "fantasy", slug: "f08-watermill" },
+  fan_stone_keep:       { genre: "fantasy", slug: "f09-keep" },
+  fan_noble_manor:      { genre: "fantasy", slug: "f09-keep" },
+  fan_timber_warehouse: { genre: "fantasy", slug: "f10-barn" },
+  fan_timber_stables:   { genre: "fantasy", slug: "f10-barn" },
+  fan_curtain_wall_seg: { genre: "fantasy", slug: "f15-castle-wall" },
+  fan_gatehouse_twin:   { genre: "fantasy", slug: "f16-castle-gate" },
+  fan_market_stall:     { genre: "fantasy", slug: "f23-market-stall" },
+  fan_market_fountain:  { genre: "fantasy", slug: "f22-fountain" },
+  fan_fountain_plaza:   { genre: "fantasy", slug: "f22-fountain" },
+  fan_covered_wagon:    { genre: "fantasy", slug: "f24-wagon" },
+  fan_cargo_crates:     { genre: "fantasy", slug: "46-crate" },
+  fan_crossroads_post:  { genre: "fantasy", slug: "f26-signpost" },
+  fan_waystone_arch:    { genre: "fantasy", slug: "f27-ruined-arch" },
+  fan_arched_bridge:    { genre: "fantasy", slug: "f12-bridge-span" },
+  fan_harbor_pier:      { genre: "fantasy", slug: "f31-pier" },
+  fan_harbor_skiff:     { genre: "fantasy", slug: "f32-rowboat" },
+  fan_wizard_tower:     { genre: "fantasy", slug: "f33-wizard-tower" },
+  fan_alchemist_tower:  { genre: "fantasy", slug: "f33-wizard-tower" },
+  fan_harbor_lighthouse:{ genre: "historical", slug: "09-lighthouse" },
+  fan_harbor_crane:     { genre: "historical", slug: "10-crane" },
+  fan_airship_dock:     { genre: "historical", slug: "02-airship" },
+
+  // --- Sci-Fi ---
+  sci_shuttle_craft:    { genre: "scifi", slug: "01-starfighter" },
+  sci_colony_rover:     { genre: "scifi", slug: "02-rover" },
+  sci_trimaran_skimmer: { genre: "scifi", slug: "03-hovercar" },
+  sci_hydro_barge:      { genre: "scifi", slug: "04-hauler" },
+  sci_hab_complex:      { genre: "scifi", slug: "05-hab-dome" },
+  sci_med_center:       { genre: "scifi", slug: "05-hab-dome" },
+  sci_geodesic_biodome: { genre: "scifi", slug: "06-biodome" },
+  sci_ag_greenhouses:   { genre: "scifi", slug: "06-biodome" },
+  sci_orbital_relay:    { genre: "scifi", slug: "07-comms-tower" },
+  sci_orbital_uplink:   { genre: "scifi", slug: "07-comms-tower" },
+  sci_hex_citadel:      { genre: "scifi", slug: "08-outpost" },
+  sci_research_lab:     { genre: "scifi", slug: "08-outpost" },
+  sci_mech_bay:         { genre: "scifi", slug: "09-mech-bay" },
+  sci_starship_drydock: { genre: "scifi", slug: "09-mech-bay" },
+  sci_drone_bay:        { genre: "scifi", slug: "09-mech-bay" },
+  sci_starport_pad:     { genre: "scifi", slug: "10-landing-pad" },
+  sci_solar_farm:       { genre: "scifi", slug: "11-solar-array" },
+  sci_shield_pylon:     { genre: "scifi", slug: "12-shield-gen" },
+  sci_fusion_reactor:   { genre: "scifi", slug: "12-shield-gen" },
+  sci_sensor_gate:      { genre: "scifi", slug: "13-airlock-gate" },
+  sci_barrier_wall:     { genre: "scifi", slug: "13-airlock-gate" },
+  sci_beacon_spire:     { genre: "scifi", slug: "16-holo-beacon" },
+  sci_holo_monument:    { genre: "scifi", slug: "16-holo-beacon" },
+  sci_tidal_beacon:     { genre: "scifi", slug: "16-holo-beacon" },
+  sci_cryo_pods:        { genre: "scifi", slug: "17-escape-pod" },
+  sci_cargo_pods:       { genre: "scifi", slug: "18-cargo-pod" },
+  sci_cargo_depot:      { genre: "scifi", slug: "18-cargo-pod" },
+
+  // --- Contemporary / Modern ---
+  con_sedan_car:        { genre: "contemporary", slug: "01-sedan" },
+  con_city_bus:         { genre: "contemporary", slug: "03-bus" },
+  con_semi_truck:       { genre: "contemporary", slug: "04-truck" },
+  con_suburban_house:   { genre: "contemporary", slug: "05-suburban" },
+  con_apartment_lwing:  { genre: "contemporary", slug: "06-apartment" },
+  con_midrise_block:    { genre: "contemporary", slug: "06-apartment" },
+  con_coffee_corner:    { genre: "contemporary", slug: "07-cafe" },
+  con_shopping_plaza:   { genre: "contemporary", slug: "07-cafe" },
+  con_gas_station:      { genre: "contemporary", slug: "08-gas-station" },
+  con_fuel_depot:       { genre: "contemporary", slug: "08-gas-station" },
+  con_glass_tower:      { genre: "contemporary", slug: "09-office" },
+  con_civic_library:    { genre: "contemporary", slug: "09-office" },
+  con_hospital_wing:    { genre: "contemporary", slug: "09-office" },
+  con_warehouse_dist:   { genre: "contemporary", slug: "10-warehouse" },
+  con_bus_depot:        { genre: "contemporary", slug: "12-bus-stop" },
+  con_steel_bridge:     { genre: "contemporary", slug: "21-bridge-v-span" },
+  con_pedestrian_bridge:{ genre: "contemporary", slug: "21-bridge-v-span" },
+  con_plaza_fountain:   { genre: "historical",   slug: "16-fountain" },
+
+  // --- Historical / Gaslamp ---
+  hist_steam_locomotive:{ genre: "historical", slug: "01-locomotive" },
+  hist_stagecoach:      { genre: "historical", slug: "03-carriage" },
+  hist_brigantine_ship: { genre: "historical", slug: "04-schooner" },
+  hist_galleon_ship:    { genre: "historical", slug: "04-schooner" },
+  hist_clocktower:      { genre: "historical", slug: "05-clocktower" },
+  hist_georgian_terrace:{ genre: "historical", slug: "06-townhouse" },
+  hist_customs_house:   { genre: "historical", slug: "06-townhouse" },
+  hist_brick_factory:   { genre: "historical", slug: "07-foundry" },
+  hist_foundry_stack:   { genre: "historical", slug: "07-foundry" },
+  hist_rail_depot:      { genre: "historical", slug: "08-station" },
+  hist_lighthouse:      { genre: "historical", slug: "09-lighthouse" },
+  hist_stone_wharf:     { genre: "historical", slug: "10-crane" },
+  hist_stone_keep_gate: { genre: "historical", slug: "14-gate" },
+  hist_triumphal_arch:  { genre: "historical", slug: "14-gate" },
+  hist_cannon_battery:  { genre: "historical", slug: "17-cannon" },
+  hist_market_cross:    { genre: "historical", slug: "18-milestone" },
+  hist_stone_obelisk:   { genre: "historical", slug: "18-milestone" },
+
+  // --- Post-Apocalyptic ---
+  pa_wrecked_car:       { genre: "postApoc", slug: "01-wreck" },
+  pa_buggy_raider:      { genre: "postApoc", slug: "02-buggy" },
+  pa_wrecked_bus:       { genre: "postApoc", slug: "03-bus" },
+  pa_convoy_truck:      { genre: "postApoc", slug: "04-tank" },
+  pa_vault_hatch:       { genre: "postApoc", slug: "05-bunker" },
+  pa_ruined_shell:      { genre: "postApoc", slug: "05-bunker" },
+  pa_watch_outpost:     { genre: "postApoc", slug: "06-watchtower" },
+  pa_collapsed_tower:   { genre: "postApoc", slug: "08-overpass" },
+  pa_shipping_fort:     { genre: "postApoc", slug: "09-container" },
+  pa_tarp_market:       { genre: "postApoc", slug: "10-tent" },
+  pa_shanty_shack:      { genre: "postApoc", slug: "10-tent" },
+  pa_junk_barricade:    { genre: "postApoc", slug: "11-barricade" },
+  pa_water_cistern:     { genre: "postApoc", slug: "12-watertower" },
+  pa_rain_catcher:      { genre: "postApoc", slug: "12-watertower" },
+  pa_bonfire_beacon:    { genre: "postApoc", slug: "13-barrel-fire" },
+  pa_bonfire_pit:       { genre: "postApoc", slug: "13-barrel-fire" },
+  pa_drum_barrels:      { genre: "postApoc", slug: "13-barrel-fire" },
+  pa_radio_mast:        { genre: "postApoc", slug: "14-radio-mast" },
+  pa_signal_dish:       { genre: "postApoc", slug: "14-radio-mast" },
+  pa_toxic_pool:        { genre: "postApoc", slug: "18-pipe" },
+
+  // --- Interiors & Dungeons ---
+  int_bar_counter:      { genre: "interiors", slug: "13-tavern-bar" },
+  int_banquet_table:    { genre: "interiors", slug: "14-table-chairs" },
+  int_round_table:      { genre: "interiors", slug: "14-table-chairs" },
+  int_conference_table: { genre: "interiors", slug: "14-table-chairs" },
+  int_bookshelf:        { genre: "interiors", slug: "15-bookshelf" },
+  int_writing_desk:     { genre: "interiors", slug: "16-study-desk" },
+  int_scribing_desk:    { genre: "interiors", slug: "16-study-desk" },
+  int_hearth_fire:      { genre: "interiors", slug: "17-stone-hearth" },
+  int_bed_single:       { genre: "interiors", slug: "18-inn-bed" },
+  int_bed_canopy:       { genre: "interiors", slug: "18-inn-bed" },
+  int_alchemy_bench:    { genre: "interiors", slug: "20-alchemy-bench" },
+  int_lab_counter:      { genre: "interiors", slug: "20-alchemy-bench" },
+  int_storage_barrels:  { genre: "interiors", slug: "19-treasure-chest" },
+};
+
+export function pixelAtlasBaseUrl(): string {
+  const win = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
+  const themeUrl =
+    typeof win?.HW_THEME_URL === "string"
+      ? win.HW_THEME_URL
+      : "/WordPressWebsite/wp-content/themes/kadence-child";
+  return `${themeUrl.replace(/\/$/, "")}/app/atlas-pixel-atlases`;
+}
+
+export function onPixelAtlasReady(cb: () => void): () => void {
+  LISTENERS.add(cb);
+  return () => {
+    LISTENERS.delete(cb);
+  };
+}
+
+function notifyReady(): void {
+  for (const cb of LISTENERS) cb();
+}
+
+function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
+  if (typeof window === "undefined" || typeof Image === "undefined" || typeof fetch === "undefined") {
+    return null;
+  }
+  const cached = ATLAS_CACHE.get(genre);
+  if (cached) return cached;
+
+  const entry: LoadedAtlas = { status: "loading", img: null, bySlug: new Map() };
+  ATLAS_CACHE.set(genre, entry);
+
+  const base = pixelAtlasBaseUrl();
+  fetch(`${base}/${genre}_atlas.json`)
+    .then((res) => (res.ok ? (res.json() as Promise<PixelAtlasManifest>) : Promise.reject(new Error("404"))))
+    .then((manifest) => {
+      for (const s of manifest.sprites) entry.bySlug.set(s.slug, s);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        entry.img = img;
+        entry.status = "ready";
+        notifyReady();
+      };
+      img.onerror = () => {
+        entry.status = "missing";
+      };
+      img.src = `${base}/${manifest.atlasImage}`;
+    })
+    .catch(() => {
+      entry.status = "missing";
+    });
+
+  return entry;
+}
+
+function drawDirectionalShadow(
+  ctx: CanvasRenderingContext2D,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+  shadowKind: PixelAtlasShadowKind,
+): void {
+  if (shadowKind === "none") return;
+  const bottomY = dy + dh;
+  ctx.save();
+  if (shadowKind === "building") {
+    ctx.fillStyle = "rgba(12, 18, 22, 0.36)";
+    ctx.fillRect(dx + 2, bottomY - 3, Math.max(4, dw - 3), 4);
+    const castX = Math.round(Math.min(28, dh * 0.18));
+    const castY = Math.round(Math.min(14, dh * 0.09));
+    const wallH = Math.round(dh * 0.56);
+    ctx.fillStyle = "rgba(14, 20, 26, 0.22)";
+    ctx.beginPath();
+    ctx.moveTo(dx + dw - 2, bottomY - wallH);
+    ctx.lineTo(dx + dw - 2 + castX, bottomY - wallH + castY);
+    ctx.lineTo(dx + dw - 2 + castX, bottomY - 1 + castY);
+    ctx.lineTo(dx + 3 + castX * 0.5, bottomY - 1 + castY);
+    ctx.lineTo(dx + 3, bottomY - 1);
+    ctx.lineTo(dx + dw - 2, bottomY - 1);
+    ctx.closePath();
+    ctx.fill();
+  } else if (shadowKind === "vehicle") {
+    ctx.fillStyle = "rgba(10, 14, 18, 0.42)";
+    ctx.fillRect(dx + 2, dy + Math.round(dh * 0.12), Math.max(4, dw - 3), Math.max(4, Math.round(dh * 0.85)));
+  } else {
+    // Grounded directional shadow offset down-right from base
+    ctx.fillStyle = "rgba(12, 18, 22, 0.26)";
+    ctx.beginPath();
+    ctx.ellipse(dx + dw * 0.62, bottomY - 2, Math.max(4, dw * 0.42), Math.max(3, dh * 0.16), 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Attempts to draw a HearthWrite Tier 3 asset from the loaded v2 pixel sprite
+ * atlas. Returns `true` if drawn, or `false` if unmapped / still loading (so
+ * callers seamlessly fall back to the procedural renderer on frame 0).
+ */
+export function drawPixelAtlasAsset(
+  ctx: CanvasRenderingContext2D,
+  assetId: string,
+  x: number,
+  y: number,
+  size: number,
+  rotRad = 0,
+): boolean {
+  const mapping = TIER3_TO_PIXEL_ATLAS[assetId];
+  if (!mapping) return false;
+  const atlas = ensureGenreLoaded(mapping.genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  const rect = atlas.bySlug.get(mapping.slug);
+  if (!rect) return false;
+
+  const maxDim = Math.max(rect.w, rect.h);
+  const scale = maxDim > 0 ? (size * 1.15) / maxDim : 1;
+  const dw = Math.max(4, Math.round(rect.w * scale));
+  const dh = Math.max(4, Math.round(rect.h * scale));
+  const dx = Math.round(-dw * 0.5);
+  const dy = Math.round(-dh * 0.5);
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotRad !== 0) ctx.rotate(rotRad);
+  ctx.imageSmoothingEnabled = false;
+  drawDirectionalShadow(ctx, dx, dy, dw, dh, rect.shadowKind);
+  ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+  ctx.restore();
+  return true;
+}

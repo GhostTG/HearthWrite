@@ -1,0 +1,56 @@
+{
+  "version": 2,
+  "pxPerTile": 64,
+  "texturedPass": true,
+  "totalSprites": 357,
+  "atlases": {
+    "fantasy": {
+      "title": "Fantasy / Medieval Atlas",
+      "image": "fantasy_atlas.png",
+      "manifest": "fantasy_atlas.json",
+      "width": 1024,
+      "height": 619,
+      "count": 85
+    },
+    "scifi": {
+      "title": "Sci-Fi / Alien Frontier Atlas",
+      "image": "scifi_atlas.png",
+      "manifest": "scifi_atlas.json",
+      "width": 1024,
+      "height": 473,
+      "count": 65
+    },
+    "contemporary": {
+      "title": "Contemporary / Modern Atlas",
+      "image": "contemporary_atlas.png",
+      "manifest": "contemporary_atlas.json",
+      "width": 1024,
+      "height": 483,
+      "count": 65
+    },
+    "historical": {
+      "title": "Historical / Gaslamp Atlas",
+      "image": "historical_atlas.png",
+      "manifest": "historical_atlas.json",
+      "width": 1024,
+      "height": 485,
+      "count": 65
+    },
+    "postApoc": {
+      "title": "Post-Apocalyptic / Wasteland Atlas",
+      "image": "postApoc_atlas.png",
+      "manifest": "postApoc_atlas.json",
+      "width": 1024,
+      "height": 461,
+      "count": 65
+    },
+    "interiors": {
+      "title": "Interiors & Dungeons Atlas",
+      "image": "interiors_atlas.png",
+      "manifest": "interiors_atlas.json",
+      "width": 1024,
+      "height": 103,
+      "count": 12
+    }
+  }
+}

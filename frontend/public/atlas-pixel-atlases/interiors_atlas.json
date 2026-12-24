@@ -1,0 +1,144 @@
+{
+  "version": 2,
+  "genre": "interiors",
+  "title": "Interiors & Dungeons Atlas",
+  "atlasImage": "interiors_atlas.png",
+  "width": 1024,
+  "height": 103,
+  "pxPerTile": 64,
+  "count": 12,
+  "sprites": [
+    {
+      "slug": "17-stone-hearth",
+      "category": "heroes",
+      "shadowKind": "building",
+      "x": 2,
+      "y": 2,
+      "w": 86,
+      "h": 99,
+      "anchorX": 43,
+      "anchorY": 97
+    },
+    {
+      "slug": "18-inn-bed",
+      "category": "heroes",
+      "shadowKind": "building",
+      "x": 90,
+      "y": 2,
+      "w": 74,
+      "h": 93,
+      "anchorX": 37,
+      "anchorY": 91
+    },
+    {
+      "slug": "15-bookshelf",
+      "category": "heroes",
+      "shadowKind": "building",
+      "x": 166,
+      "y": 2,
+      "w": 72,
+      "h": 79,
+      "anchorX": 36,
+      "anchorY": 77
+    },
+    {
+      "slug": "13-tavern-bar",
+      "category": "heroes",
+      "shadowKind": "building",
+      "x": 240,
+      "y": 2,
+      "w": 96,
+      "h": 68,
+      "anchorX": 48,
+      "anchorY": 66
+    },
+    {
+      "slug": "16-study-desk",
+      "category": "heroes",
+      "shadowKind": "silhouette",
+      "x": 338,
+      "y": 2,
+      "w": 65,
+      "h": 67,
+      "anchorX": 33,
+      "anchorY": 65
+    },
+    {
+      "slug": "09-floor-wood",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 405,
+      "y": 2,
+      "w": 64,
+      "h": 64,
+      "anchorX": 32,
+      "anchorY": 62
+    },
+    {
+      "slug": "10-floor-stone",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 471,
+      "y": 2,
+      "w": 64,
+      "h": 64,
+      "anchorX": 32,
+      "anchorY": 62
+    },
+    {
+      "slug": "11-wall-wood",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 537,
+      "y": 2,
+      "w": 64,
+      "h": 64,
+      "anchorX": 32,
+      "anchorY": 62
+    },
+    {
+      "slug": "12-wall-dungeon",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 603,
+      "y": 2,
+      "w": 64,
+      "h": 64,
+      "anchorX": 32,
+      "anchorY": 62
+    },
+    {
+      "slug": "20-alchemy-bench",
+      "category": "heroes",
+      "shadowKind": "silhouette",
+      "x": 669,
+      "y": 2,
+      "w": 72,
+      "h": 58,
+      "anchorX": 36,
+      "anchorY": 56
+    },
+    {
+      "slug": "14-table-chairs",
+      "category": "heroes",
+      "shadowKind": "silhouette",
+      "x": 743,
+      "y": 2,
+      "w": 95,
+      "h": 53,
+      "anchorX": 48,
+      "anchorY": 51
+    },
+    {
+      "slug": "19-treasure-chest",
+      "category": "heroes",
+      "shadowKind": "silhouette",
+      "x": 840,
+      "y": 2,
+      "w": 45,
+      "h": 45,
+      "anchorX": 23,
+      "anchorY": 43
+    }
+  ]
+}

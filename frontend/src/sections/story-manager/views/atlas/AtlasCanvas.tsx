@@ -11,6 +11,7 @@ import { renderFloorplan } from "./renderFloorplan";
 import { renderOrbital } from "./renderGenres";
 import { renderWorld } from "./renderWorld";
 import { onAtlasSpriteReady } from "./atlasSpriteLoader";
+import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
 import { onAtlasTextureReady } from "./atlasTextureAtlas";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
@@ -221,6 +222,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     const onResize = () => schedule(false);
     window.addEventListener("resize", onResize);
     const offSprites = onAtlasSpriteReady(() => schedule(true));
+    const offPixelAtlases = onPixelAtlasReady(() => schedule(true));
     const offTextures = onAtlasTextureReady(() => schedule(true));
     schedule(true);
     return () => {
@@ -229,6 +231,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
       offSprites();
+      offPixelAtlases();
       offTextures();
     };
   }, []);
