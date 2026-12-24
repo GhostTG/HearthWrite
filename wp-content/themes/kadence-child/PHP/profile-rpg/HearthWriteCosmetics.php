@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 5) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 6) {
             return;
         }
         global $wpdb;
@@ -393,12 +393,13 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
         $now = current_time('mysql');
 
-        $free_item = static function (string $slug, string $name, string $category, string $rarity, string $asset_key, array $meta, int $sort): array {
+        // Common tier items are ALWAYS free (locked 2026-12-24).
+        $free_item = static function (string $slug, string $name, string $category, string $asset_key, array $meta, int $sort): array {
             return [
                 'slug' => $slug,
                 'name' => $name,
                 'category' => $category,
-                'rarity' => $rarity,
+                'rarity' => 'common',
                 'source_type' => 'free',
                 'currency_type' => 'none',
                 'price' => 0,
@@ -410,40 +411,69 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             ];
         };
 
+        // Uncommon & Rare expansion items are earnable with Wisps (deliberate multi-week free grind).
+        $wisp_item = static function (string $slug, string $name, string $category, string $rarity, int $price_wisps, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => 'purchase',
+                'currency_type' => 'site_currency',
+                'price' => $price_wisps,
+                'tier' => $rarity === 'rare' ? 'premium' : 'standard',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
         $items = [
-            // Existing 4 free avatar frames
-            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'epic', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
-            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'rare', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
-            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'epic', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'frame_scale' => 1.68], 30),
-            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'legendary', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'frame_scale' => 1.82], 40),
-            // 4 new bespoke circular SVG avatar frames (v3 archetypes)
-            $free_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'epic', 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'frame_scale' => 1.72], 50),
-            $free_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'epic', 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'frame_scale' => 1.72], 60),
-            $free_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'legendary', 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'frame_scale' => 1.72], 70),
-            $free_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'epic', 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'frame_scale' => 1.74], 80),
+            // 4 Free Starter Avatar Frames (Common = always free)
+            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
+            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
+            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'frame_scale' => 1.68], 30),
+            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'frame_scale' => 1.82], 40),
+            // 4 v3 Bespoke Circular SVG Avatar Frames (re-evaluated across Uncommon & Rare, priced in Wisps)
+            $wisp_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'uncommon', 750, 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'frame_scale' => 1.72], 50),
+            $wisp_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'rare', 1350, 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'frame_scale' => 1.72], 60),
+            $wisp_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'rare', 1400, 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'frame_scale' => 1.72], 70),
+            $wisp_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'rare', 1350, 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'frame_scale' => 1.74], 80),
         ];
 
-        // 7 Approved v3 Archetype Modular Kits (Badges & Stickers intentionally on hold)
+        // 7 Approved v3 Archetype Modular Kits — distributed purposefully across Uncommon & Rare and priced in Wisps.
+        // Uncommon archetypes: cozy-meadow, botanical-herbarium, pastel-cliffs (450-750 Wisps per piece)
+        // Rare archetypes: pixel-dusk, neon-outrun, celestial-astrolabe, gothic-ash (900-1,400 Wisps per piece)
         $archetypes = [
-            ['cozy-meadow', 'Hearthside Meadow', 'cozy', 'assets/cosmetics/backdrops/cozy-meadow.webp', 'assets/cosmetics/dividers/cozy-meadow-divider.svg', 'assets/cosmetics/cursors/cozy-quill.svg', 'Midnight Tea Club', 'rare'],
-            ['pastel-cliffs', 'Cloudberry Cliffs', 'pastel', 'assets/cosmetics/backdrops/pastel-cliffs.webp', 'assets/cosmetics/dividers/pastel-cliffs-divider.svg', 'assets/cosmetics/cursors/pastel-wand.svg', 'Cloudberry Archivist', 'epic'],
-            ['pixel-dusk', 'Dusk Cartridge 16-Bit', 'pixel', 'assets/cosmetics/backdrops/pixel-dusk.webp', 'assets/cosmetics/dividers/pixel-dusk-divider.svg', 'assets/cosmetics/cursors/pixel-gauntlet.svg', 'Level 99 Night Owl', 'epic'],
-            ['celestial-astrolabe', 'Starlight Astrolabe', 'celestial', 'assets/cosmetics/backdrops/celestial-nebula.webp', 'assets/cosmetics/dividers/celestial-astrolabe-divider.svg', 'assets/cosmetics/cursors/celestial-compass.svg', 'Archivist of the Long Night', 'legendary'],
-            ['botanical-herbarium', 'Sunlit Herbarium', 'botanical', 'assets/cosmetics/backdrops/botanical-forest.webp', 'assets/cosmetics/dividers/botanical-herbarium-divider.svg', 'assets/cosmetics/cursors/botanical-leaf.svg', 'Keeper of the Conservatory', 'epic'],
-            ['neon-outrun', 'Warped Outrun 1989', 'neon', 'assets/cosmetics/backdrops/neon-warped-city.webp', 'assets/cosmetics/dividers/neon-outrun-divider.svg', 'assets/cosmetics/cursors/neon-laser.svg', 'Cyber Archive Runner', 'epic'],
-            ['gothic-ash', 'Cathedral of Ash', 'gothic', 'assets/cosmetics/backdrops/gothic-cathedral-town.webp', 'assets/cosmetics/dividers/gothic-ash-divider.svg', 'assets/cosmetics/cursors/gothic-dagger.svg', 'First Hearth Sovereign', 'legendary'],
+            ['cozy-meadow', 'Hearthside Meadow', 'cozy', 'assets/cosmetics/backdrops/cozy-meadow.webp', 'assets/cosmetics/dividers/cozy-meadow-divider.svg', 'assets/cosmetics/cursors/cozy-quill.svg', 'Midnight Tea Club', 'uncommon'],
+            ['botanical-herbarium', 'Sunlit Herbarium', 'botanical', 'assets/cosmetics/backdrops/botanical-forest.webp', 'assets/cosmetics/dividers/botanical-herbarium-divider.svg', 'assets/cosmetics/cursors/botanical-leaf.svg', 'Keeper of the Conservatory', 'uncommon'],
+            ['pastel-cliffs', 'Cloudberry Cliffs', 'pastel', 'assets/cosmetics/backdrops/pastel-cliffs.webp', 'assets/cosmetics/dividers/pastel-cliffs-divider.svg', 'assets/cosmetics/cursors/pastel-wand.svg', 'Cloudberry Archivist', 'uncommon'],
+            ['pixel-dusk', 'Dusk Cartridge 16-Bit', 'pixel', 'assets/cosmetics/backdrops/pixel-dusk.webp', 'assets/cosmetics/dividers/pixel-dusk-divider.svg', 'assets/cosmetics/cursors/pixel-gauntlet.svg', 'Level 99 Night Owl', 'rare'],
+            ['neon-outrun', 'Warped Outrun 1989', 'neon', 'assets/cosmetics/backdrops/neon-warped-city.webp', 'assets/cosmetics/dividers/neon-outrun-divider.svg', 'assets/cosmetics/cursors/neon-laser.svg', 'Cyber Archive Runner', 'rare'],
+            ['celestial-astrolabe', 'Starlight Astrolabe', 'celestial', 'assets/cosmetics/backdrops/celestial-nebula.webp', 'assets/cosmetics/dividers/celestial-astrolabe-divider.svg', 'assets/cosmetics/cursors/celestial-compass.svg', 'Archivist of the Long Night', 'rare'],
+            ['gothic-ash', 'Cathedral of Ash', 'gothic', 'assets/cosmetics/backdrops/gothic-cathedral-town.webp', 'assets/cosmetics/dividers/gothic-ash-divider.svg', 'assets/cosmetics/cursors/gothic-dagger.svg', 'First Hearth Sovereign', 'rare'],
         ];
 
         $sort = 100;
         foreach ($archetypes as $a) {
-            list($key, $label, $style, $bg_path, $div_path, $cur_path, $epithet, $rarity) = $a;
-            $items[] = $free_item("backdrop-{$key}", sprintf(__('%s Backdrop', 'default'), $label), 'profile_backdrop', $rarity, $key, ['asset_path' => $bg_path, 'style' => $style], $sort++);
-            $items[] = $free_item("container-{$key}", sprintf(__('%s Container Style', 'default'), $label), 'container_style', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("nameplate-{$key}", sprintf(__('%s Nameplate Kit', 'default'), $label), 'nameplate_kit', $rarity, $key, ['style' => $style, 'epithet' => $epithet], $sort++);
-            $items[] = $free_item("shelf-{$key}", sprintf(__('%s Shelf & Spines', 'default'), $label), 'shelf_style', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("spotlight-{$key}", sprintf(__('%s Spotlight Halo', 'default'), $label), 'spotlight_fx', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("fx-{$key}", sprintf(__('%s Cursor & FX Kit', 'default'), $label), 'interaction_fx', $rarity, $key, ['asset_path' => $cur_path, 'style' => $style], $sort++);
-            $items[] = $free_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $rarity, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
+            list($key, $label, $style, $bg_path, $div_path, $cur_path, $epithet, $base_rarity) = $a;
+            $is_rare_set = ($base_rarity === 'rare');
+            // Lighter single-surface accents stay Uncommon on Uncommon sets (450-600 WSP) and Rare on Rare sets (900-1100 WSP);
+            // full-bleed backdrops, Cursor/FX kits, and Reader Editions scale to the top of their tier (750 WSP / 1400 WSP).
+            $accent_rarity = $is_rare_set ? 'rare' : 'uncommon';
+            $kit_rarity    = $is_rare_set ? 'rare' : 'uncommon';
+            $p_accent      = $is_rare_set ? 900 : 450;
+            $p_surface     = $is_rare_set ? 1100 : 600;
+            $p_kit         = $is_rare_set ? 1400 : 750;
+
+            $items[] = $wisp_item("backdrop-{$key}", sprintf(__('%s Backdrop', 'default'), $label), 'profile_backdrop', $kit_rarity, $p_kit, $key, ['asset_path' => $bg_path, 'style' => $style], $sort++);
+            $items[] = $wisp_item("container-{$key}", sprintf(__('%s Container Style', 'default'), $label), 'container_style', $accent_rarity, $p_surface, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("nameplate-{$key}", sprintf(__('%s Nameplate Kit', 'default'), $label), 'nameplate_kit', $accent_rarity, $p_accent, $key, ['style' => $style, 'epithet' => $epithet], $sort++);
+            $items[] = $wisp_item("shelf-{$key}", sprintf(__('%s Shelf & Spines', 'default'), $label), 'shelf_style', $accent_rarity, $p_surface, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("spotlight-{$key}", sprintf(__('%s Spotlight Halo', 'default'), $label), 'spotlight_fx', $accent_rarity, $p_accent, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("fx-{$key}", sprintf(__('%s Cursor & FX Kit', 'default'), $label), 'interaction_fx', $kit_rarity, $p_kit, $key, ['asset_path' => $cur_path, 'style' => $style], $sort++);
+            $items[] = $wisp_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $kit_rarity, $p_kit, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
         }
 
         foreach ($items as $it) {
@@ -484,11 +514,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 5, false);
+        update_option('hw_cosmetics_seed_v', 6, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 5 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 6 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

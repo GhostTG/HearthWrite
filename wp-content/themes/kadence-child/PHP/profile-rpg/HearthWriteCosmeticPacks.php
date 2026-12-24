@@ -60,7 +60,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'cozy-meadow' => [
                 'id' => 'cozy-meadow',
                 'title' => __('Hearthside Meadow', 'default'),
-                'rarity' => 'rare',
+                'rarity' => 'uncommon',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Cozy Grand Bundle', 'default'),
                 'blurb' => __('Countryside meadow backdrop, Solstice Repoussé circular frame, honey-oak shelf, stitched brass divider, and golden quill cursor.', 'default'),
@@ -75,7 +75,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'pastel-cliffs' => [
                 'id' => 'pastel-cliffs',
                 'title' => __('Cloudberry Cliffs', 'default'),
-                'rarity' => 'epic',
+                'rarity' => 'uncommon',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Pastel Grand Bundle', 'default'),
                 'blurb' => __('Airy Magic Cliffs sky backdrop, frosted milk-glass stage, Cloudberry Blossom frame, macaron pastel spines, and star wand cursor.', 'default'),
@@ -90,7 +90,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'pixel-dusk' => [
                 'id' => 'pixel-dusk',
                 'title' => __('Dusk Cartridge 16-Bit', 'default'),
-                'rarity' => 'epic',
+                'rarity' => 'rare',
                 'owned_by_default' => true,
                 'exclusive_label' => __('16-Bit Grand Bundle', 'default'),
                 'blurb' => __('Mountain at Dusk pixel backdrop, 16-bit RPG double-bevel stage, circular pixel crown frame, arcade divider, and 8-bit gauntlet cursor.', 'default'),
@@ -105,7 +105,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'celestial-astrolabe' => [
                 'id' => 'celestial-astrolabe',
                 'title' => __('Starlight Astrolabe', 'default'),
-                'rarity' => 'legendary',
+                'rarity' => 'rare',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Celestial Grand Bundle', 'default'),
                 'blurb' => __('Seamless nebula night sky backdrop, circular Starlight Astrolabe frame, midnight-gold spines, orbital divider, and brass compass cursor.', 'default'),
@@ -120,7 +120,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'botanical-herbarium' => [
                 'id' => 'botanical-herbarium',
                 'title' => __('Sunlit Herbarium', 'default'),
-                'rarity' => 'epic',
+                'rarity' => 'uncommon',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Botanical Grand Bundle', 'default'),
                 'blurb' => __('Sun-dappled forest backdrop, emerald conservatory stage, Key to the Archive frame, ivy-brass divider, and gilded fern cursor.', 'default'),
@@ -135,7 +135,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'neon-outrun' => [
                 'id' => 'neon-outrun',
                 'title' => __('Warped Outrun 1989', 'default'),
-                'rarity' => 'epic',
+                'rarity' => 'rare',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Neon Grand Bundle', 'default'),
                 'blurb' => __('Warped City skyline backdrop, CRT scanline neon stage, armored cyber-ring frame, circuit-trace divider, and laser pointer cursor.', 'default'),
@@ -150,7 +150,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
             'gothic-ash' => [
                 'id' => 'gothic-ash',
                 'title' => __('Cathedral of Ash', 'default'),
-                'rarity' => 'legendary',
+                'rarity' => 'rare',
                 'owned_by_default' => true,
                 'exclusive_label' => __('Gothic Grand Bundle', 'default'),
                 'blurb' => __('Gothicvania moonlit town backdrop, obsidian & antique gold stage, Cathedral Rose frame, gothic diamond divider, and silver dagger cursor.', 'default'),
