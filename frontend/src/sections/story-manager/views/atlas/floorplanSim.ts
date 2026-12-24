@@ -307,6 +307,8 @@ type PlanArchetype =
   | "h_estate"
   | "corridor_spine"
   | "fortified_donjon"
+  | "starship_hull"
+  | "bunker_vault"
   | "asymmetric_bsp";
 
 /**
@@ -320,17 +322,19 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
   // Warm up RNG so similar seeds diverge immediately across archetypes!
   for (let i = 0; i < 8; i++) rand();
 
-  // Distinct style-authentic archetype pools (zero H-shape repetition!)
+  // Unmistakable, style-specific architectural silhouettes (Starship != Bunker != Temple != Keep != Manor != Tavern!)
   const archetypes: PlanArchetype[] =
-    style === "temple"
-      ? ["cross_cathedral", "courtyard_u", "corridor_spine"]
-      : style === "tavern"
-        ? ["l_wing", "asymmetric_bsp", "courtyard_u", "corridor_spine"]
-        : style === "keep"
-          ? ["fortified_donjon", "courtyard_u", "cross_cathedral", "l_wing"]
-          : style === "bunker" || style === "station"
-            ? ["corridor_spine", "cross_cathedral", "asymmetric_bsp", "h_estate"]
-            : ["l_wing", "courtyard_u", "h_estate", "asymmetric_bsp", "corridor_spine"];
+    style === "station"
+      ? ["starship_hull"]
+      : style === "bunker"
+        ? ["bunker_vault"]
+        : style === "temple"
+          ? ["cross_cathedral"]
+          : style === "keep"
+            ? ["fortified_donjon"]
+            : style === "tavern"
+              ? ["l_wing", "asymmetric_bsp"]
+              : ["courtyard_u", "h_estate"];
   const archetype = archetypes[Math.floor(rand() * archetypes.length)];
 
   // Generous seed-varied building footprint
@@ -370,10 +374,10 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
     const heroH = Math.round(fp.h * (0.52 + rand() * 0.14));
     // Vertical primary wing
     rawRects.push({ x: fp.x, y: fp.y, w: mainW, h: heroH, isHero: true });
-    const lowerLeft = bspSplit({ x: fp.x, y: fp.y + heroH, w: mainW, h: fp.h - heroH }, 1, 95, 80, rand);
+    const lowerLeft = bspSplit({ x: fp.x, y: fp.y + heroH, w: mainW, h: fp.h - heroH }, 2, 85, 72, rand);
     rawRects.push(...lowerLeft);
     // Horizontal side arm
-    const rightArm = bspSplit({ x: fp.x + mainW, y: fp.y + fp.h - armH, w: fp.w - mainW, h: armH }, 1 + Math.floor(rand() * 2), 100, 90, rand);
+    const rightArm = bspSplit({ x: fp.x + mainW, y: fp.y + fp.h - armH, w: fp.w - mainW, h: armH }, 2, 85, 75, rand);
     rawRects.push(...rightArm);
   } else if (archetype === "cross_cathedral") {
     const coreW = Math.round(fp.w * (0.34 + rand() * 0.1));
@@ -413,6 +417,54 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
     rawRects.push({ x: dx, y: dy, w: hallW, h: hallH, isHero: true });
     rawRects.push(...bspSplit({ x: dx + hallW, y: dy, w: donW - hallW, h: donH }, 2, 95, 90, rand));
     rawRects.push(...bspSplit({ x: dx, y: dy + hallH, w: hallW, h: donH - hallH }, 1, 95, 85, rand));
+  } else if (archetype === "starship_hull") {
+    // True symmetrical Starship Deckplan: tapered Forward Bridge, central Ops Spine,
+    // flanking Port & Starboard Crew/Medbay/Cargo wings, and twin Aft Engine Nacelles!
+    const midY = fp.y + Math.round(fp.h * 0.5);
+    const bridgeW = Math.round(fp.w * 0.22);
+    const bridgeH = Math.round(fp.h * 0.34);
+    const spineW = Math.round(fp.w * 0.44);
+    const spineH = Math.round(fp.h * 0.38);
+    const wingH = Math.round((fp.h - spineH) * 0.5);
+    const engW = fp.w - bridgeW - spineW;
+    const engH = Math.round(fp.h * 0.30);
+    // Forward Bridge (East bow)
+    rawRects.push({ x: fp.x + engW + spineW, y: midY - Math.round(bridgeH * 0.5), w: bridgeW, h: bridgeH, isHero: true });
+    // Central Command / Ops Spine
+    rawRects.push({ x: fp.x + engW, y: midY - Math.round(spineH * 0.5), w: spineW, h: spineH });
+    // Port (North) & Starboard (South) Wings (Crew Quarters + Medbay + Cargo)
+    const halfSpineW = Math.round(spineW * 0.5);
+    rawRects.push({ x: fp.x + engW, y: midY - Math.round(spineH * 0.5) - wingH, w: halfSpineW, h: wingH });
+    rawRects.push({ x: fp.x + engW + halfSpineW, y: midY - Math.round(spineH * 0.5) - wingH, w: spineW - halfSpineW, h: wingH });
+    rawRects.push({ x: fp.x + engW, y: midY + Math.round(spineH * 0.5), w: halfSpineW, h: wingH });
+    rawRects.push({ x: fp.x + engW + halfSpineW, y: midY + Math.round(spineH * 0.5), w: spineW - halfSpineW, h: wingH });
+    // Twin Aft Engine / Reactor Nacelles + Central Engineering Bay
+    rawRects.push({ x: fp.x, y: midY - Math.round(spineH * 0.5), w: engW, h: spineH });
+    rawRects.push({ x: fp.x + Math.round(engW * 0.12), y: midY - Math.round(spineH * 0.5) - engH, w: Math.round(engW * 0.88), h: engH });
+    rawRects.push({ x: fp.x + Math.round(engW * 0.12), y: midY + Math.round(spineH * 0.5), w: Math.round(engW * 0.88), h: engH });
+  } else if (archetype === "bunker_vault") {
+    // Subterranean Reinforced Blast-Door Facility: Entry Airlock -> Central Command Hub ->
+    // Flanking Lab / Barracks / Generator wings + Sealed Rear Vault!
+    const midY = fp.y + Math.round(fp.h * 0.5);
+    const entryW = Math.round(fp.w * 0.18);
+    const entryH = Math.round(fp.h * 0.30);
+    const hubW = Math.round(fp.w * 0.44);
+    const hubH = Math.round(fp.h * 0.42);
+    const sideH = Math.round((fp.h - hubH) * 0.5);
+    const vaultW = fp.w - entryW - hubW;
+    const vaultH = Math.round(fp.h * 0.52);
+    // Entry Airlock Vestibule (West)
+    rawRects.push({ x: fp.x, y: midY - Math.round(entryH * 0.5), w: entryW, h: entryH });
+    // Central Command Hub
+    rawRects.push({ x: fp.x + entryW, y: midY - Math.round(hubH * 0.5), w: hubW, h: hubH, isHero: true });
+    // North & South Wing Chambers
+    const hw = Math.round(hubW * 0.5);
+    rawRects.push({ x: fp.x + entryW, y: midY - Math.round(hubH * 0.5) - sideH, w: hw, h: sideH });
+    rawRects.push({ x: fp.x + entryW + hw, y: midY - Math.round(hubH * 0.5) - sideH, w: hubW - hw, h: sideH });
+    rawRects.push({ x: fp.x + entryW, y: midY + Math.round(hubH * 0.5), w: hw, h: sideH });
+    rawRects.push({ x: fp.x + entryW + hw, y: midY + Math.round(hubH * 0.5), w: hubW - hw, h: sideH });
+    // Reinforced Vault Chamber (East)
+    rawRects.push({ x: fp.x + entryW + hubW, y: midY - Math.round(vaultH * 0.5), w: vaultW, h: vaultH });
   } else if (archetype === "h_estate") {
     const wingW = Math.round(fp.w * (0.28 + rand() * 0.06));
     const bridgeH = Math.round(fp.h * (0.46 + rand() * 0.14));
@@ -421,8 +473,8 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
     rawRects.push(...bspSplit({ x: fp.x, y: fp.y, w: wingW, h: fp.h }, 2, 95, 95, rand));
     rawRects.push(...bspSplit({ x: fp.x + fp.w - wingW, y: fp.y, w: wingW, h: fp.h }, 2, 95, 95, rand));
   } else {
-    // Full BSP compound: 5-8 completely unique asymmetric rooms
-    const pieces = bspSplit(fp, 3, 110, 95, rand);
+    // Full BSP compound: 6-8 completely unique asymmetric rooms
+    const pieces = bspSplit(fp, 3, 88, 76, rand);
     let largestIdx = 0;
     for (let i = 1; i < pieces.length; i++) {
       if (pieces[i].w * pieces[i].h > pieces[largestIdx].w * pieces[largestIdx].h) largestIdx = i;
@@ -522,13 +574,17 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
     }
   }
 
+  const minRX = Math.min(...rooms.map((r) => r.x));
+  const minRY = Math.min(...rooms.map((r) => r.y));
+  const maxRX = Math.max(...rooms.map((r) => r.x + r.w));
+  const maxRY = Math.max(...rooms.map((r) => r.y + r.h));
   const turrets: Turret[] =
     style === "keep"
       ? [
-          { x: fp.x, y: fp.y, r: 22 },
-          { x: fp.x + fp.w, y: fp.y, r: 22 },
-          { x: fp.x, y: fp.y + fp.h, r: 22 },
-          { x: fp.x + fp.w, y: fp.y + fp.h, r: 22 },
+          { x: minRX, y: minRY, r: 22 },
+          { x: maxRX, y: minRY, r: 22 },
+          { x: minRX, y: maxRY, r: 22 },
+          { x: maxRX, y: maxRY, r: 22 },
         ]
       : [];
 

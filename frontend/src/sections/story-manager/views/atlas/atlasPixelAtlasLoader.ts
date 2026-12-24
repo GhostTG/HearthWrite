@@ -670,6 +670,60 @@ export function getPixelAtlasTileCanvas(
   return c;
 }
 
+/**
+ * Returns a crisp native pixel-art Sci-Fi metallic starship deck plate pattern
+ * or reinforced Bunker concrete floor pattern (zero medieval flagstones in spaceships!).
+ */
+export function createPixelInteriorTechPattern(
+  ctx: CanvasRenderingContext2D,
+  variant: "starship" | "bunker",
+  tileSize = 32,
+): CanvasPattern | null {
+  if (typeof document === "undefined") return null;
+  const key = `techfloor:${variant}:${tileSize}`;
+  let c = TILE_CANVAS_CACHE.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = tileSize;
+    c.height = tileSize;
+    const g = c.getContext("2d");
+    if (!g) return null;
+    if (variant === "starship") {
+      // Ribbed dark titanium-slate deck plating with subtle cyan seam rivets
+      g.fillStyle = "#2f3b47";
+      g.fillRect(0, 0, tileSize, tileSize);
+      g.fillStyle = "#364452";
+      g.fillRect(2, 2, tileSize - 4, tileSize - 4);
+      // Deck plate panel border & center rib
+      g.fillStyle = "#222b35";
+      g.fillRect(0, tileSize - 2, tileSize, 2);
+      g.fillRect(tileSize - 2, 0, 2, tileSize);
+      g.fillStyle = "#293440";
+      g.fillRect(2, Math.floor(tileSize * 0.5), tileSize - 4, 2);
+      // Corner bolts & subtle highlight
+      g.fillStyle = "#52667a";
+      g.fillRect(4, 4, 2, 2);
+      g.fillRect(tileSize - 6, 4, 2, 2);
+      g.fillRect(4, tileSize - 6, 2, 2);
+      g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
+    } else {
+      // Reinforced subterranean concrete bunker slabs
+      g.fillStyle = "#484d52";
+      g.fillRect(0, 0, tileSize, tileSize);
+      g.fillStyle = "#50555b";
+      g.fillRect(1, 1, tileSize - 3, tileSize - 3);
+      g.fillStyle = "#373b40";
+      g.fillRect(0, tileSize - 2, tileSize, 2);
+      g.fillRect(tileSize - 2, 0, 2, tileSize);
+      g.fillStyle = "#5b6168";
+      g.fillRect(3, 3, 2, 2);
+      g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
+    }
+    TILE_CANVAS_CACHE.set(key, c);
+  }
+  return ctx.createPattern(c, "repeat");
+}
+
 /** Returns a crisp pixel-art CanvasPattern backed by a v2 atlas tile sprite. */
 export function createPixelAtlasPattern(
   ctx: CanvasRenderingContext2D,

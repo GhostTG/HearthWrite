@@ -74,14 +74,10 @@ export const FLOORPLAN_STYLES = [
 ] as const;
 
 export const ENVIRONMENT_PRESET_STYLES = [
-  ["crystal_grotto", "Crystal River Cavern"],
-  ["mine_network", "Subterranean Mine"],
-  ["forest_glade", "Forest Ruins & River"],
-  ["mountain_pass", "Highland Pass"],
-  ["desert_oasis", "Desert Oasis & Ruins"],
-  ["battlefield", "Shattered Battlefield"],
-  ["coastline", "Rocky Coastline"],
-  ["industrial", "Abandoned Works"],
+  ["forest_glade", "Forest & River Wilds"],
+  ["mountain_pass", "Highland Cliff Pass"],
+  ["battlefield", "Ruined Battlefield"],
+  ["crystal_grotto", "Dungeon / Cave System"],
 ] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
