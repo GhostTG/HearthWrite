@@ -9,6 +9,7 @@ import { renderCity } from "./renderCity";
 import { renderEnvironment } from "./renderEnvironment";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderOrbital } from "./renderGenres";
+import { renderPlanet } from "./renderPlanet";
 import { renderWorld } from "./renderWorld";
 import { onAtlasSpriteReady } from "./atlasSpriteLoader";
 import { onAtlasTextureReady } from "./atlasTextureAtlas";
@@ -20,6 +21,7 @@ const renderers = {
   floorplan: renderFloorplan,
   dungeon: renderEnvironment,
   orbital: renderOrbital,
+  planet: renderPlanet,
 };
 
 function imagePreview({ ctx, palette }: Scene) {

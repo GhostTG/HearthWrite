@@ -278,6 +278,13 @@ export function extractPresetOps(
     return ops;
   }
 
+  if (preset === "planet") {
+    ops.push({ id: pid("globe"), k: "orb_planet", x: 0.5, y: 0.5, r: 0.22, s: 1 });
+    ops.push({ id: pid("moon"), k: "orb_moon", x: 0.78, y: 0.34, r: 0.036, s: 1 });
+    ops.push({ id: pid("sta"), k: "orb_station", x: 0.26, y: 0.42, r: 0.032, s: 1 });
+    return ops;
+  }
+
   return ops;
 }
 

@@ -397,7 +397,7 @@ export function renderDungeon(scene: Scene) {
 ============================================================================ */
 export function renderOrbital(scene: Scene) {
   const { ctx, seed, preview } = scene;
-  const sim = simulateSolarSystem(seed);
+  const sim = simulateSolarSystem(seed, scene.style);
   const rand = random(`${seed}:orbital-backdrop-v4`);
   const nebN = noise2D(`${seed}:orb4-neb`);
 
@@ -601,6 +601,129 @@ export function renderOrbital(scene: Scene) {
     ctx.beginPath();
     ctx.arc(sx, sy, r * 0.98, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.restore();
+  };
+
+  // Helper: relativistic Black Hole / Singularity with tilted accretion disk, photon ring & polar jets
+  const drawSingularity = (sx: number, sy: number, st: SolarStarSpec, scale = 1) => {
+    const r = Math.max(16, st.radiusNorm * 200 * scale);
+    const diskOuterRx = r * 4.4;
+    const diskOuterRy = diskOuterRx * 0.30;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(eclipticTilt);
+
+    // 1. Relativistic polar jets (soft cyan-white plasma cones along spin axis)
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const dir of [-1, 1]) {
+      const jetLen = r * 6.2;
+      const jetGrad = ctx.createLinearGradient(0, dir * r * 0.6, 0, dir * jetLen);
+      jetGrad.addColorStop(0, "rgba(186, 224, 255, 0.52)");
+      jetGrad.addColorStop(0.28, "rgba(116, 174, 246, 0.24)");
+      jetGrad.addColorStop(0.7, "rgba(86, 134, 214, 0.06)");
+      jetGrad.addColorStop(1, "rgba(64, 108, 192, 0)");
+      ctx.fillStyle = jetGrad;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.14, dir * r * 0.55);
+      ctx.lineTo(r * 0.14, dir * r * 0.55);
+      ctx.lineTo(r * 0.95, dir * jetLen);
+      ctx.lineTo(-r * 0.95, dir * jetLen);
+      ctx.closePath();
+      ctx.fill();
+
+      // Core collimated beam
+      const coreGrad = ctx.createLinearGradient(0, dir * r * 0.5, 0, dir * jetLen * 0.72);
+      coreGrad.addColorStop(0, "rgba(240, 248, 255, 0.72)");
+      coreGrad.addColorStop(0.5, "rgba(164, 210, 255, 0.20)");
+      coreGrad.addColorStop(1, "rgba(164, 210, 255, 0)");
+      ctx.strokeStyle = coreGrad;
+      ctx.lineWidth = Math.max(1.2, r * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(0, dir * r * 0.55);
+      ctx.lineTo(0, dir * jetLen * 0.72);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Wide outer accretion bloom
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const outerBloom = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, diskOuterRx * 1.35);
+    outerBloom.addColorStop(0, "rgba(255, 198, 118, 0.42)");
+    outerBloom.addColorStop(0.35, "rgba(224, 104, 48, 0.22)");
+    outerBloom.addColorStop(0.72, "rgba(136, 48, 28, 0.07)");
+    outerBloom.addColorStop(1, "rgba(80, 28, 20, 0)");
+    ctx.fillStyle = outerBloom;
+    dot(ctx, 0, 0, diskOuterRx * 1.35);
+    ctx.restore();
+
+    const drawDiskHalf = (half: "back" | "front") => {
+      const a0 = half === "back" ? Math.PI : 0;
+      const a1 = half === "back" ? Math.PI * 2 : Math.PI;
+      const alphaScale = half === "front" ? 1.0 : 0.76;
+      const bands: Array<{ frac: number; width: number; col: RGB; alpha: number }> = [
+        { frac: 1.00, width: r * 0.40, col: [152, 54, 28], alpha: 0.34 * alphaScale },
+        { frac: 0.84, width: r * 0.36, col: [216, 94, 42], alpha: 0.56 * alphaScale },
+        { frac: 0.68, width: r * 0.30, col: [248, 152, 68], alpha: 0.76 * alphaScale },
+        { frac: 0.54, width: r * 0.22, col: [255, 208, 126], alpha: 0.88 * alphaScale },
+        { frac: 0.42, width: r * 0.14, col: [255, 244, 212], alpha: 0.94 * alphaScale },
+      ];
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (const b of bands) {
+        ctx.strokeStyle = color(b.col, b.alpha);
+        ctx.lineWidth = Math.max(1.2, b.width);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, diskOuterRx * b.frac, diskOuterRy * b.frac, 0, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    // 3. Back half of accretion disk
+    drawDiskHalf("back");
+
+    // 4. Gravitationally lensed upper & lower light arches (Gargantua-style light bending)
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const lensBands: Array<{ radMult: number; width: number; col: RGB; alpha: number }> = [
+      { radMult: 1.34, width: r * 0.24, col: [228, 118, 52], alpha: 0.44 },
+      { radMult: 1.18, width: r * 0.16, col: [255, 198, 118], alpha: 0.68 },
+      { radMult: 1.07, width: r * 0.08, col: [255, 244, 214], alpha: 0.86 },
+    ];
+    for (const lb of lensBands) {
+      ctx.strokeStyle = color(lb.col, lb.alpha);
+      ctx.lineWidth = Math.max(1, lb.width);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * lb.radMult, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.stroke();
+      // Subtle lower lensed echo
+      ctx.strokeStyle = color(lb.col, lb.alpha * 0.42);
+      ctx.lineWidth = Math.max(0.8, lb.width * 0.65);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (lb.radMult * 0.96), Math.PI * 0.08, Math.PI * 0.92);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 5. Pitch-black Event Horizon + razor-sharp photon ring
+    ctx.fillStyle = "#020205";
+    dot(ctx, 0, 0, r * 0.96);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.strokeStyle = "rgba(255, 236, 192, 0.92)";
+    ctx.lineWidth = Math.max(1.2, r * 0.07);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.99, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 6. Front half of accretion disk sweeping cleanly across the event horizon
+    drawDiskHalf("front");
 
     ctx.restore();
   };
@@ -982,18 +1105,118 @@ export function renderOrbital(scene: Scene) {
     // Subtle distant background stars complete; central stars & planets render depth-sorted in the routes layer!
   });
 
-  // 3. True 3D Depth-Sorted Low-Angle Cinematic Orrery (Back Belt -> Depth-Sorted Stars + Planets -> Front Belt!)
+  // 3. True 3D Depth-Sorted Low-Angle Cinematic Orrery (HUD -> Habitable Zone -> Back Belt -> Depth-Sorted Stars + Planets -> Front Belt -> Transit & Callouts!)
   layer(scene, "routes", () => {
-    // 3a. Orbital ellipses in cool spectral silver-blue aligned to exact low-angle ecliptic plane
+    // 3a-0. Subtle Sci-Fi Astrogation Ecliptic Reticle & Polar Spokes
+    if (!preview) {
+      ctx.save();
+      ctx.strokeStyle = sim.isSingularity ? "rgba(214, 152, 112, 0.065)" : "rgba(148, 194, 236, 0.065)";
+      ctx.lineWidth = 0.75;
+      for (let spoke = 0; spoke < 12; spoke++) {
+        const ang = (spoke / 12) * Math.PI * 2;
+        const [x0, y0] = projectOrbital(0.02, ang);
+        const [x1, y1] = projectOrbital(1.06, ang);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      // Subtle AU / Gravitational Radius distance ticks along right ecliptic axis
+      const tickFracs = [0.22, 0.52, 0.82, 1.02];
+      const tickLabels = sim.isSingularity
+        ? ["40 RG", "120 RG", "260 RG", "420 RG"]
+        : ["0.5 AU", "1.2 AU", "2.8 AU", "5.2 AU"];
+      ctx.font = '600 8px "DM Sans", ui-monospace, monospace';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      for (let ti = 0; ti < tickFracs.length; ti++) {
+        const [tx, ty] = projectOrbital(tickFracs[ti], 0.02);
+        ctx.strokeStyle = sim.isSingularity ? "rgba(232, 174, 126, 0.28)" : "rgba(164, 208, 244, 0.26)";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - 3.5);
+        ctx.lineTo(tx, ty + 3.5);
+        ctx.stroke();
+        ctx.fillStyle = sim.isSingularity ? "rgba(232, 178, 134, 0.42)" : "rgba(176, 214, 246, 0.42)";
+        ctx.fillText(tickLabels[ti], tx + 4, ty - 7);
+      }
+      ctx.restore();
+    }
+
+    // 3a-1. Habitable (Goldilocks) Zone translucent emerald-cyan elliptical band
+    if (sim.habitableMaxFrac > sim.habitableMinFrac) {
+      const innerR = minOrbitR + sim.habitableMinFrac * (maxOrbitR - minOrbitR);
+      const outerR = minOrbitR + sim.habitableMaxFrac * (maxOrbitR - minOrbitR);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, outerR * 1.16, outerR * aspectY, eclipticTilt, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, innerR * 1.16, innerR * aspectY, eclipticTilt, 0, Math.PI * 2, true);
+      ctx.fillStyle = "rgba(72, 198, 164, 0.075)";
+      ctx.fill("evenodd");
+
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = "rgba(96, 224, 188, 0.22)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, innerR * 1.16, innerR * aspectY, eclipticTilt, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, outerR * 1.16, outerR * aspectY, eclipticTilt, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (!preview) {
+        const hzMidFrac = (sim.habitableMinFrac + sim.habitableMaxFrac) * 0.5;
+        const [hzX, hzY] = projectOrbital(hzMidFrac, -Math.PI * 0.34);
+        ctx.font = '600 8px "DM Sans", ui-monospace, monospace';
+        ctx.fillStyle = "rgba(116, 232, 198, 0.56)";
+        ctx.textAlign = "center";
+        ctx.fillText("HABITABLE ZONE", hzX, hzY - 5);
+      }
+      ctx.restore();
+    }
+
+    // 3a-2. Orbital ellipses in cool spectral silver-blue aligned to exact low-angle ecliptic plane
     for (const p of sim.planets) {
       const r = minOrbitR + p.orbitFrac * (maxOrbitR - minOrbitR);
       const rx = r * 1.16;
       const ry = r * aspectY;
-      ctx.strokeStyle = "rgba(170, 204, 238, 0.15)";
+      ctx.strokeStyle = sim.isSingularity ? "rgba(224, 174, 138, 0.16)" : "rgba(170, 204, 238, 0.17)";
       ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, eclipticTilt, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // 3a-3. Interplanetary Transit Arcs (connecting inhabited worlds & Jump-Gate Conduits)
+    if (!preview && (sim.style === "frontier" || sim.planets.some((pl) => pl.kind === "ocean"))) {
+      const hubs: Array<[number, number]> = [];
+      for (const p of sim.planets) {
+        if (p.kind === "ocean" || (sim.style === "frontier" && p.index <= 2)) {
+          hubs.push(projectOrbital(p.orbitFrac, p.angle));
+        }
+      }
+      for (const g of sim.jumpGates) {
+        hubs.push(projectOrbital(g.orbitFrac, g.angle));
+      }
+      if (hubs.length >= 2) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = sim.style === "frontier" ? "rgba(104, 218, 242, 0.42)" : "rgba(232, 184, 118, 0.28)";
+        ctx.lineWidth = 1.05;
+        for (let hi = 0; hi < hubs.length - 1; hi++) {
+          const [x0, y0] = hubs[hi];
+          const [x1, y1] = hubs[hi + 1];
+          const mx = (x0 + x1) * 0.5;
+          const my = (y0 + y1) * 0.5 - 26;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(mx, my, x1, y1);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
     }
 
     const drawBeltHalf = (side: "back" | "front") => {
@@ -1074,7 +1297,11 @@ export function renderOrbital(scene: Scene) {
 
     for (const ent of entities) {
       if (ent.kind === "star") {
-        drawStar(ent.sx, ent.sy, ent.st, ent.scale, ent.tag);
+        if (sim.isSingularity) {
+          drawSingularity(ent.sx, ent.sy, ent.st, ent.scale);
+        } else {
+          drawStar(ent.sx, ent.sy, ent.st, ent.scale, ent.tag);
+        }
         continue;
       }
       const { p, px, py } = ent;
@@ -1174,6 +1401,23 @@ export function renderOrbital(scene: Scene) {
       ctx.fillStyle = termGrad;
       ctx.fillRect(px - pr - 1, py - pr - 1, pr * 2 + 2, pr * 2 + 2);
 
+      // 3c-2. Night-side city lights on inhabited ocean worlds
+      if (!preview && p.kind === "ocean" && pr >= 9.5) {
+        const cityRand = random(`${seed}:orb-cities:${p.index}`);
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        const lightCount = Math.min(22, Math.round(pr * 0.95));
+        for (let ci = 0; ci < lightCount; ci++) {
+          const ang = Math.atan2(-sunDirY, -sunDirX) + (cityRand() - 0.5) * 1.65;
+          const dist = pr * (0.28 + cityRand() * 0.56);
+          const lx = px + Math.cos(ang) * dist;
+          const ly = py + Math.sin(ang) * dist;
+          ctx.fillStyle = cityRand() < 0.35 ? "rgba(255, 224, 152, 0.82)" : "rgba(244, 174, 88, 0.72)";
+          dot(ctx, lx, ly, 0.75 + cityRand() * 0.55);
+        }
+        ctx.restore();
+      }
+
       // 3d. Crisp atmospheric Rayleigh rim-light arc on the sun-facing limb
       ctx.save();
       ctx.globalCompositeOperation = "screen";
@@ -1236,10 +1480,72 @@ export function renderOrbital(scene: Scene) {
         ctx.fillStyle = mGrad;
         dot(ctx, mx, my, mr);
       }
+
+      // 6. Clean Roman numeral orbital callout (I, II, III...)
+      if (!preview) {
+        const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+        const tag = romans[p.index] ?? String(p.index + 1);
+        const labelX = px + pr + 10;
+        const labelY = py - pr * 0.55 - 6;
+        ctx.save();
+        ctx.strokeStyle = "rgba(182, 214, 244, 0.36)";
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(px + pr * 0.72, py - pr * 0.38);
+        ctx.lineTo(labelX - 3, labelY);
+        ctx.lineTo(labelX + 12, labelY);
+        ctx.stroke();
+        ctx.font = '600 9px "DM Sans", ui-monospace, monospace';
+        ctx.fillStyle = "rgba(222, 238, 252, 0.76)";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(tag, labelX, labelY - 2);
+        ctx.restore();
+      }
     }
 
     // 3d. Near-side asteroid belt sweeping cleanly in front of the central star!
     drawBeltHalf("front");
+
+    // 3e. Jump-Gate Conduits (Frontier & Deep-Space Transit Beacons)
+    if (sim.jumpGates.length > 0) {
+      for (const gate of sim.jumpGates) {
+        const [gx, gy] = projectOrbital(gate.orbitFrac, gate.angle);
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        const gGlow = ctx.createRadialGradient(gx, gy, 1, gx, gy, 18);
+        gGlow.addColorStop(0, "rgba(136, 236, 255, 0.82)");
+        gGlow.addColorStop(0.45, "rgba(74, 188, 232, 0.28)");
+        gGlow.addColorStop(1, "rgba(74, 188, 232, 0)");
+        ctx.fillStyle = gGlow;
+        dot(ctx, gx, gy, 18);
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 236, 255, 0.88)";
+        ctx.fillStyle = "rgba(14, 34, 48, 0.92)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy - 6.5);
+        ctx.lineTo(gx + 6.5, gy);
+        ctx.lineTo(gx, gy + 6.5);
+        ctx.lineTo(gx - 6.5, gy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(224, 250, 255, 0.95)";
+        dot(ctx, gx, gy, 2.0);
+
+        if (!preview) {
+          ctx.font = '600 8px "DM Sans", ui-monospace, monospace';
+          ctx.fillStyle = "rgba(154, 232, 252, 0.84)";
+          ctx.textAlign = "center";
+          ctx.fillText(gate.label.toUpperCase(), gx, gy + 16);
+        }
+        ctx.restore();
+      }
+    }
 
     if (!preview) drawMapVignette(ctx, W, H, 0.24);
   });

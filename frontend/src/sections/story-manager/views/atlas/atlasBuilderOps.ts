@@ -65,7 +65,7 @@ export function renderBlankBase2D(ctx: CanvasRenderingContext2D, preset: AtlasBa
   } else if (preset === "dungeon") {
     ctx.fillStyle = "#191512";
     ctx.fillRect(0, 0, W, H);
-  } else if (preset === "orbital") {
+  } else if (preset === "orbital" || preset === "planet") {
     ctx.fillStyle = "#080b12";
     ctx.fillRect(0, 0, W, H);
   }
@@ -873,7 +873,7 @@ export function buildBuilderOpsThree(
 
   const groundAt = (u: number, v: number): number => {
     if (sampleGroundY) return sampleGroundY(u, v);
-    if (preset === "orbital") return 0.04;
+    if (preset === "orbital" || preset === "planet") return 0.04;
     return 0.0;
   };
 

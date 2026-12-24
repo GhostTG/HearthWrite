@@ -1178,7 +1178,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               className={viewMode === mode ? "on" : undefined}
               aria-pressed={viewMode === mode}
               onClick={() => {
-                if (mode !== "2d" && viewMode === "2d" && preset !== "world" && preset !== "orbital") {
+                if (mode !== "2d" && viewMode === "2d" && preset !== "world" && preset !== "orbital" && preset !== "planet") {
                   setWarn3dOpen(true);
                   return;
                 }
