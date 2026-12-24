@@ -51,6 +51,7 @@ type PlacedSprite = {
   y: number; // ground-base Y for painter's Y-sort
   scaleMul: number;
   rotRad?: number;
+  flipX?: boolean;
   layer: "ground" | "prop" | "building";
 };
 
@@ -98,7 +99,7 @@ function drawGridTile(
   return true;
 }
 
-/** Draws a sprite at its true architectural pixel scale anchored at its bottom-center `(x, baseY)`. */
+/** Draws a sprite at its true architectural pixel scale anchored at its center `(x, baseY)`. */
 function drawTrueScaleSprite(
   ctx: CanvasRenderingContext2D,
   genre: PixelAtlasGenre,
@@ -107,15 +108,11 @@ function drawTrueScaleSprite(
   baseY: number,
   scaleMul = 1.0,
   rotRad = 0,
+  flipX = false,
 ): boolean {
-  // drawPixelAtlasSprite expects a nominal `size` where `scale = (size * 1.15) / maxDim`.
-  // Passing a fixed tile-based size preserves true scale across small cars vs tall towers!
-  // We query the tile canvas or pass an explicit pixel size based on sprite category:
   const probe = getPixelAtlasTileCanvas(genre, slug, 64);
   if (!probe) return false;
-  // Use drawPixelAtlasSprite with a size derived from TILE & scaleMul
-  // (drawPixelAtlasSprite handles shadowKind + crisp pixel drawing)
-  return drawPixelAtlasSprite(ctx, genre, slug, x, baseY, TILE * 1.35 * scaleMul, rotRad);
+  return drawPixelAtlasSprite(ctx, genre, slug, x, baseY, TILE * 1.35 * scaleMul, rotRad, flipX);
 }
 
 function mask4(
@@ -327,18 +324,31 @@ function markFootprint(grid: TileCell[][], c: number, r: number, w: number, h: n
   }
 }
 
-/** Returns true ONLY if the building footprint directly fronts a road or plaza tile. */
-function frontsRoad(grid: TileCell[][], c: number, r: number, w: number, h: number): boolean {
-  // Check south edge (primary 3/4 facade faces south), then north, west, east
+type RoadSide = "south" | "north" | "east" | "west";
+
+/** Returns the primary road/plaza side fronting a building footprint, or null if off-road. */
+function frontingRoadSide(grid: TileCell[][], c: number, r: number, w: number, h: number): RoadSide | null {
   for (let dc = 0; dc < w; dc++) {
-    if (inBounds(c + dc, r + h) && (grid[r + h][c + dc].road || grid[r + h][c + dc].plaza)) return true;
-    if (inBounds(c + dc, r - 1) && (grid[r - 1][c + dc].road || grid[r - 1][c + dc].plaza)) return true;
+    if (inBounds(c + dc, r + h) && (grid[r + h][c + dc].road || grid[r + h][c + dc].plaza)) return "south";
   }
   for (let dr = 0; dr < h; dr++) {
-    if (inBounds(c - 1, r + dr) && (grid[r + dr][c - 1].road || grid[r + dr][c - 1].plaza)) return true;
-    if (inBounds(c + w, r + dr) && (grid[r + dr][c + w].road || grid[r + dr][c + w].plaza)) return true;
+    if (inBounds(c + w, r + dr) && (grid[r + dr][c + w].road || grid[r + dr][c + w].plaza)) return "east";
   }
-  return false;
+  for (let dr = 0; dr < h; dr++) {
+    if (inBounds(c - 1, r + dr) && (grid[r + dr][c - 1].road || grid[r + dr][c - 1].plaza)) return "west";
+  }
+  for (let dc = 0; dc < w; dc++) {
+    if (inBounds(c + dc, r - 1) && (grid[r - 1][c + dc].road || grid[r - 1][c + dc].plaza)) return "north";
+  }
+  return null;
+}
+
+/** Chooses a natural road-aware horizontal mirror (`flipX`) so buildings face their fronting avenue and neighbors don't look cloned. */
+function buildingFlipForSide(side: RoadSide, c: number, r: number): boolean {
+  if (side === "east") return true;
+  if (side === "west") return false;
+  // On N/S avenues, alternate mirroring by lot position to break row redundancy
+  return ((c >> 1) + (r >> 1)) % 2 === 1;
 }
 
 type BuildingSpec = {
@@ -694,7 +704,8 @@ export function renderPixelCityMap(
 
       if (!canPlaceFootprint(grid, c, r, spec.tw, spec.th)) continue;
       // HARD URBAN DESIGN RULE: Every building MUST directly front a road or plaza!
-      if (!frontsRoad(grid, c, r, spec.tw, spec.th)) continue;
+      const roadSide = frontingRoadSide(grid, c, r, spec.tw, spec.th);
+      if (!roadSide) continue;
       // Leave occasional landscaped yard/courtyard breathing room in residential neighborhoods
       if (pool === kit.residential && rng() < 0.16) continue;
 
@@ -707,6 +718,7 @@ export function renderPixelCityMap(
         x: cx,
         y: cy,
         scaleMul: spec.scaleMul,
+        flipX: buildingFlipForSide(roadSide, c, r),
         layer: "building",
       });
     }
@@ -754,13 +766,21 @@ export function renderPixelCityMap(
         if (!isStraightH && !isStraightV) continue;
         if (rng() > 0.14) continue;
         const vSlug = pick(kit.vehicles);
+        // True two-way lane traffic: alternate East/West on horizontal roads & North/South on vertical roads
+        const reverseDir = rng() < 0.5;
+        const laneOffset = 4;
+        const vx = c * TILE + TILE * 0.5 + (isStraightV ? (reverseDir ? -laneOffset : laneOffset) : 0);
+        const vy = r * TILE + TILE * 0.5 + (isStraightH ? (reverseDir ? -laneOffset : laneOffset) : 0);
+        const rotRad = isStraightH
+          ? (reverseDir ? -Math.PI * 0.5 : Math.PI * 0.5)
+          : (reverseDir ? Math.PI : 0);
         sprites.push({
           genre,
           slug: vSlug,
-          x: c * TILE + TILE * 0.5,
-          y: r * TILE + TILE * 0.5,
+          x: vx,
+          y: vy,
           scaleMul: 0.62,
-          rotRad: isStraightH ? Math.PI * 0.5 : 0,
+          rotRad,
           layer: "prop",
         });
         placedVehicles++;
@@ -807,6 +827,7 @@ export function renderPixelCityMap(
             x: c * TILE + TILE * (0.35 + rng() * 0.3),
             y: r * TILE + TILE * (0.35 + rng() * 0.3),
             scaleMul: 0.95 + rng() * 0.25,
+            flipX: rng() < 0.5,
             layer: "prop",
           });
         }
@@ -819,6 +840,7 @@ export function renderPixelCityMap(
           x: c * TILE + TILE * (0.35 + rng() * 0.3),
           y: r * TILE + TILE * (0.35 + rng() * 0.3),
           scaleMul: isTree ? 0.9 + rng() * 0.28 : 0.65,
+          flipX: rng() < 0.5,
           layer: "prop",
         });
       }
@@ -828,7 +850,7 @@ export function renderPixelCityMap(
   // 11. PAINTER'S Y-SORTED RENDERING
   sprites.sort((a, b) => a.y - b.y);
   for (const sp of sprites) {
-    drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0);
+    drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
   }
   return true;
 }
@@ -961,6 +983,7 @@ export function renderPixelEnvironmentMap(
           x: c * TILE + TILE * (0.3 + rng() * 0.4),
           y: r * TILE + TILE * (0.3 + rng() * 0.4),
           scaleMul: 1.0 + rng() * 0.25,
+          flipX: rng() < 0.5,
           layer: "prop",
         });
       } else if (roll < 0.14) {
@@ -971,6 +994,7 @@ export function renderPixelEnvironmentMap(
           x: c * TILE + TILE * (0.3 + rng() * 0.4),
           y: r * TILE + TILE * (0.3 + rng() * 0.4),
           scaleMul: propSlug === "f21-flowers" ? 0.55 : 0.72,
+          flipX: rng() < 0.5,
           layer: "prop",
         });
       }
@@ -979,7 +1003,7 @@ export function renderPixelEnvironmentMap(
 
   sprites.sort((a, b) => a.y - b.y);
   for (const sp of sprites) {
-    drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0);
+    drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
   }
   return true;
 }

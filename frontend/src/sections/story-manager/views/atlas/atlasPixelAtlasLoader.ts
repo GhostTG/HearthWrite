@@ -426,6 +426,7 @@ export function drawPixelAtlasSprite(
   y: number,
   size: number,
   rotRad = 0,
+  flipX = false,
 ): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
@@ -443,7 +444,9 @@ export function drawPixelAtlasSprite(
   ctx.translate(x, y);
   if (rotRad !== 0) ctx.rotate(rotRad);
   ctx.imageSmoothingEnabled = false;
+  // Draw cast shadow BEFORE flipX so global sun direction stays 100% consistent!
   drawDirectionalShadow(ctx, dx, dy, dw, dh, rect.shadowKind);
+  if (flipX) ctx.scale(-1, 1);
   ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
   ctx.restore();
   return true;
