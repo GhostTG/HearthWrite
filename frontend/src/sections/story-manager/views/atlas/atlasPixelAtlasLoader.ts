@@ -53,6 +53,45 @@ type LoadedAtlas = {
 
 const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
 const LISTENERS = new Set<() => void>();
+let ATLAS_REVISION = 0;
+
+const ALL_GENRES: readonly PixelAtlasGenre[] = [
+  "fantasy",
+  "scifi",
+  "contemporary",
+  "historical",
+  "postApoc",
+  "interiors",
+];
+
+/** Slugs present in all 5 exterior genre atlases (shared reskinned core). */
+const SHARED_EXTERIOR_SLUGS = new Set([
+  "40-oak-tree",
+  "41-pine-tree",
+  "42-dead-tree",
+  "43-rock-mossy",
+  "44-bush",
+  "46-crate",
+]);
+
+/** Maps HearthWrite WorldSetting strings to a PixelAtlasGenre key. */
+export function settingToPixelGenre(setting?: string): PixelAtlasGenre {
+  if (setting === "scifi") return "scifi";
+  if (setting === "contemporary") return "contemporary";
+  if (setting === "historical") return "historical";
+  if (setting === "post_apoc" || setting === "postApoc") return "postApoc";
+  return "fantasy";
+}
+
+/** Monotonic counter incremented whenever any pixel atlas finishes loading. */
+export function getPixelAtlasRevision(): number {
+  return ATLAS_REVISION;
+}
+
+/** Kick off non-blocking background fetches for the v2 pixel sprite atlases. */
+export function preloadPixelAtlasGenres(genres: readonly PixelAtlasGenre[] = ALL_GENRES): void {
+  for (const g of genres) ensureGenreLoaded(g);
+}
 
 /**
  * Maps HearthWrite Tier 3 Asset IDs across all 7 categories (nature, fantasy,
@@ -241,6 +280,7 @@ export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> =
   int_alchemy_bench:    { genre: "interiors", slug: "20-alchemy-bench" },
   int_lab_counter:      { genre: "interiors", slug: "20-alchemy-bench" },
   int_storage_barrels:  { genre: "interiors", slug: "19-treasure-chest" },
+  int_fountain_basin:   { genre: "fantasy",   slug: "f22-fountain" },
 };
 
 export function pixelAtlasBaseUrl(): string {
@@ -260,6 +300,7 @@ export function onPixelAtlasReady(cb: () => void): () => void {
 }
 
 function notifyReady(): void {
+  ATLAS_REVISION += 1;
   for (const cb of LISTENERS) cb();
 }
 
@@ -419,8 +460,16 @@ export function drawPixelAtlasAsset(
   y: number,
   size: number,
   rotRad = 0,
+  preferredGenre?: PixelAtlasGenre,
 ): boolean {
   const mapping = resolvePixelAtlasMapping(assetId);
   if (!mapping) return false;
-  return drawPixelAtlasSprite(ctx, mapping.genre, mapping.slug, x, y, size, rotRad);
+  const genre =
+    preferredGenre &&
+    preferredGenre !== "interiors" &&
+    mapping.genre === "fantasy" &&
+    SHARED_EXTERIOR_SLUGS.has(mapping.slug)
+      ? preferredGenre
+      : mapping.genre;
+  return drawPixelAtlasSprite(ctx, genre, mapping.slug, x, y, size, rotRad);
 }

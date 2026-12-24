@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { AtlasBase } from "./presets";
 import type { WorldSetting } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
+import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
 import { defaultTier3AssetForBrush, getTier3VariantsForBrush } from "./tier3BrushMap";
 import {
   BUILDER_TOOLS_BY_PRESET,
@@ -20,11 +21,15 @@ export type EditMode = "select_obj" | "place" | "path" | "area" | "erase";
 function Tier3MiniThumb({ assetId }: { assetId: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawTier3Asset(ctx, assetId, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.78, 0, `thumb:${assetId}`);
+    const paint = () => {
+      const canvas = ref.current;
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawTier3Asset(ctx, assetId, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.78, 0, `thumb:${assetId}`);
+    };
+    paint();
+    return onPixelAtlasReady(paint);
   }, [assetId]);
   return <canvas ref={ref} width={44} height={44} style={{ width: "28px", height: "28px", display: "block" }} aria-hidden="true" />;
 }

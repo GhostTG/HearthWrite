@@ -16,6 +16,7 @@ import {
 } from "./environmentSim";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
+import { settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import {
   l4ContactShadow,
@@ -643,13 +644,14 @@ function drawEnvPropUpright(
   prop: EnvProp,
   style: EnvironmentStyle,
   seed: string,
+  pixelGenre: PixelAtlasGenre,
 ): void {
   const { x, y, r, kind, tint } = prop;
   const h = Math.round(x * 31 + y * 17 + r * 13);
   const propSeed = `${seed}:${Math.round(x)}:${Math.round(y)}`;
 
   if (kind === "crystal") {
-    drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed);
+    drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed, pixelGenre);
     if (eCtx) {
       const isMag = tint === "secondary";
       l4GlowBloom(
@@ -664,7 +666,7 @@ function drawEnvPropUpright(
     return;
   }
   if (kind === "campfire") {
-    drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed);
+    drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed, pixelGenre);
     if (eCtx) {
       l4GlowBloom(eCtx, x, y, r * 3.8, "rgba(255, 226, 130, 1)", "rgba(255, 128, 32, 0.65)");
     }
@@ -679,7 +681,7 @@ function drawEnvPropUpright(
           : style === "battlefield"
             ? ["nat_dead_snag", "nat_fallen_log"]
             : ["nat_oak_tree", "nat_pine_conifer", "nat_autumn_maple", "nat_birch_grove", "nat_weeping_willow"];
-    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.45, 0, propSeed);
+    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.45, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "boulder") {
@@ -689,39 +691,39 @@ function drawEnvPropUpright(
         : style === "coastline"
           ? ["nat_sea_stack", "nat_moss_boulder"]
           : ["nat_moss_boulder", "nat_sandstone_rock", "nat_scree_pile"];
-    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, pickFrom(pool, h), x, y, r * 2.2, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "tent") {
-    drawTier3Asset(ctx, "nat_camp_tent", x, y, r * 2.4, 0, propSeed);
+    drawTier3Asset(ctx, "nat_camp_tent", x, y, r * 2.4, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "ruin_pillar") {
-    drawTier3Asset(ctx, h % 3 === 0 ? "nat_standing_stones" : "nat_ruin_pillars", x, y, r * 2.5, 0, propSeed);
+    drawTier3Asset(ctx, h % 3 === 0 ? "nat_standing_stones" : "nat_ruin_pillars", x, y, r * 2.5, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "mushroom_ring") {
-    drawTier3Asset(ctx, "nat_mushroom_ring", x, y, r * 2.3, 0, propSeed);
+    drawTier3Asset(ctx, "nat_mushroom_ring", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "stump") {
-    drawTier3Asset(ctx, "nat_ancient_stump", x, y, r * 2.1, 0, propSeed);
+    drawTier3Asset(ctx, "nat_ancient_stump", x, y, r * 2.1, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "cairn") {
-    drawTier3Asset(ctx, "nat_cairn_marker", x, y, r * 2.1, 0, propSeed);
+    drawTier3Asset(ctx, "nat_cairn_marker", x, y, r * 2.1, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "geyser") {
-    drawTier3Asset(ctx, "nat_geyser_vent", x, y, r * 2.3, 0, propSeed);
+    drawTier3Asset(ctx, "nat_geyser_vent", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "lilypad") {
-    drawTier3Asset(ctx, "nat_lilypads", x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, "nat_lilypads", x, y, r * 2.2, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "crate" || kind === "cart") {
-    drawTier3Asset(ctx, "fan_cargo_crates", x, y, r * 2.2, 0, propSeed);
+    drawTier3Asset(ctx, "fan_cargo_crates", x, y, r * 2.2, 0, propSeed, pixelGenre);
   }
 }
 
@@ -789,9 +791,10 @@ export function renderEnvironment(scene: Scene): void {
   }
 
   // 4. Strictly Upright, Y-Sorted 3/4 Environmental Props
+  const pixelGenre = settingToPixelGenre(setting);
   const sortedProps = [...sim.props].sort((a, b) => a.y - b.y);
   for (const prop of sortedProps) {
-    drawEnvPropUpright(ctx, eCtx, prop, style, seed);
+    drawEnvPropUpright(ctx, eCtx, prop, style, seed, pixelGenre);
   }
 
   // 5. Glowing Iron Braziers in Subterranean Sanctums (adds focal warm firelight!)

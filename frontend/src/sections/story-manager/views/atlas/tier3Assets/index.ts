@@ -4,7 +4,7 @@ import {
   type Tier3Category,
 } from "../tier3Cartography";
 import type { WorldSetting } from "../mapModel";
-import { drawPixelAtlasAsset } from "../atlasPixelAtlasLoader";
+import { drawPixelAtlasAsset, type PixelAtlasGenre } from "../atlasPixelAtlasLoader";
 import { TIER3_CONTEMPORARY_ASSETS } from "./contemporary";
 import { TIER3_FANTASY_ASSETS } from "./fantasy";
 import { TIER3_HISTORICAL_ASSETS } from "./historical";
@@ -49,8 +49,9 @@ export function drawTier3Asset(
   size: number,
   rotRad = 0,
   seed: number | string = assetId,
+  preferredGenre?: PixelAtlasGenre,
 ): boolean {
-  if (drawPixelAtlasAsset(ctx, assetId, x, y, size, rotRad)) return true;
+  if (drawPixelAtlasAsset(ctx, assetId, x, y, size, rotRad, preferredGenre)) return true;
   const spec = TIER3_ASSET_MAP.get(assetId);
   if (!spec) return false;
   ctx.save();

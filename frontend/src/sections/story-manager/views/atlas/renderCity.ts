@@ -8,7 +8,7 @@ import type { CityStyle } from "./presets";
 import { l4BroadleafTree, l4ContactShadow, l4GlowBloom, l4PineTree } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
-import { drawPixelAtlasSprite, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { drawPixelAtlasSprite, settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 
 /* ============================================================================
    HearthWrite Atlas — Unified RimWorld-Tier 3/4 City & Settlement Engine
@@ -911,7 +911,37 @@ export function drawMarketPlazaFeatures(
   plazaR: number,
   theme: CityTheme,
   withStalls = true,
+  pixelGenre: PixelAtlasGenre = "fantasy",
 ): void {
+  const focalSlug: Record<PixelAtlasGenre, string> = {
+    fantasy: "f22-fountain",
+    scifi: "12-shield-gen",
+    contemporary: "15-bench",
+    historical: "15-newsstand",
+    postApoc: "13-barrel-fire",
+    interiors: "17-stone-hearth",
+  };
+  const stallSlug: Record<PixelAtlasGenre, string> = {
+    fantasy: "f13-market-stall",
+    scifi: "18-cargo-pod",
+    contemporary: "15-bench",
+    historical: "15-newsstand",
+    postApoc: "10-tent",
+    interiors: "14-table-chairs",
+  };
+  const focalDrawn = drawPixelAtlasSprite(ctx, pixelGenre, focalSlug[pixelGenre], px, py, Math.max(24, Math.min(44, plazaR * 0.92)));
+  if (focalDrawn) {
+    if (withStalls) {
+      const off = plazaR * 0.62;
+      const dirs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      const sSz = Math.max(22, Math.min(34, plazaR * 0.66));
+      for (const [dx, dy] of dirs) {
+        drawPixelAtlasSprite(ctx, pixelGenre, stallSlug[pixelGenre], px + dx * off, py + dy * off, sSz);
+      }
+    }
+    return;
+  }
+
   ctx.save();
   const r = Math.min(18, plazaR * 0.42);
   l4ContactShadow(ctx, px + 3, py + 5, r + 3, r + 1, 0.36);
@@ -1708,16 +1738,7 @@ function renderCityInner(scene: Scene): void {
   }
 
   // Y-sorted 3/4 painter's order for buildings — uses v2 genre pixel sprite atlases!
-  const pixelGenre: PixelAtlasGenre =
-    scene.setting === "scifi"
-      ? "scifi"
-      : scene.setting === "contemporary"
-        ? "contemporary"
-        : scene.setting === "historical"
-          ? "historical"
-          : scene.setting === "post_apoc"
-            ? "postApoc"
-            : "fantasy";
+  const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
   const cityBuildingPools: Record<PixelAtlasGenre, Record<"house" | "civic" | "keep", readonly string[]>> = {
     fantasy: {
       house: ["f02-cottage", "f06-bakery", "f01-tavern", "f03-blacksmith", "f10-barn"],
@@ -1774,7 +1795,7 @@ function renderCityInner(scene: Scene): void {
   // 6. MARKET PLAZAS, FORTIFIED CURTAIN WALLS & CRENELLATED BASTION TOWERS
   // =========================================================================
   for (const pl of plazas) {
-    drawMarketPlazaFeatures(ctx, pl.x, pl.y, pl.r, theme, pl.stalls);
+    drawMarketPlazaFeatures(ctx, pl.x, pl.y, pl.r, theme, pl.stalls, pixelGenre);
     lampPoints.push([pl.x - pl.r * 0.65, pl.y - pl.r * 0.65], [pl.x + pl.r * 0.65, pl.y + pl.r * 0.65]);
   }
   for (const seg of wallSegs) drawCurtainWallSegment(ctx, seg, theme);

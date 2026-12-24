@@ -11,7 +11,7 @@ import { renderFloorplan } from "./renderFloorplan";
 import { renderOrbital } from "./renderGenres";
 import { renderWorld } from "./renderWorld";
 import { onAtlasSpriteReady } from "./atlasSpriteLoader";
-import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
+import { getPixelAtlasRevision, onPixelAtlasReady, preloadPixelAtlasGenres } from "./atlasPixelAtlasLoader";
 import { onAtlasTextureReady } from "./atlasTextureAtlas";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
@@ -124,6 +124,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
       p.preview ? "1" : "0",
       p.interactive ? "1" : "0",
       hiRes ? "hi" : "lo",
+      `px:${getPixelAtlasRevision()}`,
       paletteSignature(palette),
       baseOpsSignature(p.preset, p.sculptOps, Boolean(p.interactive)),
     ].join("||");
@@ -221,9 +222,14 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     themeObserver.observe(document.body, options);
     const onResize = () => schedule(false);
     window.addEventListener("resize", onResize);
-    const offSprites = onAtlasSpriteReady(() => schedule(true));
-    const offPixelAtlases = onPixelAtlasReady(() => schedule(true));
-    const offTextures = onAtlasTextureReady(() => schedule(true));
+    const invalidateAndSchedule = () => {
+      baseCacheRef.current = null;
+      schedule(true);
+    };
+    const offSprites = onAtlasSpriteReady(invalidateAndSchedule);
+    const offPixelAtlases = onPixelAtlasReady(invalidateAndSchedule);
+    const offTextures = onAtlasTextureReady(invalidateAndSchedule);
+    preloadPixelAtlasGenres();
     schedule(true);
     return () => {
       cancelAnimationFrame(pending);

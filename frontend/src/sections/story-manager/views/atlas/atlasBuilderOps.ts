@@ -5,6 +5,7 @@ import type { LightingMood, WorldSetting } from "./mapModel";
 import type { SculptOp } from "./worldSculpt";
 import type { PbrTextureSet } from "./three/atlasPbrTextures";
 import { drawTier3Asset } from "./tier3Assets";
+import { drawPixelAtlasSprite, settingToPixelGenre } from "./atlasPixelAtlasLoader";
 import { l4BroadleafTree, l4PineTree } from "./tier3Assets/level4Primitives";
 import { defaultTier3AssetForBrush } from "./tier3BrushMap";
 import { getLevel4Pattern } from "./atlasLevel4Compositor";
@@ -121,7 +122,7 @@ export function renderSingleBuilderOp2D(
       ? op.a || defaultTier3AssetForBrush(op.k)
       : undefined;
   if (tier3Id) {
-    drawTier3Asset(ctx, tier3Id, x, y, Math.max(22, r * 2.15), rotRad, opSeed);
+    drawTier3Asset(ctx, tier3Id, x, y, Math.max(22, r * 2.15), rotRad, opSeed, settingToPixelGenre(setting));
     if (opts?.selected) {
       ctx.strokeStyle = "#b85c3a";
       ctx.lineWidth = 2;
@@ -241,8 +242,13 @@ export function renderSingleBuilderOp2D(
     dot(ctx, x, y, gr);
     ctx.stroke();
     const tr = Math.max(12, gr * 0.44);
-    l4BroadleafTree(ctx, x - gr * 0.28, y - gr * 0.16, tr, "oak", opRng, true);
-    l4BroadleafTree(ctx, x + gr * 0.26, y + gr * 0.14, tr * 0.9, "autumn", opRng, true);
+    const pg = settingToPixelGenre(setting);
+    if (!drawPixelAtlasSprite(ctx, pg, "40-oak-tree", x - gr * 0.28, y - gr * 0.16, tr * 2.2)) {
+      l4BroadleafTree(ctx, x - gr * 0.28, y - gr * 0.16, tr, "oak", opRng, true);
+    }
+    if (!drawPixelAtlasSprite(ctx, pg, pg === "fantasy" ? "f17-autumn-oak" : "41-pine-tree", x + gr * 0.26, y + gr * 0.14, tr * 2.0)) {
+      l4BroadleafTree(ctx, x + gr * 0.26, y + gr * 0.14, tr * 0.9, "autumn", opRng, true);
+    }
   } else if (op.k === "city_plaza") {
     const cobblePat = getLevel4Pattern(ctx, "voronoi_cobble");
     const pw = op.w ? op.w * W : r * 1.9;
@@ -261,35 +267,52 @@ export function renderSingleBuilderOp2D(
     const orient = facing === "east" || facing === "west" ? "v" : "h";
     const bw = Math.round(Math.max(38, Math.min(72, r * 1.18)));
     const bh = Math.round(Math.max(34, Math.min(58, r * 0.92)));
-    drawRimWorldBuilding(
-      ctx,
-      { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "house", orient, facing },
-      cityTheme,
-      opRng,
-      isNightOrDusk,
-    );
+    const pg = settingToPixelGenre(setting);
+    const houseSlug = pg === "scifi" ? "05-hab-dome" : pg === "contemporary" ? "05-suburban" : pg === "historical" ? "06-townhouse" : pg === "postApoc" ? "09-container" : "f02-cottage";
+    if (!drawPixelAtlasSprite(ctx, pg, houseSlug, x, y, Math.max(bw, bh) * 1.08)) {
+      drawRimWorldBuilding(
+        ctx,
+        { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "house", orient, facing },
+        cityTheme,
+        opRng,
+        isNightOrDusk,
+      );
+    }
   } else if (op.k === "city_manor") {
     const bw = Math.round(Math.max(76, Math.min(118, r * 1.7)));
     const bh = Math.round(Math.max(52, Math.min(78, r * 1.15)));
-    drawRimWorldBuilding(
-      ctx,
-      { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "civic", orient: "h", facing: "south" },
-      cityTheme,
-      opRng,
-      isNightOrDusk,
-    );
+    const pg = settingToPixelGenre(setting);
+    const civicSlug = pg === "scifi" ? "09-mech-bay" : pg === "contemporary" ? "06-apartment" : pg === "historical" ? "08-station" : pg === "postApoc" ? "05-bunker" : "f01-tavern";
+    if (!drawPixelAtlasSprite(ctx, pg, civicSlug, x, y, Math.max(bw, bh) * 1.05)) {
+      drawRimWorldBuilding(
+        ctx,
+        { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "civic", orient: "h", facing: "south" },
+        cityTheme,
+        opRng,
+        isNightOrDusk,
+      );
+    }
   } else if (op.k === "city_tower") {
-    drawCrenellatedTower(ctx, x, y, Math.max(10, Math.min(18, r * 0.36)), cityTheme);
+    const pg = settingToPixelGenre(setting);
+    const tSlug = pg === "scifi" ? "07-comms-tower" : pg === "contemporary" ? "09-office" : pg === "historical" ? "05-clocktower" : pg === "postApoc" ? "06-watchtower" : "f04-watchtower";
+    const tr = Math.max(10, Math.min(18, r * 0.36));
+    if (!drawPixelAtlasSprite(ctx, pg, tSlug, x, y, tr * 2.6)) {
+      drawCrenellatedTower(ctx, x, y, tr, cityTheme);
+    }
   } else if (op.k === "city_keep") {
     const kw = Math.round(Math.max(66, Math.min(104, r * 1.45)));
     const kh = Math.round(Math.max(56, Math.min(86, r * 1.25)));
-    drawRimWorldBuilding(
-      ctx,
-      { x: Math.round(x - kw * 0.5), y: Math.round(y - kh * 0.5), w: kw, h: kh, kind: "keep", orient: "h", facing: "south" },
-      cityTheme,
-      opRng,
-      isNightOrDusk,
-    );
+    const pg = settingToPixelGenre(setting);
+    const keepSlug = pg === "scifi" ? "08-outpost" : pg === "contemporary" ? "09-office" : pg === "historical" ? "05-clocktower" : pg === "postApoc" ? "05-bunker" : "f09-keep";
+    if (!drawPixelAtlasSprite(ctx, pg, keepSlug, x, y, Math.max(kw, kh) * 1.1)) {
+      drawRimWorldBuilding(
+        ctx,
+        { x: Math.round(x - kw * 0.5), y: Math.round(y - kh * 0.5), w: kw, h: kh, kind: "keep", orient: "h", facing: "south" },
+        cityTheme,
+        opRng,
+        isNightOrDusk,
+      );
+    }
   } else if (op.k === "city_gate") {
     const halfSpan = Math.max(18, r * 0.45);
     const cos = Math.cos(rotRad);
@@ -311,7 +334,7 @@ export function renderSingleBuilderOp2D(
       cityTheme,
     );
   } else if (op.k === "city_market") {
-    drawMarketPlazaFeatures(ctx, x, y, Math.max(30, r * 0.85), cityTheme, true);
+    drawMarketPlazaFeatures(ctx, x, y, Math.max(30, r * 0.85), cityTheme, true, settingToPixelGenre(setting));
   } else if (op.k === "city_dock") {
     drawQuayAnchoredPier(ctx, {
       bx: x - Math.cos(rotRad) * (r * 0.55),
@@ -331,8 +354,12 @@ export function renderSingleBuilderOp2D(
           : opRng() < 0.68
             ? "oak"
             : "autumn";
-    if (kind === "pine") l4PineTree(ctx, x, y, tr, false, opRng);
-    else l4BroadleafTree(ctx, x, y, tr, kind, opRng, true);
+    const pg = settingToPixelGenre(setting);
+    const tSlug = kind === "pine" ? "41-pine-tree" : kind === "autumn" && pg === "fantasy" ? "f17-autumn-oak" : "40-oak-tree";
+    if (!drawPixelAtlasSprite(ctx, pg, tSlug, x, y, tr * 2.2)) {
+      if (kind === "pine") l4PineTree(ctx, x, y, tr, false, opRng);
+      else l4BroadleafTree(ctx, x, y, tr, kind, opRng, true);
+    }
   }
   // --- FLOORPLAN (100% locked to renderFloorplan.ts Level 4 oak planks, ashlar stone & 3/4 North walls) ---
   else if (op.k === "fp_room") {
