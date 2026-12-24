@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 7) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 8) {
             return;
         }
         global $wpdb;
@@ -448,8 +448,9 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         };
 
         $items = [
-            // Flagship Legendary Animated Avatar Frame (Moonlit Sakura Shrine — Embers-only)
+            // Flagship Legendary Animated Avatar Frames (Embers-only)
             $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
+            $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
             // 4 Free Starter Avatar Frames (Common = always free)
             $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
             $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
@@ -505,6 +506,15 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $items[] = $ember_item('fx-sakura-shrine', __('Moonlit Sakura Shrine Cursor & FX', 'default'), 'interaction_fx', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/cursors/moonlit-sakura-shrine-cursor.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
         $items[] = $ember_item('reader-sakura-shrine', __('Moonlit Sakura Shrine Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/dividers/moonlit-sakura-shrine-divider.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
 
+        // Flagship Legendary Embers-Only Collection: Astral Orrery (3D PBR Brass & Sapphire Horology)
+        $items[] = $ember_item('backdrop-astral-orrery', __('Astral Orrery Observatory Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/backdrops/astral-orrery.webp', 'style' => 'orrery', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-astral-orrery', __('Astral Orrery Sapphire Container', 'default'), 'container_style', 'legendary', 250, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('nameplate-astral-orrery', __('Astral Orrery Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'astral-orrery', ['style' => 'orrery', 'epithet' => 'Master of the Orrery'], $sort++);
+        $items[] = $ember_item('shelf-astral-orrery', __('Astral Orrery Brass & Sapphire Shelf', 'default'), 'shelf_style', 'legendary', 250, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('spotlight-astral-orrery', __('Astral Orrery Starlight Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('fx-astral-orrery', __('Astral Orrery Brass Compass FX', 'default'), 'interaction_fx', 'legendary', 300, 'astral-orrery', ['asset_path' => 'assets/cosmetics/cursors/astral-orrery-cursor.svg', 'style' => 'orrery'], $sort++);
+        $items[] = $ember_item('reader-astral-orrery', __('Astral Orrery Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'astral-orrery', ['asset_path' => 'assets/cosmetics/dividers/astral-orrery-divider.svg', 'style' => 'orrery'], $sort++);
+
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
             if ($existing) {
@@ -543,11 +553,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 7, false);
+        update_option('hw_cosmetics_seed_v', 8, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 7 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 8 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

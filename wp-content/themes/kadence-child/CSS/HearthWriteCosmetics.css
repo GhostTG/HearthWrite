@@ -688,6 +688,15 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   --v3-acc2: var(--hw-cos-sakura-acc2);
   --v3-r: var(--radius-sm);
 }
+.hw-cosmetics .m2c-s--orrery {
+  --v3-bg: var(--hw-cos-orrery-bg);
+  --v3-panel: var(--hw-cos-orrery-panel);
+  --v3-border: var(--hw-cos-orrery-border);
+  --v3-ink: var(--hw-cos-orrery-ink);
+  --v3-acc: var(--hw-cos-orrery-acc);
+  --v3-acc2: var(--hw-cos-orrery-acc2);
+  --v3-r: var(--radius);
+}
 
 /* Container Style preview */
 .hw-cosmetics .m2c-v3-box {

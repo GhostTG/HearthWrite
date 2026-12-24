@@ -12,6 +12,7 @@
 .hw-profile-hybrid[data-cos-container="neon"],      .pf-customize-modal[data-cos-container="neon"]      { --pc-ground: var(--hw-cos-neon-ground); --pc-panel: var(--hw-cos-neon-panel); --pc-tile: var(--hw-cos-neon-tile); --pc-well: var(--hw-cos-neon-well); --pc-control: var(--hw-cos-neon-control); --pc-border: var(--hw-cos-neon-border); --pc-ink: var(--hw-cos-neon-ink); --pc-muted: var(--hw-cos-neon-muted); --pc-acc: var(--hw-cos-neon-acc); --pc-acc2: var(--hw-cos-neon-acc2); --pc-pri-ink: var(--hw-cos-neon-pri-ink); --pc-r: var(--hw-cos-neon-r); --pc-shadow: var(--hw-cos-neon-shadow); }
 .hw-profile-hybrid[data-cos-container="gothic"],    .pf-customize-modal[data-cos-container="gothic"]    { --pc-ground: var(--hw-cos-gothic-ground); --pc-panel: var(--hw-cos-gothic-panel); --pc-tile: var(--hw-cos-gothic-tile); --pc-well: var(--hw-cos-gothic-well); --pc-control: var(--hw-cos-gothic-control); --pc-border: var(--hw-cos-gothic-border); --pc-ink: var(--hw-cos-gothic-ink); --pc-muted: var(--hw-cos-gothic-muted); --pc-acc: var(--hw-cos-gothic-acc); --pc-acc2: var(--hw-cos-gothic-acc2); --pc-pri-ink: var(--hw-cos-gothic-pri-ink); --pc-r: var(--hw-cos-gothic-r); --pc-shadow: var(--hw-cos-gothic-shadow); }
 .hw-profile-hybrid[data-cos-container="sakura"],    .pf-customize-modal[data-cos-container="sakura"]    { --pc-ground: var(--hw-cos-sakura-ground); --pc-panel: var(--hw-cos-sakura-panel); --pc-tile: var(--hw-cos-sakura-tile); --pc-well: var(--hw-cos-sakura-well); --pc-control: var(--hw-cos-sakura-control); --pc-border: var(--hw-cos-sakura-border); --pc-ink: var(--hw-cos-sakura-ink); --pc-muted: var(--hw-cos-sakura-muted); --pc-acc: var(--hw-cos-sakura-acc); --pc-acc2: var(--hw-cos-sakura-acc2); --pc-pri-ink: var(--hw-cos-sakura-pri-ink); --pc-r: var(--hw-cos-sakura-r); --pc-shadow: var(--hw-cos-sakura-shadow); }
+.hw-profile-hybrid[data-cos-container="orrery"],    .pf-customize-modal[data-cos-container="orrery"]    { --pc-ground: var(--hw-cos-orrery-ground); --pc-panel: var(--hw-cos-orrery-panel); --pc-tile: var(--hw-cos-orrery-tile); --pc-well: var(--hw-cos-orrery-well); --pc-control: var(--hw-cos-orrery-control); --pc-border: var(--hw-cos-orrery-border); --pc-ink: var(--hw-cos-orrery-ink); --pc-muted: var(--hw-cos-orrery-muted); --pc-acc: var(--hw-cos-orrery-acc); --pc-acc2: var(--hw-cos-orrery-acc2); --pc-pri-ink: var(--hw-cos-orrery-pri-ink); --pc-r: var(--hw-cos-orrery-r); --pc-shadow: var(--hw-cos-orrery-shadow); }
 
 /* Customize Modal container theme inheritance */
 .pf-customize-modal[data-cos-container] {
@@ -210,6 +211,33 @@
   font-size: 10px;
   color: var(--hw-cos-sakura-acc2);
 }
+.hw-profile-hybrid[data-cos-nameplate="orrery"]    { --pn-acc: var(--hw-cos-orrery-acc); --pn-acc2: var(--hw-cos-orrery-acc2); --pn-ink: var(--hw-cos-orrery-ink); --pn-border: var(--hw-cos-orrery-border); --pn-panel: var(--hw-cos-orrery-panel); }
+.hw-profile-hybrid[data-cos-nameplate="orrery"] .steam-name {
+  background: linear-gradient(100deg, var(--hw-cos-orrery-acc) 0%, var(--hw-cos-orrery-ink) 32%, var(--hw-cos-orrery-acc2) 56%, var(--hw-cos-orrery-acc) 82%, var(--hw-cos-orrery-ink) 100%) !important;
+  background-size: 240% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: hw-sakura-shimmer 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--hw-cos-orrery-acc) 40%, transparent));
+}
+.hw-profile-hybrid[data-cos-nameplate="orrery"] .hw-cos-epithet-pill {
+  position: relative;
+  border-radius: var(--hw-cos-orrery-r);
+  padding: 5px 15px;
+  gap: 8px;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-cos-orrery-acc2) 22%, var(--hw-cos-orrery-panel)), var(--hw-cos-orrery-well));
+  border: 1.5px solid var(--hw-cos-orrery-acc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-cos-orrery-acc2) 50%, transparent), 0 4px 16px color-mix(in srgb, var(--hw-cos-orrery-ground) 80%, transparent);
+  color: var(--hw-cos-orrery-ink);
+}
+.hw-profile-hybrid[data-cos-nameplate="orrery"] .hw-cos-epithet-pill::before,
+.hw-profile-hybrid[data-cos-nameplate="orrery"] .hw-cos-epithet-pill::after {
+  content: "✧";
+  font-size: 11px;
+  color: var(--hw-cos-orrery-acc);
+}
 
 .hw-profile-hybrid[data-cos-nameplate] .steam-name {
   background: linear-gradient(95deg, var(--pn-acc), var(--pn-ink) 52%, var(--pn-acc2)) !important;
@@ -242,6 +270,7 @@
 .hw-profile-hybrid[data-cos-shelf="neon"]      { --ps-acc: var(--hw-cos-neon-acc); --ps-panel: var(--hw-cos-neon-panel); --ps-well: var(--hw-cos-neon-well); --ps-border: var(--hw-cos-neon-border); --ps-r: var(--hw-cos-neon-r); }
 .hw-profile-hybrid[data-cos-shelf="gothic"]    { --ps-acc: var(--hw-cos-gothic-acc); --ps-panel: var(--hw-cos-gothic-panel); --ps-well: var(--hw-cos-gothic-well); --ps-border: var(--hw-cos-gothic-border); --ps-r: var(--hw-cos-gothic-r); }
 .hw-profile-hybrid[data-cos-shelf="sakura"]    { --ps-acc: var(--hw-cos-sakura-acc); --ps-panel: var(--hw-cos-sakura-panel); --ps-well: var(--hw-cos-sakura-well); --ps-border: var(--hw-cos-sakura-border); --ps-r: var(--hw-cos-sakura-r); }
+.hw-profile-hybrid[data-cos-shelf="orrery"]    { --ps-acc: var(--hw-cos-orrery-acc); --ps-panel: var(--hw-cos-orrery-panel); --ps-well: var(--hw-cos-orrery-well); --ps-border: var(--hw-cos-orrery-border); --ps-r: var(--hw-cos-orrery-r); }
 
 .hw-profile-hybrid[data-cos-shelf] .shelf-well {
   background: var(--ps-well) !important;
@@ -267,6 +296,7 @@
 .hw-profile-hybrid[data-cos-spotlight="neon"]      { --pg-acc: var(--hw-cos-neon-acc); --pg-acc2: var(--hw-cos-neon-acc2); --pg-border: var(--hw-cos-neon-border); }
 .hw-profile-hybrid[data-cos-spotlight="gothic"]    { --pg-acc: var(--hw-cos-gothic-acc); --pg-acc2: var(--hw-cos-gothic-acc2); --pg-border: var(--hw-cos-gothic-border); }
 .hw-profile-hybrid[data-cos-spotlight="sakura"]    { --pg-acc: var(--hw-cos-sakura-acc); --pg-acc2: var(--hw-cos-sakura-acc2); --pg-border: var(--hw-cos-sakura-border); }
+.hw-profile-hybrid[data-cos-spotlight="orrery"]    { --pg-acc: var(--hw-cos-orrery-acc); --pg-acc2: var(--hw-cos-orrery-acc2); --pg-border: var(--hw-cos-orrery-border); }
 
 .hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
   border-color: var(--pg-acc) !important;
@@ -464,6 +494,7 @@
 .pf-cos-chip__swatch.s--neon      { background: linear-gradient(135deg, var(--hw-cos-neon-ground), var(--hw-cos-neon-acc)); }
 .pf-cos-chip__swatch.s--gothic    { background: linear-gradient(135deg, var(--hw-cos-gothic-ground), var(--hw-cos-gothic-acc)); }
 .pf-cos-chip__swatch.s--sakura    { background: linear-gradient(135deg, var(--hw-cos-sakura-ground), var(--hw-cos-sakura-acc)); }
+.pf-cos-chip__swatch.s--orrery    { background: linear-gradient(135deg, var(--hw-cos-orrery-ground), var(--hw-cos-orrery-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
 .pf-cos-chip__name {

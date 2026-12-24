@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 36" fill="none">
+  <defs>
+    <linearGradient id="ao-gold-l" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c5a18" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#e5b342"/>
+      <stop offset="72%" stop-color="#ffe082"/>
+      <stop offset="100%" stop-color="#c48a24"/>
+    </linearGradient>
+    <linearGradient id="ao-gold-r" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#8c5a18" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#e5b342"/>
+      <stop offset="72%" stop-color="#ffe082"/>
+      <stop offset="100%" stop-color="#c48a24"/>
+    </linearGradient>
+    <radialGradient id="ao-sapphire" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#82d4ff"/>
+      <stop offset="55%" stop-color="#1e6be0"/>
+      <stop offset="100%" stop-color="#091b54"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Left Tapered Engraved Astrolabe Filigree Arm with Curled Crescent Tip -->
+  <path d="M12 18 C22 10, 34 11, 42 18 C34 25, 22 26, 12 18 Z" stroke="#e5b342" stroke-width="1.2" fill="rgba(30,107,224,0.22)"/>
+  <path d="M40 18 L184 18" stroke="url(#ao-gold-l)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M56 14 Q96 10, 146 15" stroke="#c48a24" stroke-width="0.85" stroke-opacity="0.7"/>
+  <path d="M56 22 Q96 26, 146 21" stroke="#c48a24" stroke-width="0.85" stroke-opacity="0.7"/>
+  <!-- Left 4-Point Compass Star & Sapphire Gem -->
+  <path d="M104 10 L106 16 L112 18 L106 20 L104 26 L102 20 L96 18 L102 16 Z" fill="#ffe694"/>
+  <circle cx="156" cy="18" r="3.4" fill="url(#ao-sapphire)" stroke="#ffe082" stroke-width="1"/>
+  <circle cx="62" cy="18" r="2.2" fill="#ffe082"/>
+
+  <!-- Right Tapered Engraved Astrolabe Filigree Arm with Curled Crescent Tip -->
+  <path d="M448 18 C438 10, 426 11, 418 18 C426 25, 438 26, 448 18 Z" stroke="#e5b342" stroke-width="1.2" fill="rgba(30,107,224,0.22)"/>
+  <path d="M420 18 L276 18" stroke="url(#ao-gold-r)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M404 14 Q364 10, 314 15" stroke="#c48a24" stroke-width="0.85" stroke-opacity="0.7"/>
+  <path d="M404 22 Q364 26, 314 21" stroke="#c48a24" stroke-width="0.85" stroke-opacity="0.7"/>
+  <!-- Right 4-Point Compass Star & Sapphire Gem -->
+  <path d="M356 10 L358 16 L364 18 L358 20 L356 26 L354 20 L348 18 L354 16 Z" fill="#ffe694"/>
+  <circle cx="304" cy="18" r="3.4" fill="url(#ao-sapphire)" stroke="#ffe082" stroke-width="1"/>
+  <circle cx="398" cy="18" r="2.2" fill="#ffe082"/>
+
+  <!-- Center Miniature Sculpted Brass Armillary Sphere & Sapphire Core -->
+  <ellipse cx="230" cy="18" rx="34" ry="10.5" transform="rotate(-14 230 18)" stroke="#e5b342" stroke-width="1.35"/>
+  <ellipse cx="230" cy="18" rx="34" ry="10.5" transform="rotate(14 230 18)" stroke="#ffe082" stroke-width="1.2" stroke-opacity="0.85"/>
+  <circle cx="230" cy="18" r="13.5" stroke="#f5c956" stroke-width="1.8" fill="#09142e"/>
+  <circle cx="230" cy="18" r="9.5" stroke="#76b8ff" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
+  <circle cx="230" cy="18" r="5.5" fill="url(#ao-sapphire)" stroke="#ffe694" stroke-width="1"/>
+  <!-- Cardinal brass spires -->
+  <path d="M230 1.5 L232 6 L228 6 Z M230 34.5 L232 30 L228 30 Z" fill="#ffe694"/>
+  <!-- Orbiting tiny gold pearl -->
+  <circle cx="260" cy="12" r="2.4" fill="#ffe694"/>
+  <circle cx="200" cy="24" r="2.0" fill="#82d4ff"/>
+</svg>
