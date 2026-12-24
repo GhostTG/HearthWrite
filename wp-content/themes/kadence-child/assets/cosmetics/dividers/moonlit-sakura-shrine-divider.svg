@@ -1,42 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 28" shape-rendering="crispEdges">
-  <!-- Crisp 16-bit Pixel-Art Moonlit Sakura Shrine Chapter Divider -->
-  <!-- Left & Right moonlit filigree lines -->
-  <rect x="10" y="13" width="76" height="2" fill="#493e7a"/>
-  <rect x="18" y="13" width="66" height="1" fill="#a89cd1"/>
-  <rect x="154" y="13" width="76" height="2" fill="#493e7a"/>
-  <rect x="156" y="13" width="66" height="1" fill="#a89cd1"/>
-  <!-- Left & Right drifting sakura petals -->
-  <rect x="34" y="9" width="3" height="2" fill="#ff9ec2"/>
-  <rect x="36" y="10" width="2" height="2" fill="#ffd6e8"/>
-  <rect x="64" y="16" width="3" height="2" fill="#db7aa2"/>
-  <rect x="66" y="17" width="2" height="1" fill="#ff9ec2"/>
-  <rect x="172" y="16" width="3" height="2" fill="#db7aa2"/>
-  <rect x="174" y="17" width="2" height="1" fill="#ff9ec2"/>
-  <rect x="202" y="9" width="3" height="2" fill="#ff9ec2"/>
-  <rect x="204" y="10" width="2" height="2" fill="#ffd6e8"/>
-  <!-- Hanging mini paper lantern dots -->
-  <rect x="92" y="10" width="6" height="8" fill="#1b1224"/>
-  <rect x="93" y="11" width="4" height="6" fill="#fa9e38"/>
-  <rect x="94" y="12" width="2" height="4" fill="#fff3b8"/>
-  <rect x="94" y="18" width="2" height="3" fill="#c43a42"/>
-  <rect x="142" y="10" width="6" height="8" fill="#1b1224"/>
-  <rect x="143" y="11" width="4" height="6" fill="#fa9e38"/>
-  <rect x="144" y="12" width="2" height="4" fill="#fff3b8"/>
-  <rect x="144" y="18" width="2" height="3" fill="#c43a42"/>
-  <!-- Center Miniature Pixel Vermilion Torii Crest -->
-  <rect x="104" y="4" width="32" height="3" fill="#211e3d"/>
-  <rect x="102" y="3" width="4" height="2" fill="#7679a3"/>
-  <rect x="134" y="3" width="4" height="2" fill="#7679a3"/>
-  <rect x="106" y="7" width="28" height="3" fill="#c43a42"/>
-  <rect x="106" y="7" width="28" height="1" fill="#eb6659"/>
-  <rect x="109" y="12" width="22" height="2" fill="#8f2235"/>
-  <rect x="118" y="9" width="4" height="5" fill="#1b1224"/>
-  <rect x="119" y="10" width="2" height="3" fill="#f2c252"/>
-  <!-- Torii Pillars -->
-  <rect x="111" y="10" width="3" height="14" fill="#8f2235"/>
-  <rect x="112" y="10" width="2" height="14" fill="#c43a42"/>
-  <rect x="126" y="10" width="3" height="14" fill="#8f2235"/>
-  <rect x="127" y="10" width="2" height="14" fill="#c43a42"/>
-  <rect x="110" y="22" width="5" height="3" fill="#313152"/>
-  <rect x="125" y="22" width="5" height="3" fill="#313152"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 36" shape-rendering="crispEdges">
+  <!-- Wide Stylized 16-Bit Pixel-Art Moonlit Sakura Shrine Chapter Divider -->
+
+  <!-- Left Tapered Curled Cloud-Scroll & Blossom Bough End -->
+  <rect x="8" y="18" width="6" height="2" fill="#493e7a"/>
+  <rect x="12" y="16" width="6" height="2" fill="#7365a3"/>
+  <rect x="16" y="14" width="10" height="2" fill="#a89cd1"/>
+  <rect x="14" y="20" width="8" height="2" fill="#392e64"/>
+  <rect x="20" y="22" width="12" height="2" fill="#493e7a"/>
+  <rect x="24" y="16" width="16" height="2" fill="#5c4d8a"/>
+  <rect x="28" y="18" width="132" height="2" fill="#312038"/>
+  <rect x="30" y="17" width="130" height="1" fill="#5c3554"/>
+  <!-- Curled filigree notches along left bough -->
+  <rect x="44" y="15" width="14" height="2" fill="#4a334d"/>
+  <rect x="48" y="13" width="6" height="2" fill="#ff9ec2"/>
+  <rect x="50" y="12" width="3" height="2" fill="#ffd6e8"/>
+  <rect x="52" y="14" width="2" height="1" fill="#fff2f8"/>
+  <rect x="76" y="20" width="10" height="2" fill="#4a334d"/>
+  <rect x="82" y="21" width="5" height="2" fill="#db7aa2"/>
+  <rect x="84" y="22" width="3" height="2" fill="#ff9ec2"/>
+  <rect x="108" y="14" width="12" height="2" fill="#4a334d"/>
+  <rect x="112" y="11" width="6" height="3" fill="#ff9ec2"/>
+  <rect x="114" y="10" width="3" height="2" fill="#ffd6e8"/>
+  <rect x="116" y="11" width="1" height="1" fill="#fff2f8"/>
+  <rect x="136" y="20" width="6" height="2" fill="#db7aa2"/>
+  <rect x="138" y="21" width="3" height="2" fill="#ffd6e8"/>
+  <!-- Gold diamond knot on left -->
+  <rect x="158" y="16" width="4" height="4" fill="#1b1224"/>
+  <rect x="159" y="16" width="2" height="4" fill="#d69c3e"/>
+  <rect x="158" y="17" width="4" height="2" fill="#ffe07d"/>
+
+  <!-- Right Tapered Curled Cloud-Scroll & Blossom Bough End (mirrored gracefully) -->
+  <rect x="446" y="18" width="6" height="2" fill="#493e7a"/>
+  <rect x="442" y="16" width="6" height="2" fill="#7365a3"/>
+  <rect x="434" y="14" width="10" height="2" fill="#a89cd1"/>
+  <rect x="438" y="20" width="8" height="2" fill="#392e64"/>
+  <rect x="428" y="22" width="12" height="2" fill="#493e7a"/>
+  <rect x="420" y="16" width="16" height="2" fill="#5c4d8a"/>
+  <rect x="300" y="18" width="132" height="2" fill="#312038"/>
+  <rect x="300" y="17" width="130" height="1" fill="#5c3554"/>
+  <rect x="402" y="15" width="14" height="2" fill="#4a334d"/>
+  <rect x="406" y="13" width="6" height="2" fill="#ff9ec2"/>
+  <rect x="407" y="12" width="3" height="2" fill="#ffd6e8"/>
+  <rect x="406" y="14" width="2" height="1" fill="#fff2f8"/>
+  <rect x="374" y="20" width="10" height="2" fill="#4a334d"/>
+  <rect x="373" y="21" width="5" height="2" fill="#db7aa2"/>
+  <rect x="373" y="22" width="3" height="2" fill="#ff9ec2"/>
+  <rect x="340" y="14" width="12" height="2" fill="#4a334d"/>
+  <rect x="342" y="11" width="6" height="3" fill="#ff9ec2"/>
+  <rect x="343" y="10" width="3" height="2" fill="#ffd6e8"/>
+  <rect x="343" y="11" width="1" height="1" fill="#fff2f8"/>
+  <rect x="318" y="20" width="6" height="2" fill="#db7aa2"/>
+  <rect x="319" y="21" width="3" height="2" fill="#ffd6e8"/>
+  <!-- Gold diamond knot on right -->
+  <rect x="298" y="16" width="4" height="4" fill="#1b1224"/>
+  <rect x="299" y="16" width="2" height="4" fill="#d69c3e"/>
+  <rect x="298" y="17" width="4" height="2" fill="#ffe07d"/>
+
+  <!-- Left & Right Hanging Glowing Paper Lanterns (Chochin) -->
+  <rect x="176" y="10" width="2" height="4" fill="#d69c3e"/>
+  <rect x="172" y="13" width="10" height="11" fill="#1b1224"/>
+  <rect x="174" y="13" width="6" height="2" fill="#4b304c"/>
+  <rect x="173" y="15" width="8" height="7" fill="#eb7c28"/>
+  <rect x="174" y="15" width="6" height="7" fill="#ffbe4f"/>
+  <rect x="175" y="16" width="4" height="5" fill="#fff3b8"/>
+  <rect x="173" y="18" width="8" height="1" fill="#b8451d"/>
+  <rect x="174" y="22" width="6" height="2" fill="#4b304c"/>
+  <rect x="176" y="24" width="2" height="5" fill="#c43a42"/>
+  <rect x="176" y="27" width="2" height="2" fill="#eb6659"/>
+
+  <rect x="282" y="10" width="2" height="4" fill="#d69c3e"/>
+  <rect x="278" y="13" width="10" height="11" fill="#1b1224"/>
+  <rect x="280" y="13" width="6" height="2" fill="#4b304c"/>
+  <rect x="279" y="15" width="8" height="7" fill="#eb7c28"/>
+  <rect x="280" y="15" width="6" height="7" fill="#ffbe4f"/>
+  <rect x="281" y="16" width="4" height="5" fill="#fff3b8"/>
+  <rect x="279" y="18" width="8" height="1" fill="#b8451d"/>
+  <rect x="280" y="22" width="6" height="2" fill="#4b304c"/>
+  <rect x="282" y="24" width="2" height="5" fill="#c43a42"/>
+  <rect x="282" y="27" width="2" height="2" fill="#eb6659"/>
+
+  <!-- Center Curved Vermilion Torii Crest with Upturned Slate Tips & Gold Plaque -->
+  <rect x="202" y="5" width="6" height="3" fill="#7679a3"/>
+  <rect x="202" y="5" width="2" height="2" fill="#ffe07d"/>
+  <rect x="252" y="5" width="6" height="3" fill="#7679a3"/>
+  <rect x="256" y="5" width="2" height="2" fill="#ffe07d"/>
+  <rect x="206" y="7" width="48" height="3" fill="#211e3d"/>
+  <rect x="208" y="7" width="44" height="1" fill="#a7acd1"/>
+  <rect x="208" y="10" width="44" height="4" fill="#c43a42"/>
+  <rect x="208" y="10" width="44" height="1" fill="#eb6659"/>
+  <rect x="212" y="16" width="36" height="3" fill="#8f2235"/>
+  <rect x="212" y="16" width="36" height="1" fill="#c43a42"/>
+  <rect x="212" y="16" width="2" height="3" fill="#d69c3e"/>
+  <rect x="246" y="16" width="2" height="3" fill="#d69c3e"/>
+  <!-- Gold Shrine Plaque -->
+  <rect x="226" y="12" width="8" height="8" fill="#1b1224"/>
+  <rect x="227" y="13" width="6" height="6" fill="#d69c3e"/>
+  <rect x="228" y="14" width="4" height="4" fill="#211e3d"/>
+  <rect x="229" y="15" width="2" height="2" fill="#ffe07d"/>
+  <!-- Torii Pillars & Stone Bases -->
+  <rect x="215" y="14" width="4" height="17" fill="#8f2235"/>
+  <rect x="217" y="14" width="2" height="17" fill="#c43a42"/>
+  <rect x="241" y="14" width="4" height="17" fill="#8f2235"/>
+  <rect x="243" y="14" width="2" height="17" fill="#c43a42"/>
+  <rect x="214" y="29" width="6" height="4" fill="#313152"/>
+  <rect x="214" y="29" width="6" height="1" fill="#7679a3"/>
+  <rect x="240" y="29" width="6" height="4" fill="#313152"/>
+  <rect x="240" y="29" width="6" height="1" fill="#7679a3"/>
 </svg>

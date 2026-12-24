@@ -177,6 +177,39 @@
 .hw-profile-hybrid[data-cos-nameplate="botanical"] { --pn-acc: var(--hw-cos-botanical-acc); --pn-acc2: var(--hw-cos-botanical-acc2); --pn-ink: var(--hw-cos-botanical-ink); --pn-border: var(--hw-cos-botanical-border); --pn-panel: var(--hw-cos-botanical-panel); }
 .hw-profile-hybrid[data-cos-nameplate="neon"]      { --pn-acc: var(--hw-cos-neon-acc); --pn-acc2: var(--hw-cos-neon-acc2); --pn-ink: var(--hw-cos-neon-ink); --pn-border: var(--hw-cos-neon-border); --pn-panel: var(--hw-cos-neon-panel); }
 .hw-profile-hybrid[data-cos-nameplate="gothic"]    { --pn-acc: var(--hw-cos-gothic-acc); --pn-acc2: var(--hw-cos-gothic-acc2); --pn-ink: var(--hw-cos-gothic-ink); --pn-border: var(--hw-cos-gothic-border); --pn-panel: var(--hw-cos-gothic-panel); }
+.hw-profile-hybrid[data-cos-nameplate="sakura"]    { --pn-acc: var(--hw-cos-sakura-acc); --pn-acc2: var(--hw-cos-sakura-acc2); --pn-ink: var(--hw-cos-sakura-ink); --pn-border: var(--hw-cos-sakura-border); --pn-panel: var(--hw-cos-sakura-panel); }
+
+@keyframes hw-sakura-shimmer {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.hw-profile-hybrid[data-cos-nameplate="sakura"] .steam-name {
+  background: linear-gradient(100deg, var(--hw-cos-sakura-ink) 0%, var(--hw-cos-sakura-acc) 28%, var(--hw-cos-sakura-acc2) 52%, var(--hw-cos-sakura-acc) 76%, var(--hw-cos-sakura-ink) 100%) !important;
+  background-size: 240% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: hw-sakura-shimmer 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hw-cos-sakura-acc) 34%, transparent));
+}
+.hw-profile-hybrid[data-cos-nameplate="sakura"] .hw-cos-epithet-pill {
+  position: relative;
+  border-radius: var(--hw-cos-sakura-r);
+  padding: 5px 14px;
+  gap: 8px;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hw-cos-sakura-acc2) 16%, var(--hw-cos-sakura-panel)), var(--hw-cos-sakura-well));
+  border: 1.5px solid var(--hw-cos-sakura-acc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-cos-sakura-acc2) 45%, transparent), 0 4px 14px color-mix(in srgb, var(--hw-cos-sakura-ground) 75%, transparent);
+  color: var(--hw-cos-sakura-ink);
+}
+.hw-profile-hybrid[data-cos-nameplate="sakura"] .hw-cos-epithet-pill::before,
+.hw-profile-hybrid[data-cos-nameplate="sakura"] .hw-cos-epithet-pill::after {
+  content: "✦";
+  font-size: 10px;
+  color: var(--hw-cos-sakura-acc2);
+}
 
 .hw-profile-hybrid[data-cos-nameplate] .steam-name {
   background: linear-gradient(95deg, var(--pn-acc), var(--pn-ink) 52%, var(--pn-acc2)) !important;
@@ -208,6 +241,7 @@
 .hw-profile-hybrid[data-cos-shelf="botanical"] { --ps-acc: var(--hw-cos-botanical-acc); --ps-panel: var(--hw-cos-botanical-panel); --ps-well: var(--hw-cos-botanical-well); --ps-border: var(--hw-cos-botanical-border); --ps-r: var(--hw-cos-botanical-r); }
 .hw-profile-hybrid[data-cos-shelf="neon"]      { --ps-acc: var(--hw-cos-neon-acc); --ps-panel: var(--hw-cos-neon-panel); --ps-well: var(--hw-cos-neon-well); --ps-border: var(--hw-cos-neon-border); --ps-r: var(--hw-cos-neon-r); }
 .hw-profile-hybrid[data-cos-shelf="gothic"]    { --ps-acc: var(--hw-cos-gothic-acc); --ps-panel: var(--hw-cos-gothic-panel); --ps-well: var(--hw-cos-gothic-well); --ps-border: var(--hw-cos-gothic-border); --ps-r: var(--hw-cos-gothic-r); }
+.hw-profile-hybrid[data-cos-shelf="sakura"]    { --ps-acc: var(--hw-cos-sakura-acc); --ps-panel: var(--hw-cos-sakura-panel); --ps-well: var(--hw-cos-sakura-well); --ps-border: var(--hw-cos-sakura-border); --ps-r: var(--hw-cos-sakura-r); }
 
 .hw-profile-hybrid[data-cos-shelf] .shelf-well {
   background: var(--ps-well) !important;
@@ -232,6 +266,7 @@
 .hw-profile-hybrid[data-cos-spotlight="botanical"] { --pg-acc: var(--hw-cos-botanical-acc); --pg-acc2: var(--hw-cos-botanical-acc2); --pg-border: var(--hw-cos-botanical-border); }
 .hw-profile-hybrid[data-cos-spotlight="neon"]      { --pg-acc: var(--hw-cos-neon-acc); --pg-acc2: var(--hw-cos-neon-acc2); --pg-border: var(--hw-cos-neon-border); }
 .hw-profile-hybrid[data-cos-spotlight="gothic"]    { --pg-acc: var(--hw-cos-gothic-acc); --pg-acc2: var(--hw-cos-gothic-acc2); --pg-border: var(--hw-cos-gothic-border); }
+.hw-profile-hybrid[data-cos-spotlight="sakura"]    { --pg-acc: var(--hw-cos-sakura-acc); --pg-acc2: var(--hw-cos-sakura-acc2); --pg-border: var(--hw-cos-sakura-border); }
 
 .hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
   border-color: var(--pg-acc) !important;
