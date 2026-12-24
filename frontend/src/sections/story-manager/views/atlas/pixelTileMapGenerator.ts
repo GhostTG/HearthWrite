@@ -270,10 +270,12 @@ function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][],
       const hasS = (m & BIT_S) !== 0;
       const hasW = (m & BIT_W) !== 0;
 
-      // Gate where road pierces the wall
+      // Gate where road pierces the wall — use TRUE E-W gate on vertical walls, N-S gate on horizontal walls!
       if (grid[r][c].road) {
         if (genre === "fantasy") {
-          drawPixelAtlasSprite(ctx, "fantasy", "f16-castle-gate", c * TILE + TILE * 0.5, r * TILE + TILE * 0.5, TILE * 1.45);
+          const isVerticalWall = (hasN || hasS) && !(hasE && hasW);
+          const gateSlug = isVerticalWall ? "f16-castle-gate-ew" : "f16-castle-gate";
+          drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.45, TILE * 1.38);
         }
         continue;
       }
@@ -378,23 +380,23 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: true,
     allowPiers: true,
     downtown: [
-      { slug: "f09-keep", tw: 2, th: 2, scaleMul: 1.55 },
-      { slug: "f07-chapel", tw: 2, th: 2, scaleMul: 1.45 },
-      { slug: "f33-wizard-tower", tw: 2, th: 2, scaleMul: 1.65 },
+      { slug: "f09-keep", tw: 2, th: 3, scaleMul: 1.28 },
+      { slug: "f07-chapel", tw: 2, th: 2, scaleMul: 1.18 },
+      { slug: "f33-wizard-tower", tw: 2, th: 3, scaleMul: 1.35 },
     ],
     commercial: [
-      { slug: "f01-tavern", tw: 2, th: 2, scaleMul: 1.45 },
-      { slug: "f06-bakery", tw: 2, th: 2, scaleMul: 1.35 },
-      { slug: "f03-blacksmith", tw: 2, th: 2, scaleMul: 1.35 },
+      { slug: "f01-tavern", tw: 2, th: 2, scaleMul: 1.2 },
+      { slug: "f06-bakery", tw: 2, th: 2, scaleMul: 1.16 },
+      { slug: "f03-blacksmith", tw: 2, th: 2, scaleMul: 1.16 },
     ],
     residential: [
-      { slug: "f02-cottage", tw: 2, th: 2, scaleMul: 1.3 },
-      { slug: "f06-bakery", tw: 2, th: 2, scaleMul: 1.25 },
+      { slug: "f02-cottage", tw: 2, th: 2, scaleMul: 1.12 },
+      { slug: "f06-bakery", tw: 2, th: 2, scaleMul: 1.12 },
     ],
     industrial: [
-      { slug: "f10-barn", tw: 2, th: 2, scaleMul: 1.35 },
-      { slug: "f05-windmill", tw: 2, th: 2, scaleMul: 1.35 },
-      { slug: "f08-watermill", tw: 2, th: 2, scaleMul: 1.35 },
+      { slug: "f10-barn", tw: 2, th: 2, scaleMul: 1.16 },
+      { slug: "f05-windmill", tw: 2, th: 2, scaleMul: 1.18 },
+      { slug: "f08-watermill", tw: 2, th: 2, scaleMul: 1.16 },
     ],
     plazaCenter: "f22-fountain",
     plazaCorner: "f23-market-stall",
@@ -407,20 +409,20 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: false,
     allowPiers: false,
     downtown: [
-      { slug: "09-office", tw: 2, th: 2, scaleMul: 1.75 },
-      { slug: "06-apartment", tw: 2, th: 2, scaleMul: 1.58 },
+      { slug: "09-office", tw: 2, th: 3, scaleMul: 1.48 },
+      { slug: "06-apartment", tw: 2, th: 3, scaleMul: 1.36 },
     ],
     commercial: [
-      { slug: "07-cafe", tw: 2, th: 2, scaleMul: 1.32 },
-      { slug: "06-apartment", tw: 2, th: 2, scaleMul: 1.5 },
-      { slug: "08-gas-station", tw: 2, th: 2, scaleMul: 1.38 },
+      { slug: "07-cafe", tw: 2, th: 2, scaleMul: 1.16 },
+      { slug: "06-apartment", tw: 2, th: 3, scaleMul: 1.32 },
+      { slug: "08-gas-station", tw: 2, th: 2, scaleMul: 1.2 },
     ],
     residential: [
-      { slug: "05-suburban", tw: 2, th: 2, scaleMul: 1.32 },
+      { slug: "05-suburban", tw: 2, th: 2, scaleMul: 1.16 },
     ],
     industrial: [
-      { slug: "10-warehouse", tw: 2, th: 2, scaleMul: 1.48 },
-      { slug: "08-gas-station", tw: 2, th: 2, scaleMul: 1.35 },
+      { slug: "10-warehouse", tw: 2, th: 2, scaleMul: 1.24 },
+      { slug: "08-gas-station", tw: 2, th: 2, scaleMul: 1.18 },
     ],
     plazaCenter: "12-bus-stop",
     plazaCorner: null,
@@ -433,22 +435,22 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: false,
     allowPiers: false,
     downtown: [
-      { slug: "07-comms-tower", tw: 2, th: 2, scaleMul: 1.7 },
-      { slug: "09-mech-bay", tw: 2, th: 2, scaleMul: 1.55 },
-      { slug: "10-landing-pad", tw: 3, th: 2, scaleMul: 1.85 },
+      { slug: "07-comms-tower", tw: 2, th: 3, scaleMul: 1.42 },
+      { slug: "09-mech-bay", tw: 2, th: 2, scaleMul: 1.28 },
+      { slug: "10-landing-pad", tw: 3, th: 2, scaleMul: 1.55 },
     ],
     commercial: [
-      { slug: "08-outpost", tw: 2, th: 2, scaleMul: 1.45 },
-      { slug: "06-biodome", tw: 2, th: 2, scaleMul: 1.45 },
+      { slug: "08-outpost", tw: 2, th: 2, scaleMul: 1.22 },
+      { slug: "06-biodome", tw: 2, th: 2, scaleMul: 1.22 },
     ],
     residential: [
-      { slug: "05-hab-dome", tw: 2, th: 2, scaleMul: 1.38 },
-      { slug: "06-biodome", tw: 2, th: 2, scaleMul: 1.42 },
+      { slug: "05-hab-dome", tw: 2, th: 2, scaleMul: 1.18 },
+      { slug: "06-biodome", tw: 2, th: 2, scaleMul: 1.2 },
     ],
     industrial: [
-      { slug: "11-solar-array", tw: 2, th: 2, scaleMul: 1.35 },
-      { slug: "09-mech-bay", tw: 2, th: 2, scaleMul: 1.5 },
-      { slug: "18-cargo-pod", tw: 1, th: 1, scaleMul: 0.9 },
+      { slug: "11-solar-array", tw: 2, th: 2, scaleMul: 1.16 },
+      { slug: "09-mech-bay", tw: 2, th: 2, scaleMul: 1.24 },
+      { slug: "18-cargo-pod", tw: 1, th: 1, scaleMul: 0.78 },
     ],
     plazaCenter: "12-shield-gen",
     plazaCorner: "16-holo-beacon",
@@ -461,19 +463,19 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: true,
     allowPiers: true,
     downtown: [
-      { slug: "05-clocktower", tw: 2, th: 2, scaleMul: 1.68 },
-      { slug: "08-station", tw: 2, th: 2, scaleMul: 1.55 },
+      { slug: "05-clocktower", tw: 2, th: 3, scaleMul: 1.42 },
+      { slug: "08-station", tw: 2, th: 2, scaleMul: 1.28 },
     ],
     commercial: [
-      { slug: "06-townhouse", tw: 2, th: 2, scaleMul: 1.42 },
-      { slug: "15-newsstand", tw: 1, th: 1, scaleMul: 0.9 },
+      { slug: "06-townhouse", tw: 2, th: 2, scaleMul: 1.2 },
+      { slug: "15-newsstand", tw: 1, th: 1, scaleMul: 0.78 },
     ],
     residential: [
-      { slug: "06-townhouse", tw: 2, th: 2, scaleMul: 1.38 },
+      { slug: "06-townhouse", tw: 2, th: 2, scaleMul: 1.18 },
     ],
     industrial: [
-      { slug: "07-foundry", tw: 2, th: 2, scaleMul: 1.52 },
-      { slug: "10-crane", tw: 2, th: 2, scaleMul: 1.35 },
+      { slug: "07-foundry", tw: 2, th: 2, scaleMul: 1.26 },
+      { slug: "10-crane", tw: 2, th: 2, scaleMul: 1.18 },
     ],
     plazaCenter: "05-clocktower",
     plazaCorner: "15-newsstand",
@@ -486,20 +488,20 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: true,
     allowPiers: false,
     downtown: [
-      { slug: "05-bunker", tw: 2, th: 2, scaleMul: 1.48 },
-      { slug: "12-watertower", tw: 2, th: 2, scaleMul: 1.55 },
+      { slug: "05-bunker", tw: 2, th: 2, scaleMul: 1.24 },
+      { slug: "12-watertower", tw: 2, th: 3, scaleMul: 1.32 },
     ],
     commercial: [
-      { slug: "07-gas-ruin", tw: 2, th: 2, scaleMul: 1.4 },
-      { slug: "09-container", tw: 2, th: 1, scaleMul: 1.15 },
+      { slug: "07-gas-ruin", tw: 2, th: 2, scaleMul: 1.2 },
+      { slug: "09-container", tw: 2, th: 1, scaleMul: 1.0 },
     ],
     residential: [
-      { slug: "10-tent", tw: 2, th: 1, scaleMul: 1.1 },
-      { slug: "09-container", tw: 2, th: 1, scaleMul: 1.1 },
+      { slug: "10-tent", tw: 2, th: 1, scaleMul: 0.96 },
+      { slug: "09-container", tw: 2, th: 1, scaleMul: 0.96 },
     ],
     industrial: [
-      { slug: "08-overpass", tw: 2, th: 2, scaleMul: 1.5 },
-      { slug: "14-radio-mast", tw: 1, th: 2, scaleMul: 1.35 },
+      { slug: "08-overpass", tw: 2, th: 2, scaleMul: 1.25 },
+      { slug: "14-radio-mast", tw: 1, th: 2, scaleMul: 1.18 },
     ],
     plazaCenter: "13-barrel-fire",
     plazaCorner: "11-barricade",
@@ -585,6 +587,15 @@ export function renderPixelCityMap(
     }
   }
 
+  // Determine fortification perimeter FIRST so roads maintain clean setback from parallel walls!
+  const wantsWall =
+    kit.allowMedievalWalls &&
+    (cityStyle === "walled_radial" || cityStyle === "fortress" || (genre === "fantasy" && cityStyle === "river_port"));
+  const wLeft = 2;
+  const wRight = riverCol > 0 ? riverCol - 2 : COLS - 3;
+  const wTop = 2;
+  const wBot = ROWS - 3;
+
   // 2. REAL URBAN STREET NETWORK (Orthogonal avenues & secondary streets)
   const vRoads: number[] = [];
   const hRoads: number[] = [];
@@ -597,16 +608,17 @@ export function renderPixelCityMap(
     carveRoadLine(grid, mc, 0, mc, ROWS - 1);
     carveRoadLine(grid, 0, mr, COLS - 1, mr);
   } else {
-    // 4-5 vertical streets + 3-4 horizontal avenues forming real 4x3 / 5x3 city blocks!
-    const vCandidates = [3, 9, 15, 21, 26];
-    const hCandidates = [3, 8, 13, 17];
+    // 4-5 vertical streets + 3-4 horizontal avenues forming real city blocks (with strict wall setback!)
+    const vCandidates = wantsWall ? [8, 14, 25] : [3, 9, 15, 21, 26];
+    const hCandidates = wantsWall ? [6, 11] : [3, 8, 13, 17];
     for (const vc of vCandidates) {
-      // Avoid running a vertical road lengthwise inside a river
       if (riverCol > 0 && Math.abs(vc - (riverCol + 1)) <= 2) continue;
+      if (wantsWall && (Math.abs(vc - wLeft) <= 2 || Math.abs(vc - wRight) <= 2)) continue;
       vRoads.push(vc);
       carveRoadLine(grid, vc, 0, vc, ROWS - 1);
     }
     for (const hr of hCandidates) {
+      if (wantsWall && (Math.abs(hr - wTop) <= 2 || Math.abs(hr - wBot) <= 2)) continue;
       hRoads.push(hr);
       carveRoadLine(grid, 0, hr, COLS - 1, hr);
     }
@@ -646,14 +658,7 @@ export function renderPixelCityMap(
   }
 
   // 4. FORTIFICATION WALLS (STRICTLY Fantasy / Historical / Post-Apoc walled styles ONLY!)
-  const wantsWall =
-    kit.allowMedievalWalls &&
-    (cityStyle === "walled_radial" || cityStyle === "fortress" || (genre === "fantasy" && cityStyle === "river_port"));
   if (wantsWall) {
-    const wLeft = 2;
-    const wRight = riverCol > 0 ? riverCol - 1 : COLS - 3;
-    const wTop = 2;
-    const wBot = ROWS - 3;
     for (let c = wLeft; c <= wRight; c++) {
       if (!grid[wTop][c].water) grid[wTop][c].wall = true;
       if (!grid[wBot][c].water) grid[wBot][c].wall = true;
@@ -711,14 +716,23 @@ export function renderPixelCityMap(
 
       markFootprint(grid, c, r, spec.tw, spec.th);
       const cx = (c + spec.tw * 0.5) * TILE;
-      const cy = (r + spec.th * 0.5) * TILE;
+      // Anchor tall 3-row hero buildings in their lower 2 rows so spires rise cleanly into their reserved north tile
+      const cy = spec.th >= 3 ? (r + spec.th - 1.15) * TILE : (r + spec.th * 0.5) * TILE;
+      // Use TRUE 3D rotated East/West building variant whenever the lot fronts an East or West avenue!
+      const eastSlug = `${spec.slug}-e`;
+      const hasEastVariant = getPixelAtlasTileCanvas(genre, eastSlug, 32) !== null;
+      const useEastVariant = hasEastVariant && (roadSide === "east" || roadSide === "west");
+      const finalSlug = useEastVariant ? eastSlug : spec.slug;
+      const finalFlipX = useEastVariant
+        ? roadSide === "west"
+        : buildingFlipForSide(roadSide, c, r);
       sprites.push({
         genre,
-        slug: spec.slug,
+        slug: finalSlug,
         x: cx,
         y: cy,
         scaleMul: spec.scaleMul,
-        flipX: buildingFlipForSide(roadSide, c, r),
+        flipX: finalFlipX,
         layer: "building",
       });
     }
@@ -788,23 +802,48 @@ export function renderPixelCityMap(
     }
   }
 
-  // 9. PIERS & BOATS (Fantasy / Historical riverfronts ONLY)
+  // 9. PIERS & BOATS (Fantasy / Historical riverfronts ONLY — strictly perpendicular in water, never on walls!)
   if (kit.allowPiers && riverCol > 0) {
-    for (const pr of [5, 11, 15]) {
-      if (inBounds(riverCol, pr) && grid[pr][riverCol].water && !grid[pr][riverCol].road) {
+    for (const pr of [4, 9, 15]) {
+      const bankC = riverCol - 1;
+      const nearBridge =
+        (inBounds(riverCol, pr) && grid[pr][riverCol].road) ||
+        (inBounds(riverCol, pr - 1) && grid[pr - 1][riverCol].road) ||
+        (inBounds(riverCol, pr + 1) && grid[pr + 1][riverCol].road);
+      if (
+        !nearBridge &&
+        inBounds(riverCol, pr) &&
+        grid[pr][riverCol].water &&
+        inBounds(bankC, pr) &&
+        !grid[pr][bankC].wall
+      ) {
         sprites.push({
           genre: "fantasy",
-          slug: "f31-pier",
-          x: riverCol * TILE + TILE * 0.35,
+          slug: "f31-pier-ew",
+          x: riverCol * TILE + TILE * 0.72,
           y: pr * TILE + TILE * 0.5,
-          scaleMul: 0.95,
+          scaleMul: 0.92,
           layer: "prop",
         });
       }
     }
   }
 
-  // 10. CITY PARK TREES, BENCHES & GREENBELT LANDSCAPING
+  // 10. CITY PARK TREES, BENCHES & GREENBELT LANDSCAPING (STRICT CLEARANCE — ZERO TREES ON WALLS/ROADS/STALLS!)
+  const hasTreeClearance = (tc: number, tr: number): boolean => {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nc = tc + dc;
+        const nr = tr + dr;
+        if (!inBounds(nc, nr)) continue;
+        const n = grid[nr][nc];
+        if (n.wall || n.plaza) return false;
+        if (dc === 0 && dr !== 0 && (n.road || n.occupied)) return false;
+      }
+    }
+    return true;
+  };
+
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = grid[r][c];
@@ -817,29 +856,29 @@ export function renderPixelCityMap(
             slug: kit.parkProps[0],
             x: c * TILE + TILE * 0.5,
             y: r * TILE + TILE * 0.5,
-            scaleMul: 0.75,
+            scaleMul: 0.72,
             layer: "prop",
           });
-        } else if (rng() < 0.38) {
+        } else if (hasTreeClearance(c, r) && rng() < 0.34) {
           sprites.push({
             genre,
             slug: pick(kit.trees),
-            x: c * TILE + TILE * (0.35 + rng() * 0.3),
-            y: r * TILE + TILE * (0.35 + rng() * 0.3),
-            scaleMul: 0.95 + rng() * 0.25,
+            x: c * TILE + TILE * 0.5,
+            y: r * TILE + TILE * 0.5,
+            scaleMul: 0.78 + rng() * 0.12,
             flipX: rng() < 0.5,
             layer: "prop",
           });
         }
-      } else if (rng() < 0.22) {
-        // Greenbelt trees & bushes in remaining open yard/meadow tiles
-        const isTree = rng() < 0.72;
+      } else if (hasTreeClearance(c, r) && rng() < 0.2) {
+        // Greenbelt trees & bushes in remaining open yard/meadow tiles (strictly clear of walls/roads!)
+        const isTree = rng() < 0.7;
         sprites.push({
           genre,
           slug: isTree ? pick(kit.trees) : "44-bush",
-          x: c * TILE + TILE * (0.35 + rng() * 0.3),
-          y: r * TILE + TILE * (0.35 + rng() * 0.3),
-          scaleMul: isTree ? 0.9 + rng() * 0.28 : 0.65,
+          x: c * TILE + TILE * 0.5,
+          y: r * TILE + TILE * 0.5,
+          scaleMul: isTree ? 0.76 + rng() * 0.12 : 0.6,
           flipX: rng() < 0.5,
           layer: "prop",
         });

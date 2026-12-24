@@ -2,31 +2,31 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 357,
+  "totalSprites": 370,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
       "image": "fantasy_atlas.png",
       "manifest": "fantasy_atlas.json",
       "width": 1024,
-      "height": 619,
-      "count": 85
+      "height": 651,
+      "count": 90
     },
     "scifi": {
       "title": "Sci-Fi / Alien Frontier Atlas",
       "image": "scifi_atlas.png",
       "manifest": "scifi_atlas.json",
       "width": 1024,
-      "height": 473,
-      "count": 65
+      "height": 544,
+      "count": 67
     },
     "contemporary": {
       "title": "Contemporary / Modern Atlas",
       "image": "contemporary_atlas.png",
       "manifest": "contemporary_atlas.json",
       "width": 1024,
-      "height": 483,
-      "count": 65
+      "height": 607,
+      "count": 71
     },
     "historical": {
       "title": "Historical / Gaslamp Atlas",
