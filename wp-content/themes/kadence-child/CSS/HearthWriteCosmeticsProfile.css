@@ -212,13 +212,13 @@
 
 /* Cozy: Warm Serif + Stitched Parchment Ribbon Plaque */
 .hw-profile-hybrid[data-cos-nameplate="cozy"] .steam-name {
-  font-family: var(--serif, "Lora", Georgia, serif) !important;
+  font-family: var(--serif) !important;
   letter-spacing: 0.01em;
 }
 .hw-profile-hybrid[data-cos-nameplate="cozy"] .hw-cos-epithet-pill {
   border-radius: var(--hw-cos-cozy-r);
   border-style: dashed;
-  font-family: var(--serif, "Lora", Georgia, serif);
+  font-family: var(--serif);
   text-transform: none;
   font-style: italic;
   letter-spacing: 0.02em;
@@ -227,13 +227,13 @@
 
 /* Botanical: Italic Editorial Serif + Asymmetric Leaf-Curve Tag */
 .hw-profile-hybrid[data-cos-nameplate="botanical"] .steam-name {
-  font-family: var(--serif, "Lora", Georgia, serif) !important;
+  font-family: var(--serif) !important;
   font-style: italic;
   letter-spacing: 0.02em;
 }
 .hw-profile-hybrid[data-cos-nameplate="botanical"] .hw-cos-epithet-pill {
   border-radius: var(--hw-cos-botanical-r) 3px var(--hw-cos-botanical-r) 3px;
-  font-family: var(--serif, "Lora", Georgia, serif);
+  font-family: var(--serif);
   font-style: italic;
   text-transform: none;
   letter-spacing: 0.03em;
@@ -242,7 +242,7 @@
 
 /* Pixel: Arcade Stepped Hard-Shadow + 0px 8-Bit Bevel Tag */
 .hw-profile-hybrid[data-cos-nameplate="pixel"] .steam-name {
-  font-family: var(--ui, "DM Sans", sans-serif) !important;
+  font-family: var(--ui) !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   filter: drop-shadow(2px 2px 0 var(--hw-cos-pixel-ground));
@@ -255,7 +255,7 @@
 
 /* Neon: Chromatic Split HUD Display + Chamfered Cyber Scanline Tag */
 .hw-profile-hybrid[data-cos-nameplate="neon"] .steam-name {
-  font-family: var(--ui, "DM Sans", sans-serif) !important;
+  font-family: var(--ui) !important;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   filter: drop-shadow(-1.5px 0 0 color-mix(in srgb, var(--hw-cos-neon-acc2) 70%, transparent)) drop-shadow(1.5px 0 0 color-mix(in srgb, var(--hw-cos-neon-acc) 70%, transparent));
@@ -269,7 +269,7 @@
 
 /* Gothic: Monumental Engraved Display Caps + Pointed Crest Banner */
 .hw-profile-hybrid[data-cos-nameplate="gothic"] .steam-name {
-  font-family: var(--disp, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--disp) !important;
   text-transform: uppercase;
   letter-spacing: 0.13em;
   filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--hw-cos-gothic-acc) 55%, transparent));
@@ -278,21 +278,21 @@
   border-radius: 0;
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
   padding: 6px 16px;
-  font-family: var(--disp, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--disp);
   font-size: 12px;
   letter-spacing: 0.11em;
 }
 
 /* Celestial: Wide-Tracked Observatory Display + Starlight Arch Tag */
 .hw-profile-hybrid[data-cos-nameplate="celestial"] .steam-name {
-  font-family: var(--disp, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--disp) !important;
   letter-spacing: 0.08em;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hw-cos-celestial-acc2) 45%, transparent));
 }
 
 /* LEGENDARY — Moonlit Sakura Shrine: Brushwork Serif + Stepped Lacquer Ema Shrine Tablet */
 .hw-profile-hybrid[data-cos-nameplate="sakura"] .steam-name {
-  font-family: var(--serif, "Lora", Georgia, serif) !important;
+  font-family: var(--serif) !important;
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -310,7 +310,7 @@
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
   padding: 6px 15px;
   gap: 8px;
-  font-family: var(--serif, "Lora", Georgia, serif);
+  font-family: var(--serif);
   font-style: italic;
   text-transform: none;
   font-size: 12px;
@@ -332,7 +332,7 @@
 
 /* LEGENDARY — Astral Orrery: Engraved Small-Caps Horology Display + Diamond-Pointed Brass Cartouche */
 .hw-profile-hybrid[data-cos-nameplate="orrery"] .steam-name {
-  font-family: var(--disp, "Cormorant Garamond", Georgia, serif) !important;
+  font-family: var(--disp) !important;
   font-variant-caps: small-caps;
   font-weight: 700;
   letter-spacing: 0.11em;
@@ -350,7 +350,7 @@
   clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
   padding: 6px 19px;
   gap: 9px;
-  font-family: var(--disp, "Cormorant Garamond", Georgia, serif);
+  font-family: var(--disp);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.10em;
