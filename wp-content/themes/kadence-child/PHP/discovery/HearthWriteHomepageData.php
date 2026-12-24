@@ -176,7 +176,7 @@ function hw_home_get_story_card_data($story_id) {
         'rating' => (float) get_post_meta($story_id, 'rating_weighted', true),
         'readers' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
         'views' => function_exists('hw_get_int_meta') ? (int) hw_get_int_meta($story_id, 'total_views') : max(0, (int) get_post_meta($story_id, 'total_views', true)),
-        'excerpt' => hw_story_card_excerpt($story_id, 28),
+        'excerpt' => hw_story_card_excerpt($story_id, 90),
     ];
     return function_exists('hw_home_attach_pack_card_fields')
         ? hw_home_attach_pack_card_fields($row, $story_id)

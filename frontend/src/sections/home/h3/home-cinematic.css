@@ -212,12 +212,12 @@ html.hw-h3-home .hw-h3 .page {
   font: 400 13.5px / 1.56 var(--h3-acc);
   color: var(--h3-muted);
   margin: 13px 0 0;
-  max-width: 52ch;
+  max-width: 56ch;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
 }
 
 .hw-h3 .hero.cin .fbot { flex: none; display: flex; flex-direction: column; gap: 14px; }
