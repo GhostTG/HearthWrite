@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 9) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 10) {
             return;
         }
         global $wpdb;
@@ -452,6 +452,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
             $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
             $ember_item('neon-signal-1989', __('Neon Signal 1989 HUD Ring', 'default'), 'avatar_frame', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/frames/neon-signal-1989.webp', 'frame_scale' => 1.76, 'animated' => true], 7),
+            $ember_item('tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/frames/tiffany-conservatory.webp', 'frame_scale' => 1.76, 'animated' => true], 8),
             // 4 Free Starter Avatar Frames (Common = always free)
             $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
             $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
@@ -525,6 +526,15 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $items[] = $ember_item('fx-neon-signal-1989', __('Neon Signal 1989 Reticle Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/cursors/neon-signal-1989-cursor.svg', 'style' => 'signal'], $sort++);
         $items[] = $ember_item('reader-neon-signal-1989', __('Neon Signal 1989 Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/dividers/neon-signal-1989-divider.svg', 'style' => 'signal'], $sort++);
 
+        // Flagship Legendary Embers-Only Collection: Tiffany Conservatory (Art Nouveau Leaded Stained Glass)
+        $items[] = $ember_item('backdrop-tiffany-conservatory', __('Tiffany Conservatory Glasshouse Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/backdrops/tiffany-conservatory.webp', 'style' => 'tiffany', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-tiffany-conservatory', __('Tiffany Conservatory Cathedral Container', 'default'), 'container_style', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('nameplate-tiffany-conservatory', __('Tiffany Conservatory Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany', 'epithet' => 'Keeper of the Glasshouse'], $sort++);
+        $items[] = $ember_item('shelf-tiffany-conservatory', __('Tiffany Conservatory Bronze & Emerald Shelf', 'default'), 'shelf_style', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('spotlight-tiffany-conservatory', __('Tiffany Conservatory Sunbeam Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('fx-tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/cursors/tiffany-conservatory-cursor.svg', 'style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('reader-tiffany-conservatory', __('Tiffany Conservatory Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/dividers/tiffany-conservatory-divider.svg', 'style' => 'tiffany'], $sort++);
+
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
             if ($existing) {
@@ -563,11 +573,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 9, false);
+        update_option('hw_cosmetics_seed_v', 10, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 9 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 10 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

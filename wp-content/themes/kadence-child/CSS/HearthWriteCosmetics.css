@@ -706,6 +706,15 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   --v3-acc2: var(--hw-cos-signal-acc2);
   --v3-r: var(--radius-sm);
 }
+.hw-cosmetics .m2c-s--tiffany {
+  --v3-bg: var(--hw-cos-tiffany-bg);
+  --v3-panel: var(--hw-cos-tiffany-panel);
+  --v3-border: var(--hw-cos-tiffany-border);
+  --v3-ink: var(--hw-cos-tiffany-ink);
+  --v3-acc: var(--hw-cos-tiffany-acc);
+  --v3-acc2: var(--hw-cos-tiffany-acc2);
+  --v3-r: var(--radius);
+}
 
 /* Container Style preview */
 .hw-cosmetics .m2c-v3-box {

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="tcc-em" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8cf5c6"/>
+      <stop offset="50%" stop-color="#1ca378"/>
+      <stop offset="100%" stop-color="#0b4634"/>
+    </linearGradient>
+    <linearGradient id="tcc-amb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff2b0"/>
+      <stop offset="55%" stop-color="#e8a432"/>
+      <stop offset="100%" stop-color="#7c420c"/>
+    </linearGradient>
+  </defs>
+  <!-- Leaded Stained-Glass Art Nouveau Leaf / Dragonfly Pointer -->
+  <path d="M4 4 L25 13 L17 17 L13 25 Z" fill="url(#tcc-em)" stroke="#18130c" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M4 4 L17 17 L13 25 Z" fill="url(#tcc-amb)" stroke="#18130c" stroke-width="1.4"/>
+  <line x1="4" y1="4" x2="26" y2="26" stroke="#d8ab54" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Cabochon Jewel Hilt -->
+  <circle cx="15" cy="15" r="3.6" fill="#fff0a6" stroke="#18130c" stroke-width="1.4"/>
+  <circle cx="26" cy="26" r="2.2" fill="#3ee0a8" stroke="#18130c" stroke-width="1.2"/>
+</svg>

@@ -156,6 +156,22 @@
   --hw-cos-signal-r: 4px;
   --hw-cos-signal-shadow: 0 18px 44px rgba(3, 5, 16, 0.72), 0 0 18px rgba(43, 240, 255, 0.18), inset 0 1px 0 rgba(43, 240, 255, 0.24);
 
+  /* Tiffany Conservatory (Legendary Art Nouveau Stained-Glass & Bronze Bundle) */
+  --hw-cos-tiffany-bg: radial-gradient(circle at 50% 18%, #163d30, #07120e);
+  --hw-cos-tiffany-ground: #07120e;
+  --hw-cos-tiffany-panel: rgba(11, 27, 21, 0.88);
+  --hw-cos-tiffany-tile: rgba(15, 36, 28, 0.92);
+  --hw-cos-tiffany-well: #091813;
+  --hw-cos-tiffany-control: #173a2d;
+  --hw-cos-tiffany-border: rgba(216, 171, 84, 0.58);
+  --hw-cos-tiffany-ink: #f6f2e2;
+  --hw-cos-tiffany-muted: #a6cab8;
+  --hw-cos-tiffany-acc: #f0be58;
+  --hw-cos-tiffany-acc2: #3ed69c;
+  --hw-cos-tiffany-pri-ink: #081510;
+  --hw-cos-tiffany-r: 14px;
+  --hw-cos-tiffany-shadow: 0 18px 44px rgba(3, 12, 9, 0.70), inset 0 1px 0 rgba(255, 232, 156, 0.22);
+
   --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
   --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);
