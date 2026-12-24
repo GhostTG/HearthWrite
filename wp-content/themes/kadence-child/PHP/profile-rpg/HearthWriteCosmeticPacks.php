@@ -117,8 +117,8 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'frame' => ['url' => $base . 'frames/tiffany-conservatory.webp', 'label' => __('Tiffany Conservatory Animated Stained-Glass Ring', 'default')],
                 'username' => ['effect' => 'tiffany-conservatory', 'label' => __('Backlit Emerald-Gold Nameplate', 'default')],
                 'atmosphere' => ['url' => $base . 'backdrops/tiffany-conservatory.webp', 'tone' => 'dark', 'label' => __('Tiffany Conservatory Animated Glasshouse Backdrop', 'default')],
-                'divider' => ['url' => $base . 'dividers/tiffany-conservatory-divider.svg', 'label' => __('Art Nouveau Stained-Glass Divider', 'default')],
-                'cursor' => ['url' => $base . 'cursors/tiffany-conservatory-cursor.svg', 'label' => __('Stained-Glass Leaf Pointer Cursor', 'default')],
+                'divider' => ['url' => $base . 'dividers/tiffany-conservatory-divider.png', 'label' => __('Art Nouveau 3D Stained-Glass Divider', 'default')],
+                'cursor' => ['url' => $base . 'cursors/tiffany-conservatory-cursor.png', 'label' => __('3D Stained-Glass Stylus Pointer Cursor', 'default')],
                 'spines' => ['style' => 'tiffany-bronze', 'label' => __('Emerald & Patinated Bronze Shelf', 'default')],
             ],
             'cozy-meadow' => [

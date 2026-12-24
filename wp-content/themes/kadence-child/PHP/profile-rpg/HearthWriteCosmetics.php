@@ -532,8 +532,8 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $items[] = $ember_item('nameplate-tiffany-conservatory', __('Tiffany Conservatory Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany', 'epithet' => 'Keeper of the Glasshouse'], $sort++);
         $items[] = $ember_item('shelf-tiffany-conservatory', __('Tiffany Conservatory Bronze & Emerald Shelf', 'default'), 'shelf_style', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
         $items[] = $ember_item('spotlight-tiffany-conservatory', __('Tiffany Conservatory Sunbeam Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
-        $items[] = $ember_item('fx-tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/cursors/tiffany-conservatory-cursor.svg', 'style' => 'tiffany'], $sort++);
-        $items[] = $ember_item('reader-tiffany-conservatory', __('Tiffany Conservatory Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/dividers/tiffany-conservatory-divider.svg', 'style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('fx-tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/cursors/tiffany-conservatory-cursor.png', 'style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('reader-tiffany-conservatory', __('Tiffany Conservatory Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/dividers/tiffany-conservatory-divider.png', 'style' => 'tiffany'], $sort++);
 
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
