@@ -60,18 +60,37 @@ const LISTENERS = new Set<() => void>();
  * sprite atlas entry. Unmapped IDs fall back seamlessly to procedural stamps.
  */
 export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> = {
-  // --- Nature (shared core + fantasy botanicals) ---
+  // --- Nature (shared core + fantasy botanicals — 100% coverage!) ---
   nat_oak_tree:       { genre: "fantasy", slug: "40-oak-tree" },
   nat_hollow_oak:     { genre: "fantasy", slug: "40-oak-tree" },
+  nat_birch_grove:    { genre: "fantasy", slug: "40-oak-tree" },
   nat_pine_conifer:   { genre: "fantasy", slug: "41-pine-tree" },
   nat_snow_pine:      { genre: "fantasy", slug: "41-pine-tree" },
+  nat_cypress_spire:  { genre: "fantasy", slug: "41-pine-tree" },
+  nat_palm_fronds:    { genre: "fantasy", slug: "f19-willow-tree" },
   nat_autumn_maple:   { genre: "fantasy", slug: "f17-autumn-oak" },
   nat_cherry_blossom: { genre: "fantasy", slug: "f18-blossom-tree" },
   nat_weeping_willow: { genre: "fantasy", slug: "f19-willow-tree" },
   nat_dead_snag:      { genre: "fantasy", slug: "42-dead-tree" },
+  nat_fallen_log:     { genre: "fantasy", slug: "f20-stump" },
   nat_berry_thicket:  { genre: "fantasy", slug: "44-bush" },
   nat_hedgerow_strip: { genre: "fantasy", slug: "44-bush" },
+  nat_fern_cluster:   { genre: "fantasy", slug: "44-bush" },
+  nat_cactus_cluster: { genre: "fantasy", slug: "44-bush" },
+  nat_marsh_reeds:    { genre: "fantasy", slug: "f21-flowers" },
+  nat_lilypads:       { genre: "fantasy", slug: "f21-flowers" },
+  nat_mushroom_ring:  { genre: "fantasy", slug: "f21-flowers" },
   nat_moss_boulder:   { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_sandstone_rock: { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_sea_stack:      { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_scree_pile:     { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_cairn_marker:   { genre: "fantasy", slug: "f28-broken-pillar" },
+  nat_crater_pit:     { genre: "fantasy", slug: "43-rock-mossy" },
+  nat_geyser_vent:    { genre: "fantasy", slug: "f22-fountain" },
+  nat_hot_spring:     { genre: "fantasy", slug: "f22-fountain" },
+  nat_waterfall_pool: { genre: "fantasy", slug: "11-water-deep" },
+  nat_stepping_ford:  { genre: "fantasy", slug: "f14-bridge-wood" },
+  nat_rope_bridge:    { genre: "fantasy", slug: "f14-bridge-wood" },
   nat_ancient_stump:  { genre: "fantasy", slug: "f20-stump" },
   nat_garden_plot:    { genre: "fantasy", slug: "f36-crop-patch" },
   nat_campfire:       { genre: "fantasy", slug: "f37-camp" },
@@ -318,24 +337,58 @@ function drawDirectionalShadow(
   ctx.restore();
 }
 
+const FALLBACK_POOLS: Record<string, { genre: PixelAtlasGenre; slugs: readonly string[] }> = {
+  nat_:  { genre: "fantasy",      slugs: ["40-oak-tree", "41-pine-tree", "43-rock-mossy", "44-bush", "f20-stump"] },
+  fan_:  { genre: "fantasy",      slugs: ["f02-cottage", "f01-tavern", "f03-blacksmith", "f06-bakery", "f07-chapel", "f09-keep"] },
+  sci_:  { genre: "scifi",        slugs: ["05-hab-dome", "06-biodome", "08-outpost", "09-mech-bay", "07-comms-tower", "11-solar-array"] },
+  con_:  { genre: "contemporary", slugs: ["05-suburban", "06-apartment", "07-cafe", "09-office", "10-warehouse", "08-gas-station"] },
+  hist_: { genre: "historical",   slugs: ["06-townhouse", "07-foundry", "08-station", "05-clocktower", "09-lighthouse", "15-newsstand"] },
+  pa_:   { genre: "postApoc",     slugs: ["05-bunker", "06-watchtower", "07-gas-ruin", "09-container", "10-tent", "12-watertower"] },
+  int_:  { genre: "interiors",    slugs: ["14-table-chairs", "15-bookshelf", "16-study-desk", "17-stone-hearth", "18-inn-bed", "19-treasure-chest"] },
+};
+
+function hashString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 /**
- * Attempts to draw a HearthWrite Tier 3 asset from the loaded v2 pixel sprite
- * atlas. Returns `true` if drawn, or `false` if unmapped / still loading (so
- * callers seamlessly fall back to the procedural renderer on frame 0).
+ * Resolves ANY HearthWrite Tier 3 Asset ID to a guaranteed v2 pixel atlas
+ * sprite (explicit 1:1 mapping first, deterministic genre pool fallback second)
+ * so generated maps never mix old procedural stamps with new pixel sprites.
  */
-export function drawPixelAtlasAsset(
+export function resolvePixelAtlasMapping(assetId: string): PixelAtlasMapping | null {
+  const direct = TIER3_TO_PIXEL_ATLAS[assetId];
+  if (direct) return direct;
+  for (const [prefix, pool] of Object.entries(FALLBACK_POOLS)) {
+    if (assetId.startsWith(prefix)) {
+      const slug = pool.slugs[hashString(assetId) % pool.slugs.length];
+      return { genre: pool.genre, slug };
+    }
+  }
+  return null;
+}
+
+/**
+ * Draws a specific sprite directly by `(genre, slug)` from the v2 pixel atlas.
+ * Used by `renderCity.ts` for buildings, trees, and towers, as well as `drawPixelAtlasAsset`.
+ */
+export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
-  assetId: string,
+  genre: PixelAtlasGenre,
+  slug: string,
   x: number,
   y: number,
   size: number,
   rotRad = 0,
 ): boolean {
-  const mapping = TIER3_TO_PIXEL_ATLAS[assetId];
-  if (!mapping) return false;
-  const atlas = ensureGenreLoaded(mapping.genre);
+  const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
-  const rect = atlas.bySlug.get(mapping.slug);
+  const rect = atlas.bySlug.get(slug);
   if (!rect) return false;
 
   const maxDim = Math.max(rect.w, rect.h);
@@ -353,4 +406,21 @@ export function drawPixelAtlasAsset(
   ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
   ctx.restore();
   return true;
+}
+
+/**
+ * Attempts to draw a HearthWrite Tier 3 asset from the loaded v2 pixel sprite
+ * atlas. Returns `true` if drawn, or `false` if still loading / non-DOM.
+ */
+export function drawPixelAtlasAsset(
+  ctx: CanvasRenderingContext2D,
+  assetId: string,
+  x: number,
+  y: number,
+  size: number,
+  rotRad = 0,
+): boolean {
+  const mapping = resolvePixelAtlasMapping(assetId);
+  if (!mapping) return false;
+  return drawPixelAtlasSprite(ctx, mapping.genre, mapping.slug, x, y, size, rotRad);
 }

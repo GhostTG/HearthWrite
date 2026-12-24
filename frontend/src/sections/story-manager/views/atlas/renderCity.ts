@@ -8,6 +8,7 @@ import type { CityStyle } from "./presets";
 import { l4BroadleafTree, l4ContactShadow, l4GlowBloom, l4PineTree } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
+import { drawPixelAtlasSprite, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 
 /* ============================================================================
    HearthWrite Atlas — Unified RimWorld-Tier 3/4 City & Settlement Engine
@@ -1706,10 +1707,67 @@ function renderCityInner(scene: Scene): void {
     }
   }
 
-  // Y-sorted 3/4 painter's order for buildings!
+  // Y-sorted 3/4 painter's order for buildings — uses v2 genre pixel sprite atlases!
+  const pixelGenre: PixelAtlasGenre =
+    scene.setting === "scifi"
+      ? "scifi"
+      : scene.setting === "contemporary"
+        ? "contemporary"
+        : scene.setting === "historical"
+          ? "historical"
+          : scene.setting === "post_apoc"
+            ? "postApoc"
+            : "fantasy";
+  const cityBuildingPools: Record<PixelAtlasGenre, Record<"house" | "civic" | "keep", readonly string[]>> = {
+    fantasy: {
+      house: ["f02-cottage", "f06-bakery", "f01-tavern", "f03-blacksmith", "f10-barn"],
+      civic: ["f07-chapel", "f05-windmill", "f08-watermill", "f33-wizard-tower", "f01-tavern"],
+      keep:  ["f09-keep", "f33-wizard-tower"],
+    },
+    scifi: {
+      house: ["05-hab-dome", "06-biodome", "08-outpost", "18-cargo-pod"],
+      civic: ["09-mech-bay", "07-comms-tower", "10-landing-pad", "12-shield-gen"],
+      keep:  ["08-outpost", "09-mech-bay", "07-comms-tower"],
+    },
+    contemporary: {
+      house: ["05-suburban", "07-cafe", "08-gas-station", "10-warehouse"],
+      civic: ["06-apartment", "09-office", "10-warehouse", "07-cafe"],
+      keep:  ["09-office", "06-apartment"],
+    },
+    historical: {
+      house: ["06-townhouse", "15-newsstand", "07-foundry"],
+      civic: ["08-station", "07-foundry", "05-clocktower", "09-lighthouse"],
+      keep:  ["05-clocktower", "08-station"],
+    },
+    postApoc: {
+      house: ["10-tent", "09-container", "05-bunker", "07-gas-ruin"],
+      civic: ["05-bunker", "07-gas-ruin", "06-watchtower", "12-watertower"],
+      keep:  ["08-overpass", "06-watchtower", "05-bunker"],
+    },
+    interiors: {
+      house: ["14-table-chairs"],
+      civic: ["17-stone-hearth"],
+      keep:  ["17-stone-hearth"],
+    },
+  };
+  const towerSlugByGenre: Record<PixelAtlasGenre, string> = {
+    fantasy: "f04-watchtower",
+    scifi: "07-comms-tower",
+    contemporary: "09-office",
+    historical: "05-clocktower",
+    postApoc: "06-watchtower",
+    interiors: "17-stone-hearth",
+  };
+
   lots.sort((a, b) => a.y + a.h - (b.y + b.h));
-  for (const lot of lots) {
-    drawRimWorldBuilding(ctx, lot, theme, rng, isNightOrDusk);
+  for (let i = 0; i < lots.length; i++) {
+    const lot = lots[i];
+    const pool = cityBuildingPools[pixelGenre][lot.kind];
+    const slug = pool[Math.abs(Math.floor(lot.x * 7 + lot.y * 13 + i)) % pool.length];
+    const sz = Math.max(lot.w, lot.h) * (lot.kind === "keep" ? 1.15 : 1.05);
+    if (!drawPixelAtlasSprite(ctx, pixelGenre, slug, lot.x + lot.w * 0.5, lot.y + lot.h * 0.5, sz)) {
+      drawRimWorldBuilding(ctx, lot, theme, rng, isNightOrDusk);
+    }
   }
 
   // =========================================================================
@@ -1720,7 +1778,11 @@ function renderCityInner(scene: Scene): void {
     lampPoints.push([pl.x - pl.r * 0.65, pl.y - pl.r * 0.65], [pl.x + pl.r * 0.65, pl.y + pl.r * 0.65]);
   }
   for (const seg of wallSegs) drawCurtainWallSegment(ctx, seg, theme);
-  for (const tw of towers) drawCrenellatedTower(ctx, tw.x, tw.y, tw.r, theme);
+  for (const tw of towers) {
+    if (!drawPixelAtlasSprite(ctx, pixelGenre, towerSlugByGenre[pixelGenre], tw.x, tw.y, tw.r * 2.6)) {
+      drawCrenellatedTower(ctx, tw.x, tw.y, tw.r, theme);
+    }
+  }
 
   // =========================================================================
   // 7. LUSH GREENBELT & PARK TREES (STRICT ZERO-COLLISION PLACEMENT)
@@ -1763,8 +1825,16 @@ function renderCityInner(scene: Scene): void {
   }
   treeCandidates.sort((a, b) => a.y - b.y);
   for (const tr of treeCandidates) {
-    if (tr.kind === "pine") l4PineTree(ctx, tr.x, tr.y, tr.r, false, rng);
-    else l4BroadleafTree(ctx, tr.x, tr.y, tr.r, tr.kind, rng, true);
+    const tSlug =
+      tr.kind === "pine"
+        ? "41-pine-tree"
+        : tr.kind === "autumn" && pixelGenre === "fantasy"
+          ? "f17-autumn-oak"
+          : "40-oak-tree";
+    if (!drawPixelAtlasSprite(ctx, pixelGenre, tSlug, tr.x, tr.y, tr.r * 2.2)) {
+      if (tr.kind === "pine") l4PineTree(ctx, tr.x, tr.y, tr.r, false, rng);
+      else l4BroadleafTree(ctx, tr.x, tr.y, tr.r, tr.kind, rng, true);
+    }
   }
 
   // Bake author-placed custom city ops BEFORE WebGL2 lighting, atmosphere & vignette

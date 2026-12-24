@@ -3,10 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   drawPixelAtlasAsset,
+  resolvePixelAtlasMapping,
   TIER3_TO_PIXEL_ATLAS,
   type PixelAtlasGenre,
   type PixelAtlasManifest,
 } from "./atlasPixelAtlasLoader";
+import { TIER3_ALL_ASSETS } from "./tier3Assets";
 
 const ATLAS_PUBLIC_DIR = path.resolve(
   __dirname,
@@ -65,6 +67,28 @@ describe("atlasPixelAtlasLoader", () => {
         slugs?.has(mapping.slug),
         `Missing slug "${mapping.slug}" in ${mapping.genre}_atlas.json for Tier 3 ID "${assetId}"`,
       ).toBe(true);
+    }
+  });
+
+  it("resolves 100% of all 280 Tier 3 assets to valid v2 pixel atlas sprites (zero mixed procedural leakage)", () => {
+    const slugsByGenre = new Map<PixelAtlasGenre, Set<string>>();
+    for (const genre of GENRES) {
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+      ) as PixelAtlasManifest;
+      slugsByGenre.set(genre, new Set(manifest.sprites.map((s) => s.slug)));
+    }
+
+    expect(TIER3_ALL_ASSETS.length).toBe(280);
+    for (const asset of TIER3_ALL_ASSETS) {
+      const mapping = resolvePixelAtlasMapping(asset.id);
+      expect(mapping, `Unmapped Tier 3 asset: ${asset.id}`).not.toBeNull();
+      if (mapping) {
+        expect(
+          slugsByGenre.get(mapping.genre)?.has(mapping.slug),
+          `Invalid slug "${mapping.slug}" in ${mapping.genre} for "${asset.id}"`,
+        ).toBe(true);
+      }
     }
   });
 
