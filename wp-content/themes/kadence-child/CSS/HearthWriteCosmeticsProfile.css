@@ -15,6 +15,7 @@
 .hw-profile-hybrid[data-cos-container="orrery"],    .pf-customize-modal[data-cos-container="orrery"]    { --pc-ground: var(--hw-cos-orrery-ground); --pc-panel: var(--hw-cos-orrery-panel); --pc-tile: var(--hw-cos-orrery-tile); --pc-well: var(--hw-cos-orrery-well); --pc-control: var(--hw-cos-orrery-control); --pc-border: var(--hw-cos-orrery-border); --pc-ink: var(--hw-cos-orrery-ink); --pc-muted: var(--hw-cos-orrery-muted); --pc-acc: var(--hw-cos-orrery-acc); --pc-acc2: var(--hw-cos-orrery-acc2); --pc-pri-ink: var(--hw-cos-orrery-pri-ink); --pc-r: var(--hw-cos-orrery-r); --pc-shadow: var(--hw-cos-orrery-shadow); }
 .hw-profile-hybrid[data-cos-container="signal"],    .pf-customize-modal[data-cos-container="signal"]    { --pc-ground: var(--hw-cos-signal-ground); --pc-panel: var(--hw-cos-signal-panel); --pc-tile: var(--hw-cos-signal-tile); --pc-well: var(--hw-cos-signal-well); --pc-control: var(--hw-cos-signal-control); --pc-border: var(--hw-cos-signal-border); --pc-ink: var(--hw-cos-signal-ink); --pc-muted: var(--hw-cos-signal-muted); --pc-acc: var(--hw-cos-signal-acc); --pc-acc2: var(--hw-cos-signal-acc2); --pc-pri-ink: var(--hw-cos-signal-pri-ink); --pc-r: var(--hw-cos-signal-r); --pc-shadow: var(--hw-cos-signal-shadow); }
 .hw-profile-hybrid[data-cos-container="tiffany"],   .pf-customize-modal[data-cos-container="tiffany"]   { --pc-ground: var(--hw-cos-tiffany-ground); --pc-panel: var(--hw-cos-tiffany-panel); --pc-tile: var(--hw-cos-tiffany-tile); --pc-well: var(--hw-cos-tiffany-well); --pc-control: var(--hw-cos-tiffany-control); --pc-border: var(--hw-cos-tiffany-border); --pc-ink: var(--hw-cos-tiffany-ink); --pc-muted: var(--hw-cos-tiffany-muted); --pc-acc: var(--hw-cos-tiffany-acc); --pc-acc2: var(--hw-cos-tiffany-acc2); --pc-pri-ink: var(--hw-cos-tiffany-pri-ink); --pc-r: var(--hw-cos-tiffany-r); --pc-shadow: var(--hw-cos-tiffany-shadow); }
+.hw-profile-hybrid[data-cos-container="kintsugi"],  .pf-customize-modal[data-cos-container="kintsugi"]  { --pc-ground: var(--hw-cos-kintsugi-ground); --pc-panel: var(--hw-cos-kintsugi-panel); --pc-tile: var(--hw-cos-kintsugi-tile); --pc-well: var(--hw-cos-kintsugi-well); --pc-control: var(--hw-cos-kintsugi-control); --pc-border: var(--hw-cos-kintsugi-border); --pc-ink: var(--hw-cos-kintsugi-ink); --pc-muted: var(--hw-cos-kintsugi-muted); --pc-acc: var(--hw-cos-kintsugi-acc); --pc-acc2: var(--hw-cos-kintsugi-acc2); --pc-pri-ink: var(--hw-cos-kintsugi-pri-ink); --pc-r: var(--hw-cos-kintsugi-r); --pc-shadow: var(--hw-cos-kintsugi-shadow); }
 
 /* Customize Modal container theme inheritance */
 .pf-customize-modal[data-cos-container] {
@@ -184,6 +185,7 @@
 .hw-profile-hybrid[data-cos-nameplate="orrery"]    { --pn-acc: var(--hw-cos-orrery-acc); --pn-acc2: var(--hw-cos-orrery-acc2); --pn-ink: var(--hw-cos-orrery-ink); --pn-border: var(--hw-cos-orrery-border); --pn-panel: var(--hw-cos-orrery-panel); }
 .hw-profile-hybrid[data-cos-nameplate="signal"]    { --pn-acc: var(--hw-cos-signal-acc); --pn-acc2: var(--hw-cos-signal-acc2); --pn-ink: var(--hw-cos-signal-ink); --pn-border: var(--hw-cos-signal-border); --pn-panel: var(--hw-cos-signal-panel); }
 .hw-profile-hybrid[data-cos-nameplate="tiffany"]   { --pn-acc: var(--hw-cos-tiffany-acc); --pn-acc2: var(--hw-cos-tiffany-acc2); --pn-ink: var(--hw-cos-tiffany-ink); --pn-border: var(--hw-cos-tiffany-border); --pn-panel: var(--hw-cos-tiffany-panel); }
+.hw-profile-hybrid[data-cos-nameplate="kintsugi"]  { --pn-acc: var(--hw-cos-kintsugi-acc); --pn-acc2: var(--hw-cos-kintsugi-acc2); --pn-ink: var(--hw-cos-kintsugi-ink); --pn-border: var(--hw-cos-kintsugi-border); --pn-panel: var(--hw-cos-kintsugi-panel); }
 
 @keyframes hw-sakura-shimmer {
   0%   { background-position: 0% 50%; }
@@ -454,6 +456,45 @@
   color: var(--hw-cos-tiffany-acc);
 }
 
+/* LEGENDARY — Kintsugi Ink & Ember: Burnished 24k Gold-Leaf Display + Chiseled Stoneware Plaque */
+.hw-profile-hybrid[data-cos-nameplate="kintsugi"] .steam-name {
+  font-family: var(--disp) !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background-image: linear-gradient(108deg, var(--hw-cos-kintsugi-acc2) 0%, var(--hw-cos-kintsugi-acc) 26%, var(--hw-cos-kintsugi-ink) 50%, var(--hw-cos-kintsugi-acc) 76%, var(--hw-cos-kintsugi-acc2) 100%) !important;
+  background-size: 240% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: hw-sakura-shimmer 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 2px 0 var(--hw-cos-kintsugi-ground)) drop-shadow(0 0 14px color-mix(in srgb, var(--hw-cos-kintsugi-acc2) 45%, transparent));
+}
+.hw-profile-hybrid[data-cos-nameplate="kintsugi"] .hw-cos-epithet-pill {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(0 6px, 8px 0, calc(100% - 14px) 0, 100% 10px, 100% calc(100% - 6px), calc(100% - 8px) 100%, 14px 100%, 0 calc(100% - 10px));
+  padding: 6px 18px;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  background:
+    linear-gradient(124deg, transparent 42%, color-mix(in srgb, var(--hw-cos-kintsugi-acc) 22%, transparent) 44%, transparent 46%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-cos-kintsugi-acc2) 16%, var(--hw-cos-kintsugi-panel)), var(--hw-cos-kintsugi-well));
+  border: 1.5px solid var(--hw-cos-kintsugi-acc);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hw-cos-kintsugi-ground) 80%, transparent), 0 4px 18px color-mix(in srgb, var(--hw-cos-kintsugi-ground) 90%, transparent);
+  color: var(--hw-cos-kintsugi-ink);
+}
+.hw-profile-hybrid[data-cos-nameplate="kintsugi"] .hw-cos-epithet-pill::before,
+.hw-profile-hybrid[data-cos-nameplate="kintsugi"] .hw-cos-epithet-pill::after {
+  content: "◈";
+  font-size: 10px;
+  color: var(--hw-cos-kintsugi-acc);
+}
+
 /* Distinct Badge & Crest Container Silhouettes & Surface Textures per Archetype */
 .hw-profile-hybrid[data-cos-container="pixel"] :is(.seal-tile, .steam-crest) {
   border-radius: 0 !important;
@@ -509,6 +550,15 @@
     radial-gradient(circle at 50% 15%, color-mix(in srgb, var(--hw-cos-tiffany-acc) 20%, var(--hw-cos-tiffany-panel)), var(--hw-cos-tiffany-well)) !important;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hw-cos-tiffany-ground) 70%, transparent), var(--hw-cos-tiffany-shadow) !important;
 }
+.hw-profile-hybrid[data-cos-container="kintsugi"] :is(.seal-tile, .steam-crest) {
+  border-radius: 0 !important;
+  clip-path: polygon(0 7px, 9px 0, calc(100% - 14px) 0, 100% 10px, 100% calc(100% - 7px), calc(100% - 9px) 100%, 14px 100%, 0 calc(100% - 10px));
+  border: 1.5px solid var(--hw-cos-kintsugi-acc) !important;
+  background:
+    linear-gradient(128deg, transparent 38%, color-mix(in srgb, var(--hw-cos-kintsugi-acc) 18%, transparent) 40%, transparent 42%),
+    radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--hw-cos-kintsugi-acc2) 16%, var(--hw-cos-kintsugi-panel)), var(--hw-cos-kintsugi-well)) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hw-cos-kintsugi-ground) 78%, transparent), var(--hw-cos-kintsugi-shadow) !important;
+}
 
 /* Live Shelf & Spine Styles */
 .hw-profile-hybrid[data-cos-shelf="cozy"]      { --ps-acc: var(--hw-cos-cozy-acc); --ps-panel: var(--hw-cos-cozy-panel); --ps-well: var(--hw-cos-cozy-well); --ps-border: var(--hw-cos-cozy-border); --ps-r: var(--hw-cos-cozy-r); }
@@ -522,6 +572,7 @@
 .hw-profile-hybrid[data-cos-shelf="orrery"]    { --ps-acc: var(--hw-cos-orrery-acc); --ps-panel: var(--hw-cos-orrery-panel); --ps-well: var(--hw-cos-orrery-well); --ps-border: var(--hw-cos-orrery-border); --ps-r: var(--hw-cos-orrery-r); }
 .hw-profile-hybrid[data-cos-shelf="signal"]    { --ps-acc: var(--hw-cos-signal-acc); --ps-panel: var(--hw-cos-signal-panel); --ps-well: var(--hw-cos-signal-well); --ps-border: var(--hw-cos-signal-border); --ps-r: var(--hw-cos-signal-r); }
 .hw-profile-hybrid[data-cos-shelf="tiffany"]   { --ps-acc: var(--hw-cos-tiffany-acc); --ps-panel: var(--hw-cos-tiffany-panel); --ps-well: var(--hw-cos-tiffany-well); --ps-border: var(--hw-cos-tiffany-border); --ps-r: var(--hw-cos-tiffany-r); }
+.hw-profile-hybrid[data-cos-shelf="kintsugi"]  { --ps-acc: var(--hw-cos-kintsugi-acc); --ps-panel: var(--hw-cos-kintsugi-panel); --ps-well: var(--hw-cos-kintsugi-well); --ps-border: var(--hw-cos-kintsugi-border); --ps-r: var(--hw-cos-kintsugi-r); }
 
 .hw-profile-hybrid[data-cos-shelf] .shelf-well {
   background: var(--ps-well) !important;
@@ -550,6 +601,7 @@
 .hw-profile-hybrid[data-cos-spotlight="orrery"]    { --pg-acc: var(--hw-cos-orrery-acc); --pg-acc2: var(--hw-cos-orrery-acc2); --pg-border: var(--hw-cos-orrery-border); }
 .hw-profile-hybrid[data-cos-spotlight="signal"]    { --pg-acc: var(--hw-cos-signal-acc); --pg-acc2: var(--hw-cos-signal-acc2); --pg-border: var(--hw-cos-signal-border); }
 .hw-profile-hybrid[data-cos-spotlight="tiffany"]   { --pg-acc: var(--hw-cos-tiffany-acc); --pg-acc2: var(--hw-cos-tiffany-acc2); --pg-border: var(--hw-cos-tiffany-border); }
+.hw-profile-hybrid[data-cos-spotlight="kintsugi"]  { --pg-acc: var(--hw-cos-kintsugi-acc); --pg-acc2: var(--hw-cos-kintsugi-acc2); --pg-border: var(--hw-cos-kintsugi-border); }
 
 .hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
   border-color: var(--pg-acc) !important;
@@ -750,6 +802,7 @@
 .pf-cos-chip__swatch.s--orrery    { background: linear-gradient(135deg, var(--hw-cos-orrery-ground), var(--hw-cos-orrery-acc)); }
 .pf-cos-chip__swatch.s--signal    { background: linear-gradient(135deg, var(--hw-cos-signal-acc2), var(--hw-cos-signal-acc)); }
 .pf-cos-chip__swatch.s--tiffany   { background: linear-gradient(135deg, var(--hw-cos-tiffany-acc2), var(--hw-cos-tiffany-acc)); }
+.pf-cos-chip__swatch.s--kintsugi  { background: linear-gradient(135deg, var(--hw-cos-kintsugi-acc2), var(--hw-cos-kintsugi-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
 .pf-cos-chip__name {

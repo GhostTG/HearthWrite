@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 10) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 11) {
             return;
         }
         global $wpdb;
@@ -453,6 +453,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
             $ember_item('neon-signal-1989', __('Neon Signal 1989 HUD Ring', 'default'), 'avatar_frame', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/frames/neon-signal-1989.webp', 'frame_scale' => 1.76, 'animated' => true], 7),
             $ember_item('tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/frames/tiffany-conservatory.webp', 'frame_scale' => 1.76, 'animated' => true], 8),
+            $ember_item('kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Mended Ring', 'default'), 'avatar_frame', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/frames/kintsugi-ink-ember.webp', 'frame_scale' => 1.76, 'animated' => true], 9),
             // 4 Free Starter Avatar Frames (Common = always free)
             $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
             $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
@@ -535,6 +536,15 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $items[] = $ember_item('fx-tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/cursors/tiffany-conservatory-cursor.png', 'style' => 'tiffany'], $sort++);
         $items[] = $ember_item('reader-tiffany-conservatory', __('Tiffany Conservatory Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/dividers/tiffany-conservatory-divider.png', 'style' => 'tiffany'], $sort++);
 
+        // Flagship Legendary Embers-Only Collection: Kintsugi Ink & Ember (Fractured Obsidian & 24k Gold)
+        $items[] = $ember_item('backdrop-kintsugi-ink-ember', __('Kintsugi Ink & Ember Lacquer Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/backdrops/kintsugi-ink-ember.webp', 'style' => 'kintsugi', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-kintsugi-ink-ember', __('Kintsugi Ink & Ember Stoneware Container', 'default'), 'container_style', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('nameplate-kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Leaf Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi', 'epithet' => 'Mender of the Kiln'], $sort++);
+        $items[] = $ember_item('shelf-kintsugi-ink-ember', __('Kintsugi Ink & Ember Lacquer Shelf', 'default'), 'shelf_style', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('spotlight-kintsugi-ink-ember', __('Kintsugi Ink & Ember Hearth Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('fx-kintsugi-ink-ember', __('Kintsugi Ink & Ember Stylus Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/cursors/kintsugi-ink-ember-cursor.png', 'style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('reader-kintsugi-ink-ember', __('Kintsugi Ink & Ember Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/dividers/kintsugi-ink-ember-divider.png', 'style' => 'kintsugi'], $sort++);
+
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
             if ($existing) {
@@ -573,11 +583,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 10, false);
+        update_option('hw_cosmetics_seed_v', 11, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 10 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 11 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
