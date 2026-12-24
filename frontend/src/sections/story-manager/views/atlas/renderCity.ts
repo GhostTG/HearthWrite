@@ -1081,7 +1081,14 @@ function renderCityInner(scene: Scene): void {
       });
     }
     if (!preview) {
-      drawLevel4Atmosphere(ctx, W, H, mood, [], seed, setting === "scifi" ? "cyan" : "warm");
+      // Keep pixel-art maps flat and even on day/golden (avoid radial dome/hill illusion);
+      // apply only a subtle uniform atmospheric tint for dusk/night moods.
+      if (mood === "dusk" || mood === "night") {
+        ctx.save();
+        ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
       drawAtlasDegreeFrame(ctx, W, H);
     }
     return;

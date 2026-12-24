@@ -261,6 +261,11 @@ function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, grid: Til
 
 function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][], genre: PixelAtlasGenre): void {
   const isPostApoc = genre === "postApoc";
+  const isFantasy = genre === "fantasy";
+  const gates: Array<{ c: number; r: number; isVertical: boolean }> = [];
+  const corners: Array<{ c: number; r: number }> = [];
+
+  // Pass 1: Draw continuous unified curtain wall tiles (same 64px/tile masonry as gates & bastions!)
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (!grid[r][c].wall || grid[r][c].water) continue;
@@ -270,13 +275,9 @@ function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][],
       const hasS = (m & BIT_S) !== 0;
       const hasW = (m & BIT_W) !== 0;
 
-      // Gate where road pierces the wall — use TRUE E-W gate on vertical walls, N-S gate on horizontal walls!
       if (grid[r][c].road) {
-        if (genre === "fantasy") {
-          const isVerticalWall = (hasN || hasS) && !(hasE && hasW);
-          const gateSlug = isVerticalWall ? "f16-castle-gate-ew" : "f16-castle-gate";
-          drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.45, TILE * 1.38);
-        }
+        const isVertical = (hasN || hasS) && !(hasE && hasW);
+        gates.push({ c, r, isVertical });
         continue;
       }
 
@@ -287,18 +288,27 @@ function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][],
 
       const isCorner = (hasN || hasS) && (hasE || hasW);
       if (isCorner) {
-        drawGridTile(ctx, genre, "39-stonewall-c", c, r);
-        // True medieval/historical watchtower ONLY at fortified corners (never glass office buildings!)
-        if (genre === "fantasy") {
-          drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", c * TILE + TILE * 0.5, r * TILE + TILE * 0.35, TILE * 1.45);
-        } else if (genre === "historical") {
-          drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
+        corners.push({ c, r });
+        if (!isFantasy) {
+          drawGridTile(ctx, genre, "39-stonewall-c", c, r);
+          if (genre === "historical") drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
         }
       } else if (hasN || hasS) {
-        drawGridTile(ctx, genre, "38-stonewall-v", c, r);
+        drawGridTile(ctx, genre, isFantasy ? "f15-castle-wall-v" : "38-stonewall-v", c, r);
       } else {
-        drawGridTile(ctx, genre, "37-stonewall-h", c, r);
+        drawGridTile(ctx, genre, isFantasy ? "f15-castle-wall-h" : "37-stonewall-h", c, r);
       }
+    }
+  }
+
+  // Pass 2: Draw cohesive Corner Bastion Watchtowers & Full-Road-Width Gatehouses cleanly ON TOP of wall joints!
+  if (isFantasy) {
+    for (const { c, r } of corners) {
+      drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", c * TILE + TILE * 0.5, r * TILE + TILE * 0.35, TILE * 1.55);
+    }
+    for (const { c, r, isVertical } of gates) {
+      const gateSlug = isVertical ? "f16-castle-gate-ew" : "f16-castle-gate";
+      drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.42, TILE * 2.05);
     }
   }
 }
@@ -380,9 +390,9 @@ const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     allowMedievalWalls: true,
     allowPiers: true,
     downtown: [
-      { slug: "f09-keep", tw: 2, th: 3, scaleMul: 1.28 },
-      { slug: "f07-chapel", tw: 2, th: 2, scaleMul: 1.18 },
-      { slug: "f33-wizard-tower", tw: 2, th: 3, scaleMul: 1.35 },
+      { slug: "f07-chapel", tw: 2, th: 2, scaleMul: 1.2 },
+      { slug: "f01-tavern", tw: 2, th: 2, scaleMul: 1.22 },
+      { slug: "f33-wizard-tower", tw: 2, th: 3, scaleMul: 1.36 },
     ],
     commercial: [
       { slug: "f01-tavern", tw: 2, th: 2, scaleMul: 1.2 },
@@ -681,11 +691,33 @@ export function renderPixelCityMap(
   renderAutoTiledRoadsAndBridges(ctx, grid, genre);
   renderAutoTiledWalls(ctx, grid, genre);
 
-  // 6. ZONED, ROAD-FRONTAGE BUILDING PLACEMENT (ZERO OFF-ROAD FLOATING HOUSES!)
+  // 6. GRAND HERO LANDMARK (At most ONE massive 3x3 Castle Keep inside Fantasy cities!)
   const sprites: PlacedSprite[] = [];
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
+  const uniquePlaced = new Set<string>();
 
-  // Iterate block interiors in clean 2-tile lot steps so buildings form neat street-facing rows!
+  if (genre === "fantasy") {
+    // Search inside the fortified core near downtown for a clean 3x3 keep lot fronting a street
+    let keepPlaced = false;
+    for (let r = wTop + 1; r < wBot - 3 && !keepPlaced; r++) {
+      for (let c = wLeft + 1; c < wRight - 3 && !keepPlaced; c++) {
+        if (!canPlaceFootprint(grid, c, r, 3, 3)) continue;
+        if (!frontingRoadSide(grid, c, r, 3, 3)) continue;
+        markFootprint(grid, c, r, 3, 3);
+        sprites.push({
+          genre: "fantasy",
+          slug: "f09-keep",
+          x: (c + 1.5) * TILE,
+          y: (r + 1.65) * TILE,
+          scaleMul: 2.15,
+          layer: "building",
+        });
+        keepPlaced = true;
+      }
+    }
+  }
+
+  // 6b. ZONED, ROAD-FRONTAGE BUILDING PLACEMENT (ZERO OFF-ROAD FLOATING HOUSES!)
   for (let r = 1; r < ROWS - 2; r++) {
     for (let c = 1; c < COLS - 2; c++) {
       if (grid[r][c].occupied || grid[r][c].road || grid[r][c].water || grid[r][c].park || grid[r][c].wall) continue;
@@ -705,7 +737,12 @@ export function renderPixelCityMap(
               : kit.residential;
 
       if (pool.length === 0) continue;
-      const spec = pick(pool);
+      let spec = pick(pool);
+      // Limit unique fantasy wizard tower to at most 1 per city
+      if (spec.slug === "f33-wizard-tower" && uniquePlaced.has("f33-wizard-tower")) {
+        spec = kit.commercial[0] ?? spec;
+      }
+      if (spec.slug === "f33-wizard-tower") uniquePlaced.add("f33-wizard-tower");
 
       if (!canPlaceFootprint(grid, c, r, spec.tw, spec.th)) continue;
       // HARD URBAN DESIGN RULE: Every building MUST directly front a road or plaza!
