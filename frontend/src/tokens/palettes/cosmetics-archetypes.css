@@ -108,6 +108,22 @@
   --hw-cos-gothic-r: 4px;
   --hw-cos-gothic-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
 
+  /* Moonlit Sakura Shrine (Legendary Animated 16-Bit Pixel Bundle) */
+  --hw-cos-sakura-bg: radial-gradient(circle at 65% 22%, #2f2356, #0b0a1a);
+  --hw-cos-sakura-ground: #0b0a1a;
+  --hw-cos-sakura-panel: rgba(20, 14, 36, 0.88);
+  --hw-cos-sakura-tile: rgba(28, 19, 48, 0.92);
+  --hw-cos-sakura-well: #140f26;
+  --hw-cos-sakura-control: #2c1e45;
+  --hw-cos-sakura-border: rgba(247, 178, 204, 0.44);
+  --hw-cos-sakura-ink: #ffeef4;
+  --hw-cos-sakura-muted: #d4bfd6;
+  --hw-cos-sakura-acc: #ff9ec2;
+  --hw-cos-sakura-acc2: #fa9e38;
+  --hw-cos-sakura-pri-ink: #140b1c;
+  --hw-cos-sakura-r: 6px;
+  --hw-cos-sakura-shadow: 0 16px 38px rgba(8, 6, 20, 0.62), inset 0 1px 0 rgba(255, 214, 232, 0.16);
+
   --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
   --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);

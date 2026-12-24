@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 6) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 7) {
             return;
         }
         global $wpdb;
@@ -429,7 +429,27 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             ];
         };
 
+        // Legendary flagship items are Embers-only (locked 2026-12-24).
+        $ember_item = static function (string $slug, string $name, string $category, string $rarity, int $price_embers, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => 'purchase',
+                'currency_type' => 'real_money',
+                'price' => $price_embers,
+                'tier' => 'legendary',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
         $items = [
+            // Flagship Legendary Animated Avatar Frame (Moonlit Sakura Shrine — Embers-only)
+            $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
             // 4 Free Starter Avatar Frames (Common = always free)
             $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
             $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
@@ -476,6 +496,15 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             $items[] = $wisp_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $kit_rarity, $p_kit, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
         }
 
+        // Flagship Legendary Embers-Only Collection: Moonlit Sakura Shrine (Animated 16-Bit Pixel Art)
+        $items[] = $ember_item('backdrop-sakura-shrine', __('Moonlit Sakura Shrine Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/backdrops/moonlit-sakura-shrine.webp', 'style' => 'sakura', 'animated' => true, 'pixel_art' => true], $sort++);
+        $items[] = $ember_item('container-sakura-shrine', __('Moonlit Sakura Shrine Container', 'default'), 'container_style', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('nameplate-sakura-shrine', __('Moonlit Sakura Shrine Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura', 'epithet' => 'Keeper of the Moonlit Shrine'], $sort++);
+        $items[] = $ember_item('shelf-sakura-shrine', __('Moonlit Sakura Shrine Shelf & Spines', 'default'), 'shelf_style', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('spotlight-sakura-shrine', __('Moonlit Sakura Shrine Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('fx-sakura-shrine', __('Moonlit Sakura Shrine Cursor & FX', 'default'), 'interaction_fx', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/cursors/moonlit-sakura-shrine-cursor.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
+        $items[] = $ember_item('reader-sakura-shrine', __('Moonlit Sakura Shrine Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/dividers/moonlit-sakura-shrine-divider.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
+
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
             if ($existing) {
@@ -514,11 +543,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 6, false);
+        update_option('hw_cosmetics_seed_v', 7, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 6 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 7 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

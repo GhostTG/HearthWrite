@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 28" shape-rendering="crispEdges">
+  <!-- Crisp 16-bit Pixel-Art Moonlit Sakura Shrine Chapter Divider -->
+  <!-- Left & Right moonlit filigree lines -->
+  <rect x="10" y="13" width="76" height="2" fill="#493e7a"/>
+  <rect x="18" y="13" width="66" height="1" fill="#a89cd1"/>
+  <rect x="154" y="13" width="76" height="2" fill="#493e7a"/>
+  <rect x="156" y="13" width="66" height="1" fill="#a89cd1"/>
+  <!-- Left & Right drifting sakura petals -->
+  <rect x="34" y="9" width="3" height="2" fill="#ff9ec2"/>
+  <rect x="36" y="10" width="2" height="2" fill="#ffd6e8"/>
+  <rect x="64" y="16" width="3" height="2" fill="#db7aa2"/>
+  <rect x="66" y="17" width="2" height="1" fill="#ff9ec2"/>
+  <rect x="172" y="16" width="3" height="2" fill="#db7aa2"/>
+  <rect x="174" y="17" width="2" height="1" fill="#ff9ec2"/>
+  <rect x="202" y="9" width="3" height="2" fill="#ff9ec2"/>
+  <rect x="204" y="10" width="2" height="2" fill="#ffd6e8"/>
+  <!-- Hanging mini paper lantern dots -->
+  <rect x="92" y="10" width="6" height="8" fill="#1b1224"/>
+  <rect x="93" y="11" width="4" height="6" fill="#fa9e38"/>
+  <rect x="94" y="12" width="2" height="4" fill="#fff3b8"/>
+  <rect x="94" y="18" width="2" height="3" fill="#c43a42"/>
+  <rect x="142" y="10" width="6" height="8" fill="#1b1224"/>
+  <rect x="143" y="11" width="4" height="6" fill="#fa9e38"/>
+  <rect x="144" y="12" width="2" height="4" fill="#fff3b8"/>
+  <rect x="144" y="18" width="2" height="3" fill="#c43a42"/>
+  <!-- Center Miniature Pixel Vermilion Torii Crest -->
+  <rect x="104" y="4" width="32" height="3" fill="#211e3d"/>
+  <rect x="102" y="3" width="4" height="2" fill="#7679a3"/>
+  <rect x="134" y="3" width="4" height="2" fill="#7679a3"/>
+  <rect x="106" y="7" width="28" height="3" fill="#c43a42"/>
+  <rect x="106" y="7" width="28" height="1" fill="#eb6659"/>
+  <rect x="109" y="12" width="22" height="2" fill="#8f2235"/>
+  <rect x="118" y="9" width="4" height="5" fill="#1b1224"/>
+  <rect x="119" y="10" width="2" height="3" fill="#f2c252"/>
+  <!-- Torii Pillars -->
+  <rect x="111" y="10" width="3" height="14" fill="#8f2235"/>
+  <rect x="112" y="10" width="2" height="14" fill="#c43a42"/>
+  <rect x="126" y="10" width="3" height="14" fill="#8f2235"/>
+  <rect x="127" y="10" width="2" height="14" fill="#c43a42"/>
+  <rect x="110" y="22" width="5" height="3" fill="#313152"/>
+  <rect x="125" y="22" width="5" height="3" fill="#313152"/>
+</svg>
