@@ -5,7 +5,12 @@ import type { LightingMood, WorldSetting } from "./mapModel";
 import type { SculptOp } from "./worldSculpt";
 import type { PbrTextureSet } from "./three/atlasPbrTextures";
 import { drawTier3Asset } from "./tier3Assets";
-import { drawPixelAtlasSprite, settingToPixelGenre } from "./atlasPixelAtlasLoader";
+import {
+  createPixelAtlasPattern,
+  drawPixelAtlasSprite,
+  drawPixelRoadPolyline,
+  settingToPixelGenre,
+} from "./atlasPixelAtlasLoader";
 import { l4BroadleafTree, l4PineTree } from "./tier3Assets/level4Primitives";
 import { defaultTier3AssetForBrush } from "./tier3BrushMap";
 import { getLevel4Pattern } from "./atlasLevel4Compositor";
@@ -153,19 +158,23 @@ export function renderSingleBuilderOp2D(
   }
   // --- CITY PATHS & AREAS (100% locked to renderCity.ts Level 4 Voronoi cobbles, walls & quays) ---
   else if (op.k === "city_road") {
-    const cobblePat = getLevel4Pattern(ctx, "voronoi_cobble");
+    const pg = settingToPixelGenre(setting);
+    const cobblePat = createPixelAtlasPattern(ctx, pg, "30-road-x", 36) ?? getLevel4Pattern(ctx, "voronoi_cobble");
     if (hasPts) {
-      const rw = Math.max(12, r * 0.92);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = cityTheme.roadCurb;
-      ctx.lineWidth = rw + 5.5;
-      ctx.stroke();
-      traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = cobblePat ?? "#aba294";
-      ctx.lineWidth = rw;
-      ctx.stroke();
+      const rw = Math.max(14, r * 0.96);
+      const worldPts: Array<[number, number]> = op.pts!.map(([px, py]) => [px * W, py * H]);
+      if (!drawPixelRoadPolyline(ctx, pg, worldPts, rw)) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        traceSmoothPath(ctx, op.pts!);
+        ctx.strokeStyle = cityTheme.roadCurb;
+        ctx.lineWidth = rw + 5.5;
+        ctx.stroke();
+        traceSmoothPath(ctx, op.pts!);
+        ctx.strokeStyle = cobblePat ?? "#aba294";
+        ctx.lineWidth = rw;
+        ctx.stroke();
+      }
     } else {
       ctx.fillStyle = cityTheme.roadCurb;
       dot(ctx, x, y, r * 0.54);
@@ -196,16 +205,23 @@ export function renderSingleBuilderOp2D(
   } else if (op.k === "city_wall") {
     if (hasPts) {
       const pts = op.pts!;
+      const pg = settingToPixelGenre(setting);
       for (let i = 1; i < pts.length; i++) {
         drawCurtainWallSegment(
           ctx,
           { x1: pts[i - 1][0] * W, y1: pts[i - 1][1] * H, x2: pts[i][0] * W, y2: pts[i][1] * H },
           cityTheme,
+          pg,
         );
       }
       const towerR = Math.max(9, Math.min(14, r * 0.42));
-      drawCrenellatedTower(ctx, pts[0][0] * W, pts[0][1] * H, towerR, cityTheme);
-      drawCrenellatedTower(ctx, pts[pts.length - 1][0] * W, pts[pts.length - 1][1] * H, towerR, cityTheme);
+      const tSlug = pg === "scifi" ? "07-comms-tower" : pg === "contemporary" ? "09-office" : pg === "historical" ? "05-clocktower" : pg === "postApoc" ? "06-watchtower" : "f04-watchtower";
+      if (!drawPixelAtlasSprite(ctx, pg, tSlug, pts[0][0] * W, pts[0][1] * H, towerR * 2.6)) {
+        drawCrenellatedTower(ctx, pts[0][0] * W, pts[0][1] * H, towerR, cityTheme);
+      }
+      if (!drawPixelAtlasSprite(ctx, pg, tSlug, pts[pts.length - 1][0] * W, pts[pts.length - 1][1] * H, towerR * 2.6)) {
+        drawCrenellatedTower(ctx, pts[pts.length - 1][0] * W, pts[pts.length - 1][1] * H, towerR, cityTheme);
+      }
     }
   } else if (op.k === "city_canal") {
     if (hasPts) {
@@ -250,7 +266,8 @@ export function renderSingleBuilderOp2D(
       l4BroadleafTree(ctx, x + gr * 0.26, y + gr * 0.14, tr * 0.9, "autumn", opRng, true);
     }
   } else if (op.k === "city_plaza") {
-    const cobblePat = getLevel4Pattern(ctx, "voronoi_cobble");
+    const pg = settingToPixelGenre(setting);
+    const cobblePat = createPixelAtlasPattern(ctx, pg, "30-road-x", 36) ?? getLevel4Pattern(ctx, "voronoi_cobble");
     const pw = op.w ? op.w * W : r * 1.9;
     const ph = op.h ? op.h * H : r * 1.35;
     ctx.fillStyle = cityTheme.roadCurb;
@@ -326,12 +343,14 @@ export function renderSingleBuilderOp2D(
     drawCrenellatedTower(ctx, x - cos * halfSpan, y - sin * halfSpan, tr, cityTheme);
     drawCrenellatedTower(ctx, x + cos * halfSpan, y + sin * halfSpan, tr, cityTheme);
   } else if (op.k === "city_bridge") {
-    const cobblePat = getLevel4Pattern(ctx, "voronoi_cobble");
+    const pg = settingToPixelGenre(setting);
+    const cobblePat = createPixelAtlasPattern(ctx, pg, "30-road-x", 36) ?? getLevel4Pattern(ctx, "voronoi_cobble");
     drawSeamlessCobbleBridge(
       ctx,
       { cx: x, cy: y, span: Math.max(46, r * 1.35), width: Math.max(18, r * 0.48), angle: rotRad },
       cobblePat,
       cityTheme,
+      pg,
     );
   } else if (op.k === "city_market") {
     drawMarketPlazaFeatures(ctx, x, y, Math.max(30, r * 0.85), cityTheme, true, settingToPixelGenre(setting));
@@ -367,7 +386,7 @@ export function renderSingleBuilderOp2D(
     const rh = op.h ? op.h * H : r * 1.45;
     const rx = x - rw * 0.5;
     const ry = y - rh * 0.5;
-    const oakPat = getLevel4Pattern(ctx, "wood_oak");
+    const oakPat = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 36) ?? getLevel4Pattern(ctx, "wood_oak");
     ctx.fillStyle = oakPat ?? "#6e523a";
     ctx.fillRect(rx, ry, rw, rh);
     // 3/4 North timber-plaster interior wall elevation matching renderFloorplan.ts

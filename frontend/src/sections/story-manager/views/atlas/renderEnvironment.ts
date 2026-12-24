@@ -16,7 +16,14 @@ import {
 } from "./environmentSim";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
-import { settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import {
+  createPixelAtlasPattern,
+  createPixelGroundPattern,
+  drawPixelBridge,
+  drawPixelRoadPolyline,
+  settingToPixelGenre,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import {
   l4ContactShadow,
@@ -746,19 +753,76 @@ export function renderEnvironment(scene: Scene): void {
   const nCtx = normalC?.getContext("2d") ?? null;
   const eCtx = emissiveC?.getContext("2d") ?? null;
 
-  // 1. Unified Pixel-Level Terrain + 3/4 Stratified Cliffs + Ruins + Caustic River
-  if (tCtx && terrainC) {
+  const pixelGenre = settingToPixelGenre(setting);
+
+  // 1. Crisp V2 Pixel-Art Outdoor Ground + Water + Trails (or Subterranean Cavern Pass)
+  const groundPat = !sim.isSubterranean ? createPixelGroundPattern(ctx, pixelGenre, 64) : null;
+  const waterPat = !sim.isSubterranean ? createPixelAtlasPattern(ctx, pixelGenre, "11-water-deep", 40) : null;
+
+  if (!sim.isSubterranean && groundPat && waterPat && tCtx && terrainC) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = groundPat;
+    ctx.fillRect(0, 0, W, H);
+
+    // Crisp 2px-quantized river bank + v2 pixel water composite
+    const { waterDist, cols, rows, riverWidth } = sim;
+    const riverHalfW = riverWidth * 0.5;
+    const maskImg = tCtx.createImageData(rw, rh);
+    const md = maskImg.data;
+    const bankImg = tCtx.createImageData(rw, rh);
+    const bd = bankImg.data;
+    for (let py = 0; py < rh; py++) {
+      const wy = (Math.floor(((py / rh) * H) / 2) * 2) + 1;
+      const fy = wy / H;
+      for (let px = 0; px < rw; px++) {
+        const wx = (Math.floor(((px / rw) * W) / 2) * 2) + 1;
+        const fx = wx / W;
+        const rDist = bilinearSample(waterDist, cols, rows, fx, fy) - riverHalfW;
+        const idx = (py * rw + px) * 4;
+        if (rDist < 0) {
+          md[idx] = 255; md[idx + 1] = 255; md[idx + 2] = 255; md[idx + 3] = 255;
+        } else if (rDist < 8) {
+          const rim = rDist < 2.2 ? -22 : 0;
+          bd[idx] = clamp(118 + rim, 30, 200);
+          bd[idx + 1] = clamp(94 + rim, 26, 180);
+          bd[idx + 2] = clamp(66 + rim, 20, 150);
+          bd[idx + 3] = 255;
+        }
+      }
+    }
+    tCtx.putImageData(bankImg, 0, 0);
+    ctx.drawImage(terrainC, 0, 0, W, H);
+
+    tCtx.clearRect(0, 0, rw, rh);
+    tCtx.putImageData(maskImg, 0, 0);
+    tCtx.globalCompositeOperation = "source-in";
+    tCtx.imageSmoothingEnabled = false;
+    tCtx.scale(rw / W, rh / H);
+    tCtx.fillStyle = waterPat;
+    tCtx.fillRect(0, 0, W, H);
+    tCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tCtx.globalCompositeOperation = "source-over";
+    ctx.drawImage(terrainC, 0, 0, W, H);
+
+    // Draw v2 pixel-art trails/roads along sim.paths
+    for (const p of sim.paths) {
+      if (p.kind === "trail" && p.points.length >= 2) {
+        drawPixelRoadPolyline(ctx, pixelGenre, p.points, Math.max(18, p.width * 0.95));
+      }
+    }
+    ctx.restore();
+  } else if (tCtx && terrainC) {
     renderUnifiedTerrainPass(tCtx, preview ? null : nCtx, sim, rw, rh, seedNum);
     ctx.drawImage(terrainC, 0, 0, W, H);
+    // 1b. Ground-Cover Micro-Detail Layer (subterranean / fallback only)
+    if (!preview) {
+      drawGroundMicroDetails(ctx, sim, rng);
+    }
   } else {
     // Non-DOM fallback (unit tests)
     ctx.fillStyle = sim.isSubterranean ? "#14131a" : "#445a34";
     ctx.fillRect(0, 0, W, H);
-  }
-
-  // 1b. Ground-Cover Micro-Detail Layer (grass tufts, ferns, wildflowers, pebbles, cavern rubble)
-  if (!preview) {
-    drawGroundMicroDetails(ctx, sim, rng);
   }
 
   // 2. Minecart Rails (mine_network)
@@ -768,7 +832,7 @@ export function renderEnvironment(scene: Scene): void {
     }
   }
 
-  // 3. Coherent Bank-Anchored Bridges spanning strictly across river crossings
+  // 3. Coherent Bank-Anchored V2 Pixel-Art Bridges spanning strictly across river crossings
   for (const p of sim.paths) {
     if (p.kind !== "bridge" || p.points.length < 2) continue;
     const a = p.points[0];
@@ -779,19 +843,20 @@ export function renderEnvironment(scene: Scene): void {
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const deckH = Math.max(26, p.width * 0.92);
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(ang);
-    if (style === "crystal_grotto" || style === "mountain_pass") {
-      l4TimberBridge34(ctx, span, deckH, rng);
-    } else {
-      l4StoneBridge34(ctx, span, deckH, !preview, rng);
+    if (!drawPixelBridge(ctx, pixelGenre, cx, cy, span, deckH, ang)) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      if (style === "crystal_grotto" || style === "mountain_pass") {
+        l4TimberBridge34(ctx, span, deckH, rng);
+      } else {
+        l4StoneBridge34(ctx, span, deckH, !preview, rng);
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   // 4. Strictly Upright, Y-Sorted 3/4 Environmental Props
-  const pixelGenre = settingToPixelGenre(setting);
   const sortedProps = [...sim.props].sort((a, b) => a.y - b.y);
   for (const prop of sortedProps) {
     drawEnvPropUpright(ctx, eCtx, prop, style, seed, pixelGenre);

@@ -6,6 +6,7 @@ import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
 import { applyWebGL2LightingPass, type ShadowSegment2D, type WebGL2PointLight } from "./atlasWebGL2Lighting";
 import { lightingMoodOf, settingProfileOf, worldSettingOf, type WorldSetting } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
+import { createPixelAtlasPattern, createPixelGroundPattern } from "./atlasPixelAtlasLoader";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import { l4ContactShadow, l4Cylinder34, l4GlowBloom } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
@@ -191,21 +192,22 @@ function drawProceduralFloor(
   isSciFi: boolean,
 ) {
   ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.beginPath();
   ctx.rect(r.x, r.y, r.w, r.h);
   ctx.clip();
 
   if (isSciFi) {
-    ctx.fillStyle = getLevel4Pattern(ctx, "metal_deck") ?? "#3a4654";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "10-floor-stone", 36) ?? getLevel4Pattern(ctx, "metal_deck") ?? "#3a4654";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (r.isExteriorOpen || r.kind === "courtyard") {
-    ctx.fillStyle = getLevel4Pattern(ctx, "meadow_turf") ?? "#4c643c";
+    ctx.fillStyle = createPixelGroundPattern(ctx, "fantasy", 64) ?? getLevel4Pattern(ctx, "meadow_turf") ?? "#4c643c";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (isStoneFloorRoom(r, style, floor)) {
-    ctx.fillStyle = getLevel4Pattern(ctx, "flagstone") ?? "#7a7266";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "10-floor-stone", 36) ?? getLevel4Pattern(ctx, "flagstone") ?? "#7a7266";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else {
-    ctx.fillStyle = getLevel4Pattern(ctx, "wood_oak") ?? "#845d3c";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 36) ?? getLevel4Pattern(ctx, "wood_oak") ?? "#845d3c";
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
   ctx.restore();

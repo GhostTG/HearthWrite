@@ -473,3 +473,227 @@ export function drawPixelAtlasAsset(
       : mapping.genre;
   return drawPixelAtlasSprite(ctx, genre, mapping.slug, x, y, size, rotRad);
 }
+
+const TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Extracts a single sprite from a loaded v2 pixel atlas into a crisp offscreen
+ * tile canvas so callers can create `CanvasPattern` fills for floors, plazas,
+ * walls, and water with `imageSmoothingEnabled = false`.
+ */
+export function getPixelAtlasTileCanvas(
+  genre: PixelAtlasGenre,
+  slug: string,
+  tileSize = 40,
+): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return null;
+  const rect = atlas.bySlug.get(slug);
+  if (!rect) return null;
+  const key = `${genre}:${slug}:${tileSize}`;
+  const cached = TILE_CANVAS_CACHE.get(key);
+  if (cached) return cached;
+
+  const c = document.createElement("canvas");
+  c.width = tileSize;
+  c.height = tileSize;
+  const tctx = c.getContext("2d");
+  if (!tctx) return null;
+  tctx.imageSmoothingEnabled = false;
+  tctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, 0, 0, tileSize, tileSize);
+  TILE_CANVAS_CACHE.set(key, c);
+  return c;
+}
+
+/** Returns a crisp pixel-art CanvasPattern backed by a v2 atlas tile sprite. */
+export function createPixelAtlasPattern(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  slug: string,
+  tileSize = 40,
+): CanvasPattern | null {
+  const tile = getPixelAtlasTileCanvas(genre, slug, tileSize);
+  if (!tile) return null;
+  return ctx.createPattern(tile, "repeat");
+}
+
+/**
+ * Returns a crisp genre-matched pixel-art grass/ground tile pattern (matching
+ * the v2 Pixor pixel-art palette with subtle 2px pixel grass tufts & dither).
+ */
+export function createPixelGroundPattern(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  tileSize = 64,
+): CanvasPattern | null {
+  if (typeof document === "undefined") return null;
+  const key = `ground:${genre}:${tileSize}`;
+  let c = TILE_CANVAS_CACHE.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = tileSize;
+    c.height = tileSize;
+    const gctx = c.getContext("2d");
+    if (!gctx) return null;
+    const palettes: Record<PixelAtlasGenre, [string, string, string, string]> = {
+      fantasy:      ["#4c7f3b", "#437233", "#588d45", "#3b652d"],
+      contemporary: ["#538444", "#49773b", "#5f9250", "#3f6933"],
+      scifi:        ["#4a5f58", "#41544e", "#556c64", "#384843"],
+      historical:   ["#58753e", "#4d6835", "#648348", "#425a2d"],
+      postApoc:     ["#6d6644", "#60593b", "#7a734f", "#524c32"],
+      interiors:    ["#4c7f3b", "#437233", "#588d45", "#3b652d"],
+    };
+    const [base, dark, light, accent] = palettes[genre];
+    gctx.fillStyle = base;
+    gctx.fillRect(0, 0, tileSize, tileSize);
+    const px = 2;
+    for (let y = 0; y < tileSize; y += px) {
+      for (let x = 0; x < tileSize; x += px) {
+        const h = Math.imul((x * 374761393 + y * 668265263) ^ 0x5bf03635, 1274126177) >>> 0;
+        const r = (h & 0xff) / 255;
+        if (r < 0.08) {
+          gctx.fillStyle = dark;
+          gctx.fillRect(x, y, px, px);
+        } else if (r < 0.14) {
+          gctx.fillStyle = light;
+          gctx.fillRect(x, y, px, px);
+        } else if (r < 0.165) {
+          // 2-pixel grass tuft pair
+          gctx.fillStyle = accent;
+          gctx.fillRect(x, y, px, px);
+          gctx.fillRect((x + px) % tileSize, y, px, px);
+        }
+      }
+    }
+    TILE_CANVAS_CACHE.set(key, c);
+  }
+  return ctx.createPattern(c, "repeat");
+}
+
+/**
+ * Stamps a repeatable pixel sprite (such as `23-road-h` or `37-stonewall-h`)
+ * seamlessly along a straight segment from `(x1, y1)` to `(x2, y2)`.
+ */
+export function drawPixelTiledSegment(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  slug: string,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  thickness: number,
+): boolean {
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  const rect = atlas.bySlug.get(slug);
+  if (!rect) return false;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return true;
+  const ang = Math.atan2(dy, dx);
+  const step = Math.max(12, thickness);
+  const count = Math.max(1, Math.ceil(len / step));
+  const segLen = len / count;
+
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(ang);
+  ctx.imageSmoothingEnabled = false;
+  for (let i = 0; i < count; i++) {
+    ctx.drawImage(
+      atlas.img,
+      rect.x,
+      rect.y,
+      rect.w,
+      rect.h,
+      Math.floor(i * segLen) - 1,
+      Math.round(-thickness * 0.5),
+      Math.ceil(segLen) + 2,
+      Math.round(thickness),
+    );
+  }
+  ctx.restore();
+  return true;
+}
+
+/**
+ * Draws a crisp v2 pixel-art road polyline using the genre's `23-road-h` tile
+ * along every segment plus `30-road-x` at polyline vertices/joints.
+ */
+export function drawPixelRoadPolyline(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  pts: ReadonlyArray<readonly [number, number]>,
+  width: number,
+): boolean {
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  if (pts.length < 2) return true;
+  const tileW = Math.max(18, Math.round(width * 1.15));
+  for (let i = 1; i < pts.length; i++) {
+    drawPixelTiledSegment(ctx, genre, "23-road-h", pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], tileW);
+  }
+  const jRect = atlas.bySlug.get("30-road-x");
+  if (jRect && pts.length > 2) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 1; i < pts.length - 1; i++) {
+      ctx.drawImage(
+        atlas.img,
+        jRect.x,
+        jRect.y,
+        jRect.w,
+        jRect.h,
+        Math.round(pts[i][0] - tileW * 0.5),
+        Math.round(pts[i][1] - tileW * 0.5),
+        tileW,
+        tileW,
+      );
+    }
+    ctx.restore();
+  }
+  return true;
+}
+
+/**
+ * Draws a 3-piece pixel-art bridge (`20-bridge-v-top` / `21-bridge-v-span` /
+ * `22-bridge-v-bot`) oriented along any river crossing.
+ */
+export function drawPixelBridge(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  cx: number,
+  cy: number,
+  span: number,
+  width: number,
+  angle: number,
+): boolean {
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  const topR = atlas.bySlug.get("20-bridge-v-top");
+  const midR = atlas.bySlug.get("21-bridge-v-span");
+  const botR = atlas.bySlug.get("22-bridge-v-bot");
+  if (!topR || !midR || !botR) return false;
+
+  const w = Math.max(24, Math.round(width * 1.45));
+  const totalLen = Math.max(42, Math.round(span));
+  const endLen = Math.min(w, Math.round(totalLen * 0.32));
+  const midLen = Math.max(8, totalLen - endLen * 2);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  // 20/21/22 bridge sprites are vertical (N-S), so rotate by angle - PI/2 to align with crossing
+  ctx.rotate(angle - Math.PI * 0.5);
+  ctx.imageSmoothingEnabled = false;
+  const x0 = Math.round(-w * 0.5);
+  const y0 = Math.round(-totalLen * 0.5);
+  ctx.drawImage(atlas.img, topR.x, topR.y, topR.w, topR.h, x0, y0, w, endLen + 1);
+  ctx.drawImage(atlas.img, midR.x, midR.y, midR.w, midR.h, x0, y0 + endLen, w, midLen + 1);
+  ctx.drawImage(atlas.img, botR.x, botR.y, botR.w, botR.h, x0, y0 + endLen + midLen, w, endLen);
+  ctx.restore();
+  return true;
+}

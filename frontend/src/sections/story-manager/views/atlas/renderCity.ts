@@ -8,7 +8,16 @@ import type { CityStyle } from "./presets";
 import { l4BroadleafTree, l4ContactShadow, l4GlowBloom, l4PineTree } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
-import { drawPixelAtlasSprite, settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import {
+  createPixelAtlasPattern,
+  createPixelGroundPattern,
+  drawPixelAtlasSprite,
+  drawPixelBridge,
+  drawPixelRoadPolyline,
+  drawPixelTiledSegment,
+  settingToPixelGenre,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 
 /* ============================================================================
    HearthWrite Atlas — Unified RimWorld-Tier 3/4 City & Settlement Engine
@@ -719,7 +728,15 @@ export function drawRimWorldBuilding(
   ctx.restore();
 }
 
-export function drawCurtainWallSegment(ctx: CanvasRenderingContext2D, seg: WallSeg, theme: CityTheme): void {
+export function drawCurtainWallSegment(
+  ctx: CanvasRenderingContext2D,
+  seg: WallSeg,
+  theme: CityTheme,
+  pixelGenre: PixelAtlasGenre = "fantasy",
+): void {
+  if (drawPixelTiledSegment(ctx, pixelGenre, "37-stonewall-h", seg.x1, seg.y1, seg.x2, seg.y2, 24)) {
+    return;
+  }
   const { x1, y1, x2, y2 } = seg;
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -784,7 +801,18 @@ export function drawCrenellatedTower(ctx: CanvasRenderingContext2D, x: number, y
   ctx.restore();
 }
 
-export function drawQuayAnchoredPier(ctx: CanvasRenderingContext2D, pier: PierAnchor): void {
+export function drawQuayAnchoredPier(
+  ctx: CanvasRenderingContext2D,
+  pier: PierAnchor,
+  pixelGenre: PixelAtlasGenre = "fantasy",
+): void {
+  const cx = pier.bx + pier.dirX * pier.len * 0.5;
+  const cy = pier.by + pier.dirY * pier.len * 0.5;
+  const pierAng = Math.atan2(pier.dirY, pier.dirX) - Math.PI * 0.5;
+  if (drawPixelAtlasSprite(ctx, pixelGenre === "fantasy" ? "fantasy" : pixelGenre, "f31-pier", cx, cy, Math.max(36, pier.len * 1.15), pierAng)
+    || drawPixelAtlasSprite(ctx, "fantasy", "f31-pier", cx, cy, Math.max(36, pier.len * 1.15), pierAng)) {
+    return;
+  }
   const { bx, by, dirX, dirY, len } = pier;
   const ang = Math.atan2(dirY, dirX);
   const w = 12;
@@ -852,7 +880,11 @@ export function drawSeamlessCobbleBridge(
   bridge: BridgeSpan,
   cobblePat: CanvasPattern | null,
   theme: CityTheme,
+  pixelGenre: PixelAtlasGenre = "fantasy",
 ): void {
+  if (drawPixelBridge(ctx, pixelGenre, bridge.cx, bridge.cy, bridge.span, bridge.width, bridge.angle)) {
+    return;
+  }
   const { cx, cy, span, width, angle } = bridge;
   const halfS = span * 0.5;
   const halfW = width * 0.5;
@@ -1494,8 +1526,10 @@ function renderCityInner(scene: Scene): void {
     lampPoints.push([vXs[1], hYs[1]], [vXs[2], hYs[0]]);
   }
 
+  const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
+
   // =========================================================================
-  // 2. RENDER UNIFIED PIXEL-LEVEL MEADOW + CAUSTIC WATER + STONE QUAY PASS
+  // 2. RENDER CRISP V2 PIXEL-ART GROUND + PIXEL WATER + STONE QUAY PASS
   // =========================================================================
   const rw = preview ? W >> 1 : W;
   const rh = preview ? H >> 1 : H;
@@ -1504,7 +1538,57 @@ function renderCityInner(scene: Scene): void {
   const tCtx = terrainC?.getContext("2d") ?? null;
   const nCtx = normalC?.getContext("2d") ?? null;
 
-  if (tCtx && terrainC) {
+  const groundPat = createPixelGroundPattern(ctx, pixelGenre, 64);
+  const waterPat = createPixelAtlasPattern(ctx, pixelGenre, "11-water-deep", 40);
+
+  if (groundPat && waterPat && tCtx && terrainC) {
+    // 1) Crisp v2 pixel-art grass/ground across entire map
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = groundPat;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2) Build crisp 2px-quantized water + stone quay mask
+    const maskImg = tCtx.createImageData(rw, rh);
+    const md = maskImg.data;
+    const quayImg = tCtx.createImageData(rw, rh);
+    const qd = quayImg.data;
+    for (let py = 0; py < rh; py++) {
+      const wy = (Math.floor(((py / rh) * H) / 2) * 2) + 1;
+      for (let px = 0; px < rw; px++) {
+        const wx = (Math.floor(((px / rw) * W) / 2) * 2) + 1;
+        const wDist = waterDistFn(wx, wy);
+        const idx = (py * rw + px) * 4;
+        if (wDist < 0) {
+          md[idx] = 255; md[idx + 1] = 255; md[idx + 2] = 255; md[idx + 3] = 255;
+        } else if (wDist < 9) {
+          const blk = (Math.floor(wx / 12) + Math.floor(wy / 12)) & 1;
+          const rim = wDist < 2.2 ? -34 : wDist > 6.5 ? 18 : 0;
+          const base = (blk ? 116 : 106) + rim;
+          qd[idx] = clamp(base + 4, 24, 220);
+          qd[idx + 1] = clamp(base, 24, 220);
+          qd[idx + 2] = clamp(base - 8, 20, 210);
+          qd[idx + 3] = 255;
+        }
+      }
+    }
+    // Draw stone quay edges first
+    tCtx.putImageData(quayImg, 0, 0);
+    ctx.drawImage(terrainC, 0, 0, W, H);
+
+    // Composite tiled v2 pixel water strictly inside water mask
+    tCtx.clearRect(0, 0, rw, rh);
+    tCtx.putImageData(maskImg, 0, 0);
+    tCtx.globalCompositeOperation = "source-in";
+    tCtx.imageSmoothingEnabled = false;
+    tCtx.scale(rw / W, rh / H);
+    tCtx.fillStyle = waterPat;
+    tCtx.fillRect(0, 0, W, H);
+    tCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tCtx.globalCompositeOperation = "source-over";
+    ctx.drawImage(terrainC, 0, 0, W, H);
+    ctx.restore();
+  } else if (tCtx && terrainC) {
     renderCityTerrainPass(tCtx, preview ? null : nCtx, rw, rh, theme, seedNum, waterDistFn, hillCenter);
     ctx.drawImage(terrainC, 0, 0, W, H);
   } else {
@@ -1540,50 +1624,58 @@ function renderCityInner(scene: Scene): void {
   for (const cf of cropFields) drawCropField(ctx, cf);
 
   // =========================================================================
-  // 3. SEAMLESS CONTINUOUS VORONOI COBBLESTONE ROADS & MARKET PLAZAS
+  // 3. CRISP V2 PIXEL-ART ROADS & MARKET PLAZAS
   // =========================================================================
-  const cobblePat = getLevel4Pattern(ctx, "voronoi_cobble");
+  const cobblePat = createPixelAtlasPattern(ctx, pixelGenre, "30-road-x", 36) ?? getLevel4Pattern(ctx, "voronoi_cobble");
   const drawRoadStrokes = (isDirtFilter: boolean) => {
     const subset = roads.filter((r) => Boolean(r.isDirt) === isDirtFilter);
     if (subset.length === 0 && isDirtFilter) return;
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    // Curb / verge pass
+    if (!isDirtFilter) {
+      let allPixel = true;
+      for (const rd of subset) {
+        if (rd.pts.length < 2) continue;
+        if (!drawPixelRoadPolyline(ctx, pixelGenre, rd.pts, rd.width)) {
+          allPixel = false;
+          break;
+        }
+      }
+      if (allPixel) {
+        for (const pl of plazas) {
+          ctx.fillStyle = theme.roadCurb;
+          ctx.beginPath();
+          ctx.arc(pl.x, pl.y, pl.r + 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = cobblePat ?? "#aba294";
+          ctx.beginPath();
+          ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+    }
+    // Dirt paths or fallback while atlas loads
     for (const rd of subset) {
       if (rd.pts.length < 2) continue;
-      ctx.strokeStyle = isDirtFilter ? "rgba(74, 56, 36, 0.45)" : theme.roadCurb;
-      ctx.lineWidth = rd.width + 5;
+      ctx.strokeStyle = isDirtFilter ? "#5b482e" : theme.roadCurb;
+      ctx.lineWidth = rd.width + 4;
       ctx.beginPath();
       ctx.moveTo(rd.pts[0][0], rd.pts[0][1]);
       for (let i = 1; i < rd.pts.length; i++) ctx.lineTo(rd.pts[i][0], rd.pts[i][1]);
       ctx.stroke();
     }
-    if (!isDirtFilter) {
-      for (const pl of plazas) {
-        ctx.fillStyle = theme.roadCurb;
-        ctx.beginPath();
-        ctx.arc(pl.x, pl.y, pl.r + 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    // Surface fill pass (continuous Voronoi cobbles OR warm packed country dirt!)
     for (const rd of subset) {
       if (rd.pts.length < 2) continue;
-      ctx.strokeStyle = isDirtFilter ? "#a4865c" : (cobblePat ?? "#aba294");
+      ctx.strokeStyle = isDirtFilter ? "#9e825a" : (cobblePat ?? "#aba294");
       ctx.lineWidth = rd.width;
       ctx.beginPath();
       ctx.moveTo(rd.pts[0][0], rd.pts[0][1]);
       for (let i = 1; i < rd.pts.length; i++) ctx.lineTo(rd.pts[i][0], rd.pts[i][1]);
       ctx.stroke();
-    }
-    if (!isDirtFilter) {
-      for (const pl of plazas) {
-        ctx.fillStyle = cobblePat ?? "#aba294";
-        ctx.beginPath();
-        ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
     ctx.restore();
   };
@@ -1609,10 +1701,10 @@ function renderCityInner(scene: Scene): void {
   }
 
   // =========================================================================
-  // 4. QUAY-ANCHORED PIERS + SEAMLESS COBBLE ARCH BRIDGES
+  // 4. QUAY-ANCHORED PIERS + V2 PIXEL-ART BRIDGES
   // =========================================================================
-  for (const pier of piers) drawQuayAnchoredPier(ctx, pier);
-  for (const br of bridges) drawSeamlessCobbleBridge(ctx, br, cobblePat, theme);
+  for (const pier of piers) drawQuayAnchoredPier(ctx, pier, pixelGenre);
+  for (const br of bridges) drawSeamlessCobbleBridge(ctx, br, cobblePat, theme, pixelGenre);
 
   // =========================================================================
   // 5. MORPHOLOGY-AWARE DENSE URBAN BUILDING PLACEMENT (ZERO COLLISIONS!)
@@ -1738,7 +1830,6 @@ function renderCityInner(scene: Scene): void {
   }
 
   // Y-sorted 3/4 painter's order for buildings — uses v2 genre pixel sprite atlases!
-  const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
   const cityBuildingPools: Record<PixelAtlasGenre, Record<"house" | "civic" | "keep", readonly string[]>> = {
     fantasy: {
       house: ["f02-cottage", "f06-bakery", "f01-tavern", "f03-blacksmith", "f10-barn"],
@@ -1798,7 +1889,7 @@ function renderCityInner(scene: Scene): void {
     drawMarketPlazaFeatures(ctx, pl.x, pl.y, pl.r, theme, pl.stalls, pixelGenre);
     lampPoints.push([pl.x - pl.r * 0.65, pl.y - pl.r * 0.65], [pl.x + pl.r * 0.65, pl.y + pl.r * 0.65]);
   }
-  for (const seg of wallSegs) drawCurtainWallSegment(ctx, seg, theme);
+  for (const seg of wallSegs) drawCurtainWallSegment(ctx, seg, theme, pixelGenre);
   for (const tw of towers) {
     if (!drawPixelAtlasSprite(ctx, pixelGenre, towerSlugByGenre[pixelGenre], tw.x, tw.y, tw.r * 2.6)) {
       drawCrenellatedTower(ctx, tw.x, tw.y, tw.r, theme);
