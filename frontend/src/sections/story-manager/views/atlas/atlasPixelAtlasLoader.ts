@@ -350,29 +350,28 @@ function drawDirectionalShadow(
   const bottomY = dy + dh;
   ctx.save();
   if (shadowKind === "building") {
-    ctx.fillStyle = "rgba(12, 18, 22, 0.36)";
-    ctx.fillRect(dx + 2, bottomY - 3, Math.max(4, dw - 3), 4);
-    const castX = Math.round(Math.min(28, dh * 0.18));
-    const castY = Math.round(Math.min(14, dh * 0.09));
-    const wallH = Math.round(dh * 0.56);
-    ctx.fillStyle = "rgba(14, 20, 26, 0.22)";
+    // Soft grounded ambient-occlusion edge + subtle right-side sun cast (no thick pedestal platform!)
+    ctx.fillStyle = "rgba(12, 18, 22, 0.20)";
+    ctx.fillRect(dx + 3, bottomY - 2, Math.max(4, dw - 5), 3);
+    const castX = Math.round(Math.min(10, dw * 0.12));
+    const castY = Math.round(Math.min(6, dh * 0.06));
+    const wallH = Math.round(dh * 0.42);
+    ctx.fillStyle = "rgba(14, 20, 26, 0.14)";
     ctx.beginPath();
     ctx.moveTo(dx + dw - 2, bottomY - wallH);
     ctx.lineTo(dx + dw - 2 + castX, bottomY - wallH + castY);
     ctx.lineTo(dx + dw - 2 + castX, bottomY - 1 + castY);
-    ctx.lineTo(dx + 3 + castX * 0.5, bottomY - 1 + castY);
-    ctx.lineTo(dx + 3, bottomY - 1);
     ctx.lineTo(dx + dw - 2, bottomY - 1);
     ctx.closePath();
     ctx.fill();
   } else if (shadowKind === "vehicle") {
-    ctx.fillStyle = "rgba(10, 14, 18, 0.42)";
-    ctx.fillRect(dx + 2, dy + Math.round(dh * 0.12), Math.max(4, dw - 3), Math.max(4, Math.round(dh * 0.85)));
+    ctx.fillStyle = "rgba(10, 14, 18, 0.28)";
+    ctx.fillRect(dx + 2, dy + Math.round(dh * 0.14), Math.max(4, dw - 3), Math.max(4, Math.round(dh * 0.80)));
   } else {
     // Grounded directional shadow offset down-right from base
-    ctx.fillStyle = "rgba(12, 18, 22, 0.26)";
+    ctx.fillStyle = "rgba(12, 18, 22, 0.22)";
     ctx.beginPath();
-    ctx.ellipse(dx + dw * 0.62, bottomY - 2, Math.max(4, dw * 0.42), Math.max(3, dh * 0.16), 0.12, 0, Math.PI * 2);
+    ctx.ellipse(dx + dw * 0.58, bottomY - 2, Math.max(4, dw * 0.38), Math.max(3, dh * 0.14), 0.1, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -478,6 +477,121 @@ export function drawPixelAtlasAsset(
 }
 
 const TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Draws a crisp, Moire-free native pixel-art road tile at exact `(x, y, size)`
+ * for any 4-bit cardinal mask (`N=1, E=2, S=4, W=8`) so cobblestones, curbs,
+ * asphalt lane dashes, and sci-fi deck panels stay razor-sharp at 32px!
+ */
+export function drawCrispPixelRoadTile(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  x: number,
+  y: number,
+  size: number,
+  mask: number,
+  isPlaza = false,
+): void {
+  const hasN = (mask & 1) !== 0;
+  const hasE = (mask & 2) !== 0;
+  const hasS = (mask & 4) !== 0;
+  const hasW = (mask & 8) !== 0;
+
+  const styles: Record<PixelAtlasGenre, {
+    base: string; alt: string; mortar: string; curb: string; curbDark: string; lane?: string;
+  }> = {
+    fantasy:      { base: "#9b9384", alt: "#8d8577", mortar: "#6c655a", curb: "#b4ac9c", curbDark: "#534d44" },
+    historical:   { base: "#8b8882", alt: "#7d7a74", mortar: "#5c5a55", curb: "#a8a49c", curbDark: "#464440" },
+    contemporary: { base: "#474c54", alt: "#42474f", mortar: "#393e46", curb: "#9aa0a8", curbDark: "#2d3138", lane: "#d8b44c" },
+    scifi:        { base: "#53606c", alt: "#4b5762", mortar: "#36404a", curb: "#7d90a0", curbDark: "#273038", lane: "#62d4e8" },
+    postApoc:     { base: "#6c665c", alt: "#615b52", mortar: "#49443d", curb: "#80796d", curbDark: "#38342e" },
+    interiors:    { base: "#9b9384", alt: "#8d8577", mortar: "#6c655a", curb: "#b4ac9c", curbDark: "#534d44" },
+  };
+  const st = styles[genre];
+  const m = isPlaza ? 0 : 3; // 3px verge inset on non-connected sides
+  const left = hasW || isPlaza ? 0 : m;
+  const right = hasE || isPlaza ? size : size - m;
+  const top = hasN || isPlaza ? 0 : m;
+  const bot = hasS || isPlaza ? size : size - m;
+  const w = right - left;
+  const h = bot - top;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  // 1) Crisp stone/asphalt base fill
+  ctx.fillStyle = st.base;
+  ctx.fillRect(x + left, y + top, w, h);
+
+  // 2) Genre-authentic pixel texture (zero Moire!)
+  if (genre === "fantasy" || genre === "historical" || genre === "interiors") {
+    // Staggered 8x6 cobblestone ashlar pattern at crisp 2px pixel scale
+    const bw = 8;
+    const bh = 6;
+    for (let ry = top; ry < bot; ry += bh) {
+      const rowIdx = Math.floor(ry / bh);
+      const xOff = (rowIdx & 1) * 4;
+      for (let rx = left - xOff; rx < right; rx += bw) {
+        const bx = Math.max(left, rx);
+        const ex = Math.min(right, rx + bw);
+        const by = ry;
+        const ey = Math.min(bot, ry + bh);
+        if (ex - bx < 2 || ey - by < 2) continue;
+        const hash = ((Math.floor((x + rx) / bw) * 37 + Math.floor((y + ry) / bh) * 17) & 3);
+        ctx.fillStyle = hash === 0 ? st.alt : st.base;
+        ctx.fillRect(x + bx, y + by, ex - bx, ey - by);
+        // Subtle 1px mortar joint on right & bottom
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(x + bx, y + ey - 1, ex - bx, 1);
+        ctx.fillRect(x + ex - 1, y + by, 1, ey - by);
+      }
+    }
+  } else if (genre === "contemporary" || genre === "scifi") {
+    // Crisp asphalt / deck seams + dashed centerline on straight runs
+    ctx.fillStyle = st.mortar;
+    ctx.fillRect(x + left, y + top + Math.floor(h * 0.5), w, 1);
+    if (!isPlaza && st.lane) {
+      ctx.fillStyle = st.lane;
+      const horiz = (hasE || hasW) && !(hasN && hasS);
+      const vert = (hasN || hasS) && !(hasE && hasW);
+      if (horiz && !vert) {
+        ctx.fillRect(x + 4, y + Math.floor(size * 0.5) - 1, 8, 2);
+        ctx.fillRect(x + 20, y + Math.floor(size * 0.5) - 1, 8, 2);
+      } else if (vert && !horiz) {
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 4, 2, 8);
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 20, 2, 8);
+      }
+    }
+  } else {
+    // Post-apoc cracked weathered concrete slabs
+    ctx.fillStyle = st.alt;
+    ctx.fillRect(x + left + 2, y + top + 2, Math.max(2, w - 4), Math.max(2, Math.floor(h * 0.45)));
+    ctx.fillStyle = st.mortar;
+    ctx.fillRect(x + left + 4, y + top + Math.floor(h * 0.5), Math.max(2, w - 8), 1);
+    ctx.fillRect(x + left + Math.floor(w * 0.5), y + top + 4, 1, Math.max(2, h - 8));
+  }
+
+  // 3) Crisp 2px stone/concrete curbs strictly on outer grass-facing edges
+  if (!isPlaza) {
+    if (!hasN) {
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + top, w, 1);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + left, y + top + 1, w, 2);
+    }
+    if (!hasS) {
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + left, y + bot - 3, w, 2);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + bot - 1, w, 1);
+    }
+    if (!hasW) {
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + left, y + top, 1, h);
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + left + 1, y + top, 2, h);
+    }
+    if (!hasE) {
+      ctx.fillStyle = st.curb;     ctx.fillRect(x + right - 3, y + top, 2, h);
+      ctx.fillStyle = st.curbDark; ctx.fillRect(x + right - 1, y + top, 1, h);
+    }
+  }
+  ctx.restore();
+}
 
 /**
  * Extracts a single sprite from a loaded v2 pixel atlas into a crisp offscreen

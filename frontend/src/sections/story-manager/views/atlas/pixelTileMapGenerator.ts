@@ -15,6 +15,7 @@ import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
 import {
   createPixelGroundPattern,
+  drawCrispPixelRoadTile,
   drawPixelAtlasSprite,
   getPixelAtlasTileCanvas,
   type PixelAtlasGenre,
@@ -201,16 +202,14 @@ function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, grid: Til
       const cell = grid[r][c];
       if (!cell.road && !cell.plaza) continue;
 
-      // Plaza tiles render crisp paved courtyard stone/asphalt
+      // Plaza tiles render crisp Moire-free paved courtyard stone/asphalt
       if (cell.plaza && !cell.water) {
-        drawGridTile(ctx, genre, "30-road-x", c, r);
+        drawCrispPixelRoadTile(ctx, genre, c * TILE, r * TILE, TILE, 15, true);
         continue;
       }
 
       const m = mask4(grid, c, r, (n) => n.road || n.plaza, false);
-      const hasN = (m & BIT_N) !== 0;
       const hasE = (m & BIT_E) !== 0;
-      const hasS = (m & BIT_S) !== 0;
       const hasW = (m & BIT_W) !== 0;
 
       // Bridge over water — 3-piece pixel bridge aligned strictly with crossing direction!
@@ -236,25 +235,8 @@ function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, grid: Til
         if (em !== 15) continue;
       }
 
-      const count = (hasN ? 1 : 0) + (hasE ? 1 : 0) + (hasS ? 1 : 0) + (hasW ? 1 : 0);
-      if (count === 4) {
-        drawGridTile(ctx, genre, "30-road-x", c, r);
-      } else if (count === 3) {
-        // 29-road-t connects W, E, and S by default (missing N = 0 deg)
-        const rot = !hasN ? 0 : !hasE ? 90 : !hasS ? 180 : 270;
-        drawGridTile(ctx, genre, "29-road-t", c, r, rot);
-      } else if (count === 2) {
-        if (hasN && hasS) drawGridTile(ctx, genre, "24-road-v", c, r);
-        else if (hasE && hasW) drawGridTile(ctx, genre, "23-road-h", c, r);
-        else if (hasN && hasE) drawGridTile(ctx, genre, "25-road-ne", c, r);
-        else if (hasN && hasW) drawGridTile(ctx, genre, "26-road-nw", c, r);
-        else if (hasS && hasE) drawGridTile(ctx, genre, "27-road-se", c, r);
-        else if (hasS && hasW) drawGridTile(ctx, genre, "28-road-sw", c, r);
-      } else if (count === 1) {
-        drawGridTile(ctx, genre, hasN || hasS ? "24-road-v" : "23-road-h", c, r);
-      } else {
-        drawGridTile(ctx, genre, "30-road-x", c, r);
-      }
+      // Crisp native 32px pixel-art road tile (zero 64->32 nearest-neighbor Moire glitch!)
+      drawCrispPixelRoadTile(ctx, genre, c * TILE, r * TILE, TILE, m, false);
     }
   }
 }
@@ -289,7 +271,12 @@ function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][],
       const isCorner = (hasN || hasS) && (hasE || hasW);
       if (isCorner) {
         corners.push({ c, r });
-        if (!isFantasy) {
+        if (isFantasy) {
+          // Draw BOTH horizontal & vertical wall segments through the corner so wall masonry
+          // connects flush into all 4 sides of the corner bastion tower with zero grass gap!
+          drawGridTile(ctx, "fantasy", "f15-castle-wall-h", c, r);
+          drawGridTile(ctx, "fantasy", "f15-castle-wall-v", c, r);
+        } else {
           drawGridTile(ctx, genre, "39-stonewall-c", c, r);
           if (genre === "historical") drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
         }
@@ -304,11 +291,11 @@ function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][],
   // Pass 2: Draw cohesive Corner Bastion Watchtowers & Full-Road-Width Gatehouses cleanly ON TOP of wall joints!
   if (isFantasy) {
     for (const { c, r } of corners) {
-      drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", c * TILE + TILE * 0.5, r * TILE + TILE * 0.35, TILE * 1.55);
+      drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", c * TILE + TILE * 0.5, r * TILE + TILE * 0.44, TILE * 1.48);
     }
     for (const { c, r, isVertical } of gates) {
       const gateSlug = isVertical ? "f16-castle-gate-ew" : "f16-castle-gate";
-      drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.42, TILE * 2.05);
+      drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.46, TILE * 2.02);
     }
   }
 }
@@ -336,9 +323,13 @@ function markFootprint(grid: TileCell[][], c: number, r: number, w: number, h: n
   }
 }
 
-type RoadSide = "south" | "north" | "east" | "west";
+type RoadSide = "south" | "east" | "west";
 
-/** Returns the primary road/plaza side fronting a building footprint, or null if off-road. */
+/**
+ * Returns the valid doorway-facing road/plaza side (`south`, `east`, or `west`).
+ * Intentionally NEVER returns `north`, so South-facing 3/4 buildings never spawn
+ * with their front doors facing away from a northern road into empty grass!
+ */
 function frontingRoadSide(grid: TileCell[][], c: number, r: number, w: number, h: number): RoadSide | null {
   for (let dc = 0; dc < w; dc++) {
     if (inBounds(c + dc, r + h) && (grid[r + h][c + dc].road || grid[r + h][c + dc].plaza)) return "south";
@@ -349,17 +340,13 @@ function frontingRoadSide(grid: TileCell[][], c: number, r: number, w: number, h
   for (let dr = 0; dr < h; dr++) {
     if (inBounds(c - 1, r + dr) && (grid[r + dr][c - 1].road || grid[r + dr][c - 1].plaza)) return "west";
   }
-  for (let dc = 0; dc < w; dc++) {
-    if (inBounds(c + dc, r - 1) && (grid[r - 1][c + dc].road || grid[r - 1][c + dc].plaza)) return "north";
-  }
   return null;
 }
 
-/** Chooses a natural road-aware horizontal mirror (`flipX`) so buildings face their fronting avenue and neighbors don't look cloned. */
+/** Chooses a natural road-aware horizontal mirror (`flipX`) so buildings face their fronting avenue. */
 function buildingFlipForSide(side: RoadSide, c: number, r: number): boolean {
   if (side === "east") return true;
   if (side === "west") return false;
-  // On N/S avenues, alternate mirroring by lot position to break row redundancy
   return ((c >> 1) + (r >> 1)) % 2 === 1;
 }
 
@@ -745,21 +732,40 @@ export function renderPixelCityMap(
       if (spec.slug === "f33-wizard-tower") uniquePlaced.add("f33-wizard-tower");
 
       if (!canPlaceFootprint(grid, c, r, spec.tw, spec.th)) continue;
-      // HARD URBAN DESIGN RULE: Every building MUST directly front a road or plaza!
+      // HARD URBAN DESIGN RULE: Every doorway MUST open directly onto a road or plaza!
       const roadSide = frontingRoadSide(grid, c, r, spec.tw, spec.th);
       if (!roadSide) continue;
+      // On East/West vertical avenues, require a true East-facing `-e` sprite (or radially symmetric dome/tower)
+      // so South-facing houses never sit sideways with their front door facing away from the road!
+      const eastSlug = `${spec.slug}-e`;
+      const hasEastVariant = getPixelAtlasTileCanvas(genre, eastSlug, 32) !== null;
+      const isRadial =
+        spec.slug === "05-hab-dome" ||
+        spec.slug === "06-biodome" ||
+        spec.slug === "10-landing-pad" ||
+        spec.slug === "07-comms-tower" ||
+        spec.slug === "f05-windmill" ||
+        spec.slug === "f33-wizard-tower";
+      if ((roadSide === "east" || roadSide === "west") && !hasEastVariant && !isRadial) {
+        // Swap to a genre building that DOES have a true East/West rotated sprite if available
+        const eastCandidate = [...kit.commercial, ...kit.residential, ...kit.industrial].find(
+          (s) => s.tw <= spec.tw && s.th <= spec.th && getPixelAtlasTileCanvas(genre, `${s.slug}-e`, 32) !== null,
+        );
+        if (!eastCandidate) continue;
+        spec = eastCandidate;
+      }
       // Leave occasional landscaped yard/courtyard breathing room in residential neighborhoods
-      if (pool === kit.residential && rng() < 0.16) continue;
+      if (pool === kit.residential && rng() < 0.14) continue;
 
       markFootprint(grid, c, r, spec.tw, spec.th);
       const cx = (c + spec.tw * 0.5) * TILE;
       // Anchor tall 3-row hero buildings in their lower 2 rows so spires rise cleanly into their reserved north tile
       const cy = spec.th >= 3 ? (r + spec.th - 1.15) * TILE : (r + spec.th * 0.5) * TILE;
-      // Use TRUE 3D rotated East/West building variant whenever the lot fronts an East or West avenue!
-      const eastSlug = `${spec.slug}-e`;
-      const hasEastVariant = getPixelAtlasTileCanvas(genre, eastSlug, 32) !== null;
-      const useEastVariant = hasEastVariant && (roadSide === "east" || roadSide === "west");
-      const finalSlug = useEastVariant ? eastSlug : spec.slug;
+      const finalEastSlug = `${spec.slug}-e`;
+      const useEastVariant =
+        (roadSide === "east" || roadSide === "west") &&
+        getPixelAtlasTileCanvas(genre, finalEastSlug, 32) !== null;
+      const finalSlug = useEastVariant ? finalEastSlug : spec.slug;
       const finalFlipX = useEastVariant
         ? roadSide === "west"
         : buildingFlipForSide(roadSide, c, r);
