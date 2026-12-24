@@ -18,6 +18,7 @@ import {
   settingToPixelGenre,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
+import { renderPixelCityMap } from "./pixelTileMapGenerator";
 
 /* ============================================================================
    HearthWrite Atlas — Unified RimWorld-Tier 3/4 City & Settlement Engine
@@ -1070,6 +1071,21 @@ function renderCityInner(scene: Scene): void {
   const seedNum = Math.floor(rng() * 10000);
   const theme = themeForSetting(setting, rng);
   const isNightOrDusk = mood === "night" || mood === "dusk";
+  const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
+
+  // Use the grid-native v2 pixel-art urban generator whenever the genre atlas is loaded!
+  if (renderPixelCityMap(ctx, pixelGenre, cityStyle, seed)) {
+    if (scene.sculptOps?.length) {
+      renderBuilderOps2D(ctx, "city", scene.sculptOps, null, {
+        sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
+      });
+    }
+    if (!preview) {
+      drawLevel4Atmosphere(ctx, W, H, mood, [], seed, setting === "scifi" ? "cyan" : "warm");
+      drawAtlasDegreeFrame(ctx, W, H);
+    }
+    return;
+  }
 
   // Seed-varied macro center & flip so regenerating the SAME style yields genuinely different layouts!
   const hubX = Math.round(W * (0.42 + rng() * 0.16));
@@ -1525,8 +1541,6 @@ function renderCityInner(scene: Scene): void {
     );
     lampPoints.push([vXs[1], hYs[1]], [vXs[2], hYs[0]]);
   }
-
-  const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
 
   // =========================================================================
   // 2. RENDER CRISP V2 PIXEL-ART GROUND + PIXEL WATER + STONE QUAY PASS

@@ -24,6 +24,7 @@ import {
   settingToPixelGenre,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
+import { renderPixelEnvironmentMap } from "./pixelTileMapGenerator";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import {
   l4ContactShadow,
@@ -742,6 +743,21 @@ export function renderEnvironment(scene: Scene): void {
   const mood = lightingMoodOf(scene.lighting || (sim.isSubterranean ? "night" : "golden"));
   const rng = createTier3Rng(`env-l4:${seed}:${style}`);
   const seedNum = Math.floor(rng() * 10000);
+  const pixelGenre = settingToPixelGenre(setting);
+
+  // Use the grid-native v2 pixel-art natural generator for outdoor environments!
+  if (!sim.isSubterranean && renderPixelEnvironmentMap(ctx, pixelGenre, style, seed)) {
+    if (scene.sculptOps?.length) {
+      renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
+        sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
+      });
+    }
+    if (!preview) {
+      drawLevel4Atmosphere(ctx, W, H, mood, [], seed, setting === "scifi" ? "cyan" : "warm");
+      drawAtlasDegreeFrame(ctx, W, H);
+    }
+    return;
+  }
 
   // Offscreen Normal Map + Emissive Bloom buffers for WebGL2 normal-mapped lighting
   const rw = preview ? W >> 1 : W;
@@ -752,8 +768,6 @@ export function renderEnvironment(scene: Scene): void {
   const tCtx = terrainC?.getContext("2d") ?? null;
   const nCtx = normalC?.getContext("2d") ?? null;
   const eCtx = emissiveC?.getContext("2d") ?? null;
-
-  const pixelGenre = settingToPixelGenre(setting);
 
   // 1. Crisp V2 Pixel-Art Outdoor Ground + Water + Trails (or Subterranean Cavern Pass)
   const groundPat = !sim.isSubterranean ? createPixelGroundPattern(ctx, pixelGenre, 64) : null;
