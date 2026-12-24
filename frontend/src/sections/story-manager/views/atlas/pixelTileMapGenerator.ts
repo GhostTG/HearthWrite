@@ -554,78 +554,219 @@ export function renderPixelCityMap(
   const probeWater = getPixelAtlasTileCanvas(genre, "11-water-deep", TILE);
   if (!groundPat || !probeRoad || !probeWater) return false;
 
-  const rng = createTier3Rng(`pixel-city-v2:${seed}:${cityStyle}:${genre}`);
+  const rng = createTier3Rng(`pixel-city-v3:${seed}:${cityStyle}:${genre}`);
+  // Warm up RNG so neighboring seeds diverge dramatically right away
+  for (let i = 0; i < 8; i++) rng();
   const kit = GENRE_URBAN_KITS[genre];
   const grid = makeGrid();
 
-  // 1. GEOGRAPHY (River / Coast / Hillside Elevation)
+  // 1. SEED-DRIVEN MACRO GEOGRAPHY (6 distinct water & terrain topologies!)
   let riverCol = -1;
-  if (cityStyle === "river_port" || cityStyle === "canal_city" || cityStyle === "coastal_bay") {
-    riverCol = cityStyle === "coastal_bay" ? COLS - 4 : Math.floor(COLS * (0.64 + (rng() - 0.5) * 0.14));
-    const riverW = cityStyle === "coastal_bay" ? 4 : 3;
+  let riverRow = -1;
+  let waterLayout: "none" | "vert_east" | "vert_west" | "horiz" | "l_bend" | "coast_east" | "coast_west" | "coast_south" | "twin_canal" = "none";
+
+  if (cityStyle === "coastal_bay") {
+    const roll = rng();
+    waterLayout = roll < 0.36 ? "coast_east" : roll < 0.72 ? "coast_west" : "coast_south";
+  } else if (cityStyle === "canal_city") {
+    waterLayout = rng() < 0.55 ? "twin_canal" : "l_bend";
+  } else if (cityStyle === "river_port") {
+    const roll = rng();
+    waterLayout = roll < 0.28 ? "vert_east" : roll < 0.56 ? "vert_west" : roll < 0.80 ? "horiz" : "l_bend";
+  } else if (cityStyle !== "hillside" && rng() < 0.32) {
+    // Even planned_grid / walled_radial / crossroads occasionally feature a scenic river or canal!
+    const roll = rng();
+    waterLayout = roll < 0.4 ? "vert_east" : roll < 0.75 ? "vert_west" : "horiz";
+  }
+
+  const carveVerticalRiver = (startC: number, width: number, bendRow: number, bendDir: number) => {
     for (let r = 0; r < ROWS; r++) {
-      // Seamless 2-row overlap bend so water bank auto-tiles connect with zero step notches
-      const shifted = r > 10 && cityStyle !== "coastal_bay";
-      const shift = shifted ? 1 : 0;
-      for (let dc = 0; dc < riverW; dc++) {
-        const c = riverCol + shift + dc;
+      const shift = r > bendRow ? bendDir : 0;
+      for (let dc = 0; dc < width; dc++) {
+        const c = startC + shift + dc;
         if (inBounds(c, r)) grid[r][c].water = true;
       }
-      if (r === 11 && cityStyle !== "coastal_bay") {
-        // Overlap row: bridge the 1-col bend cleanly
-        if (inBounds(riverCol, r)) grid[r][riverCol].water = true;
+      if (r === bendRow + 1 && bendDir !== 0) {
+        const bridgeC = bendDir > 0 ? startC : startC + width - 1;
+        if (inBounds(bridgeC, r)) grid[r][bridgeC].water = true;
       }
     }
-  } else if (cityStyle === "hillside") {
-    for (let r = 2; r <= 8; r++) {
-      for (let c = 8; c <= 21; c++) {
-        grid[r][c].elev = 1;
+  };
+
+  const carveHorizontalRiver = (startR: number, height: number, bendCol: number, bendDir: number) => {
+    for (let c = 0; c < COLS; c++) {
+      const shift = c > bendCol ? bendDir : 0;
+      for (let dr = 0; dr < height; dr++) {
+        const r = startR + shift + dr;
+        if (inBounds(c, r)) grid[r][c].water = true;
       }
+      if (c === bendCol + 1 && bendDir !== 0) {
+        const bridgeR = bendDir > 0 ? startR : startR + height - 1;
+        if (inBounds(c, bridgeR)) grid[bridgeR][c].water = true;
+      }
+    }
+  };
+
+  if (waterLayout === "vert_east") {
+    riverCol = 18 + Math.floor(rng() * 5); // cols 18..22
+    const rw = rng() < 0.5 ? 2 : 3;
+    const bendR = 6 + Math.floor(rng() * 7);
+    const bendD = rng() < 0.5 ? 1 : -1;
+    carveVerticalRiver(riverCol, rw, bendR, bendD);
+  } else if (waterLayout === "vert_west") {
+    riverCol = 5 + Math.floor(rng() * 5); // cols 5..9
+    const rw = rng() < 0.5 ? 2 : 3;
+    const bendR = 6 + Math.floor(rng() * 7);
+    const bendD = rng() < 0.5 ? 1 : -1;
+    carveVerticalRiver(riverCol, rw, bendR, bendD);
+  } else if (waterLayout === "horiz") {
+    riverRow = rng() < 0.5 ? 4 + Math.floor(rng() * 3) : 11 + Math.floor(rng() * 3);
+    const rh = rng() < 0.5 ? 2 : 3;
+    const bendC = 9 + Math.floor(rng() * 11);
+    const bendD = rng() < 0.5 ? 1 : -1;
+    carveHorizontalRiver(riverRow, rh, bendC, bendD);
+  } else if (waterLayout === "l_bend") {
+    const fromRight = rng() < 0.5;
+    riverCol = fromRight ? 18 + Math.floor(rng() * 4) : 7 + Math.floor(rng() * 4);
+    riverRow = 8 + Math.floor(rng() * 4);
+    for (let r = 0; r <= riverRow + 1; r++) {
+      for (let dc = 0; dc < 2; dc++) if (inBounds(riverCol + dc, r)) grid[r][riverCol + dc].water = true;
+    }
+    const cStart = fromRight ? riverCol : 0;
+    const cEnd = fromRight ? COLS - 1 : riverCol + 1;
+    for (let c = cStart; c <= cEnd; c++) {
+      for (let dr = 0; dr < 2; dr++) if (inBounds(c, riverRow + dr)) grid[riverRow + dr][c].water = true;
+    }
+  } else if (waterLayout === "coast_east") {
+    riverCol = COLS - 5;
+    for (let r = 0; r < ROWS; r++) {
+      const bayInset = r > 4 && r < 14 ? 1 : 0;
+      for (let c = COLS - 4 - bayInset; c < COLS; c++) grid[r][c].water = true;
+    }
+  } else if (waterLayout === "coast_west") {
+    riverCol = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const bayInset = r > 4 && r < 14 ? 1 : 0;
+      for (let c = 0; c < 4 + bayInset; c++) grid[r][c].water = true;
+    }
+  } else if (waterLayout === "coast_south") {
+    riverRow = ROWS - 4;
+    for (let c = 0; c < COLS; c++) {
+      const bayInset = c > 6 && c < 22 ? 1 : 0;
+      for (let r = ROWS - 3 - bayInset; r < ROWS; r++) grid[r][c].water = true;
+    }
+  } else if (waterLayout === "twin_canal") {
+    const c1 = 8 + Math.floor(rng() * 3);
+    const c2 = 19 + Math.floor(rng() * 3);
+    riverCol = c2;
+    carveVerticalRiver(c1, 2, 99, 0);
+    carveVerticalRiver(c2, 2, 99, 0);
+  } else if (cityStyle === "hillside") {
+    const hillMode = Math.floor(rng() * 3);
+    const r0 = hillMode === 0 ? 1 : hillMode === 1 ? 5 : 2;
+    const r1 = hillMode === 0 ? 7 : hillMode === 1 ? 12 : 8;
+    const c0 = hillMode === 0 ? 6 + Math.floor(rng() * 4) : hillMode === 1 ? 9 : 14;
+    const c1 = Math.min(COLS - 2, c0 + 12);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) grid[r][c].elev = 1;
     }
   }
 
-  // Determine fortification perimeter FIRST so roads maintain clean setback from parallel walls!
+  // Determine fortification perimeter FIRST (adapts cleanly to whichever bank holds the main town!)
   const wantsWall =
     kit.allowMedievalWalls &&
-    (cityStyle === "walled_radial" || cityStyle === "fortress" || (genre === "fantasy" && cityStyle === "river_port"));
-  const wLeft = 2;
-  const wRight = riverCol > 0 ? riverCol - 2 : COLS - 3;
-  const wTop = 2;
-  const wBot = ROWS - 3;
+    (cityStyle === "walled_radial" || cityStyle === "fortress" || (genre === "fantasy" && cityStyle === "river_port" && rng() < 0.72));
+  let wLeft = 2;
+  let wRight = COLS - 3;
+  let wTop = 2;
+  let wBot = ROWS - 3;
+  if (wantsWall) {
+    if (waterLayout === "vert_east" || waterLayout === "coast_east") {
+      wLeft = 2 + Math.floor(rng() * 2);
+      wRight = Math.max(wLeft + 10, riverCol - 2);
+    } else if (waterLayout === "vert_west" || waterLayout === "coast_west") {
+      wLeft = Math.min(COLS - 13, (riverCol > 0 ? riverCol + 4 : 6));
+      wRight = COLS - 3;
+    } else if (waterLayout === "horiz" && riverRow >= 10) {
+      wTop = 1;
+      wBot = Math.max(wTop + 7, riverRow - 2);
+    } else if (waterLayout === "horiz" && riverRow < 10) {
+      wTop = Math.min(ROWS - 9, riverRow + 4);
+      wBot = ROWS - 2;
+    } else if (waterLayout === "coast_south") {
+      wTop = 2;
+      wBot = Math.max(wTop + 8, riverRow - 2);
+    }
+  }
 
-  // 2. REAL URBAN STREET NETWORK (Orthogonal avenues & secondary streets)
+  // 2. SEED-VARIED URBAN STREET NETWORK (Dynamic block widths & setbacks!)
   const vRoads: number[] = [];
   const hRoads: number[] = [];
 
   if (cityStyle === "crossroads") {
-    const mc = 14 + Math.floor((rng() - 0.5) * 4);
-    const mr = 9 + Math.floor((rng() - 0.5) * 2);
+    const mc = 11 + Math.floor(rng() * 8);
+    const mr = 7 + Math.floor(rng() * 5);
     vRoads.push(mc);
     hRoads.push(mr);
     carveRoadLine(grid, mc, 0, mc, ROWS - 1);
     carveRoadLine(grid, 0, mr, COLS - 1, mr);
   } else {
-    // 4-5 vertical streets + 3-4 horizontal avenues forming real city blocks (with strict wall setback!)
-    const vCandidates = wantsWall ? [8, 14, 25] : [3, 9, 15, 21, 26];
-    const hCandidates = wantsWall ? [6, 11] : [3, 8, 13, 17];
-    for (const vc of vCandidates) {
-      if (riverCol > 0 && Math.abs(vc - (riverCol + 1)) <= 2) continue;
-      if (wantsWall && (Math.abs(vc - wLeft) <= 2 || Math.abs(vc - wRight) <= 2)) continue;
-      vRoads.push(vc);
-      carveRoadLine(grid, vc, 0, vc, ROWS - 1);
+    // Generate vertical avenues with seed-varied start & 5..7 tile block widths
+    let vc = 2 + Math.floor(rng() * 3);
+    while (vc < COLS - 2) {
+      const hitsVertWater =
+        (waterLayout === "vert_east" || waterLayout === "vert_west" || waterLayout === "twin_canal" || waterLayout === "l_bend") &&
+        Math.abs(vc - (riverCol + 1)) <= 2;
+      const hitsCoast =
+        (waterLayout === "coast_east" && vc >= COLS - 6) ||
+        (waterLayout === "coast_west" && vc <= 5);
+      const hitsWall = wantsWall && (Math.abs(vc - wLeft) <= 2 || Math.abs(vc - wRight) <= 2);
+      if (!hitsVertWater && !hitsCoast && !hitsWall) {
+        vRoads.push(vc);
+        carveRoadLine(grid, vc, 0, vc, ROWS - 1);
+      }
+      vc += 5 + Math.floor(rng() * 3); // 5, 6, or 7 tile blocks!
     }
-    for (const hr of hCandidates) {
-      if (wantsWall && (Math.abs(hr - wTop) <= 2 || Math.abs(hr - wBot) <= 2)) continue;
-      hRoads.push(hr);
-      carveRoadLine(grid, 0, hr, COLS - 1, hr);
+    if (vRoads.length === 0) {
+      vRoads.push(14);
+      carveRoadLine(grid, 14, 0, 14, ROWS - 1);
+    }
+
+    // Generate horizontal avenues with seed-varied start & 4..6 tile block heights
+    let hr = 2 + Math.floor(rng() * 3);
+    while (hr < ROWS - 2) {
+      const hitsHorizWater =
+        (waterLayout === "horiz" || waterLayout === "l_bend") &&
+        riverRow > 0 &&
+        Math.abs(hr - (riverRow + 1)) <= 2;
+      const hitsCoastS = waterLayout === "coast_south" && hr >= ROWS - 5;
+      const hitsWall = wantsWall && (Math.abs(hr - wTop) <= 2 || Math.abs(hr - wBot) <= 2);
+      if (!hitsHorizWater && !hitsCoastS && !hitsWall) {
+        hRoads.push(hr);
+        carveRoadLine(grid, 0, hr, COLS - 1, hr);
+      }
+      hr += 4 + Math.floor(rng() * 3); // 4, 5, or 6 tile blocks!
+    }
+    if (hRoads.length === 0) {
+      hRoads.push(9);
+      carveRoadLine(grid, 0, 9, COLS - 1, 9);
     }
   }
 
-  // 3. CENTRAL CIVIC PLAZA & DEDICATED GREEN PARK BLOCK
-  const plazaC = vRoads[Math.min(1, vRoads.length - 1)] ?? 12;
-  const plazaR = hRoads[Math.min(1, hRoads.length - 1)] ?? 8;
-  // 3x3 civic square centered on main downtown intersection (only in fantasy/scifi/historical;
-  // contemporary gets a real green city park block instead of a roundabout plaza!)
+  // 3. SEED-VARIED CIVIC PLAZA & GREEN PARK BLOCK
+  const validIntersections: Array<[number, number]> = [];
+  for (const vc of vRoads) {
+    for (const hr of hRoads) {
+      if (!grid[hr][vc].water && vc >= 4 && vc <= COLS - 5 && hr >= 3 && hr <= ROWS - 4) {
+        validIntersections.push([vc, hr]);
+      }
+    }
+  }
+  const [plazaC, plazaR] =
+    validIntersections.length > 0
+      ? validIntersections[Math.floor(rng() * validIntersections.length)]
+      : [vRoads[0] ?? 12, hRoads[0] ?? 8];
+
   if (genre !== "contemporary") {
     for (let dr = -1; dr <= 1; dr++) {
       for (let dc = -1; dc <= 1; dc++) {
@@ -639,12 +780,22 @@ export function renderPixelCityMap(
     }
   }
 
-  // Designate 1 full block as a City Park (trees, benches, flowers, no buildings)
-  const parkC0 = (vRoads[0] ?? 3) + 1;
-  const parkC1 = (vRoads[1] ?? 9) - 1;
-  const parkR0 = (hRoads[1] ?? 8) + 1;
-  const parkR1 = (hRoads[2] ?? 13) - 1;
-  if (parkC1 - parkC0 >= 2 && parkR1 - parkR0 >= 2) {
+  // Pick a random interior block (not containing the plaza) as a City Park!
+  const parkCandidates: Array<[number, number, number, number]> = [];
+  for (let vi = 0; vi < vRoads.length - 1; vi++) {
+    for (let hi = 0; hi < hRoads.length - 1; hi++) {
+      const c0 = vRoads[vi] + 1;
+      const c1 = vRoads[vi + 1] - 1;
+      const r0 = hRoads[hi] + 1;
+      const r1 = hRoads[hi + 1] - 1;
+      if (c1 - c0 >= 2 && r1 - r0 >= 2) {
+        parkCandidates.push([c0, c1, r0, r1]);
+      }
+    }
+  }
+  let parkC0 = -1, parkC1 = -1, parkR0 = -1, parkR1 = -1;
+  if (parkCandidates.length > 0) {
+    [parkC0, parkC1, parkR0, parkR1] = parkCandidates[Math.floor(rng() * parkCandidates.length)];
     for (let r = parkR0; r <= parkR1; r++) {
       for (let c = parkC0; c <= parkC1; c++) {
         if (!grid[r][c].water && !grid[r][c].road && !grid[r][c].plaza) {
@@ -854,29 +1005,47 @@ export function renderPixelCityMap(
     }
   }
 
-  // 9. PIERS & BOATS (Fantasy / Historical riverfronts ONLY — strictly perpendicular in water, never on walls!)
-  if (kit.allowPiers && riverCol > 0) {
-    for (const pr of [4, 9, 15]) {
-      const bankC = riverCol - 1;
-      const nearBridge =
-        (inBounds(riverCol, pr) && grid[pr][riverCol].road) ||
-        (inBounds(riverCol, pr - 1) && grid[pr - 1][riverCol].road) ||
-        (inBounds(riverCol, pr + 1) && grid[pr + 1][riverCol].road);
-      if (
-        !nearBridge &&
-        inBounds(riverCol, pr) &&
-        grid[pr][riverCol].water &&
-        inBounds(bankC, pr) &&
-        !grid[pr][bankC].wall
-      ) {
-        sprites.push({
-          genre: "fantasy",
-          slug: "f31-pier-ew",
-          x: riverCol * TILE + TILE * 0.72,
-          y: pr * TILE + TILE * 0.5,
-          scaleMul: 0.92,
-          layer: "prop",
-        });
+  // 9. PIERS & BOATS (Auto-detects any open West, East, or North waterfront bank — never on walls or bridges!)
+  if (kit.allowPiers && waterLayout !== "none") {
+    let piersPlaced = 0;
+    for (let r = 3; r < ROWS - 3 && piersPlaced < 3; r += 3) {
+      for (let c = 1; c < COLS - 1 && piersPlaced < 3; c++) {
+        if (!grid[r][c].water || grid[r][c].road) continue;
+        const nearBridge =
+          (inBounds(c, r - 1) && grid[r - 1][c].road) ||
+          (inBounds(c, r + 1) && grid[r + 1][c].road) ||
+          (inBounds(c - 1, r) && grid[r][c - 1].road) ||
+          (inBounds(c + 1, r) && grid[r][c + 1].road);
+        if (nearBridge) continue;
+        // West bank -> pier extends East into water
+        if (!grid[r][c - 1].water && !grid[r][c - 1].wall && inBounds(c + 1, r) && grid[r][c + 1].water) {
+          if (rng() < 0.45) {
+            sprites.push({
+              genre: "fantasy",
+              slug: "f31-pier-ew",
+              x: c * TILE + TILE * 0.72,
+              y: r * TILE + TILE * 0.5,
+              scaleMul: 0.92,
+              flipX: false,
+              layer: "prop",
+            });
+            piersPlaced++;
+          }
+        } else if (!grid[r][c + 1].water && !grid[r][c + 1].wall && inBounds(c - 1, r) && grid[r][c - 1].water) {
+          // East bank -> pier extends West into water
+          if (rng() < 0.45) {
+            sprites.push({
+              genre: "fantasy",
+              slug: "f31-pier-ew",
+              x: c * TILE + TILE * 0.28,
+              y: r * TILE + TILE * 0.5,
+              scaleMul: 0.92,
+              flipX: true,
+              layer: "prop",
+            });
+            piersPlaced++;
+          }
+        }
       }
     }
   }
@@ -965,41 +1134,88 @@ export function renderPixelEnvironmentMap(
   const probeRoad = getPixelAtlasTileCanvas(genre, "23-road-h", TILE);
   if (!groundPat || !probeWater || !probeRoad) return false;
 
-  const rng = createTier3Rng(`pixel-env-v2:${seed}:${style}:${genre}`);
+  const rng = createTier3Rng(`pixel-env-v3:${seed}:${style}:${genre}`);
+  for (let i = 0; i < 8; i++) rng();
   const grid = makeGrid();
 
-  // 1. NATURAL MEANDERING GRID-ALIGNED RIVER (2-3 tiles wide, seamless overlap bends)
-  if (style !== "desert_oasis") {
-    let rc = Math.floor(COLS * (0.28 + rng() * 0.16));
+  // 1. SEED-VARIED NATURAL GEOGRAPHY (Vertical river, Horizontal river, Forest lake, or Cliff pass!)
+  const envTopology =
+    style === "desert_oasis"
+      ? "lake"
+      : style === "mountain_pass"
+        ? (rng() < 0.5 ? "cliff_only" : "vert_river")
+        : rng() < 0.34
+          ? "vert_river"
+          : rng() < 0.66
+            ? "horiz_river"
+            : "lake";
+
+  if (envTopology === "vert_river") {
+    let rc = 5 + Math.floor(rng() * (COLS - 12));
     const riverW = style === "coastline" ? 3 : 2;
+    const b1 = 4 + Math.floor(rng() * 5);
+    const b2 = 10 + Math.floor(rng() * 5);
     for (let r = 0; r < ROWS; r++) {
       const prevRc = rc;
-      if (r === 6 || r === 12) rc = Math.max(4, Math.min(COLS - 8, rc + (rng() < 0.5 ? 1 : -1)));
+      if (r === b1 || r === b2) rc = Math.max(3, Math.min(COLS - 6, rc + (rng() < 0.5 ? 1 : -1)));
       const minC = Math.min(prevRc, rc);
       const maxC = Math.max(prevRc, rc) + riverW - 1;
-      for (let c = minC; c <= maxC; c++) {
-        if (inBounds(c, r)) grid[r][c].water = true;
+      for (let c = minC; c <= maxC; c++) if (inBounds(c, r)) grid[r][c].water = true;
+    }
+  } else if (envTopology === "horiz_river") {
+    let rr = 4 + Math.floor(rng() * (ROWS - 10));
+    const b1 = 8 + Math.floor(rng() * 6);
+    const b2 = 17 + Math.floor(rng() * 6);
+    for (let c = 0; c < COLS; c++) {
+      const prevRr = rr;
+      if (c === b1 || c === b2) rr = Math.max(3, Math.min(ROWS - 6, rr + (rng() < 0.5 ? 1 : -1)));
+      const minR = Math.min(prevRr, rr);
+      const maxR = Math.max(prevRr, rr) + 1;
+      for (let r = minR; r <= maxR; r++) if (inBounds(c, r)) grid[r][c].water = true;
+    }
+  } else if (envTopology === "lake") {
+    const lc = 7 + Math.floor(rng() * (COLS - 14));
+    const lr = 5 + Math.floor(rng() * (ROWS - 10));
+    const rx = 3 + Math.floor(rng() * 3);
+    const ry = 2 + Math.floor(rng() * 2);
+    for (let r = lr - ry; r <= lr + ry; r++) {
+      for (let c = lc - rx; c <= lc + rx; c++) {
+        if (inBounds(c, r) && Math.hypot((c - lc) / (rx + 0.5), (r - lr) / (ry + 0.5)) <= 1.0) {
+          grid[r][c].water = true;
+        }
       }
     }
   }
 
-  // 2. OPTIONAL RAISED CLIFF PLATEAU (mountain_pass / forest_glade)
-  const hasPlateau = style === "mountain_pass" || (style === "forest_glade" && rng() < 0.65);
+  // 2. SEED-VARIED RAISED CLIFF PLATEAU (North, West, or East quadrant!)
+  const hasPlateau = style === "mountain_pass" || envTopology === "cliff_only" || rng() < 0.55;
   if (hasPlateau) {
-    for (let r = 1; r <= 6; r++) {
-      for (let c = 17; c <= COLS - 2; c++) {
-        if (!grid[r][c].water) grid[r][c].elev = 1;
+    const quad = Math.floor(rng() * 3);
+    const pr0 = quad === 0 ? 1 : quad === 1 ? 1 : 10;
+    const pr1 = quad === 0 ? 6 : quad === 1 ? 7 : ROWS - 2;
+    const pc0 = quad === 0 ? 15 + Math.floor(rng() * 4) : quad === 1 ? 1 : 15 + Math.floor(rng() * 4);
+    const pc1 = quad === 1 ? 11 + Math.floor(rng() * 3) : COLS - 2;
+    for (let r = pr0; r <= pr1; r++) {
+      for (let c = pc0; c <= pc1; c++) {
+        if (inBounds(c, r) && !grid[r][c].water) grid[r][c].elev = 1;
       }
     }
   }
 
-  // 3. WINDING FOOTPATH WITH FLUSH BRIDGE & CLIFF STAIRS
-  const bridgeRow = 9 + Math.floor((rng() - 0.5) * 3);
-  const pathTurnC = 19 + Math.floor((rng() - 0.5) * 3);
-  carveRoadLine(grid, 0, bridgeRow, pathTurnC, bridgeRow);
-  carveRoadLine(grid, pathTurnC, bridgeRow, pathTurnC, 0);
-  if (rng() < 0.65) {
-    carveRoadLine(grid, pathTurnC, bridgeRow, COLS - 1, bridgeRow + 3);
+  // 3. SEED-VARIED WINDING FOOTPATH WITH FLUSH BRIDGE & CLIFF STAIRS
+  if (envTopology === "horiz_river") {
+    const bridgeCol = 7 + Math.floor(rng() * (COLS - 14));
+    const turnRow = 5 + Math.floor(rng() * (ROWS - 10));
+    carveRoadLine(grid, bridgeCol, 0, bridgeCol, ROWS - 1);
+    if (rng() < 0.65) carveRoadLine(grid, bridgeCol, turnRow, rng() < 0.5 ? 0 : COLS - 1, turnRow);
+  } else {
+    const bridgeRow = 5 + Math.floor(rng() * (ROWS - 10));
+    const pathTurnC = 10 + Math.floor(rng() * 12);
+    carveRoadLine(grid, 0, bridgeRow, pathTurnC, bridgeRow);
+    carveRoadLine(grid, pathTurnC, bridgeRow, pathTurnC, rng() < 0.5 ? 0 : ROWS - 1);
+    if (rng() < 0.7) {
+      carveRoadLine(grid, pathTurnC, bridgeRow, COLS - 1, Math.max(2, Math.min(ROWS - 3, bridgeRow + (rng() < 0.5 ? 3 : -3))));
+    }
   }
 
   // 4. BASE PIXEL GROUND -> WATER -> CLIFFS & STAIRS -> PATHS & BRIDGES
@@ -1013,11 +1229,14 @@ export function renderPixelEnvironmentMap(
   renderAutoTiledCliffs(ctx, grid, genre);
   renderAutoTiledRoadsAndBridges(ctx, grid, genre);
 
-  // 5. FOCAL CLEARING LANDMARK
+  // 5. SEED-VARIED FOCAL CLEARING LANDMARK
   const sprites: PlacedSprite[] = [];
-  const clearC = 22;
-  const clearR = 13;
-  if (inBounds(clearC, clearR) && !grid[clearR][clearC].water) {
+  const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
+  const fantasyLandmarks = ["f37-camp", "f35-stone-circle", "f27-ruined-arch", "f38-crypt", "f34-mine-entrance"] as const;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const clearC = 4 + Math.floor(rng() * (COLS - 8));
+    const clearR = 3 + Math.floor(rng() * (ROWS - 6));
+    if (!canPlaceFootprint(grid, clearC - 1, clearR - 1, 3, 3)) continue;
     const landmarkSlug =
       genre === "scifi"
         ? "08-outpost"
@@ -1027,16 +1246,17 @@ export function renderPixelEnvironmentMap(
             ? "05-suburban"
             : style === "battlefield"
               ? "f27-ruined-arch"
-              : "f37-camp";
+              : pick(fantasyLandmarks);
     markFootprint(grid, clearC - 1, clearR - 1, 3, 3);
     sprites.push({
       genre: landmarkSlug.startsWith("f") ? "fantasy" : genre,
       slug: landmarkSlug,
       x: clearC * TILE + TILE * 0.5,
       y: clearR * TILE + TILE * 0.5,
-      scaleMul: 1.35,
+      scaleMul: 1.32,
       layer: "building",
     });
+    break;
   }
 
   // 6. ECOLOGICAL WOODLAND CLUSTERS, ROCKS, BUSHES & WILDFLOWERS (True Scale!)
@@ -1047,14 +1267,11 @@ export function renderPixelEnvironmentMap(
         ? ["40-oak-tree", "41-pine-tree", "f17-autumn-oak", "f19-willow-tree", "f18-blossom-tree"]
         : ["40-oak-tree", "41-pine-tree"];
 
-  const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
-  const groveCenters: Array<[number, number]> = [
-    [4, 3],
-    [5, 14],
-    [15, 4],
-    [25, 4],
-    [26, 15],
-  ];
+  const groveCount = 4 + Math.floor(rng() * 3);
+  const groveCenters: Array<[number, number]> = Array.from({ length: groveCount }, () => [
+    2 + Math.floor(rng() * (COLS - 4)),
+    2 + Math.floor(rng() * (ROWS - 4)),
+  ]);
 
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
