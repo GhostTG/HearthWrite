@@ -263,6 +263,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteEmbers.php' => 'monetization/HearthWriteEmbers.php',
             'HearthWriteEscrowHeld.php' => 'monetization/HearthWriteEscrowHeld.php',
             'HearthWriteExternalAds.php' => 'monetization/HearthWriteExternalAds.php',
+            'HearthWriteAtlasPacks.php' => 'monetization/HearthWriteAtlasPacks.php',
             'HearthWriteHearthCoin.php' => 'monetization/HearthWriteHearthCoin.php',
             'HearthWriteMarketplace.php' => 'monetization/HearthWriteMarketplace.php',
             'HearthWriteMonetizationFees.php' => 'monetization/HearthWriteMonetizationFees.php',

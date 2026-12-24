@@ -1,0 +1,210 @@
+/* HearthWrite Story Manager — Atlas Map Expansion Packs Modal & Lock Indicators (Clay Tokens Only) */
+
+.hw-atlas-pack-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.hw-atlas-pack-modal {
+  width: min(580px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-lg);
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: var(--ui);
+}
+
+.hw-atlas-pack-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.hw-atlas-pack-head h3 {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.hw-atlas-pack-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hw-atlas-pack-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hw-atlas-pack-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--well);
+}
+
+.hw-atlas-pack-card--bundle {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--well));
+}
+
+.hw-atlas-pack-card--premium {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+}
+
+.hw-atlas-pack-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hw-atlas-pack-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.hw-atlas-pack-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.hw-atlas-pack-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.hw-atlas-pack-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--r-ctl);
+  border: 1px solid transparent;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hw-atlas-pack-cta--primary {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.hw-atlas-pack-cta--primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hw-atlas-pack-cta--secondary {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.hw-atlas-pack-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--well));
+  color: var(--ink);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hw-atlas-pack-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.hw-atlas-pack-link {
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.hw-atlas-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .hw-atlas-pack-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hw-atlas-pack-cta {
+    width: 100%;
+  }
+}

@@ -2,6 +2,15 @@ import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
 import { postManager } from "../api";
 import { useDesk } from "../deskContext";
 import { AtlasCanvas } from "./atlas/AtlasCanvas";
+import { AtlasPackModal } from "./atlas/AtlasPackModal";
+import {
+  isPresetUnlocked,
+  isSettingUnlocked,
+  normalizeAtlasEntitlements,
+  packIdForPreset,
+  packIdForSetting,
+  type AtlasEntitlements,
+} from "./atlas/atlasPacks";
 import { AtlasSurface } from "./atlas/AtlasSurface";
 import { WORLD_SETTINGS, worldSettingOf, type WorldSetting } from "./atlas/mapModel";
 import { newSeed, PRESETS, type Preset } from "./atlas/presets";
@@ -17,9 +26,21 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
   const map = currentMap(desk.payload.entities, desk.entityId, desk.atlasMapId);
   const draft = desk.atlasDraft;
   const parentMap = draft?.parentId ? maps.find((m) => m.id === draft.parentId) : undefined;
-  const [setting, setSetting] = useState<WorldSetting>(() => worldSettingOf(parentMap?.attrs.map_setting));
+  const [entitlements, setEntitlements] = useState<AtlasEntitlements>(() =>
+    normalizeAtlasEntitlements(desk.boot.atlasEntitlements),
+  );
+  const [setting, setSetting] = useState<WorldSetting>(() => {
+    const candidate = worldSettingOf(parentMap?.attrs.map_setting);
+    return isSettingUnlocked(normalizeAtlasEntitlements(desk.boot.atlasEntitlements), candidate) ? candidate : "fantasy";
+  });
+  const [unlockModal, setUnlockModal] = useState<{ packId: string; onAfter?: () => void } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+
+  function applyEntitlements(next: AtlasEntitlements) {
+    setEntitlements(next);
+    desk.boot.atlasEntitlements = next;
+  }
 
   async function create(preset: Preset, file?: File) {
     if (busy) return;
@@ -85,24 +106,60 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
           <header>
             <h2>{draft?.parentId ? "New Child Map" : "New Atlas Map"}</h2>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <select aria-label="World setting" value={setting} disabled={busy} onChange={(e) => setSetting(e.target.value as WorldSetting)}>
-                {WORLD_SETTINGS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              <select aria-label="World setting" value={setting} disabled={busy} onChange={(e) => {
+                const nextSetting = e.target.value as WorldSetting;
+                if (!isSettingUnlocked(entitlements, nextSetting)) {
+                  const pid = packIdForSetting(nextSetting);
+                  if (pid) setUnlockModal({ packId: pid, onAfter: () => setSetting(nextSetting) });
+                  return;
+                }
+                setSetting(nextSetting);
+              }}>
+                {WORLD_SETTINGS.map(([id, label]) => {
+                  const locked = !isSettingUnlocked(entitlements, id);
+                  return <option key={id} value={id}>{locked ? `${label} (500 EMB)` : label}</option>;
+                })}
               </select>
               {map ? <button type="button" className="btn sm" disabled={busy} onClick={() => desk.patch({ atlasDraft: null })}>Cancel</button> : null}
             </div>
           </header>
           <div className="atlas-presets">
-            {PICKER_PRESETS.map(({ id, name }) => (
-              <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
-                if (id === "image") fileRef.current?.click();
-                else void create(id);
-              }}>
-                <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /></span>
-                <span className="atlas-card-foot">{name}<span>{id === "image" ? "Upload" : "Select"}</span></span>
-              </button>
-            ))}
+            {PICKER_PRESETS.map(({ id, name }) => {
+              const locked = !isPresetUnlocked(entitlements, id);
+              return (
+                <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
+                  if (locked) {
+                    const pid = packIdForPreset(id);
+                    if (pid) setUnlockModal({ packId: pid, onAfter: () => void create(id) });
+                    return;
+                  }
+                  if (id === "image") fileRef.current?.click();
+                  else void create(id);
+                }}>
+                  <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /></span>
+                  <span className="atlas-card-foot">
+                    {name}
+                    {locked ? <span className="hw-atlas-lock-badge">500 EMB</span> : <span>{id === "image" ? "Upload" : "Select"}</span>}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Map image" onChange={pickImage} />
+          {unlockModal ? (
+            <AtlasPackModal
+              boot={desk.boot}
+              entitlements={entitlements}
+              packId={unlockModal.packId}
+              onUnlocked={(next) => {
+                applyEntitlements(next);
+                const cb = unlockModal.onAfter;
+                setUnlockModal(null);
+                cb?.();
+              }}
+              onClose={() => setUnlockModal(null)}
+            />
+          ) : null}
         </div>
       ) : <AtlasSurface key={map.id} map={map} maps={maps} {...temporal} />}
     </section>
