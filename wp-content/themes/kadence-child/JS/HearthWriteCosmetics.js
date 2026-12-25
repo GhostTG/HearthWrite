@@ -806,25 +806,66 @@
     el.textContent = cssText;
   }
 
-  function injectBannerIntoDoc(doc, imgUrl, styleKey) {
+  function stripEquippedPackFromDoc(doc, keepContainer) {
+    var stripCls = function (el) {
+      if (!el || !el.classList) return;
+      Array.from(el.classList).forEach(function (cls) {
+        if (cls === "hw-cosmetic-pack" || cls.indexOf("hw-cosmetic-pack--") === 0) {
+          el.classList.remove(cls);
+        }
+      });
+    };
+    stripCls(doc.body);
+    doc.querySelectorAll(".hw-profile-shell, .pf-shell, .hw-profile-p2d, .hw-profile-hybrid").forEach(function (sh) {
+      stripCls(sh);
+      sh.removeAttribute("data-cos-backdrop-key");
+      if (!keepContainer) {
+        sh.removeAttribute("data-cos-container");
+        sh.removeAttribute("data-cos-nameplate");
+        sh.removeAttribute("data-cos-shelf");
+        sh.removeAttribute("data-cos-spotlight");
+      }
+    });
+  }
+
+  function injectBannerIntoDoc(doc, imgUrl, styleKey, opts) {
     if (!imgUrl) return;
+    opts = opts || {};
     var t = styleKey ? V3_STYLE_TOKENS[styleKey] : null;
-    var ground = t ? t.bg : "var(--room)";
+    var isBundle = !!opts.isBundle;
+    var isFirstHearth = opts.pack === "first-hearth" || opts.asset === "first-hearth" || styleKey === "phoenix";
     var siteRoom = "var(--room)";
     try {
       var cs = doc.defaultView && doc.defaultView.getComputedStyle(doc.documentElement);
       var rv = cs ? cs.getPropertyValue("--room").trim() : "";
       if (rv) siteRoom = rv;
     } catch (e) {}
+    // Standalone backdrop previews dissolve directly into the active site theme (--room),
+    // never into a dark intermediate stop that creates black-then-white seams in Light mode.
+    // Full bundle previews own the entire profile ground (t.bg) top-to-bottom.
+    var targetBg = isBundle && t ? t.bg : siteRoom;
     var imgRendering = t && t.pixel ? "image-rendering: pixelated !important; " : "";
+    doc.querySelectorAll(".hw-profile-hybrid").forEach(function (sh) {
+      sh.setAttribute("data-cos-backdrop", "1");
+      if (isFirstHearth) sh.setAttribute("data-cos-backdrop-key", "first-hearth");
+      else sh.removeAttribute("data-cos-backdrop-key");
+    });
+    var mediaCss = isFirstHearth
+      ? ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: clamp(92px, 7.6vw, 138px) !important; }" +
+        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; object-fit: contain !important; object-position: center top !important; opacity: 1 !important; z-index: 0 !important; pointer-events: none !important; " +
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; }"
+      : ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: 0 !important; }" +
+        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(88vh, 780px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.96 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; }";
+    var pageGroundCss = "html, body, body.hw-profile-page, .hw-profile-hybrid { background: " + targetBg + " !important; }";
     injectV3PreviewCss(
       doc,
       "hw-pv-backdrop-style",
-      ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: linear-gradient(to bottom, " + ground + " 0%, " + ground + " 42%, " + siteRoom + " 100%) !important; overflow: hidden !important; }" +
-      ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(100vh, 860px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.92 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
-      "mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0.16) 86%, transparent 100%) !important; " +
-      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0.16) 86%, transparent 100%) !important; }" +
-      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 360px; background: linear-gradient(to bottom, transparent 0%, " + siteRoom + " 100%); pointer-events: none; z-index: 0; }" +
+      pageGroundCss +
+      mediaCss +
+      ".hw-profile-hybrid .steam-backdrop::after, .steam-backdrop::after { display: none !important; content: none !important; }" +
       ".hw-profile-hybrid .steam-stage, .hw-profile-hybrid .steam-panel { position: relative !important; z-index: 1 !important; }"
     );
     var backdrops = doc.querySelectorAll(".steam-backdrop, .pf-banner, .hw-profile-banner, .hw-profile-hero__banner, [data-hw-profile-banner]");
@@ -997,6 +1038,7 @@
           win.__hwSyncThemeColor();
         }
       } else if (opts.kind === "pack" && opts.pack) {
+        stripEquippedPackFromDoc(doc, false);
         doc.body.classList.add("hw-cosmetic-pack", "hw-cosmetic-pack--" + opts.pack);
         doc.querySelectorAll(".hw-profile-shell, .pf-shell, .hw-profile-p2d, .hw-profile-hybrid").forEach(function (sh) {
           sh.classList.add("hw-cosmetic-pack", "hw-cosmetic-pack--" + opts.pack);
@@ -1004,8 +1046,8 @@
         var pm = (cfg.packsMeta && cfg.packsMeta[opts.pack]) || {};
         var pStyle = pm.style || resolveV3StyleKey(opts);
         injectContainerStyleIntoDoc(doc, pStyle);
-        if (pm.banner_url) injectBannerIntoDoc(doc, pm.banner_url, pStyle);
-        if (pm.frame_url) injectFrameIntoDoc(doc, pm.frame_url, opts.pack, 1.72);
+        if (pm.banner_url) injectBannerIntoDoc(doc, pm.banner_url, pStyle, { isBundle: true, pack: opts.pack, asset: opts.asset });
+        if (pm.frame_url) injectFrameIntoDoc(doc, pm.frame_url, opts.pack, opts.pack === "first-hearth" ? 1.92 : 1.72);
         injectNameplateIntoDoc(doc, pStyle, "");
         injectShelfStyleIntoDoc(doc, pStyle);
         injectSpotlightIntoDoc(doc, pStyle);
@@ -1018,8 +1060,10 @@
         injectNameplateIntoDoc(doc, resolveV3StyleKey(opts), opts.epithet || "");
         injectUsernameEffectIntoDoc(doc, opts.asset);
       } else if (opts.cat === "profile_backdrop" || opts.cat === "profile_banner" || opts.cat === "banner") {
-        injectBannerIntoDoc(doc, opts.img, resolveV3StyleKey(opts));
+        stripEquippedPackFromDoc(doc, false);
+        injectBannerIntoDoc(doc, opts.img, resolveV3StyleKey(opts), { isBundle: false, pack: opts.pack, asset: opts.asset });
       } else if (opts.cat === "container_style") {
+        stripEquippedPackFromDoc(doc, false);
         injectContainerStyleIntoDoc(doc, resolveV3StyleKey(opts));
       } else if (opts.cat === "shelf_style" || opts.cat === "shelf_material") {
         injectShelfStyleIntoDoc(doc, resolveV3StyleKey(opts));
@@ -1407,6 +1451,66 @@
     filters.querySelectorAll("select").forEach(function (sel) {
       sel.addEventListener("change", filterShop);
     });
+    var catBar = filters.querySelector("[data-hw-cat-bar]");
+    var catTrack = filters.querySelector("[data-hw-cat-track]");
+    if (catBar && catTrack) {
+      var catPrev = catBar.querySelector("[data-hw-cat-prev]");
+      var catNext = catBar.querySelector("[data-hw-cat-next]");
+      function syncCatNav() {
+        var maxS = Math.max(0, catTrack.scrollWidth - catTrack.clientWidth);
+        if (catPrev) catPrev.disabled = catTrack.scrollLeft <= 2;
+        if (catNext) catNext.disabled = maxS <= 2 || catTrack.scrollLeft >= maxS - 2;
+      }
+      if (catPrev) {
+        catPrev.addEventListener("click", function () {
+          catTrack.scrollBy({ left: -Math.max(220, Math.round(catTrack.clientWidth * 0.65)), behavior: "smooth" });
+        });
+      }
+      if (catNext) {
+        catNext.addEventListener("click", function () {
+          catTrack.scrollBy({ left: Math.max(220, Math.round(catTrack.clientWidth * 0.65)), behavior: "smooth" });
+        });
+      }
+      catTrack.addEventListener("wheel", function (ev) {
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && catTrack.scrollWidth > catTrack.clientWidth + 2) {
+          ev.preventDefault();
+          catTrack.scrollLeft += ev.deltaY;
+        }
+      }, { passive: false });
+      var cDrag = false;
+      var cMoved = false;
+      var cStartX = 0;
+      var cStartScroll = 0;
+      catTrack.addEventListener("mousedown", function (ev) {
+        if (ev.button !== 0) return;
+        cDrag = true;
+        cMoved = false;
+        cStartX = ev.pageX;
+        cStartScroll = catTrack.scrollLeft;
+      });
+      window.addEventListener("mousemove", function (ev) {
+        if (!cDrag) return;
+        var dx = ev.pageX - cStartX;
+        if (Math.abs(dx) > 5) {
+          cMoved = true;
+          catTrack.classList.add("is-dragging");
+        }
+        if (cMoved) {
+          ev.preventDefault();
+          catTrack.scrollLeft = cStartScroll - dx;
+        }
+      });
+      window.addEventListener("mouseup", function () {
+        if (!cDrag) return;
+        cDrag = false;
+        if (cMoved) {
+          window.setTimeout(function () { catTrack.classList.remove("is-dragging"); }, 0);
+        }
+      });
+      catTrack.addEventListener("scroll", syncCatNav, { passive: true });
+      window.addEventListener("resize", syncCatNav, { passive: true });
+      window.requestAnimationFrame(syncCatNav);
+    }
   }
 
   root.querySelectorAll("[data-hw-theme-part-toggle]").forEach(function (input) {

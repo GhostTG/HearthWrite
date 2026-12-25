@@ -266,7 +266,7 @@
   position: relative;
   z-index: 2;
   height: 8px;
-  margin: 0 -16px !important;
+  margin: 0 -28px !important;
   width: auto !important;
   max-width: none !important;
 }
@@ -317,7 +317,7 @@
   .hw-h3 .ch-mini-cov-wrap { width: 118px; }
   .hw-h3 .ch-mini-covers,
   .hw-h3 .ch-mini-meta { gap: 20px; }
-  .hw-h3 .ch-mini-plank { margin: 0 -20px !important; }
+  .hw-h3 .ch-mini-plank { margin: 0 -28px !important; }
 }
 
 .hw-h3 :is(.ch-nav-item, .ch-side-all, .ch-btn, .ch-mini-cov, .ch-mm a):focus-visible {

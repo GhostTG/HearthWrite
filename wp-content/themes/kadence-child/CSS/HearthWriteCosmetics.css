@@ -1853,15 +1853,55 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   border-bottom: 1px solid var(--cline);
   flex-wrap: wrap;
 }
-.hw-cosmetics .m2c-cat-pills {
+.hw-cosmetics .m2c-cat-bar {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: 1 1 540px;
   min-width: 0;
+}
+.hw-cosmetics .m2c-cat-nav {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 700 18px/1 var(--ui);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.hw-cosmetics .m2c-cat-nav:hover:not(:disabled) {
+  border-color: var(--clink);
+  color: var(--clink);
+}
+.hw-cosmetics .m2c-cat-nav:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.hw-cosmetics .m2c-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 0;
+  padding: 2px 2px;
+  cursor: grab;
+  user-select: none;
+  -webkit-overflow-scrolling: touch;
+}
+.hw-cosmetics .m2c-cat-pills.is-dragging {
+  cursor: grabbing;
+}
+.hw-cosmetics .m2c-cat-pills.is-dragging .m2c-cat-pill {
+  pointer-events: none;
 }
 .hw-cosmetics .m2c-cat-pills::-webkit-scrollbar { display: none; }
 .hw-cosmetics .m2c-cat-pill {

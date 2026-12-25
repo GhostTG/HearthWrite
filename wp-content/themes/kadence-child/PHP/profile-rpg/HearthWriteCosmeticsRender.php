@@ -331,11 +331,15 @@ if (!function_exists('hw_cosmetics_shortcode')) {
             <div id="shop" data-hw-cosmetics-panel="shop">
                 <section class="lib-slab m2c-shop" aria-label="<?php esc_attr_e('Shop', 'default'); ?>">
                     <div class="m2c-toolbar" data-hw-cosmetics-filters>
-                        <div class="m2c-cat-pills" role="tablist" aria-label="<?php esc_attr_e('Shop categories', 'default'); ?>">
-                            <button type="button" class="m2c-cat-pill is-active" data-hw-cat-pill="" aria-selected="true"><?php esc_html_e('All', 'default'); ?></button>
-                            <?php foreach ($categories as $cat) : ?>
-                                <button type="button" class="m2c-cat-pill" data-hw-cat-pill="<?php echo esc_attr($cat); ?>" aria-selected="false"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></button>
-                            <?php endforeach; ?>
+                        <div class="m2c-cat-bar" data-hw-cat-bar>
+                            <button type="button" class="m2c-cat-nav m2c-cat-nav--prev" data-hw-cat-prev aria-label="<?php esc_attr_e('Scroll categories left', 'default'); ?>">&#8249;</button>
+                            <div class="m2c-cat-pills" data-hw-cat-track role="tablist" aria-label="<?php esc_attr_e('Shop categories', 'default'); ?>">
+                                <button type="button" class="m2c-cat-pill is-active" data-hw-cat-pill="" aria-selected="true"><?php esc_html_e('All', 'default'); ?></button>
+                                <?php foreach ($categories as $cat) : ?>
+                                    <button type="button" class="m2c-cat-pill" data-hw-cat-pill="<?php echo esc_attr($cat); ?>" aria-selected="false"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                            <button type="button" class="m2c-cat-nav m2c-cat-nav--next" data-hw-cat-next aria-label="<?php esc_attr_e('Scroll categories right', 'default'); ?>">&#8250;</button>
                         </div>
                         <div class="m2c-toolbar-r">
                             <select class="screen-reader-text" data-hw-filter="category" aria-hidden="true" tabindex="-1">

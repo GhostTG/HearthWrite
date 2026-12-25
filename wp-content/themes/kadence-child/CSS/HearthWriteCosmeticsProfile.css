@@ -140,56 +140,47 @@
   color: var(--pc-muted) !important;
 }
 
-/* Live Seamless Full-Height Backdrop — smooth dissolve into regular site theme (--room) */
+/* Live Seamless Full-Height Backdrop — dissolves directly into active ground (--pc-ground when themed, --room standalone) with zero black-then-white banding */
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop {
   position: relative !important;
   overflow: hidden !important;
-  background: linear-gradient(
-    to bottom,
-    var(--pc-ground, var(--room)) 0%,
-    var(--pc-ground, var(--room)) 42%,
-    color-mix(in srgb, var(--pc-ground, var(--room)) 45%, var(--room)) 74%,
-    var(--room) 100%
-  ) !important;
+  background: var(--room) !important;
+}
+.hw-profile-hybrid[data-cos-container][data-cos-backdrop="1"],
+.hw-profile-hybrid[data-cos-container][data-cos-backdrop="1"] .steam-backdrop {
+  background: var(--pc-ground, var(--room)) !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-bg-media {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
   width: 100% !important;
-  height: min(100vh, 860px) !important;
+  height: min(92vh, 820px) !important;
   object-fit: cover !important;
   object-position: center top !important;
-  opacity: 0.92 !important;
+  opacity: 0.96 !important;
   z-index: 0 !important;
   pointer-events: none !important;
   mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 34%,
-    color-mix(in srgb, var(--text) 55%, transparent) 64%,
-    color-mix(in srgb, var(--text) 16%, transparent) 86%,
+    var(--text) 38%,
+    color-mix(in srgb, var(--text) 68%, transparent) 62%,
+    color-mix(in srgb, var(--text) 22%, transparent) 84%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 34%,
-    color-mix(in srgb, var(--text) 55%, transparent) 64%,
-    color-mix(in srgb, var(--text) 16%, transparent) 86%,
+    var(--text) 38%,
+    color-mix(in srgb, var(--text) 68%, transparent) 62%,
+    color-mix(in srgb, var(--text) 22%, transparent) 84%,
     transparent 100%
   );
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 360px;
-  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--room) 62%, transparent) 55%, var(--room) 100%);
-  pointer-events: none;
-  z-index: 0;
+  display: none !important;
+  content: none !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] :is(.steam-stage, .steam-panel) {
   position: relative;
@@ -885,7 +876,7 @@
 /* First Hearth Sanctuary Backdrop: full-width 16:9 reveal with top Winged Solar frieze + both burning braziers 100% visible! */
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop {
   padding-top: clamp(92px, 7.6vw, 138px) !important;
-  background: var(--hw-cos-phoenix-ground) !important;
+  background: var(--pc-ground, var(--room)) !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-bg-media {
   position: absolute !important;
@@ -901,18 +892,21 @@
   mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 88%,
+    var(--text) 72%,
+    color-mix(in srgb, var(--text) 45%, transparent) 88%,
     transparent 100%
   ) !important;
   -webkit-mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 88%,
+    var(--text) 72%,
+    color-mix(in srgb, var(--text) 45%, transparent) 88%,
     transparent 100%
   ) !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop::after {
-  height: 160px !important;
+  display: none !important;
+  content: none !important;
 }
 @media (min-width: 1280px) {
   body.hw-profile-page .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) main.steam-stage,

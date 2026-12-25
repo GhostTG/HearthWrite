@@ -1,21 +1,23 @@
-/* -- Focus (zen): true distraction-free sanctuary — quiet X in far top-right corner -- */
+/* -- Focus (zen): true distraction-free sanctuary — quiet X docked cleanly in bottom-left clear zone -- */
 
 .hw-sm-desk.is-zen .hw-sm-zen-exit {
   position: fixed;
-  top: 20px;
-  right: max(22px, env(safe-area-inset-right, 0));
-  z-index: 30;
-  width: 34px;
-  height: 34px;
+  top: auto;
+  right: auto;
+  bottom: max(18px, env(safe-area-inset-bottom, 0));
+  left: max(20px, env(safe-area-inset-left, 0));
+  z-index: 60;
+  width: 36px;
+  height: 36px;
   padding: 0;
   margin: 0;
   border-radius: var(--hw-radius-pill);
   display: inline-grid;
   place-items: center;
-  color: color-mix(in srgb, var(--muted) 72%, transparent);
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-  box-shadow: none;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  box-shadow: var(--clay-press);
   cursor: pointer;
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
 }
@@ -23,13 +25,9 @@
 .hw-sm-desk.is-zen .hw-sm-zen-exit:hover,
 .hw-sm-desk.is-zen .hw-sm-zen-exit:focus-visible {
   color: var(--text);
-  background: var(--surface);
-  border-color: var(--cline);
+  background: var(--control);
+  border-color: var(--clink);
   outline: none;
-}
-
-body.admin-bar .hw-sm-desk.is-zen .hw-sm-zen-exit {
-  top: 52px;
 }
 
 .hw-sm-desk.is-zen .hw-sm-paper-edge { display: none; }

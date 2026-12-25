@@ -281,19 +281,28 @@ export function DeskLayout() {
                 <BackIcon />
               </button>
             ) : null}
-            <button
-              type="button"
-              className={`hw-sm-bar-icon${railCollapsed ? "" : " is-on"}`}
-              aria-label={railCollapsed ? "Show left sidebar" : "Hide left sidebar"}
-              title={railCollapsed ? "Show left sidebar" : "Hide left sidebar"}
-              aria-expanded={!railCollapsed}
-              onClick={() => desk.patch({ railCollapsed: !railCollapsed, ...(phone && railCollapsed ? { inspectorCollapsed: true } : {}) })}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="9" y1="4" x2="9" y2="20" />
-              </svg>
-            </button>
+            {(() => {
+              const bothCollapsed = railCollapsed && inspectorCollapsed;
+              return (
+                <button
+                  type="button"
+                  className={`hw-sm-bar-icon${bothCollapsed ? "" : " is-on"}`}
+                  aria-label={bothCollapsed ? "Expand sidebars" : "Collapse sidebars"}
+                  title={bothCollapsed ? "Expand sidebars" : "Collapse sidebars"}
+                  aria-expanded={!bothCollapsed}
+                  onClick={() => desk.patch({
+                    railCollapsed: !bothCollapsed,
+                    inspectorCollapsed: !bothCollapsed,
+                  })}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="8.5" y1="4" x2="8.5" y2="20" />
+                    <line x1="15.5" y1="4" x2="15.5" y2="20" />
+                  </svg>
+                </button>
+              );
+            })()}
             <span className="hw-sm-bar-story story-name" title={storyTitle}>{storyTitle}</span>
           </div>
           <nav className="hw-sm-modes seg" role="tablist" aria-label="Modes">
@@ -404,22 +413,6 @@ export function DeskLayout() {
                 onClick={() => setManualGuideMode(mode)}
               >
                 ?
-              </button>
-              <button
-                type="button"
-                className={`hw-sm-bar-icon${inspectorCollapsed ? "" : " is-on"}`}
-                aria-label={inspectorCollapsed ? "Show right sidebar" : "Hide right sidebar"}
-                title={inspectorCollapsed ? "Show right sidebar" : "Hide right sidebar"}
-                aria-expanded={!inspectorCollapsed}
-                onClick={() => desk.patch({
-                  inspectorCollapsed: !inspectorCollapsed,
-                  ...(phone && inspectorCollapsed ? { railCollapsed: true } : {}),
-                })}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <line x1="15" y1="4" x2="15" y2="20" />
-                </svg>
               </button>
             </div>
           </div>
