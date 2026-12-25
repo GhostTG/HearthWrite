@@ -67,8 +67,18 @@ const LISTENERS = new Set<() => void>();
 
 export function textureBaseUrl(): string {
   const win = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
-  const themeUrl = typeof win?.HW_THEME_URL === "string" ? win.HW_THEME_URL : "/WordPressWebsite/wp-content/themes/kadence-child";
-  return `${themeUrl.replace(/\/$/, "")}/app/atlas-textures`;
+  if (typeof win?.HW_THEME_URL === "string" && win.HW_THEME_URL.trim() !== "") {
+    return `${win.HW_THEME_URL.replace(/\/$/, "")}/app/atlas-textures`;
+  }
+  try {
+    const resolved = new URL("../atlas-textures", import.meta.url).href.replace(/\/$/, "");
+    if (/^https?:\/\//i.test(resolved) && resolved.includes("/app/atlas-textures")) {
+      return resolved;
+    }
+  } catch {
+    // Non-browser / unit-test fallback
+  }
+  return "/wp-content/themes/kadence-child/app/atlas-textures";
 }
 
 export function onAtlasTextureReady(cb: () => void): () => void {
