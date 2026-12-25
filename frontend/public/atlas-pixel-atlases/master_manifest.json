@@ -2,7 +2,7 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 653,
+  "totalSprites": 705,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -25,8 +25,8 @@
       "image": "contemporary_atlas.png",
       "manifest": "contemporary_atlas.json",
       "width": 1024,
-      "height": 622,
-      "count": 79
+      "height": 1161,
+      "count": 131
     },
     "historical": {
       "title": "Historical / Gaslamp Atlas",
