@@ -1232,7 +1232,11 @@ export function renderPixelEnvironmentMap(
   // 5. SEED-VARIED FOCAL CLEARING LANDMARK
   const sprites: PlacedSprite[] = [];
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
-  const fantasyLandmarks = ["f37-camp", "f35-stone-circle", "f27-ruined-arch", "f38-crypt", "f34-mine-entrance"] as const;
+  const fantasyLandmarks = [
+    "n44-standing-stones", "n50-ranger-tent", "n52-trailhead-shrine",
+    "n42-hotspring-geyser", "n46-ruined-obelisk", "n43-waterfall-pool",
+    "f37-camp", "f35-stone-circle", "f27-ruined-arch", "f38-crypt",
+  ] as const;
   for (let attempt = 0; attempt < 24; attempt++) {
     const clearC = 4 + Math.floor(rng() * (COLS - 8));
     const clearR = 3 + Math.floor(rng() * (ROWS - 6));
@@ -1241,33 +1245,59 @@ export function renderPixelEnvironmentMap(
       genre === "scifi"
         ? "08-outpost"
         : genre === "postApoc"
-          ? "05-bunker"
+          ? "p20-vault-bunker"
           : genre === "contemporary"
-            ? "05-suburban"
+            ? "n50-ranger-tent"
             : style === "battlefield"
-              ? "f27-ruined-arch"
+              ? "n46-ruined-obelisk"
               : pick(fantasyLandmarks);
     markFootprint(grid, clearC - 1, clearR - 1, 3, 3);
     sprites.push({
-      genre: landmarkSlug.startsWith("f") ? "fantasy" : genre,
+      genre: landmarkSlug.startsWith("f") || landmarkSlug.startsWith("n") ? "fantasy" : genre,
       slug: landmarkSlug,
       x: clearC * TILE + TILE * 0.5,
       y: clearR * TILE + TILE * 0.5,
       scaleMul: 1.32,
       layer: "building",
     });
+    if (landmarkSlug === "n50-ranger-tent") {
+      sprites.push({
+        genre: "fantasy",
+        slug: "n49-woodland-campfire",
+        x: (clearC + 1.1) * TILE,
+        y: (clearR + 0.8) * TILE,
+        scaleMul: 0.85,
+        layer: "prop",
+      });
+    }
     break;
   }
 
-  // 6. ECOLOGICAL WOODLAND CLUSTERS, ROCKS, BUSHES & WILDFLOWERS (True Scale!)
+  // 6. RICH ECOLOGICAL WOODLAND CLUSTERS, WATER PLANTS, UNDERGROWTH & GEOLOGY (Base Nature v3!)
   const treePool: readonly string[] =
     genre === "postApoc" || style === "battlefield"
-      ? ["42-dead-tree", "40-oak-tree"]
-      : genre === "fantasy"
-        ? ["40-oak-tree", "41-pine-tree", "f17-autumn-oak", "f19-willow-tree", "f18-blossom-tree"]
-        : ["40-oak-tree", "41-pine-tree"];
+      ? ["n13-deadwood-snag", "42-dead-tree", "n01-ancient-oak"]
+      : style === "mountain_pass"
+        ? ["n03-snow-pine", "n07-redwood-giant", "n14-bonsai-cliff-pine", "41-pine-tree"]
+        : style === "coastline"
+          ? ["n05-tropical-palm", "n15-mangrove-roots", "n04-cypress-spire", "n16-olive-gnarled"]
+          : [
+              "n01-ancient-oak", "n02-birch-grove", "n04-cypress-spire",
+              "n07-redwood-giant", "n11-orchard-apple", "n12-autumn-maple",
+              "n17-wisteria-arbor", "n06-swamp-willow", "40-oak-tree", "41-pine-tree",
+            ];
 
-  const groveCount = 4 + Math.floor(rng() * 3);
+  const undergrowthPool: readonly string[] =
+    style === "mountain_pass"
+      ? ["n35-alpine-heather", "n37-boulder-cluster", "n40-ice-spire-cluster", "n45-stone-cairn", "n19-fern-cluster"]
+      : [
+          "n19-fern-cluster", "n22-wildflower-meadow", "n25-berry-thicket",
+          "n29-fallen-mossy-log", "n30-mushroom-fairy-ring", "n34-prairie-grass",
+          "n23-lavender-rows", "n24-sunflower-patch", "n37-boulder-cluster",
+          "n18-giant-sequoia-stump", "n45-stone-cairn", "43-rock-mossy", "44-bush",
+        ];
+
+  const groveCount = 5 + Math.floor(rng() * 3);
   const groveCenters: Array<[number, number]> = Array.from({ length: groveCount }, () => [
     2 + Math.floor(rng() * (COLS - 4)),
     2 + Math.floor(rng() * (ROWS - 4)),
@@ -1276,32 +1306,49 @@ export function renderPixelEnvironmentMap(
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = grid[r][c];
-      if (cell.water || cell.road || cell.occupied) continue;
+      // Shoreline water flora (lily pads, cattails & beached rowboats!)
+      if (cell.water && !cell.road) {
+        const m = mask4(grid, c, r, (n) => n.water, true);
+        if (m !== 15 && rng() < 0.22) {
+          const wSlug = rng() < 0.55 ? "n21-lily-pads-lotus" : "n20-cattails-reeds";
+          sprites.push({
+            genre: "fantasy",
+            slug: wSlug,
+            x: c * TILE + TILE * (0.3 + rng() * 0.4),
+            y: r * TILE + TILE * (0.3 + rng() * 0.4),
+            scaleMul: 0.72,
+            flipX: rng() < 0.5,
+            layer: "prop",
+          });
+        }
+        continue;
+      }
+      if (cell.road || cell.occupied) continue;
       // Don't place trees on cliff wall edges
       if (cell.elev > 0 && mask4(grid, c, r, (n) => n.elev > 0, true) !== 15) continue;
 
-      const nearGrove = groveCenters.some(([gc, gr]) => Math.hypot(c - gc, r - gr) < 4.5);
+      const nearGrove = groveCenters.some(([gc, gr]) => Math.hypot(c - gc, r - gr) < 4.6);
       const roll = rng();
 
-      if (nearGrove && roll < 0.42) {
+      if (nearGrove && roll < 0.46) {
         const slug = pick(treePool);
         sprites.push({
-          genre: slug.startsWith("f") ? "fantasy" : genre,
+          genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
           slug,
-          x: c * TILE + TILE * (0.3 + rng() * 0.4),
-          y: r * TILE + TILE * (0.3 + rng() * 0.4),
-          scaleMul: 1.0 + rng() * 0.25,
+          x: c * TILE + TILE * (0.28 + rng() * 0.44),
+          y: r * TILE + TILE * (0.28 + rng() * 0.44),
+          scaleMul: 1.0 + rng() * 0.28,
           flipX: rng() < 0.5,
           layer: "prop",
         });
-      } else if (roll < 0.14) {
-        const propSlug = roll < 0.05 ? "43-rock-mossy" : roll < 0.10 ? "44-bush" : genre === "fantasy" ? "f21-flowers" : "44-bush";
+      } else if (roll < 0.28) {
+        const propSlug = pick(undergrowthPool);
         sprites.push({
-          genre: propSlug.startsWith("f") ? "fantasy" : genre,
+          genre: propSlug.startsWith("f") || propSlug.startsWith("n") ? "fantasy" : genre,
           slug: propSlug,
-          x: c * TILE + TILE * (0.3 + rng() * 0.4),
-          y: r * TILE + TILE * (0.3 + rng() * 0.4),
-          scaleMul: propSlug === "f21-flowers" ? 0.55 : 0.72,
+          x: c * TILE + TILE * (0.25 + rng() * 0.5),
+          y: r * TILE + TILE * (0.25 + rng() * 0.5),
+          scaleMul: 0.68 + rng() * 0.24,
           flipX: rng() < 0.5,
           layer: "prop",
         });
