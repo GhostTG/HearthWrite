@@ -56,12 +56,12 @@
   font-variant-numeric: tabular-nums;
 }
 .hw-h3 .ch-nav-item.on {
-  background: color-mix(in srgb, var(--cbtn) 14%, var(--well));
-  box-shadow: var(--clay-recess), inset 3px 0 0 var(--cbtn);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
   color: var(--text);
   font-weight: 700;
 }
-.hw-h3 .ch-nav-item.on b { color: var(--clink); }
+.hw-h3 .ch-nav-item.on b { color: var(--muted); }
 .hw-h3 .ch-side-all {
   display: inline-flex;
   align-items: center;

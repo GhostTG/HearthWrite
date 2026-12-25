@@ -161,29 +161,27 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
 }
 .hw-h3[data-hw-collections] .gs-spot-tools .genre-seg button:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--cbtn) 10%, transparent);
 }
 .hw-h3[data-hw-collections] .gs-spot-tools .genre-seg button.on {
-  background: color-mix(in srgb, var(--cbtn) 18%, var(--control));
+  background: var(--control);
   color: var(--text);
   font-weight: 700;
   box-shadow:
     var(--clay-press),
-    inset 0 -2px 0 var(--cbtn),
-    inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 32%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 28%, transparent);
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .gs-spot-tools .lnk,
 .hw-h3[data-hw-collections] .gs-spot-tools .lnk {
   background: var(--tray-bg);
-  border: 1px solid color-mix(in srgb, var(--ledge-edge) 28%, var(--cline));
+  border: 1px solid color-mix(in srgb, var(--ledge-edge) 24%, var(--cline));
   border-radius: var(--radius);
-  color: var(--clink);
+  color: var(--muted);
   box-shadow: var(--clay-press);
   padding: 9px 13px;
 }
 html.hw-h3-home .hw-h3[data-hw-collections] .gs-spot-tools .lnk:hover,
 .hw-h3[data-hw-collections] .gs-spot-tools .lnk:hover {
-  border-color: color-mix(in srgb, var(--cbtn) 55%, var(--ledge-edge));
+  border-color: color-mix(in srgb, var(--ledge-edge) 42%, var(--cline));
   color: var(--text);
   text-decoration: none;
 }
