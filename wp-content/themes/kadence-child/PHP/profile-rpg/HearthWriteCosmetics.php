@@ -467,7 +467,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
 
         $items = [
             // Founding Author Exclusive Flagship Animated Avatar Frame
-            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'frame_scale' => 1.82, 'animated' => true, 'grant' => 'early_supporter'], 1),
+            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'frame_scale' => 1.84, 'animated' => true, 'grant' => 'early_supporter'], 1),
             // Flagship Legendary Animated Avatar Frames (Embers-only)
             $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
             $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
@@ -612,11 +612,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 12, false);
+        update_option('hw_cosmetics_seed_v', 13, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 12 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 13 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
